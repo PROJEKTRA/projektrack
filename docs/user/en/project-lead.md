@@ -72,6 +72,8 @@ Approved time never changes. Your controller books corrections.
 
 A report never changes. It carries the legal name of your company from the invoice settings, or, where none is entered, the name given when Projektrack was set up. The option **With amounts** is for the controller.
 
+Under **Look of the report** you choose what stands in the report: person, work package, job role and service category, how the rows are grouped, the newest day first or last, and another language of your documents. Date, hours and description are always there, and with amounts the work package too, because the amounts are rounded for each package. The choice never changes a sum: hours and amounts are the same as without it. If you leave out the person, no name is in any of the files. If you tick the box to keep the choice, the next reports of this customer start with it, also those made for all projects at once and by automations. A new version of a report looks like the one before.
+
 When two job roles of one work package have the same rate, an approved service report and an invoice made from the time can differ by one cent: the report rounds once for each work package and rate, the invoice once for each job role. The project page then keeps that cent as not invoiced. This is accepted rounding, not an error.
 
 For all projects at once choose **All reports of a period**: **Create reports** makes one for every project with approved time that has none yet, and the buttons below download them as one ZIP.

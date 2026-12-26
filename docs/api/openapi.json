@@ -52659,6 +52659,57 @@
                                             "null"
                                         ],
                                         "description": "The work package, contract, user, company or person; required unless the scope is project"
+                                    },
+                                    "look": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "properties": {
+                                            "columns": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "user",
+                                                        "package",
+                                                        "role",
+                                                        "category"
+                                                    ]
+                                                },
+                                                "description": "Beside date, hours and description, which are always there. The names of people are in no file and in no figure when \"user\" is missing. \"package\" stays with amounts, \"user\" in a report on a person."
+                                            },
+                                            "group": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "enum": [
+                                                    "project",
+                                                    "package",
+                                                    "user",
+                                                    "role",
+                                                    "category",
+                                                    null
+                                                ],
+                                                "description": "\"project\" only groups a report over several projects."
+                                            },
+                                            "order": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "date",
+                                                    "date_desc"
+                                                ]
+                                            },
+                                            "locale": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "description": "Null: the language of the customer."
+                                            }
+                                        },
+                                        "description": "Without it the look kept for the customer. It changes no sum."
                                     }
                                 }
                             }
@@ -53207,12 +53258,381 @@
                                             "null"
                                         ],
                                         "description": "The work package, contract, user, company or person; required unless the scope is project"
+                                    },
+                                    "look": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "properties": {
+                                            "columns": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "user",
+                                                        "package",
+                                                        "role",
+                                                        "category"
+                                                    ]
+                                                },
+                                                "description": "Beside date, hours and description, which are always there. The names of people are in no file and in no figure when \"user\" is missing. \"package\" stays with amounts, \"user\" in a report on a person."
+                                            },
+                                            "group": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "enum": [
+                                                    "project",
+                                                    "package",
+                                                    "user",
+                                                    "role",
+                                                    "category",
+                                                    null
+                                                ],
+                                                "description": "\"project\" only groups a report over several projects."
+                                            },
+                                            "order": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "date",
+                                                    "date_desc"
+                                                ]
+                                            },
+                                            "locale": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "description": "Null: the language of the customer."
+                                            }
+                                        },
+                                        "description": "Without it the look kept for the customer. It changes no sum."
                                     }
                                 }
                             }
                         }
                     }
                 }
+            }
+        },
+        "/api/v1/service-reports/looks/{company}": {
+            "put": {
+                "operationId": "api.v1.service_reports.looks.update",
+                "tags": [
+                    "service_reports"
+                ],
+                "summary": "Set the look with which the reports of a customer start, also those of \"batch\" and of automations. What is left out of the body is as usual; the usual look is no longer kept. Reports that exist stay as they are.",
+                "x-scope": "service_reports:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "columns",
+                                        "group",
+                                        "order",
+                                        "locale",
+                                        "kept"
+                                    ],
+                                    "properties": {
+                                        "columns": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "user",
+                                                    "package",
+                                                    "role",
+                                                    "category"
+                                                ]
+                                            },
+                                            "description": "Beside date, hours and description, which are always there. The names of people are in no file and in no figure when \"user\" is missing. \"package\" stays with amounts, \"user\" in a report on a person."
+                                        },
+                                        "group": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "project",
+                                                "package",
+                                                "user",
+                                                "role",
+                                                "category",
+                                                null
+                                            ],
+                                            "description": "\"project\" only groups a report over several projects."
+                                        },
+                                        "order": {
+                                            "type": "string",
+                                            "enum": [
+                                                "date",
+                                                "date_desc"
+                                            ]
+                                        },
+                                        "locale": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Null: the language of the customer."
+                                        },
+                                        "kept": {
+                                            "type": "boolean",
+                                            "description": "False for the usual look, which stands for every customer without one of its own."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "service_reports.generate",
+                "parameters": [
+                    {
+                        "name": "company",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "columns": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "enum": [
+                                                "user",
+                                                "package",
+                                                "role",
+                                                "category"
+                                            ]
+                                        },
+                                        "description": "Beside date, hours and description, which are always there. The names of people are in no file and in no figure when \"user\" is missing. \"package\" stays with amounts, \"user\" in a report on a person."
+                                    },
+                                    "group": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "enum": [
+                                            "project",
+                                            "package",
+                                            "user",
+                                            "role",
+                                            "category",
+                                            null
+                                        ],
+                                        "description": "\"project\" only groups a report over several projects."
+                                    },
+                                    "order": {
+                                        "type": "string",
+                                        "enum": [
+                                            "date",
+                                            "date_desc"
+                                        ]
+                                    },
+                                    "locale": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "Null: the language of the customer."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "get": {
+                "operationId": "api.v1.service_reports.looks.show",
+                "tags": [
+                    "service_reports"
+                ],
+                "summary": "The look with which the reports of a customer start. service_reports.generate in one of its projects; else 404.",
+                "x-scope": "service_reports:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "columns",
+                                        "group",
+                                        "order",
+                                        "locale",
+                                        "kept"
+                                    ],
+                                    "properties": {
+                                        "columns": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "user",
+                                                    "package",
+                                                    "role",
+                                                    "category"
+                                                ]
+                                            },
+                                            "description": "Beside date, hours and description, which are always there. The names of people are in no file and in no figure when \"user\" is missing. \"package\" stays with amounts, \"user\" in a report on a person."
+                                        },
+                                        "group": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "project",
+                                                "package",
+                                                "user",
+                                                "role",
+                                                "category",
+                                                null
+                                            ],
+                                            "description": "\"project\" only groups a report over several projects."
+                                        },
+                                        "order": {
+                                            "type": "string",
+                                            "enum": [
+                                                "date",
+                                                "date_desc"
+                                            ]
+                                        },
+                                        "locale": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Null: the language of the customer."
+                                        },
+                                        "kept": {
+                                            "type": "boolean",
+                                            "description": "False for the usual look, which stands for every customer without one of its own."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "service_reports.generate",
+                "parameters": [
+                    {
+                        "name": "company",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
             }
         },
         "/api/v1/service-reports/mails": {

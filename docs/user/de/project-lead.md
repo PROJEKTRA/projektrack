@@ -74,6 +74,8 @@ Genehmigte Zeit ändert sich nie. Korrekturen bucht das Controlling.
 
 Ein Nachweis ändert sich nie. Er trägt den rechtlichen Namen Ihrer Firma aus den Rechnungseinstellungen oder, wenn keiner eingetragen ist, den Namen, der bei der Einrichtung von Projektrack angegeben wurde. Die Option **Mit Beträgen** ist für das Controlling.
 
+Unter **Aussehen des Leistungsnachweises** wählen Sie, was im Nachweis steht: Person, Arbeitspaket, Rolle und Leistungsart, wie die Zeilen gruppiert sind, ob der neueste Tag zuerst oder zuletzt kommt, und eine andere Sprache Ihrer Dokumente. Datum, Stunden und Beschreibung sind immer da, mit Beträgen auch das Arbeitspaket, weil die Beträge je Paket gerundet werden. Die Auswahl ändert nie eine Summe: Stunden und Beträge sind dieselben wie ohne sie. Lassen Sie die Person weg, steht in keiner der Dateien ein Name. Setzen Sie den Haken zum Behalten, beginnen die nächsten Nachweise dieses Kunden damit, auch die für alle Projekte auf einmal und die aus Automationen. Eine neue Version sieht aus wie die vorige.
+
 Haben zwei Rollen desselben Arbeitspakets denselben Satz, können ein genehmigter Leistungsnachweis und eine aus den Zeiten erstellte Rechnung um einen Cent abweichen: Der Leistungsnachweis rundet einmal je Arbeitspaket und Satz, die Rechnung einmal je Rolle. Die Projektseite führt diesen Cent dann als nicht abgerechnet. Das ist eine hingenommene Rundung, kein Fehler.
 
 Für alle Projekte auf einmal wählen Sie **Alle Berichte eines Zeitraums**: **Berichte erstellen** legt für jedes Projekt mit genehmigter Zeit, das noch keinen hat, einen an, und die Schaltflächen darunter laden sie als ein ZIP herunter.

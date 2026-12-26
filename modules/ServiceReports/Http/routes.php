@@ -49,6 +49,8 @@ Route::prefix('api/v1/service-reports')->name('api.v1.service_reports.')
         Route::post('draft-preview', 'livePreview')->middleware(['scope:service_reports:read', 'permission:service_reports.generate,anywhere', 'throttle:60,1,report-live-preview'])->name('live_preview');
         Route::post('batch', 'batch')->middleware(['permission:service_reports.generate,anywhere', 'throttle:10,1'])->name('batch');
         Route::post('send', 'send')->middleware(['permission:service_reports.send,anywhere', 'throttle:10,1,report-send'])->name('send');
+        // The look of the reports of a customer (S-1840); the right counts in its projects.
+        Route::put('looks/{company}', 'keepLook')->whereUlid('company')->middleware('permission:service_reports.generate,anywhere')->name('looks.update');
         Route::post('{report}/approve', 'approve')->whereUlid('report')->name('approve');
         Route::post('{report}/versions', 'version')->whereUlid('report')->middleware('throttle:30,1')->name('version');
     });
@@ -61,6 +63,7 @@ Route::prefix('api/v1/service-reports')->name('api.v1.service_reports.')
         Route::get('/', 'index')->name('index');
         Route::get('mails', 'mails')->middleware(['permission:service_reports.send,anywhere', 'throttle:60,1,report-mails'])->name('mails');
         Route::get('deliveries', 'deliveries')->middleware('permission:service_reports.send,anywhere')->name('deliveries');
+        Route::get('looks/{company}', 'look')->whereUlid('company')->middleware('permission:service_reports.generate,anywhere')->name('looks.show');
         Route::get('{report}/figures', 'figures')->whereUlid('report')->name('figures');
         Route::get('{report}/download/{format}', 'download')->whereUlid('report')->whereIn('format', ['pdf', 'docx', 'xlsx', 'csv'])->middleware('throttle:60,1')->name('download');
         Route::get('batch.zip', 'batchZip')->middleware(['permission:service_reports.view,anywhere', 'throttle:10,1'])->name('batch_zip');

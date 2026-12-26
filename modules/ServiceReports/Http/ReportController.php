@@ -10,6 +10,7 @@ namespace Modules\ServiceReports\Http;
 use App\Audit\AuditLog;
 use App\Authorization\Permissions;
 use App\Http\Controllers\Controller;
+use App\I18n\TenantLanguages;
 use App\I18n\Week;
 use App\Models\User;
 use App\Tenancy\TenantContext;
@@ -30,6 +31,7 @@ use Modules\ServiceReports\Contracts\ReportInvoices;
 use Modules\ServiceReports\Domain\ReportAccess;
 use Modules\ServiceReports\Domain\ReportBatch;
 use Modules\ServiceReports\Domain\ReportFiles;
+use Modules\ServiceReports\Domain\ReportLook;
 use Modules\ServiceReports\Domain\ReportMails;
 use Modules\ServiceReports\Domain\Reports;
 use Modules\ServiceReports\Domain\ServiceReport;
@@ -43,7 +45,7 @@ class ReportController extends Controller
 
     public function __construct(private readonly Permissions $permissions, private readonly ReportAccess $access) {}
 
-    public function index(Request $request, ProjectDirectory $projects, TenantContext $tenant, ReportInvoices $invoices, CompanyDirectory $companies, ReportMails $mails): Response
+    public function index(Request $request, ProjectDirectory $projects, TenantContext $tenant, ReportInvoices $invoices, CompanyDirectory $companies, ReportMails $mails, ReportLook $looks, TenantLanguages $languages): Response
     {
         $user = $this->currentUser($request);
         abort_unless(in_array('service_reports.view', $this->permissions->anywhere($user), true), 403);
@@ -98,7 +100,7 @@ class ReportController extends Controller
             'invoiceUrl' => $invoicing,
             'maySend' => in_array('service_reports.send', $this->permissions->anywhere($user), true),
             'projects' => array_map(fn (array $p): array => [
-                'value' => $p['id'], 'text' => "{$p['number']} {$p['name']}", 'amounts' => $this->permissions->allows($user, 'service_reports.view_amounts', $p['id']),
+                'value' => $p['id'], 'text' => "{$p['number']} {$p['name']}", 'company_id' => $p['company_id'], 'amounts' => $this->permissions->allows($user, 'service_reports.view_amounts', $p['id']),
                 'packages' => array_map(fn (array $w): array => ['value' => $w['id'], 'text' => trim("{$w['code']} {$w['name']}")], $outline[$p['id']]['packages'] ?? []),
                 'contracts' => array_map(fn (array $c): array => ['value' => $c['id'], 'text' => $c['number']], $outline[$p['id']]['contracts'] ?? []),
                 'people' => $peopleOf($p['id']),
@@ -106,6 +108,9 @@ class ReportController extends Controller
             // Over several projects (S-1827): the customers of these projects, and everyone in them.
             'companies' => self::choices($companies->names(array_values(array_unique(array_column($generating, 'company_id'))))),
             'people' => $people,
+            // The look each of these customers has kept (S-1840), and the languages of documents.
+            'looks' => (object) array_intersect_key($looks->all(), array_flip(array_column($generating, 'company_id'))),
+            'languages' => array_map(fn (string $locale): array => ['value' => $locale, 'text' => locale_get_display_name($locale, $locale) ?: $locale], $languages->forOrganization()),
             'from' => $month->copy()->subMonth()->toDateString(),
             'to' => $month->copy()->subDay()->toDateString(),
             // The last complete week (from Monday), month and quarter in the time zone of the tenant (S-0953).
@@ -116,6 +121,11 @@ class ReportController extends Controller
     public function store(Request $request, Reports $reports): RedirectResponse
     {
         $report = self::generate($request, $this->currentUser($request), $reports, $this->permissions);
+        $look = app(ReportLook::class)->from($request, 'look');
+        $company = $report->scope === 'company' ? $report->scope_id : ($report->project_id === null ? null : app(ProjectDirectory::class)->projects([$report->project_id])[$report->project_id]['company_id'] ?? null);
+        if ($look !== null && $company !== null && $request->boolean('keep_look')) {
+            app(ReportLook::class)->keep($company, $look, $this->currentUser($request));
+        }
         $open = $reports->open($report);
         $message = __($open === 0 ? 'service_reports:generated' : 'service_reports:generated_open', ['number' => $report->number, 'count' => $open]);
         if ($report->left_out > 0) {
@@ -306,19 +316,21 @@ class ReportController extends Controller
             'scope' => ['nullable', 'string', Rule::in([...Reports::SCOPES, ...Reports::WIDE])], 'scope_id' => ['nullable', 'ulid', Rule::requiredIf(fn (): bool => ! in_array($request->input('scope'), [null, 'project'], true))],
         ]);
         $request->validate(['period_to' => ['before_or_equal:'.CarbonImmutable::parse($request->string('period_from')->toString(), 'UTC')->addDays(366)->toDateString()]]);
+        $request->validate(['keep_look' => ['boolean']]);
+        $look = app(ReportLook::class)->from($request, 'look');
         $amounts = $request->boolean('with_amounts');
         $scope = $request->string('scope')->toString() ?: 'project';
         if (in_array($scope, Reports::WIDE, true)) {
             // The right in each project is asked where the projects are known.
             abort_unless(in_array('service_reports.generate', $permissions->anywhere($user), true), 403);
 
-            return $reports->across($scope, $request->string('scope_id')->toString(), $request->string('period_from')->toString(), $request->string('period_to')->toString(), $amounts, $user, null, $preview);
+            return $reports->across($scope, $request->string('scope_id')->toString(), $request->string('period_from')->toString(), $request->string('period_to')->toString(), $amounts, $user, null, $preview, $look);
         }
         $project = $request->string('project_id')->toString();
         abort_unless($permissions->allows($user, 'service_reports.generate', $project), 403);
         abort_if($amounts && ! $permissions->allows($user, 'service_reports.view_amounts', $project), 403);
 
-        return $reports->generate($project, $request->string('period_from')->toString(), $request->string('period_to')->toString(), $amounts, $user, null, $scope, $scope === 'project' ? null : $request->string('scope_id')->toString(), $preview);
+        return $reports->generate($project, $request->string('period_from')->toString(), $request->string('period_to')->toString(), $amounts, $user, null, $scope, $scope === 'project' ? null : $request->string('scope_id')->toString(), $preview, $look);
     }
 
     /**

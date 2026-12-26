@@ -30,6 +30,9 @@ import { hoursMinutes } from '@/lib/chart';
 import SendReports from '../components/SendReports.vue';
 import SentTo from '../components/SentTo.vue';
 import type { Sent } from '../components/SentTo.vue';
+import { usualLook } from '../look';
+import type { Look } from '../look';
+import ReportLook from '../components/ReportLook.vue';
 
 // Minutes per person and per work package of one report, read from its frozen content.
 type Figures = {
@@ -105,6 +108,7 @@ const props = defineProps<{
     projects: {
         value: string;
         text: string;
+        company_id: string;
         amounts: boolean;
         packages: Choice[];
         contracts: Choice[];
@@ -113,6 +117,9 @@ const props = defineProps<{
     // Over several projects (S-1827).
     companies: Choice[];
     people: Choice[];
+    // The look each customer has kept (S-1840), and the languages of documents.
+    looks: Record<string, Look>;
+    languages: Choice[];
     from: string;
     to: string;
     // The last complete week, month and quarter, in the time zone of the tenant.
@@ -143,6 +150,8 @@ const form = useForm({
     with_amounts: true,
     scope: 'project' as string,
     scope_id: '',
+    look: usualLook(),
+    keep_look: false,
 });
 const errors = computed(
     () => form.errors as Record<string, string | undefined>,
@@ -190,6 +199,28 @@ const items = computed((): Choice[] => {
 watch(
     () => [form.project_id, form.scope],
     () => (form.scope_id = items.value[0]?.value ?? ''),
+);
+
+// The customer of the report; none for one on a person.
+const company = computed(() =>
+    form.scope === 'person'
+        ? ''
+        : form.scope === 'company'
+          ? form.scope_id
+          : (project.value?.company_id ?? ''),
+);
+const companyName = computed(
+    () => props.companies.find((c) => c.value === company.value)?.text ?? '',
+);
+
+// Each customer starts with the look kept for it (S-1840).
+watch(
+    [company, () => props.looks],
+    () => {
+        form.look = usualLook(props.looks[company.value]);
+        form.keep_look = false;
+    },
+    { immediate: true },
 );
 
 // Periods: the last complete week, month or quarter; changed dates are a custom period.
@@ -294,6 +325,8 @@ const input = computed(() => ({
     with_amounts: form.with_amounts && mayAmounts.value,
     scope: form.scope,
     scope_id: form.scope === 'project' ? null : form.scope_id,
+    look: form.look,
+    keep_look: form.keep_look,
 }));
 
 function submit(): void {
@@ -604,6 +637,16 @@ function submit(): void {
             required
             @update:model-value="customPeriod"
         />
+        <ReportLook
+            v-model:look="form.look"
+            v-model:keep="form.keep_look"
+            :amounts="form.with_amounts && mayAmounts"
+            :person="form.scope === 'person'"
+            :wide="wide"
+            :company="companyName"
+            :languages="languages"
+            :errors="errors"
+        />
         <!-- The report as it would print, from what is chosen here; nothing is stored (S-1703). -->
         <template #preview>
             <PdfPreview
@@ -632,6 +675,7 @@ function submit(): void {
             </DialogHeader>
             <div v-if="figures" class="space-y-6">
                 <BarList
+                    v-if="figures.people.length > 0"
                     :title="$t('service_reports:figures.people')"
                     :rows="asBars(figures.people)"
                     :format="hoursMinutes"

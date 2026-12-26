@@ -184,5 +184,18 @@
     "mail.salutation": "{brand}",
     "send.no_recipient": "Aucun contact choisi : ce client ne reçoit rien.",
     "errors.send_too_many": "Envoyez au plus {max} rapports à la fois. Rien n’a été envoyé.",
-    "errors.send_waiting": "L’un de ces rapports attend déjà d’être envoyé à la même adresse chez {customer}. Rien n’a été envoyé."
+    "errors.send_waiting": "L’un de ces rapports attend déjà d’être envoyé à la même adresse chez {customer}. Rien n’a été envoyé.",
+    "errors.look_person": "Sans les noms des personnes, un rapport ne peut pas être regroupé par personne.",
+    "look.title": "Présentation du rapport",
+    "look.columns": "Colonnes",
+    "look.fixed": "La date, les heures et la description sont toujours affichées.",
+    "look.amounts": "Avec les montants, le lot de travail reste affiché, car le montant est arrondi une fois par lot et par taux.",
+    "look.group": "Regroupé par",
+    "look.group_none": "Sans regroupement",
+    "look.order": "Ordre",
+    "look.order_date": "Par date, les plus anciennes d’abord",
+    "look.order_date_desc": "Par date, les plus récentes d’abord",
+    "look.locale": "Langue",
+    "look.locale_customer": "Comme le client",
+    "look.keep": "Utiliser cette présentation pour chaque rapport de {company}"
 }

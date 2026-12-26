@@ -72,6 +72,8 @@ Odobreno vrijeme se ne mijenja. Korekcije knjiži kontroler.
 
 Izvještaj se ne mijenja. Nosi pravni naziv vaše firme iz postavki faktura, a ako nije upisan, naziv unesen pri uspostavi Projektracka. Opcija **S iznosima** je za kontrolera.
 
+Pod **Izgled izvještaja** birate šta stoji u izvještaju: osoba, radni paket, radna uloga i kategorija usluge, kako su redovi grupisani, da li je najnoviji dan prvi ili zadnji, te drugi jezik vaših dokumenata. Datum, sati i opis su uvijek tu, a s iznosima i radni paket, jer se iznosi zaokružuju za svaki paket. Izbor nikada ne mijenja zbir: sati i iznosi su isti kao bez njega. Ako izostavite osobu, ni u jednoj datoteci nema imena. Ako označite da se izbor čuva, sljedeći izvještaji ovog klijenta počinju s njim, i oni za sve projekte odjednom i iz automatizacija. Nova verzija izvještaja izgleda kao prethodna.
+
 Kad dvije radne uloge istog radnog paketa imaju istu cijenu, odobreni servisni izvještaj i faktura iz upisanog vremena mogu se razlikovati za jedan cent: izvještaj zaokružuje jednom za svaki radni paket i cijenu, faktura jednom za svaku radnu ulogu. Stranica projekta tada taj cent drži kao nefakturisan. To je prihvaćeno zaokruživanje, a ne greška.
 
 Za sve projekte odjednom izaberite **Svi izvještaji perioda**: **Napravi izvještaje** pravi po jedan za svaki projekat s odobrenim vremenom koji ga još nema, a dugmad ispod ih preuzimaju kao jedan ZIP.

@@ -184,5 +184,18 @@
     "mail.salutation": "{brand}",
     "send.no_recipient": "Kein Kontakt gewählt: Dieser Kunde bekommt nichts.",
     "errors.send_too_many": "Senden Sie höchstens {max} Leistungsnachweise auf einmal. Es wurde nichts gesendet.",
-    "errors.send_waiting": "Einer dieser Leistungsnachweise wartet schon auf den Versand an dieselbe Adresse bei {customer}. Es wurde nichts gesendet."
+    "errors.send_waiting": "Einer dieser Leistungsnachweise wartet schon auf den Versand an dieselbe Adresse bei {customer}. Es wurde nichts gesendet.",
+    "errors.look_person": "Ohne die Namen der Personen lässt sich ein Leistungsnachweis nicht nach Person gruppieren.",
+    "look.title": "Aussehen des Leistungsnachweises",
+    "look.columns": "Spalten",
+    "look.fixed": "Datum, Stunden und Beschreibung stehen immer da.",
+    "look.amounts": "Mit Beträgen bleibt das Arbeitspaket stehen, weil der Betrag je Arbeitspaket und Satz einmal gerundet wird.",
+    "look.group": "Gruppiert nach",
+    "look.group_none": "Nicht gruppiert",
+    "look.order": "Reihenfolge",
+    "look.order_date": "Nach Datum, älteste zuerst",
+    "look.order_date_desc": "Nach Datum, neueste zuerst",
+    "look.locale": "Sprache",
+    "look.locale_customer": "Wie der Kunde",
+    "look.keep": "Dieses Aussehen für jeden Leistungsnachweis von {company} verwenden"
 }

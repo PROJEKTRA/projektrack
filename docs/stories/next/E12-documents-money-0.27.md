@@ -912,7 +912,7 @@ Scenario: The service does not answer
   Then a person may issue the invoice after the own checks, and the invoice says inside the company that the official check is missing
 
 Scenario: Hints are not errors
-  Then hints of the service are shown and stop nothing
+  Then "Check now" shows the hints of the service, and they stop nothing
 
 Scenario: Only where the operator said
   Then the invoice goes to no other address, and the system check says whether the service answers

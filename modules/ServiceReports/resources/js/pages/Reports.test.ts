@@ -56,13 +56,26 @@ describe('a report over several projects (S-1827)', () => {
                     {
                         value: 'p1',
                         text: 'P-1',
+                        company_id: 'c2',
                         amounts: true,
                         packages: [],
                         contracts: [],
                         people: [],
                     },
                 ],
-                companies: [{ value: 'c1', text: 'Muster' }],
+                companies: [
+                    { value: 'c1', text: 'Muster' },
+                    { value: 'c2', text: 'Beispiel' },
+                ],
+                looks: {
+                    c2: {
+                        columns: ['role'],
+                        group: 'package',
+                        order: 'date_desc',
+                        locale: 'en',
+                    },
+                },
+                languages: [{ value: 'en', text: 'English' }],
                 people: [{ value: 'u1', text: 'Emir' }],
                 ...dates,
                 periods: { week: dates, month: dates, quarter: dates },
@@ -88,12 +101,34 @@ describe('a report over several projects (S-1827)', () => {
             w.findAllComponents(Field).find((f) => f.props('name') === name);
 
         expect(field('project_id')).toBeDefined();
+        // The look kept for the customer of the project (S-1840); with amounts the package stays.
+        const box = (name: string) =>
+            w.find(`[data-test="${name}"]`).element as HTMLInputElement;
+        expect(field('look.group')?.props('modelValue')).toBe('package');
+        expect(field('look.locale')?.props('modelValue')).toBe('en');
+        expect([
+            box('look-user').checked,
+            box('look-role').checked,
+            box('look-package').checked,
+            box('look-package').disabled,
+        ]).toEqual([false, true, true, true]);
+        // By person only while the names are there.
+        const groups = () =>
+            field('look.group')
+                ?.props('options')
+                .map((o: { value: string }) => o.value);
+        expect(groups()).not.toContain('user');
+        await w.find('[data-test="look-user"]').setValue(true);
+        expect(groups()).toContain('user');
+        expect(groups()).not.toContain('project');
+        await w.find('[data-test="keep-look"]').setValue(true);
         field('scope')?.vm.$emit('update:modelValue', 'company');
         await nextTick();
         await nextTick();
         expect(field('project_id')).toBeUndefined();
         expect(field('scope_id')?.props('options')).toEqual([
             { value: 'c1', text: 'Muster' },
+            { value: 'c2', text: 'Beispiel' },
         ]);
         await w.findAll('form')[1].trigger('submit');
         expect(sent[0]).toMatchObject({
@@ -101,6 +136,14 @@ describe('a report over several projects (S-1827)', () => {
             scope: 'company',
             scope_id: 'c1',
             with_amounts: true,
+            // Another customer: its own look, and nothing to keep.
+            look: {
+                columns: ['user', 'package'],
+                group: null,
+                order: 'date',
+                locale: null,
+            },
+            keep_look: false,
         });
 
         // Amounts one may not see in every project are refused, and it says so.

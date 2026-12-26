@@ -14,10 +14,12 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\ServiceReports\Domain\ReportAccess;
 use Modules\ServiceReports\Domain\ReportBatch;
 use Modules\ServiceReports\Domain\ReportDelivery;
 use Modules\ServiceReports\Domain\ReportFiles;
+use Modules\ServiceReports\Domain\ReportLook;
 use Modules\ServiceReports\Domain\ReportMails;
 use Modules\ServiceReports\Domain\Reports;
 use Modules\ServiceReports\Domain\ServiceReport;
@@ -63,6 +65,16 @@ class ReportApiController extends Controller
         ],
     ];
 
+    /** What a report shows (S-1840). */
+    private const array LOOK = [
+        'columns' => ['type' => 'array', 'items' => ['type' => 'string', 'enum' => ReportLook::COLUMNS], 'description' => 'Beside date, hours and description, which are always there. The names of people are in no file and in no figure when "user" is missing. "package" stays with amounts, "user" in a report on a person.'],
+        'group' => ['type' => ['string', 'null'], 'enum' => [...ReportLook::GROUPS, null], 'description' => '"project" only groups a report over several projects.'],
+        'order' => ['type' => 'string', 'enum' => ReportLook::ORDERS],
+        'locale' => ['type' => ['string', 'null'], 'description' => 'Null: the language of the customer.'],
+    ];
+
+    private const array KEPT = ['type' => 'object', 'required' => ['columns', 'group', 'order', 'locale', 'kept'], 'properties' => self::LOOK + ['kept' => ['type' => 'boolean', 'description' => 'False for the usual look, which stands for every customer without one of its own.']]];
+
     /** Body of a new report: project, period, amounts and the preset (S-0953). */
     private const array GENERATE = [
         'type' => 'object',
@@ -72,6 +84,7 @@ class ReportApiController extends Controller
             'with_amounts' => ['type' => 'boolean', 'description' => 'Rates and amounts; needs service_reports.view_amounts in the project, for a company or person in every project of the report'],
             'scope' => ['type' => 'string', 'enum' => ['project', 'work_package', 'contract', 'user', 'company', 'person'], 'description' => 'The whole project (default), a work package with the packages below it, a contract or a person of the project; a company (all its projects) or a person (all projects, for the inside only) over the projects in which the caller may make reports (S-1827)'],
             'scope_id' => ['type' => ['string', 'null'], 'description' => 'The work package, contract, user, company or person; required unless the scope is project'],
+            'look' => ['type' => ['object', 'null'], 'properties' => self::LOOK, 'description' => 'Without it the look kept for the customer. It changes no sum.'],
         ],
     ];
 
@@ -131,6 +144,31 @@ class ReportApiController extends Controller
     public function livePreview(Request $request, Reports $reports, ReportFiles $files, AuditLog $audit): Response
     {
         return app(ReportController::class)->livePreview($request, $reports, $files, $audit);
+    }
+
+    #[ApiOperation(summary: 'The look with which the reports of a customer start. service_reports.generate in one of its projects; else 404.', scope: 'service_reports:read', permission: 'service_reports.generate', response: self::KEPT, tag: 'service_reports', notFound: true)]
+    public function look(Request $request, string $company, ReportLook $looks, ProjectDirectory $projects): JsonResponse
+    {
+        $this->reports($request, $company, $projects);
+        $look = $looks->kept(strtolower($company));
+
+        return response()->json([...$look, 'kept' => $look !== ReportLook::USUAL]);
+    }
+
+    #[ApiOperation(summary: 'Set the look with which the reports of a customer start, also those of "batch" and of automations. What is left out of the body is as usual; the usual look is no longer kept. Reports that exist stay as they are.', scope: 'service_reports:write', permission: 'service_reports.generate', request: ['type' => 'object', 'properties' => self::LOOK], response: self::KEPT, tag: 'service_reports', notFound: true)]
+    public function keepLook(Request $request, string $company, ReportLook $looks, ProjectDirectory $projects): JsonResponse
+    {
+        $this->reports($request, $company, $projects);
+        $looks->keep(strtolower($company), $looks->from($request) ?? ReportLook::USUAL, $this->currentUser($request));
+
+        return $this->look($request, $company, $looks, $projects);
+    }
+
+    /** Somebody who may make reports for the customer: in one of its projects. */
+    private function reports(Request $request, string $company, ProjectDirectory $projects): void
+    {
+        $user = $this->currentUser($request);
+        abort_unless(array_any($projects->all(), fn (array $p): bool => $p['company_id'] === strtolower($company) && $this->permissions->allows($user, 'service_reports.generate', $p['id'])), 404);
     }
 
     // The right is checked in the project of the report, not by the route.

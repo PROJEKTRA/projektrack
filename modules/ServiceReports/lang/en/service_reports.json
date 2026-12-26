@@ -184,5 +184,18 @@
     "mail.salutation": "{brand}",
     "send.no_recipient": "No contact is chosen: this customer gets nothing.",
     "errors.send_too_many": "Send at most {max} reports at once. Nothing was sent.",
-    "errors.send_waiting": "One of these reports is already waiting to be sent to the same address at {customer}. Nothing was sent."
+    "errors.send_waiting": "One of these reports is already waiting to be sent to the same address at {customer}. Nothing was sent.",
+    "errors.look_person": "Without the names of people a report cannot be grouped by person.",
+    "look.title": "Look of the report",
+    "look.columns": "Columns",
+    "look.fixed": "Date, hours and description are always shown.",
+    "look.amounts": "With amounts the work package stays, because the amount is rounded once per work package and rate.",
+    "look.group": "Grouped by",
+    "look.group_none": "Not grouped",
+    "look.order": "Order",
+    "look.order_date": "By date, oldest first",
+    "look.order_date_desc": "By date, newest first",
+    "look.locale": "Language",
+    "look.locale_customer": "As the customer",
+    "look.keep": "Use this look for every report of {company}"
 }
