@@ -210,6 +210,7 @@
     "template.all_languages": "Alle Sprachen",
     "template.sample": "Muster",
     "template.remove": "Entfernen",
+    "template.remove_question": "„{name}“ für: {customer} entfernen? Die Datei wird gelöscht. Dateien freigegebener Nachweise bleiben.",
     "template.start": "Mit einer funktionierenden Vorlage beginnen",
     "template.start_help": "Laden Sie sie herunter, ändern Sie sie in Ihrer Textverarbeitung und laden Sie sie unten hoch.",
     "template.starter": "Vorlage herunterladen",

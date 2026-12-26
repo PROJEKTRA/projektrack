@@ -13,12 +13,15 @@ use App\Models\ProjectRole;
 use App\Models\Role;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
+use Modules\Absences\Domain\DayParts;
+use Modules\Absences\Domain\WorkingTime;
 use Modules\Automation\Domain\Engine;
 use Modules\Automation\Domain\Rule;
 use Modules\Automation\Domain\RuleNotice;
@@ -185,7 +188,7 @@ it('takes hours in hundredths as the whole minutes they stand for (S-1760, revie
     }
     expect(conditionRuns())->toBe(['done', 'skipped']);
     // Two days are not 2.2 days.
-    event(new Happened('absences.requested', null, null, $this->worker->id, [], [], ['days' => 4]));
+    event(new Happened('absences.requested', null, null, $this->worker->id, [], [], ['days' => 4 * DayParts::HALF]));
     expect(conditionRuns())->toBe(['skipped']);
 });
 
@@ -331,4 +334,26 @@ it('keeps the conditions of a rule when a program does not send them (S-1760, re
     expect($asked())->toHaveCount(1);
     $put(2, $sent);
     expect($asked())->toBe([]);
+});
+
+it('counts leave by the hour as the part of the day it is (review of 0.29, L9)', function () {
+    app(Settings::class)->save('absences', ['hourly' => true], $this->admin, only: true);
+    WorkingTime::query()->create(['user_id' => $this->worker->id, 'valid_from' => '2026-01-01', 'minutes' => [480, 480, 480, 480, 480, 0, 0]]);
+    app()->forgetScopedInstances();
+    foreach (['1' => 'min', '0.25' => 'min', '0.5' => 'below'] as $days => $op) {
+        conditionRule('absences.requested', [['field' => 'days', 'op' => $op, 'value' => (string) $days]]);
+    }
+    $ask = fn (string $day, ?string $from, ?string $to, array $more = []) => $this->actingAs($this->worker)->post('/absences', ['type' => 'vacation', 'start_date' => $day, 'end_date' => $day, 'from_time' => $from, 'to_time' => $to, ...$more])->assertSessionHasNoErrors();
+    // Eight of eight hours are a day, two are a quarter of it.
+    $ask('2026-11-09', '08:00', '16:00');
+    expect(conditionRuns())->toBe(['done', 'done', 'skipped']);
+    $ask('2026-11-10', '09:00', '11:00');
+    expect(conditionRuns())->toBe(['skipped', 'done', 'done']);
+    $ask('2026-11-11', '09:00', '10:59');
+    expect(conditionRuns())->toBe(['skipped', 'skipped', 'done']);
+    // Days and half days as before.
+    $ask('2026-11-12', null, null, ['half_start' => true]);
+    expect(conditionRuns())->toBe(['skipped', 'done', 'skipped']);
+    $ask('2026-11-13', null, null);
+    expect(conditionRuns())->toBe(['done', 'done', 'skipped']);
 });

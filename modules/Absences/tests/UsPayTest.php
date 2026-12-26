@@ -14,6 +14,7 @@ use App\Modules\TenantModules;
 use App\Settings\Settings;
 use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia;
+use Laravel\Sanctum\Sanctum;
 use Modules\Absences\Domain\Accrual;
 use Modules\Absences\Domain\Allowance;
 use Modules\Absences\Domain\Holidays;
@@ -129,4 +130,11 @@ it('carries what is left into the next year, up to the cap', function () {
 
     $row = Allowance::query()->where('user_id', $this->person->id)->where('year', 2027)->sole();
     expect([$row->halves, $row->carried_halves])->toBe([null, 10]);
+});
+
+it('tells the states also over the API, by their two letters (S-1860)', function () {
+    Sanctum::actingAs($this->admin, ['absences:read']);
+    $states = $this->getJson('/api/v1/absences/overtime')->assertOk()->json('states');
+    expect($states)->toBe(['federal' => OvertimeLaw::federalStates(), 'unsupported' => ['CT', 'KY', 'NV', 'OR', 'PR', 'RI']])
+        ->and($states['federal'])->toContain('TX')->toContain('KS')->not->toContain('CA');
 });

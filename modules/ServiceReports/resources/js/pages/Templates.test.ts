@@ -40,7 +40,10 @@ vi.mock('@inertiajs/vue3', () => ({
         return form;
     },
 }));
-vi.mock('@/i18n/strings', () => ({ t: (key: string) => key }));
+vi.mock('@/i18n/strings', () => ({
+    t: (key: string, values?: object) =>
+        values ? `${key} ${JSON.stringify(values)}` : key,
+}));
 vi.mock('@/i18n/formats', () => ({ formatDateTime: (at: string) => at }));
 
 import Templates from './Templates.vue';
@@ -133,7 +136,24 @@ describe('own templates of service reports (S-1850)', () => {
         );
         expect(locked.text()).toContain('service_reports:template.unusable');
         expect(w.text()).toContain('cannot be used');
-        await first.get('[data-test="template-remove"]').trigger('click');
+    });
+
+    it('asks with the names of the file and the customer before a template goes (review of 0.29, L11)', async () => {
+        const ask = vi.spyOn(window, 'confirm').mockReturnValueOnce(false);
+        const w = show([row, { ...row, id: 'b', company: null as never }]);
+        const [first, all] = w.findAll('[data-test="template-remove"]');
+        await first.trigger('click');
+        expect(ask.mock.calls[0][0]).toBe(
+            'service_reports:template.remove_question {"name":"ours.docx","customer":"Muster GmbH"}',
+        );
+        await all.trigger('click');
+        expect(ask.mock.calls[1]?.[0]).toContain(
+            'service_reports:template.all_customers',
+        );
+        expect(calls).toEqual([]);
+
+        ask.mockReturnValueOnce(true);
+        await first.trigger('click');
         expect(calls).toEqual([
             { how: 'delete', url: `/service-reports/templates/${row.id}` },
         ]);

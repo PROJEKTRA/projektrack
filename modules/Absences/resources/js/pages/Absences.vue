@@ -112,7 +112,12 @@ const hours = computed(() => byHour.value && canHour.value);
 
 // What the absence would meet, asked for as soon as the days are chosen.
 watch(
-    () => [open.value, form.start_date, form.end_date] as const,
+    () =>
+        [
+            open.value,
+            form.start_date,
+            hours.value ? form.start_date : form.end_date,
+        ] as const,
     ([shown, from, to]) => {
         if (shown && from && to && to >= from) {
             router.reload({ only: ['conflicts'], data: { from, to } });

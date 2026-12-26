@@ -21,7 +21,9 @@ defineProps<{ conflicts: Conflict[] }>();
                 c.from === c.to
                     ? formatDay(c.from)
                     : `${formatDay(c.from)} - ${formatDay(c.to)}`
-            }}</bdi>
+            }}</bdi><template v-if="c.from_time"
+                >, <bdi>{{ `${c.from_time}-${c.to_time}` }}</bdi></template
+            >
             <template v-if="c.waiting">
                 ({{ $t('absences:conflict.waiting') }})
             </template>

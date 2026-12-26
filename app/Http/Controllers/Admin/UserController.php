@@ -51,7 +51,7 @@ class UserController extends Controller
 
     public function __construct(private readonly ChangeableUsers $users, private readonly People $people) {}
 
-    public function index(Request $request, LoginThrottle $throttle, UserLinks $links, InvitationChoices $choices, Departments $groups): Response
+    public function index(Request $request, LoginThrottle $throttle, UserLinks $links, InvitationChoices $choices, Departments $groups): Response|RedirectResponse
     {
         $actor = $this->currentUser($request);
         $roles = $this->people->roles();
@@ -64,6 +64,10 @@ class UserController extends Controller
         $departments = array_map(fn (array $d): array => ['id' => $d['id'], 'name' => $d['name']], $groups->all());
         $department = Departments::chosen($request->query('department_id'), $departments);
         $page = $this->people->page($search, $department);
+        if ($page->isEmpty() && $page->currentPage() > 1) {
+            // The last one of the page was deleted, or is no longer found.
+            return redirect()->to($page->url($page->lastPage()));
+        }
         $ids = array_values(array_map(fn (User $u): string => $u->id, $page->items()));
         // The last sign-in of each person on the page, from the audit log.
         $lastLogin = AuditEntry::query()->where('action', 'auth.login')->whereIn('actor_id', $ids)
@@ -103,7 +107,7 @@ class UserController extends Controller
         [, $sent] = $this->people->invite($this->currentUser($request), $request->all());
         Inertia::flash('toast', ['type' => $sent ? 'success' : 'warning', 'message' => __($sent ? 'core:users.invited' : 'core:users.invited_no_mail')]);
 
-        return to_route('admin.users.index');
+        return self::toList();
     }
 
     /** What a list of people would do (S-1801); nothing is saved or sent. */
@@ -119,7 +123,7 @@ class UserController extends Controller
         $result = $list->invite($this->file($request), $this->currentUser($request));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('core:users.list_done', ['count' => $result['new']])]);
 
-        return to_route('admin.users.index');
+        return self::toList();
     }
 
     private function file(Request $request): string
@@ -142,7 +146,7 @@ class UserController extends Controller
         };
         Inertia::flash('toast', ['type' => $sent ? 'success' : 'warning', 'message' => __($message)]);
 
-        return to_route('admin.users.index');
+        return self::toList();
     }
 
     public function update(Request $request, string $user): RedirectResponse
@@ -150,7 +154,7 @@ class UserController extends Controller
         $this->people->change($this->currentUser($request), $user, $request->all());
         Inertia::flash('toast', ['type' => 'success', 'message' => __('core:users.saved')]);
 
-        return to_route('admin.users.index');
+        return self::toList();
     }
 
     /** Skills and languages (S-1813). */
@@ -159,8 +163,7 @@ class UserController extends Controller
         $this->people->describe($this->currentUser($request), $user, $request->all());
         Inertia::flash('toast', ['type' => 'success', 'message' => __('core:users.saved')]);
 
-        // Back to the same search and page of the list.
-        return back(fallback: route('admin.users.index'));
+        return self::toList();
     }
 
     /**
@@ -182,7 +185,7 @@ class UserController extends Controller
         };
         Inertia::flash('toast', ['type' => $sent ? 'success' : 'warning', 'message' => __($message)]);
 
-        return to_route('admin.users.index');
+        return self::toList();
     }
 
     /**
@@ -220,7 +223,7 @@ class UserController extends Controller
         }
         Inertia::flash('toast', ['type' => 'success', 'message' => __('core:users.password_set')]);
 
-        return to_route('admin.users.index');
+        return self::toList();
     }
 
     /**
@@ -247,7 +250,7 @@ class UserController extends Controller
         }
         Inertia::flash('toast', ['type' => 'success', 'message' => __('core:users.deleted')]);
 
-        return to_route('admin.users.index');
+        return self::toList();
     }
 
     /** A leaver (BL-033): no sign-in from now on. */
@@ -256,7 +259,7 @@ class UserController extends Controller
         $this->people->deactivate($this->currentUser($request), $user);
         Inertia::flash('toast', ['type' => 'success', 'message' => __('core:users.deactivated')]);
 
-        return to_route('admin.users.index');
+        return self::toList();
     }
 
     public function reactivate(Request $request, string $user): RedirectResponse
@@ -264,7 +267,7 @@ class UserController extends Controller
         $this->people->reactivate($this->currentUser($request), $user);
         Inertia::flash('toast', ['type' => 'success', 'message' => __('core:users.reactivated')]);
 
-        return to_route('admin.users.index');
+        return self::toList();
     }
 
     /**
@@ -279,7 +282,15 @@ class UserController extends Controller
         $audit->record('auth.unlocked', $person, [], $actor);
         Inertia::flash('toast', ['type' => 'success', 'message' => __('core:users.unlocked')]);
 
-        return to_route('admin.users.index');
+        return self::toList();
+    }
+
+    /** The list with the same search, department and page, else the whole one. */
+    private static function toList(): RedirectResponse
+    {
+        $list = route('admin.users.index');
+
+        return strtok(url()->previous(), '?') === $list ? back() : redirect()->to($list);
     }
 
     /** Never the own account, and nobody whose roles hold more than the actor holds. */

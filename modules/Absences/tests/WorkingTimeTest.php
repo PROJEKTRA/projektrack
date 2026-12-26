@@ -211,7 +211,8 @@ it('shows the hours of a department side by side, only to who manages absences',
         ->and($rows[$this->employee->id]['balance'])->toBe($alone['balance']);
 
     // The lead has no right by that.
-    $this->actingAs($this->employee)->get("/absences/working-time?department_id={$design}")->assertNotFound();
+    $own = $this->actingAs($this->employee)->get("/absences/working-time?department_id={$design}")->assertOk()->inertiaProps();
+    expect($own['department'])->toBeNull()->and($own['people'])->toBe([])->and($own['person']['id'])->toBe($this->employee->id);
     expect($this->get('/absences/working-time')->assertOk()->inertiaProps('departments'))->toBe([]);
 
     $token = fn (User $user): string => app(ApiTokens::class)->create($user, 't', ['absences:read'], 30)['secret'];
@@ -237,4 +238,11 @@ it('adds up in the hours of a department also when overtime comes from the years
         ->and($row['since'])->toBe('2025-12-01')->and($row['until'])->toBeNull()
         // Nothing is counted for them, and the page can say so.
         ->and($rows[$without->id]['since'])->toBeNull()->and($rows[$left->id]['until'])->toBe('2026-03-31');
+});
+
+it('opens the working hours of everybody when the department is gone (review of 0.29, L7)', function () {
+    $design = app(Departments::class)->save($this->controller, null, ['name' => 'Design', 'people' => [$this->employee->id]])->id;
+    $this->actingAs($this->controller)->get("/absences/working-time?department_id={$design}&year=2026")->assertOk();
+    app(Departments::class)->delete($this->controller, $design);
+    expect($this->get("/absences/working-time?department_id={$design}&year=2025")->assertOk()->inertiaProps('department'))->toBeNull();
 });

@@ -42,6 +42,9 @@ const plans: Record<string, Plan> = {
     },
 };
 
+/** Digits of the longest number of any country, with its calling code. */
+const LONGEST = 15;
+
 /**
  * A telephone number in the form of its country, and the address a tap calls
  * (S-1859). What fits no form, or carries a remark, is shown as it was typed.
@@ -55,10 +58,16 @@ export function phone(
     reader: string,
 ): { text: string; href: string | null } {
     // The number itself, up to a remark; "+49 (0) 30" has a zero nobody dials.
-    const lead = /^\s*\+?[\d\s()./-]*/.exec(typed)?.[0] ?? '';
+    let lead = /^\s*\+?[\d\s()./-]*/.exec(typed)?.[0] ?? '';
+    const tooLong = (text: string): boolean =>
+        text.replace(/\D/g, '').replace(/^00/, '').length > LONGEST;
+    if (tooLong(lead)) {
+        // Two numbers: the first one ends at a slash that is not the one behind its area.
+        lead = /^(?:\D*\d){7,}?[^\d/]*(?=\/)/.exec(lead)?.[0] ?? lead;
+    }
     const number = lead.replace(/^(\s*(?:\+|00).*?)\(0\)/, '$1');
     const digits = number.replace(/\D/g, '');
-    if (digits.length < 3) {
+    if (digits.length < 3 || tooLong(lead)) {
         return { text: typed, href: null };
     }
     const abroad = number.trim().startsWith('+')
@@ -72,10 +81,15 @@ export function phone(
     const national =
         plan &&
         (abroad === null
-            ? digits.replace(
-                  new RegExp(`^${plan.trunk || `${plan.code}(?=\\d{10}$)`}`),
-                  '',
-              )
+            ? // Without the area, where one is dialled with a zero, nobody knows which one it is.
+              digits.startsWith(plan.trunk)
+                ? digits.replace(
+                      new RegExp(
+                          `^${plan.trunk || `${plan.code}(?=\\d{10}$)`}`,
+                      ),
+                      '',
+                  )
+                : undefined
             : abroad.slice(plan.code.length));
     const form =
         national === undefined

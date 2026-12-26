@@ -39,7 +39,7 @@ class WorkingTimeController extends Controller
         $year = AbsenceController::year($request, $calendar);
         // For who manages absences: the people of a department side by side (S-1855).
         $departments = $manage ? app(Departments::class)->of(self::people(...)) : [];
-        $department = AbsenceController::department($request, $departments);
+        $department = Departments::chosen($request->query('department_id'), $departments);
 
         return Inertia::render('Absences::WorkingTime', [
             'year' => $year,

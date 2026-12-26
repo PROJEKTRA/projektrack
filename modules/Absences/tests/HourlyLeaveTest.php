@@ -7,12 +7,15 @@
 
 use App\Api\ApiTokens;
 use App\Authorization\RoleManager;
+use App\I18n\Formats;
 use App\Models\AppNotification;
 use App\Models\AuditEntry;
+use App\Models\ProjectRole;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Notifications\InAppChannel;
 use App\Privacy\PersonalRecords;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
@@ -31,6 +34,9 @@ use Modules\Absences\Domain\HoursOfTeam;
 use Modules\Absences\Domain\OutOfOffice;
 use Modules\Absences\Domain\WorkingTime;
 use Modules\Absences\Domain\WorkingTimes;
+use Modules\Crm\Domain\Company;
+use Modules\Projects\Domain\Project;
+use Modules\Projects\Domain\ProjectMember;
 use Modules\Timesheets\Contracts\DaysOff;
 
 /*
@@ -422,3 +428,73 @@ it('counts the minutes that pass when the clock changes', function (string $day,
     app(TenantContext::class)->set($this->tenant);
     expect(AbsenceRequest::query()->sole()->minutes)->toBe($minutes);
 })->with(['an hour less' => ['2027-03-28', '01:00', '04:00', 120], 'an hour more' => ['2027-10-31', '01:00', '04:00', 240]]);
+
+it('tells the times in the message, the mail and the conflicts of others (review of 0.29, L8)', function () {
+    Notification::fake();
+    hourAsk($this->emir, '2026-11-17', '09:00', '11:00')->assertSessionHasNoErrors();
+    hourAsk($this->emir, '2026-11-18', null, null, ['end_date' => '2026-11-19'])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    $day = fn (string $date): string => app(Formats::class)->for($this->boss)->day($date);
+    $says = fn (string $what, string $from, string $to): string => __("absences:notice.{$what}", ['name' => $this->emir->name, 'from' => $from, 'to' => $to], 'en');
+    $mails = Notification::sent($this->boss, AbsenceNotice::class)->map(fn (AbsenceNotice $n): string => str_replace('\\', '', (string) $n->toMail($this->boss)->introLines[0]))->all();
+    expect($mails)->toBe([$says('requested', "{$day('2026-11-17')} 09:00", "{$day('2026-11-17')} 11:00"), $says('requested', $day('2026-11-18'), $day('2026-11-19'))])
+        ->and(Notification::sent($this->boss, AbsenceNotice::class)->first()->url())->toBe('/absences/approvals');
+
+    // In the product, on the page and over the API.
+    $request = AbsenceRequest::query()->whereNotNull('from_time')->sole();
+    app(InAppChannel::class)->send($this->boss, new AbsenceNotice('requested', $this->emir->name, ...$request->span()));
+    expect($this->actingAs($this->boss)->get('/notifications')->assertOk()->inertiaProps('notifications.0.message'))->toBe($mails[0]);
+    $admin = hourPerson('admin', null);
+    app(InAppChannel::class)->send($admin, new AbsenceNotice('requested', $this->emir->name, ...$request->span()));
+    app()->forgetScopedInstances();
+    Sanctum::actingAs($admin, ['core:read']);
+    expect(json_encode($this->getJson('/api/v1/notifications')->assertOk()->json(), JSON_UNESCAPED_SLASHES))->toContain("{$day('2026-11-17')} 09:00");
+});
+
+it('names the hours of a colleague among the conflicts, and those of a new working time (review of 0.29, L8)', function () {
+    $company = Company::query()->create(['number' => 'C-00001', 'name' => 'Demo', 'kind' => 'customer', 'status' => 'active', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']);
+    $project = Project::query()->create(['company_id' => $company->id, 'number' => 'P-00001', 'name' => 'Portal', 'status' => 'active', 'billing_model' => 'internal', 'currency' => 'EUR']);
+    foreach ([$this->emir, $this->lena] as $user) {
+        ProjectMember::query()->create(['project_id' => $project->id, 'user_id' => $user->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_member')->firstOrFail()->id]);
+    }
+    hourAsk($this->emir, '2026-12-08', '09:00', '11:00')->assertSessionHasNoErrors();
+    hourAsk($this->lena, '2026-12-08', null, null)->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    $rows = collect($this->actingAs($this->boss)->get('/absences/approvals')->assertOk()->inertiaProps('requests'))->keyBy('person');
+    $met = ['kind' => 'person', 'project' => null, 'from' => '2026-12-08', 'to' => '2026-12-08', 'waiting' => true];
+    expect($rows[$this->lena->name]['conflicts'])->toEqual([[...$met, 'name' => $this->emir->name, 'from_time' => '09:00', 'to_time' => '11:00']])
+        ->and($rows[$this->emir->name]['conflicts'])->toEqual([[...$met, 'name' => $this->lena->name]]);
+    $admin = hourPerson('admin', null);
+    app()->forgetScopedInstances();
+    Sanctum::actingAs($admin, ['absences:read']);
+    expect(collect($this->getJson('/api/v1/absences/approvals')->assertOk()->json('data'))->firstWhere('person', $this->lena->name)['conflicts'][0])->toMatchArray(['from_time' => '09:00', 'to_time' => '11:00']);
+
+    Notification::fake();
+    app(TenantContext::class)->set($this->tenant);
+    app()->forgetScopedInstances();
+    app(WorkingTimes::class)->set($this->emir, '2026-12-01', [240, 240, 240, 240, 240, 0, 0], $this->boss);
+    Notification::assertSentTo($this->emir, AbsenceNotice::class, fn (AbsenceNotice $n): bool => array_diff_key($n->arguments(), ['name' => 1]) === ['from' => '2026-12-08 09:00', 'to' => '2026-12-08 11:00']);
+});
+
+it('decides, cancels and counts anew what was asked for by the hour before it was switched off (S-1854)', function () {
+    foreach (['2026-12-08', '2026-12-09', '2026-12-10'] as $day) {
+        hourAsk($this->emir, $day, '09:00', '11:00')->assertSessionHasNoErrors();
+    }
+    hourSettings(['hourly' => false]);
+    hourAsk($this->emir, '2026-12-11', '09:00', '11:00')->assertSessionHasErrors('from_time');
+    app(TenantContext::class)->set($this->tenant);
+    $of = fn (string $day): AbsenceRequest => AbsenceRequest::query()->whereDate('start_date', $day)->sole();
+    $page = $this->actingAs($this->emir)->get('/absences')->assertOk();
+    expect($page->inertiaProps('hourly'))->toBe([])->and($page->inertiaProps('absences.0'))->toMatchArray(['from_time' => '09:00', 'minutes' => 120, 'can_cancel' => true]);
+    $this->post("/absences/{$of('2026-12-08')->id}/cancel")->assertSessionHasNoErrors();
+    $decide = fn (string $day, array $with) => $this->actingAs($this->boss)->post('/absences/approvals', ['ids' => [$of($day)->id], ...$with])->assertSessionHasNoErrors();
+    $decide('2026-12-09', ['decision' => 'approve']);
+    $decide('2026-12-10', ['decision' => 'reject', 'reason' => 'No']);
+    app(TenantContext::class)->set($this->tenant);
+    expect([$of('2026-12-08')->status, $of('2026-12-09')->status, $of('2026-12-10')->status])->toBe(['cancelled', 'approved', 'rejected'])
+        ->and(hourLeft($this->emir))->toBe(['left' => 39, 'minutes' => 120]);
+    // Two of four hours are half a day.
+    app()->forgetScopedInstances();
+    app(WorkingTimes::class)->set($this->emir, '2026-12-01', [240, 240, 240, 240, 240, 0, 0], $this->boss);
+    expect(hourLeft($this->emir))->toBe(['left' => 39, 'minutes' => 0]);
+});

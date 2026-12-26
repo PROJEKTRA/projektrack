@@ -10,12 +10,12 @@ namespace App\Users;
 use App\Audit\AuditLog;
 use App\Authorization\UserType;
 use App\Models\User;
-use App\Tenancy\TenantContext;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -24,7 +24,7 @@ use Illuminate\Validation\ValidationException;
  */
 final readonly class Departments
 {
-    public function __construct(private AuditLog $audit, private TenantContext $tenant) {}
+    public function __construct(private AuditLog $audit) {}
 
     /** @return list<array{id: string, name: string, lead_id: string|null, people: list<string>}> */
     public function all(): array
@@ -55,7 +55,7 @@ final readonly class Departments
     }
 
     /**
-     * The one chosen in the address of a page, when it is among those offered.
+     * The one chosen in the address of a page, when it is among those offered; also for other lists, as projects.
      *
      * @param  list<array{id: string, name: string}>  $offered
      */
@@ -67,7 +67,9 @@ final readonly class Departments
     }
 
     /**
-     * Add one, or change it. "people" are all who are in it afterwards; somebody of another department moves.
+     * Add one, or change it. "people" are all who are in it afterwards; somebody of another department moves. With
+     * "people_before", those the list was made from, only who was added or taken out of it changes: what somebody
+     * else saved meanwhile stays.
      *
      * @param  array<mixed>  $input
      *
@@ -77,7 +79,7 @@ final readonly class Departments
     {
         $department = $id === null ? new Department : Department::query()->findOrFail(strtolower($id));
         $input['name'] = is_string($input['name'] ?? null) ? Str::squish($input['name']) : null;
-        foreach (['lead_id', 'people'] as $key) {
+        foreach (['lead_id', 'people', 'people_before'] as $key) {
             // As they are stored, whatever the letters of an id.
             $input[$key] = match (true) {
                 is_string($input[$key] ?? null) => strtolower($input[$key]),
@@ -85,10 +87,17 @@ final readonly class Departments
                 default => $input[$key] ?? null,
             };
         }
-        /** @var array{name: string, lead_id: string|null, people: list<string>} $data */
+        $taken = __('validation.unique', ['attribute' => __('validation.attributes.name')]);
+        /** @var array{name: string, lead_id: string|null, people: list<string>, people_before: list<string>|null} $data */
         $data = Validator::make($input, [
-            'name' => ['required', 'string', 'max:100', Rule::unique('departments', 'name')->where('tenant_id', $this->tenant->id())->ignore($department->exists ? $department->id : null)],
+            // The same in every database: "Design" and "design" are one name.
+            'name' => ['required', 'string', 'max:100', function (string $attribute, mixed $name, Closure $fail) use ($department, $taken): void {
+                if (is_string($name) && Department::query()->get(['id', 'name'])->contains(fn (Department $d): bool => $d->id !== $department->id && mb_strtolower($d->name) === mb_strtolower($name))) {
+                    $fail($taken);
+                }
+            }],
             'lead_id' => ['nullable', 'string'], 'people' => ['present', 'list', 'max:2000'], 'people.*' => ['string', 'distinct'],
+            'people_before' => ['nullable', 'list', 'max:2000'], 'people_before.*' => ['string'],
         ])->validate();
         // Who left stays where they are; nobody new is put in or leads.
         $known = self::people()
@@ -102,19 +111,25 @@ final readonly class Departments
             throw ValidationException::withMessages(['people' => __('core:departments.unknown_person')]);
         }
 
-        return DB::transaction(function () use ($actor, $department, $data): Department {
-            $new = ! $department->exists;
-            $department->fill(['name' => $data['name'], 'lead_id' => $data['lead_id']])->save();
-            $before = array_values(array_filter(User::query()->where('department_id', $department->id)->pluck('id')->all(), is_string(...)));
-            [$out, $in] = [array_values(array_diff($before, $data['people'])), array_values(array_diff($data['people'], $before))];
-            User::query()->whereIn('id', $out)->where('department_id', $department->id)->toBase()->update(['department_id' => null]);
-            foreach (array_chunk($in, 500) as $some) {
-                User::query()->whereIn('id', $some)->toBase()->update(['department_id' => $department->id]);
-            }
-            $this->audit->record($new ? 'departments.created' : 'departments.updated', $department, ['name' => $department->name, 'lead_id' => $department->lead_id, 'in' => $in, 'out' => $out], $actor);
+        try {
+            return DB::transaction(function () use ($actor, $department, $data): Department {
+                $new = ! $department->exists;
+                $department->fill(['name' => $data['name'], 'lead_id' => $data['lead_id']])->save();
+                $before = array_values(array_filter(User::query()->where('department_id', $department->id)->pluck('id')->all(), is_string(...)));
+                $seen = $data['people_before'] ?? $before;
+                [$out, $in] = [array_values(array_intersect($before, array_diff($seen, $data['people']))), array_values(array_diff($data['people'], $seen, $before))];
+                User::query()->whereIn('id', $out)->where('department_id', $department->id)->toBase()->update(['department_id' => null]);
+                foreach (array_chunk($in, 500) as $some) {
+                    User::query()->whereIn('id', $some)->toBase()->update(['department_id' => $department->id]);
+                }
+                $this->audit->record($new ? 'departments.created' : 'departments.updated', $department, ['name' => $department->name, 'lead_id' => $department->lead_id, 'in' => $in, 'out' => $out], $actor);
 
-            return $department;
-        });
+                return $department;
+            });
+        } catch (UniqueConstraintViolationException) {
+            // Somebody was faster, or the database takes "Café" and "Cafe" for one name.
+            throw ValidationException::withMessages(['name' => $taken]);
+        }
     }
 
     /** @return Builder<User> who can be in a department: the people of the company, not its customers */

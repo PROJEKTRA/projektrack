@@ -68,6 +68,11 @@ function open(look: Look | null): void {
 }
 
 function save(): void {
+    // Enter reaches this also while the button is locked.
+    if (form.processing) {
+        return;
+    }
+
     const target =
         editing.value === 'new'
             ? DocumentLookController.store()
@@ -95,6 +100,11 @@ function remove(look: Look): void {
         router.delete(DocumentLookController.destroy.url(look.id), {
             preserveScroll: true,
             preserveState: true,
+            onSuccess: () => {
+                if (editing.value === look.id) {
+                    editing.value = null;
+                }
+            },
         });
     }
 }

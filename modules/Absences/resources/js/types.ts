@@ -10,6 +10,9 @@ export type Conflict = {
     project: string | null;
     from: string;
     to: string;
+    /** By the hour on one day (S-1854). */
+    from_time?: string | null;
+    to_time?: string | null;
     /** Asked for, not decided yet. */
     waiting: boolean;
 };

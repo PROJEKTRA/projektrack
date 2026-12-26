@@ -167,7 +167,7 @@ final class WorkingTimes
         $changed = [];
         $taken = [];
         // Only when the change stays: a preview takes it back.
-        $tell = fn (string $start, string $end) => DB::afterCommit(fn () => $person->notify(new AbsenceNotice('recounted', $actor->name, $start, $end)));
+        $tell = fn (AbsenceRequest $request) => DB::afterCommit(fn () => $person->notify(new AbsenceNotice('recounted', $actor->name, ...$request->span())));
         // Hours last: they take what days leave of a day.
         foreach (AbsenceRequest::query()->where('user_id', $userId)->whereIn('status', AbsenceRequest::LIVE)->whereDate('end_date', '>=', $from)->orderByRaw('case when minutes is null then 0 else 1 end')->orderBy('start_date')->orderBy('id')->lockForUpdate()->get() as $request) {
             [$start, $end] = [$request->start_date->toDateString(), $request->end_date->toDateString()];
@@ -179,7 +179,7 @@ final class WorkingTimes
                 $now = $hours('now', $this->recountHours($request, $start));
                 if (array_values($now) !== array_values($was)) {
                     $changed[$request->id] = [...$was, ...$now];
-                    $tell($start, $end);
+                    $tell($request);
                 }
 
                 continue;
@@ -198,7 +198,7 @@ final class WorkingTimes
                 $changed[$request->id] = ['was' => $request->halves, 'now' => $now];
                 $request->update(['halves' => $now]);
                 // Fewer or more days of vacation: the person hears of it.
-                $tell($start, $end);
+                $tell($request);
             }
         }
 

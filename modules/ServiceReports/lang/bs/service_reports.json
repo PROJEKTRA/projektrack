@@ -210,6 +210,7 @@
     "template.all_languages": "Svi jezici",
     "template.sample": "Primjer",
     "template.remove": "Ukloni",
+    "template.remove_question": "Ukloniti „{name}“ za: {customer}? Datoteka će se obrisati. Datoteke odobrenih izvještaja ostaju.",
     "template.start": "Počnite od obrasca koji radi",
     "template.start_help": "Preuzmite ga, izmijenite u programu za tekst i učitajte ispod.",
     "template.starter": "Preuzmi obrazac",

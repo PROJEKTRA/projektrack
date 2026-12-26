@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
 use Illuminate\Support\Str;
+use Modules\Absences\Domain\RegionChange;
 use Modules\Crm\Domain\Company;
 use Modules\Invoices\Domain\InvoiceLine;
 use Modules\Projects\Domain\Contract;
@@ -26,6 +27,7 @@ use Modules\Rates\Domain\Surcharges;
 use Modules\Rates\Domain\Valuation;
 use Modules\ServiceReports\Domain\Reports;
 use Modules\Timesheets\Contracts\ApprovedTime;
+use Modules\Timesheets\Contracts\PublicHolidays;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\Timesheets;
 
@@ -159,4 +161,30 @@ it('claims a surcharge on the invoice only for the hours that had it', function 
     expect(surchargedTime('2026-12-18', 480))->toBe(['150.0000', 120000]);
     $this->actingAs($this->controller)->post('/invoices/from-time', ['project_id' => $this->project->id, 'period_from' => '2026-12-01', 'period_to' => '2026-12-31'])->assertSessionHasNoErrors();
     expect(InvoiceLine::query()->sole()->only(['description', 'minutes', 'net_minor']))->toBe(['description' => '1 Consulting (Sunday +50 %: 1:00 h)', 'minutes' => 540, 'net_minor' => 135000]);
+});
+
+it('pays the holiday of the town of one person, and approved time keeps it when their region changes (S-1856)', function () {
+    app(Settings::class)->save('absences', ['region' => 'de_by'], $this->controller, only: true);
+    app()->forgetScopedInstances();
+    surcharge('saturday', '25');
+    surcharge('holiday', '100');
+    $region = fn (?string $region, string $from) => $this->actingAs($this->controller)->put("/absences/people/{$this->employee->id}", ['year' => 2026, 'halves' => 40, 'carried_halves' => 0, 'region' => $region, 'region_from' => $from]);
+    $region('de_by_augsburg', '2026-07-01')->assertSessionHasNoErrors();
+    app()->forgetScopedInstances();
+    // 8 August 2026 is a Saturday, and a holiday in Augsburg alone.
+    expect(surchargedTime('2026-08-08'))->toBe(['200.0000', 20000]);
+    $kept = fn (): array => Valuation::query()->orderBy('id')->get()->map(fn (Valuation $v): array => [$v->kind, $v->rate, $v->amount_minor, $v->base_rate, $v->surcharges])->all();
+    $before = $kept();
+
+    // Not back past the approved day; from the next day on nothing of it moves.
+    $region('de_by', '2026-08-08')->assertSessionHasErrors('region_from');
+    $region('de_by', '2026-08-09')->assertSessionHasNoErrors();
+    app()->forgetScopedInstances();
+    expect($kept())->toEqual($before);
+    // Also when it is corrected, with a region that says nothing of the town any more.
+    RegionChange::query()->delete();
+    app()->forgetScopedInstances();
+    expect(app(PublicHolidays::class)->isHoliday($this->employee->id, '2026-08-08'))->toBeFalse();
+    app(Timesheets::class)->correct($this->controller, TimeEntry::query()->sole(), 120, 'One hour was missing');
+    expect(Valuation::query()->where('kind', 'sales')->orderBy('id')->get()->map(fn (Valuation $v): array => [$v->rate, $v->amount_minor])->all())->toBe([['200.0000', 20000], ['200.0000', 20000]]);
 });

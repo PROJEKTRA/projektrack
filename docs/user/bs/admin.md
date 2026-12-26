@@ -197,6 +197,8 @@ Pravo `absences.view_reasons` dajte samo onima koji smiju znati za bolovanje. Ak
 
 Pod **Odsustva > Radni sati (plan)** izaberite osobu i **Postavi radno vrijeme**: sate svakog dana u sedmici od određenog dana. Stranica od tada prikazuje plan, knjižene i prekovremene sate do jučer. Praznici i neradni dani firme nemaju plan. Odobrena odsustva se računaju kao odrađena, a **Slobodno za prekovremene sate** troši prekovremene sate. **Promijeni prekovremene sate** dodaje prenesene ili oduzima isplaćene sate. Vaše radno vrijeme postavlja neko drugi. Kad je neko otišao, saldo se završava njegovim posljednjim danom, a to je dan kad ste osobu deaktivirali. Slobodni dani za prekovremene sate nakon tog dana i dalje ih troše, a sati koje isplatite kasnije i dalje se računaju. Ako je posljednji radni dan bio drugi, ispravite to s **Promijeni prekovremene sate**; osoba ostaje u listi. Ako nekoga ponovo aktivirate, za vrijeme između nema sati za rad.
 
+Firme u Sjedinjenim Američkim Državama imaju i **Odsustva > Prekovremeni za plate**: knjižene sate po radnoj sedmici, redovne, jedan i po puta i dvostruko plaćene. Najprije svakoj osobi unesite status, a zaposlenom s pravom na prekovremene i pravila koja važe: savezna (preko 40 sati sedmično) ili pravila Aljaske, Kalifornije ili Kolorada. Savezno pravilo važi i u većini drugih država; prozor ih navodi. Connecticut, Kentucky, Nevada, Oregon, Portoriko i Rhode Island imaju vlastita pravila koja Projektrack ne podržava: te sate obračunajte sa svojim obračunom plata. Pojedine djelatnosti mogu imati druge granice, a konačnu riječ ima vaš obračun plata.
+
 ## Ponude
 
 1. Uključite **Ponude** u **Admin > Moduli**. Podaci vaše firme dolaze iz postavki faktura.

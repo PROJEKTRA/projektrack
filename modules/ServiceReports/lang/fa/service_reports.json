@@ -210,6 +210,7 @@
     "template.all_languages": "همه زبان‌ها",
     "template.sample": "نمونه",
     "template.remove": "برداشتن",
+    "template.remove_question": "«{name}» برای: {customer} برداشته شود؟ پرونده حذف می‌شود. پرونده‌های گزارش‌های تأییدشده می‌مانند.",
     "template.start": "با قالبی که کار می‌کند شروع کنید",
     "template.start_help": "آن را دانلود کنید، در واژه‌پرداز خود تغییر دهید و پایین بارگذاری کنید.",
     "template.starter": "دانلود قالب",

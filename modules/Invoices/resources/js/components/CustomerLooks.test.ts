@@ -31,7 +31,7 @@ vi.mock('@inertiajs/vue3', async () => {
                     return form;
                 },
                 submit: (target: { url: string }, options: object) =>
-                    submit(target, shape(form), options),
+                    submit(target, shape(form), options, form),
             });
 
             return form;
@@ -130,4 +130,29 @@ it('says how many customers have a look before it is deleted (S-1853)', async ()
     ask.mockReturnValueOnce(true);
     await w.get('[data-test="look-delete-a1"]').trigger('click');
     expect(remove.mock.calls[0][0]).toContain('/invoices/design/looks/a1');
+});
+
+it('closes the form of a look that is deleted, and keeps another one open (review of 0.29, L12)', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    remove.mockImplementation((_url, options) => options.onSuccess?.());
+    const w = page();
+    await w.get('[data-test="look-new"]').trigger('click');
+    await w.get('[data-test="look-delete-a1"]').trigger('click');
+    expect(w.find('[data-test="look-form"]').exists()).toBe(true);
+
+    await w.get('[data-test="look-edit-a1"]').trigger('click');
+    await w.get('[data-test="look-delete-a1"]').trigger('click');
+    expect(w.find('[data-test="look-form"]').exists()).toBe(false);
+});
+
+it('sends a look once, however often Enter is pressed (review of 0.29, L12)', async () => {
+    submit.mockImplementation((_target, _data, _options, form) => {
+        form.processing = true;
+    });
+    const w = page();
+    await w.get('[data-test="look-new"]').trigger('click');
+    const name = w.get('input[name="look_name"]');
+    await name.trigger('keydown', { key: 'Enter' });
+    await name.trigger('keydown', { key: 'Enter' });
+    expect(submit).toHaveBeenCalledTimes(1);
 });

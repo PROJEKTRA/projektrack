@@ -210,6 +210,7 @@
     "template.all_languages": "Todos los idiomas",
     "template.sample": "Ejemplo",
     "template.remove": "Quitar",
+    "template.remove_question": "¿Quitar «{name}» para: {customer}? El archivo se elimina. Los archivos de los informes aprobados se quedan.",
     "template.start": "Empezar con una plantilla que funciona",
     "template.start_help": "Descárguela, cámbiela en su procesador de textos y súbala más abajo.",
     "template.starter": "Descargar la plantilla",

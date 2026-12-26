@@ -197,6 +197,8 @@ Give the permission `absences.view_reasons` only to people who may know about si
 
 Under **Absences > Working hours (plan)** choose a person and **Set working time**: the hours of each day of the week from a day on. From then on the page shows target, booked hours and overtime up to yesterday. Public holidays and company days have no target; approved absences count as worked, **Time off for overtime** uses the overtime up. **Change overtime** adds hours brought along or takes away hours paid out. Somebody else sets your own working time. When somebody has left, the balance ends on their last day, the day you deactivated the person. Days off for overtime after that day still use the overtime up, and hours you pay out later still count. If the last working day was another one, correct it with **Change overtime**; the person stays in the list. If you activate somebody again, the time between counts no hours to work.
 
+Companies in the United States also have **Absences > Overtime for payroll**: booked hours by work week, regular, at one and a half and at double the rate. Set a status for each person first, and for an employee with overtime the rules that count: the federal ones (over 40 hours a week) or those of Alaska, California or Colorado. The federal rule also counts in most other states; the window names them. Connecticut, Kentucky, Nevada, Oregon, Puerto Rico and Rhode Island have rules of their own that Projektrack does not support: work these hours out with your payroll provider. Single trades can have other limits, and your payroll provider has the last word.
+
 ## Quotes
 
 1. Switch **Quotes** on in **Admin > Modules**. The data of your company comes from the settings of the invoices.
