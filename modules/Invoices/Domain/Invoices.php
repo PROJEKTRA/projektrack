@@ -546,8 +546,8 @@ final class Invoices
      * A new draft with the lines of an invoice (draft, issued or cancelled) as plain lines:
      * same customer, project, currency and period, no number, no tax case chosen. It never
      * holds time or a service report version, so nothing is billed twice through a link.
-     * A time line becomes its hours (to four decimals, half up) at its hourly rate. Expenses
-     * are left out: they were paid once and stay with the invoice that holds them.
+     * A time line becomes its hours (to four decimals, half up) at its hourly rate, with the
+     * amount of its minutes as long as nobody changes it (S-1857). Expenses are left out: they were paid once and stay with the invoice that holds them.
      */
     public function copy(Invoice $invoice, User $actor, bool $correction = false): Invoice
     {
@@ -561,16 +561,17 @@ final class Invoices
             }
             $company = $this->companies->billing($source->company_id, $source->service_to->toDateString()) ?? abort(404);
             $copy = $this->create($company, $source->project_id, $source->service_from->toDateString(), $source->service_to->toDateString(), $source->currency);
-            $lines = [];
+            $lines = $times = [];
             foreach ($source->lines()->get() as $line) {
                 if ($line->expense_id !== null && ! $correction) {
                     continue;
                 }
-                $quantity = $line->minutes === null ? (string) $line->quantity : (string) BigRational::of($line->minutes)->dividedBy(60)->toScale(4, RoundingMode::HalfUp);
+                $times[] = $line->minutes ?? $line->billed_minutes;
+                $quantity = $line->minutes === null ? (string) $line->quantity : self::hours($line->minutes);
                 $lines[] = ['description' => $line->description, 'quantity' => $quantity, 'unit' => $line->unit, 'unit_price' => $line->unit_price, 'rate_class' => $line->rate_class, 'discount_ppm' => $line->discount_ppm];
             }
             $copy->update(['discount_ppm' => $source->discount_ppm]);
-            $this->writeLines($copy, $lines);
+            $this->writeLines($copy, $lines, $times);
             $copy->update(['advance' => $source->advance, 'copied_from_id' => $source->id, 'po_number' => $source->po_number, 'contract_number' => $source->contract_number, 'ship_to' => $source->ship_to, 'custom_values' => $source->custom_values, 'intro' => $source->intro, 'closing' => $source->closing, 'internal_note' => $source->internal_note, 'bank_charges' => $source->bank_charges, 'payment_days' => $source->payment_days, 'document_look_id' => $source->document_look_id]);
             $this->audit->record('invoices.drafted', $copy, ['copy_of' => $source->number ?? $source->id, ...($correction ? ['correction' => true] : [])], $actor);
 
@@ -687,7 +688,7 @@ final class Invoices
                 try {
                     $price = $prior !== null || $quote === null ? BigDecimal::of((string) $prior) : BigRational::of($line->unit_price)->multipliedBy($quote['rate'])->toScale($digits, RoundingMode::HalfUp);
                     // The price column holds 15 digits before the decimal point.
-                    $net = $price->abs()->isGreaterThanOrEqualTo('1000000000000000') ? PHP_INT_MAX : self::lineNet((string) $line->quantity, (string) $price, $line->discount_ppm, $currency);
+                    $net = $price->abs()->isGreaterThanOrEqualTo('1000000000000000') ? PHP_INT_MAX : self::lineNet((string) $line->quantity, (string) $price, $line->discount_ppm, $currency, $line->billed_minutes);
                 } catch (MathException) {
                     [$price, $net] = [BigDecimal::zero(), PHP_INT_MAX];
                 }
@@ -889,7 +890,7 @@ final class Invoices
                 $lines[] = ['decision' => $d, 'net_minor' => $line->net_minor];
                 $byClass[$line->rate_class][$line->id] = $line->net_minor;
                 $classDecision[$line->rate_class] = $d;
-                $shown[] = [...$line->only(['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor']), 'tax_case' => $d->case->value, ...($line->discount_ppm === 0 ? [] : ['discount_ppm' => $line->discount_ppm])];
+                $shown[] = [...$line->printed(), 'rate_class' => $line->rate_class, 'tax_case' => $d->case->value, ...($line->discount_ppm === 0 ? [] : ['discount_ppm' => $line->discount_ppm])];
                 $notices = array_values(array_unique([...$notices, ...TaxEngine::notices($d, $company['tax']['country_code'], $company['tax']['tax_status'])]));
                 // An e-invoice with reverse charge names the recipient by the VAT ID (BR-AE-02).
                 if (in_array($d->case, [TaxCase::BaExportService, TaxCase::BaNotRegistered], true) && in_array($company['einvoice_format'], ['zugferd', 'xrechnung_cii', 'xrechnung_ubl'], true) && $company['tax']['tax_status'] !== 'private' && TaxEngine::inEu($company['tax']['country_code']) && ($company['tax']['vat_id'] ?? '') === '') {
@@ -1086,13 +1087,13 @@ final class Invoices
         if (InvoiceExpense::query()->where('invoice_id', $invoice->id)->whereDate('spent_on', '>', $invoice->service_to->toDateString())->exists()) {
             $warnings[] = 'expense_after_period';
         }
-        // A copy bills the same work again while its original stands (QA-67 review); hours of
-        // copied time lines are rounded to four decimals and can move a line by a cent.
+        // A copy bills the same work again while its original stands (QA-67 review); hours
+        // of time lines copied before S-1857 are rounded to four decimals and can move a line by a cent.
         $source = $invoice->copied_from_id === null ? null : Invoice::query()->find($invoice->copied_from_id);
         if ($source !== null && $invoice->replaces_id === null && $source->status === 'finalized') {
             $warnings[] = 'copy_of_issued';
         }
-        if ($source !== null && $source->net_minor !== $invoice->net_minor && $source->lines()->whereNotNull('minutes')->exists()) {
+        if ($source !== null && $source->net_minor !== $invoice->net_minor && self::roundsTime($source, $invoice)) {
             $warnings[] = 'copy_rounded';
         }
         // Paid before and not taken off: the customer would pay it twice (S-1823).
@@ -1308,7 +1309,7 @@ final class Invoices
         foreach ($locked->lines()->get() as $line) {
             $d = $preview['decisions'][$line->id];
             $lines[] = [
-                ...$line->only(['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'net_minor']), 'tax_case' => $d->case->value, 'category' => $d->category, 'rate_ppm' => $d->ratePpm, 'rule' => $d->ruleRef,
+                ...$line->printed(), 'tax_case' => $d->case->value, 'category' => $d->category, 'rate_ppm' => $d->ratePpm, 'rule' => $d->ruleRef,
                 // Only with a discount, so other documents stay as they were: what the line lost, and its part of the discount on the whole.
                 ...($line->discount_ppm === 0 ? [] : ['discount_ppm' => $line->discount_ppm, 'allowance_minor' => Amount::line((string) $line->quantity, (string) $line->unit_price, $locked->currency) - $line->net_minor]),
                 ...(($preview['shares'][$line->id] ?? 0) === 0 ? [] : ['discount_share_minor' => $preview['shares'][$line->id]]),
@@ -1632,7 +1633,7 @@ final class Invoices
                     continue;
                 }
                 $price = BigRational::of($line->unit_price)->multipliedBy(1_000_000)->dividedBy(1_000_000 + $ppm)->toScale(4, RoundingMode::HalfUp);
-                $line->update(['unit_price' => (string) $price, 'prior_price' => null, 'prior_currency' => null, 'net_minor' => self::lineNet((string) $line->quantity, (string) $price, $line->discount_ppm, $locked->currency)]);
+                $line->update(['unit_price' => (string) $price, 'prior_price' => null, 'prior_currency' => null, 'net_minor' => self::lineNet((string) $line->quantity, (string) $price, $line->discount_ppm, $locked->currency, $line->billed_minutes)]);
                 $changed++;
             }
             if ($changed === 0) {
@@ -2007,11 +2008,17 @@ final class Invoices
         return ['number' => $project['number'], 'name' => $project['name']];
     }
 
-    /** @param list<LineData> $lines */
-    private function writeLines(Invoice $invoice, array $lines): void
+    /**
+     * @param  list<LineData>  $lines
+     * @param  list<int|null>  $times  of a copy: the minutes behind the hours of each line (S-1857)
+     */
+    private function writeLines(Invoice $invoice, array $lines, array $times = []): void
     {
-        $converted = [];
+        $converted = $timed = [];
         foreach ($invoice->lines()->whereNull('minutes')->whereNull('expense_id')->get() as $old) {
+            if ($old->billed_minutes !== null) {
+                $timed[] = $old;
+            }
             if ($old->prior_price !== null) {
                 $converted[] = $old->only(['description', 'unit_price', 'prior_price', 'prior_currency']);
             }
@@ -2019,19 +2026,66 @@ final class Invoices
         }
         $last = $invoice->lines()->max('position');
         $position = is_numeric($last) ? (int) $last : 0;
-        foreach ($lines as $line) {
+        $times = $times === [] ? self::minutesOf($timed, $lines) : $times;
+        foreach ($lines as $i => $line) {
+            $minutes = $times[$i] ?? null;
             try {
-                $net = self::lineNet($line['quantity'], $line['unit_price'], $line['discount_ppm'] ?? 0, $invoice->currency);
+                $net = self::lineNet($line['quantity'], $line['unit_price'], $line['discount_ppm'] ?? 0, $invoice->currency, $minutes);
             } catch (MathException) {
                 $net = PHP_INT_MAX;
             }
             if (abs($net) > Amount::MAX_MINOR) {
                 throw ValidationException::withMessages(['lines' => __('invoices:errors.too_large')]);
             }
-            InvoiceLine::query()->create([...$line, ...self::prior($converted, $line), 'invoice_id' => $invoice->id, 'position' => ++$position, 'minutes' => null, 'net_minor' => $net]);
+            InvoiceLine::query()->create([...$line, ...self::prior($converted, $line), 'invoice_id' => $invoice->id, 'position' => ++$position, 'minutes' => null, 'billed_minutes' => $minutes, 'net_minor' => $net]);
         }
         $this->renumber($invoice);
         $this->total($invoice);
+    }
+
+    /**
+     * The minutes behind the hours of copied time lines (S-1857), by the place of the line. A line has them as long as
+     * hours and price stay and it has no discount: those with the same text first, then the others.
+     *
+     * @param  list<InvoiceLine>  $timed
+     * @param  list<LineData>  $lines
+     * @return array<int, int|null>
+     */
+    private static function minutesOf(array $timed, array $lines): array
+    {
+        $minutes = [];
+        foreach ([true, false] as $sameText) {
+            foreach ($lines as $i => $line) {
+                if (isset($minutes[$i]) || ($line['discount_ppm'] ?? 0) !== 0 || $line['unit'] !== 'hour') {
+                    continue;
+                }
+                try {
+                    [$quantity, $price] = [BigDecimal::of($line['quantity']), BigDecimal::of($line['unit_price'])];
+                } catch (MathException) {
+                    continue;
+                }
+                $key = array_find_key($timed, fn (InvoiceLine $old): bool => $quantity->isEqualTo((string) $old->quantity) && $price->isEqualTo($old->unit_price) && (! $sameText || $old->description === $line['description']));
+                if ($key !== null) {
+                    $minutes[$i] = $timed[$key]->billed_minutes;
+                    unset($timed[$key]);
+                }
+            }
+        }
+
+        return $minutes;
+    }
+
+    /** Whether a time line of the first invoice stands on the copy with its rounded hours alone. */
+    private static function roundsTime(Invoice $source, Invoice $copy): bool
+    {
+        $rounded = $copy->lines()->whereNull('minutes')->whereNull('billed_minutes')->where('unit', 'hour')->where('discount_ppm', 0)->get();
+
+        return $rounded->isNotEmpty() && $source->lines()->whereNotNull('minutes')->get()->contains(fn (InvoiceLine $time): bool => $rounded->contains(fn (InvoiceLine $line): bool => $line->quantity === self::hours((int) $time->minutes) && $line->unit_price === $time->unit_price));
+    }
+
+    private static function hours(int $minutes): string
+    {
+        return (string) BigRational::of($minutes)->dividedBy(60)->toScale(4, RoundingMode::HalfUp);
     }
 
     /**
@@ -2090,8 +2144,12 @@ final class Invoices
     }
 
     /** Quantity times price less the discount of the line, rounded once, as on a quote. */
-    private static function lineNet(string $quantity, string $price, int $discountPpm, string $currency): int
+    private static function lineNet(string $quantity, string $price, int $discountPpm, string $currency, ?int $minutes = null): int
     {
+        if ($minutes !== null) {
+            return Amount::time($minutes, $price, $currency);
+        }
+
         return Amount::line((string) BigRational::of($quantity)->multipliedBy(1_000_000 - $discountPpm)->dividedBy(1_000_000), $price, $currency);
     }
 

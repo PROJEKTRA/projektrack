@@ -169,20 +169,80 @@ it('warns on a copy of an invoice that still stands, and not after it is cancell
         ->and(app(Invoices::class)->preview(app(Invoices::class)->correct(cpIssue(cpDraft([cpLine('1', '5')])), $this->controller))['warnings'])->toBe([]);
 });
 
-it('warns when the hours of a copied time line round to another amount', function () {
+/** A draft of 1000 minutes at 150.00: 2500.00, but 16.6667 hours at 150.00 are 2500.01. */
+function cpTimed(int $minutes = 1000, string $rate = '150.0000', int $net = 250000): Invoice
+{
     // A PDF alone to a business in Germany has a warning of its own.
-    $this->company->update(['einvoice_format' => 'zugferd']);
-    $project = cpBilledProject();
-    // 20 minutes at 100.00 = 33.33; 0.3333 hours x 100.00 = 33.33 too, so the three entries are booked as one line of 60.
-    $timed = app(Invoices::class)->draftFromTime($project->id, '2026-10-01', '2026-10-31', $this->controller);
-    $exact = app(Invoices::class)->copy($timed, $this->controller);
-    expect(app(Invoices::class)->preview($exact)['warnings'])->toBe([]);
+    test()->company->update(['einvoice_format' => 'zugferd']);
+    $timed = app(Invoices::class)->draftFromTime(cpBilledProject()->id, '2026-10-01', '2026-10-31', test()->controller);
+    InvoiceLine::query()->where('invoice_id', $timed->id)->update(['minutes' => $minutes, 'unit_price' => $rate, 'net_minor' => $net]);
+    $timed->refresh()->update(['net_minor' => $net]);
 
-    InvoiceLine::query()->where('invoice_id', $timed->id)->update(['minutes' => 1000, 'unit_price' => '150.0000', 'net_minor' => 250000]);
-    // 1000 minutes = 16.6667 hours x 150.00 = 2500.01, one cent more than 2500.00.
-    $rounded = app(Invoices::class)->copy($timed->refresh(), $this->controller);
-    expect($rounded->net_minor)->toBe(250001)
-        ->and(app(Invoices::class)->preview($rounded)['warnings'])->toBe(['copy_rounded']);
+    return $timed->refresh();
+}
+
+/** @return list<array<string, mixed>> the lines of a draft as the page sends them back */
+function cpSent(Invoice $draft, array $changes = []): array
+{
+    return $draft->lines()->get()->map(fn (InvoiceLine $l): array => [...cpLine((string) $l->quantity, $l->unit_price, $l->rate_class, ['description' => $l->description, 'unit' => $l->unit]), ...$changes])->all();
+}
+
+it('copies a time line to the cent, and says nothing about it (S-1857)', function (int $minutes, string $rate, int $net) {
+    $timed = cpTimed($minutes, $rate, $net);
+    $copy = app(Invoices::class)->copy($timed, $this->controller);
+    expect([$copy->net_minor, cpLines($copy)[0]['minutes'], app(Invoices::class)->preview($copy)['warnings']])->toBe([$net, null, []]);
+    // Of the copy again, and saved with another text.
+    $again = app(Invoices::class)->copy($copy, $this->controller);
+    $this->actingAs($this->controller)->put("/invoices/{$again->id}", ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => cpSent($again, ['description' => 'Another text'])])->assertSessionHasNoErrors();
+    expect([$again->refresh()->net_minor, cpLines($again)[0]['description']])->toBe([$net, 'Another text']);
+})->with([[2, '80.0000', 267], [1000, '150.0000', 250000], [-2, '80.0000', -267], [7, '999.9900', 11667]]);
+
+it('counts a copied line anew by what a person enters (S-1857)', function (array $changes, int $net) {
+    $copy = app(Invoices::class)->copy(cpTimed(), $this->controller);
+    $this->actingAs($this->controller)->put("/invoices/{$copy->id}", ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => cpSent($copy, $changes)])->assertSessionHasNoErrors();
+    expect($copy->refresh()->net_minor)->toBe($net)
+        ->and(InvoiceLine::query()->where('invoice_id', $copy->id)->sole()->billed_minutes)->toBeNull()
+        ->and(app(Invoices::class)->preview($copy)['warnings'])->toBe([]);
+})->with([
+    'hours' => [['quantity' => '16.5'], 247500],
+    'price' => [['unit_price' => '151'], 251667],
+    'another unit' => [['unit' => 'piece'], 250001],
+    'a discount' => [['discount' => '10'], 225000],
+]);
+
+it('gives the minutes to one line only, when a line was doubled by hand (S-1857)', function () {
+    $copy = app(Invoices::class)->copy(cpTimed(), $this->controller);
+    $lines = cpSent($copy);
+    $this->actingAs($this->controller)->put("/invoices/{$copy->id}", ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => [[...$lines[0], 'description' => 'New'], $lines[0]]])->assertSessionHasNoErrors();
+    expect(array_column(cpLines($copy->refresh()), 'net_minor'))->toBe([250001, 250000]);
+});
+
+it('prints a copied time line and writes it into the e-invoice as the first invoice has it (S-1857)', function () {
+    $issued = cpIssue(cpTimed(2, '80.0000', 267));
+    $corrected = cpIssue(app(Invoices::class)->correct($issued, $this->controller));
+    [$first, $second] = [$issued->refresh()->content(), $corrected->refresh()->content()];
+    expect([$second['net_minor'], $second['tax_minor'], $second['gross_minor']])->toBe([$first['net_minor'], $first['tax_minor'], $first['gross_minor']])
+        ->and($second['lines'])->toEqual($first['lines'])
+        ->and($second['xml'])->toContain('<ram:BilledQuantity unitCode="MIN">2</ram:BilledQuantity>')->toContain('<ram:LineTotalAmount>2.67</ram:LineTotalAmount>')
+        ->and($corrected->official_check)->toBe($issued->official_check);
+});
+
+it('still warns about a draft that was copied with rounded hours before (S-1857)', function () {
+    $copy = app(Invoices::class)->copy(cpTimed(), $this->controller);
+    InvoiceLine::query()->where('invoice_id', $copy->id)->update(['billed_minutes' => null, 'net_minor' => 250001]);
+    $copy->update(['net_minor' => 250001]);
+    expect(app(Invoices::class)->preview($copy->refresh())['warnings'])->toBe(['copy_rounded']);
+});
+
+it('keeps the time exact when the copy changes its currency and back (S-1857)', function () {
+    $this->company->update(['einvoice_format' => 'zugferd']);
+    $copy = app(Invoices::class)->copy(cpTimed(2, '80.0000', 267), $this->controller);
+    ExchangeRate::query()->create(['from_currency' => 'EUR', 'to_currency' => 'BAM', 'rate' => '1.95583', 'rate_date' => '2026-10-31', 'created_by' => $this->controller->id]);
+    app(Invoices::class)->changeCurrency($copy, 'BAM', $this->controller);
+    // 2 minutes at 156.47 are 5.2157; 0.0333 hours are 5.2105.
+    expect($copy->refresh()->net_minor)->toBe(522);
+    app(Invoices::class)->changeCurrency($copy, 'EUR', $this->controller);
+    expect($copy->refresh()->net_minor)->toBe(267);
 });
 
 it('copies free lines exactly, also of a draft, and the copy can be changed', function () {
