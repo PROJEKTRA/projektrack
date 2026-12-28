@@ -328,6 +328,33 @@ describe('the assistant (S-1861 to S-1863)', () => {
         });
     });
 
+    it('takes the link to a step back when that step is taken after all', async () => {
+        const page = await ask(
+            answer([
+                step({ action: 'create_project', name: 'New' }),
+                step({
+                    fields: [
+                        {
+                            ...project,
+                            value: '@0',
+                            options: [
+                                { value: '@0', text: 'New' },
+                                ...project.options!,
+                            ],
+                        },
+                    ] as Proposed['fields'],
+                }),
+            ]),
+        );
+        const which = page.find<HTMLSelectElement>('select[name="project"]');
+        expect(which.element.value).toBe('@0');
+        const skip = page.find('[data-test="assistant-skip"]');
+        await skip.trigger('click');
+        expect(which.element.value).toBe('');
+        await skip.trigger('click');
+        expect(which.element.value).toBe('@0');
+    });
+
     it('has the person chosen at once where the project is clear, and leaves alone what the person takes out', async () => {
         const page = await ask(
             answer([
@@ -415,6 +442,10 @@ describe('the assistant (S-1861 to S-1863)', () => {
         expect(await failed({ status: 504 })).toBe('command_window:unknown');
         expect(await failed({ status: 500 })).toBe('command_window:failed');
         expect(await failed({ status: 401 })).toBe('core:errors.401.message');
+        expect(await failed({ status: 403 })).toBe(
+            'command_window:not_allowed',
+        );
+        expect(await failed({ status: 404 })).toBe('core:errors.404.message');
         expect(await failed({ status: 419 })).toBe('core:errors.419.message');
         expect(await failed({ status: 429 })).toBe('core:errors.429.message');
     });

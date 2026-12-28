@@ -76,6 +76,6 @@ final class AddRate implements Action
     {
         $rule = RateController::addRule(Request::create('/', 'POST', [...array_intersect_key($values, ['rate' => 0, 'currency' => 0, 'valid_from' => 0]), 'kind' => 'sales', 'scope' => 'project', 'scope_id' => $values['project'] ?? null]), $this->rates, $this->companies, $this->projects, $user);
 
-        return new Done($rule->id, trim(($this->projects->projects([(string) $rule->scope_id])[(string) $rule->scope_id]['name'] ?? '').' '.(is_string($values['rate'] ?? null) ? $values['rate'] : '')." {$rule->currency}"), route('rates.index', [], false));
+        return new Done($rule->id, trim(($this->projects->projects([(string) $rule->scope_id])[(string) $rule->scope_id]['name'] ?? '').' '.rtrim(rtrim($rule->rate, '0'), '.')." {$rule->currency}"), route('rates.index', [], false));
     }
 }

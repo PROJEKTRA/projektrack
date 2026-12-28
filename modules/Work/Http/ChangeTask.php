@@ -77,7 +77,7 @@ final class ChangeTask implements Action
         }
         $fields = [Field::choice('task', 'work:assistant.task', array_map(fn (Issue $i): array => ['value' => $i->id, 'text' => "{$this->reader->key($i)} {$i->title}"], $found))];
         if ($people !== null) {
-            $fields[] = Field::choiceBy('assignee_id', 'work:field.assignee', 'task', $people);
+            $fields[] = Field::choiceBy('assignee_id', 'work:field.assignee', 'task', $people, noteBy: array_filter(array_map(fn (array $found): ?string => CreateTask::unclear((string) $given->text('person'), $found), $people), is_string(...)));
         }
         if ($status !== null) {
             $fields[] = Field::choiceBy('transition', 'work:field.status', 'task', $status, chosenBy: $steps, noteBy: $notes);
@@ -114,7 +114,7 @@ final class ChangeTask implements Action
 
     /**
      * @param  list<Issue>  $issues
-     * @return array<string, list<array{value: string, text: string}>> only the tasks that can go to one of them
+     * @return array<string, non-empty-list<array{value: string, text: string}>> only the tasks that can go to one of them
      */
     private function people(User $user, array $issues, string $wanted): array
     {

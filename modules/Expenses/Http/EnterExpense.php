@@ -63,7 +63,7 @@ final class EnterExpense implements TakesDocument
         $day = $given->text('day') ?? ($given->document() ? null : $this->expenses->today());
         $projects = array_map(fn (array $p): array => Names::option($p['id'], $p['name'], $p['name']), array_values($this->expenses->projectsOf($user, $day ?? $this->expenses->today())));
         if ($projects === []) {
-            throw Refused::noMatch('expenses:errors.project');
+            throw Refused::noMatch('expenses:no_projects');
         }
         $kind = $given->one('kind', Expense::TYPES);
         $rated = in_array($kind, Expense::RATED, true);
@@ -96,7 +96,7 @@ final class EnterExpense implements TakesDocument
                 $note[] = __('expenses:assistant.same');
             }
         }
-        $fields[] = Field::yes('rebillable', 'expenses:field.rebillable', ! $given->yes('own_cost'));
+        $fields[] = Field::yes('rebillable', 'expenses:field.rebillable', ! $given->yes('own_cost') && $given->doubt('own_cost') === null);
 
         return new Step($fields, note: $note === [] ? null : implode(' ', array_filter($note, is_string(...))));
     }

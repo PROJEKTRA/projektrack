@@ -253,7 +253,9 @@ class E2eSeeder extends Seeder
             TimeEntry::query()->create(['user_id' => $users['status']->id, 'project_id' => $status->id, 'work_package_id' => $statusPackage->id, 'work_date' => now()->startOfMonth()->subDays(9)->toDateString(), 'duration_minutes' => 45, 'billable_minutes' => 45, 'description' => 'Open entry', 'status' => 'draft']);
 
             // Somebody who can book on the project enters expenses (S-0999).
-            ProjectMember::query()->create(['project_id' => $project->id, 'user_id' => $users['flow']->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_member')->firstOrFail()->id]);
+            foreach (['flow', 'p30photo'] as $key) {
+                ProjectMember::query()->create(['project_id' => $project->id, 'user_id' => $users[$key]->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_member')->firstOrFail()->id]);
+            }
 
             // Leads that project and may start others, but has no right over the whole company.
             app(RoleManager::class)->assign($users['copylead'], Role::query()->where('key', 'project_lead')->firstOrFail());

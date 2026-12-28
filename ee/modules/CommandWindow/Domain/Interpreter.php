@@ -279,7 +279,8 @@ final class Interpreter
     private static function value(mixed $value, string $kind): string|bool|null
     {
         if ($kind === 'yes') {
-            return $value === true ? true : ($value === null || $value === false ? null : false);
+            // Some models write a word or a number for it; only what means "no" is the same as nothing said.
+            return $value === true ? true : (in_array(is_string($value) ? strtolower(trim($value)) : $value, [null, false, 0, '', '0', 'false', 'no'], true) ? null : false);
         }
         if (is_int($value) || is_float($value)) {
             $value = rtrim(rtrim(number_format($value, 4, '.', ''), '0'), '.');

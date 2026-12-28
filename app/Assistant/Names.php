@@ -66,6 +66,12 @@ final class Names
         return in_array(self::fold($wanted), array_map(self::fold(...), $names), true);
     }
 
+    /** Whether each typed word is a word of the name, not only the beginning of one. */
+    public static function said(string $wanted, string $name): bool
+    {
+        return array_diff(self::words(self::fold($wanted)), self::words(self::fold($name))) === [];
+    }
+
     /** @return array{value: string, text: string, names: list<string>} something to choose, and what it can be called */
     public static function option(string $id, string $text, string ...$names): array
     {

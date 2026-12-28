@@ -10,7 +10,7 @@ Stanje: u razvoju.
 | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Asistent    | Na svakoj stranici, dugmetom ili sa Ctrl i J (izdanje Business, uz AI). Upišete šta želite i dobijete popunjene obrasce: zadatke, klijente, projekte, vrijeme, troškove, odsustva, nacrte ponuda i faktura, i više njih odjednom |
 | Dokumenti   | Dajte asistentu ugovor, upit, račun ili listu. Tekst vidite prije slanja, a ispod svake vrijednosti piše gdje stoji u dokumentu                                                                                                  |
-| Firma       | Naziv, adresa, porezni brojevi i bankovni račun vaše firme iz stare fakture ili memoranduma, popunjeni na stranici postavki i u prvom podešavanju                                                                                |
+| Firma       | Naziv, adresa, porezni brojevi i bankovni račun vaše firme iz stare fakture ili memoranduma, popunjeni na stranici postavki; prvo podešavanje je otvara                                                                          |
 | Fotografije | Račun slikan telefonom, ako vaša firma dopušta slike i ima model koji ih čita                                                                                                                                                    |
 | Računi      | Fotografija slikana uspravno telefonom više ne leži na boku                                                                                                                                                                      |
 

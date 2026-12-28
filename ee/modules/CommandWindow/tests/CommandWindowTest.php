@@ -257,6 +257,33 @@ it('fills a ticket with person, day and priority, and lets the person choose the
     expect($issue->only(['project_id', 'assignee_id', 'priority']))->toBe(['project_id' => $this->portal->id, 'assignee_id' => $emir->id, 'priority' => 'high'])->and($issue->due_date->toDateString())->toBe('2027-02-05');
 });
 
+it('says when a name fits several people or only begins so, and offers the others (retest of 0.30)', function () {
+    cwAiOn();
+    $emira = cwUser('employee', 'Emira Radnik');
+    cwMember($this->portal, $emira);
+    cwMember($this->portal, cwUser('employee', 'Selma Test'));
+    $issue = cwIssue($this->portal, 'Check the backup');
+    $new = fn (string $person): array => cwField(cwAsk($this->admin, 'x', ['action' => 'create_task', 'project' => 'Portal', 'title' => 'Renew', 'person' => $person]), 'assignee_id');
+    $old = fn (string $person): array => cwField(cwAsk($this->admin, 'x', ['action' => 'change_task', 'task' => 'PORT-1', 'person' => $person]), 'assignee_id');
+    // Emir is not in the project: Emira is named, not taken for him without a word.
+    $one = $new('Emir');
+    expect($one['note_by'][$this->portal->id])->toBe(__('core:assistant.partly'))->and(array_column($one['options_by'][$this->portal->id], 'text'))->toContain('Selma Test')
+        ->and($old('Emir')['note_by'])->toBe([$issue->id => __('core:assistant.partly')])
+        ->and($new('Emira')['note_by'])->not->toHaveKey($this->portal->id)->and($old('Emira')['note_by'])->toBe([]);
+    $emir = cwUser('employee', 'Emir Radnik');
+    cwMember($this->portal, $emir);
+    $two = $new('Emir');
+    expect($two['chosen_by'])->toBe([])->and($two['note_by'][$this->portal->id])->toBe(__('core:assistant.several'))->and(array_slice(array_column($two['options_by'][$this->portal->id], 'text'), 0, 2))->toEqualCanonicalizing(['Emir Radnik', 'Emira Radnik'])
+        ->and($old('Emir')['note_by'])->toBe([$issue->id => __('core:assistant.several')]);
+});
+
+it('says that a day or a person of a document cannot be read for certain (retest of 0.30)', function () {
+    cwDocumentsOn();
+    $answer = cwRead($this->admin, 'tasks', "Renew the certificate by 04/12/2026\nThank you\nFor Mirza", [['action' => 'create_task', 'title' => 'Renew the certificate', 'due' => '2026-12-04', 'person' => 'Mirza', 'from' => ['title' => 1, 'due' => 1, 'person' => 1]]]);
+    expect(cwField($answer, 'due_date'))->toMatchArray(['value' => null, 'note' => __('core:assistant.unsure')])
+        ->and($answer->json('steps.0.note'))->toBe(__('core:assistant.unsure_about', ['fields' => __('work:field.assignee')]));
+});
+
 it('means the project of the page it was typed on, and offers the others (S-1861)', function () {
     cwAiOn();
     $issue = cwIssue($this->portal, 'Check the backup');
@@ -991,9 +1018,13 @@ it('reads the data of the own company for the settings page and saves nothing (S
     // The first setup offers it only where documents are allowed.
     app()->forgetScopedInstances();
     expect($this->actingAs($this->admin)->get('/setup')->inertiaProps('papers'))->toBeTrue();
-    UseCaseSetting::query()->where('use_case', 'command_window.document')->update(['enabled' => false]);
-    app()->forgetScopedInstances();
-    expect($this->get('/setup')->inertiaProps('papers'))->toBeFalse();
+    // It needs both uses: commands and documents.
+    foreach (['command_window.document', 'command_window.command'] as $off) {
+        UseCaseSetting::query()->update(['enabled' => true]);
+        UseCaseSetting::query()->where('use_case', $off)->update(['enabled' => false]);
+        app()->forgetScopedInstances();
+        expect($this->get('/setup')->inertiaProps('papers'))->toBeFalse();
+    }
 });
 
 /** A photo as a phone saves it: lying, with a note which way is up. */
@@ -1360,6 +1391,42 @@ it('takes prices for prices with tax when that is said in another way, and a zer
     expect($quote(['discount' => 0])->json('steps.0.note'))->not->toContain(__('core:assistant.discount_unsure'))
         ->and(cwField($quote(['with_tax' => false]), 'lines')['value'][0]['price'])->toBe('119')
         ->and(cwField(cwReceipt('Total 15,00 KM', ['amount' => 15, 'tax' => 0]), 'tax')['note'])->toBeNull();
+});
+
+it('leaves nothing that was named without a word, and chooses no open page for it (third retest of 0.30)', function () {
+    cwReceiptUser();
+    cwSeller();
+    // Kilometres with an amount that can be read two ways, and a box the model ticked with a word.
+    expect(cwReceipt('Paper 1.500 EUR 60 km', ['kind' => 'mileage', 'amount' => 1500, 'quantity' => 60])->json('steps.0.note'))->toBe(__('expenses:assistant.by_rate'));
+    foreach ([['true', false], [1, false], [0, true], ['false', true]] as [$said, $pays]) {
+        expect([$said, cwField(cwReceipt('Total 15,00 KM', ['amount' => 15, 'own_cost' => $said]), 'rebillable')['value']])->toBe([$said, $pays]);
+    }
+    $rate = fn (mixed $taxed) => cwRead($this->admin, 'project', "Portal\n119 EUR an hour", [['action' => 'add_rate', 'project' => 'Portal', 'rate' => 119, 'currency' => 'EUR', 'with_tax' => $taxed, 'from' => ['project' => 1, 'rate' => 2, 'currency' => 2]]]);
+    foreach (['true', 1] as $said) {
+        expect(cwField($rate($said), 'rate')['value'])->toBeNull()->and($rate($said)->json('steps.0.note'))->toContain(__('rates:assistant.with_tax'));
+    }
+    foreach ([0, 'false'] as $said) {
+        expect(cwField($rate($said), 'rate')['value'])->toBe('119');
+    }
+    // No item has its line, and the prices hold the tax: both are said.
+    $none = cwRead($this->admin, 'quote', "Demo kupac\nWebsite 119,00 incl. VAT", [['action' => 'draft_quote', 'customer' => 'Demo kupac', 'title' => 'Demo kupac', 'with_tax' => true, 'lines' => [['description' => 'Website', 'price' => 119]], 'from' => ['customer' => 1, 'title' => 1]]]);
+    expect($none->json('steps.0.note'))->toContain(__('core:assistant.items_missing'))->toContain(__('core:assistant.with_tax'));
+    // The customer is named, but from a line where it does not stand: not the one of the open page.
+    $open = cwRead($this->admin, 'quote', "Demo kupac\nWebsite", [['action' => 'draft_quote', 'customer' => 'Demo kupac', 'title' => 'Website', 'from' => ['customer' => 2, 'title' => 2]]], ['page' => ['company' => $this->company->id]]);
+    expect(cwField($open, 'company_id'))->toMatchArray(['value' => null, 'note' => __('core:assistant.unsure')]);
+});
+
+it('says what a paper names of a customer that is there and is not changed here (third retest of 0.30)', function () {
+    cwDocumentsOn();
+    $this->company->taxProfiles()->firstOrFail()->update(['vat_id' => 'DE136695976']);
+    $other = $this->company->currency === 'USD' ? 'EUR' : 'USD';
+    $note = cwRead($this->admin, 'customer', "Demo kupac\nDE136695976\nPay in {$other}\nAna Test, 123", [['action' => 'create_company', 'name' => 'Demo kupac', 'vat_id' => 'DE136695976', 'currency' => $other, 'contact' => 'Ana Test', 'from' => ['name' => 1, 'vat_id' => 2, 'currency' => 3, 'contact' => 4]]])->json('steps.0.note');
+    expect($note)->toContain(__('crm:assistant.not_here', ['fields' => __('crm:field.currency').', '.__('crm:assistant.contact')]))->not->toContain(__('crm:assistant.there_same'));
+    // A typed "UK" is the United Kingdom.
+    UseCaseSetting::query()->create(['use_case' => 'command_window.command', 'enabled' => true, 'provider_id' => Provider::query()->firstOrFail()->id, 'categories' => ['commands']]);
+    DB::table('addresses')->where('owner_id', $this->company->id)->update(['country_code' => 'GB']);
+    $typed = cwAsk($this->admin, 'x', [['action' => 'create_company', 'name' => 'Demo kupac', 'vat_id' => 'DE136695976', 'country' => 'UK', 'street' => 'New Road 1']]);
+    expect($typed->json('steps.0.note'))->not->toContain(__('crm:assistant.other_country'))->and(array_column($typed->json('steps.0.fields'), 'name'))->toContain('address.line1');
 });
 
 it('fills in no bank account of a paper that does not say whose it is (retest of 0.30)', function () {

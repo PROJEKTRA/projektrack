@@ -96,8 +96,8 @@ final class Context
     {
         $lines = $given->lines('lines');
         $missing = $given->doubt('lines') !== null ? [__('core:assistant.items_missing')] : [];
-        if ($lines === []) {
-            return [[], $missing === [] || ! is_string($missing[0]) ? '' : " {$missing[0]}"];
+        if ($lines === [] && $missing === []) {
+            return [[], ''];
         }
         $said = $given->text('currency');
         $currencies += $this->currencies;

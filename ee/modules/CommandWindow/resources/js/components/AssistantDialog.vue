@@ -521,7 +521,7 @@ async function confirm(said: Said): Promise<void> {
                         maxlength="2000"
                         dir="auto"
                         class="min-h-10 w-full rounded-input border border-input bg-transparent px-3 py-2 text-base shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-hidden md:text-sm"
-                        :aria-describedby="`${id}-leaves`"
+                        :aria-describedby="`${id}-leaves ${id}-full`"
                         :aria-invalid="refused !== '' || undefined"
                         @keydown.enter.exact.prevent="ask"
                     ></textarea>
@@ -565,7 +565,11 @@ async function confirm(said: Said): Promise<void> {
                     /></Button>
                 </div>
                 <InputError :message="refused" role="alert" />
-                <p v-if="assistantText.length >= 2000" class="text-sm">
+                <p
+                    v-if="assistantText.length >= 2000"
+                    :id="`${id}-full`"
+                    class="text-sm"
+                >
                     {{ $t('command_window:full', { count: 2000 }) }}
                 </p>
                 <p :id="`${id}-leaves`" class="text-xs text-muted-foreground">

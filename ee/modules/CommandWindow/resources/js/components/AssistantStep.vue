@@ -43,8 +43,12 @@ const asked = (field: Field): Option[] => {
 
 const hangs = (field: Field): string =>
     field.by === null ? '' : String(step.value.values[field.by] ?? '');
+/** What was meant can be chosen: not while the step that makes it is left out. */
+const meant = (field: Field): boolean =>
+    options(field).some((o) => o.value === field.value);
+const state = (field: Field): string => `${hangs(field)} ${meant(field)}`;
 const before = Object.fromEntries(
-    step.value.fields.map((field) => [field.name, hangs(field)]),
+    step.value.fields.map((field) => [field.name, state(field)]),
 );
 
 // What a choice hangs on changed: what no longer fits is chosen anew, but only what is certain.
@@ -56,14 +60,13 @@ watch(
     (choices) => {
         for (const { field, all } of choices) {
             const now = step.value.values[field.name];
-            const changed = before[field.name] !== hangs(field);
-            before[field.name] = hangs(field);
+            const changed = before[field.name] !== state(field);
+            before[field.name] = state(field);
 
             if (now === '' ? changed : !all.some((o) => o.value === now)) {
-                step.value.values[field.name] = chosenOf(
-                    field,
-                    step.value.values,
-                );
+                step.value.values[field.name] = meant(field)
+                    ? String(field.value)
+                    : chosenOf(field, step.value.values);
             }
         }
     },

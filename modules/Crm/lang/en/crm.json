@@ -239,5 +239,7 @@
     "assistant.other_country": "The document names another country. With it the tax changes too: change the address on the page of the customer.",
     "assistant.vat_from_start": "A VAT number taken here also counts for days before today. If it is valid only from a certain day, enter it on the page of the customer.",
     "assistant.several": "Several customers have this VAT number or this name and town. Look at them before you add another one.",
-    "assistant.other_town": "The town or the postal code is another one. If the customer moved to another country, change address and tax status on the page of the customer instead."
+    "assistant.other_town": "The town or the postal code is another one. If the customer moved to another country, change address and tax status on the page of the customer instead.",
+    "assistant.contact": "Contact",
+    "assistant.not_here": "Also named, but not changed here: {fields}. Check it on the page of the customer."
 }

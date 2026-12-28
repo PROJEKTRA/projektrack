@@ -103,9 +103,9 @@ final class ChangeCompany implements Action
             $note[] = __('crm:assistant.other_name', ['name' => $name]);
         }
         // Another country has another tax: that is no change of an address.
-        $doubted = strtoupper($given->doubt('country') ?? '');
-        $doubted = ['UK' => 'GB', 'EL' => 'GR'][$doubted] ?? $doubted;
-        $country = $given->text('country') ?? (in_array($doubted, Countries::CODES, true) ? $doubted : null);
+        $said = strtoupper($given->text('country') ?? $given->doubt('country') ?? '');
+        $said = ['UK' => 'GB', 'EL' => 'GR'][$said] ?? $said;
+        $country = in_array($said, Countries::CODES, true) ? $said : null;
         $moved = $country !== null && $stored('address.country_code') !== '' && $country !== $stored('address.country_code');
         if ($moved) {
             $note[] = __('crm:assistant.other_country');
@@ -123,7 +123,12 @@ final class ChangeCompany implements Action
                 }
             }
         }
-        $note[] = $given->unsure([...array_map(fn (string $label): string => "crm:field.{$label}", self::LABELS), ...($country === null ? ['country' => 'crm:field.country'] : [])]);
+        $also = array_filter(['currency' => 'crm:field.currency', 'contact' => 'crm:assistant.contact', 'email' => 'crm:field.email', 'phone' => 'crm:field.phone'],
+            fn (string $key): bool => $given->text($key) !== null && ($key !== 'currency' || $given->text($key) !== $company->currency), ARRAY_FILTER_USE_KEY);
+        if ($also !== []) {
+            $note[] = __('crm:assistant.not_here', ['fields' => implode(', ', array_filter(array_map(__(...), $also), is_string(...)))]);
+        }
+        $note[] = $given->unsure(['name' => 'crm:field.name', 'currency' => 'crm:field.currency', ...array_map(fn (string $label): string => "crm:field.{$label}", self::LABELS), ...($country === null ? ['country' => 'crm:field.country'] : [])]);
         $note = array_values(array_filter($note, is_string(...)));
         if (count($fields) > 1) {
             $note = [__('crm:assistant.there_differs'), ...$note];

@@ -253,8 +253,15 @@ function list(): void {
                     dir="auto"
                     required
                     :class="area"
-                    :aria-describedby="`${id}-leaves`"
+                    :aria-describedby="`${id}-full ${id}-leaves`"
                 ></textarea>
+                <p
+                    v-if="given.text.length >= 20000"
+                    :id="`${id}-full`"
+                    class="mt-1.5 text-sm"
+                >
+                    {{ $t('command_window:full', { count: 20000 }) }}
+                </p>
                 <p
                     :id="`${id}-leaves`"
                     class="mt-1.5 text-sm text-muted-foreground"
@@ -283,7 +290,15 @@ function list(): void {
                     :readonly="busy"
                     dir="auto"
                     :class="area"
+                    :aria-describedby="`${id}-words-full`"
                 ></textarea>
+                <p
+                    v-if="words.length >= 2000"
+                    :id="`${id}-words-full`"
+                    class="mt-1.5 text-sm"
+                >
+                    {{ $t('command_window:full', { count: 2000 }) }}
+                </p>
             </div>
         </template>
         <InputError :message="refused" role="alert" />
