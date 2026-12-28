@@ -23,6 +23,7 @@ Release notes for users: `resources/release-notes/`.
 ### Security
 
 - A connected app could add and remove a connection for automation rules and delete a prospect over the API, although their pages ask a person to confirm. Both are closed to apps now.
+- A PDF mailed to the mailbox for supplier invoices could take all the memory of a server and left its file behind, outside of the daily limits. Each company is read with at most 256 MB now, and a file is kept only after it could be read.
 
 ## [0.29.0] „Kadifa“ - 2026-12-26
 

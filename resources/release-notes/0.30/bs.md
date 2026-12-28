@@ -23,4 +23,5 @@ Stanje: završeno 28.12.2026, još nije objavljeno.
 - **Fotografije koje su već sačuvane** kao računi ostaju kakve jesu. Ako neka leži na boku, dajte je ponovo.
 - **Povezane aplikacije** preko API-ja više ne mogu dodati ili ukloniti vezu za pravila niti obrisati potencijalnog klijenta: na stranici to potvrđuje osoba, pa je potreban vlastiti token osobe.
 - **CSV za knjigovodstvo:** negativni iznosi kao -119.00 stoje kao broj, bez apostrofa ispred. Ako vaš uvoz uklanja apostrof, to više nije potrebno.
+- **Sandučić za ulazne fakture:** čitanje po firmi troši najviše 256 MB memorije, a datoteka koja se ne može pročitati više ne ostaje na serveru. `php artisan projektrack:files:orphans` nalazi datoteke koje su ranije ostale.
 - Ako dolazite sa 0.16, pročitajte i napomene za 0.17 do 0.29 ispod: ovo ažuriranje sadrži sve njih.

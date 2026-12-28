@@ -103,7 +103,7 @@ final class DocumentText
         $text = (string) preg_replace('~^[ \t]?[A-Za-z0-9+/=]{60,}[ \t]*(?:\r?\n|\z)~m', '', $text);
         $text = mb_scrub(substr(ltrim($text), 0, self::MOST_BYTES), 'UTF-8');
         // Also marks that change the direction or have no width: they could hide words from who reads it.
-        $text = (string) preg_replace('/[\x{034F}\x{061C}\x{115F}\x{1160}\x{180B}-\x{180F}\x{200B}\x{200E}\x{200F}\x{202A}-\x{202E}\x{2060}-\x{206F}\x{2800}\x{3164}\x{FE00}-\x{FE0F}\x{FEFF}\x{FFA0}\x{00AD}\x{E0000}-\x{E007F}\x{E0100}-\x{E01EF}]|[^\P{Cc}\n\t]/u', '', str_replace(["\r\n", "\r"], "\n", $text));
+        $text = (string) preg_replace('/[\x{034F}\x{061C}\x{115F}\x{1160}\x{180B}-\x{180F}\x{200B}\x{200E}\x{200F}\x{202A}-\x{202E}\x{2060}-\x{206F}\x{2800}\x{3164}\x{FE00}-\x{FE0F}\x{FEFF}\x{FFA0}\x{00AD}\x{17B4}\x{17B5}\x{FFF0}-\x{FFFB}\x{1D173}-\x{1D17A}\x{E0000}-\x{E0FFF}]|[^\P{Cc}\n\t]/u', '', str_replace(["\r\n", "\r"], "\n", $text));
         $lines = [];
         foreach (explode("\n", $text) as $line) {
             $line = trim((string) preg_replace('/\s+/u', ' ', $line));

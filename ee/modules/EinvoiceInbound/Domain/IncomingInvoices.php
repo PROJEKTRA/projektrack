@@ -59,9 +59,10 @@ final class IncomingInvoices
         }
         try {
             return DB::transaction(function () use ($upload, $actor, $sender, $bytes, $hash): IncomingInvoice {
-                // Type and size first, so nothing else is ever read.
-                $file = $this->files->store($upload, 'incoming_invoices', $actor, 'file');
+                // Type and size first, so nothing else is ever read; kept only afterwards, as reading can end the process.
+                $checked = $this->files->check($upload, 'incoming_invoices', $actor, 'file', true);
                 $parsed = $this->reader->read($bytes);
+                $file = $this->files->store($upload, 'incoming_invoices', $actor, 'file', $checked);
                 $vat = self::normal($parsed['seller']['vat_id']);
                 $own = $this->setting('vat_id');
                 $theirs = self::normal($parsed['buyer']['vat_id']);
