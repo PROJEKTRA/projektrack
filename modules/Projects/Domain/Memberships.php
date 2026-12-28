@@ -71,6 +71,16 @@ final class Memberships implements ProjectMemberships
         return Lists::strings($this->today()->when($projectId !== null, fn ($q) => $q->where('project_id', $projectId))->whereIn('project_role_id', $projectRoleIds)->distinct()->pluck('user_id'));
     }
 
+    public function entrusted(?string $userId = null, ?array $projectIds = null, ?string $projectRoleId = null): array
+    {
+        $places = $this->today()->where('added_in_project', false)
+            ->when($userId !== null, fn ($q) => $q->where('user_id', $userId))
+            ->when($projectIds !== null, fn ($q) => $q->whereIn('project_id', $projectIds ?? []))
+            ->when($projectRoleId !== null, fn ($q) => $q->where('project_role_id', $projectRoleId));
+
+        return array_values($places->distinct()->get(['project_id', 'user_id'])->map(fn (ProjectMember $m): array => ['project' => $m->project_id, 'user' => $m->user_id])->all());
+    }
+
     /** @return list<string> */
     private function ids(User $user, ?string $projectId): array
     {

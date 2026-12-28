@@ -44,6 +44,7 @@ Release notes for users: `resources/release-notes/`.
 ### Security
 
 - A connected app could add and remove a connection for automation rules and delete a prospect over the API, although their pages ask a person to confirm. Both are closed to apps now.
+- Where the leads of the projects decide on the absences of a person, a lead could add that person to a project and then decide on them. Now only places count that somebody gave who may choose members in the whole company; older ones count once they are given again.
 - A PDF mailed to the mailbox for supplier invoices could take all the memory of a server and left its file behind, outside of the daily limits. Each company is read with at most 256 MB now, and a file is kept only after it could be read.
 - A small PDF made to keep the reader of supplier invoices busy for hours, or to use up the memory of the server, is refused, or its reading ends after 15 seconds. This concerns every version since 0.16.0.
 

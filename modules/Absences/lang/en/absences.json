@@ -326,7 +326,7 @@
     "deputy.end": "End deputy",
     "deputy.end_hint": "Back early? Without the deputy, the absence stays as it is.",
     "toast.deputy_ended": "The deputy was ended.",
-    "manage.lead_hint": "Whoever leads a project can add people to it and then decides on their absences. For somebody who may create projects or choose their members, everybody with the right decides instead. If nobody holds it, their requests are approved at once.",
+    "manage.lead_hint": "Leads decide only on people an administrator or controller has put into the project, not on those a lead has added or who were in it before version 0.29. To let them count, add both the person and the lead once more. For somebody who may create projects or choose their members, everybody with the right decides instead. If nobody holds it, their requests are approved at once.",
     "carry.less_title": "Fewer days of {year} are left than went over",
     "carry.less_hint": "Days of that year were taken or asked for after the carry-over, so they would count twice. Nothing changes until you say so.",
     "carry.less_do": "Correct the number",
