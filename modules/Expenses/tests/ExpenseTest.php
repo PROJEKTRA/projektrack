@@ -176,6 +176,10 @@ it('takes the rate of the day and keeps it on the expense', function () {
     // The old rate does not count on the new day, and there is no per diem rate at all.
     enterExpense(['rate_id' => $this->rate->id])->assertSessionHasErrors('rate_id');
     enterExpense(['type' => 'per_diem', 'quantity' => '1'])->assertSessionHasErrors('rate_id');
+    // Who may add a rate is told where, and is not sent to an administrator.
+    enterExpense(['type' => 'per_diem', 'quantity' => '1'])->assertSessionHasErrors(['rate_id' => __('expenses:errors.rate', [], 'en')]);
+    expMember($this->project, $this->controller, 'project_member');
+    enterExpense(['type' => 'per_diem', 'quantity' => '1'], $this->controller)->assertSessionHasErrors(['rate_id' => __('expenses:errors.rate_own', [], 'en')]);
     // With two rates on one day the person has to say which.
     ExpenseRate::query()->create(['type' => 'mileage', 'name' => 'Bicycle', 'rate' => '0.10', 'currency' => 'EUR', 'valid_from' => '2026-01-01']);
     enterExpense()->assertSessionHasErrors('rate_id');

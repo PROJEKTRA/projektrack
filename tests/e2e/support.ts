@@ -281,6 +281,17 @@ export const USERS = {
         secret: 'PAYMENTQRCODEAAA',
         locale: 'bs',
     },
+    // From booked time to a paid invoice, by two people (time-to-paid.spec.ts).
+    worker: {
+        email: 'e2e-worker@example.test',
+        secret: 'BOOKSTIMEFORMEAA',
+        locale: 'bs',
+    },
+    approver: {
+        email: 'e2e-approver@example.test',
+        secret: 'APPROVESTIMEAAAA',
+        locale: 'bs',
+    },
     tour: {
         email: 'e2e-tour@example.test',
         secret: 'TOURTOURTOURAAAA',

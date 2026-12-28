@@ -18,6 +18,11 @@ Release notes for users: `resources/release-notes/`.
 ### Fixed
 
 - A photo taken upright on a phone was stored lying on its side, because its note which way is up was lost when the picture was made anew (S-1866).
+- Amounts typed by a person were read the English way, so "1.250" became 1.25 without a word. They are read, and shown in the fields, as the person writes amounts. The API still takes a point for decimals.
+- Documents and pages from the Docker image wrote amounts, dates and names of languages the English way, because the image did not hold the data of all languages. The build and the system check now look for them.
+- The export for the accounting, the profile, the first steps and the page to delete data had lost some of their fields, among them From and To.
+- Who only works in projects counted as a Full user of the license, because a project role lets them start rules by hand; now it is a Light user, and a free seat of a Full user covers a Light one (BL-085). The update counts them anew.
+- From testing the pages one by one: adding items to an empty quote and its tax; what waits for approval after a week is sent, and why a time was not taken; status and assignee of a task before its comments on a tablet; filters of the tasks that fold; the budget of a project in money; links to the parts of the settings; the audit log in words; choosing files in the language of the person; a way back from a page that is not there; a wide logo, long names and numbers of reports in tables.
 
 ## [0.29.0] „Kadifa“ - 2026-12-28
 

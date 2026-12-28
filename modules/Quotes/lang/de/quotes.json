@@ -353,5 +353,8 @@
     "assistant.quote": "Angebot",
     "assistant.no_quote": "Kein angenommenes Angebot, das auf eine Rechnung wartet, passt.",
     "assistant.no_company": "Kein aktiver Kunde hat diesen Namen oder diese Nummer.",
-    "assistant.draft": "Es entsteht ein Entwurf. Nichts wird gesendet. Nummer, Gültigkeit und Steuer setzt das Programm."
+    "assistant.draft": "Es entsteht ein Entwurf. Nichts wird gesendet. Nummer, Gültigkeit und Steuer setzt das Programm.",
+    "no_lines": "Dieses Angebot hat noch keine Positionen.",
+    "add_lines": "Positionen hinzufügen",
+    "tax": "Steuer"
 }

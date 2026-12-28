@@ -4,7 +4,7 @@ Za operatere dijeljenog ili običnog AMP hostinga (S-0925): Apache, PHP, MySQL i
 
 ## Zahtjevi
 
-- PHP 8.4 ili noviji, za web i komandnu liniju, s ekstenzijama bcmath, ctype, curl, dom, fileinfo, gd, intl, mbstring, openssl, pdo, pdo_mysql, session, sodium, tokenizer, xml, xmlreader, xmlwriter i zip. Instalacija navodi koja nedostaje.
+- PHP 8.4 ili noviji, za web i komandnu liniju, s ekstenzijama bcmath, ctype, curl, dom, fileinfo, gd, intl, mbstring, openssl, pdo, pdo_mysql, session, sodium, tokenizer, xml, xmlreader, xmlwriter i zip. Instalacija navodi koja nedostaje. `intl` treba svoje podatke za sve jezike (neke male slike Alpine Linuxa ih izostavljaju, paket je `icu-data-full`): bez njih se iznosi i datumi pišu na engleski način, a provjera sistema to kaže.
 - MySQL 8.4 ili MariaDB 11.4 s praznom bazom i računom koji u njoj smije kreirati tabele. Baza na drugom serveru se koristi preko TLS-a: u `.env` postavite `MYSQL_ATTR_SSL_CA` na CA datoteku servera baze (PostgreSQL: `DB_SSLMODE=verify-full`). Provjera sistema upozorava ako to nedostaje.
 - Apache s `mod_rewrite` i `AllowOverride`. Domena mora pokazivati na podfolder (`public/`).
 - Pristup komandnoj liniji (SSH) i cron unos svake minute. Web instalacija još ne postoji.

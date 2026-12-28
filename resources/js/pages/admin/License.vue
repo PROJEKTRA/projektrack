@@ -6,6 +6,7 @@
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import LicenseController from '@/actions/App/Http/Controllers/Admin/LicenseController';
+import FileDrop from '@/components/FileDrop.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import TextField from '@/components/TextField.vue';
@@ -183,15 +184,10 @@ const over = computed(
             props.used.light > props.license.light),
 );
 
-async function readFile(event: Event): Promise<void> {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-
+async function readFile(file: File | null): Promise<void> {
     // A license is short; anything larger is another file.
     form.license = file && file.size <= 16384 ? (await file.text()).trim() : '';
     form.clearErrors();
-    // So that choosing the same file again reads it again.
-    input.value = '';
 
     if (file && form.license === '') {
         form.setError('license', t('core:license.refused.invalid'));
@@ -428,18 +424,14 @@ function install(): void {
                     >{{ instanceId }}</bdi
                 >
             </p>
-            <div class="grid gap-2">
-                <Label for="license-file">{{ $t('core:license.file') }}</Label>
-                <input
-                    id="license-file"
-                    type="file"
-                    accept=".txt,.lic,text/plain"
-                    class="text-sm"
-                    :aria-invalid="form.errors.license ? true : undefined"
-                    aria-describedby="license-error"
-                    @change="readFile"
-                />
-            </div>
+            <FileDrop
+                :model-value="null"
+                name="license_file"
+                accept=".txt,.lic,text/plain"
+                :label="$t('core:license.file')"
+                :help="$t('core:file.kinds', { kinds: 'LIC, TXT' })"
+                @update:model-value="readFile"
+            />
             <div class="grid gap-2">
                 <Label for="license-text">{{ $t('core:license.text') }}</Label>
                 <textarea

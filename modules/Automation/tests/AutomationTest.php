@@ -6,6 +6,7 @@
  */
 
 use App\Authorization\RoleManager;
+use App\Authorization\UserType;
 use App\Automation\Happened;
 use App\I18n\Formats;
 use App\I18n\TenantLanguages;
@@ -480,4 +481,19 @@ it('refuses a step that sets the end before the start, when it is saved (S-1782,
     $save('2', '2')->assertSessionHasNoErrors();
     $save('', '2')->assertSessionHasNoErrors();
     $save('0', '')->assertSessionHasNoErrors();
+});
+
+it('keeps an employee of a project a Light user, also one counted as Full before', function () {
+    $ana = User::factory()->create();
+    app(RoleManager::class)->assign($ana, Role::query()->where('key', 'employee')->firstOrFail());
+    $member = ProjectRole::query()->where('key', 'project_member')->firstOrFail();
+    expect($member->permissionKeys())->toContain('automation.run_manual');
+    ProjectMember::query()->create(['project_id' => $this->project->id, 'user_id' => $ana->id, 'project_role_id' => $member->id]);
+    app()->forgetScopedInstances();
+
+    // As every company from before the update has it.
+    $ana->forceFill(['user_type' => UserType::Full])->saveQuietly();
+    (require database_path('migrations/2027_01_22_090000_refresh_light_users.php'))->up();
+    expect($ana->refresh()->user_type)->toBe(UserType::Light)
+        ->and(User::query()->whereKeyNot($ana->id)->where('user_type', UserType::Full)->exists())->toBeTrue();
 });

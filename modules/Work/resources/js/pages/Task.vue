@@ -377,8 +377,143 @@ function value(field: string, text: string | null): string {
         </div>
 
         <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+            <!-- First in the page: on a tablet the status must not wait below the comments. -->
+            <aside
+                class="grid content-start gap-6 sm:grid-cols-2 lg:col-start-2 lg:row-start-1 lg:grid-cols-1"
+            >
+                <section class="space-y-3 rounded-lg border p-4">
+                    <h2 class="text-sm text-muted-foreground">
+                        {{ $t('work:field.status') }}
+                    </h2>
+                    <p class="text-lg font-medium" data-test="status">
+                        <bdi>{{ issue.status_name }}</bdi>
+                    </p>
+                    <div
+                        v-for="w in issue.transitions"
+                        :key="w.key"
+                        class="space-y-1"
+                    >
+                        <Button
+                            class="w-full"
+                            variant="outline"
+                            :disabled="w.missing.length > 0 || step.processing"
+                            :data-test="`go-${w.key}`"
+                            @click="go(w)"
+                            ><bdi>{{ w.name }}</bdi></Button
+                        >
+                        <p
+                            v-if="w.missing.length > 0"
+                            class="text-sm text-muted-foreground"
+                        >
+                            {{
+                                $t('work:errors.missing', {
+                                    what: w.missing
+                                        .map((m) =>
+                                            m.startsWith('field:')
+                                                ? (issue.fields.find(
+                                                      (f) =>
+                                                          f.id === m.slice(6),
+                                                  )?.name ?? '')
+                                                : $t(`work:need.${m}`),
+                                        )
+                                        .join(', '),
+                                })
+                            }}
+                        </p>
+                    </div>
+                    <InputError v-if="!way" :message="step.errors.transition" />
+                </section>
+                <section class="space-y-2 rounded-lg border p-4 text-sm">
+                    <SelectField
+                        v-if="issue.may.assign"
+                        :model-value="issue.assignee?.id ?? ''"
+                        name="assignee"
+                        :label="$t('work:field.assignee')"
+                        :errors="{}"
+                        :options="[
+                            { value: '', text: $t('work:none') },
+                            ...(issue.assignee &&
+                            !options.people.some(
+                                (p) => p.id === issue.assignee?.id,
+                            )
+                                ? [
+                                      {
+                                          value: issue.assignee.id,
+                                          text: issue.assignee.name,
+                                      },
+                                  ]
+                                : []),
+                            ...options.people.map((p) => ({
+                                value: p.id,
+                                text: choiceName(p),
+                            })),
+                        ]"
+                        @update:model-value="assign($event || null)"
+                    />
+                    <template v-else>
+                        <p class="text-muted-foreground">
+                            {{ $t('work:field.assignee') }}
+                        </p>
+                        <p>
+                            <bdi>{{
+                                issue.assignee?.name ?? $t('work:none')
+                            }}</bdi>
+                        </p>
+                        <Button
+                            v-if="issue.may.transition && !issue.assignee"
+                            size="sm"
+                            variant="outline"
+                            data-test="take"
+                            @click="assign(String(me.id))"
+                            >{{ $t('work:take') }}</Button
+                        >
+                        <Button
+                            v-if="
+                                issue.may.transition &&
+                                issue.assignee?.id === String(me.id)
+                            "
+                            size="sm"
+                            variant="outline"
+                            @click="assign(null)"
+                            >{{ $t('work:give_back') }}</Button
+                        >
+                    </template>
+                    <dl class="space-y-2 pt-2">
+                        <div v-for="[key, text] in facts" :key="key">
+                            <dt class="text-muted-foreground">
+                                {{ $t(`work:field.${key}`) }}
+                            </dt>
+                            <dd>
+                                <bdi>{{ text }}</bdi>
+                            </dd>
+                        </div>
+                        <div
+                            v-for="f in issue.fields.filter(
+                                (x) => x.text !== '',
+                            )"
+                            :key="f.id"
+                        >
+                            <dt class="text-muted-foreground">
+                                <bdi>{{ f.name }}</bdi>
+                            </dt>
+                            <dd>
+                                <bdi>{{ value(f.kind, f.text) }}</bdi>
+                            </dd>
+                        </div>
+                        <div v-if="issue.watchers.length > 0">
+                            <dt class="text-muted-foreground">
+                                {{ $t('work:watchers') }}
+                            </dt>
+                            <dd>
+                                <bdi>{{ issue.watchers.join(', ') }}</bdi>
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+            </aside>
+
             <div
-                class="min-w-0 space-y-8 self-start rounded-card border bg-card p-6"
+                class="min-w-0 space-y-8 self-start rounded-card border bg-card p-6 lg:col-start-1 lg:row-start-1"
             >
                 <section v-if="issue.description">
                     <h2 class="sr-only">{{ $t('work:field.description') }}</h2>
@@ -616,19 +751,24 @@ function value(field: string, text: string | null): string {
                             >
                         </li>
                     </ul>
-                    <label
+                    <!-- The browser's own file field speaks its own language: a labelled button does the choosing. -->
+                    <Button
                         v-if="issue.may.comment"
-                        class="inline-block text-sm"
+                        as-child
+                        size="sm"
+                        variant="outline"
                     >
-                        <span class="sr-only">{{ $t('work:attach') }}</span>
-                        <input
-                            type="file"
-                            class="text-sm"
-                            :disabled="upload.processing"
-                            data-test="attach"
-                            @change="attach"
-                        />
-                    </label>
+                        <label
+                            class="cursor-pointer focus-within:ring-2 focus-within:ring-ring"
+                            >{{ $t('work:attach')
+                            }}<input
+                                type="file"
+                                class="sr-only"
+                                :disabled="upload.processing"
+                                data-test="attach"
+                                @change="attach"
+                        /></label>
+                    </Button>
                     <InputError :message="upload.errors.file" />
                 </section>
 
@@ -909,138 +1049,6 @@ function value(field: string, text: string | null): string {
                     </ul>
                 </details>
             </div>
-
-            <aside class="space-y-6">
-                <section class="space-y-3 rounded-lg border p-4">
-                    <h2 class="text-sm text-muted-foreground">
-                        {{ $t('work:field.status') }}
-                    </h2>
-                    <p class="text-lg font-medium" data-test="status">
-                        <bdi>{{ issue.status_name }}</bdi>
-                    </p>
-                    <div
-                        v-for="w in issue.transitions"
-                        :key="w.key"
-                        class="space-y-1"
-                    >
-                        <Button
-                            class="w-full"
-                            variant="outline"
-                            :disabled="w.missing.length > 0 || step.processing"
-                            :data-test="`go-${w.key}`"
-                            @click="go(w)"
-                            ><bdi>{{ w.name }}</bdi></Button
-                        >
-                        <p
-                            v-if="w.missing.length > 0"
-                            class="text-sm text-muted-foreground"
-                        >
-                            {{
-                                $t('work:errors.missing', {
-                                    what: w.missing
-                                        .map((m) =>
-                                            m.startsWith('field:')
-                                                ? (issue.fields.find(
-                                                      (f) =>
-                                                          f.id === m.slice(6),
-                                                  )?.name ?? '')
-                                                : $t(`work:need.${m}`),
-                                        )
-                                        .join(', '),
-                                })
-                            }}
-                        </p>
-                    </div>
-                    <InputError v-if="!way" :message="step.errors.transition" />
-                </section>
-                <section class="space-y-2 rounded-lg border p-4 text-sm">
-                    <SelectField
-                        v-if="issue.may.assign"
-                        :model-value="issue.assignee?.id ?? ''"
-                        name="assignee"
-                        :label="$t('work:field.assignee')"
-                        :errors="{}"
-                        :options="[
-                            { value: '', text: $t('work:none') },
-                            ...(issue.assignee &&
-                            !options.people.some(
-                                (p) => p.id === issue.assignee?.id,
-                            )
-                                ? [
-                                      {
-                                          value: issue.assignee.id,
-                                          text: issue.assignee.name,
-                                      },
-                                  ]
-                                : []),
-                            ...options.people.map((p) => ({
-                                value: p.id,
-                                text: choiceName(p),
-                            })),
-                        ]"
-                        @update:model-value="assign($event || null)"
-                    />
-                    <template v-else>
-                        <p class="text-muted-foreground">
-                            {{ $t('work:field.assignee') }}
-                        </p>
-                        <p>
-                            <bdi>{{
-                                issue.assignee?.name ?? $t('work:none')
-                            }}</bdi>
-                        </p>
-                        <Button
-                            v-if="issue.may.transition && !issue.assignee"
-                            size="sm"
-                            variant="outline"
-                            data-test="take"
-                            @click="assign(String(me.id))"
-                            >{{ $t('work:take') }}</Button
-                        >
-                        <Button
-                            v-if="
-                                issue.may.transition &&
-                                issue.assignee?.id === String(me.id)
-                            "
-                            size="sm"
-                            variant="outline"
-                            @click="assign(null)"
-                            >{{ $t('work:give_back') }}</Button
-                        >
-                    </template>
-                    <dl class="space-y-2 pt-2">
-                        <div v-for="[key, text] in facts" :key="key">
-                            <dt class="text-muted-foreground">
-                                {{ $t(`work:field.${key}`) }}
-                            </dt>
-                            <dd>
-                                <bdi>{{ text }}</bdi>
-                            </dd>
-                        </div>
-                        <div
-                            v-for="f in issue.fields.filter(
-                                (x) => x.text !== '',
-                            )"
-                            :key="f.id"
-                        >
-                            <dt class="text-muted-foreground">
-                                <bdi>{{ f.name }}</bdi>
-                            </dt>
-                            <dd>
-                                <bdi>{{ value(f.kind, f.text) }}</bdi>
-                            </dd>
-                        </div>
-                        <div v-if="issue.watchers.length > 0">
-                            <dt class="text-muted-foreground">
-                                {{ $t('work:watchers') }}
-                            </dt>
-                            <dd>
-                                <bdi>{{ issue.watchers.join(', ') }}</bdi>
-                            </dd>
-                        </div>
-                    </dl>
-                </section>
-            </aside>
         </div>
     </div>
 

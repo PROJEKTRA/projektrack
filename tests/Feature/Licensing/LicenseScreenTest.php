@@ -6,6 +6,7 @@
  */
 
 use App\Authorization\RoleManager;
+use App\Authorization\UserType;
 use App\Licensing\EditionGate;
 use App\Licensing\InstanceId;
 use App\Licensing\InstanceLicense;
@@ -197,6 +198,18 @@ it('counts full and light users of every tenant for the operator tenant', functi
     $this->actingAs($this->admin)->get('/admin/license')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
         ->where('used.full', 2)
         ->where('used.light', 1));
+});
+
+it('lets a free Full seat take a Light user before it warns about seats', function () {
+    $light = fn (int $count) => User::factory()->count($count)->create()->each(fn (User $u) => $u->forceFill(['user_type' => UserType::Light])->saveQuietly());
+    $this->actingAs($this->admin)->post('/admin/license', ['license' => screenLicense(['seats' => ['full' => 3, 'light' => 1]])])->assertSessionHasNoErrors();
+    $warning = fn (): ?string => app(LicenseWarning::class)->current()['message'] ?? null;
+
+    // One Full user of three, and three Light ones: one seat of their own and two free Full ones.
+    $light(3);
+    expect($warning())->toBeNull();
+    $light(1);
+    expect($warning())->toBe('core:license.warning.seats');
 });
 
 it('shows a damaged instance id and refuses to install on it', function () {

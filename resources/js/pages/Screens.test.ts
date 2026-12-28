@@ -77,7 +77,10 @@ vi.mock('@inertiajs/vue3', async () => {
             }),
     };
 });
-vi.mock('@/i18n/strings', () => ({ t: (key: string) => key }));
+vi.mock('@/i18n/strings', () => ({
+    t: (key: string) => key,
+    hasString: () => false,
+}));
 vi.mock('@/i18n/formats', () => ({
     formatsMeta: () => ({
         locale: 'en-GB',
@@ -155,8 +158,8 @@ describe('audit log', () => {
         expect(wrapper.text()).toContain('core:audit.page.next');
         expect(wrapper.text()).not.toContain('core:pagination');
 
-        const object = wrapper.get('[data-test="audit-entries"] code[title]');
-        expect(object.text()).toBe('user …N5C1D0EF');
+        const object = wrapper.get('[data-test="audit-entries"] span[title]');
+        expect(object.text().replace(/\s+/g, ' ')).toBe('user …N5C1D0EF');
         expect(object.attributes('title')).toBe(
             'user 01HZX3Q8M4K9T6V2B7N5C1D0EF',
         );

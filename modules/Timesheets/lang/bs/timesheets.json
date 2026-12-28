@@ -243,5 +243,7 @@
     "assistant.no_package": "Nema radnog paketa s tim nazivom na koji taj dan možete knjižiti vrijeme.",
     "assistant.adds": "Vrijeme se dodaje onome što je tog dana tu već knjiženo.",
     "assistant.no_time": "Unesite vrijeme.",
-    "assistant.booked": "Vrijeme knjiženo za {date}"
+    "assistant.booked": "Vrijeme knjiženo za {date}",
+    "week.waits": "Poslano: {hours}. Čeka odobrenje.",
+    "tasks.none_open": "Nema otvorenih zadataka dodijeljenih vama. Upišite oznaku ili riječi iz naslova da nađete drugi."
 }

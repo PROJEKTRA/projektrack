@@ -53,12 +53,12 @@ function mountTasks(filters: Record<string, string> = {}) {
 }
 
 describe('task list filters', () => {
-    it('keeps search, project and status in view and folds the rest behind one button on a phone', async () => {
+    it('keeps search, project and status in view and folds the rest behind one button', async () => {
         const w = mountTasks({ priority: 'high', sort: 'due' });
         const button = w.get('[data-test="more-filters"]');
-        const folded = w.get('form .hidden');
 
-        expect(folded.classes()).toContain('sm:contents');
+        // At every width: ten filters took half of a tablet.
+        expect(w.get('form .hidden').classes()).toEqual(['hidden']);
         expect(button.attributes('aria-expanded')).toBe('false');
         expect(button.text()).toBe('work:filter.more');
 

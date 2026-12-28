@@ -376,7 +376,7 @@ final class Expenses
             $rates = $this->rates($data['spent_on'], $data['type']);
             $rate = $data['rate_id'] === null ? ($rates->count() === 1 ? $rates->first() : null) : $rates->firstWhere('id', $data['rate_id']);
             if ($rate === null) {
-                throw ValidationException::withMessages(['rate_id' => __('expenses:errors.rate')]);
+                throw ValidationException::withMessages(['rate_id' => __($user->can('expenses.types.manage') ? 'expenses:errors.rate_own' : 'expenses:errors.rate')]);
             }
             if ($data['quantity'] === null || trim($data['quantity'], '0.') === '') {
                 throw ValidationException::withMessages(['quantity' => __('expenses:errors.quantity')]);

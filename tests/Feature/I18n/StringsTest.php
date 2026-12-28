@@ -265,6 +265,9 @@ describe('versioned bundle', function () {
         $public = bundleMeta();
         $anonymous = $this->get($public['url'])->assertOk()->json('messages');
         expect(array_filter(array_keys($anonymous), $isModule))->toBe([]);
+        // The words of the audit log name every function there is.
+        $ofAudit = fn (string $id): bool => str_starts_with($id, 'core:audit.');
+        expect(array_filter(array_keys($anonymous), $ofAudit))->toBe([]);
 
         $user = User::factory()->create(['locale' => 'bs']);
         $meta = null;
@@ -274,6 +277,7 @@ describe('versioned bundle', function () {
         expect($meta['url'])->not->toBe($public['url'])->and($meta['version'])->not->toBe($public['version']);
         $signedIn = $this->get($meta['url'])->assertOk();
         expect(array_filter(array_keys($signedIn->json('messages')), $isModule))->not->toBe([])
+            ->and(array_filter(array_keys($signedIn->json('messages')), $ofAudit))->not->toBe([])
             ->and($signedIn->json('version'))->toBe($meta['version']);
 
         // Asked again each time, never kept for a year (L-2).

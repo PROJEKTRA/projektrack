@@ -353,5 +353,8 @@
     "assistant.quote": "Devis",
     "assistant.no_quote": "Aucun devis accepté en attente de facturation ne correspond.",
     "assistant.no_company": "Aucun client actif ne porte ce nom ou ce numéro.",
-    "assistant.draft": "Un brouillon est créé. Rien n’est envoyé. Le programme fixe le numéro, la validité et la taxe."
+    "assistant.draft": "Un brouillon est créé. Rien n’est envoyé. Le programme fixe le numéro, la validité et la taxe.",
+    "no_lines": "Ce devis n'a pas encore de lignes.",
+    "add_lines": "Ajouter des lignes",
+    "tax": "Taxe"
 }

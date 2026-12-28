@@ -243,5 +243,7 @@
     "assistant.no_package": "No work package on which you can book on this day has this name.",
     "assistant.adds": "The time is added to what is already booked there on this day.",
     "assistant.no_time": "Enter a time.",
-    "assistant.booked": "Time booked on {date}"
+    "assistant.booked": "Time booked on {date}",
+    "week.waits": "Submitted: {hours}. Waiting for approval.",
+    "tasks.none_open": "No open task is assigned to you. Type a key or words of a title to find another one."
 }

@@ -679,6 +679,13 @@ const contractValues = computed(() =>
                                   booked: formatHours(project.booked_minutes),
                               })
                     }}</span>
+                    <span
+                        v-if="project.budget_minor"
+                        class="tabular-nums"
+                        data-test="project-budget"
+                        >{{ $t('projects:figures.money_budget') }}:
+                        <bdi>{{ money(project.budget_minor) }}</bdi></span
+                    >
                     <Link
                         v-if="origin"
                         :href="origin.href"

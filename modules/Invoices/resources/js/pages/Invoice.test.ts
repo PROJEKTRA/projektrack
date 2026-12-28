@@ -21,6 +21,7 @@ vi.mock('@/i18n/formats', () => ({
     }),
     formatDay: (v: string) => v,
     formatMoney: (v: number) => String(v),
+    fractionDigits: () => 2,
     formatNumber: (v: number, digits = 0) =>
         digits ? v.toFixed(digits).replace('.', ',') : String(v),
 }));

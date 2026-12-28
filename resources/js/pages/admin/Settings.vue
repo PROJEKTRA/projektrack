@@ -117,11 +117,26 @@ const inputClass =
             :description="$t('core:admin_settings.description')"
         />
 
+        <nav
+            v-if="groups.length > 1"
+            class="sticky top-0 z-10 -mx-4 flex flex-wrap gap-2 border-b bg-background px-4 py-3"
+            :aria-label="$t('core:admin_settings.parts')"
+            data-test="settings-parts"
+        >
+            <a
+                v-for="group in groups"
+                :key="group.component"
+                :href="`#settings-${group.component}`"
+                class="inline-flex min-h-8 items-center rounded-md border px-3 text-sm hover:bg-accent pointer-coarse:min-h-10"
+                >{{ group.title }}</a
+            >
+        </nav>
+
         <form
             v-for="group in groups"
             :id="`settings-${group.component}`"
             :key="group.component"
-            class="max-w-2xl space-y-6"
+            class="max-w-2xl scroll-mt-32 space-y-6"
             :data-test="`settings-${group.component}`"
             @submit.prevent="save(group)"
         >

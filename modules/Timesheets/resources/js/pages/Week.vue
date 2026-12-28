@@ -24,6 +24,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
+import { dayNumber, weekday } from '@/lib/gantt';
 import { formatHours, parseHours } from '@/lib/hours';
 import { requestJson } from '@/lib/requestJson';
 import { noteKeys } from '@/lib/shortcuts';
@@ -338,6 +339,27 @@ const weekTotal = computed(() =>
 const handIn = useForm({});
 const refused = computed(
     () => handIn.errors as Record<string, string | undefined>,
+);
+// Handed in and not decided yet: the page says that somebody else has to act now.
+const waits = computed(() =>
+    props.entries
+        .filter((e) => e.status === 'submitted')
+        .reduce((sum, e) => sum + e.duration_minutes, 0),
+);
+/** What was not stored, for a cell that is not chosen any more: a red border alone explains nothing. */
+const wrong = computed(() =>
+    lines.value.flatMap((line) =>
+        props.days
+            .filter(
+                (d) =>
+                    cellOf(line, d.date)?.error &&
+                    cellKey(line, d.date) !== selected.value,
+            )
+            .map(
+                (d) =>
+                    `${nameOf(line)}, ${formatDay(d.date)}: ${cellOf(line, d.date).error}`,
+            ),
+    ),
 );
 const anyDraft = computed(() => Object.values(cells).some((c) => c.saved > 0));
 
@@ -692,6 +714,16 @@ const approvals = computed(() => {
             <li v-for="line in approvals" :key="line">{{ line }}</li>
         </ul>
 
+        <p
+            v-if="waits > 0"
+            class="flex items-center gap-2 rounded-lg border bg-muted/50 px-3 py-2 text-sm"
+            role="status"
+            data-test="week-waits"
+        >
+            <Clock class="size-4 shrink-0" aria-hidden="true" />
+            {{ $t('timesheets:week.waits', { hours: formatHours(waits) }) }}
+        </p>
+
         <RecurringLink v-if="canBook" :proposals="proposals ?? 0" />
 
         <TimerBar
@@ -732,6 +764,14 @@ const approvals = computed(() => {
                                         query: { date: day.date },
                                     })
                                 "
+                                ><span
+                                    class="block"
+                                    :data-test="`weekday-${day.date}`"
+                                    >{{
+                                        $t(
+                                            `timesheets:calendar.weekday.${weekday(dayNumber(day.date)) + 1}`,
+                                        )
+                                    }}</span
                                 ><bdi>{{ formatDay(day.date) }}</bdi></Link
                             >
                             <span
@@ -1013,6 +1053,17 @@ const approvals = computed(() => {
                 {{ $t('timesheets:submit_hint') }}
             </p>
             <InputError :message="refused.description ?? refused.date" />
+            <!-- Below the button: a message that appears must not move what is about to be pressed. -->
+            <ul
+                v-if="wrong.length > 0"
+                class="text-sm text-destructive"
+                role="alert"
+                data-test="not-stored"
+            >
+                <li v-for="line in wrong" :key="line">
+                    <bdi>{{ line }}</bdi>
+                </li>
+            </ul>
             <p
                 v-if="ownApproval"
                 class="text-sm text-muted-foreground"

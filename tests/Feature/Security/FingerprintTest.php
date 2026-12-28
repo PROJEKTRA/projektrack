@@ -75,6 +75,8 @@ it('shows error pages without paths, hosts, traces or other servers', function (
         $response = $this->get($uri)->assertStatus($status);
         $content = (string) $response->getContent();
 
+        // Who lands nowhere finds the way back.
+        expect(str_contains($content, '<a href="/">'.__('core:errors.back').'</a>'))->toBe($status === 404);
         expect($content)->not->toContain(base_path())
             ->not->toContain('db.internal.example')
             ->not->toContain('RuntimeException')

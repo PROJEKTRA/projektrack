@@ -121,4 +121,12 @@ describe('time on a task (S-1750)', () => {
             minutes: 90,
         });
     });
+
+    it('puts status and assignee before the text in the page, so a tablet shows them first', () => {
+        const html = mountTask([]).html();
+        expect(html.indexOf('data-test="status"')).toBeGreaterThan(0);
+        expect(html.indexOf('data-test="status"')).toBeLessThan(
+            html.indexOf('rounded-card border'),
+        );
+    });
 });

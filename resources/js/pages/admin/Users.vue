@@ -434,7 +434,7 @@ function submit(): void {
                         >
                             {{ $t('core:users.last_login') }}
                         </th>
-                        <th scope="col">
+                        <th scope="col" class="sticky end-0 bg-muted">
                             <span class="sr-only">{{
                                 $t('core:users.edit_roles')
                             }}</span>
@@ -543,7 +543,10 @@ function submit(): void {
                                 >{{ $t('core:users.sign_ins') }}</Link
                             >
                         </td>
-                        <td class="px-4 py-2 text-end">
+                        <!-- What is done with a person stays in view while the table scrolls. -->
+                        <td
+                            class="sticky end-0 border-s bg-background px-2 py-2 text-end"
+                        >
                             <Button
                                 v-if="u.locked_seconds > 0"
                                 size="sm"

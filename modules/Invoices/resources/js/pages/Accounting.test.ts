@@ -22,7 +22,7 @@ it('gives no file while a day of the period is missing (F3)', async () => {
             to: '2027-01-31',
             entries: [],
             totals: [],
-            formats: ['csv'],
+            fileTypes: ['csv'],
             companies: [{ value: 'c1', text: 'Client' }],
             salesTax: null,
             currency: 'EUR',
@@ -48,7 +48,7 @@ it('shows the tax only of the days that stand above it, and what is wrong with t
         props: {
             from: '2027-01-01',
             to: '2027-01-31',
-            formats: ['csv'],
+            fileTypes: ['csv'],
             companies: [],
             salesTax: [],
             currency: 'USD',

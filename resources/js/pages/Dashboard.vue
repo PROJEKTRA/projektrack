@@ -158,7 +158,7 @@ defineOptions({
             class="rounded-card border bg-card p-5"
             data-test="steps"
         >
-            <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <Link
                     :href="setup()"
                     class="order-last inline-flex min-h-6 items-center text-sm underline underline-offset-4 pointer-coarse:min-h-10"
@@ -166,7 +166,7 @@ defineOptions({
                     >{{ $t('core:setup.title') }}</Link
                 >
                 <h2 class="font-medium">{{ $t('core:dashboard.steps') }}</h2>
-                <span class="text-sm text-muted-foreground">{{
+                <span class="me-auto text-sm text-muted-foreground">{{
                     $t('core:dashboard.steps_done', {
                         done: settledCount(steps),
                         all: steps.length,

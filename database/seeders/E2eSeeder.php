@@ -158,6 +158,9 @@ class E2eSeeder extends Seeder
         'taxcase' => ['email' => 'e2e-taxcase@example.test', 'secret' => 'TAXCASEOFCLIENTA', 'locale' => 'bs'],
         'people' => ['email' => 'e2e-people@example.test', 'secret' => 'PERSONWHOLEAVESA', 'locale' => 'bs'],
         'guide' => ['email' => 'e2e-guide@example.test', 'secret' => 'GUIDEDTOURSTEPSA', 'locale' => 'bs'],
+        // From booked time to a paid invoice, by two people (tests/e2e/time-to-paid.spec.ts).
+        'worker' => ['email' => 'e2e-worker@example.test', 'secret' => 'BOOKSTIMEFORMEAA', 'locale' => 'bs'],
+        'approver' => ['email' => 'e2e-approver@example.test', 'secret' => 'APPROVESTIMEAAAA', 'locale' => 'bs'],
         // Release 0.27: rounding, history and the files of a quote of one customer (tests/e2e/customer-page.spec.ts).
         'customerpage' => ['email' => 'e2e-customerpage@example.test', 'secret' => 'CUSTOMERPAGEAAAA', 'locale' => 'bs'],
     ];

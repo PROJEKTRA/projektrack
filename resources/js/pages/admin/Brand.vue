@@ -147,6 +147,7 @@ function save(): void {
                 :src="logoUrl"
                 alt=""
                 class="h-16 w-auto max-w-64 justify-self-start rounded-md border object-contain"
+                :class="{ 'bg-logo-ground p-1': form.logo_light }"
                 data-test="brand-logo"
             />
             <!-- The browser's own file field speaks its own language: a labelled button does the choosing. -->
