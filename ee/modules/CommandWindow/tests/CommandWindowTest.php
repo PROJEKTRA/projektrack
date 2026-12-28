@@ -816,7 +816,7 @@ it('takes the text of a file here, sends nothing and keeps nothing (S-1864)', fu
     'word, with its letterhead' => ['contract.docx', fn () => cwDocx('<w:p><w:r><w:t>Hour 80</w:t></w:r><w:r><w:delText>90</w:delText></w:r></w:p><w:tbl><w:tr><w:tc><w:p><w:r><w:t>Design</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>10</w:t></w:r></w:p></w:tc></w:tr></w:tbl>', ['word/header1.xml' => '<w:p><w:r><w:t>Novi Kupac</w:t></w:r></w:p>']), ["Novi Kupac\nHour 80", 'Design | 10'], ['90']],
     'contact card' => ['amra.vcf', fn () => "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Amra Test\r\nORG:Novi Kupac\r\nEMAIL:amra@customer.test\r\nPHOTO;ENCODING=b;TYPE=JPEG:/9j/4AAQSkZJRgABAQ\r\n ".str_repeat('QUJD', 19)."\r\nEND:VCARD\r\n", ['FN:Amra Test', 'amra@customer.test'], ['QUJDQUJD', 'PHOTO']],
     'old letters' => ['note.txt', fn () => "M\xFCller GmbH", ['Müller GmbH']],
-    'hidden signs' => ['note.txt', fn () => "Pay\u{200B}ment \u{202E}80\u{202C}", ['Payment 80']],
+    'hidden signs' => ['note.txt', fn () => "Pay\u{200B}ment \u{202E}8\u{E0080}\u{FFF9}0\u{202C}\u{1D173}", ['Payment 80']],
 ]);
 
 it('refuses what is too large, locked, without text or of another kind, and sends nothing (S-1864)', function (string $name, Closure $bytes, ?string $why) {

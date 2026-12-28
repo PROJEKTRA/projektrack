@@ -260,9 +260,9 @@ test('a photo of a receipt is read only when asked, compared, and kept with the 
     await page.getByTestId('assistant-fill').tap();
     const form = page.getByTestId('assistant-step');
     await expect(form).toHaveCount(1);
-    await form.locator('select[name="project"]').selectOption({
-        label: 'E2E-1 Report project',
-    });
+    await expect(
+        form.locator('select[name="project_id"] option:checked'),
+    ).toHaveText('Report project');
     await fits(page, 'photo-expense');
     await page.getByTestId('assistant-confirm').tap();
     await expect(page.getByTestId('assistant-done')).toHaveCount(1);

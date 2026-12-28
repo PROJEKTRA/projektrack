@@ -1,6 +1,6 @@
 # Versionshinweise 0.30.0 „Đurđevak“
 
-Stand: in Entwicklung.
+Stand: fertig am 28.12.2026, noch nicht veröffentlicht.
 
 In 0.30 geht es darum, zu sagen, was Sie möchten, statt das Formular zu suchen. Der Name ist der des Maiglöckchens: klein und leicht zu finden, wenn man den Duft kennt.
 
@@ -21,4 +21,7 @@ In 0.30 geht es darum, zu sagen, was Sie möchten, statt das Formular zu suchen.
 - **Was gesendet wird:** von einem Dokument nur der Text, den Sie stehen lassen, von einem Foto das Bild selbst mit allem darauf. Prüfen Sie, ob Ihr Vertrag mit dem KI-Anbieter das abdeckt.
 - **Ohne KI** ändert sich nichts: Jedes Formular hat seine Seite.
 - **Bereits gespeicherte Fotos** von Belegen bleiben, wie sie sind. Geben Sie eines erneut, wenn es auf der Seite liegt.
+- **Verbundene Apps** können über die API keine Verbindung für Regeln mehr anlegen oder entfernen und keinen Interessenten löschen: Auf der Seite bestätigt das eine Person, also ist ein eigenes Token einer Person nötig.
+- **CSV für die Buchhaltung:** Negative Beträge wie -119.00 stehen als Zahl da, ohne Apostroph davor. Falls Ihr Import den Apostroph entfernt, ist das nicht mehr nötig.
+- **Postfach für Eingangsrechnungen:** Das Lesen braucht je Firma höchstens 256 MB Speicher, und eine nicht lesbare Datei bleibt nicht mehr auf dem Server liegen. `php artisan projektrack:files:orphans` findet Dateien, die früher liegen geblieben sind.
 - Wenn Sie von 0.16 kommen, lesen Sie auch die Hinweise zu 0.17 bis 0.29 darunter: Dieses Update enthält sie alle.

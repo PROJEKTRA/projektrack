@@ -42,11 +42,13 @@ final class FileStore
     ) {}
 
     /**
+     * @param  array{mime: string, contents: string, scan: string}|null  $checked  what check() answered for this file, when it had to be read before it is kept
+     *
      * @throws ValidationException
      */
-    public function store(UploadedFile $upload, string $context, User $uploader, string $field = 'file'): StoredFile
+    public function store(UploadedFile $upload, string $context, User $uploader, string $field = 'file', ?array $checked = null): StoredFile
     {
-        ['mime' => $mime, 'contents' => $contents, 'scan' => $scan] = $this->check($upload, $context, $uploader, $field, true);
+        ['mime' => $mime, 'contents' => $contents, 'scan' => $scan] = $checked ?? $this->check($upload, $context, $uploader, $field, true);
 
         $id = (string) Str::ulid();
         $key = 'tenants/'.$this->tenants->id().'/'.now()->format('Y/m').'/'.$id;
