@@ -68,16 +68,16 @@ class CommandController extends Controller
     }
 
     #[ApiOperation(
-        summary: 'Turn a typed command into filled forms, one step for each thing it asks for. Nothing is changed. Only the typed text goes to the AI provider of the company. "page" may hold the ids of what the person is looking at. A step whose "action" is null says in "message" why it can not be done. A field whose choice hangs on another one has "by" and its options in "options_by". The value "@0" stands for what the first step makes: put the id there that carrying it out gives. To carry a step out call /command-window/run. Then say what became of it with POST /ai/requests/{request}. A token needs the scopes of an action for it to be proposed.',
+        summary: 'Turn a typed command into filled forms, one step for each thing it asks for. Nothing is changed. Only the typed text goes to the AI provider of the company. "page" may hold the ids of what the person is looking at. A step whose "action" is null says in "message" why it can not be done. A field whose choice hangs on another one has "by" and its options in "options_by"; "chosen_by" has the one that is certain and "note_by" what to know. The value "@0" stands for what the first step makes: put the id there that carrying it out gives. To carry a step out call /command-window/run. Then say what became of it with POST /ai/requests/{request}. A token needs the scopes of an action for it to be proposed.',
         scope: 'command_window:write', permission: 'ai.use',
         response: ['type' => 'object', 'required' => ['request', 'outcome', 'message', 'link', 'more', 'steps'], 'properties' => [
             'request' => ['type' => 'string'], 'outcome' => ['type' => 'string', 'enum' => ['proposal', 'cannot', 'not_allowed', 'no_match']], 'message' => self::TEXT,
             'link' => ['type' => ['object', 'null'], 'properties' => ['url' => ['type' => 'string'], 'text' => ['type' => 'string']]], 'more' => ['type' => 'boolean', 'description' => 'The command asked for more than 20 things.'],
             'steps' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['action', 'title', 'name', 'makes', 'fields', 'message', 'note'], 'properties' => [
                 'action' => self::TEXT, 'title' => self::TEXT, 'name' => self::TEXT, 'makes' => self::TEXT, 'message' => self::TEXT, 'note' => self::TEXT,
-                'fields' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['name', 'kind', 'label', 'value', 'required', 'options', 'by', 'options_by', 'source', 'note'], 'properties' => [
+                'fields' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['name', 'kind', 'label', 'value', 'required', 'options', 'by', 'options_by', 'chosen_by', 'note_by', 'source', 'note'], 'properties' => [
                     'name' => ['type' => 'string'], 'kind' => ['type' => 'string', 'enum' => ['text', 'long', 'day', 'time', 'amount', 'duration', 'country', 'choice', 'yes', 'lines']], 'label' => ['type' => 'string'], 'value' => ['description' => 'Text, true or false, or for "lines" a list of description, quantity, unit and price; null where nothing was said.'],
-                    'required' => ['type' => 'boolean'], 'options' => self::CHOICES, 'by' => self::TEXT, 'options_by' => ['type' => 'object', 'additionalProperties' => self::CHOICES], 'source' => self::TEXT, 'note' => self::TEXT,
+                    'required' => ['type' => 'boolean'], 'options' => self::CHOICES, 'by' => self::TEXT, 'options_by' => ['type' => 'object', 'additionalProperties' => self::CHOICES], 'chosen_by' => ['type' => 'object', 'additionalProperties' => ['type' => 'string']], 'note_by' => ['type' => 'object', 'additionalProperties' => ['type' => 'string']], 'source' => self::TEXT, 'note' => self::TEXT,
                 ]]],
             ]]],
         ]],

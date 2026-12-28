@@ -26,6 +26,9 @@ final class DocumentText
     /** Characters a person sees and sends at once. */
     public const int LONGEST = 20_000;
 
+    /** The same with the number that stands before each line, so that the task of the model fits beside it. */
+    private const int LONGEST_NUMBERED = 24_000;
+
     private const int MOST_BYTES = 1_000_000;
 
     private const int PDF_PAGES = 50;
@@ -73,7 +76,24 @@ final class DocumentText
             self::refuse('no_text');
         }
 
-        return ['text' => mb_substr($text, 0, self::LONGEST), 'cut' => $long || mb_strlen($text) > self::LONGEST, 'rows' => $rows];
+        $fits = self::fitting(mb_substr($text, 0, self::LONGEST));
+
+        return ['text' => $fits, 'cut' => $long || $fits !== $text, 'rows' => $rows];
+    }
+
+    /** As many of its lines as can be sent at once. */
+    public static function fitting(string $text): string
+    {
+        $size = 0;
+        $lines = explode("\n", $text);
+        foreach ($lines as $i => $line) {
+            $size += mb_strlen("{$i}: {$line}\n");
+            if ($size > self::LONGEST_NUMBERED) {
+                return implode("\n", array_slice($lines, 0, $i));
+            }
+        }
+
+        return $text;
     }
 
     /** Short lines without what nobody can see: a person reads what is sent. */

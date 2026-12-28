@@ -36,6 +36,18 @@ final readonly class Given
         return $this->doubts[$key] ?? null;
     }
 
+    /**
+     * Names what was read but does not stand there for certain, where no field can say it.
+     *
+     * @param  array<string, string>  $labels  id of the name by key
+     */
+    public function unsure(array $labels): ?string
+    {
+        $fields = array_map(fn (string $label): string => (string) __($label), array_values(array_intersect_key($labels, $this->doubts)));
+
+        return $fields === [] ? null : (string) __('core:assistant.unsure_about', ['fields' => implode(', ', $fields)]);
+    }
+
     public function source(string $key): ?string
     {
         return $this->sources[$key] ?? null;

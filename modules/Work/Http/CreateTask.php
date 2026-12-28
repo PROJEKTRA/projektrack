@@ -25,6 +25,9 @@ use Modules\Work\Domain\Issues;
 /** "Ticket for Emir: renew the certificate, due Friday" (S-1862). */
 final class CreateTask implements Action
 {
+    /** @var array<string, list<array{value: string, text: string}>> by project: twenty tasks ask for the same people */
+    private array $teams = [];
+
     public function __construct(private readonly TaskChoices $tasks, private readonly Access $access, private readonly Issues $issues, private readonly IssueReader $reader) {}
 
     public function key(): string
@@ -65,7 +68,8 @@ final class CreateTask implements Action
         $project = $context->choice('project', 'project', 'work:field.project', $given->text('project'), $projects, 'work:assistant.no_project')->from($given, 'project');
         $fields = [$project, Field::of('title', 'work:field.title', $given->text('title'), true)->from($given, 'title'), Field::of('description', 'work:field.description', $given->text('description'), kind: 'long')->from($given, 'description')];
         if ($given->text('person') !== null) {
-            $fields[] = Field::choiceBy('assignee_id', 'work:field.assignee', 'project', $this->people($user, array_column($project->options, 'value'), (string) $given->text('person')), false)->from($given, 'person');
+            [$people, $chosen, $notes] = $this->people($user, array_column($project->options, 'value'), (string) $given->text('person'));
+            $fields[] = Field::choiceBy('assignee_id', 'work:field.assignee', 'project', $people, false, $chosen, $notes)->from($given, 'person');
         }
         if ($given->text('due') !== null) {
             $fields[] = Field::of('due_date', 'work:field.due_date', $given->text('due'), kind: 'day')->from($given, 'due');
@@ -100,23 +104,28 @@ final class CreateTask implements Action
     }
 
     /**
-     * Who it can be given to, per project. A name that fits nobody leaves the choice open.
+     * Who it can be given to, per project, who is meant, and what to know. A name that fits nobody leaves the choice open.
      *
      * @param  list<string>  $projects
-     * @return array<string, list<array{value: string, text: string}>>
+     * @return array{array<string, list<array{value: string, text: string}>>, array<string, string>, array<string, string>}
      */
     private function people(User $user, array $projects, string $wanted): array
     {
         $self = [['value' => $user->id, 'text' => $user->name]];
-        $by = [];
+        [$by, $chosen, $notes] = [[], [], []];
         foreach ($projects as $id) {
             // Of a project that is not made yet only the person who makes it is known.
             $all = str_starts_with($id, '@') || ! $this->access->may($user, 'work.assign', $id) ? $self
-                : array_map(fn (string $value, string $text): array => ['value' => $value, 'text' => $text], array_keys($people = $this->access->people($id)), array_values($people));
+                : $this->teams[$id] ??= array_map(fn (string $value, string $text): array => ['value' => $value, 'text' => $text], array_keys($people = $this->access->people($id)), array_values($people));
             $found = $wanted === '@me' ? array_values(array_filter($all, fn (array $p): bool => $p['value'] === $user->id)) : Names::matching($wanted, $all, fn (array $p): array => [$p['text']]);
             $by[$id] = $found === [] ? $all : $found;
+            if (count($found) === 1) {
+                $chosen[$id] = $found[0]['value'];
+            } elseif ($found === []) {
+                $notes[$id] = (string) __('work:assistant.no_person');
+            }
         }
 
-        return $by;
+        return [$by, $chosen, $notes];
     }
 }

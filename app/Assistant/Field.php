@@ -29,10 +29,13 @@ final class Field implements JsonSerializable
      * @param  list<Option>  $options
      * @param  string|null  $by  name of the choice its options hang on
      * @param  array<string, list<Option>>  $optionsBy  the options for each value of that choice
+     * @param  array<string, string>  $chosenBy  what is chosen for each value of that choice, where it is certain
+     * @param  array<string, string>  $noteBy  what to know for each value of that choice
      */
     private function __construct(
-        public readonly string $name, public readonly string $kind, public readonly string $label, public readonly mixed $value,
+        public readonly string $name, public readonly string $kind, public readonly string $label, public private(set) mixed $value,
         public readonly bool $required, public readonly array $options = [], public readonly ?string $by = null, public readonly array $optionsBy = [],
+        public private(set) array $chosenBy = [], public readonly array $noteBy = [],
     ) {}
 
     /** @param 'text'|'long'|'day'|'time'|'amount'|'duration'|'country' $kind "duration" is in minutes, "country" two letters */
@@ -80,15 +83,33 @@ final class Field implements JsonSerializable
         $this->source = $given->source($key);
         if ($given->doubt($key) !== null) {
             $this->note ??= (string) __('core:assistant.unsure');
+            // The one of the open page need not be the one that was named; one made just before is.
+            if ($this->kind === 'choice' && ! (is_string($this->value) && str_starts_with($this->value, '@'))) {
+                $this->open();
+            }
         }
 
         return $this;
     }
 
-    /** @param array<string, list<Option>> $optionsBy */
-    public static function choiceBy(string $name, string $label, string $by, array $optionsBy, bool $required = true): self
+    /** Nothing is chosen, also where there is only one: the person does. */
+    public function open(?string $note = null): self
     {
-        return new self($name, 'choice', $label, null, $required, [], $by, $optionsBy);
+        $this->value = null;
+        $this->chosenBy = [];
+        $this->note ??= $note;
+
+        return $this;
+    }
+
+    /**
+     * @param  array<string, list<Option>>  $optionsBy
+     * @param  array<string, string>|null  $chosenBy  null: a single one is chosen
+     * @param  array<string, string>  $noteBy
+     */
+    public static function choiceBy(string $name, string $label, string $by, array $optionsBy, bool $required = true, ?array $chosenBy = null, array $noteBy = []): self
+    {
+        return new self($name, 'choice', $label, null, $required, [], $by, $optionsBy, $chosenBy ?? array_map(fn (array $o): string => $o[0]['value'], array_filter($optionsBy, fn (array $o): bool => count($o) === 1)), $noteBy);
     }
 
     /**
@@ -116,7 +137,7 @@ final class Field implements JsonSerializable
     {
         return [
             'name' => $this->name, 'kind' => $this->kind, 'label' => __($this->label), 'value' => $this->value, 'required' => $this->required, 'options' => $this->options,
-            'by' => $this->by, 'options_by' => (object) $this->optionsBy, 'source' => $this->source, 'note' => $this->note,
+            'by' => $this->by, 'options_by' => (object) $this->optionsBy, 'chosen_by' => (object) $this->chosenBy, 'note_by' => (object) $this->noteBy, 'source' => $this->source, 'note' => $this->note,
         ];
     }
 }

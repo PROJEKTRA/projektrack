@@ -239,5 +239,5 @@
     "assistant.other_country": "U dokumentu je druga država. S njom se mijenja i porez: adresu promijenite na stranici klijenta.",
     "assistant.vat_from_start": "PDV broj preuzet ovdje vrijedi i za dane prije današnjeg. Ako vrijedi tek od određenog dana, upišite ga na stranici klijenta.",
     "assistant.several": "Više klijenata ima ovaj PDV broj ili ovaj naziv i mjesto. Pogledajte ih prije nego što dodate novog.",
-    "assistant.country_unsaid": "U dokumentu nije navedena država. Ako se klijent preselio u drugu, adresu i porezni status promijenite na stranici klijenta."
+    "assistant.other_town": "Grad ili poštanski broj je drugačiji. Ako se klijent preselio u drugu državu, adresu i porezni status promijenite na stranici klijenta."
 }

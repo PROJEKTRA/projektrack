@@ -62,7 +62,7 @@ final class AddRate implements Action
         // What a day or a month costs is no rate of an hour, and how many hours a day has is for the person to say.
         $hour = ($given->text('per') ?? 'hour') === 'hour';
 
-        $taxed = $given->yes('with_tax');
+        $taxed = $given->yes('with_tax') || $given->doubt('with_tax') !== null;
 
         return new Step([
             $context->choice('project', 'project', 'rates:assistant.project', $given->text('project'), $projects, 'rates:assistant.no_project')->from($given, 'project'),

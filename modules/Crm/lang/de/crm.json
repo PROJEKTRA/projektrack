@@ -239,5 +239,5 @@
     "assistant.other_country": "Das Dokument nennt ein anderes Land. Damit ändert sich auch die Steuer: Ändern Sie die Adresse auf der Seite des Kunden.",
     "assistant.vat_from_start": "Eine hier übernommene USt-IdNr. gilt auch für die Zeit vor heute. Gilt sie erst ab einem bestimmten Tag, tragen Sie sie auf der Seite des Kunden ein.",
     "assistant.several": "Mehrere Kunden haben diese USt-IdNr. oder diesen Namen und Ort. Sehen Sie sie an, bevor Sie einen neuen anlegen.",
-    "assistant.country_unsaid": "Das Dokument nennt kein Land. Ist der Kunde in ein anderes gezogen, ändern Sie Adresse und Steuerstatus auf der Seite des Kunden."
+    "assistant.other_town": "Ort oder Postleitzahl ist anders. Ist der Kunde in ein anderes Land gezogen, ändern Sie Adresse und Steuerstatus auf der Seite des Kunden."
 }

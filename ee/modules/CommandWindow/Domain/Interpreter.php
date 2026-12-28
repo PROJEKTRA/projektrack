@@ -21,6 +21,7 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Turns a typed command into filled forms, one for each thing it asks for. Only
@@ -94,7 +95,11 @@ final class Interpreter
         // One receipt is one expense, so that it is not entered twice.
         $most = $purpose === 'expense' ? 1 : self::MOST;
         $now = now($this->tenant->current()->timezone);
-        $lines = explode("\n", DocumentText::plain($text));
+        $text = DocumentText::plain($text);
+        if (DocumentText::fitting($text) !== $text) {
+            throw ValidationException::withMessages(['text' => __('command_window:document.long')]);
+        }
+        $lines = explode("\n", $text);
         $numbered = implode("\n", array_map(fn (int $i, string $line): string => ($i + 1).": {$line}", array_keys($lines), $lines));
         $answer = $this->gateway->ask($user, Purposes::USE_CASE, ['documents' => $numbered, ...($words === null ? [] : ['commands' => $words])],
             sprintf(self::DOCUMENT, "{$now->toDateString()}, a {$now->englishDayOfWeek}", Purposes::WORDS[$purpose], self::shapes($offered), $most));
@@ -214,7 +219,12 @@ final class Interpreter
         [$values, $sources, $doubts] = [[], [], []];
         foreach ($takes as $key => $kind) {
             if ($kind === 'lines') {
-                $values[$key] = self::items($given[$key] ?? null, $lines);
+                $items = $given[$key] ?? [];
+                $values[$key] = self::items($items, $lines);
+                if (! is_array($items) || count($values[$key] ?? []) < count($items)) {
+                    // Too many, or without a line of the document.
+                    $doubts[$key] = '';
+                }
 
                 continue;
             }
@@ -225,8 +235,8 @@ final class Interpreter
             $values[$key] = $value === true || ($kind === 'word' && $value !== false) || $source !== null ? $value : null;
             if ($source !== null) {
                 $sources[$key] = $source;
-            } elseif ($values[$key] === null && $value !== null) {
-                // Not the same as saying nothing: the person is told.
+            } elseif ($values[$key] === null && $value !== null && $value !== '0') {
+                // Not the same as saying nothing, which some models write as zero: the person is told.
                 $doubts[$key] = is_string($value) ? $value : '';
             }
         }

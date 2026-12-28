@@ -245,6 +245,9 @@ it('fills a ticket with person, day and priority, and lets the person choose the
     // Two projects: the person chooses, and in each the people that can do it there.
     expect(cwField($answer, 'project'))->toMatchArray(['value' => null, 'required' => true])->and(cwField($answer, 'project')['options'])->toHaveCount(2)
         ->and(cwField($answer, 'assignee_id')['by'])->toBe('project')->and(cwField($answer, 'assignee_id')['options_by'][$this->portal->id])->toBe([['value' => $emir->id, 'text' => 'Emir Radnik']])
+        // The person who was named is chosen with the project; where nobody is called so, that is said.
+        ->and(cwField($answer, 'assignee_id')['chosen_by'])->toBe([$this->portal->id => $emir->id])
+        ->and(cwField($answer, 'assignee_id')['note_by'])->toBe([$this->secret->id => __('work:assistant.no_person')])
         ->and(cwField($answer, 'due_date')['value'])->toBe('2027-02-05')->and(cwField($answer, 'priority')['value'])->toBe('high');
     // The model is told the day, so it can say which Friday.
     Http::assertSent(fn ($request) => str_contains($request->body(), 'Today is 2027-02-01, a Monday'));
@@ -320,7 +323,7 @@ it('changes status, day and priority of a task together or not at all (S-1862)',
 
     // A word that names no status leaves the choice to the person.
     $open = cwField(cwAsk($this->admin, 'PORT-1 is nonsense', ['action' => 'change_task', 'task' => 'PORT-1', 'status' => 'Nonsense']), 'transition');
-    expect($open['value'])->toBeNull()->and(count($open['options_by'][$issue->id]))->toBeGreaterThan(1);
+    expect($open)->toMatchArray(['value' => null, 'chosen_by' => [], 'note_by' => [$issue->id => __('work:assistant.no_status')]])->and(count($open['options_by'][$issue->id]))->toBeGreaterThan(1);
     cwAsk($this->admin, 'change PORT-1', ['action' => 'change_task', 'task' => 'PORT-1'])->assertJsonPath('outcome', 'cannot');
 });
 
@@ -367,7 +370,8 @@ it('books time on a day, added to what is there (S-1862)', function () {
     cwRun($worker, 'book_time', cwValues($answer))->assertCreated();
     expect(TimeEntry::query()->sole()->only(['duration_minutes', 'user_id', 'status']))->toBe(['duration_minutes' => 180, 'user_id' => $worker->id, 'status' => 'draft']);
     // Only what the person can book on.
-    cwAsk($worker, 'x', ['action' => 'book_time', 'project' => 'Skriveno', 'hours' => 1])->assertJsonPath('outcome', 'no_match');
+    $other = cwField(cwAsk($worker, 'x', ['action' => 'book_time', 'project' => 'Skriveno', 'hours' => 1]), 'work_package_id');
+    expect($other)->toMatchArray(['value' => null, 'note' => __('timesheets:assistant.no_package')])->and(array_column($other['options'], 'value'))->toBe([$package]);
     cwRun($worker, 'book_time', [...cwValues($answer), 'minutes' => '0'])->assertUnprocessable()->assertJsonValidationErrors('minutes');
 });
 
@@ -483,7 +487,7 @@ it('proposes several things in the order they are needed, and later ones know th
         ['action' => 'create_task', 'project' => null, 'title' => 'Texts', 'person' => '@me'],
     ])->assertJsonPath('outcome', 'proposal')->assertJsonCount(5, 'steps')->assertJsonPath('more', false)
         ->assertJsonPath('steps.3.action', null)->assertJsonPath('link', ['url' => '/invoices', 'text' => 'Invoices']);
-    expect(cwField($answer, 'company_id', 1))->toMatchArray(['value' => '@0', 'options' => [['value' => '@0', 'text' => 'Novi d.o.o. (new)']]])
+    expect(cwField($answer, 'company_id', 1))->toMatchArray(['value' => '@0'])->and(cwField($answer, 'company_id', 1)['options'][0])->toBe(['value' => '@0', 'text' => 'Novi d.o.o. (new)'])
         ->and(cwField($answer, 'project', 2)['value'])->toBe('@1')
         // Said right after it: the new project is meant, and the others can be chosen.
         ->and(cwField($answer, 'project', 4)['value'])->toBe('@1')->and(cwField($answer, 'project', 4)['options'])->toHaveCount(3)
@@ -589,12 +593,15 @@ it('matches only what the person may see, and asks on several projects', functio
     cwMember($third, $lead, 'project_lead');
     $task = fn (?string $name) => cwAsk($lead, "task in {$name}: x", ['action' => 'create_task', 'project' => $name, 'title' => 'x']);
 
-    $task('Skriveno')->assertJsonPath('outcome', 'no_match')->assertJsonPath('steps', []);
+    // One that is not there and one that may not be seen are the same.
+    foreach (['Skriveno', 'Nowhere'] as $name) {
+        expect(cwField($task($name), 'project'))->toMatchArray(['value' => null, 'note' => __('work:assistant.no_project')])->and(cwField($task($name), 'project')['options'])->toHaveCount(3);
+    }
     cwAsk($lead, 'assign the hidden work to me', ['action' => 'change_task', 'task' => 'hidden', 'person' => '@me'])->assertJsonPath('outcome', 'no_match');
     // The whole name wins over a part of one; a part that fits several asks.
-    expect(cwField($task('Portal'), 'project')['options'])->toHaveCount(1);
+    expect(cwField($task('Portal'), 'project'))->toMatchArray(['value' => $this->portal->id, 'note' => null])->and(cwField($task('Portal'), 'project')['options'])->toHaveCount(3);
     $several = cwField($task('Port'), 'project');
-    expect(array_column($several['options'], 'value'))->toEqualCanonicalizing([$this->portal->id, $second->id, $third->id])->and($several['value'])->toBeNull();
+    expect(array_column($several['options'], 'value'))->toEqualCanonicalizing([$this->portal->id, $second->id, $third->id])->and($several['value'])->toBeNull()->and($several['note'])->toBe(__('core:assistant.several'));
     // No project named: the person chooses among those they may use.
     expect(cwField($task(null), 'project')['options'])->toHaveCount(3);
 });
@@ -795,7 +802,7 @@ it('refuses what is too large, locked, without text or of another kind, and send
 })->with([
     'a scan' => ['scan.pdf', fn () => cwDocPdf('<div style="width:10px;height:10px;background:#000"></div>'), 'no_text'],
     'with a password' => ['locked.pdf', fn () => cwDocPdf('<p>Secret</p>', 'open'), 'locked'],
-    'no pdf' => ['x.pdf', fn () => "%PDF-1.4\nnothing", null],
+    'no pdf' => ['x.pdf', fn () => "%PDF-1.4\nnothing", 'unreadable'],
     'a program' => ['x.txt', fn () => "MZ\x90\x00\x03\x00\x00\x00\x04\x00\x00\x00\xFF\xFF", null],
     'another ending' => ['x.exe', fn () => 'text', null],
     'a small PDF that would keep the reader busy' => ['font.pdf', function () {
@@ -815,7 +822,7 @@ it('refuses what is too large, locked, without text or of another kind, and send
 
 it('shows the beginning of a long document and says so (S-1864)', function () {
     cwDocumentsOn();
-    $answer = cwOpen($this->admin, 'long.txt', str_repeat("A line of text\n", 3000))->assertOk()->assertJsonPath('cut', true);
+    $answer = cwOpen($this->admin, 'long.txt', str_repeat("A line of text as long as most of them are\n", 1000))->assertOk()->assertJsonPath('cut', true);
     expect(mb_strlen($answer->json('text')))->toBe(DocumentText::LONGEST);
 });
 
@@ -923,7 +930,7 @@ it('reads the items of a request for a quote, each with its line (S-1864)', func
     $answer = cwRead($this->admin, 'quote', "Demo kupac asks for\nDesign\n10\nhours\n80,00\nTexts", [['action' => 'draft_quote', 'customer' => 'Demo kupac', 'title' => 'Website', 'lines' => [
         ['description' => 'Design', 'quantity' => 10, 'unit' => 'hour', 'price' => 80, 'line' => 2], ['description' => 'Texts', 'quantity' => 7, 'unit' => 'hour', 'price' => null, 'line' => 6], ['description' => 'Made up', 'quantity' => 1, 'line' => 60],
     ], 'from' => ['customer' => 1, 'title' => 1]]]);
-    expect(cwField($answer, 'lines')['value'])->toBe([['description' => 'Design', 'quantity' => '10', 'unit' => 'hour', 'price' => '80', 'source' => 'Design'], ['description' => 'Texts', 'quantity' => null, 'unit' => 'hour', 'price' => null, 'source' => 'Texts']]);
+    expect(cwField($answer, 'lines')['value'])->toBe([['description' => 'Design', 'quantity' => '10', 'unit' => 'hour', 'price' => '80', 'source' => 'Design 10 hours 80,00'], ['description' => 'Texts', 'quantity' => null, 'unit' => 'hour', 'price' => null, 'source' => 'Texts']]);
 });
 
 it('reads an e-invoice by the program, and a list of customers goes to its import (S-1864)', function () {
@@ -1291,12 +1298,68 @@ it('says when an address may be in another country, and proves no country by a b
     $given = ['action' => 'create_company', 'name' => 'Demo kupac', 'street' => 'Ring 1', 'postal_code' => '1010', 'city' => 'Wien', 'vat_id' => 'DE136695976'];
     $from = ['name' => 1, 'street' => 2, 'postal_code' => 3, 'city' => 3, 'vat_id' => 4, 'country' => 3];
     $text = "Demo kupac\nRing 1\n1010 Wien\nDE136695976";
-    expect(cwRead($this->admin, 'customer', $text, [[...$given, 'from' => $from]])->json('steps.0.note'))->toContain(__('crm:assistant.country_unsaid'));
+    expect(cwRead($this->admin, 'customer', $text, [[...$given, 'from' => $from]])->json('steps.0.note'))->toContain(__('crm:assistant.other_town'));
     // The model knows where Vienna is, though the paper does not say so.
     $moved = cwRead($this->admin, 'customer', $text, [[...$given, 'country' => 'AT', 'from' => $from]]);
     expect(array_column($moved->json('steps.0.fields'), 'name'))->toBe(['company'])->and($moved->json('steps.0.note'))->toContain(__('crm:assistant.other_country'));
     $bank = cwRead($this->admin, 'customer', "New\nDE89370400440532013000", [['action' => 'create_company', 'name' => 'New', 'country' => 'DE', 'from' => ['name' => 1, 'country' => 2]]]);
     expect(cwField($bank, 'address.country_code'))->toMatchArray(['value' => null, 'note' => __('core:assistant.unsure')]);
+});
+
+it('never says that nothing differs when something was left out (second retest of 0.30)', function () {
+    cwDocumentsOn();
+    cwSeller();
+    $read = fn (string $text, array $given, array $from) => cwRead($this->admin, 'company', $text, [['action' => 'set_up_seller', ...$given, 'from' => $from]])->json('message');
+    $iban = 'GB82 WEST 1234 5698 7654 32';
+    expect($read("IBAN {$iban}", ['iban' => $iban], ['iban' => 1]))->toContain(__('invoices:assistant.seller_unnamed'))->not->toContain(__('invoices:assistant.seller_same'))
+        ->and($read("Synthetic Seller GmbH\nIBAN GB00 WEST 1234 5698 7654 32", ['name' => 'Synthetic Seller GmbH', 'iban' => 'GB00 WEST 1234 5698 7654 32'], ['name' => 1, 'iban' => 2]))->toContain(__('invoices:assistant.seller_iban'))->not->toContain(__('invoices:assistant.seller_same'))
+        // Named, but from a line where it does not stand.
+        ->and($read("Synthetic Seller GmbH\nTel. 1\nIBAN {$iban}", ['name' => 'Synthetic Seller GmbH', 'iban' => $iban], ['name' => 1, 'iban' => 1]))->toContain(__('core:assistant.unsure_about', ['fields' => __('invoices:settings.iban')]))
+        ->and($read('Synthetic Seller GmbH', ['name' => 'Synthetic Seller GmbH'], ['name' => 1]))->toBe(__('invoices:assistant.seller_same'));
+
+    $note = cwRead($this->admin, 'customer', "Demo kupac\n10000 Ort\nTel. 1\nDE136695976", [['action' => 'create_company', 'name' => 'Demo kupac', 'city' => 'Ort', 'vat_id' => 'DE136695976', 'from' => ['name' => 1, 'city' => 2, 'vat_id' => 1]]])->json('steps.0.note');
+    expect($note)->toContain(__('core:assistant.unsure_about', ['fields' => __('crm:field.vat_id')]))->not->toContain(__('crm:assistant.there_same'));
+});
+
+it('warns of another town whatever country is read from the VAT number, and knows UK and EL (second retest of 0.30)', function () {
+    cwDocumentsOn();
+    $this->company->taxProfiles()->firstOrFail()->update(['vat_id' => 'DE136695976']);
+    $read = fn (string $text, ?string $country, int $line) => cwRead($this->admin, 'customer', "Demo kupac\nRing 1\n{$text}\nDE136695976", [['action' => 'create_company', 'name' => 'Demo kupac', 'street' => 'Ring 1', 'city' => explode(' ', $text)[1], 'vat_id' => 'DE136695976', 'country' => $country, 'from' => ['name' => 1, 'street' => 2, 'city' => 3, 'vat_id' => 4, 'country' => $line]]])->json('steps.0');
+    // The only country in the paper is that of the VAT number, and one that is not proven says no more.
+    foreach ([4, 3] as $line) {
+        expect($read('1010 Wien', 'DE', $line)['note'])->toContain(__('crm:assistant.other_town'));
+    }
+    foreach (['UK' => 'GB', 'EL' => 'GR'] as $said => $code) {
+        DB::table('addresses')->where('owner_id', $this->company->id)->update(['country_code' => $code]);
+        expect($read('1010 Wien', $said, 3)['note'])->not->toContain(__('crm:assistant.other_country'));
+    }
+    expect($read('1010 Wien', 'GERMANY', 3)['note'])->not->toContain(__('crm:assistant.other_country'));
+});
+
+it('says when not all items of a request were taken (second retest of 0.30)', function () {
+    cwDocumentsOn();
+    cwSeller();
+    $text = 'Demo kupac'.implode('', array_map(fn (int $i): string => "\nPart {$i} 1 5,00", range(1, 60)));
+    $items = array_map(fn (int $i): array => ['description' => "Part {$i}", 'quantity' => 1, 'unit' => 'flat', 'price' => 5, 'line' => $i + 1], range(1, 60));
+    $read = fn (mixed $lines) => cwRead($this->admin, 'quote', $text, [['action' => 'draft_quote', 'customer' => 'Demo kupac', 'title' => 'Demo kupac', 'lines' => $lines, 'from' => ['customer' => 1, 'title' => 1]]]);
+    $long = $read($items);
+    expect(cwField($long, 'lines')['value'])->toHaveCount(50)->and($long->json('steps.0.note'))->toContain(__('core:assistant.items_missing'))
+        ->and($read(array_slice($items, 0, 3))->json('steps.0.note'))->not->toContain(__('core:assistant.items_missing'));
+    // One without its line, and none of them with one.
+    unset($items[1]['line'], $items[0]['line']);
+    expect($read(array_slice($items, 0, 3))->json('steps.0.note'))->toContain(__('core:assistant.items_missing'))->and($read(array_slice($items, 0, 2))->json('steps.0.note'))->toContain(__('core:assistant.items_missing'));
+});
+
+it('takes prices for prices with tax when that is said in another way, and a zero for nothing said (second retest of 0.30)', function () {
+    cwReceiptUser();
+    cwSeller();
+    $quote = fn (array $more) => cwRead($this->admin, 'quote', "Demo kupac\nWebsite 1 119,00", [['action' => 'draft_quote', 'customer' => 'Demo kupac', 'title' => 'Demo kupac', 'lines' => [['description' => 'Website', 'quantity' => 1, 'unit' => 'flat', 'price' => 119, 'line' => 2]], ...$more, 'from' => ['customer' => 1, 'title' => 1]]]);
+    foreach (['true', 1] as $said) {
+        expect(cwField($quote(['with_tax' => $said]), 'lines')['value'][0]['price'])->toBeNull();
+    }
+    expect($quote(['discount' => 0])->json('steps.0.note'))->not->toContain(__('core:assistant.discount_unsure'))
+        ->and(cwField($quote(['with_tax' => false]), 'lines')['value'][0]['price'])->toBe('119')
+        ->and(cwField(cwReceipt('Total 15,00 KM', ['amount' => 15, 'tax' => 0]), 'tax')['note'])->toBeNull();
 });
 
 it('fills in no bank account of a paper that does not say whose it is (retest of 0.30)', function () {
@@ -1426,4 +1489,34 @@ it('counts proposals and what is carried out apart (review of 0.30)', function (
         cwRun($this->admin, 'create_task', []);
     }
     cwAsk($this->admin, 'x', ['action' => 'create_task', 'project' => 'Portal', 'title' => 'Check'])->assertOk();
+});
+
+it('lets a wrong match be put right, and chooses none for the person when several fit (QA of 0.30)', function () {
+    cwAiOn();
+    $second = Company::query()->create([...$this->company->only(['kind', 'status', 'document_locale', 'payment_days', 'einvoice_format']), 'number' => 'K-00077', 'name' => 'Druga firma', 'currency' => 'BAM']);
+    $draft = fn (?string $customer) => cwAsk($this->admin, 'invoice', ['action' => 'draft_invoice', 'customer' => $customer, 'currency' => 'EUR', 'lines' => [['description' => 'Work', 'quantity' => 10, 'unit' => 'hour', 'price' => 80]]]);
+    $answer = $draft('Demo');
+    expect(cwField($answer, 'company_id'))->toMatchArray(['value' => $this->company->id])->and(array_column(cwField($answer, 'company_id')['options'], 'value'))->toBe([$this->company->id, $second->id])
+        ->and(cwField($answer, 'lines')['value'][0]['price'])->not->toBeNull()->and($answer->json('steps.0.note'))->toContain(__('core:assistant.prices_in', ['currency' => 'EUR']));
+    // Nobody is called so, also when only one is there: the person chooses.
+    $second->update(['status' => 'archived']);
+    expect(cwField($draft('Nowhere'), 'company_id'))->toMatchArray(['value' => null, 'note' => __('invoices:assistant.no_company')])->and(cwField($draft('Nowhere'), 'company_id')['options'])->toHaveCount(1);
+    $second->update(['status' => 'active', 'name' => 'Demo druga']);
+    $both = cwField($draft('Demo'), 'company_id');
+    expect($both)->toMatchArray(['value' => null, 'note' => __('core:assistant.several')])->and($both['options'])->toHaveCount(2);
+});
+
+it('finds a customer whatever the case of its name and town (QA of 0.30)', function () {
+    cwDocumentsOn();
+    DB::table('addresses')->where('owner_id', $this->company->id)->update(['city' => 'Travnik']);
+    $name = mb_strtoupper($this->company->name);
+    $answer = cwRead($this->admin, 'customer', "{$name}\nNova 1\nTRAVNIK", [['action' => 'create_company', 'name' => $name, 'street' => 'Nova 1', 'city' => 'TRAVNIK', 'from' => ['name' => 1, 'street' => 2, 'city' => 3]]]);
+    expect($answer->json('steps.0.action'))->toBe('change_company');
+});
+
+it('cuts a document of many short lines where its numbers still fit, and says so when more is sent (QA of 0.30)', function () {
+    cwDocumentsOn();
+    $text = cwOpen($this->admin, 'short.txt', str_repeat("Ab\n", 6000))->assertOk()->assertJsonPath('cut', true)->json('text');
+    cwRead($this->admin, 'customer', $text, [['action' => 'create_company', 'name' => 'Ab', 'from' => ['name' => 1]]])->assertOk();
+    cwRead($this->admin, 'customer', str_repeat("Ab\n", 6000), [])->assertUnprocessable()->assertJsonPath('errors.text.0', __('command_window:document.long'));
 });

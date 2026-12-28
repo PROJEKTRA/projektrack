@@ -8984,7 +8984,7 @@
                 "tags": [
                     "ai"
                 ],
-                "summary": "Turn a typed command into filled forms, one step for each thing it asks for. Nothing is changed. Only the typed text goes to the AI provider of the company. \"page\" may hold the ids of what the person is looking at. A step whose \"action\" is null says in \"message\" why it can not be done. A field whose choice hangs on another one has \"by\" and its options in \"options_by\". The value \"@0\" stands for what the first step makes: put the id there that carrying it out gives. To carry a step out call /command-window/run. Then say what became of it with POST /ai/requests/{request}. A token needs the scopes of an action for it to be proposed.",
+                "summary": "Turn a typed command into filled forms, one step for each thing it asks for. Nothing is changed. Only the typed text goes to the AI provider of the company. \"page\" may hold the ids of what the person is looking at. A step whose \"action\" is null says in \"message\" why it can not be done. A field whose choice hangs on another one has \"by\" and its options in \"options_by\"; \"chosen_by\" has the one that is certain and \"note_by\" what to know. The value \"@0\" stands for what the first step makes: put the id there that carrying it out gives. To carry a step out call /command-window/run. Then say what became of it with POST /ai/requests/{request}. A token needs the scopes of an action for it to be proposed.",
                 "x-scope": "command_window:write",
                 "responses": {
                     "200": {
@@ -9101,6 +9101,8 @@
                                                                 "options",
                                                                 "by",
                                                                 "options_by",
+                                                                "chosen_by",
+                                                                "note_by",
                                                                 "source",
                                                                 "note"
                                                             ],
@@ -9175,6 +9177,18 @@
                                                                                 }
                                                                             }
                                                                         }
+                                                                    }
+                                                                },
+                                                                "chosen_by": {
+                                                                    "type": "object",
+                                                                    "additionalProperties": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "note_by": {
+                                                                    "type": "object",
+                                                                    "additionalProperties": {
+                                                                        "type": "string"
                                                                     }
                                                                 },
                                                                 "source": {

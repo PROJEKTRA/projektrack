@@ -284,6 +284,155 @@ describe('the assistant (S-1861 to S-1863)', () => {
         expect(choice.attributes('required')).toBeDefined();
     });
 
+    const project = field({
+        name: 'project',
+        kind: 'choice',
+        value: null,
+        options: [
+            { value: 'a', text: 'A' },
+            { value: 'b', text: 'B' },
+        ],
+    });
+    const person = field({
+        name: 'assignee_id',
+        kind: 'choice',
+        value: null,
+        required: false,
+        by: 'project',
+        options_by: {
+            a: [{ value: 'emir', text: 'Emir' }],
+            b: [{ value: 'selma', text: 'Selma' }],
+        },
+        chosen_by: { a: 'emir' },
+        note_by: { b: 'Nobody is called Emir' },
+    });
+
+    it('chooses the person who was named together with the project', async () => {
+        const page = await ask(
+            answer([step({ fields: [project, person] as Proposed['fields'] })]),
+        );
+        const who = page.find<HTMLSelectElement>('select[name="assignee_id"]');
+        expect(who.element.value).toBe('');
+        await page.find('select[name="project"]').setValue('b');
+        // Where nobody is called so, nobody is chosen, and that is said.
+        expect(who.element.value).toBe('');
+        expect(page.text()).toContain('Nobody is called Emir');
+        await page.find('select[name="project"]').setValue('a');
+        expect(who.element.value).toBe('emir');
+        expect(page.text()).not.toContain('Nobody is called Emir');
+        http.requestJson.mockResolvedValueOnce(done('t1'));
+        await confirm(page);
+        expect(http.requestJson.mock.calls[1][2].values).toEqual({
+            project: 'a',
+            assignee_id: 'emir',
+        });
+    });
+
+    it('has the person chosen at once where the project is clear, and leaves alone what the person takes out', async () => {
+        const page = await ask(
+            answer([
+                step({
+                    fields: [
+                        { ...project, value: 'a' },
+                        person,
+                    ] as Proposed['fields'],
+                }),
+            ]),
+        );
+        const who = page.find<HTMLSelectElement>('select[name="assignee_id"]');
+        expect(who.element.value).toBe('emir');
+        await who.setValue('');
+        page.unmount();
+        expect(
+            dialog().find<HTMLSelectElement>('select[name="assignee_id"]')
+                .element.value,
+        ).toBe('');
+    });
+
+    it('does not choose the only one that is left where the server chose none', async () => {
+        const page = await ask(
+            answer([
+                step({
+                    fields: [
+                        { ...project, options: [{ value: 'a', text: 'A' }] },
+                    ] as Proposed['fields'],
+                }),
+            ]),
+        );
+        expect(
+            page.find<HTMLSelectElement>('select[name="project"]').element
+                .value,
+        ).toBe('');
+    });
+
+    it('keeps what is typed while it waits, and the open forms until others take their place', async () => {
+        const page = await ask(answer([step({})]));
+        await page.find('input[name="title"]').setValue('Corrected');
+        const next = async (reply: unknown, meanwhile = '') => {
+            let answered: (value: unknown) => void = () => {};
+            http.requestJson.mockReturnValueOnce(
+                new Promise((resolve) => (answered = resolve)),
+            );
+            assistantText.value = 'next';
+            await page.findAll('form').at(-1)?.trigger('submit');
+
+            if (meanwhile) {
+                assistantText.value = meanwhile;
+            }
+
+            answered(reply);
+            await flushPromises();
+        };
+        await next({ ok: false, message: 'Too many' });
+        const title = () => page.find<HTMLInputElement>('input[name="title"]');
+        expect(title().element.value).toBe('Corrected');
+        await next(answer([], { outcome: 'cannot', message: 'No' }));
+        expect(title().element.value).toBe('Corrected');
+        expect(http.decideAi).not.toHaveBeenCalled();
+
+        await next(answer([step({})], { request: 'r2' }), 'a third thing');
+        expect(assistantText.value).toBe('a third thing');
+        expect(http.decideAi).toHaveBeenCalledExactlyOnceWith('r1', false);
+        expect(page.findAll('[data-test="assistant-discarded"]')).toHaveLength(
+            1,
+        );
+    });
+
+    it('does not call it failed when no answer came, and says what helps when the session is over', async () => {
+        const page = await ask(answer([step({})]));
+        const failed = async (reply: object) => {
+            http.requestJson.mockResolvedValueOnce({
+                ok: false,
+                message: null,
+                ...reply,
+            });
+            await confirm(page);
+
+            return page.find('[data-test="assistant-failed"]').text();
+        };
+        expect(await failed({})).toBe('command_window:unknown');
+        expect(await failed({ status: 201 })).toBe('command_window:unknown');
+        expect(await failed({ status: 504 })).toBe('command_window:unknown');
+        expect(await failed({ status: 500 })).toBe('command_window:failed');
+        expect(await failed({ status: 401 })).toBe('core:errors.401.message');
+        expect(await failed({ status: 419 })).toBe('core:errors.419.message');
+        expect(await failed({ status: 429 })).toBe('core:errors.429.message');
+    });
+
+    it('goes to the field that was refused', async () => {
+        const page = await ask(answer([step({})]));
+        http.requestJson.mockResolvedValueOnce({
+            ok: false,
+            status: 422,
+            message: 'Taken',
+            errors: { title: 'Taken' },
+        });
+        await confirm(page);
+        expect(document.activeElement).toBe(
+            page.find('input[name="title"]').element,
+        );
+    });
+
     it('reads hours as people write them', async () => {
         const page = await ask(
             answer([
@@ -429,6 +578,36 @@ describe('a document (S-1864)', () => {
         );
     });
 
+    it('reads the same file again when it is given again, also dropped', async () => {
+        const { page, file } = await give('No connection');
+        expect(page.text()).toContain('No connection');
+        http.requestJson.mockResolvedValueOnce({
+            ok: true,
+            data: { kind: 'text', text: 'Read now', cut: false, url: null },
+        });
+        await page
+            .find('[data-test="assistant-dialog"]')
+            .trigger('drop', { dataTransfer: { files: [file] } });
+        await flushPromises();
+        expect(http.requestJson).toHaveBeenCalledTimes(2);
+        expect(
+            page.find<HTMLTextAreaElement>('textarea[name="text"]').element
+                .value,
+        ).toBe('Read now');
+    });
+
+    it('stays when nothing was made of it, so that a photo need not be paid for again', async () => {
+        const { page } = await give({ text: 'Novi Kupac' });
+        await page.find('select[name="purpose"]').setValue('customer');
+        http.requestJson.mockResolvedValueOnce(
+            answer([], { outcome: 'no_match', message: 'Not found' }),
+        );
+        await page.find('[data-test="assistant-document"]').trigger('submit');
+        await flushPromises();
+        expect(page.text()).toContain('Not found');
+        expect(assistantDocument.value).not.toBeNull();
+    });
+
     it('keeps the file as the receipt of an expense, unless the person says no', async () => {
         const run = async (keep: boolean, name: string) => {
             forgetAssistant();
@@ -514,18 +693,23 @@ describe('a document (S-1864)', () => {
         expect(
             (http.requestJson.mock.calls[1][2] as FormData).get('file'),
         ).toEqual(file);
-        await page.find('select[name="purpose"]').setValue('expense');
+        // Closed and opened again there is still something to compare with.
+        page.unmount();
+        const again = dialog();
+        await flushPromises();
+        expect(again.find('img').attributes('src')).toBe('blob:x');
+        await again.find('select[name="purpose"]').setValue('expense');
         http.requestJson.mockResolvedValueOnce(
             answer([step({ action: 'enter_expense' })]),
         );
-        await page.find('[data-test="assistant-document"]').trigger('submit');
+        await again.find('[data-test="assistant-document"]').trigger('submit');
         await flushPromises();
         expect(http.requestJson.mock.calls[2][2]).toMatchObject({
             text: 'Taxi 25,50',
             purpose: 'expense',
         });
         expect(http.decideAi).toHaveBeenCalledWith('p1', true);
-        expect(page.find('input[name="keep"]').exists()).toBe(true);
+        expect(again.find('input[name="keep"]').exists()).toBe(true);
         expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:x');
     });
 
@@ -565,5 +749,8 @@ describe('a document (S-1864)', () => {
         });
         expect(http.visit).toHaveBeenCalledWith('/admin/settings');
         expect(assistantOpen.value).toBe(false);
+        expect(dialog().find('[data-test="assistant-done"]').text()).toBe(
+            'command_window:document.handed',
+        );
     });
 });

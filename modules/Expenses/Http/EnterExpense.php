@@ -79,7 +79,7 @@ final class EnterExpense implements TakesDocument
         if ($rated) {
             $rates = $this->expenses->rates($day ?? $this->expenses->today(), $kind);
             $fields[] = Field::of('quantity', 'expenses:field.quantity', $given->text('quantity'), true, 'amount')->from($given, 'quantity');
-            if ($given->any('amount')) {
+            if ($given->any('amount') || $given->doubt('amount') !== null) {
                 $note[] = __('expenses:assistant.by_rate');
             }
             if ($rates->count() > 1) {

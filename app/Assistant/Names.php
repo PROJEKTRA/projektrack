@@ -41,6 +41,22 @@ final class Names
     }
 
     /**
+     * Those that fit, and all of them with these first: a wrong match can be put right.
+     *
+     * @template T
+     *
+     * @param  list<T>  $all
+     * @param  callable(T): list<string>  $names
+     * @return array{list<T>, list<T>}
+     */
+    public static function first(?string $wanted, array $all, callable $names): array
+    {
+        $found = self::matching($wanted, $all, $names);
+
+        return [$found, [...$found, ...array_values(array_filter($all, fn (mixed $one): bool => ! in_array($one, $found, true)))]];
+    }
+
+    /**
      * Whether it is a whole number or name, not only some of its words.
      *
      * @param  list<string>  $names

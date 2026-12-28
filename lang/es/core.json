@@ -1795,5 +1795,9 @@
     "assistant.standard_rate": "Cada línea tiene el tipo impositivo general; cámbielo en el borrador donde corresponda otro.",
     "assistant.unsure": "El documento indica algo aquí, pero no se puede leer con certeza: introdúzcalo usted.",
     "assistant.currency_unsure": "La moneda de los precios no se puede leer con certeza: introduzca los precios en la moneda del cliente.",
-    "assistant.discount_unsure": "Se indica un descuento, pero no se puede leer con certeza: introdúzcalo en el borrador."
+    "assistant.discount_unsure": "Se indica un descuento, pero no se puede leer con certeza: introdúzcalo en el borrador.",
+    "assistant.unsure_about": "Indicado en el documento, pero no leído con certeza: {fields}. Compruébelo usted.",
+    "assistant.items_missing": "No se han tomado todas las partidas: compare con el documento y añada las demás.",
+    "assistant.several": "Hay varios que coinciden: están al principio de la lista.",
+    "assistant.prices_in": "Los precios están en {currency}. Si elige un cliente con otra moneda, introdúzcalos de nuevo."
 }

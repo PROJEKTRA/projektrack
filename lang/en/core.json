@@ -1795,5 +1795,9 @@
     "assistant.standard_rate": "Every item has the standard tax rate; change it in the draft where another one is due.",
     "assistant.unsure": "The document names something here, but it cannot be read for certain: enter it yourself.",
     "assistant.currency_unsure": "The currency of the prices cannot be read for certain: enter the prices in the currency of the customer.",
-    "assistant.discount_unsure": "A discount is named, but it cannot be read for certain: enter it in the draft."
+    "assistant.discount_unsure": "A discount is named, but it cannot be read for certain: enter it in the draft.",
+    "assistant.unsure_about": "Named in the document, but not read for certain: {fields}. Check it yourself.",
+    "assistant.items_missing": "Not all items were taken over: compare with the document and add the others.",
+    "assistant.several": "Several fit: they stand first in the list.",
+    "assistant.prices_in": "The prices are in {currency}. If you choose a customer with another currency, enter them anew."
 }

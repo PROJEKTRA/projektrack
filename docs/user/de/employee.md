@@ -230,20 +230,20 @@ Drücken Sie **Strg+K** (am Mac **Cmd+K**) oder tippen Sie oben auf die Lupe, um
 <!-- help: CommandWindow::CommandWindow -->
 ## Assistent
 
-In der Edition Business, wenn Ihr Unternehmen die KI dafür eingerichtet hat, hat die Leiste oben auf jeder Seite die Schaltfläche des Assistenten. Auch **Strg** und **J** öffnen ihn. Geben Sie ein, was Sie möchten, zum Beispiel "Ticket für Emir: Zertifikat erneuern, bis Freitag" oder "gestern zwei Stunden an der Website", und wählen Sie **Vorschlagen**. Sie können mehreres auf einmal sagen.
+In der Edition Business, wenn Ihr Unternehmen die KI dafür eingerichtet hat, hat die Leiste oben auf jeder Seite die Schaltfläche des Assistenten. Auch **Strg** und **J** öffnen ihn. Geben Sie ein, was Sie möchten, zum Beispiel "Ticket für Emir: Zertifikat erneuern, bis Freitag" oder "gestern zwei Stunden an der Website", und tippen Sie auf den Pfeil oder drücken Sie **Eingabe**. Sie können mehreres auf einmal sagen.
 
-Für jede Sache sehen Sie ein ausgefülltes Formular. Ändern Sie, was nicht stimmt, wählen Sie, wo mehrere Projekte oder Personen passen, und lassen Sie weg, was Sie nicht möchten. Erst mit **Bestätigen** passiert etwas, und zwar mit Ihren eigenen Rechten. Ein Angebot oder eine Rechnung ist nur ein Entwurf; Steuer und Nummer kommen vom Programm. Der Assistent stellt nie etwas aus, sendet, storniert, genehmigt und löscht nie: Dann nennt er die Seite, auf der Sie das tun. Beim Abmelden verschwindet, was gesagt wurde.
+Für jede Sache sehen Sie ein ausgefülltes Formular. Ändern Sie, was nicht stimmt, wählen Sie, wo mehrere Kunden, Projekte oder Personen passen, und lassen Sie weg, was Sie nicht möchten. Wurde der falsche Kunde oder das falsche Projekt gefunden, stehen die anderen in derselben Liste. Die genannte Person ist gewählt, sobald das Projekt feststeht; heißt darin niemand so, steht das unter dem Feld. Erst mit **Bestätigen** passiert etwas, und zwar mit Ihren eigenen Rechten. Ein Angebot oder eine Rechnung ist nur ein Entwurf; Steuer und Nummer kommen vom Programm. Der Assistent stellt nie etwas aus, sendet, storniert, genehmigt und löscht nie: Dann nennt er die Seite, auf der Sie das tun. Beim Abmelden verschwindet, was gesagt wurde.
 
 Sie können ihm auch ein Dokument geben, mit der Büroklammer oder indem Sie es auf das Fenster ziehen:
 
 1. Das Dokument wird in Projektrack gelesen. Noch wird nichts gesendet.
 2. Wählen Sie, wofür es ist: neuer Kunde, Projekt, Vorgänge, Spesen, Angebot oder die Daten Ihres eigenen Unternehmens.
 3. Lesen Sie den Text. Er geht an den dort genannten KI-Anbieter: Nehmen Sie heraus, was niemand sehen muss. Wählen Sie dann **Formulare füllen**.
-4. Unter jedem Wert sehen Sie die Stelle im Dokument, von der er stammt. Was nicht gefunden wurde, bleibt leer. Vergleichen Sie Beträge, Tage und Nummern.
+4. Unter jedem Wert sehen Sie die Stelle im Dokument, von der er stammt. Was nicht gefunden wurde oder nicht sicher zu lesen ist, bleibt leer, mit einem Hinweis. Vergleichen Sie Beträge, Tage und Nummern.
 
 Eine E-Rechnung liest Projektrack selbst genau, und eine Kundenliste öffnet den Import: An die KI geht nichts. Die Bankverbindung eines Kunden wird nie aus einem Dokument übernommen. Die Daten Ihres eigenen Unternehmens werden auf der Seite Einstellungen eingetragen und bleiben erst, wenn Sie dort speichern; den Umsatzsteuerstatus wählen Sie immer selbst.
 
-Ein Foto oder einen Scan können Sie geben, wenn Ihr Unternehmen Bilder erlaubt. Ein Scan in einem PDF hat keinen Text: Fotografieren Sie ihn stattdessen. Gesendet wird das Bild selbst, mit allem, was darauf zu sehen ist. Danach sehen Sie neben dem Bild, was gelesen wurde. Vergleichen Sie beides, bevor Sie weitermachen. Bei Spesen wählen Sie **Dokument als Beleg aufbewahren**.
+Ein Foto oder einen Scan können Sie geben, wenn Ihr Unternehmen Bilder erlaubt. Ein Scan in einem PDF hat keinen Text: Fotografieren Sie ihn stattdessen. Gesendet wird das Bild selbst, mit allem, was darauf zu sehen ist. Danach sehen Sie neben dem Bild, was gelesen wurde. Vergleichen Sie beides, bevor Sie weitermachen. Bei Spesen wird das Dokument als Beleg aufbewahrt, außer Sie nehmen das Häkchen bei **Dokument als Beleg aufbewahren** heraus.
 
 An den KI-Anbieter Ihres Unternehmens gehen das, was Sie eingeben, und der Text, den Sie stehen lassen; Ihre Listen und Datensätze nicht. Alles geht auch ohne den Assistenten auf der jeweiligen Seite.
 

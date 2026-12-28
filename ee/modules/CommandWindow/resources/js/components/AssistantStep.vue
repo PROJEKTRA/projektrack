@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { formatHours, parseHours } from '@/lib/hours';
 import AssistantLines from './AssistantLines.vue';
-import { canTakeAll, optionsOf, takeAll } from '../talk';
+import { canTakeAll, chosenOf, optionsOf, takeAll } from '../talk';
 import type { Field, Line, Option, Step } from '../talk';
 
 const props = defineProps<{
@@ -41,7 +41,13 @@ const asked = (field: Field): Option[] => {
         : [{ value: '', text: '' }, ...all];
 };
 
-// What a choice hangs on changed: what no longer fits is chosen anew, a single one by itself.
+const hangs = (field: Field): string =>
+    field.by === null ? '' : String(step.value.values[field.by] ?? '');
+const before = Object.fromEntries(
+    step.value.fields.map((field) => [field.name, hangs(field)]),
+);
+
+// What a choice hangs on changed: what no longer fits is chosen anew, but only what is certain.
 watch(
     () =>
         step.value.fields
@@ -50,17 +56,14 @@ watch(
     (choices) => {
         for (const { field, all } of choices) {
             const now = step.value.values[field.name];
+            const changed = before[field.name] !== hangs(field);
+            before[field.name] = hangs(field);
 
-            if (
-                !all.some((o) => o.value === now) &&
-                (now !== '' || field.required)
-            ) {
-                const only = all.length === 1 && field.required;
-                const next = only ? all[0].value : '';
-
-                if (next !== now) {
-                    step.value.values[field.name] = next;
-                }
+            if (now === '' ? changed : !all.some((o) => o.value === now)) {
+                step.value.values[field.name] = chosenOf(
+                    field,
+                    step.value.values,
+                );
             }
         }
     },
@@ -110,6 +113,7 @@ const setHours = (field: Field, value: string): void =>
                 variant="ghost"
                 class="h-10"
                 data-test="assistant-skip"
+                :aria-label="`${step.skipped ? $t('command_window:take') : $t('command_window:skip')}: ${step.name ?? step.title}`"
                 @click="step.skipped = !step.skipped"
                 >{{
                     step.skipped
@@ -286,6 +290,13 @@ const setHours = (field: Field, value: string): void =>
                         data-test="assistant-field-note"
                     >
                         {{ field.note }}
+                    </p>
+                    <p
+                        v-if="field.note_by?.[hangs(field)]"
+                        class="mt-1.5 text-xs break-words text-muted-foreground"
+                        data-test="assistant-field-note"
+                    >
+                        {{ field.note_by[hangs(field)] }}
                     </p>
                 </div>
             </div>

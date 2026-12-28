@@ -14,6 +14,7 @@ use App\Assistant\Field;
 use App\Assistant\Given;
 use App\Assistant\Refused;
 use App\Assistant\Step;
+use App\I18n\Countries;
 use App\Models\User;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Arr;
@@ -84,8 +85,8 @@ final class ChangeCompany implements Action
         $name = $given->text('name');
         $city = $given->text('city');
         if ($found === [] && $name !== null && $city !== null) {
-            $found = $active()->where(fn ($q) => $q->where('name', $name)->orWhere('legal_name', $name))
-                ->whereIn('id', DB::table('addresses')->where('tenant_id', $this->tenant->id())->where('owner_type', 'company')->where('city', $city)->select('owner_id'))->get()->all();
+            $found = $active()->where(fn ($q) => $q->whereRaw('lower(name) = lower(?)', [$name])->orWhereRaw('lower(legal_name) = lower(?)', [$name]))
+                ->whereIn('id', DB::table('addresses')->where('tenant_id', $this->tenant->id())->where('owner_type', 'company')->whereRaw('lower(city) = lower(?)', [$city])->select('owner_id'))->get()->all();
         }
 
         return array_values($found);
@@ -102,12 +103,14 @@ final class ChangeCompany implements Action
             $note[] = __('crm:assistant.other_name', ['name' => $name]);
         }
         // Another country has another tax: that is no change of an address.
-        $country = $given->text('country') ?? ($given->doubt('country') ?: null);
+        $doubted = strtoupper($given->doubt('country') ?? '');
+        $doubted = ['UK' => 'GB', 'EL' => 'GR'][$doubted] ?? $doubted;
+        $country = $given->text('country') ?? (in_array($doubted, Countries::CODES, true) ? $doubted : null);
         $moved = $country !== null && $stored('address.country_code') !== '' && $country !== $stored('address.country_code');
         if ($moved) {
             $note[] = __('crm:assistant.other_country');
-        } elseif ($country === null && array_any(['postal_code', 'city'], fn (string $key): bool => $given->text($key) !== null && $stored(self::FIELDS[$key]) !== '' && ! self::same($given->text($key), $stored(self::FIELDS[$key])))) {
-            $note[] = __('crm:assistant.country_unsaid');
+        } elseif (array_any(['postal_code', 'city'], fn (string $key): bool => $given->text($key) !== null && $stored(self::FIELDS[$key]) !== '' && ! self::same($given->text($key), $stored(self::FIELDS[$key])))) {
+            $note[] = __('crm:assistant.other_town');
         }
         foreach (self::FIELDS as $key => $path) {
             $said = $given->text($key);
@@ -120,6 +123,8 @@ final class ChangeCompany implements Action
                 }
             }
         }
+        $note[] = $given->unsure([...array_map(fn (string $label): string => "crm:field.{$label}", self::LABELS), ...($country === null ? ['country' => 'crm:field.country'] : [])]);
+        $note = array_values(array_filter($note, is_string(...)));
         if (count($fields) > 1) {
             $note = [__('crm:assistant.there_differs'), ...$note];
         } elseif ($note === []) {

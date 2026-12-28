@@ -114,11 +114,14 @@ final class SetUpSeller implements Action
                 }
             }
         }
+        $note[] = $given->unsure(array_map(fn (string $setting): string => str_replace('.', ':settings.', $setting), self::FIELDS));
+        $note = array_filter($note, is_string(...));
         if ($fields === []) {
-            throw Refused::noMatch('invoices:assistant.seller_same');
+            // Something left out is not the same as nothing that differs.
+            throw count($note) > 1 ? new Refused('no_match', implode(' ', array_slice($note, 1))) : Refused::noMatch('invoices:assistant.seller_same');
         }
 
-        return new Step($fields, note: implode(' ', array_filter($note, is_string(...))), page: route('admin.settings.index', [], false));
+        return new Step($fields, note: implode(' ', $note), page: route('admin.settings.index', [], false));
     }
 
     /** Never here: the page asks who it is and checks what is saved. */

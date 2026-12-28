@@ -68,13 +68,19 @@ final class BookTime implements Action
         $here = $wanted === null ? array_values(array_filter($open, fn (array $p): bool => $p['project_id'] === $context->page('project'))) : [];
         $found = $here !== [] ? $here : Names::matching($wanted, $open, fn (array $p): array => [$p['project'], $numbers[$p['project_id']] ?? '']);
         $found = Names::matching($given->text('package'), $found, fn (array $p): array => [$p['name'], $p['code']]);
-        if ($found === []) {
+        if ($open === []) {
             throw Refused::noMatch('timesheets:assistant.no_package');
+        }
+        // The others stay to choose from.
+        $all = [...$found, ...array_filter($open, fn (array $p): bool => ! in_array($p, $found, true))];
+        $package = Field::choice('work_package_id', 'timesheets:field.package', array_map(fn (array $p): array => ['value' => $p['id'], 'text' => "{$p['project']}: {$p['code']} {$p['name']}"], $all), value: count($found) === 1 ? $found[0]['id'] : null);
+        if (count($found) !== 1 && ($wanted ?? $given->text('package')) !== null) {
+            $package->open((string) __($found === [] ? 'timesheets:assistant.no_package' : 'core:assistant.several'));
         }
         $hours = $given->text('hours');
 
         return new Step([
-            Field::choice('work_package_id', 'timesheets:field.package', array_map(fn (array $p): array => ['value' => $p['id'], 'text' => "{$p['project']}: {$p['code']} {$p['name']}"], $found)),
+            $package,
             Field::of('date', 'timesheets:field.date', $day, true, 'day'),
             Field::of('minutes', 'timesheets:field.hours', $hours === null ? null : (string) BigDecimal::of($hours)->multipliedBy(60)->toScale(0, RoundingMode::HalfUp), true, 'duration'),
             Field::of('description', 'timesheets:field.note', $given->text('description'), kind: 'long'),

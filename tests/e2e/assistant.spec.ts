@@ -113,7 +113,15 @@ test('a customer, a project and a ticket from one sentence, and nothing before i
     expect(asked).not.toContain('E2E p30');
     await fits(page, 'proposal');
     await forms.nth(2).scrollIntoViewIfNeeded();
+    // The person who was named is chosen, not only offered.
+    await expect(
+        forms.nth(2).locator('select[name="assignee_id"] option:checked'),
+    ).toContainText('p30');
     await fits(page, 'proposal-end');
+    // The same lying down.
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await fits(page, 'proposal-landscape');
+    await page.setViewportSize({ width: 768, height: 1024 });
     await page.getByTestId('assistant-confirm').tap();
     await expect(page.getByTestId('assistant-done')).toHaveCount(3);
     await fits(page, 'done');
@@ -125,6 +133,7 @@ test('a customer, a project and a ticket from one sentence, and nothing before i
     await page.keyboard.press('Control+j');
     await page.getByTestId('assistant-done').nth(2).getByRole('link').tap();
     await expect(page.locator('h1')).toContainText('Provjeri obrazac');
+    await expect(page.locator('main')).toContainText('p30');
     await expect(window(page)).toHaveCount(0);
 
     // On the page of the ticket "it" is this ticket.

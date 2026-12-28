@@ -239,5 +239,5 @@
     "assistant.other_country": "Le document indique un autre pays. La taxe change aussi : modifiez l'adresse sur la page du client.",
     "assistant.vat_from_start": "Un numéro de TVA repris ici vaut aussi pour les jours passés. S'il n'est valable qu'à partir d'un certain jour, saisissez-le sur la page du client.",
     "assistant.several": "Plusieurs clients ont ce numéro de TVA ou ce nom et cette ville. Regardez-les avant d'en ajouter un autre.",
-    "assistant.country_unsaid": "Le document n'indique aucun pays. Si le client a déménagé dans un autre, modifiez l'adresse et le statut fiscal sur la page du client."
+    "assistant.other_town": "La ville ou le code postal est différent. Si le client a déménagé dans un autre pays, modifiez l'adresse et le statut fiscal sur la page du client."
 }

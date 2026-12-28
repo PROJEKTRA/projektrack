@@ -1795,5 +1795,9 @@
     "assistant.standard_rate": "Jede Position hat den Regelsteuersatz; ändern Sie ihn im Entwurf, wo ein anderer gilt.",
     "assistant.unsure": "Das Dokument nennt hier etwas, das nicht sicher zu lesen ist: Bitte selbst eintragen.",
     "assistant.currency_unsure": "Die Währung der Preise ist nicht sicher zu lesen: Bitte die Preise in der Währung des Kunden eintragen.",
-    "assistant.discount_unsure": "Ein Rabatt ist genannt, aber nicht sicher zu lesen: Bitte im Entwurf eintragen."
+    "assistant.discount_unsure": "Ein Rabatt ist genannt, aber nicht sicher zu lesen: Bitte im Entwurf eintragen.",
+    "assistant.unsure_about": "Im Dokument genannt, aber nicht sicher gelesen: {fields}. Bitte selbst prüfen.",
+    "assistant.items_missing": "Nicht alle Positionen wurden übernommen: Vergleichen Sie mit dem Dokument und ergänzen Sie die übrigen.",
+    "assistant.several": "Mehrere passen: Sie stehen am Anfang der Liste.",
+    "assistant.prices_in": "Die Preise sind in {currency}. Wenn Sie einen Kunden mit anderer Währung wählen, geben Sie sie neu ein."
 }
