@@ -30,4 +30,5 @@ Status: finished on 28.12.2026, not yet published.
 - **Connected apps** can no longer add or remove a connection for rules or delete a prospect over the API: the page asks a person to confirm that, so an own token of a person is needed.
 - **CSV for bookkeeping:** negative amounts such as -119.00 stand as numbers, without an apostrophe before them. If your import takes the apostrophe away, that is no longer needed.
 - **Mailbox for supplier invoices:** reading takes at most 256 MB of memory for each company, and a file that cannot be read is no longer left on the server. `php artisan projektrack:files:orphans` finds files that were left there before.
+- **Leads who decide on absences:** where you choose the leads of the projects for a person, only projects count into which an administrator or controller has put that person. When a lead added them, everybody with the right decides.
 - If you come from 0.16, also read the notes of 0.17 to 0.28 below: this update holds all of them.

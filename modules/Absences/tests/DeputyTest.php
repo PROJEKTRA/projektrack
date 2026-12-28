@@ -364,6 +364,40 @@ it('does not leave the decision to the leads for somebody who chooses them (E-01
     expect($asked->refresh()->status)->toBe('requested')->and(app(Absences::class)->mayDecideOn($this->boss, $this->amra->id))->toBeTrue();
 });
 
+it('does not let a lead decide on people a lead has put into the project (E-01)', function () {
+    app(RoleManager::class)->refreshUserType($this->amra);
+    $role = fn (string $key): string => ProjectRole::query()->where('key', $key)->firstOrFail()->id;
+    $new = depUser('New');
+    ChosenApprover::query()->create(['user_id' => $new->id, 'approver_id' => null, 'by_lead' => true]);
+    $asked = AbsenceRequest::query()->create(['user_id' => $new->id, 'type' => 'vacation', 'start_date' => '2026-09-01', 'end_date' => '2026-09-01', 'half_start' => false, 'half_end' => false, 'halves' => 2, 'status' => 'requested']);
+    $add = function (User $actor, User $person, string $key) use ($role): void {
+        $this->flushSession();
+        $this->actingAs($actor)->post("/projects/{$this->project->id}/members", ['user_id' => $person->id, 'project_role_id' => $role($key)])->assertRedirect()->assertSessionHasNoErrors();
+        app(TenantContext::class)->set($this->tenant);
+        app()->forgetScopedInstances();
+    };
+    $decides = fn (User $who): array => [app(Approvers::class)->peopleOf($who->id), in_array($who->id, app(Approvers::class)->of($new->id), true)];
+
+    $add($this->amra, $new, 'project_member');
+    expect($decides($this->amra))->toBe([[], false]);
+    $this->actingAs($this->amra)->post('/absences/approvals', ['ids' => [$asked->id], 'decision' => 'approve'])->assertForbidden();
+    app(TenantContext::class)->set($this->tenant);
+    expect($asked->refresh()->status)->toBe('requested')->and(app(Absences::class)->mayDecideOn($this->boss, $new->id))->toBeTrue();
+
+    // Whoever chooses members in the whole company adds the person once more, and that counts.
+    $add($this->boss, $new, 'project_member');
+    expect($decides($this->amra))->toBe([[$new->id], true])
+        ->and(ProjectMember::query()->where('project_id', $this->project->id)->where('user_id', $new->id)->count())->toBe(1)
+        ->and(AuditEntry::query()->where('action', 'projects.member.added')->count())->toBe(2);
+    // Once is enough.
+    $this->actingAs($this->boss)->post("/projects/{$this->project->id}/members", ['user_id' => $new->id, 'project_role_id' => $role('project_member')])->assertSessionHasErrors('user_id');
+
+    // Neither does a friend whom the lead has made a second lead.
+    app(TenantContext::class)->set($this->tenant);
+    $add($this->amra, $this->emir, 'project_lead');
+    expect($decides($this->emir))->toBe([[], false])->and($decides($this->amra))->toBe([[$new->id], true]);
+});
+
 it('lets the person who is back early end the deputy, and keeps the absence', function (Closure $who) {
     $absence = depAway();
     $time = depTime($this->sara);

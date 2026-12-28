@@ -43,4 +43,9 @@ final class NoProjectMemberships implements ProjectMemberships
     {
         return [];
     }
+
+    public function entrusted(?string $userId = null, ?array $projectIds = null, ?string $projectRoleId = null): array
+    {
+        return [];
+    }
 }
