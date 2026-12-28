@@ -44,6 +44,7 @@ final class Strings
         'core:auth.password',
         'core:auth.throttle',
         'core:email.',
+        'core:installer.',
         'core:pagination.',
         'core:passwords.',
         'core:sign_up.mail.',

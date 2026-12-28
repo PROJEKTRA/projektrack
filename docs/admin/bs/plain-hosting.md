@@ -7,15 +7,35 @@ Za operatere dijeljenog ili običnog AMP hostinga (S-0925): Apache, PHP, MySQL i
 - PHP 8.4 ili noviji, za web i komandnu liniju, s ekstenzijama bcmath, ctype, curl, dom, fileinfo, gd, intl, mbstring, openssl, pdo, pdo_mysql, session, sodium, tokenizer, xml, xmlreader, xmlwriter i zip. Instalacija navodi koja nedostaje.
 - MySQL 8.4 ili MariaDB 11.4 s praznom bazom i računom koji u njoj smije kreirati tabele. Baza na drugom serveru se koristi preko TLS-a: u `.env` postavite `MYSQL_ATTR_SSL_CA` na CA datoteku servera baze (PostgreSQL: `DB_SSLMODE=verify-full`). Provjera sistema upozorava ako to nedostaje.
 - Apache s `mod_rewrite` i `AllowOverride`. Domena mora pokazivati na podfolder (`public/`).
-- Pristup komandnoj liniji (SSH) i cron unos svake minute. Web instalacija još ne postoji.
+- Cron unos svake minute, podešen u panelu hostinga. Za instalaciju nije potreban pristup komandnoj liniji (SSH); ažuriranja i neki zadaci u nastavku i dalje koriste komandnu liniju.
 - Vlastito ime hosta (ne podfolder neke stranice) s certifikatom. Kad `APP_URL` počinje sa `https://`, aplikacija sama preusmjerava običan HTTP na HTTPS; "force HTTPS" u panelu hostinga ne smeta. Iza TLS proxyja hostinga upišite ga u `TRUSTED_PROXIES`, inače aplikacija ne zna da je veza sigurna. Provjera sistema upozorava kad se običan HTTP ne preusmjerava na HTTPS i kad stranice vode na `http://` jer proxy nije u `TRUSTED_PROXIES`.
 - Račun na mail serveru. Prvi administrator dobija link za postavljanje e-mailom.
 
 ## Preuzmite ZIP
 
-## Instalirajte
+## Instalacija na stranici
 
-Naredbe se izvršavaju u folderu s datotekom `artisan`. Ako hosting PHP 8.4 zove drugačije (na primjer `php8.4`), svuda koristite to ime. Ograničenje po IP adresi ili lozinci pripada u panel hostinga; `public/.htaccess` otvara svoj folder, a ažuriranja ga zamjenjuju.
+Komandna linija nije potrebna. Pripremite podatke baze i mail računa iz panela hostinga.
+
+1. Raspakujte ZIP u folder izvan svakog drugog web korijena i usmjerite domenu na njegov folder `public`, nikada na sam folder. Prvo uključite certifikat za domenu: preko `http://` stranica ništa ne traži.
+2. Otvorite adresu. Stranica traži kod. On je u datoteci `storage/app/install-code.txt`; otvorite je u upravitelju datoteka hostinga ili preko FTP-a. Tako može instalirati samo ko ima pristup datotekama. Kod važi jedan dan. Nakon pet pogrešnih kodova stranica čeka 15 minuta; izbrišite datoteku i odmah dobijate novi kod. Ako datoteku ne smijete čitati, web server i FTP račun su različiti korisnici: pitajte hosting ili koristite naredbu u nastavku.
+3. Stranica navodi šta serveru nedostaje. Uključite to u panelu i izaberite "Provjeri ponovo".
+4. Unesite bazu podataka i mail server. Oba se isprobaju prije nego što se upiše `.env` s novim ključem, čitljiv samo vlasniku. Ako u bazi već postoji firma, ništa se ne mijenja: vratite njenu staru datoteku `.env`. Baza na drugom serveru koja traži TLS: koristite naredbu ili naknadno dodajte `MYSQL_ATTR_SSL_CA` u `.env`.
+5. Tabele se prave u više kratkih koraka. Ostavite stranicu otvorenu. Možete je zatvoriti u svakom trenutku i kasnije nastaviti s kodom.
+6. Napravite ključeve za backup i preuzetu datoteku čuvajte u trezoru lozinki, nikada na serveru, zajedno s kopijom datoteke `.env`: bez `APP_KEY` su šifrovani podaci izgubljeni.
+7. Red za cron kopirajte u panel. Stranica kaže kada se prvi put pokrenuo.
+8. Unesite svoju firmu i sebe. Stranica jednom prikazuje link za postavljanje lozinke; isti link stiže e-mailom kada se cron pokrene. Ako ga izgubite, na stranici za prijavu izaberite "Zaboravili ste lozinku?".
+9. Prijavite se, uključite dvofaktorsku autentifikaciju (obavezna za administratore), zatim otvorite "Provjera sistema" i pokrenite je.
+
+Od tada je stranica zauvijek zatvorena i njena adresa je nepoznata kao svaka druga, i kada se `.env` izgubi: to govori datoteka `storage/app/installed`. Ona sa `storage/app` ide u folder novijeg izdanja i u svaki backup. Izbrišite je samo da biste počeli ispočetka s praznom bazom.
+
+Iza TLS proxyja hostinga naknadno postavite `TRUSTED_PROXIES` u `.env` (vidi Zahtjevi). Probnih 30 dana paketa Business pokreće se na stranici Licenca.
+
+Provjerite da `https://<host>/.env` i `https://<host>/composer.json` vraćaju 403 ili 404.
+
+## Instalacija naredbom
+
+Drugi način, s pristupom komandnoj liniji (SSH). Oba rade isto, a jedan odbija dok drugi radi. Naredbe se izvršavaju u folderu s datotekom `artisan`. Ako hosting PHP 8.4 zove drugačije (na primjer `php8.4`), svuda koristite to ime. Ograničenje po IP adresi ili lozinci pripada u panel hostinga; `public/.htaccess` otvara svoj folder, a ažuriranja ga zamjenjuju.
 
 1. Raspakujte ZIP u folder izvan svakog drugog web korijena i usmjerite domenu na njegov folder `public`, nikada na sam folder.
 2. Prvo pokretanje. Upisuje `.env` s generisanim ključem, čitljiv samo vama:
@@ -90,7 +110,8 @@ Sve u njoj je sintetičko; niko se ne može prijaviti kao osoba iz primjera, a n
 | Troškovi s računima, odobravanje i obračun kupcu | spremno |
 | Avansi | još nije izrađeno |
 | Šifrovani backup i vraćanje na običnom hostingu | spremno |
-| Web instalacija, primjer za Nginx | još nije izrađeno |
+| Instalacija na stranici, bez komandne linije | spremno |
+| Primjer za Nginx | još nije izrađeno |
 
 ## Backup
 

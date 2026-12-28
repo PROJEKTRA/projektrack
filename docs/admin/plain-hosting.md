@@ -7,15 +7,35 @@ For operators of shared or plain AMP hosting (S-0925): Apache, PHP, MySQL or Mar
 - PHP 8.4 or newer, for the web and on the command line, with the extensions bcmath, ctype, curl, dom, fileinfo, gd, intl, mbstring, openssl, pdo, pdo_mysql, session, sodium, tokenizer, xml, xmlreader, xmlwriter and zip. The installation names a missing one.
 - MySQL 8.4 or MariaDB 11.4 with an empty database and an account that may create tables in it. A database on another server is reached over TLS: set `MYSQL_ATTR_SSL_CA` in `.env` to the CA file of the database server (PostgreSQL: `DB_SSLMODE=verify-full`). The system check warns when it is missing.
 - Apache with `mod_rewrite` and `AllowOverride`. The domain must point to a subfolder (`public/`).
-- Shell access (SSH) and a cron entry every minute. A web installer does not exist yet.
+- A cron entry every minute, set in the hosting panel. Shell access (SSH) is not needed to install; updates and some tasks below still use the command line.
 - A host name of its own (not a subfolder of a site) with a certificate. With `APP_URL` set to `https://` the application sends plain HTTP to HTTPS itself; "force HTTPS" in the hosting panel does no harm. Behind a TLS proxy of the host, set `TRUSTED_PROXIES` to it, else the application does not know the connection is secure. The system check warns when plain HTTP is not sent to HTTPS and when the pages link to `http://` because the proxy is not in `TRUSTED_PROXIES`.
 - A mail server account. The first administrator gets the setup link by mail.
 
 ## Get the ZIP
 
-## Install
+## Install on the page
 
-Commands run in the folder with the file `artisan`. If the hosting calls PHP 8.4 differently (for example `php8.4`), use that name everywhere. An IP or password restriction belongs into the hosting panel; `public/.htaccess` opens its folder and is replaced by updates.
+No command line is needed. Have the values of the database and of a mail account from the hosting panel at hand.
+
+1. Unpack the ZIP into a folder outside every other web root and point the domain to its `public` folder, never to the folder itself. Switch on a certificate for the domain first: over `http://` the page asks for nothing.
+2. Open the address. The page asks for a code. It is in the file `storage/app/install-code.txt`; open it in the file manager of the hosting or over FTP. So only who can reach the files can install. The code is valid for a day. After five wrong codes the page waits 15 minutes; delete the file and there is a new code at once. If you may not read the file, web server and FTP account are different users: ask the hosting, or use the command below.
+3. The page names what the server lacks. Switch it on in the panel and choose "Check again".
+4. Enter database and mail server. Both are tried before `.env` is written with a new key, readable by its owner only. If a database holds a company already, nothing is changed: put its old `.env` back. A database on another server that needs TLS: use the command, or add `MYSQL_ATTR_SSL_CA` to `.env` afterwards.
+5. The tables are made in several short steps. Leave the page open. You can close it at any time and go on later with the code.
+6. Make the keys for backups and keep the downloaded file in the password vault, never on the server, together with a copy of `.env`: without `APP_KEY` encrypted data is lost.
+7. Copy the line for cron into the panel. The page says when it has run for the first time.
+8. Enter your company and yourself. The page shows the link to set your password once; the same link comes by mail when cron runs. If you lose it, choose "Forgot your password?" on the sign-in page.
+9. Sign in, turn on two-factor sign-in (required for administrators), then open "System check" and run it.
+
+From then on the page is closed for good and its address is unknown like any other, also when `.env` is lost: the file `storage/app/installed` says so. It goes along with `storage/app` to the folder of a newer release and into every backup. Delete it only to begin again with an empty database.
+
+Behind a TLS proxy of the hosting, set `TRUSTED_PROXIES` in `.env` afterwards (see Requirements). The 30 days of Business start on the License page.
+
+Check that `https://<host>/.env` and `https://<host>/composer.json` answer 403 or 404.
+
+## Install by command
+
+The other way, with shell access (SSH). Both do the same, and one refuses while the other runs. Commands run in the folder with the file `artisan`. If the hosting calls PHP 8.4 differently (for example `php8.4`), use that name everywhere. An IP or password restriction belongs into the hosting panel; `public/.htaccess` opens its folder and is replaced by updates.
 
 1. Unpack the ZIP into a folder outside every other web root and point the domain to its `public` folder, never to the folder itself.
 2. First run. It writes `.env`, readable by you only, with a generated key:
@@ -90,7 +110,8 @@ Everything in it is synthetic; nobody can sign in as a sample person, and no inv
 | Expenses with receipts, approval and billing to the customer | ready |
 | Down payments | not built yet |
 | Encrypted backup and restore on plain hosting | ready |
-| Web installer, Nginx sample | not built yet |
+| Installing on a page, without a command line | ready |
+| Nginx sample | not built yet |
 
 ## Backup
 
