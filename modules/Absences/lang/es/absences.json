@@ -326,7 +326,7 @@
     "deputy.end": "Terminar la sustitución",
     "deputy.end_hint": "¿De vuelta antes? Sin el sustituto, la ausencia queda como está.",
     "toast.deputy_ended": "La sustitución ha terminado.",
-    "manage.lead_hint": "Quien dirige un proyecto puede añadir personas y entonces decide sobre sus ausencias. Para alguien que puede crear proyectos o elegir a sus miembros, deciden todos los que tienen el derecho. Si nadie lo tiene, sus solicitudes se aprueban enseguida.",
+    "manage.lead_hint": "Los responsables deciden solo sobre las personas que un administrador o control de gestión ha añadido al proyecto, no sobre las que ha añadido un responsable o que ya estaban en él antes de la versión 0.29. Para que cuenten también, añada de nuevo a la persona y al responsable. Para alguien que puede crear proyectos o elegir a sus miembros, deciden todos los que tienen el derecho. Si nadie lo tiene, sus solicitudes se aprueban enseguida.",
     "carry.less_title": "Quedan menos días de {year} de los que se traspasaron",
     "carry.less_hint": "Después del traspaso se tomaron o pidieron días de ese año, que contarían dos veces. Nada cambia hasta que usted lo decida.",
     "carry.less_do": "Corregir el número",

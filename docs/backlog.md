@@ -239,3 +239,4 @@ Rules:
 | BL-227 | Time on tasks: the arrow keys stop at a cell that cannot be changed, and the API has no search for tasks that can be added to the week. | Review of S-1842 (low) | 26.12.2026 | open |
 | BL-228 | Lists: expenses have no filter for rejected ones; the filter of reports by customer leaves out reports on a person and names the new customer of an old report; giving back an expense that is no longer theirs reports a success with 0. | Reviews of 0.28 (low) | 26.12.2026 | open |
 | BL-229 | The rows of late changes keep the id of a person who was erased. Check whether the id alone still says who it was, and clear it if so. | Security review of 0.28 (low) | 26.12.2026 | open |
+| BL-250 | Team of a project: show which places do not count for the leads who decide on absences, because a lead gave them or they are older than 0.29 (R29-58). | Security review of 0.29 (low) | 28.12.2026 | open |

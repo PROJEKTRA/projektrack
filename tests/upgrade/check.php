@@ -106,6 +106,9 @@ app(TenantContext::class)->run($tenant, function () use ($tenant, $since): void 
 
     check('the new right reached the system roles', DB::table('role_permissions')->where('permission_key', 'crm.prospects.create')->exists());
 
+    // add_added_in_project_to_project_members (R28-20): no place of before gives a lead a say.
+    check('places in projects of before do not count for the leads who decide on absences', DB::table('project_members')->exists() && ! DB::table('project_members')->where('added_in_project', false)->exists());
+
     // add_job_role_to_time: the column exists and is empty on time booked before.
     check('time entries and timers: job_role_id exists and is empty on earlier rows', Schema::hasColumn('time_entries', 'job_role_id') && Schema::hasColumn('timers', 'job_role_id')
         && ! DB::table('time_entries')->whereNotNull('job_role_id')->exists() && ! DB::table('timers')->whereNotNull('job_role_id')->exists());

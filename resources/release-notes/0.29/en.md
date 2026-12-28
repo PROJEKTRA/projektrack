@@ -1,6 +1,6 @@
 # Release notes 0.29.0 „Kadifa“
 
-Status: finished on 26.12.2026, not yet published.
+Status: finished on 28.12.2026, not yet published.
 
 0.29 is about documents that look the way your customers want them, and about time counted as it really was. It is named after the marigold in front of Bosnian houses.
 
@@ -27,4 +27,8 @@ Status: finished on 26.12.2026, not yet published.
 - **Overtime in the USA:** the page of overtime names the states whose own rules the program does not know. Check there by hand.
 - **Holidays of single places in Germany:** choose the region again if your company is in Augsburg, in a Catholic place of Bavaria, or in a place with Corpus Christi in Saxony or Thuringia.
 - **Queue:** before the update let the queue run empty when you come from 0.20 to 0.28: rules for absences that wait there count the days in the old way.
+- **Connected apps** can no longer add or remove a connection for rules or delete a prospect over the API: the page asks a person to confirm that, so an own token of a person is needed.
+- **CSV for bookkeeping:** negative amounts such as -119.00 stand as numbers, without an apostrophe before them. If your import takes the apostrophe away, that is no longer needed.
+- **Mailbox for supplier invoices:** reading takes at most 256 MB of memory for each company, and a file that cannot be read is no longer left on the server. `php artisan projektrack:files:orphans` finds files that were left there before.
+- **Leads who decide on absences:** where you choose the leads of the projects for a person, only projects count into which an administrator or controller has put that person. When a lead added them, or when they were in the project before this update, everybody with the right decides. To let the leads decide, add both the person and the lead to the project once more.
 - If you come from 0.16, also read the notes of 0.17 to 0.28 below: this update holds all of them.

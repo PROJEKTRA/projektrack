@@ -923,6 +923,7 @@ erDiagram
         ulid project_role_id
         date joined_on
         date left_on
+        boolean added_in_project
     }
     contracts {
         ulid id PK

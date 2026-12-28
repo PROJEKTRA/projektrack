@@ -49,7 +49,7 @@ final class Approvers
         $led = [];
         // Nobody decides on their own, so a person who leads and is away hands on nothing about themself.
         foreach ($byLead === [] ? [] : $deciders as $decider) {
-            array_push($led, ...array_diff(array_intersect($byLead, $this->memberships->membersOf($this->ledBy($decider))), [$decider]));
+            array_push($led, ...array_diff(array_intersect($byLead, array_column($this->memberships->entrusted(null, $this->ledBy($decider)), 'user')), [$decider]));
         }
         array_push($people, ...array_map(fn (User $u): string => $u->id, User::query()->whereIn('id', $led)->get()->reject($this->choosesLeads(...))->all()));
 
@@ -74,12 +74,8 @@ final class Approvers
         if ($person === null || $role === null || $this->choosesLeads($person)) {
             return [];
         }
-        $leads = [];
-        foreach ($this->memberships->projectIds($person) as $project) {
-            array_push($leads, ...$this->memberships->holding($project, [$role]));
-        }
 
-        return array_values(array_unique($leads));
+        return array_values(array_unique(array_column($this->memberships->entrusted(null, array_column($this->memberships->entrusted($userId), 'project'), $role), 'user')));
     }
 
     /** @return list<string> who was chosen for a person, without who left */
@@ -109,13 +105,12 @@ final class Approvers
         return array_intersect(self::CHOOSES_LEADS, $this->permissions->anywhere($person)) !== [];
     }
 
-    /** @return list<string> projects the user leads today */
+    /** @return list<string> projects the user leads today, not by the choice of another lead */
     private function ledBy(string $userId): array
     {
-        $person = User::query()->find($userId);
         $role = $this->leads();
 
-        return $person === null || $role === null ? [] : array_keys(array_filter($this->memberships->rolesByProject($person), fn (array $roles): bool => in_array($role, $roles, true)));
+        return $role === null ? [] : array_column($this->memberships->entrusted($userId, null, $role), 'project');
     }
 
     private function leads(): ?string

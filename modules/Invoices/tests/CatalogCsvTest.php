@@ -58,7 +58,7 @@ it('exports the catalogue as CSV and nothing in it runs as a formula', function 
     $csv = (string) $response->getContent();
 
     expect($csv)->toStartWith("\xEF\xBB\xBF\"name\";\"description\";\"unit\";\"unit_price\";\"currency\";\"locale\";\"rate_class\"\r\n")
-        ->toContain('"\'=HYPERLINK(""x"")"')->toContain("\"'+two\nlines; \"\"quoted\"\"\"")->toContain('"\'-10.50"')->toContain('"800.00"')
+        ->toContain('"\'=HYPERLINK(""x"")"')->toContain("\"'+two\nlines; \"\"quoted\"\"\"")->toContain('"-10.50"')->toContain('"800.00"')
         ->and($response->headers->get('Content-Disposition'))->toContain('.csv')
         ->and(AuditEntry::query()->where('action', 'invoices.catalog_exported')->sole()->context)->toBe('{"count":2}');
 });
