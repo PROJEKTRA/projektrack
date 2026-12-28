@@ -58,6 +58,12 @@ no_tool() { ! docker exec amp-web sh -c "command -v $1" >/dev/null 2>&1; }
 
 for tool in composer node npm redis-server; do check "no ${tool} on the host" no_tool "${tool}"; done
 
+say 'Before the installation'
+check 'every address leads to the installer' test "$(curl -s -o /dev/null -w '%{redirect_url}' http://test.localhost:8080/login)" = http://test.localhost:8080/install
+check 'the installer asks for the code' bash -c 'curl -s http://test.localhost:8080/install | grep -q "name=\"code\""'
+check 'the code is readable by its owner only' test "$(docker exec amp-web stat -c %a /srv/site/storage/app/install-code.txt)" = 600
+check 'the code is not served' bash -c 'code="$(docker exec amp-web cat /srv/site/storage/app/install-code.txt)"; for url in http://test.localhost:8080 http://test.localhost:8081; do ! curl -sL "$url/storage/app/install-code.txt" | grep -qF "$code" || exit 1; done'
+
 say 'Install'
 check 'first run writes .env' php_ projektrack:install
 check '.env is readable by its owner only' test "$(docker exec amp-web stat -c %a /srv/site/.env)" = 600
@@ -94,6 +100,7 @@ asset="$(grep -oE '/build/assets/[A-Za-z0-9_-]+\.css' /tmp/login.html | head -n 
 check 'stylesheet' test "$(code "${url}${asset}")" = 200
 check 'setup page of the link' test "$(code "${url}$(link | sed 's#http://test.localhost##')")" = 200
 check 'health' test "$(curl -s "${url}/health")" = OK
+check 'the installer is closed' test "$(code "${url}/install")" = 404
 check 'robots.txt' bash -c 'curl -s "$1/robots.txt" | grep -q "^Disallow: /$"' _ "${url}"
 check '/.env is not served' bash -c '[[ "$(curl -s -o /dev/null -w "%{http_code}" "$1/.env")" =~ ^40[34]$ ]]' _ "${url}"
 wrong=http://test.localhost:8081
