@@ -326,7 +326,7 @@
     "deputy.end": "Mettre fin au remplacement",
     "deputy.end_hint": "De retour plus tôt ? Sans le remplaçant, l’absence reste telle quelle.",
     "toast.deputy_ended": "Le remplacement a pris fin.",
-    "manage.lead_hint": "Les responsables ne décident que pour les personnes ajoutées au projet par un administrateur ou un contrôleur de gestion, pas pour celles qu’un responsable a ajoutées. Pour une personne qui peut créer des projets ou en choisir les membres, toutes celles qui ont le droit décident. Si personne ne l’a, leurs demandes sont approuvées aussitôt.",
+    "manage.lead_hint": "Les responsables ne décident que pour les personnes ajoutées au projet par un administrateur ou un contrôleur de gestion, pas pour celles qu’un responsable a ajoutées ou qui y étaient avant la version 0.29. Pour qu’elles comptent aussi, ajoutez une nouvelle fois la personne et le responsable. Pour une personne qui peut créer des projets ou en choisir les membres, toutes celles qui ont le droit décident. Si personne ne l’a, leurs demandes sont approuvées aussitôt.",
     "carry.less_title": "Il reste moins de jours de {year} que de jours reportés",
     "carry.less_hint": "Des jours de cette année ont été pris ou demandés après le report et compteraient deux fois. Rien ne change sans votre décision.",
     "carry.less_do": "Corriger le nombre",

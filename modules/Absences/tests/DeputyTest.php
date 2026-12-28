@@ -396,6 +396,16 @@ it('does not let a lead decide on people a lead has put into the project (E-01)'
     app(TenantContext::class)->set($this->tenant);
     $add($this->amra, $this->emir, 'project_lead');
     expect($decides($this->emir))->toBe([[], false])->and($decides($this->amra))->toBe([[$new->id], true]);
+
+    // Places from before the update: nobody knows who gave them, so the person and the lead are added once more.
+    DB::table('project_members')->update(['added_in_project' => true]);
+    app()->forgetScopedInstances();
+    expect($decides($this->amra))->toBe([[], false]);
+    $add($this->boss, $new, 'project_member');
+    expect($decides($this->amra))->toBe([[], false]);
+    $add($this->boss, $this->amra, 'project_lead');
+    expect($decides($this->amra))->toBe([[$new->id], true])
+        ->and(AuditEntry::query()->where('action', 'projects.member.added')->orderBy('seq')->get()->map(fn (AuditEntry $e): bool => $e->contextData()['added_in_project'])->all())->toBe([true, false, true, false, false]);
 });
 
 it('lets the person who is back early end the deputy, and keeps the absence', function (Closure $who) {

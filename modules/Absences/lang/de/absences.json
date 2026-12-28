@@ -326,7 +326,7 @@
     "deputy.end": "Vertretung beenden",
     "deputy.end_hint": "Früher zurück? Ohne die Vertretung bleibt die Abwesenheit, wie sie ist.",
     "toast.deputy_ended": "Die Vertretung ist beendet.",
-    "manage.lead_hint": "Projektleiter entscheiden nur über Personen, die ein Administrator oder Controller ins Projekt aufgenommen hat, nicht über die, die ein Projektleiter hinzugefügt hat. Für jemanden, der Projekte anlegen oder Mitglieder auswählen darf, entscheiden stattdessen alle mit dem Recht. Hat es niemand, sind ihre Anträge sofort genehmigt.",
+    "manage.lead_hint": "Projektleiter entscheiden nur über Personen, die ein Administrator oder Controller ins Projekt aufgenommen hat, nicht über die, die ein Projektleiter hinzugefügt hat oder die schon vor Version 0.29 darin waren. Damit auch sie zählen, fügen Sie die Person und den Projektleiter noch einmal hinzu. Für jemanden, der Projekte anlegen oder Mitglieder auswählen darf, entscheiden stattdessen alle mit dem Recht. Hat es niemand, sind ihre Anträge sofort genehmigt.",
     "carry.less_title": "Von {year} ist weniger übrig, als übernommen wurde",
     "carry.less_hint": "Tage dieses Jahres wurden nach der Übernahme genommen oder beantragt und würden doppelt zählen. Es ändert sich nichts, bis Sie es bestimmen.",
     "carry.less_do": "Zahl berichtigen",

@@ -7,6 +7,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /*
@@ -19,6 +20,8 @@ return new class extends Migration
         Schema::table('project_members', function (Blueprint $table): void {
             $table->boolean('added_in_project')->default(false);
         });
+        // Nobody knows who gave the places from before: they count here once an administrator gives them again.
+        DB::table('project_members')->update(['added_in_project' => true]);
     }
 
     public function down(): void

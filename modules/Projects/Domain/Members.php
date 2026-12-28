@@ -55,7 +55,7 @@ final class Members
     {
         DB::transaction(function () use ($project, $person, $role, $actor): void {
             $member = ProjectMember::query()->updateOrCreate(['project_id' => $project->id, 'user_id' => $person->id, 'project_role_id' => $role->id], ['added_in_project' => ! $this->permissions->allows($actor, self::RIGHT)]);
-            $this->audit->record('projects.member.added', $member, ['project' => $project->number, 'user' => $person->id, 'role' => $role->key], $actor);
+            $this->audit->record('projects.member.added', $member, ['project' => $project->number, 'user' => $person->id, 'role' => $role->key, 'added_in_project' => $member->added_in_project], $actor);
             $this->permissions->flush();
             // Project roles count for the user type (ADR-0003): in the same transaction (BL-033).
             $this->roles->refreshUserType($person);
