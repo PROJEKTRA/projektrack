@@ -506,3 +506,12 @@ it('lists the clients whose tax status no longer goes with the country of the co
     // Whoever does not keep the tax data is not told.
     expect($this->actingAs(crmUser('project_lead'))->get('/crm/companies?tax=check')->inertiaProps('misfits'))->toBe(0);
 });
+
+it('keeps the telephone number of a contact as it was typed, also over the API (S-1859)', function (string $typed) {
+    $contact = ['last_name' => 'Example', 'email' => 'erika@example.test', 'phone' => $typed];
+    $this->withToken(app(ApiTokens::class)->create(crmUser('admin'), 't', ['crm:read', 'crm:write'], 30)['secret']);
+    $made = $this->postJson('/api/v1/crm/companies', companyInput(['contacts' => [$contact]]))->assertCreated()->assertJsonPath('contacts.0.phone', $typed)->json();
+    $this->getJson("/api/v1/crm/companies/{$made['id']}")->assertOk()->assertJsonPath('contacts.0.phone', $typed);
+    $this->putJson("/api/v1/crm/companies/{$made['id']}", array_diff_key(companyInput(['name' => 'Another name']), ['contacts' => 1]))->assertOk()->assertJsonPath('contacts.0.phone', $typed);
+    expect(Contact::query()->sole()->phone)->toBe($typed);
+})->with(['033 123 456 / 061 222 333', '0711/12 34-56 (mornings)', '2125550123 ext. 12', 'over the switchboard']);

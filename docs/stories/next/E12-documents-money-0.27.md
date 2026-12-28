@@ -1425,6 +1425,8 @@ Scenario: A bad file
   Then a file with macros, links to files elsewhere or a size above the limit is refused
 ```
 
+Built (0.29): a template without number, customer, project, period, rows or sums, or with a placeholder nobody knows, is refused with the names, not only shown. The sample is a DOCX file to download, so that people see it in their own word processor. The logo is part of the template; there is no placeholder for it. The contract, person or work package of the report comes with the rows, and what is left out with the sums, so no template can drop them. A report on a person takes no template.
+
 New: `GET`, `POST` and `DELETE api/v1/service-reports/templates` and `GET api/v1/service-reports/templates/{template}/sample` (service_reports:read, core:admin to change).
 
 Finance review is needed: the content must be the same in every file. Security review is needed: a file from outside is opened and filled.
@@ -1534,7 +1536,9 @@ Scenario: In use
   Then the page says how many, and they take the look of the company
 ```
 
-The API: `looks` in `GET` and `PUT api/v1/invoices/design` (core:admin), `look` in `PUT api/v1/invoices/{invoice}` and in the client.
+The API: `looks` in `GET api/v1/invoices/design`; adding, changing and deleting one has its own address below it (core:admin), and so has choosing one for a customer, an invoice and a quote. That needs `invoices.create` or `quotes.create`, the right to write the document, not that of the customer data.
+
+Built: a look chosen for a quote is not taken over by its invoice; the look of the customer counts there.
 
 Not in this story: another logo, seller or bank account for a client (that is another company in the program); own HTML.
 

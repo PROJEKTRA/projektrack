@@ -48,6 +48,7 @@ class InvoiceApiController extends Controller
         'required' => ['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'net_minor'],
         'properties' => [
             'position' => ['type' => 'integer'], 'description' => ['type' => 'string'], 'minutes' => ['type' => ['integer', 'null']], 'quantity' => ['type' => 'string'],
+            'billed_minutes' => ['type' => ['integer', 'null'], 'description' => 'Minutes of a line of time that was copied: net_minor is counted from them, not from the rounded quantity. Only of a draft.'],
             'unit' => ['type' => 'string'], 'unit_price' => ['type' => 'string'], 'rate_class' => ['type' => 'string'], 'tax_case' => ['type' => 'string'], 'net_minor' => ['type' => 'integer'],
             'expense_id' => ['type' => ['string', 'null'], 'description' => 'A line of an expense: not sent back when the draft is changed.'],
             'discount_ppm' => ['type' => 'integer', 'description' => 'Discount of the line in millionths.'],
@@ -789,7 +790,7 @@ class InvoiceApiController extends Controller
         // Sealed lines with the declared fields only, so the answer never follows the snapshot (security review L1).
         $lines = is_array($content['lines'] ?? null)
             ? array_map(fn (mixed $l): array => Arr::only(is_array($l) ? $l : [], array_keys(self::LINE['properties'])), $content['lines'])
-            : $i->lines()->get()->map(fn (InvoiceLine $l): array => $l->only(['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor', 'expense_id', 'discount_ppm']))->all();
+            : $i->lines()->get()->map(fn (InvoiceLine $l): array => $l->only(['position', 'description', 'minutes', 'billed_minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor', 'expense_id', 'discount_ppm']))->all();
 
         return [
             ...self::summary($i, self::today($tenant)),

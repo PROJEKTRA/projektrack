@@ -15,6 +15,7 @@ import CountryField from '@/components/CountryField.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
+import LookChoice from '@/components/LookChoice.vue';
 import RegionField from '@/components/RegionField.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextareaField from '@/components/TextareaField.vue';
@@ -43,6 +44,8 @@ type LineRow = {
     position: number;
     description: string;
     minutes: number | null;
+    /** Of a copied line of time: the amount is counted from these, not from the rounded quantity (S-1857). */
+    billed_minutes?: number | null;
     quantity: string | null;
     unit: string;
     unit_price: string;
@@ -218,7 +221,12 @@ const props = defineProps<{
         /** The numbering formats and the design of the documents. */
         design?: boolean;
     };
+    /** The look this draft can choose (S-1853). */
+    look?: InstanceType<typeof LookChoice>['$props']['look'] | null;
 }>();
+
+const timeOf = (l: LineRow): number | null =>
+    l.minutes ?? l.billed_minutes ?? null;
 
 defineOptions({
     layout: (page: { invoice: InvoiceData }) => ({
@@ -1191,6 +1199,8 @@ function finishEdit(): void {
             {{ $t(`invoices:official.${invoice.official_check}`) }}
         </p>
 
+        <LookChoice v-if="look" :key="look.value" :look="look" />
+
         <div
             v-if="invoice.internal_note || can.create"
             class="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-dashed p-4 text-sm"
@@ -1285,8 +1295,8 @@ function finishEdit(): void {
                                 class="block text-xs text-muted-foreground tabular-nums sm:hidden"
                                 ><bdi
                                     >{{
-                                        l.minutes !== null
-                                            ? formatHours(l.minutes)
+                                        timeOf(l) !== null
+                                            ? formatHours(timeOf(l) ?? 0)
                                             : readable(l.quantity, 0)
                                     }}
                                     {{ $t(`invoices:unit.${l.unit}`) }}
@@ -1308,8 +1318,8 @@ function finishEdit(): void {
                         >
                             <bdi
                                 >{{
-                                    l.minutes !== null
-                                        ? formatHours(l.minutes)
+                                    timeOf(l) !== null
+                                        ? formatHours(timeOf(l) ?? 0)
                                         : readable(l.quantity, 0)
                                 }}
                                 {{ $t(`invoices:unit.${l.unit}`) }}</bdi

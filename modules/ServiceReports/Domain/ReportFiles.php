@@ -39,6 +39,7 @@ final class ReportFiles
         private readonly ReportDoc $doc,
         private readonly Strings $strings,
         private readonly AuditLog $audit,
+        private readonly ReportTemplates $templates,
     ) {}
 
     public function bytes(ServiceReport $report, string $format, ?User $actor = null): string
@@ -113,9 +114,10 @@ final class ReportFiles
         $logo = $image === null ? null : "data:{$image['mime']};base64,".base64_encode($image['bytes']);
 
         $labels = is_array($content['labels'] ?? null) ? $content['labels'] : [];
-        // The design of the company (S-1704), only while invoicing is on. The stored PDF of an approval keeps it.
+        // The look of the customer (S-1853), else the design of the company (S-1704), only while invoicing is on. The stored PDF of an approval keeps it.
         $basis = app(TenantModules::class)->isEnabled('invoices') ? app(DocumentBasis::class) : null;
-        $design = $basis?->design(DocumentBasis::REPORTS);
+        $customer = $basis === null ? null : $this->templates->customerOf($report);
+        $design = $basis?->design(DocumentBasis::REPORTS, $customer);
         $seller = $basis?->seller();
         // A footer without the data of the company would be an empty block.
         $footer = $seller !== null && ($seller['name'] !== '' || isset($design['footer_line']));
@@ -123,7 +125,7 @@ final class ReportFiles
             $labels += $basis->footerLabels($report->locale);
         }
 
-        return $this->pdf->render('service_reports::report', ['r' => $content, 'amounts' => $report->with_amounts, 'logo' => $logo, 'groups' => $report->with_amounts ? $report->rateGroups() : [], 'design' => $design, 'colors' => $basis?->colors(DocumentBasis::REPORTS), 'seller' => $footer ? $seller : null], $report->locale, $report->label(), $labels, is_string($format) ? $format : null, font: $design['font'] ?? 'dejavusans', watermark: $mark, ownFooter: $footer);
+        return $this->pdf->render('service_reports::report', ['r' => $content, 'amounts' => $report->with_amounts, 'logo' => $logo, 'groups' => $report->with_amounts ? $report->rateGroups() : [], 'design' => $design, 'colors' => $basis?->colors(DocumentBasis::REPORTS, $customer), 'seller' => $footer ? $seller : null], $report->locale, $report->label(), $labels, is_string($format) ? $format : null, font: $design['font'] ?? 'dejavusans', watermark: $mark, ownFooter: $footer);
     }
 
     private function renderCsv(ServiceReport $report): string

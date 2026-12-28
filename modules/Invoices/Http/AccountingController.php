@@ -67,7 +67,7 @@ class AccountingController extends Controller
     {
         [$company, $from, $to] = self::statementInput($request, $ledger);
         $buyer = $companies->billing($company, $to) ?? abort(404);
-        $file = $pdf->render('invoices::statement', ['seller' => $basis->seller(), 'logo' => $basis->logo(), 'colors' => $basis->colors(), 'buyer' => $buyer, 'from' => $from, 'to' => $to, 'accounts' => $ledger->statement($company, $from, $to)], app(TenantLanguages::class)->official($buyer['document_locale']), $buyer['number']);
+        $file = $pdf->render('invoices::statement', ['seller' => $basis->seller(), 'logo' => $basis->logo(), 'colors' => $basis->colors(companyId: $company), 'buyer' => $buyer, 'from' => $from, 'to' => $to, 'accounts' => $ledger->statement($company, $from, $to)], app(TenantLanguages::class)->official($buyer['document_locale']), $buyer['number']);
         $audit->record('invoices.statement_downloaded', null, ['company' => $buyer['number'], 'from' => $from, 'to' => $to], $this->currentUser($request));
 
         return new HttpResponse($file, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => "attachment; filename=\"{$buyer['number']}-{$to}.pdf\"", 'Cache-Control' => 'private, no-store']);

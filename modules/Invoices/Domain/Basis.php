@@ -18,25 +18,25 @@ use Modules\Invoices\Contracts\DocumentBasis;
 
 final class Basis implements DocumentBasis
 {
-    public function __construct(private readonly Seller $seller, private readonly TaxEngine $tax, private readonly Brand $brand, private readonly SalesTaxes $salesTaxes, private readonly Pdf $pdf) {}
+    public function __construct(private readonly Seller $seller, private readonly TaxEngine $tax, private readonly Brand $brand, private readonly SalesTaxes $salesTaxes, private readonly Pdf $pdf, private readonly DocumentLooks $looks) {}
 
     public function seller(?string $on = null): array
     {
         return $this->seller->data($on);
     }
 
-    public function colors(string $document = 'invoices'): array
+    public function colors(string $document = 'invoices', ?string $companyId = null, ?string $lookId = null): array
     {
-        $accent = $this->seller->design($document)['accent'];
+        $accent = $this->seller->design($document, $companyId, $lookId)['accent'];
         $on = Brand::readableOn($accent);
 
         // As on invoices: the brand color as text only where it reads on white (FIN-17).
         return ['accent' => $accent, 'text_accent' => $on === '#ffffff' ? $accent : Seller::ACCENT, 'on_accent' => $on];
     }
 
-    public function design(string $document = 'invoices'): array
+    public function design(string $document = 'invoices', ?string $companyId = null, ?string $lookId = null): array
     {
-        $chosen = $this->seller->design($document);
+        $chosen = $this->seller->design($document, $companyId, $lookId);
         $design = [];
         if (isset($chosen['font'], InvoicePdf::FONTS[$chosen['font']])) {
             $design['font'] = InvoicePdf::FONTS[$chosen['font']];
@@ -54,6 +54,16 @@ final class Basis implements DocumentBasis
         $design += array_intersect_key($chosen, ['header_line' => true, 'footer_line' => true]);
 
         return $design;
+    }
+
+    public function lookChoice(string $companyId, ?string $lookId, string $url): ?array
+    {
+        return $this->looks->ofDraft($companyId, $lookId, $url);
+    }
+
+    public function knownLook(mixed $id): ?string
+    {
+        return $this->looks->known($id);
     }
 
     public function footerLabels(string $locale): array

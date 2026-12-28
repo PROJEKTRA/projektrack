@@ -51,6 +51,7 @@ use Modules\Invoices\Contracts\BillableQuotes;
 use Modules\Invoices\Domain\Advances;
 use Modules\Invoices\Domain\CatalogItem;
 use Modules\Invoices\Domain\ContractPlans;
+use Modules\Invoices\Domain\DocumentLooks;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\InvoiceDelivery;
 use Modules\Invoices\Domain\InvoiceDesign;
@@ -189,7 +190,7 @@ class InvoiceController extends Controller
         ]);
     }
 
-    public function show(Request $request, string $invoice, Invoices $invoices, CompanyDirectory $companies, TenantContext $tenant, Seller $seller): Response
+    public function show(Request $request, string $invoice, Invoices $invoices, CompanyDirectory $companies, TenantContext $tenant, Seller $seller, DocumentLooks $looks): Response
     {
         $i = Invoice::query()->findOrFail($invoice);
         $user = $this->currentUser($request);
@@ -218,6 +219,8 @@ class InvoiceController extends Controller
             'textLocale' => (string) $i->locale,
             'textBlocks' => $i->isDraft() && $request->user()?->can('invoices.create') ? TextBlock::forDraft((string) $i->locale) : [],
             // The list asked for the mail dialog of an issued document (S-1742).
+            // Looks with a name (S-1853): what this draft can choose.
+            'look' => $i->isDraft() && $user->can('invoices.create') ? $looks->ofDraft($i->company_id, $i->document_look_id, route('invoices.looks.invoice', $i, absolute: false)) : null,
             'sendDialog' => $request->boolean('send') && ! $i->isDraft() && $user->can('invoices.finalize'),
             'invoice' => [
                 ...self::row($i, CarbonImmutable::parse(now($tenant->current()->timezone)->toDateString(), 'UTC')),
@@ -229,7 +232,7 @@ class InvoiceController extends Controller
                 'internal_note' => $i->internal_note,
                 'discount_ppm' => $i->isDraft() ? $i->discount_ppm : ($content['discount_ppm'] ?? 0),
                 'discount_minor' => $i->isDraft() ? array_sum(array_column($preview['totals']->groups ?? [], 'discount_minor')) : ($content['discount_minor'] ?? 0),
-                'lines' => $content['lines'] ?? $i->lines()->get()->map(fn (InvoiceLine $l): array => $l->only(['position', 'description', 'minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor', 'expense_id', 'discount_ppm']))->all(),
+                'lines' => $content['lines'] ?? $i->lines()->get()->map(fn (InvoiceLine $l): array => $l->only(['position', 'description', 'minutes', 'billed_minutes', 'quantity', 'unit', 'unit_price', 'rate_class', 'net_minor', 'expense_id', 'discount_ppm']))->all(),
                 'groups' => $content['groups'] ?? $preview['totals']->groups ?? [],
                 'net_minor' => $i->net_minor, 'tax_minor' => $preview['rest']['tax_minor'] ?? $preview['totals']->taxMinor ?? $i->tax_minor, 'gross_minor' => $i->isDraft() ? ($preview['rest']['gross_minor'] ?? $preview['totals']?->grossMinor()) : $i->gross_minor,
                 // Down payments (S-1823): those a draft can take off, those an issued invoice did, and the whole before them.

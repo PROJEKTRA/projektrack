@@ -21,6 +21,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:quotes', 'permission:quote
         Route::get('/', 'show')->name('show');
         Route::put('/', 'update')->middleware('permission:quotes.create')->name('update');
         Route::delete('/', 'discard')->middleware('permission:quotes.create')->name('discard');
+        Route::put('look', 'look')->middleware(['permission:quotes.create', 'throttle:60,1'])->name('look');
         Route::get('pdf', 'pdf')->middleware('throttle:60,1')->name('pdf');
         // The limit has a name of its own, so typing does not use up the limits of other actions (S-1703).
         Route::post('draft-preview', 'livePreview')->middleware(['permission:quotes.create', 'throttle:60,1,quote-live-preview', KeepFlash::class])->name('live_preview');
@@ -69,6 +70,7 @@ Route::prefix('api/v1/quotes')->name('api.v1.quotes.')
         Route::middleware('scope:quotes:write')->group(function () {
             Route::post('/', 'store')->middleware('permission:quotes.create')->name('store');
             Route::put('{quote}', 'update')->whereUlid('quote')->middleware('permission:quotes.create')->name('update');
+            Route::put('{quote}/look', 'look')->whereUlid('quote')->middleware(['permission:quotes.create', 'throttle:60,1'])->name('look');
             Route::post('{quote}/attachments', 'attach')->whereUlid('quote')->middleware(['permission:quotes.create', 'throttle:60,1'])->name('attachments.store');
             Route::put('{quote}/attachments', 'orderFiles')->whereUlid('quote')->middleware(['permission:quotes.create', 'throttle:60,1'])->name('attachments.order');
             Route::delete('{quote}/attachments/{file}', 'detach')->whereUlid('quote')->whereUlid('file')->middleware(['permission:quotes.create', 'throttle:60,1'])->name('attachments.destroy');

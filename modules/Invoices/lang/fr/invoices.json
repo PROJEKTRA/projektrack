@@ -875,5 +875,20 @@
     "settings.mail_months": "Supprimer les textes et pièces jointes des e-mails après (mois)",
     "settings.mail_months_help": "Votre texte et la pièce jointe d’une facture envoyée sont supprimés ici après ce délai, compté à partir de la fin de l’année d’envoi : 72 à 96 mois en Allemagne, 120 ailleurs. Un e-mail avec vos propres conditions, comme une remise, est une lettre commerciale à conserver selon la loi. Vide : rien n’est supprimé. La facture, son XML, la date d’envoi, le destinataire et le résultat restent toujours. Si la pièce jointe fait partie de la facture, comme un relevé d’heures, conservez-la aussi longtemps que la facture.",
     "settings.mail_months_range": "Choisissez de {least} à {most} mois : c’est la durée de conservation des lettres commerciales et des factures ici.",
-    "send.unusual": "lettres inhabituelles"
+    "send.unusual": "lettres inhabituelles",
+    "design.for_looks": "Clients",
+    "looks.help": "Des aspects avec leur propre nom, pour les clients qui vous connaissent sous un autre aspect. Choisissez-en un sur la page du client ou sur un brouillon : l’aspect du brouillon compte d’abord, puis celui du client, puis celui de l’entreprise. Le nom, l’adresse, les données fiscales et l’ordre du document restent les mêmes. Un texte d’en-tête ou de pied de page vide reprend celui de l’entreprise.",
+    "looks.new": "Nouvel aspect",
+    "looks.name": "Nom de l’aspect",
+    "looks.customers": "{count, plural, =0 {Aucun client ne l’a} one {# client l’a} many {# clients l’ont} other {# clients l’ont}}",
+    "looks.edit": "Modifier",
+    "looks.edit_name": "Modifier l’aspect {name}",
+    "looks.delete": "Supprimer",
+    "looks.delete_name": "Supprimer l’aspect {name}",
+    "looks.confirm_delete": "{count, plural, =0 {Supprimer l’aspect « {name} » ? Aucun client ne l’a.} one {Supprimer l’aspect « {name} » ? # client l’a et prendra celui de l’entreprise.} many {Supprimer l’aspect « {name} » ? # clients l’ont et prendront celui de l’entreprise.} other {Supprimer l’aspect « {name} » ? # clients l’ont et prendront celui de l’entreprise.}} Les documents émis gardent le leur.",
+    "looks.saved": "L’aspect a été enregistré.",
+    "looks.removed": "L’aspect a été supprimé.",
+    "looks.taken": "Un aspect porte déjà ce nom.",
+    "looks.too_many": "{count} aspects au maximum peuvent être gardés. Supprimez-en un d’abord.",
+    "looks.unknown": "Cet aspect n’existe plus. Rechargez la page."
 }

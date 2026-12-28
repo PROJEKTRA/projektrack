@@ -7,6 +7,8 @@
 
 namespace Modules\Absences\Domain;
 
+use App\I18n\UsStates;
+
 /**
  * Hours of a work week as the law of the United States or of a state pays
  * them (PRD-US-06): regular, at one and a half and at double the rate. Whole
@@ -19,6 +21,20 @@ final class OvertimeLaw
     public const array RULES = ['us', 'us_ca', 'us_ak', 'us_co'];
 
     private const int WEEK = 2400;
+
+    /** States whose own law looks at single days, at Sundays or at the seventh day in a row in some trades: not known here (S-1860). */
+    public const array UNSUPPORTED = ['CT', 'KY', 'NV', 'OR', 'PR', 'RI'];
+
+    /**
+     * States in which the federal rule counts: they have the same week of 40 hours or no law of their own. Kansas and
+     * Minnesota begin later, for people the federal law does not cover.
+     *
+     * @return list<string>
+     */
+    public static function federalStates(): array
+    {
+        return array_values(array_diff(array_keys(UsStates::NAMES), self::UNSUPPORTED, ['CA', 'AK', 'CO']));
+    }
 
     /**
      * @param  list<int>  $days  minutes worked on the seven days of the work week

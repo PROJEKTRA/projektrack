@@ -14,7 +14,7 @@ use Carbon\CarbonImmutable;
  */
 final class Holidays
 {
-    public const array REGIONS = ['none', 'ba_fbih', 'ba_rs', 'de_bw', 'de_by', 'de_be', 'de_bb', 'de_hb', 'de_hh', 'de_he', 'de_mv', 'de_ni', 'de_nw', 'de_rp', 'de_sl', 'de_sn', 'de_st', 'de_sh', 'de_th', 'us', 'us_ca', 'us_ma', 'us_ny'];
+    public const array REGIONS = ['none', 'ba_fbih', 'ba_rs', 'de_bw', 'de_by', 'de_by_catholic', 'de_by_augsburg', 'de_be', 'de_bb', 'de_hb', 'de_hh', 'de_he', 'de_mv', 'de_ni', 'de_nw', 'de_rp', 'de_sl', 'de_sn', 'de_sn_catholic', 'de_st', 'de_sh', 'de_th', 'de_th_catholic', 'us', 'us_ca', 'us_fl', 'us_il', 'us_ma', 'us_nj', 'us_ny', 'us_pa', 'us_tx', 'us_wa'];
 
     /** Same day every year. */
     private const array FIXED = [
@@ -29,14 +29,16 @@ final class Holidays
 
     /**
      * What a state adds, as the law stands in 2026: a day of the year, or days after Easter.
-     * Holidays of single towns (Augsburg, Catholic places of Bavaria, Saxony or Thuringia)
-     * are entered as company days; those save the vacation day but give no holiday surcharge.
+     * What only some of its places have is a region of its own (S-1856): the Catholic places of Bavaria, Augsburg among
+     * them, and those of Saxony and Thuringia. Which places those are is not kept here; a person chooses.
      */
     private const array DE_STATES = [
         'de_bb' => [0 => 'easter_sunday', 49 => 'whit_sunday', '10-31' => 'reformation'],
         'de_be' => ['03-08' => 'womens_day'],
         'de_bw' => ['01-06' => 'epiphany', 60 => 'corpus_christi', '11-01' => 'all_saints'],
         'de_by' => ['01-06' => 'epiphany', 60 => 'corpus_christi', '11-01' => 'all_saints'],
+        'de_by_catholic' => ['01-06' => 'epiphany', 60 => 'corpus_christi', '08-15' => 'assumption', '11-01' => 'all_saints'],
+        'de_by_augsburg' => ['01-06' => 'epiphany', 60 => 'corpus_christi', '08-08' => 'peace_festival', '08-15' => 'assumption', '11-01' => 'all_saints'],
         'de_hb' => ['10-31' => 'reformation'],
         'de_he' => [60 => 'corpus_christi'],
         'de_hh' => ['10-31' => 'reformation'],
@@ -48,8 +50,10 @@ final class Holidays
         'de_sl' => [60 => 'corpus_christi', '08-15' => 'assumption', '11-01' => 'all_saints'],
         // The day of repentance is computed in germany().
         'de_sn' => ['10-31' => 'reformation'],
+        'de_sn_catholic' => [60 => 'corpus_christi', '10-31' => 'reformation'],
         'de_st' => ['01-06' => 'epiphany', '10-31' => 'reformation'],
         'de_th' => ['09-20' => 'childrens_day', '10-31' => 'reformation'],
+        'de_th_catholic' => [60 => 'corpus_christi', '09-20' => 'childrens_day', '10-31' => 'reformation'],
     ];
 
     /** Holidays a state gave once. */
@@ -64,11 +68,37 @@ final class Holidays
         'labor' => [9, 1, 1], 'columbus' => [10, 1, 2], 'veterans' => '11-11', 'thanksgiving' => [11, 4, 4], 'christmas' => '12-25',
     ];
 
-    /** What a state adds to the holidays of the United States (null) or leaves out. */
+    /** The Friday after Thanksgiving, and the Tuesday after the first Monday of November. */
+    private const array AFTER_THANKSGIVING = [11, 4, 4, 1];
+
+    private const array ELECTION = [11, 1, 1, 1];
+
+    /**
+     * What a state adds to the holidays of the United States or has on another day, what it leaves out, and what it
+     * does with a day of the year on a weekend: "both" gives the Friday before a Saturday and the Monday after a
+     * Sunday, "sunday" only the Monday, "never" nothing. The days are those on which the offices of the state close
+     * (S-1860); no law makes a private employer give them. A number is a day after Easter, a fourth number in a list
+     * the days after the weekday.
+     */
     private const array US_STATES = [
-        'us_ca' => [['cesar_chavez' => '03-31'], ['juneteenth', 'columbus']],
-        'us_ma' => [['patriots' => [4, 1, 3]], []],
-        'us_ny' => [['lincoln' => '02-12'], []],
+        // From 2027 the day of the farmworkers is 10 April.
+        'us_ca' => [['cesar_chavez' => '03-31', 'farmworkers' => '04-10', 'after_thanksgiving' => self::AFTER_THANKSGIVING], ['juneteenth', 'columbus'], 'sunday'],
+        'us_fl' => [['after_thanksgiving' => self::AFTER_THANKSGIVING], ['presidents', 'juneteenth', 'columbus'], 'both'],
+        // Election day only in even years.
+        'us_il' => [['lincoln' => '02-12', 'election' => self::ELECTION, 'after_thanksgiving' => self::AFTER_THANKSGIVING], [], 'both'],
+        'us_ma' => [['patriots' => [4, 1, 3]], [], 'sunday'],
+        'us_nj' => [['good_friday' => -2, 'juneteenth' => [6, 5, 3], 'election' => self::ELECTION], [], 'both'],
+        'us_ny' => [['lincoln' => '02-12', 'election' => self::ELECTION], [], 'sunday'],
+        'us_pa' => [['after_thanksgiving' => self::AFTER_THANKSGIVING], [], 'both'],
+        // On 19 June the offices stay open with fewer people.
+        'us_tx' => [['after_thanksgiving' => self::AFTER_THANKSGIVING, 'christmas_eve' => '12-24', 'day_after_christmas' => '12-26'], ['juneteenth', 'columbus'], 'never'],
+        'us_wa' => [['after_thanksgiving' => self::AFTER_THANKSGIVING], ['columbus'], 'both'],
+    ];
+
+    /** Rules that count only in some years: from, to, and only in even ones. */
+    private const array US_YEARS = [
+        'us_ca' => ['cesar_chavez' => [0, 2026, false], 'farmworkers' => [2027, 9999, false]],
+        'us_il' => ['election' => [0, 9999, true]],
     ];
 
     /** @return array<string, string> date => key of absences:holiday.* */
@@ -110,7 +140,7 @@ final class Holidays
                 $days[is_int($rule) ? $easter->addDays($rule)->toDateString() : "{$year}-{$rule}"] = $key;
             }
         }
-        if ($region === 'de_sn') {
+        if (str_starts_with($region, 'de_sn')) {
             // The Wednesday before 23 November.
             $days[CarbonImmutable::parse("{$year}-11-23", 'UTC')->previous(CarbonImmutable::WEDNESDAY)->toDateString()] = 'repentance';
         }
@@ -125,34 +155,34 @@ final class Holidays
     }
 
     /**
-     * A holiday on a Sunday is observed on Monday, for federal employers also
-     * one on a Saturday on Friday; in California that is so for Veterans Day only.
+     * Federal employers observe a holiday on a Sunday on Monday and one on a Saturday on Friday; a state as its rule
+     * says, and in California the Friday is only for Veterans Day.
      *
      * @return array<string, string>
      */
     private static function unitedStates(string $region, int $year): array
     {
-        [$more, $without] = self::US_STATES[$region] ?? [[], []];
+        [$more, $without, $weekend] = self::US_STATES[$region] ?? [[], [], 'both'];
         $rules = array_diff_key([...self::US, ...$more], array_flip($without));
         $days = [];
         // New Year of the next year may be observed on 31 December.
         foreach ([$year, $year + 1] as $y) {
             foreach ($rules as $key => $rule) {
-                $date = is_string($rule) ? CarbonImmutable::parse("{$y}-{$rule}", 'UTC') : self::nth($y, ...$rule);
+                [$from, $to, $even] = self::US_YEARS[$region][$key] ?? [0, 9999, false];
+                if ($y < $from || $y > $to || ($even && $y % 2 !== 0)) {
+                    continue;
+                }
+                $date = match (true) {
+                    is_string($rule) => CarbonImmutable::parse("{$y}-{$rule}", 'UTC'),
+                    is_int($rule) => self::easter($y)->addDays($rule),
+                    default => self::nth($y, $rule[0], $rule[1], $rule[2])->addDays($rule[3] ?? 0),
+                };
                 $days[$date->toDateString()] = $key;
-                if (is_string($rule) && $date->isSunday()) {
+                if (is_string($rule) && $date->isSunday() && $weekend !== 'never') {
                     $days[$date->addDay()->toDateString()] ??= $key;
-                } elseif (is_string($rule) && $date->isSaturday() && ($region === 'us' || ($region === 'us_ca' && $key === 'veterans'))) {
+                } elseif (is_string($rule) && $date->isSaturday() && ($weekend === 'both' || ($region === 'us_ca' && $key === 'veterans'))) {
                     $days[$date->subDay()->toDateString()] ??= $key;
                 }
-            }
-            $thanksgiving = self::nth($y, 11, 4, 4);
-            if ($region === 'us_ca') {
-                $days[$thanksgiving->addDay()->toDateString()] = 'after_thanksgiving';
-            }
-            if ($region === 'us_ny') {
-                // Tuesday after the first Monday of November.
-                $days[self::nth($y, 11, 1, 1)->addDay()->toDateString()] = 'election';
             }
         }
         $days = array_filter($days, fn (string $date): bool => str_starts_with($date, "{$year}-"), ARRAY_FILTER_USE_KEY);

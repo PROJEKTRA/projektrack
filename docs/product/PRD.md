@@ -425,6 +425,7 @@ AI is designed into every module through one shared layer. It is **optional and 
 | PRD-AI-15 | Every AI feature has a working non-AI path. Community on plain AMP works fully without any AI provider. | 1.0 | C |
 | PRD-AI-16 | The 0.9 data model already contains what AI features need, so 1.0 adds them without breaking changes. | 0.9 | C |
 | PRD-AI-17 | Proposed (S-1723): a command window. One typed command, one proposed action (create a task, assign a task, draft an invoice), one confirmation by a person; only the typed text is sent. Release to be set by the owner. | proposed | B |
+| PRD-AI-18 | A dialog for commands on every page. Documents given to it fill proposals for the own company, customers, projects, tasks, expenses and quotes; a person confirms each, and text in a document is never an order. Requested by the owner on 26.12.2026 (E13). | 0.30 | B |
 
 ---
 

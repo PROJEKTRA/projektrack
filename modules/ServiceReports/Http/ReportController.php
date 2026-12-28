@@ -104,6 +104,7 @@ class ReportController extends Controller
                 'downloads' => array_combine(self::FORMATS, array_map(fn (string $as): string => route('service_reports.download', ['report' => $r->id, 'format' => $as], false), self::FORMATS)),
             ])->all(),
             'invoiceUrl' => $invoicing,
+            'templatesUrl' => $user->can('core.settings.manage') ? route('service_reports.templates.index', absolute: false) : null,
             'maySend' => in_array('service_reports.send', $this->permissions->anywhere($user), true),
             'projects' => array_map(fn (array $p): array => [
                 'value' => $p['id'], 'text' => "{$p['number']} {$p['name']}", 'company_id' => $p['company_id'], 'amounts' => $this->permissions->allows($user, 'service_reports.view_amounts', $p['id']),

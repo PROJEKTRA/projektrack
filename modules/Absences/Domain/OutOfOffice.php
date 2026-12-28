@@ -35,6 +35,8 @@ final class OutOfOffice implements Availability
         $seen = $this->absences->visibleTo($viewer)->whereIn('id', $userIds)->pluck('id')->all();
         $today = $this->calendar->today();
         $requests = AbsenceRequest::query()->where('status', 'approved')->whereIn('type', AbsenceRequest::awayTypes())->whereIn('user_id', $seen)
+            // Two hours at the dentist keep nobody away for the day (S-1854).
+            ->whereNull('minutes')
             ->whereDate('start_date', '<=', $today)->whereDate('end_date', '>=', $today)->orderBy('end_date')->get();
         $away = $gone = [];
         foreach ($requests as $request) {

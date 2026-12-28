@@ -170,6 +170,16 @@ export const USERS = {
         secret: 'PAGESFROMTHERIGH',
         locale: 'ar',
     },
+    p29: {
+        email: 'e2e-p29@example.test',
+        secret: 'LEAVEBYTHEHOURAA',
+        locale: 'bs',
+    },
+    p29ar: {
+        email: 'e2e-p29ar@example.test',
+        secret: 'LEAVEFROMTHERIGH',
+        locale: 'ar',
+    },
     p16fa: {
         email: 'e2e-p16fa@example.test',
         secret: 'PAGEFIELDSADMINA',

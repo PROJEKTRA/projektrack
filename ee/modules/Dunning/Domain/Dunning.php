@@ -305,7 +305,7 @@ final class Dunning
             'number' => $invoice['number'], 'issue_date' => $invoice['issue_date'], 'due_date' => $invoice['due_date'], 'overdue_days' => self::days($this->payable($invoice['due_date']), $today),
             'date' => $today, 'pay_until' => $until, 'level_no' => $level->level_no, 'title' => $this->text($level, 'title', $locale), 'text' => $this->text($level, 'text', $locale),
             'currency' => $invoice['currency'], 'gross_minor' => $invoice['gross_minor'], 'open_minor' => $invoice['open_minor'], 'interest_ppm' => $private ? $level->private_interest_ppm : $level->interest_ppm, ...$charges,
-            'locale' => $locale, 'format' => $this->pdf->format($locale)->locale, 'seller' => $this->basis->seller(), 'colors' => $this->basis->colors(),
+            'locale' => $locale, 'format' => $this->pdf->format($locale)->locale, 'seller' => $this->basis->seller(), 'colors' => $this->basis->colors(companyId: $invoice['company_id']),
             'buyer' => ['name' => $company['name'], 'number' => $company['number'], 'address' => $company['address']], 'labels' => $this->pdf->labels(self::LABELS, $locale),
         ]);
         $notice = DunningNotice::query()->create([

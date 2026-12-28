@@ -718,6 +718,7 @@ erDiagram
 | Table | What | Story |
 |---|---|---|
 | users | `skills`, `languages` (lists of words, part of the personal export, emptied when a person is anonymised), `compact` (the display of the person on every device). | S-1813, S-1816 |
+| departments | `name` (unique per tenant), `lead_id`; `users.department_id` puts a person into one at most. Kept in place of `user_groups` for this: a person has one department, and it gives no right. Deleting one empties the column. | S-1855 |
 | brand_profiles | `logo_light`: a light ground behind the logo on the dark sidebar. | S-1820 |
 | project_checks | The points to settle before a project starts, in order, with who settled them and when. `projects.checks_closed_at` closes the list. | S-1805 |
 | project_fields, project_field_values | `object` = project, work_package or contract; a value belongs to exactly one of the three (`project_id`, `work_package_id`, `contract_id`). | S-1811, S-1812 |
@@ -1602,6 +1603,9 @@ Templates for service reports are `document_templates` with `kind` = service_rep
 | service_report_files | One file per format per version (docx, pdf, xlsx, csv). XLSX totals are formulas. | 0.9 |
 | service_report_deliveries | One row for each report and address; the rows of one mail share `mail_id`. `status` = queued, sent, failed. The address is replaced after 365 days (S-1837). | 0.28 |
 | report_looks | Unique `(tenant_id, company_id)`. What the reports of a customer show, their groups, order and language; no row for the usual look. A report keeps its own look in its frozen content (S-1840). | 0.28 |
+| document_looks | Unique `(tenant_id, name)`; `options` has the layout and the choices of the design page. At most 20 for each tenant. `invoices.document_look_id` and `quotes.document_look_id` name the one chosen for a draft without a foreign key: one that was deleted counts as none, and what was issued has its look in the snapshot (S-1853). |
+| customer_looks | Unique `(tenant_id, company_id)`; goes with the customer and with the look. |
+| report_templates | Unique `(tenant_id, place)`; `place` = customer and language, `-` for all of them. The file is in `files` with the context `report_templates`; a new one for the same place deletes the old one. An approved report keeps its own file, so nothing refers to a template (S-1850). | 0.29 |
 | signoff_requests, signoff_events, signoff_deliveries | Built in 0.13 in place of service_report_signoffs in the diagram, owned by the signoff module (`ee/modules/Signoff`), which reads reports only through the contract `ReportDocuments`. One request per report version, unique `(tenant_id, report_id)`; an approved one does not change. Events are append-only evidence: kind, name, time, comment, SHA-256 of the report content, the link, and the IP address (encrypted). | 0.13 |
 | service_report_batches | ZIP or email for all reports of a period. | 0.9 |
 | service_report_schedules | Month-end generation, sent to project lead for review. | 0.10 |
@@ -1988,7 +1992,7 @@ erDiagram
 | Table | Key constraints and indexes | First release |
 |---|---|---|
 | invoices | Unique `(tenant_id, number)` when set; index `(tenant_id, company_id, status)`, `(tenant_id, due_date, status)`. `invoice_type` = standard, time_and_material, fixed_price, down_payment, final, recurring, credit_note, cancellation. Number, snapshots, amounts and `content_hash` set in the finalize transaction; afterwards only `status` and `open_minor` change. As built, a down payment has `advance` set, and `taken_off_by_id` names the final invoice that takes it off (one only, freed when that invoice is cancelled); `net_minor`, `tax_minor` and `gross_minor` of a final invoice are what is left, the whole stands in the sealed content (S-1823). `origin` says quote or order for a draft made from one; a converted line keeps `prior_price` and `prior_currency` until its price changes (S-1830). | 0.9, 0.27 |
-| invoice_lines, invoice_tax_lines | Immutable after finalize. Tax lines grouped per category and rate (multiple rates per invoice). | 0.9 |
+| invoice_lines, invoice_tax_lines | Immutable after finalize. Tax lines grouped per category and rate (multiple rates per invoice). `billed_minutes`: the minutes behind the hours of a copied time line, until its hours, price or discount change (S-1857). | 0.9 |
 | invoice_line_sources | `source_type` = time_entry, expense, service_report_version, quote_line, milestone, subscription_item. `claim_key` = `source_type:source_id` while the invoice is not cancelled, NULL after cancellation: a unique index prevents double billing on every engine. | 0.9 |
 | invoice_cancellations | A cancellation invoice mirrors the original with negated amounts; the original is never changed except `status`. US tenants see "credit memo" labels on the same structure. | 0.9 |
 | number_sequences | Unique `(tenant_id, document_type, series_key, period_key)` (ADR-0004 section 10). Row locked with `SELECT ... FOR UPDATE` during finalize; the increment rolls back with the transaction, so numbers are gapless. Default format `INV-{YYYY}-{####}`, yearly reset (A-09); period key from the tenant time zone date of finalization. | 0.9 |
@@ -2978,10 +2982,10 @@ Built in 0.13 (S-0998), smaller than the target model below. All days are counte
 
 | Table | What it holds |
 |---|---|
-| absence_requests | One absence: person, type (fixed list: vacation, sick, personal, training, travel, remote), first and last day with a half at either end, `halves`, status (requested, approved, rejected, cancelled), deputy, note and reason of the decision (both encrypted), who decided when. Never deleted. |
+| absence_requests | One absence: person, type (fixed list: vacation, sick, personal, training, travel, remote), first and last day with a half at either end, `halves`, or on one day `from_time`, `to_time` and `minutes` (S-1854), status (requested, approved, rejected, cancelled), deputy, note and reason of the decision (both encrypted), who decided when. Never deleted. |
 | absence_approvers | Who decides on the absences of one person (1.0, PRD-ABS-03). The yes of that person is the first of two when the setting `second_step` is on: `first_by`, `first_at` of the request. Fixed steps in the module, not a workflow of PRD 5.10: those move items of a project, an absence belongs to a person. |
-| absence_days | One row per working day of a live absence, so later changes of holidays do not change it. Deleted when the absence is rejected or cancelled. |
-| absence_allowances | Vacation of a person and year and what is carried over. Without a row the module setting counts. |
+| absence_days | One row per working day of a live absence, so later changes of holidays do not change it. By the hour: `minutes` of the `day_minutes` the person works that day. Deleted when the absence is rejected or cancelled. |
+| absence_allowances | Vacation of a person and year and what is carried over, in half days; `carried_parts` is what goes beyond them, 25,200 to half a day, so that hours of days of different length add up (S-1854). Without a row the module setting counts. |
 | absence_regions | Public holidays of a person when they differ from the company. |
 | absence_usual_weeks | The minutes of each weekday that count from a day on for everybody without a working time of their own (S-1788), unique `(tenant_id, valid_from)`. |
 | absence_region_changes | Until which day other public holidays counted, for the company (without `user_id`) or one person (S-1788). |

@@ -22,6 +22,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Crm\Contracts\ClientLooks;
 use Modules\Crm\Contracts\ClientRates;
 use Modules\Crm\Contracts\ClientRoundings;
 use Modules\Crm\Contracts\ClientTax;
@@ -85,6 +86,7 @@ class CompanyController extends Controller
             // The hourly rates in force for this client, for who manages them (S-1721).
             'rates' => app(ClientRates::class)->of($model->id, $this->currentUser($request)),
             'rounding' => app(ClientRoundings::class)->of($model->id, $this->currentUser($request)),
+            'look' => app(ClientLooks::class)->of($model->id, $this->currentUser($request)),
             'logoUrl' => CompanyLogoController::url($model),
             // The day the data of an unused prospect goes.
             'prospectEndsOn' => $prospects->erasedOn($model)?->toDateString(),

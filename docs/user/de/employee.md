@@ -126,7 +126,7 @@ Genehmigte Zeit falsch? Sagen Sie es dem Controlling. Dort wird eine Korrektur g
 
 Ist das Modul **Abwesenheiten** eingeschaltet, steht **Abwesenheiten** im Menü.
 
-1. Klicken Sie auf **Neue Abwesenheit** und wählen Sie Art, ersten und letzten Tag und bei Bedarf eine Vertretung. Das Formular zeigt, wer in Ihren Projekten auch abwesend ist, und Meilensteine und Sprints in diesen Tagen.
+1. Klicken Sie auf **Neue Abwesenheit** und wählen Sie Art, ersten und letzten Tag und bei Bedarf eine Vertretung. Das Formular zeigt, wer in Ihren Projekten auch abwesend ist, und Meilensteine und Sprints in diesen Tagen. Erlaubt es Ihr Unternehmen, wählen Sie für Urlaub, persönliche Gründe oder Freizeitausgleich **Nach Stunden** und geben an, von wann bis wann, ohne unbezahlte Pause: nur Zeit, in der Sie gearbeitet hätten; Ihr Resturlaub zeigt dann Tage und Stunden.
 2. Klicken Sie auf **Antrag senden**. Wochenenden, Feiertage und freie Tage der Firma zählen nicht.
 3. Sie werden über die Entscheidung informiert. Stornieren können Sie, bis die Abwesenheit beginnt.
 
@@ -134,7 +134,7 @@ Die Art sehen nur Sie und Berechtigte. Andere sehen im Teamkalender nur "Abwesen
 
 Vertreten Sie jemanden, der freigibt, und lässt Ihr Unternehmen Vertretungen Zeiten und Spesen freigeben, sagt die Seite **Abwesenheiten**, für wen und bis wann. Die Seiten zum Freigeben von Zeiten und Spesen zeigen dann auch, was auf diese Person wartet, mit ihrem Namen. Sind Sie selbst früher zurück, wählen Sie neben Ihrer Abwesenheit **Vertretung beenden**.
 
-**Team** zeigt den Teamkalender. Wählen Sie **Ein Monat**, **Drei Monate** oder **Jahr** und unter **Personen** ein Projekt, um nur dessen Mitglieder zu sehen. Die Zeile **Bei der Arbeit** sagt für jeden Tag, wie viele der gezeigten Personen arbeiten; ein halber Tag zählt halb. In der Jahresansicht hat jede Person eine Zeile mit den Abwesenheitstagen je Monat, und **Wenigste an einem Tag** nennt den Tag, an dem die meisten fehlen; Arbeit von anderswo, Reisen und Schulungen sind keine Abwesenheitstage; mit einem Klick auf einen Monat öffnen Sie ihn.
+**Team** zeigt den Teamkalender. Wählen Sie **Ein Monat**, **Drei Monate** oder **Jahr** und unter **Personen** ein Projekt, um nur dessen Mitglieder zu sehen, oder eine **Abteilung**, wo die Firma welche hat. Die Zeile **Bei der Arbeit** sagt für jeden Tag, wie viele der gezeigten Personen arbeiten; ein halber Tag zählt halb. In der Jahresansicht hat jede Person eine Zeile mit den Abwesenheitstagen je Monat, und **Wenigste an einem Tag** nennt den Tag, an dem die meisten fehlen; Arbeit von anderswo, Reisen und Schulungen sind keine Abwesenheitstage; mit einem Klick auf einen Monat öffnen Sie ihn.
 
 **Arbeitszeit (Plan)** zeigt Ihre vereinbarten Stunden, Ihre Buchungen und Ihre Überstunden bis gestern. Um Überstunden zu nutzen, beantragen Sie eine Abwesenheit der Art **Freizeitausgleich für Überstunden**.
 

@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\AuditController;
 use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\ContactDataController;
 use App\Http\Controllers\Admin\DataResetController;
+use App\Http\Controllers\Admin\DepartmentController;
 use App\Http\Controllers\Admin\DoctorController;
 use App\Http\Controllers\Admin\ExternalSharingController;
 use App\Http\Controllers\Admin\IntegrationController;
@@ -125,6 +126,13 @@ Route::middleware(['auth', 'verified', 'permission:core.users.manage'])->group(f
     Route::post('admin/users/{user}/password-link', [UserController::class, 'passwordLink'])->whereUlid('user')->middleware([RequirePassword::class, 'sensitive:users', 'throttle:30,1'])->name('admin.users.password_link');
     Route::post('admin/users/{user}/password', [UserController::class, 'setPassword'])->whereUlid('user')->middleware([RequirePassword::class, 'sensitive:users', 'throttle:30,1'])->name('admin.users.set_password');
     Route::delete('admin/users/{user}', [UserController::class, 'destroy'])->whereUlid('user')->middleware([RequirePassword::class, 'sensitive:users', 'throttle:30,1'])->name('admin.users.destroy');
+    // Departments give no rights either (S-1855).
+    Route::middleware([RequirePassword::class, 'throttle:60,1'])->prefix('admin/departments')->name('admin.departments.')->controller(DepartmentController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::put('{department}', 'update')->whereUlid('department')->name('update');
+        Route::delete('{department}', 'destroy')->whereUlid('department')->name('destroy');
+    });
     Route::delete('users/{user}/two-factor', [UserTwoFactorController::class, 'destroy'])
         ->middleware([RequirePassword::class, 'sensitive:users'])
         ->name('users.two-factor.reset');

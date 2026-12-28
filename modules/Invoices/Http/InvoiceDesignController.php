@@ -24,6 +24,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Invoices\Domain\DocumentLooks;
 use Modules\Invoices\Domain\InvoiceDesign;
 use Modules\Invoices\Domain\InvoiceDesignVersion;
 use Modules\Invoices\Domain\InvoicePdf;
@@ -70,6 +71,8 @@ class InvoiceDesignController extends Controller
         ],
     ];
 
+    private const array COLOR = ['nullable', 'string', 'regex:/^#[0-9a-fA-F]{6}\z/'];
+
     /** The versions the page lists, newest first; all are kept. */
     private const int SHOWN = 10;
 
@@ -86,6 +89,7 @@ class InvoiceDesignController extends Controller
             'documents' => ['type' => 'object', 'description' => 'The look of quotes and reports.', 'properties' => [
                 'quotes' => self::OWN, 'reports' => self::OWN,
             ]],
+            'looks' => DocumentLookController::LIST,
             'versions' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => [
                 'id' => ['type' => 'string'], 'document' => ['type' => 'string', 'enum' => ['invoices', ...InvoiceDesign::DOCUMENTS]], 'replaced_at' => ['type' => 'string', 'format' => 'date-time'], 'by' => ['type' => ['string', 'null']], 'options' => ['type' => 'object'],
             ]]],
@@ -359,8 +363,17 @@ class InvoiceDesignController extends Controller
                 ...array_fill_keys(InvoiceDesign::OWN, null),
                 ...self::ownLook($design, $document),
             ], InvoiceDesign::DOCUMENTS)),
+            'looks' => app(DocumentLooks::class)->all(),
             'versions' => self::versions(),
         ];
+    }
+
+    /** @return array<string, list<mixed>> the rules of the choices of InvoiceDesign::OWN */
+    public static function ownRules(): array
+    {
+        $choices = array_map(fn (array $values): array => ['nullable', Rule::in($values)], array_intersect_key(InvoiceDesign::CHOICES, array_flip(InvoiceDesign::OWN)));
+
+        return ['color' => self::COLOR, 'header_line' => self::text(), 'footer_line' => self::text(), ...$choices];
     }
 
     /** @return list<mixed> the rules of a header or footer text */
@@ -376,18 +389,17 @@ class InvoiceDesignController extends Controller
     private function save(Request $request, Settings $settings, AuditLog $audit, User $user): void
     {
         $choices = array_map(fn (array $values): array => ['nullable', Rule::in($values)], InvoiceDesign::CHOICES);
-        $color = ['nullable', 'string', 'regex:/^#[0-9a-fA-F]{6}\z/'];
         $request->validate(['document' => ['sometimes', Rule::in(['invoices', ...InvoiceDesign::DOCUMENTS])]]);
         $document = $request->string('document', 'invoices')->toString();
         if ($document !== 'invoices') {
-            $request->validate(['same' => ['required', 'boolean'], 'color' => $color, 'header_line' => self::text(), 'footer_line' => self::text(), ...array_intersect_key($choices, array_flip(InvoiceDesign::OWN))]);
+            $request->validate(['same' => ['required', 'boolean'], ...self::ownRules()]);
             $this->changeDocument($document, $request->boolean('same') ? null : $request->only(InvoiceDesign::OWN), [], $audit, $user);
 
             return;
         }
         $request->validate([
             'layout' => ['required', Rule::in(Seller::LAYOUTS)],
-            'color' => $color,
+            'color' => self::COLOR,
             ...$choices,
             'columns' => ['required', 'list'],
             'columns.*' => ['distinct', Rule::in(InvoiceDesign::COLUMNS)],

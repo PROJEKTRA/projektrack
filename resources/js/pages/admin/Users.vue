@@ -10,6 +10,7 @@ import AuditController from '@/actions/App/Http/Controllers/Admin/AuditControlle
 import PersonDataController from '@/actions/App/Http/Controllers/Admin/PersonDataController';
 import PreviewController from '@/actions/App/Http/Controllers/Admin/PreviewController';
 import ContactDataController from '@/actions/App/Http/Controllers/Admin/ContactDataController';
+import DepartmentController from '@/actions/App/Http/Controllers/Admin/DepartmentController';
 import UserController from '@/actions/App/Http/Controllers/Admin/UserController';
 import UserTwoFactorController from '@/actions/App/Http/Controllers/Admin/UserTwoFactorController';
 import FormDialog from '@/components/FormDialog.vue';
@@ -17,6 +18,7 @@ import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import InvitationChoice from '@/components/InvitationChoice.vue';
 import PeopleListDialog from '@/components/PeopleListDialog.vue';
+import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import WordList from '@/components/WordList.vue';
 import { Badge } from '@/components/ui/badge';
@@ -55,6 +57,8 @@ type Person = {
     /** S-1813. */
     skills: string[];
     languages: string[];
+    /** S-1855. */
+    department_id: string | null;
     /** Links of modules, such as the hourly rate (BL-071). */
     links: { label: string; href: string }[];
 };
@@ -69,6 +73,8 @@ const props = defineProps<{
     };
     /** The search: name, address, skill or language (S-1813). */
     q: string;
+    departments: { id: string; name: string }[];
+    department: string | null;
     /** Skills and languages already used; asked for when their window opens. */
     words?: { skills: string[]; languages: string[] };
     roles: { value: string; text: string; own: boolean; allowed: boolean }[];
@@ -141,10 +147,17 @@ watch(
     (q) => (search.value = q),
 );
 
-function find(): void {
+const inDepartment = computed(
+    () => new Map(props.departments.map((d) => [d.id, d.name])),
+);
+
+function find(department = props.department): void {
     router.get(
         UserController.index.url(),
-        search.value.trim() === '' ? {} : { q: search.value.trim() },
+        {
+            ...(search.value.trim() === '' ? {} : { q: search.value.trim() }),
+            ...(department ? { department_id: department } : {}),
+        },
         { preserveState: true, replace: true },
     );
 }
@@ -332,6 +345,13 @@ function submit(): void {
                 :description="$t('core:users.description')"
             />
             <div class="flex flex-wrap gap-2">
+                <Button variant="outline" as-child>
+                    <Link
+                        :href="DepartmentController.index()"
+                        data-test="departments"
+                        >{{ $t('core:departments.title') }}</Link
+                    >
+                </Button>
                 <Button v-if="mayData" variant="outline" as-child>
                     <Link
                         :href="ContactDataController.show()"
@@ -352,7 +372,11 @@ function submit(): void {
                 >
             </div>
         </div>
-        <form role="search" class="flex flex-wrap gap-2" @submit.prevent="find">
+        <form
+            role="search"
+            class="flex flex-wrap items-end gap-2"
+            @submit.prevent="find()"
+        >
             <Input
                 v-model="search"
                 type="search"
@@ -364,6 +388,20 @@ function submit(): void {
             <Button variant="outline" type="submit">{{
                 $t('core:users.find')
             }}</Button>
+            <SelectField
+                v-if="departments.length > 0"
+                :model-value="department ?? 'all'"
+                name="department_id"
+                :label="$t('core:departments.one')"
+                :errors="{}"
+                :options="[
+                    { value: 'all', text: $t('core:departments.every') },
+                    ...departments.map((d) => ({ value: d.id, text: d.name })),
+                ]"
+                @update:model-value="
+                    (id: string) => find(id === 'all' ? null : id)
+                "
+            />
         </form>
         <p v-if="users.data.length === 0" class="text-sm text-muted-foreground">
             {{ $t('core:users.none_found') }}
@@ -436,6 +474,14 @@ function submit(): void {
                                         ),
                                     })
                                 }}</Badge
+                            >
+                            <span
+                                v-if="inDepartment.get(u.department_id ?? '')"
+                                class="block text-xs"
+                                data-test="department"
+                                ><bdi>{{
+                                    inDepartment.get(u.department_id ?? '')
+                                }}</bdi></span
                             >
                             <dl
                                 v-if="u.skills.length + u.languages.length > 0"

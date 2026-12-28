@@ -28,7 +28,10 @@ const mountWith = (same: boolean) =>
                 logo_size: [],
             },
         },
-        global: { mocks: { $t: (key: string) => key } },
+        global: {
+            mocks: { $t: (key: string) => key },
+            stubs: { LookFields: false },
+        },
     });
 
 it('shows no choices while it looks like invoices, and starts an own look from them (S-1704)', async () => {

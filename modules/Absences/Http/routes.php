@@ -31,8 +31,9 @@ Route::middleware(['web', 'auth', 'verified', 'module:absences'])->prefix('absen
     });
     // Own hours; those of others and every change need absences.manage (PRD-TIME-12).
     Route::controller(WorkingTimeController::class)->prefix('working-time')->name('working_time.')->group(function () {
-        Route::get('/', 'index')->middleware('permission:absences.request')->name('index');
+        Route::get('/', 'index')->middleware(['permission:absences.request', 'throttle:60,1'])->name('index');
         Route::put('{person}', 'update')->whereUlid('person')->middleware('permission:absences.manage')->name('update');
+        Route::post('{person}/preview', 'preview')->whereUlid('person')->middleware(['permission:absences.manage', 'throttle:60,1'])->name('preview');
         Route::post('{person}/adjustments', 'adjust')->whereUlid('person')->middleware('permission:absences.manage')->name('adjust');
     });
     // What counts for everybody: a step of the setup (S-1788).
@@ -83,7 +84,9 @@ Route::prefix('api/v1/absences/working-time')->name('api.v1.absences.working_tim
     ->controller(WorkingTimeApiController::class)
     ->group(function () {
         Route::get('/', 'index')->middleware(['scope:absences:read', 'permission:absences.request'])->name('index');
+        Route::get('department', 'department')->middleware(['scope:absences:read', 'permission:absences.manage'])->name('department');
         Route::put('{person}', 'update')->whereUlid('person')->middleware(['scope:absences:write', 'permission:absences.manage'])->name('update');
+        Route::post('{person}/preview', 'preview')->whereUlid('person')->middleware(['scope:absences:write', 'permission:absences.manage'])->name('preview');
         Route::post('{person}/adjustments', 'adjust')->whereUlid('person')->middleware(['scope:absences:write', 'permission:absences.manage'])->name('adjust');
     });
 

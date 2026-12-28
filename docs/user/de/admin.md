@@ -39,6 +39,15 @@ Sie suchen jemanden für ein Projekt? Wählen Sie unter **Mehr** **Fähigkeiten 
 
 Ist ein Gerät verloren, beendet **Passkeys entfernen** unter **Mehr** die Anmeldung mit allen Passkeys der Person. Das Zurücksetzen der Zwei-Faktor-Authentifizierung tut dasselbe.
 
+<!-- help: admin/Departments -->
+## Abteilungen
+
+Unter **Benutzer** > **Abteilungen** fassen Sie Menschen zusammen, zum Beispiel "Design" mit sechs Personen und einer Leitung. Eine Person ist höchstens in einer Abteilung: Wer aus einer anderen gewählt wird, wechselt hierher.
+
+Danach können Sie eine Abteilung unter **Benutzer**, im Teamkalender und unter **Abwesenheiten > Arbeitszeit (Plan)** ansehen. Dort stehen die Personen untereinander mit Soll, gebuchten Stunden und Überstunden des Jahres; ein Klick auf den Namen öffnet die Person.
+
+Eine Abteilung gibt niemandem ein Recht, auch nicht der Leitung: Was jemand sehen und tun darf, kommt aus den Rollen. Im Teamkalender werden nur Abteilungen angeboten, in denen jemand ist, den Sie sehen dürfen; wer dort eine Kollegin oder einen Kollegen sieht, kann so auch die Abteilung herausfinden. Ihr Name sollte deshalb nichts Vertrauliches verraten. Löschen Sie eine Abteilung, bleiben ihre Leute ohne Abteilung.
+
 <!-- help: admin/Roles admin/Role -->
 ## Rollen und Rechte
 
@@ -128,6 +137,23 @@ Rechtliche Hinweise auf Rechnungen: in den Texten einer Sprache nach `legal_noti
 
 Die Seitenleiste ist dunkel. Ist Ihr Logo auch dunkel, haken Sie **Heller Hintergrund hinter dem Logo** an. **Das Logo in der Seitenleiste** zeigt sofort, wie es aussieht, auch mit einer Datei, die Sie gerade gewählt haben. Dokumente ändern sich nicht.
 
+<!-- help: ServiceReports::Templates -->
+## Word-Vorlagen für Leistungsnachweise
+
+Ein Kunde möchte den Leistungsnachweis in seiner eigenen Form? Öffnen Sie **Leistungsnachweise** und wählen Sie **Word-Vorlagen**. Sie brauchen das Recht, die Einstellungen der Firma zu ändern.
+
+1. Wählen Sie unter **Mit einer funktionierenden Vorlage beginnen** die Sprache und **Vorlage herunterladen**.
+2. Ändern Sie sie in Ihrer Textverarbeitung: Logo, Schriften, Text, Kopf- und Fußzeile. Fügen Sie Bilder als PNG oder JPEG ein; Zeichnungen im Format SVG werden nicht angenommen. Lassen Sie die Platzhalter, zum Beispiel `${number}`, wie sie sind. Die Liste am Ende der Seite sagt, wofür jeder steht und welche nötig sind.
+3. `${rows}`, `${sums}` und `${signature}` brauchen je eine eigene Zeile. Dort setzt das Programm seine Tabellen ein, damit jede Datei dasselbe sagt.
+4. Wählen Sie unter **Vorlage hochladen** die Datei, dann Kunde und Sprache, oder alle. Wählen Sie **Vorlage speichern**.
+5. Wählen Sie **Muster** und sehen Sie sich die Datei mit erfundenen Daten an, bevor der nächste Nachweis hinausgeht.
+
+Ein Nachweis nimmt die nächstliegende Vorlage: die seines Kunden in seiner Sprache, dann die des Kunden, die der Sprache und zuletzt die für alle. Die neue ersetzt die alte für dieselbe Wahl. Freigegebene Nachweise behalten ihre Dateien, auch wenn Sie die Vorlage ändern oder entfernen.
+
+Eine Vorlage gilt nur für die DOCX-Datei. Das PDF behält das Aussehen des Programms, und per E-Mail geht das PDF hinaus. Ein Nachweis über eine Person nimmt nie eine Vorlage.
+
+Abgelehnt werden Dateien mit Makros, Kommentaren oder nachverfolgten Änderungen, mit Bildern oder Feldern von anderswo und Dateien über 5 MB. Die Meldung sagt, was zu ändern ist.
+
 <!-- help: admin/License Licensing::Orders Licensing::Order -->
 ## Lizenz
 
@@ -155,7 +181,7 @@ Die Seitenleiste ist dunkel. Ist Ihr Logo auch dunkel, haken Sie **Heller Hinter
 3. Die übliche Woche ist das Soll aller ohne eigene Arbeitszeit. Beides zählt ab einem Tag: Davor eingereichte Stunden und gesperrte Monate behalten ihr Soll. Abwesenheiten danach werden neu gezählt, und wen es betrifft, bekommt eine Nachricht.
 4. Fügen Sie von der Regierung freigegebene Tage unter **Freie Tage der Firma** hinzu. In der Föderation Bosnien und Herzegowina kommt der Tag nach Neujahr oder dem Tag der Arbeit von selbst hinzu, wenn einer der beiden Tage ein Sonntag ist; andere Feiertage werden nicht verschoben.
 
-Wählen Sie die Region der Feiertage unter **Feiertage und übliche Arbeitswoche**: Föderation Bosnien und Herzegowina, Republika Srpska, eines der 16 deutschen Bundesländer, die Vereinigten Staaten (Bund, Kalifornien, Massachusetts oder New York) oder **Keine Feiertage**. Für eine Person, die anderswo arbeitet, wählen Sie unter **Feiertage** in **Abwesenheiten > Urlaub und Feiertage** > **Bearbeiten** eigene; **Wie die Firma** behält die Wahl der Firma. Die Tabellen enthalten die Tage, die das Gesetz nennt. In der Republika Srpska kommt der Tag nach Neujahr oder dem Tag der Arbeit hinzu, wenn der zweite der beiden Tage ein Sonntag ist. Kirchliche Feiertage und Feiertage einzelner Städte stehen nicht in den Tabellen: Tragen Sie sie unter **Freie Tage der Firma** ein. Sie zählen für Abwesenheiten, geben aber keinen Feiertagszuschlag.
+Wählen Sie die Region der Feiertage unter **Feiertage und übliche Arbeitswoche**: Föderation Bosnien und Herzegowina, Republika Srpska, eines der 16 deutschen Bundesländer (mit eigener Wahl für Augsburg, die katholischen Orte Bayerns und die Orte mit Fronleichnam in Sachsen und Thüringen; wozu ein Ort gehört, weiß die Gemeinde), die Vereinigten Staaten (Bund, Florida, Illinois, Kalifornien, Massachusetts, New Jersey, New York, Pennsylvania, Texas oder Washington) oder **Keine Feiertage**. Zeit an den Feiertagen der Region erhält auch den Feiertagszuschlag, wo einer vereinbart ist: Sehen Sie sich Ihre Sätze an, wenn Sie vom Bund zu einem Bundesstaat der USA wechseln. Für eine Person, die anderswo arbeitet, wählen Sie unter **Feiertage** in **Abwesenheiten > Urlaub und Feiertage** > **Bearbeiten** eigene; **Wie die Firma** behält die Wahl der Firma. Die Tabellen enthalten die Tage, die das Gesetz nennt. In der Republika Srpska kommt der Tag nach Neujahr oder dem Tag der Arbeit hinzu, wenn der zweite der beiden Tage ein Sonntag ist. Andere kirchliche Feiertage und Feiertage anderer Städte stehen nicht in den Tabellen: Tragen Sie sie unter **Freie Tage der Firma** ein. Sie zählen für Abwesenheiten, geben aber keinen Feiertagszuschlag.
 
 Genehmigen dürfen Personen mit dem Recht `absences.approve` in einer Rolle der Firma, standardmäßig Administratoren und Controller. Ein Projekt zu leiten genügt nicht. Sie öffnen **Abwesenheiten** > **Zu genehmigen**, wählen Anträge aus und klicken auf **Genehmigen**, oder geben einen Grund ein und klicken auf **Ablehnen**. Über ihre eigenen Abwesenheiten entscheidet jemand anderes. Eine begonnene Abwesenheit wird unter **Team** storniert: Klicken Sie auf den Tag der Person und geben Sie einen Grund ein.
 
@@ -167,9 +193,13 @@ Mit **Vertretungen geben Zeiten und Spesen frei** in den Einstellungen des Modul
 
 **Übernehmen** unter **Abwesenheiten > Urlaub und Feiertage** macht aus den Resttagen des Vorjahres bei allen **Aus dem Vorjahr**. Tage in Anträgen, über die noch niemand entschieden hat, stehen vorher in einer Liste und werden nicht übernommen. Wird so ein Antrag später abgelehnt oder storniert, bietet die Seite den Rest je Person an; nichts ändert sich, bis Sie es wählen. Nimmt jemand nach der Übernahme noch Tage des alten Jahres, sagt die Seite, dass weniger übrig ist, und berichtigt die Zahl für diese Person, damit kein Tag doppelt zählt. Vor dem Bestätigen zeigt das Fenster, wie viele Tage übernommen werden, und nennt: wessen von Hand eingetragene Zahl ersetzt wird, wer im letzten Jahr ohne eigene Zahl hinzukam (für sie zählt der ganze Urlaub der Firma) und wer mehr genommen hat, als da war (vom neuen Jahr wird nichts abgezogen). Für Personen, die erst im neuen Jahr angelegt wurden, wird nichts übernommen: Tragen Sie ein, was sie mitbringen. Übernehmen können Sie ab Dezember. Ob Resttage verfallen, regeln Gesetz und Vertrag, und ein Vertrag darf das Gesetz nicht unterschreiten: Klären Sie das, bevor Sie Tage verfallen lassen. Übernommene Tage können auch während des Jahres verfallen; Projektrack streicht sie nicht und warnt niemanden.
 
+Mit **Abwesenheit nach Stunden** in den Einstellungen des Moduls lassen sich Urlaub, persönliche Gründe und Freizeitausgleich auch von einer Uhrzeit bis zu einer anderen am selben Tag nehmen. Die Stunden zählen als der Teil des Tages, den die Person arbeitet: Bei einem Tag mit 8 Stunden sind 2 Stunden ein Vierteltag, bei einem Tag mit 6 Stunden sind 6 Stunden ein ganzer. Die Person braucht eine Arbeitszeit, eine eigene oder die übliche Woche. Stunden haben keine Vertretung, und im Teamkalender zählt die Person an dem Tag als da. Stunden über Mitternacht brauchen für jeden Tag einen Antrag. Die Person zählt auch dann als da, wenn die Stunden den Tag füllen. In manchen Ländern, zum Beispiel in Deutschland und in Bosnien und Herzegowina, wird der gesetzliche Urlaub in Tagen genommen. Projektrack weiß nicht, welche Tage das sind, und prüft es nicht: Genehmigen Sie Urlaub nach Stunden nur Personen, die mehr Tage haben, als das Gesetz gibt, und nur aus diesen. Legen Sie eine andere Arbeitszeit fest, zeigt das Fenster, was vorher und nachher übrig ist; Tage bleiben Tage. Arbeitet die Person an mehr oder weniger Tagen der Woche, tragen Sie den neuen Urlaub des Jahres von Hand ein. Rechnen Sie jeden Teil des Jahres für sich: Was vorher erworben wurde, bleibt. Abwesenheiten nach Stunden zählen neu als Teil des neuen Tages, und die Person erfährt davon.
+
 Geben Sie das Recht `absences.view_reasons` nur Personen, die von Krankheit wissen dürfen. Darf niemand sonst die Abwesenheiten einer Person genehmigen, gelten sie sofort als genehmigt, und das steht im Protokoll. Wer den Urlaub verwaltet, sieht den Resturlaub aller und kann deshalb mit dem Teamkalender Urlaub von anderen Abwesenheiten unterscheiden.
 
 Unter **Abwesenheiten > Arbeitszeit (Plan)** wählen Sie eine Person und **Arbeitszeit festlegen**: die Stunden jedes Wochentags ab einem Tag. Von da an zeigt die Seite Soll, gebuchte Stunden und Überstunden bis gestern. Feiertage und freie Tage der Firma haben kein Soll. Genehmigte Abwesenheiten zählen als gearbeitet, **Freizeitausgleich für Überstunden** verbraucht die Überstunden. **Überstunden ändern** fügt mitgebrachte Stunden hinzu oder zieht ausgezahlte ab. Ihre eigene Arbeitszeit legt jemand anderes fest. Ist jemand gegangen, endet der Saldo mit dem letzten Tag, also dem Tag, an dem Sie die Person deaktiviert haben. Freizeitausgleich nach diesem Tag verbraucht die Überstunden weiter, und Stunden, die Sie später auszahlen, zählen noch. War der letzte Arbeitstag ein anderer, berichtigen Sie das mit **Überstunden ändern**; die Person bleibt in der Liste. Aktivieren Sie jemanden wieder, zählt die Zeit dazwischen keine Sollstunden.
+
+Firmen in den USA haben außerdem **Abwesenheiten > Überstunden für die Lohnabrechnung**: gebuchte Stunden je Arbeitswoche, normal, 1,5-fach und 2-fach. Legen Sie zuerst für jede Person den Status fest und bei Angestellten mit Überstunden die Regeln, die gelten: die des Bundes (über 40 Stunden je Woche) oder die von Alaska, Kalifornien oder Colorado. Die Bundesregel gilt auch in den meisten anderen Staaten; das Fenster nennt sie. Connecticut, Kentucky, Nevada, Oregon, Puerto Rico und Rhode Island haben eigene Regeln, die Projektrack nicht unterstützt: Rechnen Sie diese Stunden mit Ihrer Lohnabrechnung aus. Einzelne Branchen können andere Grenzen haben, und das letzte Wort hat Ihre Lohnabrechnung.
 
 ## Angebote
 
@@ -323,6 +353,8 @@ Einmal in der Woche sieht das Programm nach, wohin Ihre Adressen führen. Führt
 Am Fuß jeder Seite einer Rechnung stehen Name und Anschrift Ihrer Firma, Steuernummer, USt-IdNr., Bank und Konto.
 
 **Angebote und Leistungsnachweise.** Wählen Sie oben auf der Seite **Für**: Angebote und Leistungsnachweise sehen **Wie bei Rechnungen** aus, bis Sie das Häkchen entfernen und ihnen eigene Farbe, Schrift, Schriftgröße, Logoposition, Logogröße, Kopftext und Fußtext geben (ein leerer Text ist der der Rechnungen); der Verlauf nennt das geänderte Dokument, und **Standard wiederherstellen** wirkt auf das gewählte Dokument.
+
+**Aussehen für Kunden.** Unter **Für** > **Kunden** können Sie bis zu 20 Aussehen mit eigenem Namen aufbewahren, für Kunden, die Sie in einem anderen Aussehen kennen. Wählen Sie eines auf der Seite des Kunden (**Aussehen der Dokumente**) oder an einem Entwurf einer Rechnung oder eines Angebots: Zuerst zählt das des Entwurfs, dann das des Kunden, dann das der Firma. Auch die Leistungsnachweise (PDF), Mahnungen und Lieferscheine des Kunden haben sein Aussehen. Nur das Aussehen ändert sich: Name, Anschrift, Steuerdaten, Bank und Reihenfolge bleiben gleich, auch das Logo. Bevor Sie ein Aussehen löschen, sagt die Seite, wie viele Kunden es haben; sie übernehmen das der Firma, ausgestellte Rechnungen, gesendete Angebote und freigegebene Nachweise behalten ihres. Eine Rechnung aus einem Angebot hat das Aussehen des Kunden, nicht das am Angebot gewählte. Ein gelöschtes Aussehen lässt sich nicht aus dem Verlauf zurückholen.
 
 **Verlauf.** Jede Änderung des Aussehens behält das Design, wie es vorher war, mit Zeitpunkt und Person; die Seite zeigt die letzten zehn. Ein in den allgemeinen Einstellungen geänderter Aufbau wird ebenfalls behalten. **Wiederherstellen** holt eine Version zurück, **Standard wiederherstellen** setzt das mitgelieferte Design; das bisherige bleibt im Verlauf. Eigene Felder und der hochgeladene Zahlungscode bleiben.
 

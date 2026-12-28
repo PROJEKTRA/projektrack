@@ -50,6 +50,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Str;
@@ -396,6 +397,17 @@ Artisan::command('projektrack:sign-ups:prune', function () {
 })->purpose('Delete requests for a workspace nobody confirmed');
 
 Schedule::command('projektrack:sign-ups:prune')->hourly()->withoutOverlapping(30);
+
+// A process that is stopped for its time or memory leaves its working copy of a file behind (S-1850).
+Artisan::command('projektrack:working-files:prune', function () {
+    $files = array_filter(File::isDirectory(storage_path('framework/sheets')) ? File::files(storage_path('framework/sheets')) : [], fn (SplFileInfo $f): bool => $f->getMTime() < now()->subHour()->getTimestamp());
+    File::delete(array_map(fn (SplFileInfo $f): string => $f->getPathname(), $files));
+    $this->line(count($files).' file(s) deleted.');
+
+    return 0;
+})->purpose('Delete working copies of files that a stopped process left behind');
+
+Schedule::command('projektrack:working-files:prune')->hourly()->withoutOverlapping(30);
 
 // S-1780: own addresses whose domain leads elsewhere now.
 Artisan::command('projektrack:addresses:look', function (TenantContext $tenants, Addresses $addresses) {

@@ -21,6 +21,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
+use Modules\Crm\Contracts\ClientLooks;
 use Modules\Crm\Contracts\ClientRates;
 use Modules\Crm\Contracts\ClientRoundings;
 use Modules\Crm\Contracts\ClientTax;
@@ -28,6 +29,7 @@ use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Crm\Domain\Company;
 use Modules\Crm\Domain\ContactPeople;
 use Modules\Crm\Domain\Directory;
+use Modules\Crm\Domain\NoClientLooks;
 use Modules\Crm\Domain\NoClientRates;
 use Modules\Crm\Domain\NoClientRoundings;
 use Modules\Crm\Domain\NoClientTax;
@@ -47,6 +49,7 @@ class CrmServiceProvider extends ServiceProvider
         $this->app->bind(CompanyDirectory::class, Directory::class);
         $this->app->bindIf(ClientRates::class, NoClientRates::class);
         $this->app->bindIf(ClientRoundings::class, NoClientRoundings::class);
+        $this->app->bindIf(ClientLooks::class, NoClientLooks::class);
         $this->app->bindIf(ClientTax::class, NoClientTax::class);
         // Customers in the global search (PRD-CORE-08).
         $this->app->tag([CompanySearchSource::class, ContactSearchSource::class], SearchSource::TAG);

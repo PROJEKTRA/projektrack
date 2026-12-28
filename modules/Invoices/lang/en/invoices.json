@@ -884,5 +884,20 @@
     "settings.mail_months": "Delete texts and extra files of mails after (months)",
     "settings.mail_months_help": "Your own text and the extra file of a mailed invoice are deleted here after this time, counted from the end of the year it was sent in: 72 to 96 months in Germany, 120 elsewhere. A mail with terms of your own, such as a discount, is a business letter that the law wants kept. Empty: nothing is deleted. The invoice, its XML, when it was sent, to whom and with which result always stay. If the extra file belongs to the invoice, such as a list of hours, keep it as long as the invoice.",
     "settings.mail_months_range": "Choose {least} to {most} months: letters of the business and invoices have to be kept that long here.",
-    "send.unusual": "unusual letters"
+    "send.unusual": "unusual letters",
+    "design.for_looks": "Customers",
+    "looks.help": "Looks with a name of their own, for customers who know you by another look. Choose one on the page of the customer or on a draft: the look of the draft counts first, then that of the customer, then that of the company. Name, address, tax data and the order of the document stay the same. An empty header or footer text takes that of the company.",
+    "looks.new": "New look",
+    "looks.name": "Name of the look",
+    "looks.customers": "{count, plural, =0 {No customer has it} one {# customer has it} other {# customers have it}}",
+    "looks.edit": "Edit",
+    "looks.edit_name": "Edit the look {name}",
+    "looks.delete": "Delete",
+    "looks.delete_name": "Delete the look {name}",
+    "looks.confirm_delete": "{count, plural, =0 {Delete the look \"{name}\"? No customer has it.} one {Delete the look \"{name}\"? # customer has it and takes the look of the company.} other {Delete the look \"{name}\"? # customers have it and take the look of the company.}} Issued documents keep theirs.",
+    "looks.saved": "The look was saved.",
+    "looks.removed": "The look was deleted.",
+    "looks.taken": "There is already a look with this name.",
+    "looks.too_many": "At most {count} looks can be kept. Delete one first.",
+    "looks.unknown": "This look no longer exists. Reload the page."
 }

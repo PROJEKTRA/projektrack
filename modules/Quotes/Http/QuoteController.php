@@ -43,6 +43,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Invoices\Contracts\CatalogItems;
+use Modules\Invoices\Contracts\DocumentBasis;
 use Modules\Invoices\Contracts\InvoiceDrafts;
 use Modules\Invoices\Contracts\SavedTexts;
 use Modules\Projects\Contracts\ProjectDirectory;
@@ -129,6 +130,8 @@ class QuoteController extends Controller
             'deliveries' => QuoteDelivery::query()->where('quote_version_id', $version->id)->orderByDesc('created_at')->limit(20)->get()->map(fn (QuoteDelivery $d): array => ['id' => $d->id, 'recipient' => $d->recipient, 'kind' => $d->kind, 'status' => $d->status, 'at' => $d->created_at?->toIso8601String()])->all(),
             // Quotes to start a draft from, where a module offers to write one (PRD-AI-08).
             'past' => $user->can('quotes.create') && $gateway->available($user, 'quote_drafts.draft') ? $material->past() : null,
+            // The look of this draft (S-1853); only while invoicing is switched on.
+            'look' => $user->can('quotes.create') && $model->latest()->isDraft() && app(TenantModules::class)->isEnabled('invoices') ? app(DocumentBasis::class)->lookChoice($model->company_id, $model->document_look_id, route('quotes.look', $model, absolute: false)) : null,
             'today' => $today,
             // Saved opening and closing texts, as for invoice drafts (S-1740): who may keep them there may use them here.
             'textBlocks' => $texts ? app(SavedTexts::class)->forLocale($textLocale) : [],
@@ -473,6 +476,24 @@ class QuoteController extends Controller
 
             return $quotes->create($companyId, $title !== '' ? $title : $quotes->titleFor($companyId), $user);
         });
+    }
+
+    public function look(Request $request, string $quote, Quotes $quotes, DocumentBasis $basis): RedirectResponse
+    {
+        self::chooseLook($request, $quote, $quotes, $basis, $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('quotes:look_saved')]);
+
+        return to_route('quotes.show', $quote);
+    }
+
+    public static function chooseLook(Request $request, string $quote, Quotes $quotes, DocumentBasis $basis, User $user): ?string
+    {
+        $model = Quote::query()->findOrFail($quote);
+        $request->validate(['look' => ['present', 'nullable', 'string']]);
+        $look = $basis->knownLook($request->input('look'));
+        $quotes->setLook($model, $look, $user);
+
+        return $look;
     }
 
     /** @return QuoteData */

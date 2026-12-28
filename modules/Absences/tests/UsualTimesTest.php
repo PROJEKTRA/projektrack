@@ -64,7 +64,7 @@ function usualPerson(string $role): User
 /** The holidays from the beginning, as in a company that starts. */
 function usualRegion(string $region): void
 {
-    app(Settings::class)->save('absences', ['region' => $region, 'vacation_days' => 20, 'second_step' => false, 'deputies_decide' => false], test()->admin, only: true);
+    app(Settings::class)->save('absences', ['region' => $region, 'vacation_days' => 20, 'second_step' => false, 'deputies_decide' => false, 'hourly' => false], test()->admin, only: true);
 }
 
 /** Target minutes of a month, seen after its end. */
@@ -267,7 +267,7 @@ it('offers the regions of the country with their next holidays', function () {
     $this->tenant->update(['country_code' => 'AT']);
     $this->get('/absences/usual')->assertInertia(fn (AssertableInertia $p) => $p->where('known', false)->has('regions', 1));
     $this->tenant->update(['country_code' => 'US']);
-    $this->get('/absences/usual')->assertInertia(fn (AssertableInertia $p) => $p->where('known', true)->has('regions', 5));
+    $this->get('/absences/usual')->assertInertia(fn (AssertableInertia $p) => $p->where('known', true)->has('regions', 11));
 });
 
 it('is a step of the setup while absences are switched on', function () {
@@ -321,4 +321,25 @@ it('asks for a fresh password, and lets no connected app change what counts for 
     auth()->logout();
     $this->flushSession()->withToken(app(ApiTokens::class)->create($this->admin, 't', ['absences:read', 'absences:write'])['secret'])->putJson('/api/v1/absences/usual/region', ['region' => 'ba_fbih'])->assertForbidden();
     expect(GuardApiRequest::needsPerson(Route::getRoutes()->getByName('api.v1.absences.usual.region')))->toBeTrue();
+});
+
+it('gives one person the holidays of their town, with the surcharge of a holiday, and counts a day of the company once (S-1856)', function () {
+    usualRegion('de_by');
+    $this->usual->setWeek('2026-12-07', FULL_WEEK, $this->admin);
+    // In 2028 the festival is a Tuesday.
+    $this->travelTo('2028-03-01 09:00:00');
+    $page = ['year' => 2028, 'halves' => 40, 'carried_halves' => 0];
+    $this->actingAs($this->admin)->put("/absences/people/{$this->employee->id}", [...$page, 'region' => 'de_by_augsburg', 'region_from' => '2028-07-01'])->assertSessionHasNoErrors()->assertRedirect();
+    [$calendar, $holidays] = [app(WorkCalendar::class), app(PublicHolidays::class)];
+    $off = $calendar->off([$this->employee->id, $this->admin->id], '2028-08-01', '2028-08-31');
+    expect(array_keys($off[$this->employee->id]))->toBe(['2028-08-08', '2028-08-15'])->and($off[$this->admin->id])->toBe([])
+        ->and($holidays->isHoliday($this->employee->id, '2028-08-08'))->toBeTrue()
+        ->and($holidays->isHoliday($this->admin->id, '2028-08-08'))->toBeFalse()
+        // Before July as in the rest of Bavaria.
+        ->and(array_keys($calendar->off([$this->employee->id], '2028-01-01', '2028-06-30')[$this->employee->id]))->toBe(array_keys($calendar->off([$this->admin->id], '2028-01-01', '2028-06-30')[$this->admin->id]));
+
+    $this->post('/absences/company-days', ['day' => '2028-08-08', 'name' => 'Town festival'])->assertSessionHasNoErrors();
+    app()->forgetScopedInstances();
+    expect(app(WorkCalendar::class)->off([$this->employee->id, $this->admin->id], '2028-08-08', '2028-08-08'))->each->toHaveCount(1);
+    expect(usualTarget('2028-08'))->toBe(21 * 480)->and(usualTarget('2028-08', $this->admin))->toBe(22 * 480);
 });

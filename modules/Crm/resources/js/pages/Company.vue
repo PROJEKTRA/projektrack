@@ -20,10 +20,12 @@ import { languageName } from '@/lib/names';
 import Certificates from '../components/Certificates.vue';
 import type { Certificate } from '../components/Certificates.vue';
 import CompanyDialog from '../components/CompanyDialog.vue';
+import PhoneNumber from '../components/PhoneNumber.vue';
 import VatCheck from '../components/VatCheck.vue';
 import type { VatCheckData } from '../components/VatCheck.vue';
 import type { AddressData, CompanyData, CompanyFormMeta } from '../types';
 import ClientRounding from '@/components/ClientRounding.vue';
+import LookChoice from '@/components/LookChoice.vue';
 import RatesInForce from '@/components/RatesInForce.vue';
 
 const props = defineProps<{
@@ -41,6 +43,8 @@ const props = defineProps<{
     rates?: InstanceType<typeof RatesInForce>['$props']['rates'] | null;
     /** The rounding of billed time of this client, for who may set it (S-1836). */
     rounding?: InstanceType<typeof ClientRounding>['$props']['rounding'] | null;
+    /** The look of the documents of this client, for who makes invoices (S-1853). */
+    look?: InstanceType<typeof LookChoice>['$props']['look'] | null;
 }>();
 
 defineOptions({
@@ -300,12 +304,24 @@ const facts = computed(() => {
                             class="ms-2"
                             >{{ $t('crm:field.invoice_recipient') }}</Badge
                         >
-                        <p class="text-muted-foreground">
+                        <p
+                            v-if="contact.position || contact.email"
+                            class="text-muted-foreground"
+                        >
                             <bdi>{{
-                                [contact.position, contact.email, contact.phone]
+                                [contact.position, contact.email]
                                     .filter(Boolean)
                                     .join(', ')
                             }}</bdi>
+                        </p>
+                        <p v-if="contact.phone" class="text-muted-foreground">
+                            <PhoneNumber
+                                :typed="contact.phone"
+                                :country="
+                                    company.address?.country_code ??
+                                    company.tax?.country_code
+                                "
+                            />
                         </p>
                     </li>
                 </ul>
@@ -344,6 +360,7 @@ const facts = computed(() => {
             />
             <RatesInForce v-if="rates" :rates="rates" />
             <ClientRounding v-if="rounding" :rounding="rounding" />
+            <LookChoice v-if="look" :look="look" />
         </div>
     </div>
 

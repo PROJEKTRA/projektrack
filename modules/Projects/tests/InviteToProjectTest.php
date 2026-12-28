@@ -139,7 +139,7 @@ function inviteToken(User $user, array $scopes = ['core:people']): array
 it('lists, invites and changes people by the API, without anything secret', function () {
     $headers = inviteToken($this->admin);
     $list = $this->getJson('/api/v1/users', $headers)->assertOk()->json();
-    expect($list['total'])->toBe(1)->and(array_keys($list['data'][0]))->toEqualCanonicalizing(['id', 'name', 'email', 'type', 'active', 'invitation_open', 'two_factor', 'roles', 'skills', 'languages']);
+    expect($list['total'])->toBe(1)->and(array_keys($list['data'][0]))->toEqualCanonicalizing(['id', 'name', 'email', 'type', 'active', 'invitation_open', 'two_factor', 'roles', 'skills', 'languages', 'department_id']);
 
     $id = $this->postJson('/api/v1/users', inviteData([['id' => $this->one->id, 'role' => $this->member->id]]), $headers)->assertCreated()->assertJson(['sent' => true])->assertJsonMissingPath('token')->json('id');
     app(TenantContext::class)->set($this->tenant);

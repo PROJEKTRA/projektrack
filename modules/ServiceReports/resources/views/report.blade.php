@@ -59,7 +59,8 @@
     </table>
 @endif
 {{-- Reports sealed before S-0953 totals per job role and service category have none. --}}
-@foreach (array_filter(['project', 'package', 'user', 'role', 'category'], fn (string $by): bool => is_array($r['totals'][$by] ?? null) && in_array($by, \Modules\ServiceReports\Domain\ReportLook::sums($r), true)) as $by)
+@php($sums = array_filter(['project', 'package', 'user', 'role', 'category'], fn (string $by): bool => is_array($r['totals'][$by] ?? null) && in_array($by, \Modules\ServiceReports\Domain\ReportLook::sums($r), true)))
+@foreach ($sums as $by)
     <table style="page-break-inside: avoid">
         <thead><tr><th>{{ $t("service_reports:document.per_{$by}") }}</th><th class="num">{{ $t('service_reports:column.hours') }}</th>@if ($amounts && $by === 'project')<th class="num">{{ $t('service_reports:column.amount') }}</th>@endif</tr></thead>
         @foreach ($r['totals'][$by] as $name => $minutes)
@@ -68,6 +69,8 @@
         <tr><td><strong>{{ $t('service_reports:document.total') }}</strong></td><td class="num"><strong>{{ $bidi($hours($r['minutes'])) }}</strong></td>@if ($amounts && $by === 'project')<td></td>@endif</tr>
     </table>
 @endforeach
+{{-- Without sums by something the hours would stand nowhere together. --}}
+@if ($sums === [])<p class="num"><strong>{{ $t('service_reports:document.total_hours') }}: {{ $bidi($hours($r['minutes'])) }}</strong></p>@endif
 @foreach ($r['amounts'] as $currency => $minor)
     <p class="num"><strong>{{ $t('service_reports:document.amount') }}: {{ $bidi($format->money($minor, $currency)) }}</strong></p>
 @endforeach

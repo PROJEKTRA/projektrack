@@ -69,9 +69,10 @@ use LogicException;
  * @property int|null $payment_days the term of payment of this draft in days; null = the one of the client
  * @property bool $advance a down payment, which a final invoice takes off (S-1823)
  * @property string|null $taken_off_by_id the final invoice that takes this down payment off
+ * @property string|null $document_look_id the look chosen for this draft (S-1853); null = that of the customer
  * @property array<string, string>|null $custom_values the own fields filled in (BL-068), field key => value
  */
-#[Fillable(['origin', 'kind', 'status', 'number', 'series_period', 'series_value', 'company_id', 'project_id', 'cancels_id', 'issue_date', 'service_from', 'service_to', 'due_date', 'currency', 'locale', 'net_minor', 'tax_minor', 'gross_minor', 'paid_minor', 'snapshot', 'content_hash', 'finalized_at', 'finalized_by', 'fiscal_reference', 'override_case', 'override_reason', 'override_by', 'credits_id', 'credited_minor', 'service_report_id', 'report_active_key', 'exchange_from', 'exchange_to', 'exchange_rate', 'exchange_date', 'replaces_id', 'copied_from_id', 'recurring_invoice_id', 'billed_in_advance', 'po_number', 'contract_number', 'ship_to', 'custom_values', 'intro', 'closing', 'internal_note', 'discount_ppm', 'bank_charges', 'payment_days', 'advance', 'taken_off_by_id', 'official_check'])]
+#[Fillable(['origin', 'kind', 'status', 'number', 'series_period', 'series_value', 'company_id', 'project_id', 'cancels_id', 'issue_date', 'service_from', 'service_to', 'due_date', 'currency', 'locale', 'net_minor', 'tax_minor', 'gross_minor', 'paid_minor', 'snapshot', 'content_hash', 'finalized_at', 'finalized_by', 'fiscal_reference', 'override_case', 'override_reason', 'override_by', 'credits_id', 'credited_minor', 'service_report_id', 'report_active_key', 'exchange_from', 'exchange_to', 'exchange_rate', 'exchange_date', 'replaces_id', 'copied_from_id', 'recurring_invoice_id', 'billed_in_advance', 'po_number', 'contract_number', 'ship_to', 'custom_values', 'intro', 'closing', 'internal_note', 'discount_ppm', 'bank_charges', 'payment_days', 'advance', 'taken_off_by_id', 'official_check', 'document_look_id'])]
 class Invoice extends Model
 {
     use BelongsToTenant, HasUlids;

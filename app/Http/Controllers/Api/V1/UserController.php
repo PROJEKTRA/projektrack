@@ -12,6 +12,7 @@ use App\Authorization\Permissions;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\TableFile;
+use App\Users\Department;
 use App\Users\People;
 use App\Users\PeopleList;
 use Illuminate\Http\JsonResponse;
@@ -31,7 +32,7 @@ class UserController extends Controller
 
     private const array USER = [
         'type' => 'object',
-        'required' => ['id', 'name', 'email', 'type', 'active', 'invitation_open', 'two_factor', 'roles', 'skills', 'languages'],
+        'required' => ['id', 'name', 'email', 'type', 'active', 'invitation_open', 'two_factor', 'roles', 'skills', 'languages', 'department_id'],
         'properties' => [
             'id' => ['type' => 'string'],
             'name' => ['type' => 'string'],
@@ -43,6 +44,7 @@ class UserController extends Controller
             'roles' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Role ids, as /api/v1/roles gives them.'],
             'skills' => self::WORDS,
             'languages' => self::WORDS,
+            'department_id' => ['type' => ['string', 'null'], 'description' => 'As /api/v1/departments gives them.'],
         ],
     ];
 
@@ -50,10 +52,10 @@ class UserController extends Controller
 
     public function __construct(private readonly People $people, private readonly Permissions $permissions) {}
 
-    #[ApiOperation(summary: 'The people of the company in the order of their names, 100 on a page ("page"), those who left included. "q" finds them by a part of the name, the address, a skill or a language.', scope: 'core:people', permission: 'core.users.manage', response: ['type' => 'object', 'required' => ['data', 'page', 'pages', 'total'], 'properties' => ['data' => ['type' => 'array', 'items' => self::USER], 'page' => ['type' => 'integer'], 'pages' => ['type' => 'integer'], 'total' => ['type' => 'integer']]])]
+    #[ApiOperation(summary: 'The people of the company in the order of their names, 100 on a page ("page"), those who left included. "q" finds them by a part of the name, the address, a skill or a language, "department_id" those of a department.', scope: 'core:people', permission: 'core.users.manage', response: ['type' => 'object', 'required' => ['data', 'page', 'pages', 'total'], 'properties' => ['data' => ['type' => 'array', 'items' => self::USER], 'page' => ['type' => 'integer'], 'pages' => ['type' => 'integer'], 'total' => ['type' => 'integer']]])]
     public function index(Request $request): JsonResponse
     {
-        $page = $this->people->page($request->string('q')->trim()->limit(100, '')->toString());
+        $page = $this->people->page($request->string('q')->trim()->limit(100, '')->toString(), $request->filled('department_id') ? Department::query()->findOrFail($request->string('department_id')->lower()->toString())->id : null);
         $people = array_values($page->items());
 
         return response()->json(['data' => $this->shown(...$people), 'page' => $page->currentPage(), 'pages' => $page->lastPage(), 'total' => $page->total()]);
@@ -143,7 +145,7 @@ class UserController extends Controller
         return array_values(array_map(fn (User $u): array => [
             'id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'type' => $u->user_type->value, 'active' => $u->deactivated_at === null,
             'invitation_open' => isset($unused[$u->id]), 'two_factor' => $u->two_factor_confirmed_at !== null, 'roles' => $this->permissions->roleIdsOf($u),
-            'skills' => $u->skills, 'languages' => $u->languages,
+            'skills' => $u->skills, 'languages' => $u->languages, 'department_id' => $u->department_id,
         ], $people));
     }
 }

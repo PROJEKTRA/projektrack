@@ -162,7 +162,7 @@ final class Deliveries
             'buyer' => ['name' => $company['name'], 'number' => $company['number'], 'address' => $company['address']],
             'lines' => $lines,
             'labels' => $this->pdf->labels(['quotes:document.', 'invoices:unit.'], $locale),
-            'colors' => $this->basis->colors(),
+            'colors' => $this->basis->colors(companyId: $quote->company_id, lookId: $quote->document_look_id),
         ];
     }
 }

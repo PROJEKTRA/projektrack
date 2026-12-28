@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Api\ApiTokens;
 use App\Authorization\RoleManager;
 use App\Models\ProjectRole;
 use App\Models\Role;
@@ -12,6 +13,7 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
+use App\Users\Departments;
 use Modules\Absences\Domain\AbsenceDay;
 use Modules\Absences\Domain\AbsenceRequest;
 use Modules\Absences\Domain\AwayPeriod;
@@ -34,7 +36,7 @@ beforeEach(function () {
     $this->travelTo('2026-11-13 09:00:00');
     $this->employee = timePerson('employee');
     $this->controller = timePerson('controller');
-    app(Settings::class)->save('absences', ['region' => 'ba_fbih', 'vacation_days' => 20, 'second_step' => false, 'deputies_decide' => false], $this->controller);
+    app(Settings::class)->save('absences', ['region' => 'ba_fbih', 'vacation_days' => 20, 'second_step' => false, 'deputies_decide' => false, 'hourly' => false], $this->controller);
     $company = Company::query()->create(['number' => 'C-00001', 'name' => 'Demo', 'kind' => 'customer', 'status' => 'active', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']);
     $project = Project::query()->create(['number' => 'P-00001', 'name' => 'GG', 'company_id' => $company->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'EUR']);
     $this->package = app(WorkBreakdown::class)->add($project, ['name' => 'Consulting', 'billable' => true], null);
@@ -190,4 +192,57 @@ it('counts the time somebody was away the same after they come back (S-1782, rev
     $switch('deactivate');
     $switch('reactivate');
     expect($balance())->toBe(-5 * 480 - 2 * 600)->and(AwayPeriod::query()->count())->toBe(1);
+});
+
+it('shows the hours of a department side by side, only to who manages absences', function () {
+    $this->actingAs($this->controller)->put("/absences/working-time/{$this->employee->id}", ['valid_from' => '2026-11-02', 'minutes' => [480, 480, 480, 480, 240, 0, 0]])->assertSessionHasNoErrors();
+    app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-02', 540, null);
+    $left = timePerson('employee');
+    $design = app(Departments::class)->save($this->controller, null, ['name' => 'Design', 'lead_id' => $this->employee->id, 'people' => [$this->employee->id, $left->id]])->id;
+    $left->forceFill(['deactivated_at' => now()->subYear()])->save();
+    app(TenantContext::class)->set($this->tenant);
+    $alone = app(WorkingTimes::class)->year($this->employee->id, 2026);
+
+    $shown = $this->get("/absences/working-time?department_id={$design}")->assertOk()->inertiaProps();
+    $rows = collect($shown['department']['people'])->keyBy('id');
+    expect($rows)->toHaveCount(2)->and($rows[$left->id]['active'])->toBeFalse()
+        // The same as on the page of the person: one month, so its numbers are those of the year.
+        ->and(array_diff_key($rows[$this->employee->id], ['id' => 1, 'name' => 1, 'active' => 1, 'until' => 1, 'since' => 1, 'before' => 1]))->toEqual(array_diff_key($alone['months'][0], ['month' => 1]))
+        ->and($rows[$this->employee->id]['balance'])->toBe($alone['balance']);
+
+    // The lead has no right by that.
+    $own = $this->actingAs($this->employee)->get("/absences/working-time?department_id={$design}")->assertOk()->inertiaProps();
+    expect($own['department'])->toBeNull()->and($own['people'])->toBe([])->and($own['person']['id'])->toBe($this->employee->id);
+    expect($this->get('/absences/working-time')->assertOk()->inertiaProps('departments'))->toBe([]);
+
+    $token = fn (User $user): string => app(ApiTokens::class)->create($user, 't', ['absences:read'], 30)['secret'];
+    $all = $token(timePerson('admin'));
+    app('auth')->forgetGuards();
+    $this->withToken($all)->getJson("/api/v1/absences/working-time/department?department_id={$design}")->assertOk()->assertJsonCount(2, 'people')->assertJsonPath('pages', 1);
+    $this->getJson('/api/v1/absences/working-time/department')->assertNotFound();
+});
+
+it('adds up in the hours of a department also when overtime comes from the years before (S-1855)', function () {
+    app(WorkingTimes::class)->set($this->employee, '2025-12-01', [480, 480, 480, 480, 480, 0, 0], $this->controller);
+    app(Timesheets::class)->book($this->employee, $this->package->id, '2025-12-02', 600, null);
+    app(Timesheets::class)->book($this->employee, $this->package->id, '2026-11-02', 540, null);
+    $without = timePerson('employee');
+    $left = timePerson('employee');
+    $design = app(Departments::class)->save($this->controller, null, ['name' => 'Design', 'lead_id' => null, 'people' => [$this->employee->id, $without->id, $left->id]])->id;
+    $left->forceFill(['deactivated_at' => '2026-03-31 12:00:00'])->save();
+    app(TenantContext::class)->set($this->tenant);
+
+    $rows = collect($this->actingAs($this->controller)->get("/absences/working-time?department_id={$design}&year=2026")->assertOk()->inertiaProps('department.people'))->keyBy('id');
+    $row = $rows[$this->employee->id];
+    expect($row['before'])->not->toBe(0)->and($row['before'] + $row['worked'] + $row['absent'] + $row['adjusted'] - $row['target'])->toBe($row['balance'])
+        ->and($row['since'])->toBe('2025-12-01')->and($row['until'])->toBeNull()
+        // Nothing is counted for them, and the page can say so.
+        ->and($rows[$without->id]['since'])->toBeNull()->and($rows[$left->id]['until'])->toBe('2026-03-31');
+});
+
+it('opens the working hours of everybody when the department is gone (review of 0.29, L7)', function () {
+    $design = app(Departments::class)->save($this->controller, null, ['name' => 'Design', 'people' => [$this->employee->id]])->id;
+    $this->actingAs($this->controller)->get("/absences/working-time?department_id={$design}&year=2026")->assertOk();
+    app(Departments::class)->delete($this->controller, $design);
+    expect($this->get("/absences/working-time?department_id={$design}&year=2025")->assertOk()->inertiaProps('department'))->toBeNull();
 });

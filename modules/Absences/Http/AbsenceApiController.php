@@ -28,28 +28,28 @@ class AbsenceApiController extends Controller
     private const array TEAM = ['type' => 'object', 'required' => ['more', 'days', 'people'], 'properties' => [
         'more' => ['type' => 'boolean'],
         'days' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['date', 'weekend', 'planned', 'there'], 'properties' => ['date' => ['type' => 'string', 'format' => 'date'], 'weekend' => ['type' => 'boolean'], 'planned' => ['type' => 'integer'], 'there' => ['type' => 'integer']]]],
-        'people' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'name'], 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string'], 'months' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['month', 'away', 'elsewhere', 'waiting'], 'properties' => ['month' => ['type' => 'string'], 'away' => ['type' => 'object', 'additionalProperties' => ['type' => 'integer']], 'elsewhere' => ['type' => 'object', 'description' => 'Work from another place, on a journey or in a training: no days absent.', 'additionalProperties' => ['type' => 'integer']], 'waiting' => ['type' => 'integer']]]]]]],
+        'people' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'name'], 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string'], 'months' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['month', 'away', 'elsewhere', 'waiting'], 'properties' => ['month' => ['type' => 'string'], 'away' => ['type' => 'object', 'additionalProperties' => ['type' => 'integer']], 'elsewhere' => ['type' => 'object', 'description' => 'Work from another place, on a journey or in a training: no days absent.', 'additionalProperties' => ['type' => 'integer']], 'waiting' => ['type' => 'integer'], 'minutes' => ['type' => 'integer', 'description' => 'Absences by the hour'], 'waiting_minutes' => ['type' => 'integer']]]]]]],
     ]];
 
     private const array ROW = [
         'type' => 'object',
         'required' => ['id', 'type', 'start_date', 'end_date', 'halves'],
-        'properties' => ['id' => ['type' => 'string'], 'type' => ['type' => 'string'], 'start_date' => ['type' => 'string', 'format' => 'date'], 'end_date' => ['type' => 'string', 'format' => 'date'], 'half_start' => ['type' => 'boolean'], 'half_end' => ['type' => 'boolean'], 'halves' => ['type' => 'integer'], 'note' => ['type' => ['string', 'null']], 'deputy' => ['type' => ['string', 'null']]],
+        'properties' => ['id' => ['type' => 'string'], 'type' => ['type' => 'string'], 'start_date' => ['type' => 'string', 'format' => 'date'], 'end_date' => ['type' => 'string', 'format' => 'date'], 'half_start' => ['type' => 'boolean'], 'half_end' => ['type' => 'boolean'], 'halves' => ['type' => 'integer', 'description' => '0 for an absence by the hour'], 'from_time' => ['type' => ['string', 'null'], 'description' => 'HH:MM, by the hour'], 'to_time' => ['type' => ['string', 'null']], 'minutes' => ['type' => ['integer', 'null']], 'note' => ['type' => ['string', 'null']], 'deputy' => ['type' => ['string', 'null']]],
     ];
 
-    private const array CONFLICTS = ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['kind', 'name', 'from', 'to', 'waiting'], 'properties' => ['kind' => ['type' => 'string', 'enum' => ['person', 'milestone', 'sprint']], 'name' => ['type' => 'string'], 'project' => ['type' => ['string', 'null']], 'from' => ['type' => 'string', 'format' => 'date'], 'to' => ['type' => 'string', 'format' => 'date'], 'waiting' => ['type' => 'boolean']]]];
+    private const array CONFLICTS = ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['kind', 'name', 'from', 'to', 'waiting'], 'properties' => ['kind' => ['type' => 'string', 'enum' => ['person', 'milestone', 'sprint']], 'name' => ['type' => 'string'], 'project' => ['type' => ['string', 'null']], 'from' => ['type' => 'string', 'format' => 'date'], 'to' => ['type' => 'string', 'format' => 'date'], 'from_time' => ['type' => 'string', 'description' => 'HH:MM; only when somebody is away by the hour'], 'to_time' => ['type' => 'string'], 'waiting' => ['type' => 'boolean']]]];
 
     private const array ROWS = ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => [...self::ROW, 'properties' => [...self::ROW['properties'], 'person' => ['type' => 'string'], 'first_by' => ['type' => ['string', 'null']], 'waits_for' => ['type' => ['string', 'null']], 'booked' => ['type' => 'integer', 'description' => 'Whole days of the request with time already booked'], 'conflicts' => self::CONFLICTS]]]]];
 
-    private const array HALVES = ['entitled' => ['type' => 'integer'], 'carried' => ['type' => 'integer'], 'approved' => ['type' => 'integer'], 'requested' => ['type' => 'integer'], 'left' => ['type' => 'integer'], 'available' => ['type' => 'integer', 'description' => 'Earned so far; only when vacation accrues']];
+    private const array HALVES = ['entitled' => ['type' => 'integer'], 'carried' => ['type' => 'integer'], 'approved' => ['type' => 'integer'], 'requested' => ['type' => 'integer'], 'left' => ['type' => 'integer'], 'available' => ['type' => 'integer', 'description' => 'Earned so far; only when vacation accrues'], 'minutes' => ['type' => 'object', 'description' => 'Minutes beside the half days, by figure; only with leave by the hour', 'additionalProperties' => ['type' => 'integer']], 'day_minutes' => ['type' => 'integer', 'description' => 'What one day is for the person; only with minutes']];
 
     private const array BALANCE = ['type' => 'object', 'required' => ['left'], 'properties' => self::HALVES];
 
     private const array PEOPLE = ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'name', 'left'], 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string'], 'region' => ['type' => ['string', 'null']], 'approver_id' => ['type' => ['string', 'null']], ...self::HALVES]]]]];
 
-    private const array CARRY = ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'name', 'carried', 'carries', 'waiting', 'done', 'known', 'by_hand', 'came', 'overdrawn'], 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string'], 'carried' => ['type' => 'integer'], 'carries' => ['type' => 'integer'], 'waiting' => ['type' => 'integer'], 'done' => ['type' => 'boolean'], 'known' => ['type' => 'boolean', 'description' => 'Whether there is a year before to carry from; false for who was added later, they stay as they are'], 'by_hand' => ['type' => 'boolean', 'description' => 'A number entered by hand that a run for everybody replaces'], 'came' => ['type' => ['string', 'null'], 'format' => 'date', 'description' => 'Added in the year before without vacation days of their own there: the whole vacation of the company counts'], 'overdrawn' => ['type' => 'integer', 'description' => 'Taken in the year before beyond what there was; not taken off the new year']]]]]];
+    private const array CARRY = ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'name', 'carried', 'carries', 'waiting', 'done', 'known', 'by_hand', 'came', 'overdrawn'], 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string'], 'carried' => ['type' => 'integer'], 'carries' => ['type' => 'integer'], 'waiting' => ['type' => 'integer'], 'done' => ['type' => 'boolean'], 'known' => ['type' => 'boolean', 'description' => 'Whether there is a year before to carry from; false for who was added later, they stay as they are'], 'by_hand' => ['type' => 'boolean', 'description' => 'A number entered by hand that a run for everybody replaces'], 'came' => ['type' => ['string', 'null'], 'format' => 'date', 'description' => 'Added in the year before without vacation days of their own there: the whole vacation of the company counts'], 'overdrawn' => ['type' => 'integer', 'description' => 'Taken in the year before beyond what there was; not taken off the new year'], 'minutes' => ['type' => 'object', 'description' => 'Minutes beside the half days, by figure; only with leave by the hour', 'additionalProperties' => ['type' => 'integer']], 'day_minutes' => ['type' => 'integer', 'description' => 'What one day is for the person; only with minutes']]]]]];
 
-    private const array CARRIED = ['type' => 'object', 'required' => ['data', 'waiting'], 'properties' => [...self::PEOPLE['properties'], 'waiting' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'name', 'halves'], 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string'], 'halves' => ['type' => 'integer']]]]]];
+    private const array CARRIED = ['type' => 'object', 'required' => ['data', 'waiting'], 'properties' => [...self::PEOPLE['properties'], 'waiting' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'name', 'halves', 'minutes'], 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string'], 'halves' => ['type' => 'integer'], 'minutes' => ['type' => 'integer', 'description' => 'Beside the half days, by the hour']]]]]];
 
     private const array DAYS = ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'day', 'name'], 'properties' => ['id' => ['type' => 'string'], 'day' => ['type' => 'string', 'format' => 'date'], 'name' => ['type' => 'string']]]]]];
 
@@ -63,16 +63,16 @@ class AbsenceApiController extends Controller
     }
 
     #[ApiOperation(
-        summary: 'Ask for an absence. Weekends, public holidays of the region and company days are not counted. Approved at once when nobody else could decide.',
+        summary: 'Ask for an absence. Weekends, public holidays of the region and company days are not counted. Approved at once when nobody else could decide. With "from_time" and "to_time" by the hour on one day, when the company allows it, for vacation, personal reasons and time off for overtime.',
         scope: 'absences:write',
         permission: 'absences.request',
-        response: ['type' => 'object', 'required' => ['id', 'status', 'halves'], 'properties' => ['id' => ['type' => 'string'], 'status' => ['type' => 'string'], 'halves' => ['type' => 'integer']]],
-        request: ['type' => 'object', 'required' => ['type', 'start_date', 'end_date'], 'properties' => ['type' => ['type' => 'string', 'enum' => ['vacation', 'sick', 'personal', 'overtime', 'training', 'travel', 'remote']], 'start_date' => ['type' => 'string', 'format' => 'date'], 'end_date' => ['type' => 'string', 'format' => 'date'], 'half_start' => ['type' => 'boolean'], 'half_end' => ['type' => 'boolean'], 'note' => ['type' => ['string', 'null']], 'deputy_id' => ['type' => ['string', 'null']]]],
+        response: ['type' => 'object', 'required' => ['id', 'status', 'halves'], 'properties' => ['id' => ['type' => 'string'], 'status' => ['type' => 'string'], 'halves' => ['type' => 'integer'], 'minutes' => ['type' => ['integer', 'null']]]],
+        request: ['type' => 'object', 'required' => ['type', 'start_date', 'end_date'], 'properties' => ['type' => ['type' => 'string', 'enum' => ['vacation', 'sick', 'personal', 'overtime', 'training', 'travel', 'remote']], 'start_date' => ['type' => 'string', 'format' => 'date'], 'end_date' => ['type' => 'string', 'format' => 'date'], 'half_start' => ['type' => 'boolean'], 'half_end' => ['type' => 'boolean'], 'from_time' => ['type' => ['string', 'null'], 'description' => 'HH:MM'], 'to_time' => ['type' => ['string', 'null']], 'note' => ['type' => ['string', 'null']], 'deputy_id' => ['type' => ['string', 'null']]]],
         tag: 'absences',
     )]
     public function store(Request $request, Absences $absences): JsonResponse
     {
-        return response()->json($absences->request($this->currentUser($request), AbsenceController::input($request))->only(['id', 'status', 'halves']));
+        return response()->json($absences->request($this->currentUser($request), AbsenceController::input($request))->only(['id', 'status', 'halves', 'minutes']));
     }
 
     #[ApiOperation(
@@ -97,7 +97,7 @@ class AbsenceApiController extends Controller
         return response()->json(['id' => $row->id, 'deputy_id' => $row->deputy_id]);
     }
 
-    #[ApiOperation(summary: 'A month ("month", YYYY-MM, "this" or "last", default this one) of the people the token user may see; with "view=quarter" that month and the two after it, with "view=year" its year with the half days of each month in place of the single days; with "project_id" only the members of a project the token user may choose. "planned" and "there" of a day are half days: who would work and who does. The type is "absent" unless the token user may know it, and then every absence counts as not there.', scope: 'absences:read', permission: 'absences.request', response: self::TEAM, notFound: true, tag: 'absences')]
+    #[ApiOperation(summary: 'A month ("month", YYYY-MM, "this" or "last", default this one) of the people the token user may see; with "view=quarter" that month and the two after it, with "view=year" its year with the half days of each month in place of the single days; with "project_id" only the members of a project the token user may choose, with "department_id" only the people of a department. "planned" and "there" of a day are half days: who would work and who does. The type is "absent" unless the token user may know it, and then every absence counts as not there.', scope: 'absences:read', permission: 'absences.request', response: self::TEAM, notFound: true, tag: 'absences')]
     public function team(Request $request, TeamCalendar $team, WorkCalendar $calendar): JsonResponse
     {
         $user = $this->currentUser($request);
@@ -105,7 +105,9 @@ class AbsenceApiController extends Controller
         $months = AbsenceController::months($request->query('view'));
         $project = AbsenceController::project($request, $request->filled('project_id') ? $team->projects($user) : []);
 
-        return response()->json($months === 12 ? $team->year($user, (int) substr($month, 0, 4), $project) : $team->month($user, $month, $months, $project));
+        $department = AbsenceController::department($request, $request->filled('department_id') ? $team->departments($user) : []);
+
+        return response()->json($months === 12 ? $team->year($user, (int) substr($month, 0, 4), $project, $department) : $team->month($user, $month, $months, $project, $department));
     }
 
     #[ApiOperation(summary: 'Absences of others that wait for a decision of the token user.', scope: 'absences:read', response: self::ROWS, tag: 'absences')]
@@ -169,9 +171,9 @@ class AbsenceApiController extends Controller
     public function carry(Request $request, Absences $absences, CarryOver $carryOver): JsonResponse
     {
         $year = AllowanceController::carryOver($request, $this->currentUser($request), $carryOver);
-        $waiting = array_filter($carryOver->preview($year), fn (array $row): bool => $row['waiting'] > 0);
+        $waiting = array_filter($carryOver->preview($year), fn (array $row): bool => $row['waiting'] > 0 || ($row['minutes']['waiting'] ?? 0) > 0);
 
-        return response()->json(['data' => AllowanceController::people($year, $absences), 'waiting' => array_values(array_map(fn (array $row): array => ['id' => $row['id'], 'name' => $row['name'], 'halves' => $row['waiting']], $waiting))]);
+        return response()->json(['data' => AllowanceController::people($year, $absences), 'waiting' => array_values(array_map(fn (array $row): array => ['id' => $row['id'], 'name' => $row['name'], 'halves' => $row['waiting'], 'minutes' => $row['minutes']['waiting'] ?? 0], $waiting))]);
     }
 
     #[ApiOperation(summary: 'Days off of the whole company in a year ("year", default this one).', scope: 'absences:read', permission: 'absences.manage', response: self::DAYS, tag: 'absences')]

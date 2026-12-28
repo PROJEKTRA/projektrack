@@ -60,7 +60,7 @@ final class UsualTimes
     /**
      * Other public holidays for the company, or for one person (null: those of the company).
      *
-     * @return array<string, array{was: int, now: int}> half days of the absences that were counted anew
+     * @return array<string, array<string, int>> half days of the absences that were counted anew
      *
      * @throws ValidationException
      */
@@ -155,7 +155,7 @@ final class UsualTimes
      * The absences of everybody, or of these people, from a day on, in the days they work now.
      *
      * @param  list<string>|null  $userIds
-     * @return array<string, array{was: int, now: int}>
+     * @return array<string, array<string, int>>
      */
     private function recount(?array $userIds, string $from, User $actor): array
     {

@@ -345,5 +345,7 @@
     "costing_read.not_ours": "Diese Datei ist keine Kalkulation von hier: Ihre verborgene Kennung in Spalte N fehlt. Laden Sie die Kalkulation dieses Angebots neu herunter, ändern Sie sie, ohne Spalten einzufügen oder zu löschen, und speichern Sie sie als XLSX.",
     "costing_read.other_quote": "Diese Kalkulation gehört zu einem anderen Angebot.",
     "costing_read.other_version": "Diese Kalkulation gehört zu Version {file}, das Angebot ist bei Version {quote}. Laden Sie die Kalkulation der aktuellen Version herunter und ändern Sie diese.",
-    "costing_read.changed": "Das Angebot oder die Datei wurde geändert, nachdem Sie es angesehen haben. Prüfen Sie die Änderungen erneut."
+    "costing_read.changed": "Das Angebot oder die Datei wurde geändert, nachdem Sie es angesehen haben. Prüfen Sie die Änderungen erneut.",
+    "look_saved": "Das Aussehen des Angebots wurde gespeichert.",
+    "errors.look_sent": "Diese Version wurde gesendet und behält ihr Aussehen. Beginnen Sie eine neue Version, um es zu ändern."
 }

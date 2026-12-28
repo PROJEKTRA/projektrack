@@ -21,9 +21,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $year
  * @property int|null $halves null: the vacation of the company
  * @property int $carried_halves from the year before
+ * @property int $carried_parts the hours beside them, in parts of a day (DayParts)
  * @property bool $carried_over they came by the carry-over, not by hand (S-1846)
  */
-#[Fillable(['user_id', 'year', 'halves', 'carried_halves', 'carried_over'])]
+#[Fillable(['user_id', 'year', 'halves', 'carried_halves', 'carried_parts', 'carried_over'])]
 class Allowance extends Model
 {
     use BelongsToTenant, HasUlids;
@@ -32,6 +33,6 @@ class Allowance extends Model
 
     protected function casts(): array
     {
-        return ['year' => 'integer', 'halves' => 'integer', 'carried_halves' => 'integer', 'carried_over' => 'boolean'];
+        return ['year' => 'integer', 'halves' => 'integer', 'carried_halves' => 'integer', 'carried_parts' => 'integer', 'carried_over' => 'boolean'];
     }
 }

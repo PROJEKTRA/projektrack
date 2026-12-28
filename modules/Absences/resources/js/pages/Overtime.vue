@@ -40,6 +40,8 @@ const props = defineProps<{
     people: Person[];
     statuses: string[];
     rules: string[];
+    /** Names of the states in which the federal rule counts, and of those the program does not know. */
+    states: { federal: string; unsupported: string };
     tabs: {
         request: boolean;
         approve: boolean;
@@ -263,6 +265,26 @@ function save(): void {
                 }))
             "
         />
+        <div
+            v-if="form.status === 'nonexempt'"
+            class="space-y-1 text-sm text-muted-foreground sm:col-span-2"
+            data-test="states"
+        >
+            <p v-if="form.rule === 'us'">
+                {{
+                    $t('absences:pay.states_federal', {
+                        states: states.federal,
+                    })
+                }}
+            </p>
+            <p>
+                {{
+                    $t('absences:pay.states_unsupported', {
+                        states: states.unsupported,
+                    })
+                }}
+            </p>
+        </div>
         <TextField
             v-model="form.valid_from"
             name="valid_from"

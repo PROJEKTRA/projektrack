@@ -10,7 +10,9 @@ namespace Modules\Absences\Domain;
 use App\Authorization\Permissions;
 use App\Authorization\ProjectMemberships;
 use App\Models\User;
+use App\Users\Departments;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Modules\Projects\Contracts\ProjectDirectory;
 
 /**
@@ -30,6 +32,7 @@ final class TeamCalendar
         private readonly ProjectDirectory $projects,
         private readonly ProjectMemberships $memberships,
         private readonly Permissions $permissions,
+        private readonly Departments $departments,
     ) {}
 
     /** @return list<array{id: string, name: string}> active projects whose people the viewer may choose: their own, and those they may open */
@@ -44,23 +47,35 @@ final class TeamCalendar
         return array_values(array_map(fn (array $p): array => ['id' => $p['id'], 'name' => "{$p['number']} {$p['name']}"], $all));
     }
 
-    /**
-     * A year of the same people: for each month the half days of each sort of absence.
-     *
-     * @return array{more: bool, days: list<Day>, people: list<array{id: string, name: string, months: list<array{month: string, away: array<string, int>, elsewhere: array<string, int>, waiting: int}>}>}
-     */
-    public function year(User $viewer, int $year, ?string $projectId = null): array
+    /** @return list<array{id: string, name: string}> departments with somebody the viewer sees (S-1855) */
+    public function departments(User $viewer): array
     {
-        $all = $this->month($viewer, "{$year}-01", 12, $projectId);
+        return $this->departments->of(fn (): Builder => $this->absences->visibleTo($viewer));
+    }
+
+    /**
+     * A year of the same people: for each month the half days of each sort of absence, and the minutes of those by the hour.
+     *
+     * @return array{more: bool, days: list<Day>, people: list<array{id: string, name: string, months: list<array{month: string, away: array<string, int>, elsewhere: array<string, int>, waiting: int, minutes: int, waiting_minutes: int}>}>}
+     */
+    public function year(User $viewer, int $year, ?string $projectId = null, ?string $departmentId = null): array
+    {
+        $all = $this->month($viewer, "{$year}-01", 12, $projectId, $departmentId);
         $people = [];
         foreach ($all['people'] as $person) {
             $away = $elsewhere = array_fill(1, 12, []);
-            $waiting = array_fill(1, 12, 0);
+            $waiting = $minutes = $waitingMinutes = array_fill(1, 12, 0);
             foreach ($person['absences'] as $date => $absences) {
                 $n = (int) substr($date, 5, 2);
                 foreach ($absences as $absence) {
                     $halves = $absence['half'] ? 1 : 2;
-                    if (AbsenceRequest::TYPES[$absence['type']]['works'] ?? false) {
+                    if ($absence['minutes'] !== null) {
+                        if ($absence['waiting']) {
+                            $waitingMinutes[$n] = ($waitingMinutes[$n] ?? 0) + $absence['minutes'];
+                        } else {
+                            $minutes[$n] = ($minutes[$n] ?? 0) + $absence['minutes'];
+                        }
+                    } elseif (AbsenceRequest::TYPES[$absence['type']]['works'] ?? false) {
                         // At work, only not here: no day absent, as in the numbers of a day; asked for or decided.
                         $elsewhere[$n][$absence['type']] = ($elsewhere[$n][$absence['type']] ?? 0) + $halves;
                     } elseif ($absence['waiting']) {
@@ -70,7 +85,7 @@ final class TeamCalendar
                     }
                 }
             }
-            $people[] = ['id' => $person['id'], 'name' => $person['name'], 'months' => array_map(fn (int $n): array => ['month' => sprintf('%d-%02d', $year, $n), 'away' => $away[$n] ?? [], 'elsewhere' => $elsewhere[$n] ?? [], 'waiting' => $waiting[$n] ?? 0], range(1, 12))];
+            $people[] = ['id' => $person['id'], 'name' => $person['name'], 'months' => array_map(fn (int $n): array => ['month' => sprintf('%d-%02d', $year, $n), 'away' => $away[$n] ?? [], 'elsewhere' => $elsewhere[$n] ?? [], 'waiting' => $waiting[$n] ?? 0, 'minutes' => $minutes[$n] ?? 0, 'waiting_minutes' => $waitingMinutes[$n] ?? 0], range(1, 12))];
         }
 
         return ['more' => $all['more'], 'days' => $all['days'], 'people' => $people];
@@ -78,15 +93,16 @@ final class TeamCalendar
 
     /**
      * "planned" and "there" of a day are half days of the people shown: who would work, and who does. Who may not know
-     * the sort of an absence counts every one as not there, or the number would tell it.
+     * the sort of an absence counts every one as not there, or the number would tell it. Who is away for hours is there.
      *
-     * @return array{more: bool, days: list<Day>, people: list<array{id: string, name: string, off: array<string, string>, absences: array<string, list<array{id: string|null, type: string, half: bool, waiting: bool, deputy: bool}>>}>}
+     * @return array{more: bool, days: list<Day>, people: list<array{id: string, name: string, off: array<string, string>, absences: array<string, list<array{id: string|null, type: string, half: bool, from_time: string|null, to_time: string|null, minutes: int|null, waiting: bool, deputy: bool}>>}>}
      */
-    public function month(User $viewer, string $month, int $months = 1, ?string $projectId = null): array
+    public function month(User $viewer, string $month, int $months = 1, ?string $projectId = null, ?string $departmentId = null): array
     {
         $start = CarbonImmutable::parse("{$month}-01", 'UTC');
         [$from, $to] = [$start->toDateString(), $start->addMonths($months - 1)->endOfMonth()->toDateString()];
-        $people = $this->absences->visibleTo($viewer)->when($projectId !== null, fn ($q) => $q->whereIn('id', $this->memberships->membersOf([(string) $projectId])))->orderBy('name')->orderBy('id')->limit(self::PEOPLE + 1)->get();
+        $people = $this->absences->visibleTo($viewer)->when($projectId !== null, fn ($q) => $q->whereIn('id', $this->memberships->membersOf([(string) $projectId])))
+            ->when($departmentId !== null, fn ($q) => $q->where('department_id', $departmentId))->orderBy('name')->orderBy('id')->limit(self::PEOPLE + 1)->get();
         $more = $people->count() > self::PEOPLE;
         $people = $people->take(self::PEOPLE);
         $ids = array_values($people->map(fn (User $u): string => $u->id)->all());
@@ -102,7 +118,7 @@ final class TeamCalendar
                 continue;
             }
             [$date, $type] = [$day->day->toDateString(), $this->absences->typeFor($viewer, $day->request, $decides)];
-            $rows[$day->user_id][$date][] = ['id' => $decides ? $day->request_id : null, 'type' => $type, 'half' => $day->halves === 1, 'waiting' => $waiting, 'deputy' => $decides && $this->absences->hasDeputy($day->request)];
+            $rows[$day->user_id][$date][] = ['id' => $decides ? $day->request_id : null, 'type' => $type, 'half' => $day->halves === 1, 'from_time' => $day->request->from_time, 'to_time' => $day->request->to_time, 'minutes' => $day->minutes, 'waiting' => $waiting, 'deputy' => $decides && $this->absences->hasDeputy($day->request)];
             if (! $waiting && ! (AbsenceRequest::TYPES[$type]['works'] ?? false)) {
                 $away[$day->user_id][$date] = min(2, ($away[$day->user_id][$date] ?? 0) + $day->halves);
             }

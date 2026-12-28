@@ -15,6 +15,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
+use App\Users\Departments;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -60,7 +61,7 @@ function absenceUser(string $role): User
 
 function absenceRegion(string $region): void
 {
-    app(Settings::class)->save('absences', ['region' => $region, 'vacation_days' => 20, 'second_step' => false, 'deputies_decide' => false], test()->controller);
+    app(Settings::class)->save('absences', ['region' => $region, 'vacation_days' => 20, 'second_step' => false, 'deputies_decide' => false, 'hourly' => false], test()->controller);
     app()->forgetScopedInstances();
 }
 
@@ -123,6 +124,11 @@ it('knows what each German state adds to the days of all of them', function (str
 })->with([
     ['de_bw', ['01-06', '06-04', '11-01']],
     ['de_by', ['01-06', '06-04', '11-01']],
+    // What only some places have (S-1856).
+    ['de_by_catholic', ['01-06', '06-04', '08-15', '11-01']],
+    ['de_by_augsburg', ['01-06', '06-04', '08-08', '08-15', '11-01']],
+    ['de_sn_catholic', ['06-04', '10-31', '11-18']],
+    ['de_th_catholic', ['06-04', '09-20', '10-31']],
     ['de_be', ['03-08']],
     ['de_bb', ['04-05', '05-24', '10-31']],
     ['de_hb', ['10-31']],
@@ -642,6 +648,32 @@ it('tells nobody by the number that a colleague works away from the office', fun
         ->and(thereOn($this->employee, 'month=2026-11', '2026-11-10'))->toBe(['2026-11-10' => [6, 4]]);
 });
 
+it('shows only the people of a department, and offers only departments with somebody the viewer sees', function () {
+    [$colleague, $stranger] = [absenceUser('employee'), absenceUser('employee')];
+    absenceProject([$this->employee->id => 'project_member', $colleague->id => 'project_member']);
+    $save = fn (string $name, User ...$people): string => app(Departments::class)->save($this->controller, null, ['name' => $name, 'people' => array_map(fn (User $u): string => $u->id, array_values($people))])->id;
+    [$design, $sales] = [$save('Design', $colleague), $save('Sales', $stranger)];
+    $seen = fn (User $viewer, string $query): array => $this->actingAs($viewer)->get("/absences/team?month=2026-11{$query}")->assertOk()->inertiaProps();
+
+    // The colleague of a project is seen, the stranger is not: not even that there is such a department.
+    expect($seen($this->employee, '')['departments'])->toBe([['id' => $design, 'name' => 'Design']])
+        ->and(array_column($seen($this->employee, "&department_id={$design}")['people'], 'id'))->toBe([$colleague->id])
+        ->and(array_column($seen($this->controller, "&view=year&department_id={$sales}")['people'], 'id'))->toBe([$stranger->id]);
+    // One that is gone, or that the viewer may not know of, shows everybody they see (review of 0.29, L7).
+    $everybody = fn (string $query): array => [array_column($seen($this->employee, $query)['people'], 'id'), $seen($this->employee, $query)['department'], $seen($this->employee, $query)['project']];
+    foreach (['month', 'quarter', 'year'] as $view) {
+        expect($everybody("&view={$view}&department_id={$sales}"))->toEqual($everybody("&view={$view}"))->not->toContain($stranger->id);
+    }
+    // Leading one shows nobody more.
+    app(Departments::class)->save($this->controller, $sales, ['name' => 'Sales', 'lead_id' => $this->employee->id, 'people' => [$stranger->id]]);
+    expect($everybody("&department_id={$sales}"))->toEqual($everybody(''))->and($everybody('')[0])->not->toContain($stranger->id)->and($everybody('')[1])->toBeNull();
+
+    $token = app(ApiTokens::class)->create(absenceUser('admin'), 't', ['absences:read'], 30)['secret'];
+    app('auth')->forgetGuards();
+    $this->withToken($token)->getJson("/api/v1/absences/team?month=2026-11&department_id={$design}")->assertOk()->assertJsonCount(1, 'people');
+    $this->getJson('/api/v1/absences/team?month=2026-11&department_id=01ARZ3NDEKTSV4RRFFQ69G5FAV')->assertNotFound();
+});
+
 it('shows only the people of a project, and offers only projects a person may choose', function () {
     $colleague = absenceUser('employee');
     $first = absenceProject([$this->employee->id => 'project_member', $colleague->id => 'project_member']);
@@ -654,7 +686,8 @@ it('shows only the people of a project, and offers only projects a person may ch
         ->and($names($this->controller, "&project_id={$other->id}"))->toBe([$colleague->id])
         ->and($this->actingAs($this->employee)->get('/absences/team')->inertiaProps('projects'))->toHaveCount(2);
     foreach (['month', 'quarter', 'year'] as $view) {
-        $this->actingAs($this->employee)->get("/absences/team?view={$view}&project_id={$other->id}")->assertNotFound();
+        expect($names($this->employee, "&view={$view}&project_id={$other->id}"))->toBe($names($this->employee, "&view={$view}"))
+            ->and($this->get("/absences/team?view={$view}&project_id={$other->id}")->inertiaProps('project'))->toBeNull();
     }
     // A cancellation comes back to the same choice.
     askAbsence($this->employee, '2026-11-16', '2026-11-16');
@@ -671,10 +704,10 @@ it('shows a year with the half days of each month and no sort to who may not kno
     $months = fn (User $viewer): array => collect($this->actingAs($viewer)->get("/absences/team?month=2026-11&view=year&project_id={$project->id}")->assertOk()->inertiaProps('people'))->firstWhere('id', $colleague->id)['months'];
 
     expect($months($this->controller))->toHaveCount(12)
-        ->and($months($this->controller)[10])->toEqual(['month' => '2026-11', 'away' => ['sick' => 2], 'elsewhere' => [], 'waiting' => 0])
-        ->and($months($this->controller)[11])->toEqual(['month' => '2026-12', 'away' => ['sick' => 2], 'elsewhere' => [], 'waiting' => 2])
+        ->and($months($this->controller)[10])->toEqual(['month' => '2026-11', 'away' => ['sick' => 2], 'elsewhere' => [], 'waiting' => 0, 'minutes' => 0, 'waiting_minutes' => 0])
+        ->and($months($this->controller)[11])->toEqual(['month' => '2026-12', 'away' => ['sick' => 2], 'elsewhere' => [], 'waiting' => 2, 'minutes' => 0, 'waiting_minutes' => 0])
         // The colleague of the project learns neither the sort nor what is only asked for.
-        ->and($months($this->employee)[11])->toEqual(['month' => '2026-12', 'away' => ['absent' => 2], 'elsewhere' => [], 'waiting' => 0]);
+        ->and($months($this->employee)[11])->toEqual(['month' => '2026-12', 'away' => ['absent' => 2], 'elsewhere' => [], 'waiting' => 0, 'minutes' => 0, 'waiting_minutes' => 0]);
 
     $token = app(ApiTokens::class)->create(absenceUser('admin'), 't', ['absences:read'], 30)['secret'];
     app('auth')->forgetGuards();
@@ -702,10 +735,10 @@ it('counts in a year only days somebody does not work, so the months agree with 
         expect(collect($props['people'])->sum(fn (array $p): int => array_sum($p['months'][10]['away'])))->toBe($days);
     }
     $own = collect($people($this->controller)['people'])->firstWhere('id', $this->employee->id)['months'][10];
-    expect($own)->toEqual(['month' => '2026-11', 'away' => ['vacation' => 2], 'elsewhere' => ['remote' => 4, 'training' => 2], 'waiting' => 0]);
+    expect($own)->toEqual(['month' => '2026-11', 'away' => ['vacation' => 2], 'elsewhere' => ['remote' => 4, 'training' => 2], 'waiting' => 0, 'minutes' => 0, 'waiting_minutes' => 0]);
     // Asked for only: work from elsewhere is still no absence.
     askAbsence($this->employee, '2026-11-26', '2026-11-27', 'remote');
-    expect(collect($people($this->controller)['people'])->firstWhere('id', $this->employee->id)['months'][10])->toEqual(['month' => '2026-11', 'away' => ['vacation' => 2], 'elsewhere' => ['remote' => 8, 'training' => 2], 'waiting' => 0]);
+    expect(collect($people($this->controller)['people'])->firstWhere('id', $this->employee->id)['months'][10])->toEqual(['month' => '2026-11', 'away' => ['vacation' => 2], 'elsewhere' => ['remote' => 8, 'training' => 2], 'waiting' => 0, 'minutes' => 0, 'waiting_minutes' => 0]);
     $year = app(TeamCalendar::class)->year($this->controller, 2028);
     expect($year['days'])->toHaveCount(366)->and(collect($year['days'])->firstWhere('date', '2028-02-29'))->toMatchArray(['weekend' => false, 'planned' => 6]);
 });

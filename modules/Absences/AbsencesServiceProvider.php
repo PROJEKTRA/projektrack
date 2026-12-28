@@ -78,8 +78,9 @@ class AbsencesServiceProvider extends ServiceProvider
         $this->app->make(Dashboard::class)->add('absences', function (User $user): array {
             $cards = [];
             if ($user->can('absences.request')) {
-                $left = $this->app->make(Absences::class)->balance($user->id, (int) substr($this->app->make(WorkCalendar::class)->today(), 0, 4))['left'];
-                $cards[] = ['label' => 'absences:dashboard.left', 'value' => rtrim(rtrim(number_format($left / 2, 1, '.', ''), '0'), '.'), 'href' => route('absences.index', absolute: false)];
+                $left = $this->app->make(Absences::class)->balance($user->id, (int) substr($this->app->make(WorkCalendar::class)->today(), 0, 4));
+                $days = $left['left'] / 2 + ($left['minutes']['left'] ?? 0) / ($left['day_minutes'] ?? 480);
+                $cards[] = ['label' => 'absences:dashboard.left', 'value' => rtrim(rtrim(number_format($days, 2, '.', ''), '0'), '.'), 'href' => route('absences.index', absolute: false)];
             }
             if ($this->app->make(Absences::class)->decides($user)) {
                 $cards[] = ['label' => 'absences:dashboard.approvals', 'value' => (string) $this->app->make(Absences::class)->pendingFor($user)->count(), 'href' => route('absences.approvals.index', absolute: false)];

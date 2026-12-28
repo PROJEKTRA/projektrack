@@ -18,6 +18,7 @@ use App\SavedViews\SavedView;
 use App\Settings\Settings;
 use App\Tenancy\BelongsToTenant;
 use App\Tenancy\TenantContext;
+use App\Users\Department;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
@@ -46,6 +47,8 @@ use Modules\Crm\Domain\ExemptionCertificate;
 use Modules\Expenses\Domain\Expense;
 use Modules\Expenses\Domain\ExpenseRate;
 use Modules\Invoices\Domain\CatalogItem;
+use Modules\Invoices\Domain\CustomerLook;
+use Modules\Invoices\Domain\DocumentLook;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\InvoiceDelivery;
 use Modules\Invoices\Domain\InvoiceDesignVersion;
@@ -71,6 +74,7 @@ use Modules\Rates\Domain\Rates;
 use Modules\Rates\Domain\SurchargeRule;
 use Modules\Rates\Domain\UserJobRole;
 use Modules\ServiceReports\Domain\Reports;
+use Modules\ServiceReports\Domain\ReportTemplate;
 use Modules\ServiceReports\Domain\ServiceReport;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\Timers;
@@ -165,6 +169,7 @@ function xtWorld(): array
     // A running timer of the first tenant, which no request of the second may stop.
     app(Timers::class)->start($worker, $package->id);
     $report = app(Reports::class)->generate($project->id, '2026-10-01', '2026-10-31', true, $admin);
+    $reportTemplate = ReportTemplate::query()->create(['company_id' => null, 'locale' => null, 'place' => '-:-', 'file_id' => StoredFile::query()->create(['disk' => 'local', 'storage_key' => 'victim.docx', 'original_name' => 'Victim.docx', 'mime_type' => 'application/zip', 'size_bytes' => 1, 'sha256' => str_repeat('0', 64), 'scan_status' => 'clean', 'context' => 'report_templates', 'uploaded_by' => $admin->id])->id, 'created_by' => $admin->id]);
     $line = ['description' => 'Work', 'quantity' => '1', 'unit' => 'piece', 'unit_price' => '100', 'rate_class' => 'standard'];
     $draft = app(Invoices::class)->draft($company->id, '2026-10-01', '2026-10-31', [$line], $admin);
     $issued = app(Invoices::class)->finalizeUnseen(app(Invoices::class)->draft($company->id, '2026-10-01', '2026-10-31', [$line], $admin), $admin);
@@ -224,10 +229,11 @@ function xtWorld(): array
         'automation.rule' => $auto->id, 'workflow' => WorkflowDefinition::query()->orderBy('id')->firstOrFail()->id, 'milestone' => $milestone->id, 'projects.link' => $planLink->id, 'point' => ProjectCheck::query()->create(['project_id' => $project->id, 'text' => 'Victim point', 'sort_order' => 9])->id, 'item' => $package->id, 'template' => $template->id,
         'plan' => $recurring->id, 'rate' => $salesTax->id, 'surcharge' => $surcharge->id, 'certificate' => $certificate->id, 'provider' => $provider->id, 'asked' => $asked->id,
         'company' => $company->id, 'project' => $project->id, 'contract' => $contract->id, 'package' => $package->id, 'member' => $member->id, 'rule' => $rule->id,
-        'entry' => $approved->id, 'report' => $report->id, 'invoice' => $issued->id, 'delivery' => $delivery->id, 'assignment' => $assignment->id, 'role' => $jobRole->id,
+        'entry' => $approved->id, 'report' => $report->id, 'service_reports.template' => $reportTemplate->id, 'invoice' => $issued->id, 'delivery' => $delivery->id, 'assignment' => $assignment->id, 'role' => $jobRole->id,
         'absence' => $absence->id, 'person' => $worker->id, 'company_day' => $companyDay->id, 'quote' => $quote->id, 'quotes.file' => $quoteFile->id, 'quotes.note' => DeliveryNote::query()->create(['quote_id' => $quote->id, 'number' => 'DN-2026-9999', 'issued_on' => '2026-11-05', 'snapshot' => '{}', 'content_hash' => hash('sha256', '{}'), 'created_by' => $admin->id])->id, 'expense' => $expense->id, 'expense_rate' => $expenseRate->id,
         'block' => $textBlock->id, 'item' => $catalogItem->id, 'account' => $bankAccount->id, 'statement' => $bankTransaction->statement_id, 'transaction' => $bankTransaction->id, 'match' => $bankMatch->id, 'receipt' => BankReceipt::query()->create(['transaction_id' => $bankTransaction->id, 'file_id' => StoredFile::query()->where('context', '!=', '')->firstOrFail()->id, 'added_by' => $admin->id])->id,
         'cash' => $cash->id, 'week' => UsualWeek::query()->create(['valid_from' => '2026-01-05', 'minutes' => [480, 480, 480, 480, 480, 0, 0], 'created_by' => $admin->id])->id,
+        'look' => tap(DocumentLook::query()->create(['name' => 'Victim look', 'options' => ['layout' => 'modern']]), fn (DocumentLook $look) => CustomerLook::query()->create(['company_id' => $company->id, 'document_look_id' => $look->id]))->id,
         'invoices.version' => InvoiceDesignVersion::query()->create(['options' => ['layout' => 'modern'], 'created_by' => $admin->id])->id,
         // Not in addresses.
         'draft' => $draft->id, 'submitted' => $submitted->id, 'worker' => $worker->id, 'job_role' => $jobRole->id,
@@ -326,6 +332,10 @@ function xtPayload(string $name): array
         'quotes.deliver' => $delivery = ['quantities' => [1 => '1']],
         'api.v1.quotes.deliver' => $delivery,
         ...$both('invoices.catalog.movements.store', ['kind' => 'receipt', 'quantity' => '1']),
+        ...$both('invoices.design.looks.update', ['name' => 'Taken over', 'layout' => 'classic']),
+        ...$both('invoices.looks.customer', ['look' => null]),
+        ...$both('invoices.looks.invoice', ['look' => null]),
+        ...$both('quotes.look', ['look' => null]),
         ...$both('invoices.text_blocks.update', ['name' => 'Taken over', 'body' => 'Taken over']),
         'quotes.delivery_cancel' => $takeBack = ['reason' => 'Taken over'],
         'api.v1.quotes.delivery_cancel' => $takeBack,
@@ -404,8 +414,8 @@ function xtRoutes(bool $api, bool $withIdsOnly): array
         $path = $route->uri();
         $parameters = [];
         foreach ($route->parameterNames() as $parameter) {
-            // No ids: the file format of a report download, what a plan entry is, what AI is used for, the number of a version of a workflow.
-            $value = ['format' => 'pdf', 'projects.type' => 'package', 'use' => 'timesheets.texts', 'workflow.version' => '1'][in_array($parameter, ['type', 'version'], true) ? "{$key}.{$parameter}" : $parameter] ?? test()->ids["{$key}.{$parameter}"] ?? null;
+            // No ids: the file format of a report download, what a plan entry is, what AI is used for, the number of a version of a workflow, a language nobody has.
+            $value = ['format' => 'pdf', 'service_reports.locale' => 'zz', 'projects.type' => 'package', 'use' => 'timesheets.texts', 'workflow.version' => '1'][in_array($parameter, ['type', 'version', 'locale'], true) ? "{$key}.{$parameter}" : $parameter] ?? test()->ids["{$key}.{$parameter}"] ?? null;
             if ($value === null) {
                 expect(test()->ids)->toHaveKey($parameter);
                 $value = test()->ids[$parameter];
@@ -537,6 +547,16 @@ it('refuses ids of another tenant inside the input', function () {
     $this->post($at('invoices/from-time'), $period)->assertNotFound();
     $this->post($at('invoices/from-report'), ['report_id' => $ids['report']])->assertNotFound();
     $this->put($at("admin/users/{$ids['worker']}"), ['roles' => []])->assertNotFound();
+    // A department of the other company, and its people (S-1855).
+    $department = app(TenantContext::class)->run(test()->home, fn (): string => Department::query()->create(['name' => 'Victim department'])->id);
+    $this->put($at("admin/departments/{$department}"), ['name' => 'Taken over', 'people' => []])->assertNotFound();
+    $this->delete($at("admin/departments/{$department}"))->assertNotFound();
+    $this->post($at('admin/departments'), ['name' => 'Own', 'people' => [$ids['worker']]])->assertSessionHasErrors('people');
+    foreach (['absences/team', 'absences/working-time'] as $page) {
+        // As one that is gone: the own people without a department, and nothing of the other company.
+        $shown = $this->get($at("{$page}?department_id={$department}"))->assertOk();
+        expect($shown->inertiaProps('department'))->toBeNull()->and($shown->getContent())->not->toContain('Victim department')->not->toContain($ids['worker']);
+    }
 
     expect(xtState())->toBe($this->before);
     app(TenantContext::class)->run($this->other, function () {
@@ -597,5 +617,5 @@ it('refuses every module route a role does not hold and changes nothing', functi
     // An absence one may not decide on is answered as missing.
     'employee' => ['employee', ['expenses.payee.show', 'expenses.payee.save', 'expenses.payee.forget', 'absences.working_time.index', 'expenses.index', 'expenses.store', 'expenses.submit', 'expenses.update', 'expenses.destroy', 'absences.cancel', 'absences.end_deputy', 'absences.index', 'absences.store', 'absences.team', 'expenses.receipt', 'projects.index', 'projects.portfolio', 'timesheets.index', 'timesheets.calendar', 'timesheets.offline.page', 'timesheets.offline.worker', 'timesheets.offline.manifest', 'timesheets.offline.store', 'timesheets.day', 'timesheets.book', 'timesheets.tasks', 'timesheets.timer.start', 'timesheets.timer.stop', 'timesheets.timer.discard', 'timesheets.submit', 'timesheets.improve', 'timesheets.recurring.index', 'timesheets.recurring.store', 'timesheets.recurring.answer', 'timesheets.recurring.destroy']],
     'external' => ['external', ['expenses.payee.show', 'expenses.payee.save', 'expenses.payee.forget', 'expenses.index', 'expenses.store', 'expenses.submit', 'expenses.update', 'expenses.destroy', 'expenses.receipt', 'projects.index', 'projects.portfolio', 'timesheets.index', 'timesheets.calendar', 'timesheets.offline.page', 'timesheets.offline.worker', 'timesheets.offline.manifest', 'timesheets.offline.store', 'timesheets.day', 'timesheets.book', 'timesheets.tasks', 'timesheets.timer.start', 'timesheets.timer.stop', 'timesheets.timer.discard', 'timesheets.submit', 'timesheets.improve', 'timesheets.recurring.index', 'timesheets.recurring.store', 'timesheets.recurring.answer', 'timesheets.recurring.destroy']],
-    'project lead of no project' => ['project_lead', ['expenses.payee.show', 'expenses.payee.save', 'expenses.payee.forget', 'absences.working_time.index', 'expenses.index', 'expenses.store', 'expenses.submit', 'expenses.update', 'expenses.destroy', 'absences.cancel', 'absences.end_deputy', 'crm.companies.history', 'quotes.attachments.store', 'quotes.attachments.order', 'quotes.attachments.show', 'quotes.attachments.destroy', 'quotes.index', 'quotes.store', 'quotes.show', 'quotes.update', 'quotes.live_preview', 'quotes.discard', 'quotes.pdf', 'quotes.confirm', 'quotes.deliver', 'quotes.delivery_pdf', 'quotes.delivery_cancel', 'quotes.confirmation_pdf', 'quotes.docx', 'quotes.send', 'quotes.link', 'quotes.decide', 'quotes.project', 'quotes.duplicate', 'quotes.export', 'quotes.invoice', 'absences.index', 'absences.store', 'absences.team', 'expenses.receipt', 'projects.index', 'projects.portfolio', 'projects.store', 'crm.companies.index', 'crm.companies.show', 'timesheets.index', 'timesheets.calendar', 'timesheets.offline.page', 'timesheets.offline.worker', 'timesheets.offline.manifest', 'timesheets.offline.store', 'timesheets.day', 'timesheets.book', 'timesheets.tasks', 'timesheets.timer.start', 'timesheets.timer.stop', 'timesheets.timer.discard', 'timesheets.submit', 'timesheets.improve', 'timesheets.recurring.index', 'timesheets.recurring.store', 'timesheets.recurring.answer', 'timesheets.recurring.destroy', 'workflow.index', 'workflow.show', 'projects.templates.index', 'projects.templates.import', 'projects.templates.export', 'projects.templates.start', 'projects.templates.destroy', 'quotes.links.end']],
+    'project lead of no project' => ['project_lead', ['expenses.payee.show', 'expenses.payee.save', 'expenses.payee.forget', 'absences.working_time.index', 'expenses.index', 'expenses.store', 'expenses.submit', 'expenses.update', 'expenses.destroy', 'absences.cancel', 'absences.end_deputy', 'crm.companies.history', 'quotes.attachments.store', 'quotes.attachments.order', 'quotes.attachments.show', 'quotes.attachments.destroy', 'quotes.index', 'quotes.store', 'quotes.show', 'quotes.update', 'quotes.look', 'quotes.live_preview', 'quotes.discard', 'quotes.pdf', 'quotes.confirm', 'quotes.deliver', 'quotes.delivery_pdf', 'quotes.delivery_cancel', 'quotes.confirmation_pdf', 'quotes.docx', 'quotes.send', 'quotes.link', 'quotes.decide', 'quotes.project', 'quotes.duplicate', 'quotes.export', 'quotes.invoice', 'absences.index', 'absences.store', 'absences.team', 'expenses.receipt', 'projects.index', 'projects.portfolio', 'projects.store', 'crm.companies.index', 'crm.companies.show', 'timesheets.index', 'timesheets.calendar', 'timesheets.offline.page', 'timesheets.offline.worker', 'timesheets.offline.manifest', 'timesheets.offline.store', 'timesheets.day', 'timesheets.book', 'timesheets.tasks', 'timesheets.timer.start', 'timesheets.timer.stop', 'timesheets.timer.discard', 'timesheets.submit', 'timesheets.improve', 'timesheets.recurring.index', 'timesheets.recurring.store', 'timesheets.recurring.answer', 'timesheets.recurring.destroy', 'workflow.index', 'workflow.show', 'projects.templates.index', 'projects.templates.import', 'projects.templates.export', 'projects.templates.start', 'projects.templates.destroy', 'quotes.links.end']],
 ]);

@@ -345,5 +345,7 @@
     "costing_read.not_ours": "Ova datoteka nije kalkulacija odavde: nedostaje njena skrivena oznaka u koloni N. Ponovo preuzmite kalkulaciju ove ponude, izmijenite je bez dodavanja i brisanja kolona i sačuvajte kao XLSX.",
     "costing_read.other_quote": "Ova kalkulacija pripada drugoj ponudi.",
     "costing_read.other_version": "Ova kalkulacija je za verziju {file}, a ponuda je na verziji {quote}. Preuzmite kalkulaciju trenutne verzije i izmijenite nju.",
-    "costing_read.changed": "Ponuda ili datoteka se promijenila nakon što ste pogledali. Provjerite izmjene ponovo."
+    "costing_read.changed": "Ponuda ili datoteka se promijenila nakon što ste pogledali. Provjerite izmjene ponovo.",
+    "look_saved": "Izgled ponude je sačuvan.",
+    "errors.look_sent": "Ova verzija je poslana i zadržava svoj izgled. Započnite novu verziju da ga promijenite."
 }

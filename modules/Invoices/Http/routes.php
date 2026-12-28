@@ -12,6 +12,7 @@ use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 use Modules\Invoices\Http\AccountingController;
 use Modules\Invoices\Http\CatalogController;
+use Modules\Invoices\Http\DocumentLookController;
 use Modules\Invoices\Http\InvoiceApiController;
 use Modules\Invoices\Http\InvoiceController;
 use Modules\Invoices\Http\InvoiceDesignController;
@@ -127,7 +128,26 @@ Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:inv
     Route::delete('qr', 'removeQr')->middleware('throttle:10,1')->name('qr.destroy');
     Route::post('default', 'restoreDefault')->middleware('throttle:30,1')->name('default');
     Route::post('versions/{version}/restore', 'restore')->whereUlid('version')->middleware('throttle:30,1')->name('versions.restore');
+    // Looks with a name, for customers and drafts (S-1853).
+    Route::controller(DocumentLookController::class)->prefix('looks')->name('looks.')->middleware('throttle:30,1')->group(function () {
+        Route::post('/', 'store')->name('store');
+        Route::put('{look}', 'update')->whereUlid('look')->name('update');
+        Route::delete('{look}', 'destroy')->whereUlid('look')->name('destroy');
+    });
 });
+// Which of them a customer or a draft has: for who makes invoices.
+Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:invoices.view', 'permission:invoices.create', 'throttle:60,1'])->prefix('invoices')->name('invoices.looks.')->controller(DocumentLookController::class)->group(function () {
+    Route::put('looks/customers/{company}', 'customer')->whereUlid('company')->name('customer');
+    Route::put('{invoice}/look', 'invoice')->whereUlid('invoice')->name('invoice');
+});
+Route::prefix('api/v1/invoices')->name('api.v1.invoices.looks.')
+    ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:invoices', 'permission:invoices.view', 'permission:invoices.create'])
+    ->controller(DocumentLookController::class)
+    ->group(function () {
+        Route::get('looks/customers/{company}', 'apiCustomer')->whereUlid('company')->middleware('scope:invoices:read')->name('customer.show');
+        Route::put('looks/customers/{company}', 'apiChoose')->whereUlid('company')->middleware('scope:invoices:write')->name('customer');
+        Route::put('{invoice}/look', 'apiInvoice')->whereUlid('invoice')->middleware('scope:invoices:write')->name('invoice');
+    });
 Route::prefix('api/v1/invoices/design')->name('api.v1.invoices.design.')
     ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:invoices', 'permission:invoices.view', 'permission:core.settings.manage'])
     ->controller(InvoiceDesignController::class)
@@ -140,6 +160,11 @@ Route::prefix('api/v1/invoices/design')->name('api.v1.invoices.design.')
         Route::post('default', 'apiRestoreDefault')->middleware(['scope:core:admin', 'throttle:30,1'])->name('default');
         Route::post('versions/{version}/restore', 'apiRestore')->whereUlid('version')->middleware(['scope:core:admin', 'throttle:30,1'])->name('versions.restore');
         Route::post('sample', 'apiSample')->middleware(['scope:invoices:read', 'throttle:60,1,invoice-design-preview'])->name('sample');
+        Route::controller(DocumentLookController::class)->prefix('looks')->name('looks.')->middleware(['scope:core:admin', 'throttle:30,1'])->group(function () {
+            Route::post('/', 'apiStore')->name('store');
+            Route::put('{look}', 'apiUpdate')->whereUlid('look')->name('update');
+            Route::delete('{look}', 'apiDestroy')->whereUlid('look')->name('destroy');
+        });
     });
 
 // For bookkeeping (PRD-US-03, PRD-US-05) and the rates of US sales tax (PRD-US-02).

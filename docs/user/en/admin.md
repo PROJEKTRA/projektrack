@@ -37,6 +37,15 @@ Need somebody for a project? Under **More** choose **Skills and languages** and 
 
 If a device is lost, **Remove passkeys** under **More** ends the sign-in with every passkey of the person. **Reset two-factor** does the same.
 
+<!-- help: admin/Departments -->
+## Departments
+
+Under **Users** > **Departments** you group people, for example "Design" with six people and a lead. A person is in one department at most: choosing somebody of another one moves them.
+
+You can then look at one department in **Users**, in the team calendar and in **Absences > Working hours (plan)**. There the people stand below each other with target, booked hours and overtime of the year; a click on a name opens the person.
+
+A department gives nobody a right, not even its lead: what a person may see and do comes from the roles. In the team calendar only departments with somebody you may see are offered; so everybody who sees a colleague there can find out their department, and its name should tell nothing confidential. When you delete a department, its people stay without one.
+
 <!-- help: admin/Roles admin/Role -->
 ## Roles and rights
 
@@ -126,6 +135,23 @@ Legal notes of invoices: under the texts of a language search for `legal_notice`
 
 The sidebar is dark. If your logo is dark too, tick **Light background behind the logo**. **The logo on the sidebar** shows at once how it looks, also with a file you have just chosen. Documents do not change.
 
+<!-- help: ServiceReports::Templates -->
+## Word templates for service reports
+
+A customer wants the service report in its own form? Open **Service reports** and choose **Word templates**. You need the right to change the settings of the company.
+
+1. Under **Start from a template that works** choose the language and **Download the template**.
+2. Change it in your word processor: logo, fonts, text, header and footer. Insert pictures as PNG or JPEG; drawings in the SVG format are not taken. Leave the placeholders, for example `${number}`, as they are. The list at the end of the page says what each one stands for and which are needed.
+3. `${rows}`, `${sums}` and `${signature}` each need a line of their own. The program puts its tables there, so every file says the same.
+4. Under **Upload a template** choose the file, then the customer and the language, or all. Choose **Save template**.
+5. Choose **Sample** and look at the file with invented data before the next report goes out.
+
+A report takes the nearest template: that of its customer in its language, then that of the customer, of the language, and last the one for all. The new one replaces the old one for the same choice. Approved reports keep their files, also when you change or remove the template.
+
+A template is only for the DOCX file. The PDF keeps the look of the program, and it is the PDF that goes out by e-mail. A report on a person never takes a template.
+
+Refused are files with macros, comments or tracked changes, with pictures or fields taken from elsewhere, and files over 5 MB. The message says what to change.
+
 <!-- help: admin/License Licensing::Orders Licensing::Order -->
 ## License
 
@@ -153,7 +179,7 @@ The sidebar is dark. If your logo is dark too, tick **Light background behind th
 3. The usual week is the target of everybody without a working time of their own. Both count from a day: hours handed in before it, and locked months, keep their target. Absences after it are counted anew, and who is concerned gets a notice.
 4. Add days the government declares off under **Company days off**. In the Federation of Bosnia and Herzegovina the day after New Year or Labour Day is added by itself when one of their two days is a Sunday; no other holiday is moved.
 
-Choose the region of the public holidays in **Holidays and usual week**: the Federation of Bosnia and Herzegovina, Republika Srpska, one of the 16 German states, the United States (federal, California, Massachusetts or New York) or **No public holidays**. For one person who works elsewhere, choose their own under **Public holidays** in **Absences > Vacation and holidays** > **Edit**; **As the company** keeps the choice of the company. The tables hold the days the law names. In Republika Srpska the day after New Year or Labour Day is added when the second of the two days is a Sunday. Days of the churches, and holidays of a single town, are not in the tables: enter them under **Company days off**. They count for absences but give no holiday surcharge.
+Choose the region of the public holidays in **Holidays and usual week**: the Federation of Bosnia and Herzegovina, Republika Srpska, one of the 16 German states (with a choice of its own for Augsburg, the Catholic places of Bavaria, and the places with Corpus Christi in Saxony and Thuringia; the municipality knows what it belongs to), the United States (federal, California, Florida, Illinois, Massachusetts, New Jersey, New York, Pennsylvania, Texas or Washington) or **No public holidays**. Time on the public holidays of the region also gets the holiday surcharge, where one is agreed: look at your rates when you change from the federal days to a state. For one person who works elsewhere, choose their own under **Public holidays** in **Absences > Vacation and holidays** > **Edit**; **As the company** keeps the choice of the company. The tables hold the days the law names. In Republika Srpska the day after New Year or Labour Day is added when the second of the two days is a Sunday. Other days of the churches, and holidays of other towns, are not in the tables: enter them under **Company days off**. They count for absences but give no holiday surcharge.
 
 Who may approve holds the permission `absences.approve` in a role of the company, by default administrators and controllers. Leading a project is not enough. They open **Absences** > **To approve**, select requests and click **Approve**, or enter a reason and click **Reject**. Somebody else decides on their own absences. An absence that has begun is cancelled in **Team**: click the day of the person and enter a reason.
 
@@ -165,9 +191,13 @@ With **Deputies approve time and expenses** in the settings of the module, the d
 
 **Carry over** in **Absences > Vacation and holidays** turns the days left of the last year into **From last year** for everybody. Days in requests that nobody has decided on yet are listed first and are not carried. If such a request is rejected or cancelled later, the page offers the rest for each person; nothing changes until you choose it. If somebody takes days of the old year after the carry-over, the page says that fewer are left and corrects the number for that person, so no day counts twice. Before you confirm, the window shows how many days go over and names: whose number entered by hand is replaced, who came during the last year without a number of their own (the whole vacation of the company counts for them), and who took more than there was (nothing is taken off the new year). Nothing is carried for people added in the new year: enter what they bring along. You can carry over from December on. Whether days left end is a question of law and contract, and a contract cannot go below the law: ask before you let them lapse. Days carried over can also end during the year; Projektrack does not end them and warns nobody.
 
+With **Leave by the hour** in the settings of the module, vacation, personal reasons and time off for overtime can also be taken from one time to another on one day. The hours count as the part of the day the person works: with a day of 8 hours, 2 hours are a quarter of a day; with a day of 6 hours, 6 hours are a whole one. The person needs a working time, their own or the usual week. Hours have no deputy, and in the team calendar the person counts as there. Hours past midnight need one request for each day. The person counts as there also when the hours fill the day. In some countries, for example Germany and Bosnia and Herzegovina, leave by law is taken by the day. Projektrack does not know which days these are and does not check it: approve vacation by the hour only for people who have more days than the law gives, and only from those. When you set another working time, the window shows what is left before and after; days stay days, so when the person works on more or fewer days of the week, enter the new vacation of the year by hand. Count each part of the year for itself: what was earned before stays. Absences by the hour are counted anew as the part of the new day, and the person is told.
+
 Give the permission `absences.view_reasons` only to people who may know about sick leave. When nobody else may approve the absences of a person, they are approved at once, and the audit log says so. Who manages vacation sees how much everybody has left, so together with the team calendar they can tell vacation from other absences.
 
 Under **Absences > Working hours (plan)** choose a person and **Set working time**: the hours of each day of the week from a day on. From then on the page shows target, booked hours and overtime up to yesterday. Public holidays and company days have no target; approved absences count as worked, **Time off for overtime** uses the overtime up. **Change overtime** adds hours brought along or takes away hours paid out. Somebody else sets your own working time. When somebody has left, the balance ends on their last day, the day you deactivated the person. Days off for overtime after that day still use the overtime up, and hours you pay out later still count. If the last working day was another one, correct it with **Change overtime**; the person stays in the list. If you activate somebody again, the time between counts no hours to work.
+
+Companies in the United States also have **Absences > Overtime for payroll**: booked hours by work week, regular, at one and a half and at double the rate. Set a status for each person first, and for an employee with overtime the rules that count: the federal ones (over 40 hours a week) or those of Alaska, California or Colorado. The federal rule also counts in most other states; the window names them. Connecticut, Kentucky, Nevada, Oregon, Puerto Rico and Rhode Island have rules of their own that Projektrack does not support: work these hours out with your payroll provider. Single trades can have other limits, and your payroll provider has the last word.
 
 ## Quotes
 
@@ -321,6 +351,8 @@ Open **Invoices** > **Design**. You confirm your password first.
 The foot of every page of an invoice shows your company name and address, tax number, VAT ID, bank and account.
 
 **Quotes and service reports.** At the top of the page choose **For**: quotes and service reports are **Same as invoices** until you clear that box and give them their own color, font, font size, logo position, logo size, header text and footer text (a text left empty is that of invoices); the history names the document that changed, and **Restore the default** acts on the document you chose.
+
+**Looks for customers.** Under **For** > **Customers** you can keep up to 20 looks with a name of their own, for customers who know you by another look. Choose one on the page of the customer (**Look of the documents**) or on a draft of an invoice or a quote: the look of the draft counts first, then that of the customer, then that of the company. The service reports (PDF), reminders and delivery notes of the customer have its look too. Only the look changes: name, address, tax data, bank and order stay the same, and so does the logo. Before you delete a look the page says how many customers have it; they take the look of the company, while issued invoices, sent quotes and approved reports keep theirs. An invoice made from a quote has the look of the customer, not the one chosen on the quote. A deleted look can not be brought back from the history.
 
 **History.** Each change of the look keeps the design as it was before, with the time and the person; the page lists the last ten. A change of the layout on the general settings page is kept there too. **Restore** brings one back, **Restore the default** sets the delivered design; the design you had is kept in the history. Your own fields and your uploaded payment code stay.
 

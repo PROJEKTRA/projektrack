@@ -17,12 +17,17 @@ import { t } from '@/i18n/strings';
 import type { Address, SavedViewsBar } from '@/types/savedViews';
 import ScrollCue from '@/components/ScrollCue.vue';
 import AbsenceTabs from '../components/AbsenceTabs.vue';
+import { hoursText } from '../halves';
 
 type Absence = {
     /** Only for who may cancel it. */
     id: string | null;
     type: string;
     half: boolean;
+    /** By the hour (S-1854). */
+    minutes?: number | null;
+    from_time?: string | null;
+    to_time?: string | null;
     /** Whether a deputy can be ended, for who decides on the person. */
     deputy?: boolean;
     waiting: boolean;
@@ -40,6 +45,9 @@ type Person = {
         /** At work, only not here: no days absent. */
         elsewhere: Record<string, number> | [];
         waiting: number;
+        /** Of absences by the hour. */
+        minutes?: number;
+        waiting_minutes?: number;
     }[];
 };
 type View = 'month' | 'quarter' | 'year';
@@ -51,6 +59,9 @@ const props = defineProps<{
     view?: View;
     projects?: { id: string; name: string }[];
     project?: string | null;
+    /** Those with somebody the viewer sees (S-1855). */
+    departments?: { id: string; name: string }[];
+    department?: string | null;
     /** What is chosen, as in the address of the page (S-1852). */
     address?: Address;
     saved?: SavedViewsBar;
@@ -91,10 +102,16 @@ const months = computed(() => {
     return spans;
 });
 const views: View[] = ['month', 'quarter', 'year'];
-const query = (month: string, view: View, project = props.project) => ({
+const query = (
+    month: string,
+    view: View,
+    project = props.project,
+    department = props.department,
+) => ({
     month,
     ...(view === 'month' ? {} : { view }),
     ...(project ? { project_id: project } : {}),
+    ...(department ? { department_id: department } : {}),
 });
 const link = (month: string, view: View = props.view ?? 'month') =>
     AbsenceController.team({ query: query(month, view) });
@@ -112,6 +129,21 @@ const project = computed({
                 query: query(
                     shown.value,
                     props.view ?? 'month',
+                    id === 'all' ? null : id,
+                ),
+            }),
+        ),
+});
+
+const department = computed({
+    get: () => props.department ?? 'all',
+    set: (id: string) =>
+        router.get(
+            AbsenceController.team.url({
+                query: query(
+                    shown.value,
+                    props.view ?? 'month',
+                    props.project,
                     id === 'all' ? null : id,
                 ),
             }),
@@ -171,8 +203,14 @@ const monthLabel = (m: MonthOf): string =>
             ([type, halves]) =>
                 `${t(`absences:type.${type}`)}: ${formatPlain(halves / 2)}`,
         ),
+        ...(m.minutes
+            ? [`${t('absences:hourly')}: ${hoursText(m.minutes)}`]
+            : []),
         ...(m.waiting > 0
             ? [`${t('absences:waiting')}: ${formatPlain(m.waiting / 2)}`]
+            : []),
+        ...(m.waiting_minutes
+            ? [`${t('absences:waiting')}: ${hoursText(m.waiting_minutes)}`]
             : []),
     ].join(', ');
 
@@ -186,6 +224,7 @@ const describe = (a: Absence): string =>
     [
         t(`absences:type.${a.type}`),
         ...(a.half ? [t('absences:half')] : []),
+        ...(a.from_time ? [`${a.from_time}-${a.to_time}`] : []),
         ...(a.waiting ? [t('absences:waiting')] : []),
     ].join(', ');
 
@@ -315,19 +354,31 @@ function cancel(): void {
             >
         </div>
 
-        <SelectField
-            v-if="projects && projects.length > 0"
-            v-model="project"
-            class="max-w-sm"
-            name="project_id"
-            :label="$t('absences:team.project')"
-            :hint="$t('absences:team.there_help')"
-            :errors="{}"
-            :options="[
-                { value: 'all', text: $t('absences:team.everybody') },
-                ...projects.map((p) => ({ value: p.id, text: p.name })),
-            ]"
-        />
+        <div class="grid max-w-2xl gap-4 sm:grid-cols-2">
+            <SelectField
+                v-if="projects && projects.length > 0"
+                v-model="project"
+                name="project_id"
+                :label="$t('absences:team.project')"
+                :hint="$t('absences:team.there_help')"
+                :errors="{}"
+                :options="[
+                    { value: 'all', text: $t('absences:team.everybody') },
+                    ...projects.map((p) => ({ value: p.id, text: p.name })),
+                ]"
+            />
+            <SelectField
+                v-if="departments && departments.length > 0"
+                v-model="department"
+                name="department_id"
+                :label="$t('core:departments.one')"
+                :errors="{}"
+                :options="[
+                    { value: 'all', text: $t('core:departments.every') },
+                    ...departments.map((d) => ({ value: d.id, text: d.name })),
+                ]"
+            />
+        </div>
 
         <ScrollCue v-if="view === 'year'">
             <table class="w-full text-sm" data-test="team-year">
@@ -419,9 +470,19 @@ function cancel(): void {
                                             formatPlain(total(m.elsewhere) / 2)
                                         }})</span
                                     ><span
+                                        v-if="m.minutes"
+                                        class="ms-1 text-xs whitespace-nowrap"
+                                        >{{ hoursText(m.minutes) }}</span
+                                    ><span
                                         v-if="m.waiting > 0"
                                         class="ms-1 rounded-sm border border-dashed border-primary px-1"
                                         >{{ formatPlain(m.waiting / 2) }}</span
+                                    ><span
+                                        v-if="m.waiting_minutes"
+                                        class="ms-1 rounded-sm border border-dashed border-primary px-1 text-xs whitespace-nowrap"
+                                        >{{
+                                            hoursText(m.waiting_minutes)
+                                        }}</span
                                     ></span
                                 ><span class="sr-only">{{
                                     monthLabel(m)
@@ -523,7 +584,11 @@ function cancel(): void {
                                     :type="a.id ? 'button' : undefined"
                                     class="flex h-full min-h-6 min-w-6 items-center justify-center rounded-sm border text-xs pointer-coarse:min-h-10 pointer-coarse:min-w-10"
                                     :class="[
-                                        a.half ? 'w-1/2' : 'w-full',
+                                        a.minutes
+                                            ? 'w-1/4'
+                                            : a.half
+                                              ? 'w-1/2'
+                                              : 'w-full',
                                         a.waiting
                                             ? 'border-dashed border-primary text-foreground'
                                             : 'border-transparent bg-primary text-primary-foreground',

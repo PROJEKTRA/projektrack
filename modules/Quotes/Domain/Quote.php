@@ -24,9 +24,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $project_id the project made from it
  * @property string|null $invoice_id the invoice drafted from it
  * @property string $currency
+ * @property string|null $document_look_id the look chosen for it (S-1853); null = that of the customer
  * @property string $created_by
  */
-#[Fillable(['number', 'title', 'company_id', 'project_id', 'invoice_id', 'currency', 'created_by'])]
+#[Fillable(['number', 'title', 'company_id', 'project_id', 'invoice_id', 'currency', 'created_by', 'document_look_id'])]
 class Quote extends Model
 {
     use BelongsToTenant, HasUlids;

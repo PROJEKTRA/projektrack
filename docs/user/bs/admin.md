@@ -37,6 +37,15 @@ Trebate nekoga za projekat? Pod **Više** izaberite **Vještine i jezici** i zab
 
 Ako se uređaj izgubi, **Ukloni pristupne ključeve** pod **Više** ukida prijavu svim pristupnim ključevima osobe. Isto radi i poništavanje dvofaktorske autentifikacije.
 
+<!-- help: admin/Departments -->
+## Odjeli
+
+Pod **Korisnici** > **Odjeli** grupišete ljude, na primjer „Dizajn“ sa šest osoba i voditeljem. Osoba je najviše u jednom odjelu: ko je izabran iz drugog, prelazi ovamo.
+
+Zatim jedan odjel možete gledati pod **Korisnici**, u kalendaru tima i pod **Odsustva > Radni sati (plan)**. Tu ljudi stoje jedan ispod drugog s planom, knjiženim i prekovremenim satima u godini; klik na ime otvara osobu.
+
+Odjel nikome ne daje prava, ni voditelju: šta neko smije vidjeti i uraditi, određuju uloge. U kalendaru tima nude se samo odjeli u kojima je neko koga smijete vidjeti; ko tamo vidi kolegu, može saznati i njegov odjel, pa naziv odjela ne treba odavati ništa povjerljivo. Kad obrišete odjel, njegovi ljudi ostaju, bez odjela.
+
 <!-- help: admin/Roles admin/Role -->
 ## Uloge i prava
 
@@ -126,6 +135,23 @@ Zakonske napomene na fakturama: među tekstovima jezika potražite `legal_notice
 
 Bočna traka je tamna. Ako je i vaš logo taman, označite **Svijetla pozadina iza loga**. **Logo na bočnoj traci** odmah pokazuje kako izgleda, i s datotekom koju ste upravo izabrali. Dokumenti se ne mijenjaju.
 
+<!-- help: ServiceReports::Templates -->
+## Word obrasci za servisne izvještaje
+
+Klijent želi servisni izvještaj u svom obliku? Otvorite **Servisni izvještaji** i izaberite **Word obrasci**. Potrebno je pravo za izmjenu postavki firme.
+
+1. Pod **Počnite od obrasca koji radi** izaberite jezik i **Preuzmi obrazac**.
+2. Izmijenite ga u programu za tekst: logo, fontove, tekst, zaglavlje i podnožje. Slike umetnite kao PNG ili JPEG; crteži u formatu SVG se ne primaju. Oznake za podatke, na primjer `${number}`, ostavite kakve jesu. Spisak na kraju stranice kaže šta koja znači i koje su obavezne.
+3. `${rows}`, `${sums}` i `${signature}` trebaju svako svoj red. Program tu stavlja svoje tabele, pa svaka datoteka sadrži isto.
+4. Pod **Učitaj obrazac** izaberite datoteku, zatim klijenta i jezik, ili sve. Izaberite **Sačuvaj obrazac**.
+5. Izaberite **Primjer** i pogledajte datoteku s izmišljenim podacima prije nego što sljedeći izvještaj ode.
+
+Izvještaj uzima najbliži obrazac: svog klijenta na svom jeziku, zatim obrazac klijenta, jezika i na kraju onaj za sve. Novi zamjenjuje stari za isti izbor. Odobreni izvještaji zadržavaju svoje datoteke, i kad obrazac promijenite ili uklonite.
+
+Obrazac važi samo za DOCX datoteku. PDF zadržava izgled programa, a e-mailom se šalje upravo PDF. Izvještaj o jednoj osobi nikad ne koristi obrazac.
+
+Odbijaju se datoteke s makroima, komentarima ili praćenim izmjenama, sa slikama ili poljima koja se uzimaju s drugog mjesta i datoteke veće od 5 MB. Poruka kaže šta treba izmijeniti.
+
 <!-- help: admin/License Licensing::Orders Licensing::Order -->
 ## Licenca
 
@@ -153,7 +179,7 @@ Bočna traka je tamna. Ako je i vaš logo taman, označite **Svijetla pozadina i
 3. Uobičajena sedmica je plan za sve koji nemaju vlastito radno vrijeme. Oboje važi od jednog dana: sati predati prije njega i zaključani mjeseci zadržavaju svoj plan. Odsustva poslije tog dana broje se iznova, a koga se tiče, dobija obavijest.
 4. Dane koje vlada proglasi neradnim dodajte pod **Neradni dani firme**. U Federaciji BiH dan poslije Nove godine ili Praznika rada dodaje se sam ako je jedan od ta dva dana nedjelja; drugi praznici se ne prenose.
 
-Regiju praznika izaberite u **Praznici i uobičajena sedmica**: Federacija Bosne i Hercegovine, Republika Srpska, jedna od 16 njemačkih saveznih zemalja, Sjedinjene Države (savezni, Kalifornija, Massachusetts ili New York) ili **Bez praznika**. Za jednu osobu koja radi drugdje izaberite njene vlastite pod **Praznici** u **Odsustva > Dani odmora i praznici** > **Uredi**; **Kao firma** zadržava izbor firme. Tabele sadrže dane koje navodi zakon. U Republici Srpskoj dan poslije Nove godine ili Praznika rada dodaje se ako je drugi od ta dva dana nedjelja. Vjerski praznici i praznici pojedinih gradova nisu u tabelama: upišite ih pod **Neradni dani firme**. Računaju se za odsustva, ali ne daju doplatu za praznik.
+Regiju praznika izaberite u **Praznici i uobičajena sedmica**: Federacija Bosne i Hercegovine, Republika Srpska, jedna od 16 njemačkih saveznih zemalja (uz poseban izbor za Augsburg, katolička mjesta Bavarske te mjesta s Tijelovom u Saskoj i Tiringiji; općina zna u šta spada), Sjedinjene Države (savezni, Kalifornija, Florida, Illinois, Massachusetts, New Jersey, New York, Pennsylvania, Teksas ili Washington) ili **Bez praznika**. Na vrijeme u praznike te regije ide i praznični dodatak tamo gdje je dogovoren: pogledajte svoje cijene kad sa saveznih praznika SAD pređete na jednu državu. Za jednu osobu koja radi drugdje izaberite njene vlastite pod **Praznici** u **Odsustva > Dani odmora i praznici** > **Uredi**; **Kao firma** zadržava izbor firme. Tabele sadrže dane koje navodi zakon. U Republici Srpskoj dan poslije Nove godine ili Praznika rada dodaje se ako je drugi od ta dva dana nedjelja. Drugi vjerski praznici i praznici drugih gradova nisu u tabelama: upišite ih pod **Neradni dani firme**. Računaju se za odsustva, ali ne daju doplatu za praznik.
 
 Odobravaju osobe s pravom `absences.approve` u ulozi na nivou firme, po zadanom administratori i kontroleri. Vođenje projekta nije dovoljno. One otvaraju **Odsustva** > **Za odobriti**, označe zahtjeve i kliknu **Odobri**, ili upišu razlog i kliknu **Odbij**. O njihovom odsustvu odlučuje neko drugi. Odsustvo koje je počelo otkazuje se u **Tim**: kliknite na dan te osobe i upišite razlog.
 
@@ -165,9 +191,13 @@ Ako u postavkama modula uključite **Zamjenici odobravaju vrijeme i troškove**,
 
 **Prenesi** u **Odsustva > Dani odmora i praznici** svima pretvara preostale dane prošle godine u **Iz prošle godine**. Dani iz zahtjeva o kojima još niko nije odlučio navedeni su prije toga i ne prenose se. Ako takav zahtjev kasnije bude odbijen ili otkazan, stranica za svaku osobu nudi ostatak; ništa se ne mijenja dok to ne izaberete. Ako neko nakon prijenosa uzme dane stare godine, stranica kaže da je ostalo manje i ispravlja broj za tu osobu, pa se nijedan dan ne računa dvaput. Prije potvrde prozor pokazuje koliko dana se prenosi i navodi: čiji se ručno upisani broj zamjenjuje, ko je došao tokom prošle godine bez vlastitog broja (za njega se računa cijeli odmor firme) i ko je uzeo više nego što je imao (od nove godine se ništa ne oduzima). Za osobe dodane u novoj godini ništa se ne prenosi: upišite šta donose sa sobom. Prenositi možete od decembra. Da li preostali dani propadaju, pitanje je zakona i ugovora, a ugovor ne može dati manje od zakona: provjerite prije nego što ih pustite da propadnu. Preneseni dani mogu isteći i tokom godine; Projektrack ih ne briše i nikoga ne upozorava.
 
+Ako u postavkama modula uključite **Odsustvo po satima**, godišnji odmor, lični razlozi i slobodno za prekovremene sate mogu se uzeti i od jednog do drugog vremena u istom danu. Sati se računaju kao dio dana koji osoba radi: uz dan od 8 sati, 2 sata su četvrtina dana; uz dan od 6 sati, 6 sati je cijeli dan. Osoba treba radno vrijeme, vlastito ili uobičajenu sedmicu. Sati nemaju zamjenika, a u kalendaru tima osoba se tog dana računa kao da je na poslu. Sati preko ponoći trebaju po jedan zahtjev za svaki dan. Osoba se računa kao da je na poslu i kad sati ispune cijeli dan. U nekim zemljama, na primjer u Njemačkoj i Bosni i Hercegovini, zakonski godišnji odmor uzima se po danima. Projektrack ne zna koji su to dani i ne provjerava to: godišnji odmor po satima odobrite samo osobama koje imaju više dana nego što zakon daje, i samo iz tih dana. Kad postavite drugo radno vrijeme, prozor pokazuje koliko je ostalo prije i poslije; dani ostaju dani, pa ako osoba radi više ili manje dana u sedmici, novi godišnji odmor za tu godinu upišite ručno. Svaki dio godine računajte za sebe: ono što je ranije stečeno ostaje. Odsustva po satima računaju se ponovo kao dio novog dana, i osoba dobija obavijest.
+
 Pravo `absences.view_reasons` dajte samo onima koji smiju znati za bolovanje. Ako niko drugi ne smije odobriti odsustvo neke osobe, ono je odmah odobreno i to piše u zapisniku. Ko upisuje dane odmora vidi koliko je kome ostalo, pa uz kalendar tima može razlikovati odmor od drugih odsustava.
 
 Pod **Odsustva > Radni sati (plan)** izaberite osobu i **Postavi radno vrijeme**: sate svakog dana u sedmici od određenog dana. Stranica od tada prikazuje plan, knjižene i prekovremene sate do jučer. Praznici i neradni dani firme nemaju plan. Odobrena odsustva se računaju kao odrađena, a **Slobodno za prekovremene sate** troši prekovremene sate. **Promijeni prekovremene sate** dodaje prenesene ili oduzima isplaćene sate. Vaše radno vrijeme postavlja neko drugi. Kad je neko otišao, saldo se završava njegovim posljednjim danom, a to je dan kad ste osobu deaktivirali. Slobodni dani za prekovremene sate nakon tog dana i dalje ih troše, a sati koje isplatite kasnije i dalje se računaju. Ako je posljednji radni dan bio drugi, ispravite to s **Promijeni prekovremene sate**; osoba ostaje u listi. Ako nekoga ponovo aktivirate, za vrijeme između nema sati za rad.
+
+Firme u Sjedinjenim Američkim Državama imaju i **Odsustva > Prekovremeni za plate**: knjižene sate po radnoj sedmici, redovne, jedan i po puta i dvostruko plaćene. Najprije svakoj osobi unesite status, a zaposlenom s pravom na prekovremene i pravila koja važe: savezna (preko 40 sati sedmično) ili pravila Aljaske, Kalifornije ili Kolorada. Savezno pravilo važi i u većini drugih država; prozor ih navodi. Connecticut, Kentucky, Nevada, Oregon, Portoriko i Rhode Island imaju vlastita pravila koja Projektrack ne podržava: te sate obračunajte sa svojim obračunom plata. Pojedine djelatnosti mogu imati druge granice, a konačnu riječ ima vaš obračun plata.
 
 ## Ponude
 
@@ -321,6 +351,8 @@ Otvorite **Fakture** > **Dizajn**. Prvo potvrdite lozinku.
 U podnožju svake stranice fakture stoje naziv i adresa firme, porezni broj, PDV broj, banka i broj računa.
 
 **Ponude i servisni izvještaji.** Na vrhu stranice izaberite **Za**: ponude i servisni izvještaji izgledaju **Isto kao fakture** dok ne isključite tu kvačicu i ne date im vlastitu boju, font, veličinu slova, položaj i veličinu logotipa, tekst zaglavlja i tekst podnožja (prazan tekst preuzima se s faktura); historija navodi koji se dokument promijenio, a **Vrati zadani dizajn** djeluje na izabrani dokument.
+
+**Izgledi za klijente.** Pod **Za** > **Klijenti** možete sačuvati do 20 izgleda s vlastitim nazivom, za klijente koji vas poznaju po drugom izgledu. Izaberite izgled na stranici klijenta (**Izgled dokumenata**) ili na nacrtu fakture ili ponude: prvo važi izgled nacrta, zatim izgled klijenta, pa izgled firme. Izgled klijenta imaju i njegovi servisni izvještaji (PDF), opomene i otpremnice. Mijenja se samo izgled: naziv, adresa, porezni podaci, banka i redoslijed ostaju isti, i logotip je isti. Kada obrišete izgled, stranica prije toga kaže koliko ga klijenata ima; oni preuzimaju izgled firme, a izdate fakture, poslane ponude i odobreni izvještaji zadržavaju svoj. Faktura napravljena iz ponude ima izgled klijenta, a ne onaj izabran na ponudi. Obrisan izgled se ne može vratiti iz historije.
 
 **Historija.** Svaka promjena izgleda čuva dizajn kakav je bio prije, s vremenom i osobom; na stranici je zadnjih deset. Promjena rasporeda na stranici općih postavki također se čuva. **Vrati** vraća jednu verziju, a **Vrati zadani dizajn** postavlja isporučeni dizajn; dizajn koji ste imali ostaje u historiji. Vaša polja i učitani kod za uplatu ostaju.
 

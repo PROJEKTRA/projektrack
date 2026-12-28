@@ -31,16 +31,18 @@ final class TimesheetDaysOff implements DaysOff, PublicHolidays
         }
         // People work on holidays at times: shown, not blocked.
         $days = array_map(fn (string $name): array => ['label' => $name, 'away' => false, 'works' => false], $this->calendar->off([$userId], $from, $to)[$userId]);
+        $holidays = $days;
         $rows = AbsenceDay::query()->with('request')->where('user_id', $userId)->whereDate('day', '>=', $from)->whereDate('day', '<=', $to)
             ->whereHas('request', fn ($q) => $q->where('status', 'approved'))->orderBy('id')->get();
         foreach ($rows as $row) {
             $date = $row->day->toDateString();
             $absences = $rows->filter(fn (AbsenceDay $d): bool => $d->day->toDateString() === $date);
-            $away = $absences->filter(fn (AbsenceDay $d): bool => in_array($d->request->type, AbsenceRequest::awayTypes(), true))->sum('halves');
+            $away = $absences->filter(fn (AbsenceDay $d): bool => in_array($d->request->type, AbsenceRequest::awayTypes(), true));
+            $whole = $away->isNotEmpty() && DayParts::fills($away->toBase(), whole: true);
             $days[$date] = [
-                'label' => $absences->map(fn (AbsenceDay $d): string => (string) __('absences:type.'.$d->request->type))->unique()->implode(', '),
-                'away' => $away >= 2,
-                'works' => $away < 2 && ! isset($days[$date]),
+                'label' => $absences->map(fn (AbsenceDay $d): string => __('absences:type.'.$d->request->type).($d->request->from_time === null ? '' : " {$d->request->from_time}-{$d->request->to_time}"))->unique()->implode(', '),
+                'away' => $whole,
+                'works' => ! $whole && ! isset($holidays[$date]),
             ];
         }
 

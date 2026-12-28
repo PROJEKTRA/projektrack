@@ -123,6 +123,8 @@ const props = defineProps<{
         contracts: Choice[];
         people: Choice[];
     }[];
+    // The own DOCX templates (S-1850), for who may set them.
+    templatesUrl: string | null;
     // Over several projects (S-1827).
     companies: Choice[];
     people: Choice[];
@@ -396,6 +398,14 @@ function submit(): void {
                 :description="$t('service_reports:description')"
             />
             <div class="flex flex-wrap gap-2">
+                <Button
+                    v-if="templatesUrl"
+                    :as="Link"
+                    :href="templatesUrl"
+                    variant="secondary"
+                    data-test="report-templates"
+                    >{{ $t('service_reports:template.open') }}</Button
+                >
                 <Button
                     v-if="projects.length > 0 || reports.length > 0"
                     variant="secondary"

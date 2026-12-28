@@ -884,5 +884,20 @@
     "settings.mail_months": "Texte und Zusatzdateien von E-Mails löschen nach (Monaten)",
     "settings.mail_months_help": "Ihr eigener Text und die Zusatzdatei einer versendeten Rechnung werden hier nach dieser Zeit gelöscht, gerechnet ab dem Ende des Jahres, in dem sie gesendet wurde: 72 bis 96 Monate in Deutschland, sonst 120. Eine E-Mail mit eigenen Bedingungen, etwa einem Skonto, ist ein Geschäftsbrief, der aufbewahrt werden muss. Leer: Nichts wird gelöscht. Die Rechnung, ihr XML, wann sie gesendet wurde, an wen und mit welchem Ergebnis bleiben immer. Gehört die Zusatzdatei zur Rechnung, etwa eine Stundenliste, bewahren Sie sie so lange auf wie die Rechnung.",
     "settings.mail_months_range": "Wählen Sie {least} bis {most} Monate: So lange müssen Geschäftsbriefe und Rechnungen hier aufbewahrt werden.",
-    "send.unusual": "ungewöhnliche Zeichen"
+    "send.unusual": "ungewöhnliche Zeichen",
+    "design.for_looks": "Kunden",
+    "looks.help": "Aussehen mit eigenem Namen, für Kunden, die Sie in einem anderen Aussehen kennen. Wählen Sie es auf der Seite des Kunden oder an einem Entwurf: Zuerst zählt das des Entwurfs, dann das des Kunden, dann das der Firma. Name, Anschrift, Steuerdaten und die Reihenfolge des Dokuments bleiben gleich. Ein leerer Kopf- oder Fußtext übernimmt den der Firma.",
+    "looks.new": "Neues Aussehen",
+    "looks.name": "Name des Aussehens",
+    "looks.customers": "{count, plural, =0 {Kein Kunde hat es} one {# Kunde hat es} other {# Kunden haben es}}",
+    "looks.edit": "Bearbeiten",
+    "looks.edit_name": "Aussehen {name} bearbeiten",
+    "looks.delete": "Löschen",
+    "looks.delete_name": "Aussehen {name} löschen",
+    "looks.confirm_delete": "{count, plural, =0 {Das Aussehen „{name}“ löschen? Kein Kunde hat es.} one {Das Aussehen „{name}“ löschen? # Kunde hat es und übernimmt das der Firma.} other {Das Aussehen „{name}“ löschen? # Kunden haben es und übernehmen das der Firma.}} Ausgestellte Dokumente behalten ihres.",
+    "looks.saved": "Das Aussehen wurde gespeichert.",
+    "looks.removed": "Das Aussehen wurde gelöscht.",
+    "looks.taken": "Ein Aussehen mit diesem Namen gibt es schon.",
+    "looks.too_many": "Es können höchstens {count} Aussehen aufbewahrt werden. Löschen Sie zuerst eines.",
+    "looks.unknown": "Dieses Aussehen gibt es nicht mehr. Laden Sie die Seite neu."
 }

@@ -57,6 +57,7 @@ use Modules\Crm\Domain\Prospects;
 use Modules\Invoices\Contracts\BillableQuotes;
 use Modules\Invoices\Contracts\DocumentBasis;
 use Modules\Invoices\Contracts\InvoiceDrafts;
+use Modules\Invoices\Domain\DocumentLooks;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\InvoiceDesign;
 use Modules\Invoices\Domain\Invoices;
@@ -2663,4 +2664,19 @@ it('says on a draft that a later VAT status changes the tax, and holds a move to
 
     QuoteLine::query()->update(['rate_class' => 'exempt']);
     expect(fn () => app(CheckCountry::class)->handle(new CountryChanging('BA', [], $this->admin)))->toThrow(ValidationException::class, 'Course');
+});
+
+it('drafts the invoice of a quote in the look of the customer, not in that of the quote (S-1853)', function () {
+    $looks = app(DocumentLooks::class);
+    [$studio, $other] = [$looks->save(null, 'Studio', ['layout' => 'modern', 'color' => '#112233'], $this->admin), $looks->save(null, 'Other', ['layout' => 'classic', 'color' => '#445566'], $this->admin)];
+    $quote = quoteDraft();
+    $this->put("/quotes/{$quote->id}/look", ['look' => $other->id])->assertSessionHasNoErrors();
+    $looks->choose($quote->company_id, $studio->id, $this->admin);
+    $this->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+    quoteDecision($quote)->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/invoice")->assertSessionHasNoErrors();
+    app()->forgetScopedInstances();
+    $invoice = Invoice::query()->sole();
+    expect($invoice->document_look_id)->toBeNull()
+        ->and(app(Invoices::class)->draftContent($invoice)['design'])->toMatchArray(['layout' => 'modern', 'accent' => '#112233']);
 });

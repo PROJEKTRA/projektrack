@@ -153,6 +153,13 @@ function remove(id: string): void {
                 >
             </p>
             <p
+                v-if="holidays.region.startsWith('us')"
+                class="text-sm text-muted-foreground"
+                data-test="us-states"
+            >
+                {{ $t('absences:usual.us_states') }}
+            </p>
+            <p
                 v-if="before"
                 class="text-sm text-muted-foreground"
                 data-test="region-before"

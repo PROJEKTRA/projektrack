@@ -30,17 +30,32 @@ interface DocumentBasis
      */
     public function seller(?string $on = null): array;
 
-    /** @return array{accent: string, text_accent: string, on_accent: string} colors of the document */
-    public function colors(string $document = 'invoices'): array;
+    /**
+     * @param  string|null  $companyId  the customer, whose look comes before that of the company (S-1853)
+     * @param  string|null  $lookId  the look chosen for the document itself, which comes first
+     * @return array{accent: string, text_accent: string, on_accent: string} colors of the document
+     */
+    public function colors(string $document = 'invoices', ?string $companyId = null, ?string $lookId = null): array;
 
     /**
-     * The look of a document type, to seal with it (S-1704): the choices of the invoice design, or
+     * The look of a document type, to seal with it (S-1704): the look chosen for it or for its customer
+     * (S-1853), else the choices of the invoice design, or
      * its own where the company chose one; an own header or footer text left empty is that of
      * invoices. A default is left out.
      *
      * @return array{font?: string, size?: int, logo_position?: 'center'|'end', logo_height?: int, header_line?: string, footer_line?: string} font of the PDF library, size in points, height in millimetres, plain text of up to four lines each
      */
-    public function design(string $document = 'invoices'): array;
+    public function design(string $document = 'invoices', ?string $companyId = null, ?string $lookId = null): array;
+
+    /**
+     * What a draft can choose as its look (S-1853); null while the company has no look with a name.
+     *
+     * @return array{value: string, options: list<array{value: string, text: string}>, follows: string|null, url: string}|null
+     */
+    public function lookChoice(string $companyId, ?string $lookId, string $url): ?array;
+
+    /** The id of a look that is there, null for none; anything else is refused under the field "look". */
+    public function knownLook(mixed $id): ?string;
 
     /** @return array<string, string> the words of the footer in the language of the document */
     public function footerLabels(string $locale): array;

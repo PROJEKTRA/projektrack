@@ -10,10 +10,11 @@ namespace Modules\Absences\Http;
 use App\Models\User;
 use App\SavedViews\ListSource;
 use App\SavedViews\MovingMonth;
+use App\Users\Departments;
 use Illuminate\Validation\Rule;
 use Modules\Absences\Domain\TeamCalendar;
 
-/** The team calendar under a name, with project, view and month (S-1852). */
+/** The team calendar under a name, with project, department, view and month (S-1852). */
 final class TeamViews extends ListSource
 {
     public function __construct(private readonly TeamCalendar $team) {}
@@ -40,13 +41,16 @@ final class TeamViews extends ListSource
 
     public function fit(array $given, User $user, string $of): array
     {
-        $kept = self::keeping($given, ['month' => [MovingMonth::RULE], 'view' => [Rule::in(['quarter', 'year'])], 'project_id' => ['ulid']]);
+        $kept = self::keeping($given, ['month' => [MovingMonth::RULE], 'view' => [Rule::in(['quarter', 'year'])], 'project_id' => ['ulid'], 'department_id' => ['ulid']]);
         if (($kept['month'] ?? '') === 'this') {
             // As without one.
             unset($kept['month']);
         }
         if (isset($kept['project_id']) && ! in_array($kept['project_id'], array_column($this->team->projects($user), 'id'), true)) {
             unset($kept['project_id']);
+        }
+        if (isset($kept['department_id']) && Departments::chosen($kept['department_id'], $this->team->departments($user)) === null) {
+            unset($kept['department_id']);
         }
 
         return $kept;

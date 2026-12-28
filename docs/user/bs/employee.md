@@ -125,7 +125,7 @@ Odobreno vrijeme nije tačno? Javite kontroleru, koji knjiži korekciju.
 
 Ako je modul **Odsustva** uključen, u meniju vidite **Odsustva**.
 
-1. Kliknite **Novo odsustvo**, izaberite vrstu, prvi i posljednji dan i po želji zamjenu. Obrazac prikazuje ko je još odsutan na vašim projektima, te prekretnice i sprintove u tim danima.
+1. Kliknite **Novo odsustvo**, izaberite vrstu, prvi i posljednji dan i po želji zamjenu. Obrazac prikazuje ko je još odsutan na vašim projektima, te prekretnice i sprintove u tim danima. Ako vaša firma to dozvoljava, za godišnji odmor, lične razloge ili slobodno za prekovremene sate izaberite **Po satima** i upišite od kada do kada, bez neplaćene pauze: samo vrijeme koje biste radili; vaš saldo tada pokazuje dane i sate.
 2. Kliknite **Pošalji zahtjev**. Vikendi, praznici i neradni dani firme se ne računaju.
 3. O odluci dobijate obavijest. Zahtjev možete otkazati dok odsustvo ne počne.
 
@@ -133,7 +133,7 @@ Vrstu odsustva vide samo vi i ovlaštene osobe. Ostali u kalendaru tima vide sam
 
 Ako zamjenjujete nekoga ko odobrava, a vaša firma dopušta zamjenicima da odobravaju vrijeme i troškove, stranica **Odsustva** kaže za koga i do kada. Stranice za odobravanje vremena i troškova tada prikazuju i ono što čeka tu osobu, s njenim imenom. Ako se sami vratite ranije, uz svoje odsustvo izaberite **Završi zamjenu**.
 
-**Tim** prikazuje kalendar tima. Izaberite **Jedan mjesec**, **Tri mjeseca** ili **Godina**, a pod **Osobe** projekat, da vidite samo njegove članove. Red **Na poslu** za svaki dan kaže koliko prikazanih osoba radi; pola dana se računa kao pola. U prikazu godine svaka osoba ima jedan red s danima odsustva po mjesecima, a **Najmanje u danu** pokazuje dan kada nedostaje najviše osoba; rad na daljinu, putovanja i obuke nisu dani odsustva; kliknite na mjesec da ga otvorite.
+**Tim** prikazuje kalendar tima. Izaberite **Jedan mjesec**, **Tri mjeseca** ili **Godina**, a pod **Osobe** projekat, da vidite samo njegove članove, ili **Odjel** ako ih firma ima. Red **Na poslu** za svaki dan kaže koliko prikazanih osoba radi; pola dana se računa kao pola. U prikazu godine svaka osoba ima jedan red s danima odsustva po mjesecima, a **Najmanje u danu** pokazuje dan kada nedostaje najviše osoba; rad na daljinu, putovanja i obuke nisu dani odsustva; kliknite na mjesec da ga otvorite.
 
 **Radni sati (plan)** prikazuje dogovorene sate, knjižene sate i prekovremene sate do jučer. Da iskoristite prekovremene sate, zatražite odsustvo vrste **Slobodno za prekovremene sate**.
 
