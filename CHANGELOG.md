@@ -42,7 +42,7 @@ Release notes for users: `resources/release-notes/`.
 
 ### Security
 
-- A small PDF made to keep the reader of supplier invoices busy for hours, or to use up the memory of the server, is refused before the reader starts. This concerns every version since 0.16.0.
+- A small PDF made to keep the reader of supplier invoices busy for hours, or to use up the memory of the server, is refused, or its reading ends after 15 seconds. This concerns every version since 0.16.0.
 
 ## [0.28.0] „Šeboj“ - 2026-12-26
 
