@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Vite;
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
         <title><?= e($text->get('core:installer.server_title')) ?></title>
-        <style nonce="<?= e(Vite::cspNonce()) ?>"><?= $text::asset('css/installer.css') ?></style>
+        <style nonce="<?= e(Vite::cspNonce()) ?>"><?= e($text::asset('css/installer.css')) ?></style>
     </head>
     <body>
         <main>

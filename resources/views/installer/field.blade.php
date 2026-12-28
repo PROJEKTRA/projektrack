@@ -15,7 +15,7 @@
             @endforeach
         </select>
     @else
-        <input id="{{ $name }}" name="{{ $name }}" type="{{ $type }}" value="{{ $type === 'password' ? '' : $values[$name] ?? $default ?? '' }}" autocomplete="{{ $autocomplete ?? 'off' }}" @if ($ltr ?? false) dir="ltr" @endif @if ($required ?? true) required @endif @if ($error) aria-invalid="true" aria-describedby="{{ $name }}-error" @endif>
+        <input id="{{ $name }}" name="{{ $name }}" type="{{ $type }}" value="{{ $type === 'password' ? '' : $values[$name] ?? $default ?? '' }}" autocomplete="{{ $autocomplete ?? 'off' }}" @if ($ltr ?? false) dir="ltr" class="ltr" @endif @if ($required ?? true) required @endif @if ($error) aria-invalid="true" aria-describedby="{{ $name }}-error" @endif>
     @endif
     @if ($error)
         <p class="wrong" id="{{ $name }}-error">{{ $error }}</p>

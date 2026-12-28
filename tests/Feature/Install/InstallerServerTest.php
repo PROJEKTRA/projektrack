@@ -54,6 +54,9 @@ describe('the code', function () {
             ->and($response->headers->get('Content-Security-Policy'))->toContain("script-src 'self' 'nonce-")->not->toContain('unsafe')
             ->and($response->headers->get('Cache-Control'))->toContain('no-store')
             ->and((string) $response->getContent())->toContain('noindex')->not->toMatch('/<script(?![^>]* src="\/install\/)/')->not->toMatch('/(src|href)="(https?:)?\/\//');
+        // The style stands escaped in the page and has nothing in it that this would change.
+        expect((string) $response->getContent())->toContain($style = InstallerText::asset('css/installer.css'))
+            ->and(e($style))->toBe($style);
     });
 
     it('keeps the code where a browser cannot open it, for its owner only (S-1874)', function () {

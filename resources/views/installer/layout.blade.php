@@ -13,12 +13,12 @@
         <meta name="referrer" content="no-referrer">
         <title>@yield('title')</title>
         {{-- In the page: after the last step nothing else of the installer is served. --}}
-        <style nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">{!! $text::asset('css/installer.css') !!}</style>
+        <style nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">{{ $text::asset('css/installer.css') }}</style>
         @hasSection('script')
             <script src="/install/steps.js" defer></script>
         @endif
     </head>
-    <body>
+    <body class="{{ $text->direction() }}">
         <header>
             @if ($number)
                 <p>{{ $t('core:installer.step', ['step' => $number, 'steps' => $steps]) }}</p>
