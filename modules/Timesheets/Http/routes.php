@@ -70,6 +70,9 @@ Route::prefix('api/v1/timesheets')->name('api.v1.timesheets.')
         Route::get('approvals', 'approvals')->middleware(['scope:timesheets:approve', 'access:self'])->name('approvals');
         Route::post('approvals', 'decide')->middleware(['scope:timesheets:approve', 'access:self'])->name('decide');
         Route::post('timer/stop', 'stopTimer')->middleware(['scope:timesheets:write', 'permission:timesheets.book'])->name('timer.stop');
+        Route::post('entries/{entry}/corrections', 'correct')->whereUlid('entry')->middleware(['scope:timesheets:approve', 'permission:timesheets.correct'])->name('correct');
+        Route::get('periods', 'month')->middleware(['scope:timesheets:approve', 'permission:timesheets.lock_period'])->name('periods.index');
+        Route::post('periods', 'lock')->middleware(['scope:timesheets:approve', 'permission:timesheets.lock_period'])->name('periods.update');
     });
 
 Route::prefix('api/v1/timesheets/recurring')->name('api.v1.timesheets.recurring.')

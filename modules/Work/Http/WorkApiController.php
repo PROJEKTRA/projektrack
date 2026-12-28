@@ -9,6 +9,7 @@ namespace Modules\Work\Http;
 
 use App\Api\ApiOperation;
 use App\Audit\AuditLog;
+use App\Files\FileStore;
 use App\Http\Controllers\Controller;
 use App\I18n\Strings;
 use Illuminate\Http\JsonResponse;
@@ -34,6 +35,7 @@ use Modules\Work\Domain\IssueTypes;
 use Modules\Work\Domain\Pql\PqlError;
 use Modules\Work\Domain\Pql\PqlWords;
 use Modules\Work\Domain\Sprints;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class WorkApiController extends Controller
 {
@@ -282,6 +284,22 @@ class WorkApiController extends Controller
         return response()->json(['id' => $issues->comment($access->issue($issue, $user, 'work.comment'), IssueController::body($request), $user)->id], 201);
     }
 
+    #[ApiOperation(summary: 'Watch a task, or stop watching it. Who watches is told about changes.', scope: 'work:write', permission: 'work.view', response: self::DONE, request: ['type' => 'object', 'required' => ['watching'], 'properties' => ['watching' => ['type' => 'boolean']]], tag: 'work')]
+    public function watch(Request $request, string $issue, Access $access, Issues $issues): JsonResponse
+    {
+        IssueController::keepWatch($request, $issue, $access, $issues, $this->currentUser($request));
+
+        return response()->json(['done' => true]);
+    }
+
+    #[ApiOperation(summary: 'Change an own comment.', scope: 'work:write', permission: 'work.comment', response: self::DONE, request: ['type' => 'object', 'required' => ['body'], 'properties' => ['body' => self::TEXT]], tag: 'work')]
+    public function editComment(Request $request, string $issue, string $comment, Access $access, Issues $issues): JsonResponse
+    {
+        IssueController::changeComment($request, $issue, $comment, $access, $issues, $this->currentUser($request));
+
+        return response()->json(['done' => true]);
+    }
+
     #[ApiOperation(summary: 'Delete an own comment, or any with the permission to delete tasks.', scope: 'work:write', permission: 'work.comment', response: self::DONE, tag: 'work')]
     public function removeComment(Request $request, string $issue, string $comment, Access $access, Issues $issues): JsonResponse
     {
@@ -368,6 +386,12 @@ class WorkApiController extends Controller
     public function attach(Request $request, string $issue, Access $access, Issues $issues): JsonResponse
     {
         return response()->json(['id' => IssueController::upload($request, $issue, $access, $issues, $this->currentUser($request))->id], 201);
+    }
+
+    #[ApiOperation(summary: 'A file of a task as a download. 403 while the virus scan has it locked.', scope: 'work:read', permission: 'work.view', response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'], tag: 'work')]
+    public function file(Request $request, string $issue, string $file, Access $access, FileStore $files): StreamedResponse
+    {
+        return IssueController::stored($request, $issue, $file, $access, $files, $this->currentUser($request));
     }
 
     #[ApiOperation(summary: 'Remove an own file, or any with the permission to edit tasks.', scope: 'work:write', permission: 'work.comment', response: self::DONE, tag: 'work')]

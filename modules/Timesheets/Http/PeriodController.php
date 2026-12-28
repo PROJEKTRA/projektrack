@@ -14,6 +14,7 @@ use App\Users\OwnApproval;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Projects\Contracts\ProjectDirectory;
@@ -28,11 +29,7 @@ class PeriodController extends Controller
 {
     public function index(Request $request, TenantContext $tenant, ProjectDirectory $projects, OwnApproval $own): Response
     {
-        $month = $request->query('month');
-        $start = CarbonImmutable::parse(is_string($month) && preg_match('/^20\d{2}-(0[1-9]|1[0-2])\z/', $month) === 1 ? "{$month}-01" : now($tenant->current()->timezone)->startOfMonth()->toDateString(), 'UTC');
-        // Plain comparisons, so the index on the date is used.
-        $inMonth = fn () => TimeEntry::query()->where('work_date', '>=', $start->toDateString())->where('work_date', '<', $start->addMonth()->toDateString());
-        $page = $inMonth()->orderBy('work_date')->orderBy('id')->paginate(200)->withQueryString();
+        [$start, $page, $unapproved] = self::month($request, $tenant);
         $entries = $page->getCollection();
         $names = User::query()->whereIn('id', $entries->pluck('user_id')->unique()->values())->get()->keyBy('id');
         $packages = $projects->workPackages(array_values($entries->map(fn (TimeEntry $e): string => $e->work_package_id)->unique()->all()));
@@ -45,7 +42,7 @@ class PeriodController extends Controller
             'canCorrect' => $this->currentUser($request)->can('timesheets.correct'),
             // Nobody corrects their own time, but in a company of one person (S-1822).
             'me' => $own->on($this->currentUser($request)) ? null : $this->currentUser($request)->id,
-            'unapproved' => $inMonth()->where('status', '!=', 'approved')->count(),
+            'unapproved' => $unapproved,
             'previousPage' => $page->previousPageUrl(),
             'nextPage' => $page->nextPageUrl(),
             'entries' => $entries->map(fn (TimeEntry $e): array => [
@@ -58,7 +55,28 @@ class PeriodController extends Controller
         ]);
     }
 
+    /**
+     * What was asked for, else this month.
+     *
+     * @return array{CarbonImmutable, LengthAwarePaginator<int, TimeEntry>, int} its first day, its entries and how many of them are not approved
+     */
+    public static function month(Request $request, TenantContext $tenant): array
+    {
+        $month = $request->query('month');
+        $start = CarbonImmutable::parse(is_string($month) && preg_match('/^20\d{2}-(0[1-9]|1[0-2])\z/', $month) === 1 ? "{$month}-01" : now($tenant->current()->timezone)->startOfMonth()->toDateString(), 'UTC');
+        // Plain comparisons, so the index on the date is used.
+        $inMonth = fn () => TimeEntry::query()->where('work_date', '>=', $start->toDateString())->where('work_date', '<', $start->addMonth()->toDateString());
+
+        return [$start, $inMonth()->orderBy('work_date')->orderBy('id')->paginate(200)->withQueryString(), $inMonth()->where('status', '!=', 'approved')->count()];
+    }
+
     public function update(Request $request, Timesheets $timesheets): RedirectResponse
+    {
+        return to_route('timesheets.periods.index', ['month' => self::lock($request, $timesheets, $this->currentUser($request))]);
+    }
+
+    /** @return string the month that was closed or opened */
+    public static function lock(Request $request, Timesheets $timesheets, User $user): string
     {
         $request->validate([
             'month' => ['required', 'string', 'regex:/^20\d{2}-(0[1-9]|1[0-2])\z/'],
@@ -67,17 +85,20 @@ class PeriodController extends Controller
         ]);
         $month = $request->string('month')->toString();
         $locked = $request->boolean('locked');
-        $timesheets->setLocked($this->currentUser($request), $month, $locked, $locked ? null : $request->string('reason')->toString());
+        $timesheets->setLocked($user, $month, $locked, $locked ? null : $request->string('reason')->toString());
 
-        return to_route('timesheets.periods.index', ['month' => $month]);
+        return $month;
     }
 
     public function correct(Request $request, string $entry, Timesheets $timesheets): RedirectResponse
     {
-        $request->validate(['minutes' => ['required', 'integer', 'min:0', 'max:1560'], 'reason' => ['required', 'string', 'max:500']]);
-        $original = TimeEntry::query()->findOrFail($entry);
-        $timesheets->correct($this->currentUser($request), $original, $request->integer('minutes'), $request->string('reason')->toString());
+        return to_route('timesheets.periods.index', ['month' => self::correction($request, $entry, $timesheets, $this->currentUser($request))->work_date->format('Y-m')]);
+    }
 
-        return to_route('timesheets.periods.index', ['month' => $original->work_date->format('Y-m')]);
+    public static function correction(Request $request, string $entry, Timesheets $timesheets, User $user): TimeEntry
+    {
+        $request->validate(['minutes' => ['required', 'integer', 'min:0', 'max:1560'], 'reason' => ['required', 'string', 'max:500']]);
+
+        return $timesheets->correct($user, TimeEntry::query()->findOrFail($entry), $request->integer('minutes'), $request->string('reason')->toString());
     }
 }

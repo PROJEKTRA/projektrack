@@ -225,10 +225,15 @@ class IssueController extends Controller
 
     public function watch(Request $request, string $issue, Access $access, Issues $issues): RedirectResponse
     {
-        $user = $this->currentUser($request);
-        $issues->watch($access->issue($issue, $user), $request->boolean('watching'), $user);
+        self::keepWatch($request, $issue, $access, $issues, $this->currentUser($request));
 
         return back();
+    }
+
+    public static function keepWatch(Request $request, string $issue, Access $access, Issues $issues, User $user): void
+    {
+        $request->validate(['watching' => ['required', 'boolean']]);
+        $issues->watch($access->issue($issue, $user), $request->boolean('watching'), $user);
     }
 
     public function comment(Request $request, string $issue, Access $access, Issues $issues): RedirectResponse
@@ -241,11 +246,15 @@ class IssueController extends Controller
 
     public function editComment(Request $request, string $issue, string $comment, Access $access, Issues $issues): RedirectResponse
     {
-        $user = $this->currentUser($request);
-        $access->issue($issue, $user, 'work.comment');
-        $issues->editComment(IssueComment::query()->where('issue_id', $issue)->findOrFail($comment), self::body($request), $user);
+        self::changeComment($request, $issue, $comment, $access, $issues, $this->currentUser($request));
 
         return back();
+    }
+
+    public static function changeComment(Request $request, string $issue, string $comment, Access $access, Issues $issues, User $user): void
+    {
+        $access->issue($issue, $user, 'work.comment');
+        $issues->editComment(IssueComment::query()->where('issue_id', $issue)->findOrFail($comment), self::body($request), $user);
     }
 
     public function removeComment(Request $request, string $issue, string $comment, Access $access, Issues $issues): RedirectResponse
@@ -294,7 +303,12 @@ class IssueController extends Controller
 
     public function file(Request $request, string $issue, string $file, Access $access, FileStore $files): StreamedResponse
     {
-        $access->issue($issue, $this->currentUser($request));
+        return self::stored($request, $issue, $file, $access, $files, $this->currentUser($request));
+    }
+
+    public static function stored(Request $request, string $issue, string $file, Access $access, FileStore $files, User $user): StreamedResponse
+    {
+        $access->issue($issue, $user);
         $stored = StoredFile::query()->findOrFail(IssueFile::query()->where('issue_id', $issue)->findOrFail($file)->file_id);
 
         return $files->download($stored, $request->boolean('inline'));

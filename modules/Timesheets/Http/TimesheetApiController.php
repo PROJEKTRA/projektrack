@@ -11,12 +11,14 @@ use App\Ai\Gateway;
 use App\Api\ApiOperation;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Timesheets\Contracts\DayHints;
 use Modules\Timesheets\Contracts\TaskTimes;
 use Modules\Timesheets\Domain\TimeEntry;
+use Modules\Timesheets\Domain\TimePeriod;
 use Modules\Timesheets\Domain\Timers;
 use Modules\Timesheets\Domain\Timesheets;
 
@@ -26,6 +28,12 @@ class TimesheetApiController extends Controller
         'type' => 'object',
         'required' => ['id', 'date', 'work_package_id', 'duration_minutes', 'billable_minutes', 'status'],
         'properties' => ['id' => ['type' => 'string'], 'date' => ['type' => 'string', 'format' => 'date'], 'work_package_id' => ['type' => 'string'], 'job_role_id' => ['type' => ['string', 'null']], 'duration_minutes' => ['type' => 'integer'], 'billable_minutes' => ['type' => 'integer'], 'description' => ['type' => ['string', 'null']], 'status' => ['type' => 'string']],
+    ];
+
+    private const array OF_MONTH = [
+        ...self::ENTRY,
+        'required' => ['id', 'date', 'user_id', 'person', 'project_id', 'work_package_id', 'duration_minutes', 'billable_minutes', 'status', 'corrects_id'],
+        'properties' => [...self::ENTRY['properties'], 'user_id' => ['type' => 'string'], 'person' => ['type' => 'string'], 'project_id' => ['type' => 'string'], 'corrects_id' => ['type' => ['string', 'null'], 'description' => 'The approved entry a correction belongs to.'], 'correction_reason' => ['type' => ['string', 'null']]],
     ];
 
     private const array WAITING = [
@@ -193,6 +201,54 @@ class TimesheetApiController extends Controller
     public function decide(Request $request, Timesheets $timesheets): JsonResponse
     {
         return response()->json(['decided' => ApprovalController::decided($request, $timesheets, $this->currentUser($request))]);
+    }
+
+    #[ApiOperation(
+        summary: 'A month of the company, by default this one ("month", such as 2027-01): whether it is closed, how many entries are not approved, and all entries of all people, 200 on a page.',
+        scope: 'timesheets:approve',
+        permission: 'timesheets.lock_period',
+        response: ['type' => 'object', 'required' => ['month', 'locked', 'unapproved', 'data', 'page', 'pages'], 'properties' => ['month' => ['type' => 'string'], 'locked' => ['type' => 'boolean'], 'unapproved' => ['type' => 'integer'], 'data' => ['type' => 'array', 'items' => self::OF_MONTH], 'page' => ['type' => 'integer'], 'pages' => ['type' => 'integer']]],
+        tag: 'timesheets',
+    )]
+    public function month(Request $request, TenantContext $tenant): JsonResponse
+    {
+        [$start, $page, $unapproved] = PeriodController::month($request, $tenant);
+        $names = User::query()->whereIn('id', $page->getCollection()->pluck('user_id')->unique()->values())->pluck('name', 'id');
+
+        return response()->json([
+            'month' => $start->format('Y-m'), 'locked' => TimePeriod::isLocked($start->toDateString()), 'unapproved' => $unapproved,
+            'data' => $page->getCollection()->map(fn (TimeEntry $e): array => [...$this->row($e), 'project_id' => $e->project_id, 'user_id' => $e->user_id, 'person' => $names[$e->user_id] ?? '', 'corrects_id' => $e->corrects_id, 'correction_reason' => $e->correction_reason])->all(),
+            'page' => $page->currentPage(), 'pages' => $page->lastPage(),
+        ]);
+    }
+
+    #[ApiOperation(
+        summary: 'Close a month, so nobody books or corrects time in it any more, or open it again with a reason.',
+        scope: 'timesheets:approve',
+        permission: 'timesheets.lock_period',
+        response: ['type' => 'object', 'required' => ['month', 'locked'], 'properties' => ['month' => ['type' => 'string'], 'locked' => ['type' => 'boolean']]],
+        request: ['type' => 'object', 'required' => ['month', 'locked'], 'properties' => ['month' => ['type' => 'string', 'description' => 'Such as 2027-01'], 'locked' => ['type' => 'boolean'], 'reason' => ['type' => ['string', 'null'], 'maxLength' => 500, 'description' => 'Required to open it.']]],
+        tag: 'timesheets',
+    )]
+    public function lock(Request $request, Timesheets $timesheets): JsonResponse
+    {
+        return response()->json(['month' => PeriodController::lock($request, $timesheets, $this->currentUser($request)), 'locked' => $request->boolean('locked')]);
+    }
+
+    #[ApiOperation(
+        summary: 'Correct approved time of somebody else. "minutes" is what it should be in all; the difference becomes an entry of its own, and the approved one stays.',
+        scope: 'timesheets:approve',
+        permission: 'timesheets.correct',
+        response: ['type' => 'object', 'required' => ['id', 'minutes'], 'properties' => ['id' => ['type' => 'string'], 'minutes' => ['type' => 'integer', 'description' => 'The difference.']]],
+        status: 201,
+        request: ['type' => 'object', 'required' => ['minutes', 'reason'], 'properties' => ['minutes' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 1560], 'reason' => ['type' => 'string', 'maxLength' => 500]]],
+        tag: 'timesheets',
+    )]
+    public function correct(Request $request, string $entry, Timesheets $timesheets): JsonResponse
+    {
+        $correction = PeriodController::correction($request, $entry, $timesheets, $this->currentUser($request));
+
+        return response()->json(['id' => $correction->id, 'minutes' => $correction->duration_minutes], 201);
     }
 
     /** @return array{from: string, to: string} */
