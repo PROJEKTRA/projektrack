@@ -22,6 +22,7 @@ vi.mock('@/i18n/formats', () => ({
     formatDay: (v: string) => v,
     formatMoney: (v: number) => String(v),
     fractionDigits: () => 2,
+    numberLocale: () => 'en-GB',
     formatNumber: (v: number, digits = 0) =>
         digits ? v.toFixed(digits).replace('.', ',') : String(v),
 }));
@@ -652,6 +653,55 @@ it('shows quantity and price of a line in the format of the person', () => {
     expect(page.text()).toContain('60,00');
     expect(page.text()).toContain('1,5');
     expect(page.text()).not.toMatch(/60\.0|1\.5/);
+});
+
+it('takes a partial credit in the format of the person, so 1,250 is not 1.25', async () => {
+    const page = shallowMount(Invoice, {
+        props: {
+            invoice: {
+                ...invoice,
+                lines: [
+                    {
+                        id: '1',
+                        position: 1,
+                        description: 'Work',
+                        minutes: null,
+                        quantity: '1.0000',
+                        unit: 'piece',
+                        unit_price: '1250.0000',
+                        net_minor: 125000,
+                        discount_ppm: 0,
+                        expense_id: null,
+                    },
+                ],
+            },
+            today: '2026-12-01',
+            currencies: ['EUR'],
+            country: 'DE',
+            confirmed: true,
+            expenses: [],
+            hasXml: false,
+            cases: [],
+            fields: [],
+            fieldValues: {},
+            sealedFields: [],
+            recipients: [],
+            deliveries: [],
+            can: { create: true, finalize: true },
+        } as never,
+        global: {
+            mocks: { $t: (key: string) => key },
+            stubs: {
+                FormDialog: { template: '<form><slot /></form>' },
+                TextField: false,
+                Input: false,
+            },
+        },
+    });
+    const field = page.get<HTMLInputElement>('input[name="lines.1"]');
+    await field.setValue('1,250');
+    await field.trigger('change');
+    expect(field.element.value).toBe('1250');
 });
 
 it.each([

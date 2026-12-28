@@ -14,6 +14,7 @@ import { t } from '@/i18n/strings';
 import { formatHours, parseHours } from '@/lib/hours';
 import OwnFields from './OwnFields.vue';
 import { fieldValues } from '../customFields';
+import { formatMinor } from '@/lib/money';
 import { minor } from '../money';
 import type { ContractData, CustomField } from '../types';
 
@@ -44,7 +45,9 @@ function values() {
         budget_minutes:
             c?.budget_minutes == null ? '' : formatHours(c.budget_minutes),
         budget_minor:
-            c?.budget_minor == null ? '' : (c.budget_minor / 100).toFixed(2),
+            c?.budget_minor == null || !props.currency
+                ? ''
+                : formatMinor(c.budget_minor, props.currency),
         budget_warnings: (c?.budget_warnings ?? [70, 90, 100]).join(', '),
         rounding_minutes: String(c?.rounding_minutes ?? ''),
         minimum_minutes: String(c?.minimum_minutes ?? ''),
@@ -92,7 +95,7 @@ function submit(): void {
         ({ budget_minutes, budget_minor, budget_warnings, ...data }) => ({
             ...data,
             ...(props.money && props.currency
-                ? { budget_minor: minor(budget_minor) }
+                ? { budget_minor: minor(budget_minor, props.currency) }
                 : {}),
             ...(!props.contract || props.money
                 ? {

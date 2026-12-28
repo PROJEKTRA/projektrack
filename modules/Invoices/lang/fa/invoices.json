@@ -640,7 +640,7 @@
     "catalog.export": "خروجی CSV",
     "catalog.import": "ورود CSV",
     "catalog.import.title": "وارد کردن اقلام از فایل CSV",
-    "catalog.import.help": "UTF-8، حداکثر 2 MB و 1,000 ردیف. ستون‌ها: {columns}. فایل خروجی این ستون‌ها را دارد.",
+    "catalog.import.help": "UTF-8، حداکثر 2 MB و 1,000 ردیف. ستون‌ها: {columns}. فایل خروجی این ستون‌ها را دارد. قیمت‌ها بدون جداکننده هزارگان: 1250.50.",
     "catalog.import.file": "یک فایل CSV انتخاب کنید یا اینجا رها کنید",
     "catalog.import.check": "بررسی فایل",
     "catalog.import.run": "ورود",

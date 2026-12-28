@@ -628,6 +628,7 @@ const named = (list: Named[]) =>
                 class="self-end"
                 :aria-expanded="moreFilters"
                 data-test="more-filters"
+                @keydown.enter.stop
                 @click="moreFilters = !moreFilters"
                 >{{ $t('work:filter.more', { count: setFilters }) }}</Button
             >

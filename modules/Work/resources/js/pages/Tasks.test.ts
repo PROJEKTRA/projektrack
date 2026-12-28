@@ -62,6 +62,15 @@ describe('task list filters', () => {
         expect(button.attributes('aria-expanded')).toBe('false');
         expect(button.text()).toBe('work:filter.more');
 
+        // Enter opens it too, and does not search as in the fields.
+        const enter = new KeyboardEvent('keydown', {
+            key: 'Enter',
+            bubbles: true,
+            cancelable: true,
+        });
+        button.element.dispatchEvent(enter);
+        expect(enter.defaultPrevented).toBe(false);
+
         await button.trigger('click');
 
         expect(button.attributes('aria-expanded')).toBe('true');

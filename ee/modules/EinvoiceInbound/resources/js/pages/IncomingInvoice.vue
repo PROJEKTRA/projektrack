@@ -579,7 +579,7 @@ const rejection = useForm({ reason: '' });
                     <dt>
                         {{ $t('einvoice_inbound:field.tax') }}
                         <bdi>{{
-                            `${x.rate || '0'} % (${money(x.net_minor)})`
+                            `${formatDecimal(x.rate || '0')} % (${money(x.net_minor)})`
                         }}</bdi>
                         <bdi
                             v-if="x.reason"

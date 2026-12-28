@@ -648,7 +648,7 @@
     "catalog.export": "Export CSV",
     "catalog.import": "Import CSV",
     "catalog.import.title": "Import items from a CSV file",
-    "catalog.import.help": "UTF-8, at most 2 MB and 1,000 rows. Columns: {columns}. The export has them.",
+    "catalog.import.help": "UTF-8, at most 2 MB and 1,000 rows. Columns: {columns}. The export has them. Prices without a sign between the thousands: 1250.50.",
     "catalog.import.file": "Choose a CSV file or drop it here",
     "catalog.import.check": "Check the file",
     "catalog.import.run": "Import",

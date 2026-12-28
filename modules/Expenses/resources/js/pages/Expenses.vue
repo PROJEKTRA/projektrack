@@ -391,7 +391,13 @@ function remove(): void {
                         "
                     />
                     <p v-else class="text-sm text-destructive">
-                        {{ $t('expenses:errors.rate') }}
+                        {{
+                            $t(
+                                tabs.manage
+                                    ? 'expenses:errors.rate_own'
+                                    : 'expenses:errors.rate',
+                            )
+                        }}
                     </p>
                 </template>
                 <template v-else>

@@ -18,6 +18,7 @@ import TextField from '@/components/TextField.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDateTime, formatDay, formatMoney } from '@/i18n/formats';
+import { formatDecimal } from '@/lib/decimal';
 import { t } from '@/i18n/strings';
 import CostingDialog from '../components/CostingDialog.vue';
 import QuoteFiles from '../components/QuoteFiles.vue';
@@ -1251,7 +1252,7 @@ function errorsOf(form: { errors: unknown }) {
             v-model="delivery.quantities[l.position]"
             class="sm:col-span-2"
             :name="`quantities.${l.position}`"
-            :label="`${l.position}. ${l.description} (${$t('quotes:delivery.left', { quantity: l.remaining })} ${$t(`invoices:unit.${l.unit}`)})`"
+            :label="`${l.position}. ${l.description} (${$t('quotes:delivery.left', { quantity: formatDecimal(l.remaining) })} ${$t(`invoices:unit.${l.unit}`)})`"
             :errors="deliveryErrors"
             inputmode="decimal"
         />
@@ -1314,6 +1315,7 @@ function errorsOf(form: { errors: unknown }) {
                 v-model="project.fields[field.id]"
                 :name="`fields.${field.id}`"
                 :type="field.type === 'date' ? 'date' : 'text'"
+                :decimal="field.type === 'number'"
                 :label="field.name"
                 :maxlength="255"
                 :errors="errorsOf(project)"

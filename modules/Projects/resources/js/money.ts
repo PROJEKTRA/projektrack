@@ -3,13 +3,9 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-/** An amount as typed, in minor units; what is none stays as typed, so that the server names the mistake. */
-export function minor(text: string): number | string | null {
-    const match = /^(\d{1,10})(?:[.,](\d{1,2}))?$/.exec(text.trim());
+import { parseMinor } from '@/lib/money';
 
-    return text === ''
-        ? null
-        : match
-          ? Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0'))
-          : text;
+/** An amount as typed, in minor units; what is none stays as typed, so that the server names the mistake. */
+export function minor(text: string, currency: string): number | string | null {
+    return text === '' ? null : (parseMinor(text, currency) ?? text);
 }

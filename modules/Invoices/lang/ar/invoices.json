@@ -640,7 +640,7 @@
     "catalog.export": "تصدير CSV",
     "catalog.import": "استيراد CSV",
     "catalog.import.title": "استيراد الأصناف من ملف CSV",
-    "catalog.import.help": "UTF-8، بحد أقصى 2 ميغابايت و1,000 سطر. الأعمدة: {columns}. يتضمنها ملف التصدير.",
+    "catalog.import.help": "UTF-8، بحد أقصى 2 ميغابايت و1,000 سطر. الأعمدة: {columns}. يتضمنها ملف التصدير. الأسعار بدون فاصل الآلاف: 1250.50.",
     "catalog.import.file": "اختر ملف CSV أو أفلته هنا",
     "catalog.import.check": "فحص الملف",
     "catalog.import.run": "استيراد",

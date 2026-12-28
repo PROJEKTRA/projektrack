@@ -129,7 +129,7 @@ app(TenantContext::class)->run($tenant, function () use ($tenant, $since): void 
     check('project role project_member got none of them', $holds(ProjectRole::query()->where('key', 'project_member')->firstOrFail()) === []);
     check('the three rights are in the permission catalog', DB::table('permissions')->whereIn('key', $rights)->count() === 3);
     // The steps this update brings; a start version that has a step already ran it before the company was there.
-    $steps = [...($since('0.29.0') ? [] : ['bank.cash.write', 'role.tax_adviser', 'role.service_agent', 'role.product_owner']), ...($since('0.16.0') ? [] : ['projects.reports', 'projects.reports.send'])];
+    $steps = [...($since('0.30.0') ? [] : ['users.light_rules_by_hand']), ...($since('0.29.0') ? [] : ['bank.cash.write', 'role.tax_adviser', 'role.service_agent', 'role.product_owner']), ...($since('0.16.0') ? [] : ['projects.reports', 'projects.reports.send'])];
     check('the upgrade steps are marked once for the tenant', DB::table('tenant_upgrades')->where('tenant_id', $tenant->id)->whereIn('step', $steps)->count() === count($steps));
     $adviser = Role::query()->where('key', 'tax_adviser')->get();
     check('the tax adviser role came once, only with rights to view, and nobody holds it', $adviser->count() === 1 && array_filter($adviser[0]->permissionKeys(), fn (string $right): bool => ! str_ends_with($right, '.view')) === []

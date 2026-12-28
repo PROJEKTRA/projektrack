@@ -11,8 +11,10 @@ use App\Automation\Happened;
 use App\I18n\Formats;
 use App\I18n\TenantLanguages;
 use App\Integrations\Chat;
+use App\Models\AuditEntry;
 use App\Models\ProjectRole;
 use App\Models\Role;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Support\PublicAddress;
@@ -250,11 +252,9 @@ it('tries a rule without doing anything and starts one by hand', function () {
     expect($issue->refresh()->status_category)->toBe('todo')->and(IssueComment::query()->count())->toBe(0)->and(Run::query()->count())->toBe(0);
 
     $rule = autoRule($this->lead, 'work.manual', $steps, ['project_id' => $this->project->id]);
-    // Starting rules is not in the light licence, so a light member has no button.
-    $this->actingAs($this->member)->get("/tasks/{$issue->id}")->assertInertia(fn (AssertableInertia $p) => $p->has('rules', 0));
-    $this->post("/automation/{$rule->id}/start", ['item' => $issue->id])->assertForbidden();
-    $full = autoUser('project_lead', 'Mia', 'project_member');
-    $this->actingAs($full)->get("/tasks/{$issue->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('rules.0.id', $rule->id));
+    // Every member of the project may start it, a Light user too (BL-085).
+    $mia = autoUser('employee', 'Mia', 'project_member');
+    $this->actingAs($mia)->get("/tasks/{$issue->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('rules.0.id', $rule->id));
     $this->post("/automation/{$rule->id}/start", ['item' => $issue->id])->assertRedirect();
     expect($issue->refresh()->status_category)->toBe('done')->and(IssueComment::query()->sole()->body)->toBe('By Mia');
     $this->actingAs($this->stranger)->post("/automation/{$rule->id}/start", ['item' => $issue->id])->assertNotFound();
@@ -483,6 +483,23 @@ it('refuses a step that sets the end before the start, when it is saved (S-1782,
     $save('0', '')->assertSessionHasNoErrors();
 });
 
+it('tells what a rule did only who may read its runs, also who starts it', function () {
+    $steps = [['do' => 'work.comment', 'settings' => ['text' => 'Hello']]];
+    $rule = autoRule($this->lead, 'work.manual', $steps, ['project_id' => $this->project->id]);
+    $issue = autoIssue('One');
+    foreach (['employee', 'project_lead'] as $role) {
+        app(RoleManager::class)->grant(Role::query()->where('key', $role)->firstOrFail(), ['core.api_tokens.manage']);
+    }
+    $start = function (User $who) use ($rule, $issue): mixed {
+        app()->forgetScopedInstances();
+        Sanctum::actingAs($who->fresh(), ['automation:write']);
+
+        return $this->postJson("/api/v1/automation/{$rule->id}/start", ['item' => $issue->id])->assertOk()->json();
+    };
+    expect($start($this->member))->toMatchArray(['status' => 'done', 'log' => []])
+        ->and($start($this->lead)['log'])->not->toBe([]);
+});
+
 it('keeps an employee of a project a Light user, also one counted as Full before', function () {
     $ana = User::factory()->create();
     app(RoleManager::class)->assign($ana, Role::query()->where('key', 'employee')->firstOrFail());
@@ -493,7 +510,24 @@ it('keeps an employee of a project a Light user, also one counted as Full before
 
     // As every company from before the update has it.
     $ana->forceFill(['user_type' => UserType::Full])->saveQuietly();
-    (require database_path('migrations/2027_01_22_090000_refresh_light_users.php'))->up();
+    $context = app(TenantContext::class);
+    $second = Tenant::factory()->create();
+    $eva = $context->run($second, function (): User {
+        $eva = User::factory()->create();
+        $role = Role::factory()->create(['key' => 'own-work']);
+        app(RoleManager::class)->grant($role, ['automation.run_manual']);
+        app(RoleManager::class)->assign($eva, $role);
+        $eva->forceFill(['user_type' => UserType::Full])->saveQuietly();
+
+        return $eva;
+    });
+    $update = fn () => (require database_path('migrations/2027_01_22_090000_refresh_light_users.php'))->up();
+    $update();
+    expect($context->run($second, fn () => $eva->refresh()->user_type))->toBe(UserType::Light);
+    $noted = AuditEntry::query()->where('action', 'upgrade.applied')->get()->filter(fn (AuditEntry $e): bool => ($e->contextData()['step'] ?? null) === 'users.light_rules_by_hand');
+    // Once for each company: what somebody changes later stays.
+    $update();
+    expect($noted)->toHaveCount(1)->and($noted->first()->contextData()['now_light'])->toBeGreaterThan(0);
     expect($ana->refresh()->user_type)->toBe(UserType::Light)
         ->and(User::query()->whereKeyNot($ana->id)->where('user_type', UserType::Full)->exists())->toBeTrue();
 });

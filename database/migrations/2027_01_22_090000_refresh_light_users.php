@@ -6,6 +6,8 @@
  */
 
 use App\Authorization\RoleManager;
+use App\Authorization\UserType;
+use App\Models\User;
 use App\Tenancy\TenantUpgrades;
 use Illuminate\Database\Migrations\Migration;
 
@@ -17,10 +19,13 @@ return new class extends Migration
 {
     public function up(): void
     {
-        TenantUpgrades::run('users.light_rules_by_hand', function (): null {
+        TenantUpgrades::run('users.light_rules_by_hand', function (): ?array {
+            $full = fn (): int => User::query()->where('user_type', UserType::Full)->count();
+            $before = $full();
             app(RoleManager::class)->refreshAllTypes();
+            $light = $before - $full();
 
-            return null;
+            return $light === 0 ? null : ['now_light' => $light];
         });
     }
 

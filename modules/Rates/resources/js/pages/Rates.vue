@@ -627,6 +627,7 @@ function end(): void {
         <TextField
             v-model="fx.rate"
             name="rate"
+            inputmode="decimal"
             :label="$t('rates:exchange.rate')"
             :errors="fxErrors"
             required

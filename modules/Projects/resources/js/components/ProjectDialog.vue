@@ -16,6 +16,7 @@ import { t } from '@/i18n/strings';
 import { formatHours, parseHours } from '@/lib/hours';
 import OwnFields from './OwnFields.vue';
 import { fieldValues } from '../customFields';
+import { formatMinor } from '@/lib/money';
 import { minor } from '../money';
 import type {
     Option,
@@ -71,7 +72,12 @@ function values() {
         budget_minutes:
             p?.budget_minutes == null ? '' : formatHours(p.budget_minutes),
         budget_minor:
-            p?.budget_minor == null ? '' : (p.budget_minor / 100).toFixed(2),
+            p?.budget_minor == null
+                ? ''
+                : formatMinor(
+                      p.budget_minor,
+                      p.currency ?? props.meta.currency,
+                  ),
         currency: p?.currency ?? from?.currency ?? props.meta.currency,
         amber_percent: p?.amber_percent ?? 90,
         // Own fields (BL-052): what stands in them, text as typed.
@@ -134,7 +140,7 @@ function submit(): void {
                   }
                 : {}),
             ...(props.meta.can.money
-                ? { budget_minor: minor(budget_minor) }
+                ? { budget_minor: minor(budget_minor, form.currency) }
                 : {}),
         }),
     );

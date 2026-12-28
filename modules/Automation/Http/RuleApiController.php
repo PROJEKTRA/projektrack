@@ -14,6 +14,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Automation\Domain\Definition;
 use Modules\Automation\Domain\Engine;
+use Modules\Automation\Domain\Rule;
 use Modules\Automation\Domain\Rules;
 
 class RuleApiController extends Controller
@@ -102,11 +103,12 @@ class RuleApiController extends Controller
         return response()->json(RuleController::trial($request, $rules, $definition, $engine, $automations, $this->currentUser($request)));
     }
 
-    #[ApiOperation(summary: 'Start a rule with the trigger "by hand" on an item.', scope: 'automation:write', permission: 'automation.run_manual', response: ['type' => 'object', 'required' => ['status', 'log'], 'properties' => ['status' => self::TEXT, 'log' => self::LOG]], request: ['type' => 'object', 'required' => ['item'], 'properties' => ['item' => self::TEXT]], tag: 'automation')]
+    #[ApiOperation(summary: 'Start a rule with the trigger "by hand" on an item. The log is empty for who may not see the runs of the rule.', scope: 'automation:write', permission: 'automation.run_manual', response: ['type' => 'object', 'required' => ['status', 'log'], 'properties' => ['status' => self::TEXT, 'log' => self::LOG]], request: ['type' => 'object', 'required' => ['item'], 'properties' => ['item' => self::TEXT]], tag: 'automation')]
     public function start(Request $request, string $rule, Engine $engine): JsonResponse
     {
-        $run = RuleController::launch($request, $rule, $engine, $this->currentUser($request));
+        $user = $this->currentUser($request);
+        $run = RuleController::launch($request, $rule, $engine, $user);
 
-        return response()->json(['status' => $run->status, 'log' => $run->log]);
+        return response()->json(['status' => $run->status, 'log' => RuleController::readsLog(Rule::query()->findOrFail($run->automation_rule_id), $user) ? $run->log : []]);
     }
 }

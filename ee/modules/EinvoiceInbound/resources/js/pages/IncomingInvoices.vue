@@ -11,7 +11,6 @@ import { computed, ref } from 'vue';
 import IncomingInvoiceController from '@/actions/Modules/EinvoiceInbound/Http/IncomingInvoiceController';
 import FileDrop from '@/components/FileDrop.vue';
 import Heading from '@/components/Heading.vue';
-import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDay, formatMoney } from '@/i18n/formats';
@@ -121,7 +120,6 @@ function onlyOpen(on: boolean): void {
             <p class="text-sm text-muted-foreground">
                 {{ $t('einvoice_inbound:file_help') }}
             </p>
-            <InputError :message="form.errors.file" />
         </form>
         <ManualInvoice v-if="canReceive" :currency="currency" />
 

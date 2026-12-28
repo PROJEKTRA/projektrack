@@ -113,8 +113,9 @@ class RuleController extends Controller
 
     public function start(Request $request, string $rule, Engine $engine): RedirectResponse
     {
-        $run = self::launch($request, $rule, $engine, $this->currentUser($request));
-        $last = array_last($run->log);
+        $user = $this->currentUser($request);
+        $run = self::launch($request, $rule, $engine, $user);
+        $last = self::readsLog(Rule::query()->findOrFail($run->automation_rule_id), $user) ? array_last($run->log) : null;
         Inertia::flash('toast', match ($run->status) {
             'done' => ['type' => 'success', 'message' => __('automation:toast.ran')],
             'waiting' => ['type' => 'success', 'message' => __('automation:toast.waits')],
@@ -211,10 +212,16 @@ class RuleController extends Controller
         return ['id' => $rule->id, 'name' => $rule->name, 'project_id' => $rule->project_id, 'owner' => User::query()->find($rule->owner_id)->name ?? '', 'enabled' => $rule->enabled, 'paused' => $rule->paused, 'version' => $version->version_no, 'next_run' => $rule->enabled ? $rule->next_run_at?->toIso8601String() : null, 'conditions' => [], ...$version->content, ...($hidden ? ['conditions' => []] : []), 'hidden' => $hidden];
     }
 
+    /** Who may read what a rule did: its steps run with the rights of its owner and can name what others may not know. */
+    public static function readsLog(Rule $rule, User $user): bool
+    {
+        return app(Permissions::class)->allows($user, 'automation.logs.view', $rule->project_id) && app(Definition::class)->knows(app(Rules::class)->version($rule)->content, $user, $rule->project_id);
+    }
+
     /** @return list<array<string, mixed>>|null the last runs; null for who may not see them */
     public static function log(Rule $rule, User $user): ?array
     {
-        if (! app(Permissions::class)->allows($user, 'automation.logs.view', $rule->project_id) || ! app(Definition::class)->knows(app(Rules::class)->version($rule)->content, $user, $rule->project_id)) {
+        if (! self::readsLog($rule, $user)) {
             return null;
         }
         $runs = Run::query()->where('automation_rule_id', $rule->id)->latest('id')->limit(self::RUNS)->get();

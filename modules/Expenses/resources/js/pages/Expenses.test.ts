@@ -25,7 +25,7 @@ const rate = (id: string, from = '2026-01-01', to: string | null = null) => ({
     valid_to: to,
 });
 
-const open = (rates: ReturnType<typeof rate>[]) =>
+const open = (rates: ReturnType<typeof rate>[], manage = false) =>
     shallowMount(Expenses, {
         props: {
             month: '2027-01',
@@ -40,7 +40,7 @@ const open = (rates: ReturnType<typeof rate>[]) =>
             today: '2027-01-12',
             canSubmit: true,
             newDialog: true,
-            tabs: { own: true, approve: false, manage: false },
+            tabs: { own: true, approve: false, manage },
         } as never,
         global: {
             mocks: { $t: (key: string) => key },
@@ -66,6 +66,18 @@ it('keeps the chosen rate while the day is being written (F2)', async () => {
     }
     expect(rates().props('modelValue')).toBe('bicycle');
 });
+
+it.each([
+    [true, 'expenses:errors.rate_own'],
+    [false, 'expenses:errors.rate'],
+])(
+    'says where a rate is missing to who may add one (%s), and the others whom to ask',
+    async (manage, words) => {
+        const page = open([], manage);
+        await page.vm.$nextTick();
+        expect(page.findAll('p.text-destructive').at(-1)!.text()).toBe(words);
+    },
+);
 
 it('takes the rates and projects of a day only when it is written to the end (M1)', async () => {
     const page = open([

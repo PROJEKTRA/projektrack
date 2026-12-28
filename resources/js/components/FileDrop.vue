@@ -53,6 +53,7 @@ function take(files: FileList | File[] | null | undefined): void {
                 :name="name"
                 :accept="accept"
                 class="sr-only"
+                :aria-invalid="error ? true : undefined"
                 @click="($event.target as HTMLInputElement).value = ''"
                 @change="take(($event.target as HTMLInputElement).files)"
             />

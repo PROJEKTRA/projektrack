@@ -119,7 +119,7 @@ const inputClass =
 
         <nav
             v-if="groups.length > 1"
-            class="sticky top-0 z-10 -mx-4 flex flex-wrap gap-2 border-b bg-background px-4 py-3"
+            class="top-0 z-10 -mx-4 flex flex-wrap gap-2 border-b bg-background px-4 py-3 sm:sticky"
             :aria-label="$t('core:admin_settings.parts')"
             data-test="settings-parts"
         >
@@ -136,7 +136,7 @@ const inputClass =
             v-for="group in groups"
             :id="`settings-${group.component}`"
             :key="group.component"
-            class="max-w-2xl scroll-mt-32 space-y-6"
+            class="max-w-2xl scroll-mt-32 space-y-6 [&_:is(input,select,textarea,button)]:scroll-mt-32"
             :data-test="`settings-${group.component}`"
             @submit.prevent="save(group)"
         >

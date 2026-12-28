@@ -181,7 +181,10 @@ const over = computed(
     () =>
         props.license !== null &&
         (props.used.full > props.license.full ||
-            props.used.light > props.license.light),
+            // A free seat of a full user takes a light one (LicenseWarning says the same).
+            props.used.light >
+                props.license.light +
+                    Math.max(0, props.license.full - props.used.full)),
 );
 
 async function readFile(file: File | null): Promise<void> {

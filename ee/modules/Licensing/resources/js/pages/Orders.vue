@@ -13,6 +13,7 @@ import TextField from '@/components/TextField.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDay, formatMoney, formatNumber } from '@/i18n/formats';
+import { formatDecimal } from '@/lib/decimal';
 import { t } from '@/i18n/strings';
 
 type Plan = {
@@ -255,7 +256,7 @@ const planErrors = computed(
             <ul class="text-sm">
                 <li v-for="p in plans" :key="p.id">
                     <bdi>{{
-                        `${p.name}: ${p.full_price} / ${p.light_price} ${p.currency}`
+                        `${p.name}: ${formatDecimal(p.full_price, 2)} / ${formatDecimal(p.light_price, 2)} ${p.currency}`
                     }}</bdi>
                     <Badge v-if="p.provider_product" variant="secondary">{{
                         $t('licensing:channel.checkout')

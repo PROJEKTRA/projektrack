@@ -14,6 +14,8 @@ use App\Assistant\Field;
 use App\Assistant\Given;
 use App\Assistant\Names;
 use App\Assistant\Step;
+use App\Documents\Pdf;
+use App\I18n\Formats;
 use App\Models\User;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\Request;
@@ -76,6 +78,6 @@ final class AddRate implements Action
     {
         $rule = RateController::addRule(Request::create('/', 'POST', [...array_intersect_key($values, ['rate' => 0, 'currency' => 0, 'valid_from' => 0]), 'kind' => 'sales', 'scope' => 'project', 'scope_id' => $values['project'] ?? null]), $this->rates, $this->companies, $this->projects, $user);
 
-        return new Done($rule->id, trim(($this->projects->projects([(string) $rule->scope_id])[(string) $rule->scope_id]['name'] ?? '').' '.rtrim(rtrim($rule->rate, '0'), '.')." {$rule->currency}"), route('rates.index', [], false));
+        return new Done($rule->id, trim(($this->projects->projects([(string) $rule->scope_id])[(string) $rule->scope_id]['name'] ?? '').' '.Pdf::decimal($rule->rate, 2, app(Formats::class)->for($user)->locale)." {$rule->currency}"), route('rates.index', [], false));
     }
 }

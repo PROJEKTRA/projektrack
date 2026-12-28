@@ -265,8 +265,8 @@ describe('versioned bundle', function () {
         $public = bundleMeta();
         $anonymous = $this->get($public['url'])->assertOk()->json('messages');
         expect(array_filter(array_keys($anonymous), $isModule))->toBe([]);
-        // The words of the audit log name every function there is.
-        $ofAudit = fn (string $id): bool => str_starts_with($id, 'core:audit.');
+        // The words of the audit log name every function there is, those of the system check what it runs on.
+        $ofAudit = fn (string $id): bool => str_starts_with($id, 'core:audit.') || str_starts_with($id, 'core:doctor.');
         expect(array_filter(array_keys($anonymous), $ofAudit))->toBe([]);
 
         $user = User::factory()->create(['locale' => 'bs']);

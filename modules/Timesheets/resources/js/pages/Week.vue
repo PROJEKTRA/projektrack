@@ -355,10 +355,10 @@ const wrong = computed(() =>
                     cellOf(line, d.date)?.error &&
                     cellKey(line, d.date) !== selected.value,
             )
-            .map(
-                (d) =>
-                    `${nameOf(line)}, ${formatDay(d.date)}: ${cellOf(line, d.date).error}`,
-            ),
+            .map((d) => ({
+                name: nameOf(line),
+                why: `, ${formatDay(d.date)}: ${cellOf(line, d.date).error}`,
+            })),
     ),
 );
 const anyDraft = computed(() => Object.values(cells).some((c) => c.saved > 0));
@@ -1060,8 +1060,8 @@ const approvals = computed(() => {
                 role="alert"
                 data-test="not-stored"
             >
-                <li v-for="line in wrong" :key="line">
-                    <bdi>{{ line }}</bdi>
+                <li v-for="line in wrong" :key="line.name + line.why">
+                    <bdi>{{ line.name }}</bdi>{{ line.why }}
                 </li>
             </ul>
             <p

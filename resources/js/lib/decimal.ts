@@ -13,6 +13,9 @@ import {
 function signs(meta: FormatsMeta): { group: string; decimal: string } {
     const parts = new Intl.NumberFormat(numberLocale(meta.locale), {
         numberingSystem: 'latn',
+        // As amounts are shown: Austria writes 1 250,50 but EUR 1.250,50.
+        style: 'currency',
+        currency: 'EUR',
     }).formatToParts(1234567.8);
     const sign = (type: string, usual: string) =>
         parts.find((part) => part.type === type)?.value ?? usual;
@@ -30,8 +33,14 @@ export function readDecimal(
     text: string,
     meta: FormatsMeta = formatsMeta(),
 ): string {
-    const typed = text.trim();
     const { group, decimal } = signs(meta);
+    // Arabic and Persian digits and signs, and the long minus, as the app itself shows them.
+    const typed = text
+        .trim()
+        .replace(/[٠-٩۰-۹]/g, (digit) => String(digit.charCodeAt(0) & 15))
+        .replace(/٬/g, group)
+        .replace(/٫/g, decimal)
+        .replace(/^\u2212/, '-');
     const grouped =
         /^(-?[1-9]\d{0,2})((?:([.,\s'’])\d{3})(?:\3\d{3})*)(?:([.,])(\d+))?$/.exec(
             typed,
@@ -47,7 +56,10 @@ export function readDecimal(
         return grouped[5] ? `${whole}.${grouped[5]}` : whole;
     }
 
-    return /^-?\d+[.,]\d+$/.test(typed) ? typed.replace(',', '.') : text;
+    // Zeros nobody needs would be too many decimals for an amount: "1,250" (bs) is 1.25.
+    return /^-?\d+[.,]\d+$/.test(typed)
+        ? typed.replace(',', '.').replace(/(\.\d\d\d*?)0+$/, '$1')
+        : typed;
 }
 
 /** A plain number as a person would type it: "1250.5000" is "1250,50" (bs). */

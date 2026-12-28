@@ -15,6 +15,7 @@ import PdfPreview from '@/components/PdfPreview.vue';
 import CountryField from '@/components/CountryField.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
+import { formatDecimal, showDecimal } from '@/lib/decimal';
 import InputError from '@/components/InputError.vue';
 import LookChoice from '@/components/LookChoice.vue';
 import RegionField from '@/components/RegionField.vue';
@@ -29,15 +30,11 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import {
-    formatDay,
-    formatMoney,
-    formatNumber,
-    fractionDigits,
-} from '@/i18n/formats';
+import { formatDay, formatMoney, formatNumber } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { requestJson } from '@/lib/requestJson';
 import { formatHours } from '@/lib/hours';
+import { formatMinor } from '@/lib/money';
 import { rateClasses } from '@/lib/rateClasses';
 import DraftEditor from '../components/DraftEditor.vue';
 import EInvoiceCheck from '../components/EInvoiceCheck.vue';
@@ -408,8 +405,7 @@ const pay = useForm({ amount: '', paid_on: props.today, note: '' });
 /** Most customers pay what is open: it stands there and can be changed. */
 function openPay(): void {
     const { open_minor: open, currency } = props.invoice;
-    const digits = fractionDigits(currency);
-    pay.amount = open ? (open / 10 ** digits).toFixed(digits) : '';
+    pay.amount = open ? formatMinor(open, currency) : '';
     dialog.value = 'pay';
 }
 
@@ -656,7 +652,11 @@ const filledFields = computed(() =>
                   return {
                       label: f.label,
                       value:
-                          value && f.type === 'date' ? formatDay(value) : value,
+                          value && f.type === 'date'
+                              ? formatDay(value)
+                              : f.type === 'number'
+                                ? showDecimal(value)
+                                : value,
                   };
               })
               .filter((f) => f.value !== '')
@@ -1943,6 +1943,7 @@ function finishEdit(): void {
                     conversion.rate
                         ? $t('invoices:currency_rate', {
                               ...conversion.rate,
+                              rate: formatDecimal(conversion.rate.rate),
                               date: formatDay(conversion.rate.date),
                           })
                         : $t('invoices:currency_no_rate')
@@ -2058,6 +2059,7 @@ function finishEdit(): void {
             :key="l.position"
             :model-value="credit.lines[l.position] ?? ''"
             :name="`lines.${l.position}`"
+            inputmode="decimal"
             :label="`${l.description} (${money(l.net_minor - (l.discount_share_minor ?? 0))})`"
             :errors="creditErrors"
             @update:model-value="

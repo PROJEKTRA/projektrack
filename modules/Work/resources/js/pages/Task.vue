@@ -17,6 +17,7 @@ import TextField from '@/components/TextField.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDateTime, formatDay, formatNumber } from '@/i18n/formats';
+import { formatDecimal, showDecimal } from '@/lib/decimal';
 import { t } from '@/i18n/strings';
 import { choiceName } from '../people';
 import { formatHours, parseHours } from '@/lib/hours';
@@ -260,7 +261,7 @@ const facts = computed(() => {
                 ? null
                 : formatHours(i.estimate_minutes),
         ],
-        ['points', i.points],
+        ['points', i.points ? formatDecimal(String(i.points)) : null],
         ['start_date', i.start_date ? formatDay(i.start_date) : null],
         ['due_date', i.due_date ? formatDay(i.due_date) : null],
         ['created_at', formatDateTime(i.created_at)],
@@ -276,6 +277,11 @@ function value(field: string, text: string | null): string {
 
     if (field === 'priority') {
         return t(`work:priority.${text}`);
+    }
+
+    // The kind of an own field.
+    if (field === 'number') {
+        return showDecimal(text);
     }
 
     if (field === 'estimate_minutes') {

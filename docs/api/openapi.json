@@ -5946,7 +5946,7 @@
                 "tags": [
                     "automation"
                 ],
-                "summary": "Start a rule with the trigger \"by hand\" on an item.",
+                "summary": "Start a rule with the trigger \"by hand\" on an item. The log is empty for who may not see the runs of the rule.",
                 "x-scope": "automation:write",
                 "responses": {
                     "200": {
