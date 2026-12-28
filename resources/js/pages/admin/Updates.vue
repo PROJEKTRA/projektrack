@@ -3,7 +3,8 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Head, router, usePoll } from '@inertiajs/vue3';
+import { computed, watch } from 'vue';
 import UpdateController from '@/actions/App/Http/Controllers/Admin/UpdateController';
 import Heading from '@/components/Heading.vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -11,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDateTime, formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
+import { helpOpen } from '@/lib/help';
 
 defineOptions({
     layout: () => ({
@@ -20,7 +22,7 @@ defineOptions({
     }),
 });
 
-defineProps<{
+const props = defineProps<{
     version: string;
     /** The Docker stack updates itself with a command. */
     docker: boolean;
@@ -33,6 +35,24 @@ defineProps<{
         /** Said only when it is known, never by default. */
         well: boolean;
     };
+    /** The update on this page cannot take a database of this kind back. */
+    postgresql: string | null;
+    release: {
+        found: string | null;
+        waiting: boolean;
+        check: {
+            at: string;
+            ok: boolean;
+            from: string;
+            to: string;
+            problems: { key: string; text: string }[];
+            migrations: number;
+            minutes: number;
+            closed: number;
+            changed: { known: boolean; count: number; names: string[] };
+            html: string;
+        } | null;
+    };
     versions: { version: string; day: string; html: string }[];
     notices: {
         number: string;
@@ -43,6 +63,27 @@ defineProps<{
 }>();
 
 const command = './projektrack update projektrack-X.Y.Z';
+
+// The scheduler checks; its result appears by itself.
+const poll = usePoll(5000, { only: ['release'] }, { autoStart: false });
+watch(
+    () => props.release.waiting,
+    (waiting) => (waiting ? poll.start() : poll.stop()),
+    { immediate: true },
+);
+const more = computed(() => {
+    const changed = props.release.check?.changed;
+
+    return changed ? changed.count - changed.names.length : 0;
+});
+
+function check(): void {
+    router.post(UpdateController.check.url(), {}, { preserveScroll: true });
+}
+
+function byHand(): void {
+    helpOpen.value = true;
+}
 
 function ask(on: boolean): void {
     router.post(UpdateController.look.url(), { on }, { preserveScroll: true });
@@ -170,6 +211,157 @@ function ask(on: boolean): void {
                     class="block rounded-md bg-muted p-2"
                     v-text="command"
                 ></code>
+            </div>
+        </section>
+
+        <section v-if="!docker" class="space-y-3" data-test="release">
+            <Heading
+                variant="small"
+                :title="$t('core:updates.release.title')"
+            />
+            <p v-if="postgresql" class="text-sm" data-test="postgresql">
+                {{ postgresql }}
+            </p>
+            <template v-else>
+                <p class="text-sm text-muted-foreground">
+                    {{ $t('core:updates.release.where') }}
+                </p>
+                <p class="text-sm" data-test="found">
+                    {{
+                        release.found
+                            ? $t('core:updates.release.found', {
+                                  file: release.found,
+                              })
+                            : $t('core:updates.release.none')
+                    }}
+                </p>
+                <p
+                    v-if="release.waiting"
+                    role="status"
+                    class="text-sm"
+                    data-test="waiting"
+                >
+                    {{ $t('core:updates.release.waiting') }}
+                </p>
+                <div
+                    v-if="release.check"
+                    class="space-y-3 rounded-md border p-3 text-sm"
+                    role="status"
+                    data-test="checked"
+                >
+                    <template v-if="release.check.ok">
+                        <p class="font-medium">
+                            {{
+                                $t('core:updates.release.fits', {
+                                    from: release.check.from,
+                                    to: release.check.to,
+                                })
+                            }}
+                        </p>
+                        <p>
+                            {{
+                                $t('core:updates.release.time', {
+                                    minutes: release.check.minutes,
+                                    closed: release.check.closed,
+                                })
+                            }}
+                            {{
+                                $t('core:updates.release.migrations', {
+                                    count: release.check.migrations,
+                                })
+                            }}
+                        </p>
+                    </template>
+                    <template v-else>
+                        <p class="font-medium">
+                            {{ $t('core:updates.release.problems') }}
+                        </p>
+                        <ul class="list-disc space-y-1 ps-5">
+                            <li
+                                v-for="(problem, i) in release.check.problems"
+                                :key="i"
+                                :data-test="`problem-${problem.key}`"
+                            >
+                                {{ problem.text }}
+                            </li>
+                        </ul>
+                    </template>
+                    <template
+                        v-if="
+                            release.check.migrations + release.check.minutes > 0
+                        "
+                    >
+                        <p
+                            v-if="!release.check.changed.known"
+                            data-test="changed-unknown"
+                        >
+                            {{ $t('core:updates.release.changed_unknown') }}
+                        </p>
+                        <div
+                            v-else-if="release.check.changed.count > 0"
+                            data-test="changed"
+                        >
+                            <p>
+                                {{
+                                    $t('core:updates.release.changed', {
+                                        count: release.check.changed.count,
+                                    })
+                                }}
+                            </p>
+                            <ul
+                                class="list-disc ps-5 break-all"
+                                data-test="changed-names"
+                            >
+                                <li
+                                    v-for="name in release.check.changed.names"
+                                    :key="name"
+                                >
+                                    <bdi>{{ name }}</bdi>
+                                </li>
+                                <li v-if="more > 0">
+                                    {{
+                                        $t('core:updates.release.more', {
+                                            count: more,
+                                        })
+                                    }}
+                                </li>
+                            </ul>
+                        </div>
+                    </template>
+                    <details v-if="release.check.html">
+                        <summary class="cursor-pointer font-medium">
+                            {{ $t('core:updates.release.news') }}
+                        </summary>
+                        <!-- Signed notes, rendered on the server with raw HTML escaped. -->
+                        <!-- eslint-disable vue/no-v-html -->
+                        <div
+                            class="release-notes mt-3"
+                            dir="auto"
+                            v-html="release.check.html"
+                        />
+                        <!-- eslint-enable vue/no-v-html -->
+                    </details>
+                    <p class="text-muted-foreground">
+                        {{
+                            $t('core:updates.release.checked_at', {
+                                date: formatDateTime(release.check.at),
+                            })
+                        }}
+                    </p>
+                </div>
+            </template>
+            <div class="flex flex-wrap gap-2">
+                <Button
+                    v-if="!postgresql"
+                    variant="outline"
+                    :disabled="release.waiting"
+                    data-test="check"
+                    @click="check"
+                    >{{ $t('core:updates.release.check') }}</Button
+                >
+                <Button variant="ghost" data-test="by-hand" @click="byHand">{{
+                    $t('core:updates.release.by_hand')
+                }}</Button>
             </div>
         </section>
 

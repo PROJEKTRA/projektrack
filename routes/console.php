@@ -46,6 +46,7 @@ use App\Tenancy\Addresses;
 use App\Tenancy\TenantContext;
 use App\Tenancy\TenantResolver;
 use App\Tenancy\TenantScope;
+use App\Update\ReleaseCheck;
 use App\Update\VersionList;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
@@ -653,6 +654,7 @@ Schedule::command('projektrack:doctor --requested')->everyMinute()->withoutOverl
 
 // S-1876: the list of versions; asked for outside only where that is switched on, read from the folder in any case.
 Schedule::command('projektrack:update:look')->dailyAt('04:20')->withoutOverlapping(10);
+Schedule::command('projektrack:update:check --requested')->everyMinute()->withoutOverlapping(20)->when(fn (): bool => Cache::has(ReleaseCheck::REQUESTED_KEY));
 Schedule::command('projektrack:update:look --requested')->everyMinute()->withoutOverlapping(10)->when(fn (): bool => Cache::has(VersionList::REQUESTED_KEY));
 
 // S-0974: the license is validated anew and the clock watched; problems are logged as critical.

@@ -11,6 +11,8 @@ use App\Audit\AuditLog;
 use App\Doctor\DoctorAccess;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Update\ReleaseCheck;
+use App\Update\ReleasePackage;
 use App\Update\VersionList;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,7 +28,7 @@ use Inertia\Response;
  */
 class UpdateController extends Controller
 {
-    public function __construct(private readonly DoctorAccess $access, private readonly VersionList $versions, private readonly AuditLog $audit) {}
+    public function __construct(private readonly DoctorAccess $access, private readonly VersionList $versions, private readonly AuditLog $audit, private readonly ReleaseCheck $check) {}
 
     public function index(Request $request): Response
     {
@@ -49,6 +51,8 @@ class UpdateController extends Controller
                 'well' => $list !== null && $open === [] && ! $silent,
             ],
             'versions' => array_map(fn (array $v): array => ['version' => $v['version'], 'day' => $v['day'], 'html' => $this->html($this->words($v['notes']))], $list === null ? [] : $this->versions->newer($list)),
+            'postgresql' => config('database.connections.'.config()->string('database.default').'.driver') === 'pgsql' ? __('core:updates.problem.postgresql') : null,
+            'release' => $this->release(),
             'notices' => array_map(fn (array $n): array => ['number' => $n['number'], 'critical' => VersionList::critical($n), 'fixedIn' => $n['fixed_in'], 'text' => $this->words($n['text'])], $open),
         ]);
     }
@@ -66,6 +70,35 @@ class UpdateController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __($on ? 'core:updates.look.switched_on' : 'core:updates.look.switched_off')]);
 
         return back();
+    }
+
+    /** The scheduler checks: the update runs with its PHP, its rights and without its time limit. */
+    public function check(Request $request): RedirectResponse
+    {
+        $this->operatorOnly($request);
+        Cache::put(ReleaseCheck::REQUESTED_KEY, PHP_VERSION, now()->addHour());
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('core:updates.release.requested')]);
+
+        return back();
+    }
+
+    /** @return array<string, mixed> */
+    private function release(): array
+    {
+        $package = ReleasePackage::newest(VersionList::folder());
+        $waiting = Cache::has(ReleaseCheck::REQUESTED_KEY) || Cache::has(ReleaseCheck::RUNNING_KEY);
+        $last = $waiting ? null : $this->check->last();
+
+        return [
+            'found' => $package === null ? null : basename($package->zip),
+            'waiting' => $waiting,
+            'check' => $last === null ? null : [
+                ...array_diff_key($last, ['stamp' => true, 'zip' => true, 'news' => true]),
+                'ok' => $last['problems'] === [],
+                'problems' => array_map(fn (array $p): array => ['key' => $p['key'], 'text' => __('core:updates.problem.'.$p['key'], $p['args'])], $last['problems']),
+                'html' => $this->html($this->words($last['news'])),
+            ],
+        ];
     }
 
     private function operatorOnly(Request $request): User

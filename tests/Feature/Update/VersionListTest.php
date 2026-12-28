@@ -5,10 +5,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-use App\Authorization\RoleManager;
 use App\Doctor\Doctor;
 use App\Doctor\Finding;
-use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Notifications\SecurityNotice;
@@ -22,6 +20,8 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Process;
 use Inertia\Testing\AssertableInertia;
+
+require_once __DIR__.'/helpers.php';
 
 /*
  * S-1876: new versions and security notices, from a file signed with the key of the releases.
@@ -83,20 +83,12 @@ function offerList(array $list): void
     Http::fake([LIST_URL => Http::response($list[0]), LIST_URL.'.sig' => Http::response($list[1])]);
 }
 
-function updatesAdmin(string $locale = 'en'): User
-{
-    $admin = User::factory()->withTwoFactor()->create(['locale' => $locale]);
-    app(RoleManager::class)->assign($admin, Role::query()->where('key', 'admin')->firstOrFail());
-
-    return $admin;
-}
-
 it('S-1876 asks nobody until an administrator switches it on, and says nothing about the installation then', function () {
     offerList(versionList());
     $this->artisan('projektrack:update:look')->assertSuccessful();
     Http::assertNothingSent();
 
-    $admin = updatesAdmin();
+    $admin = updateOperator();
     $this->actingAs($admin)->get('/admin/updates')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
         ->component('admin/Updates')->where('version', '0.31.0')->where('look.on', false)->where('look.possible', true)->where('versions', []));
 
@@ -135,7 +127,7 @@ it('S-1876 shows a new version with its day and its notes in my language', funct
     $this->artisan('projektrack:update:look')->assertSuccessful();
 
     $versions = null;
-    $this->actingAs(updatesAdmin('bs'))->get('/admin/updates')->assertInertia(function (AssertableInertia $page) use (&$versions) {
+    $this->actingAs(updateOperator('bs'))->get('/admin/updates')->assertInertia(function (AssertableInertia $page) use (&$versions) {
         $page->where('versions', function ($shown) use (&$versions): bool {
             $versions = collect($shown)->all();
 
@@ -145,15 +137,15 @@ it('S-1876 shows a new version with its day and its notes in my language', funct
     expect($versions)->toHaveCount(1)->and($versions[0]['version'])->toBe('0.31.1')->and($versions[0]['day'])->toBe('2027-02-01')
         ->and($versions[0]['html'])->toContain('Popravke');
     // Text from outside stays text.
-    $this->actingAs(updatesAdmin('en'))->get('/admin/updates')->assertInertia(fn (AssertableInertia $page) => $page
+    $this->actingAs(updateOperator('en'))->get('/admin/updates')->assertInertia(fn (AssertableInertia $page) => $page
         ->where('versions.0.html', fn (string $html): bool => str_contains($html, 'Repairs') && ! str_contains($html, '<script>')));
 });
 
 it('S-1876 makes a hole in my version critical and tells the administrators of the operator once', function () {
     placeList(versionList(['notices' => [hole(), hole('low', 'PT-2027-02'), [...hole('critical', 'PT-2026-09'), 'before' => '0.30.0'], [...hole('high', 'PT-2027-03'), 'from' => '0.31.1', 'before' => '0.31.2']]]));
-    $admin = updatesAdmin();
+    $admin = updateOperator();
     $other = User::factory()->create();
-    $gone = updatesAdmin();
+    $gone = updateOperator();
     $gone->forceFill(['deactivated_at' => now()])->save();
 
     $this->artisan('projektrack:update:look')->assertSuccessful();
@@ -180,7 +172,7 @@ it('S-1876 makes a hole in my version critical and tells the administrators of t
 
 it('S-1876 lets nobody but administrators of the operator learn version or notice', function () {
     placeList(versionList(['notices' => [hole()]]));
-    $admin = updatesAdmin();
+    $admin = updateOperator();
     $this->actingAs(User::factory()->create())->get('/admin/updates')->assertForbidden();
 
     $operator = Tenant::factory()->create();
@@ -199,7 +191,7 @@ it('S-1876 does not use a file that is changed, signed by another key, or older 
     placeList($list());
     $read = app(VersionList::class)->read();
     expect($read['problem'])->toBe($problem)->and($read['list'])->toBeNull();
-    $this->actingAs(updatesAdmin())->get('/admin/updates')->assertInertia(fn (AssertableInertia $page) => $page->where('look.problem', $problem)->where('versions', []));
+    $this->actingAs(updateOperator())->get('/admin/updates')->assertInertia(fn (AssertableInertia $page) => $page->where('look.problem', $problem)->where('versions', []));
 })->with([
     'changed' => [fn (): array => [str_replace('0.31.1', '0.31.2', versionList()[0]), versionList()[1]], 'unsigned'],
     'another key' => [fn (): array => versionList([], sodium_crypto_sign_secretkey(sodium_crypto_sign_keypair())), 'unsigned'],
@@ -221,7 +213,7 @@ it('S-1876 keeps the good file when what it is sent is not genuine or older', fu
 it('S-1876 reads a file put into the folder by hand in the same way', function () {
     Http::fake();
     placeList(versionList());
-    $this->actingAs(updatesAdmin())->get('/admin/updates')->assertInertia(fn (AssertableInertia $page) => $page->where('look.on', false)->where('versions.0.version', '0.31.1'));
+    $this->actingAs(updateOperator())->get('/admin/updates')->assertInertia(fn (AssertableInertia $page) => $page->where('look.on', false)->where('versions.0.version', '0.31.1'));
     Http::assertNothingSent();
 });
 
@@ -231,7 +223,7 @@ it('S-1876 says since when it knows nothing new after 14 days, and does not say 
     app(VersionList::class)->switch(true);
     offerList(versionList());
     $this->artisan('projektrack:update:look');
-    $page = fn (?string $since, bool $well) => $this->flushSession()->actingAs(updatesAdmin())->get('/admin/updates')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('look.silentSince', $since)->where('look.well', $well));
+    $page = fn (?string $since, bool $well) => $this->flushSession()->actingAs(updateOperator())->get('/admin/updates')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('look.silentSince', $since)->where('look.well', $well));
     $page(null, true);
 
     Http::swap(new Factory);
@@ -246,12 +238,12 @@ it('S-1876 says since when it knows nothing new after 14 days, and does not say 
 });
 
 it('S-1876 never says that all is well when it knows nothing', function () {
-    $this->actingAs(updatesAdmin())->get('/admin/updates')->assertInertia(fn (AssertableInertia $page) => $page->where('look.well', false)->where('look.knownAt', null));
+    $this->actingAs(updateOperator())->get('/admin/updates')->assertInertia(fn (AssertableInertia $page) => $page->where('look.well', false)->where('look.knownAt', null));
 });
 
 it('S-1876 names the command of the Docker stack instead of the update on the page', function () {
     config(['release.stack' => 'docker']);
-    $this->actingAs(updatesAdmin())->get('/admin/updates')->assertInertia(fn (AssertableInertia $page) => $page->where('docker', true));
+    $this->actingAs(updateOperator())->get('/admin/updates')->assertInertia(fn (AssertableInertia $page) => $page->where('docker', true));
 });
 
 it('S-1876 makes and signs the list with the script of the release, and the program reads it', function () {

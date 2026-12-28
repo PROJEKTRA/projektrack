@@ -3,6 +3,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { ref } from 'vue';
+
+/** Set by a page to open the help beside it. */
+export const helpOpen = ref(false);
+
 /** The chapters of the guides about a page (PRD-HELP-01). */
 export type Topic = { title: string; pages: string[]; html: string };
 export type Guide = { key: string; title: string; topics: Topic[] };

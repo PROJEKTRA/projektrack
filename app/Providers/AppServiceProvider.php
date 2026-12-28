@@ -30,6 +30,7 @@ use App\Settings\Settings;
 use App\Settings\SettingsSaving;
 use App\SharedLinks\SharedLinks;
 use App\SharedLinks\SharedLinkTargets;
+use App\Update\Place;
 use App\Update\UpdateFindings;
 use App\Users\OwnApproval;
 use Carbon\CarbonImmutable;
@@ -80,6 +81,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(Trial::class);
         // What the system check says about the version that runs (S-1876).
         $this->app->tag([UpdateFindings::class], FindingSource::TAG);
+        $this->app->when(Place::class)->needs('$base')->give(fn (): string => str_replace('\\', '/', base_path()));
         // Brand of the current tenant (S-0911).
         $this->app->scoped(Brand::class);
         // A migrate by hand gets the checks of projektrack:install (BL-047).

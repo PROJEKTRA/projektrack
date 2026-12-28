@@ -48,6 +48,8 @@ final class Strings
         'core:passwords.',
         'core:sign_up.mail.',
         'core:sign_up.mail_opened.',
+        'core:updates.problem.',
+        'core:updates.security_mail',
         'core:validation.',
     ];
 

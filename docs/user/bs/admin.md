@@ -171,6 +171,25 @@ Odbijaju se datoteke s makroima, komentarima ili praćenim izmjenama, sa slikama
 
 **Licenca** i **Provjera sistema** vide se samo administratorima firme koja upravlja instalacijom.
 
+<!-- help: admin/Updates -->
+## Ažuriranja
+
+Vidi se samo administratorima firme koja upravlja instalacijom.
+
+1. Otvorite **Ažuriranja**. Stranica prikazuje verziju koja radi, a ako je traženje uključeno, i novije verzije i sigurnosna obavještenja.
+2. Preuzmite ZIP nove verzije sa `SHA256SUMS` i `SHA256SUMS.sig`. Sve tri datoteke stavite u folder `storage/releases` pomoću upravitelja datotekama kod vašeg hosta. Ne mijenjajte im naziv.
+3. Izaberite **Provjeri**. Rezultat se pojavljuje nakon minute: da li je izdanje potpisao proizvođač, šta nedostaje na serveru, koliko traje ažuriranje i šta mijenja.
+
+**Ručno**, na primjer sa PostgreSQL:
+
+1. Napravite sigurnosnu kopiju i kopirajte je sa servera: `php artisan projektrack:backup`
+2. Zatvorite stranice: `php artisan down`
+3. Raspakujte ZIP u novi folder. Iz starog kopirajte `.env` i `storage/app`.
+4. U novom folderu: `php artisan projektrack:install`
+5. Domenu i planer usmjerite na novi folder.
+
+Ako korak 4 ne uspije, vratite bazu iz sigurnosne kopije i u starom folderu pokrenite `php artisan up`.
+
 <!-- help: Absences::Manage Absences::Approvals Absences::WorkingTime Absences::Overtime Absences::UsualTimes -->
 ## Odsustva
 

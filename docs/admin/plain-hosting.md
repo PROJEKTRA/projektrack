@@ -122,6 +122,17 @@ When an invoice, cancellation or credit note is issued, its PDF (and the XML of 
 - A file that is not signed by the maker, or older than the one seen before, is not used, and the page says so. When nothing new came for 14 days, the page says since when.
 - A notice of high severity is a critical finding of the system check and goes to the administrators by e-mail, once.
 
+## Check a release
+
+Put `projektrack-X.Y.Z.zip`, `SHA256SUMS` and `SHA256SUMS.sig` into `storage/releases` with the file manager, without renaming them. Where looking for new versions is switched on and the list names the files, the program fetches them itself. **Administration** > **Updates** > **Check** lets the scheduler look at them; `php artisan projektrack:update:check` does the same in a shell. It says
+
+- whether the maker signed the release and nothing was changed since; nothing is unpacked before that,
+- whether it is newer than the version that runs and holds the modules of your edition,
+- what is missing on the server, each with what to do: space, the version and extensions of PHP for the web and for the scheduler, processes of its own (`proc_open`), folders that cannot be changed, the kind of database, a key for backups, the way of the server to its own address,
+- which files of the program were changed or added by hand; the update replaces them. A version before 0.31 has no list of its files, so the page says that it does not know.
+
+On PostgreSQL the update on the page is not possible; use the way by hand below.
+
 ## Newer ZIP
 
 There is no automatic update on plain hosting yet.

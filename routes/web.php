@@ -255,10 +255,11 @@ Route::middleware(['auth', 'verified', 'permission:core.admin'])->group(function
     Route::post('admin/doctor/mail', [DoctorController::class, 'mail'])->middleware('throttle:3,1')->name('admin.doctor.mail');
 });
 
-// Admin > Updates (S-1876): of the whole installation, so the controller answers 404 to everybody but the operator.
+// Admin > Updates (S-1876, S-1877): of the whole installation, so the controller answers 404 to everybody but the operator.
 Route::middleware(['auth', 'verified', 'permission:core.admin'])->prefix('admin/updates')->name('admin.updates.')->controller(UpdateController::class)->group(function () {
     Route::get('/', 'index')->name('index');
     Route::post('look', 'look')->middleware('throttle:10,1')->name('look');
+    Route::post('check', 'check')->middleware('throttle:10,1')->name('check');
 });
 
 // Admin > Modules (BL-071): switch modules of the tenant on and off, behind a fresh password.

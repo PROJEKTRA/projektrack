@@ -173,6 +173,25 @@ Abgelehnt werden Dateien mit Makros, Kommentaren oder nachverfolgten Änderungen
 
 **Lizenz** und **Systemprüfung** sehen nur Administratoren der Firma, die die Installation betreibt.
 
+<!-- help: admin/Updates -->
+## Updates
+
+Nur für Administratoren der Firma, die die Installation betreibt.
+
+1. Öffnen Sie **Updates**. Die Seite zeigt die laufende Version und, wenn das Nachsehen eingeschaltet ist, neuere Versionen und Sicherheitshinweise.
+2. Holen Sie das ZIP der neuen Version mit `SHA256SUMS` und `SHA256SUMS.sig`. Legen Sie die drei Dateien mit dem Dateimanager Ihres Hosters in den Ordner `storage/releases`. Benennen Sie sie nicht um.
+3. Wählen Sie **Prüfen**. Nach einer Minute steht da, ob der Hersteller das Release signiert hat, was auf dem Server fehlt, wie lange das Update dauert und was es ändert.
+
+**Von Hand**, zum Beispiel mit PostgreSQL:
+
+1. Machen Sie eine Sicherung und kopieren Sie sie vom Server: `php artisan projektrack:backup`
+2. Schließen Sie die Seiten: `php artisan down`
+3. Entpacken Sie das ZIP in einen neuen Ordner. Kopieren Sie `.env` und `storage/app` aus dem alten.
+4. Im neuen Ordner: `php artisan projektrack:install`
+5. Lassen Sie Domain und Zeitplaner auf den neuen Ordner zeigen.
+
+Schlägt Schritt 4 fehl, spielen Sie die Sicherung in die Datenbank zurück und führen Sie im alten Ordner `php artisan up` aus.
+
 <!-- help: Absences::Manage Absences::Approvals Absences::WorkingTime Absences::Overtime Absences::UsualTimes -->
 ## Abwesenheiten
 

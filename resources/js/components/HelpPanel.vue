@@ -16,7 +16,7 @@ import {
     SheetTitle,
     SheetTrigger,
 } from '@/components/ui/sheet';
-import { keepGuides, keptGuides } from '@/lib/help';
+import { helpOpen, keepGuides, keptGuides } from '@/lib/help';
 import type { Guide } from '@/lib/help';
 import { keysOpen } from '@/lib/shortcuts';
 import { startTour, toursOf } from '@/lib/tour';
@@ -28,6 +28,14 @@ const open = ref(false);
 const guides = ref<Guide[]>([]);
 const failed = ref(false);
 const word = ref('');
+
+// A page can ask for the help too.
+watch(helpOpen, (is) => {
+    if (is) {
+        open.value = true;
+        helpOpen.value = false;
+    }
+});
 
 watch(open, async (is) => {
     if (!is) {
