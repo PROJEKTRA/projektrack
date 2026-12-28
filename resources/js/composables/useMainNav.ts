@@ -52,6 +52,7 @@ import LanguageController from '@/actions/App/Http/Controllers/Admin/LanguageCon
 import AuditController from '@/actions/App/Http/Controllers/Admin/AuditController';
 import BrandController from '@/actions/App/Http/Controllers/Admin/BrandController';
 import DoctorController from '@/actions/App/Http/Controllers/Admin/DoctorController';
+import SignInNetworkController from '@/actions/App/Http/Controllers/Admin/SignInNetworkController';
 import AddressController from '@/actions/App/Http/Controllers/Admin/AddressController';
 import ExternalSharingController from '@/actions/App/Http/Controllers/Admin/ExternalSharingController';
 import LicenseController from '@/actions/App/Http/Controllers/Admin/LicenseController';
@@ -377,6 +378,12 @@ export function useMainNav() {
                           group: 'admin' as const,
                           href: AddressController.index(),
                           icon: Globe,
+                      },
+                      {
+                          title: t('core:nav.sign_in_networks'),
+                          group: 'admin' as const,
+                          href: SignInNetworkController.index(),
+                          icon: ShieldCheck,
                       },
                   ]
                 : []),

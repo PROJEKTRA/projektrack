@@ -7,6 +7,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Auth\AllowedNetworks;
 use App\Auth\Sessions;
 use App\Models\User;
 use Closure;
@@ -34,6 +35,18 @@ final class EnsureSessionIsValid
             Inertia::clearHistory();
 
             return redirect()->guest(route('login'));
+        }
+
+        // Out of the office with an open session: asked to sign in again (S-1883). Only this device; a page without
+        // an account, such as a shared link, opens as for anybody.
+        if ($user instanceof User && $request->hasSession() && ! app(AllowedNetworks::class)->admits($user, $request)) {
+            Auth::guard('web')->logoutCurrentDevice();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+            Inertia::clearHistory();
+            if (! in_array('access:public', $request->route()?->gatherMiddleware() ?? [], true)) {
+                return redirect()->guest(route('login'));
+            }
         }
 
         /** @var Response $response */

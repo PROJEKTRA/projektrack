@@ -22,6 +22,12 @@ return [
     'security_contact' => env('SECURITY_CONTACT', ''),
 
     /*
+     * S-1883: "off" lets everybody sign in from everywhere again, whatever the companies chose under
+     * Admin > Sign-in networks. For the day the office gets another address; the system check warns until it is gone.
+     */
+    'sign_in_addresses' => (string) env('SIGN_IN_ADDRESSES', 'on'),
+
+    /*
      * S-1838: the validator for e-invoices the operator runs beside Projektrack (ADR-0008), for example
      * http://127.0.0.1:8081. Every e-invoice is sent there before it is issued. Empty: only the own checks.
      */

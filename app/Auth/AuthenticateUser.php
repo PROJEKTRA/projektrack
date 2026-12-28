@@ -48,6 +48,13 @@ final class AuthenticateUser
             return null;
         }
 
+        // From elsewhere: the same answer; only the audit log says why (S-1883).
+        if (! app(AllowedNetworks::class)->admits($user, $request)) {
+            $request->attributes->set(AllowedNetworks::REFUSED, $user->id);
+
+            return null;
+        }
+
         // Older parameters or another algorithm: store an Argon2id hash now.
         if (config('hashing.rehash_on_login') === true && Hash::needsRehash($user->password)) {
             $user->forceFill(['password' => $password])->save();

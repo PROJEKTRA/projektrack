@@ -121,7 +121,7 @@ class ProjectApiController extends Controller
     private const array PLAN = [
         'type' => 'object',
         'required' => ['id', 'wbs_code', 'name', 'planned_minutes'],
-        'properties' => ['id' => ['type' => 'string'], 'wbs_code' => ['type' => 'string'], 'name' => ['type' => 'string'], 'planned_minutes' => self::INT_OR_NULL, 'planned_cost_minor' => self::INT_OR_NULL, 'percent_complete' => self::INT],
+        'properties' => ['id' => ['type' => 'string'], 'wbs_code' => ['type' => 'string'], 'name' => ['type' => 'string'], 'planned_minutes' => self::INT_OR_NULL, 'planned_cost_minor' => self::INT_OR_NULL, 'currency' => ['type' => 'string', 'description' => 'Of the planned cost, with it only.'], 'percent_complete' => self::INT],
     ];
 
     private const array FIGURES_OF = ['type' => 'object', 'required' => ['currency', 'work_packages', 'contracts'], 'properties' => ['currency' => ['type' => 'string'], 'work_packages' => self::DETAILS['properties']['work_packages'], 'contracts' => self::DETAILS['properties']['contracts']]];
@@ -225,7 +225,7 @@ class ProjectApiController extends Controller
             }
         });
 
-        return response()->json([...$row->only(['id', 'wbs_code', 'name', 'planned_minutes']), 'percent_complete' => Progress::of(WorkPackage::query()->where('project_id', $model->id)->get())[$row->id], ...($figures->sees($user, $model->id)['cost'] ? ['planned_cost_minor' => $row->planned_cost_minor] : [])]);
+        return response()->json([...$row->only(['id', 'wbs_code', 'name', 'planned_minutes']), 'percent_complete' => Progress::of(WorkPackage::query()->where('project_id', $model->id)->get())[$row->id], ...($figures->sees($user, $model->id)['cost'] ? ['planned_cost_minor' => $row->planned_cost_minor, 'currency' => $model->currency] : [])]);
     }
 
     #[ApiOperation(summary: 'Move a work package, with all below it, under another one ("parent_id"; null for the top level) at a "place" among those there, counted from 0 without itself; the numbers follow. With "seen" ("wbs_seen" of the project) it is refused with 422 when somebody moved, added or removed one since. Answers the order that holds now, so a token also needs projects:read. Right in the project: projects.wbs.manage.', scope: 'projects:write', response: ['type' => 'object', 'required' => ['id', 'wbs_code', 'wbs_seen', 'work_packages'], 'properties' => ['id' => ['type' => 'string'], 'wbs_code' => ['type' => 'string'], 'wbs_seen' => ['type' => 'string'], 'work_packages' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'parent_id', 'wbs_code', 'name'], 'properties' => ['id' => ['type' => 'string'], 'parent_id' => ['type' => ['string', 'null']], 'wbs_code' => ['type' => 'string'], 'name' => ['type' => 'string']]]]]], request: ['type' => 'object', 'required' => ['place'], 'properties' => ['parent_id' => ['type' => ['string', 'null']], 'place' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 9999], 'seen' => ['type' => 'string']]], tag: 'projects')]

@@ -7,6 +7,7 @@
 
 namespace App\Doctor;
 
+use App\Auth\AllowedNetworks;
 use App\Files\MalwareScan;
 use App\Http\Middleware\SetSecurityHeaders;
 use App\Models\StoredFile;
@@ -114,6 +115,10 @@ final class Doctor
         $unscanned = StoredFile::query()->withoutGlobalScopes()->where('scan_status', 'unscanned')->count();
         if ($unscanned > 0) {
             $findings[] = new Finding('unscanned_files', Finding::WARNING, false, (string) $unscanned);
+        }
+
+        if (AllowedNetworks::switchedOff()) {
+            $findings[] = new Finding('sign_in_networks_off', Finding::WARNING, false);
         }
 
         $page = $this->get($base.'/login');

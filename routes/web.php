@@ -22,6 +22,7 @@ use App\Http\Controllers\Admin\PersonDataController;
 use App\Http\Controllers\Admin\PreviewController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\SignInNetworkController;
 use App\Http\Controllers\Admin\StringController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserTwoFactorController;
@@ -221,6 +222,12 @@ Route::middleware(['auth', 'verified', 'permission:core.settings.manage', Requir
     Route::post('{address}/check', 'check')->middleware('throttle:5,1')->name('check');
     Route::post('{address}/primary', 'primary')->middleware(['sensitive:addresses', 'throttle:20,1'])->name('primary');
     Route::delete('{address}', 'destroy')->middleware('throttle:20,1')->name('destroy');
+});
+
+// Admin > Sign-in networks (S-1883).
+Route::middleware(['auth', 'verified', 'permission:core.settings.manage', RequirePassword::class])->prefix('admin/sign-in-networks')->name('admin.sign_in_networks.')->controller(SignInNetworkController::class)->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::put('/', 'update')->middleware(['sensitive:sign_in_networks', 'throttle:20,1,sign-in-networks'])->name('update');
 });
 
 // The data of somebody outside the company, by address (S-1783). Posts only: an address does not belong into a page address.

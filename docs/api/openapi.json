@@ -1427,7 +1427,7 @@
                 "tags": [
                     "core"
                 ],
-                "summary": "Overtime of the law by work week as a CSV file for payroll (\"from\", \"to\", default the month before), as the page gives it. Every download is audited.",
+                "summary": "Overtime of the law by work week as a CSV file for payroll (\"from\", \"to\", default the month before), as the page gives it. Whole weeks the period touches: a week over the end of a month stands in the files of both months, so take such a week once. At most a year from \"from\". Every download is audited.",
                 "x-scope": "absences:read",
                 "responses": {
                     "200": {
@@ -6331,7 +6331,7 @@
                 "tags": [
                     "bank"
                 ],
-                "summary": "Add a bank account to import statements for, with an \"iban\" or a \"domestic_number\". The answer shows the last four characters only. An IBAN the company has already is refused (422).",
+                "summary": "Add a bank account to import statements for, with an \"iban\" or a \"domestic_number\". The answer shows the last four characters only. An account the company has already is refused (422).",
                 "x-scope": "bank:write",
                 "responses": {
                     "201": {
@@ -6980,7 +6980,7 @@
                 "tags": [
                     "bank"
                 ],
-                "summary": "The statements of an account, the latest first, at most 500. \"file\" says whether the original of the bank is kept.",
+                "summary": "The statements of an account, the one with the latest last day first, at most 500. \"file\" says whether the original of the bank is kept.",
                 "x-scope": "bank:read",
                 "responses": {
                     "200": {
@@ -20925,7 +20925,7 @@
                 "tags": [
                     "core"
                 ],
-                "summary": "Issued documents and payments of a period (from, to) as a file for bookkeeping, as the page gives it (\"format\": csv, xlsx or iif). The period is the fiscal year to date when left out. Every download is audited.",
+                "summary": "Issued documents and payments of a period (from, to) as a file for bookkeeping, as the page gives it (\"format\": csv, xlsx or iif). Amounts are decimals with a point, not minor units as in the export of the list; payments and credits are negative; heads and kinds are words in the language of the person. For a program the entries as JSON are the better way. The period is the fiscal year to date when left out. Every download is audited.",
                 "x-scope": "invoices:read",
                 "responses": {
                     "200": {
@@ -28805,7 +28805,7 @@
                 "tags": [
                     "core"
                 ],
-                "summary": "Take a rate out that was entered by mistake. Issued documents keep the tax they have; a rate that ended is ended with valid_to instead.",
+                "summary": "Take a rate out that was entered by mistake. Issued documents keep the tax they have; drafts are counted anew without it, so ask for their preview again before issuing; a rate that ended is ended with valid_to instead.",
                 "x-scope": "invoices:write",
                 "responses": {
                     "204": {
@@ -53877,7 +53877,8 @@
                                         "enum": [
                                             "open",
                                             "closed"
-                                        ]
+                                        ],
+                                        "description": "Only for a change: a new one is always open."
                                     },
                                     "contract_id": {
                                         "type": [
@@ -54372,7 +54373,8 @@
                                         "enum": [
                                             "open",
                                             "closed"
-                                        ]
+                                        ],
+                                        "description": "Only for a change: a new one is always open."
                                     },
                                     "contract_id": {
                                         "type": [
@@ -54957,6 +54959,10 @@
                                                 "integer",
                                                 "null"
                                             ]
+                                        },
+                                        "currency": {
+                                            "type": "string",
+                                            "description": "Of the planned cost, with it only."
                                         },
                                         "percent_complete": {
                                             "type": "integer"
@@ -60791,7 +60797,7 @@
                                     "properties": {
                                         "valued": {
                                             "type": "integer",
-                                            "description": "How many entries got a value now."
+                                            "description": "How many values were given now: the sale and the cost of an entry count each. What still has none is told by the margin (without_sales, without_cost)."
                                         }
                                     }
                                 }
@@ -65371,6 +65377,88 @@
                         }
                     }
                 }
+            }
+        },
+        "/api/v1/sign-in-networks": {
+            "get": {
+                "operationId": "api.v1.sign_in_networks.index",
+                "tags": [
+                    "core"
+                ],
+                "summary": "The networks people of the company may sign in from; an empty list means from everywhere. It holds for tokens and apps as well: their requests from elsewhere are refused (403). It is changed by a person on its page only.",
+                "x-scope": "core:admin",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data",
+                                        "switched_off"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "network",
+                                                    "name"
+                                                ],
+                                                "properties": {
+                                                    "network": {
+                                                        "type": "string",
+                                                        "description": "An address, or a range as in 203.0.113.0/24."
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "switched_off": {
+                                            "type": "boolean",
+                                            "description": "The operator switched the list off for the whole installation (SIGN_IN_ADDRESSES)."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.settings.manage"
             }
         },
         "/api/v1/signoffs": {
@@ -77909,7 +77997,8 @@
                                     "type": "object",
                                     "required": [
                                         "id",
-                                        "minutes"
+                                        "minutes",
+                                        "billable_minutes"
                                     ],
                                     "properties": {
                                         "id": {
@@ -77917,7 +78006,11 @@
                                         },
                                         "minutes": {
                                             "type": "integer",
-                                            "description": "The difference."
+                                            "description": "The difference as worked."
+                                        },
+                                        "billable_minutes": {
+                                            "type": "integer",
+                                            "description": "The difference as billed, after rounding: another number than \"minutes\"."
                                         }
                                     }
                                 }
@@ -78282,6 +78375,16 @@
                             }
                         }
                     },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "Too many requests for this token.",
                         "content": {
@@ -78311,7 +78414,8 @@
                                     "type": "object",
                                     "required": [
                                         "month",
-                                        "locked"
+                                        "locked",
+                                        "unapproved"
                                     ],
                                     "properties": {
                                         "month": {
@@ -78319,6 +78423,10 @@
                                         },
                                         "locked": {
                                             "type": "boolean"
+                                        },
+                                        "unapproved": {
+                                            "type": "integer",
+                                            "description": "Entries of the month that are not approved: while it is closed, nobody can approve them."
                                         }
                                     }
                                 }

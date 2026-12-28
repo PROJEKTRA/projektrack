@@ -175,3 +175,16 @@ it('gives the plan as a file by API (S-1868)', function () {
     $this->getJson("/api/v1/projects/{$project->id}/plan/export?paper=a9&landscape=1", $token)->assertUnprocessable()->assertJsonValidationErrors('paper');
     $this->getJson("/api/v1/projects/{$project->id}/plan/export?paper=a4&landscape=1", paToken($this->selma, ['projects:write']))->assertForbidden();
 });
+
+it('refuses an end before the start of a work package also when only one of them is sent (reviews of 0.31)', function () {
+    $project = paProject();
+    $token = paToken($this->selma);
+    $url = "/api/v1/projects/{$project->id}/work-packages";
+    $id = $this->postJson($url, ['name' => 'Design', 'billable' => true, 'start_date' => '2027-03-01', 'end_date' => '2027-03-31'], $token)->assertCreated()->json('id');
+    $this->putJson("{$url}/{$id}", ['end_date' => '2027-01-01'], $token)->assertUnprocessable()->assertJsonValidationErrors('end_date');
+    $this->putJson("{$url}/{$id}", ['start_date' => '2027-04-01'], $token)->assertUnprocessable()->assertJsonValidationErrors('end_date');
+    $this->putJson("{$url}/{$id}", ['end_date' => '2027-03-15'], $token)->assertOk();
+    $this->putJson("{$url}/{$id}", ['end_date' => null], $token)->assertOk();
+    $row = WorkPackage::query()->findOrFail($id);
+    expect($row->start_date?->toDateString())->toBe('2027-03-01')->and($row->end_date)->toBeNull();
+});

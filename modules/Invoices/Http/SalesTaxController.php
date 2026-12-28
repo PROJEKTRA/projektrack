@@ -80,7 +80,7 @@ class SalesTaxController extends Controller
         return response()->json(self::row($taxes->end($rate, $request->string('valid_to')->toString(), $this->currentUser($request))));
     }
 
-    #[ApiOperation(summary: 'Take a rate out that was entered by mistake. Issued documents keep the tax they have; a rate that ended is ended with valid_to instead.', scope: 'invoices:write', permission: 'invoices.sales_tax.manage', status: 204)]
+    #[ApiOperation(summary: 'Take a rate out that was entered by mistake. Issued documents keep the tax they have; drafts are counted anew without it, so ask for their preview again before issuing; a rate that ended is ended with valid_to instead.', scope: 'invoices:write', permission: 'invoices.sales_tax.manage', status: 204)]
     public function apiDestroy(Request $request, string $rate, SalesTaxes $taxes): HttpResponse
     {
         $taxes->delete($rate, $this->currentUser($request));

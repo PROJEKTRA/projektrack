@@ -10,12 +10,14 @@ namespace Modules\Bank;
 use App\Dashboard\Dashboard;
 use App\DataReset\DataAreas;
 use App\Doctor\FindingSource;
+use App\Installation\HashedByKey;
 use App\Models\User;
 use App\Settings\CompanyBasics;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 use Modules\Bank\Console\CheckCash;
 use Modules\Bank\Contracts\SupplierInvoices;
+use Modules\Bank\Domain\BankHashes;
 use Modules\Bank\Domain\BankTransaction;
 use Modules\Bank\Domain\CashEntry;
 use Modules\Bank\Domain\CashFindings;
@@ -44,6 +46,7 @@ class BankServiceProvider extends ServiceProvider
         $this->commands([CheckCash::class]);
         $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command(CheckCash::class)->dailyAt('03:50')->withoutOverlapping(30));
         $this->app->tag([CashFindings::class], FindingSource::TAG);
+        $this->app->tag([BankHashes::class], HashedByKey::TAG);
         // S-1787: amounts of the company, so its currency stays.
         $this->app->make(CompanyBasics::class)->lock('currency', fn (): bool => BankTransaction::query()->exists() || CashEntry::query()->exists() || CashMonth::query()->exists());
         $this->app->make(Dashboard::class)->action('bank', fn (User $user): array => $user->can('bank.match')

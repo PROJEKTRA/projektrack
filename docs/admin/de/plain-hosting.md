@@ -119,7 +119,26 @@ Alles darin ist synthetisch; niemand kann sich als Beispielperson anmelden, und 
 2. Ab dann schreibt Cron jede Nacht eine verschlüsselte, signierte Sicherung nach `storage/backups` (14 Tage aufbewahrt). `php artisan projektrack:backup` schreibt sofort eine. Ohne `BACKUP_SIGNING_KEY` ist die Sicherung nicht signiert; der Befehl und die Systemprüfung warnen davor.
 3. Kopieren Sie die Sicherungen regelmäßig vom Server, zusammen mit einer Kopie von `.env`: Eine Sicherung enthält sie nicht, und ohne `APP_KEY` sind verschlüsselte Werte verloren.
 
-Zum Rotieren von `APP_KEY` tragen Sie den alten Schlüssel in `APP_PREVIOUS_KEYS` ein (durch Komma getrennt), wenn Sie den neuen setzen: Mail- und Chat-Aufträge in der Warteschlange sind mit `APP_KEY` verschlüsselt, ohne den alten Schlüssel in `APP_PREVIOUS_KEYS` schlagen die noch wartenden Aufträge fehl.
+### Niemand kommt hinein, weil das Büro eine neue Adresse hat
+
+Eine Firma kann Personen nur aus ihren eigenen Netzen hineinlassen (**Verwaltung** > **Netze für die Anmeldung**). Ändert sich ihre Adresse, setzen Sie `SIGN_IN_ADDRESSES=off` in `.env`. Dann kommen alle wieder hinein, in jeder Firma dieser Installation. Berichtigen Sie die Liste und nehmen Sie die Zeile wieder heraus, dann gelten die Listen wie zuvor; bis dahin warnt die Systemprüfung. Hinter einem Proxy funktionieren die Listen nur, wenn genau dieser Proxy in `TRUSTED_PROXIES` steht.
+
+### Wenn jemand anderes `APP_KEY` kennt
+
+Machen Sie eine Sicherung und führen Sie dann `php artisan projektrack:key:rotate` als der Benutzer aus, dem die Dateien gehören. Der Befehl schreibt einen neuen Schlüssel in `.env`, behält den alten in `APP_PREVIOUS_KEYS` und schreibt jeden verschlüsselten Wert und die Hashes der Bankkonten neu, während gearbeitet wird.
+
+- Führen Sie ihn zehn Minuten später noch einmal mit `--values-only` aus. So erfasst er auch, was im Moment des Wechsels gerade gespeichert wurde.
+- Wird er abgebrochen, starten Sie ihn erneut: Er macht ohne weiteren neuen Schlüssel weiter. Alles bleibt jederzeit lesbar.
+- Mit `--sign-out` melden sich alle neu an, offene Einladungen und Links für ein neues Passwort enden. Nutzen Sie das, wenn `.env` in falsche Hände kam.
+- Lassen Sie den alten Schlüssel in `APP_PREVIOUS_KEYS`. Das frühere Prüfprotokoll und freigegebene Statusberichte werden damit geprüft.
+- Legen Sie eine Kopie der neuen `.env` in den Passwort-Tresor und behalten Sie ältere Kopien so lange wie die Sicherungen dieser Tage: Jede Sicherung braucht die `.env` ihres Tages.
+- Der Befehl nennt Tabellen mit Werten, die kein Schlüssel öffnet. Geben Sie diese neu ein, zum Beispiel das Passwort eines Postfachs.
+- Ein mit `projektrack:data-reset:grant` gegebenes Recht, die Daten der Firma zu löschen, endet. Geben Sie es bei Bedarf neu.
+- Die Passwörter für Datenbank und E-Mail in `.env` ändert der Befehl nicht. Ändern Sie sie beim Hoster, wenn jemand anderes die Datei kannte.
+
+Ohne Kommandozeile tragen Sie den Befehl für einen einzigen Zeitpunkt heute in die Zeitplanung des Hosters ein, zum Beispiel `php /path/to/projektrack/artisan projektrack:key:rotate`, und löschen den Eintrag, sobald er gelaufen ist: Jeder Lauf macht einen neuen Schlüssel.
+
+Haben Sie `APP_KEY` früher von Hand geändert, tragen Sie den alten in `APP_PREVIOUS_KEYS` ein (durch Komma getrennt) und führen den Befehl mit `--values-only` aus. Vor 0.31 wurden Bankkonten und gemerkte Zahler nach einem solchen Wechsel nicht mehr gefunden; das behebt es.
 
 Die Systemprüfung warnt, wenn die neueste Sicherung älter als 26 Stunden oder nicht signiert ist, und auf MySQL oder MariaDB, wenn eine Tabelle keine Transaktionen unterstützt (MyISAM): Dort lässt sich eine gescheiterte Wiederherstellung oder Aktualisierung nicht zurücknehmen.
 

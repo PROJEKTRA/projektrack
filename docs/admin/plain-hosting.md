@@ -119,7 +119,26 @@ Everything in it is synthetic; nobody can sign in as a sample person, and no inv
 2. From then on cron writes an encrypted, signed backup every night into `storage/backups` (kept 14 days). `php artisan projektrack:backup` writes one at once. Without `BACKUP_SIGNING_KEY` the backup is not signed; the command and the system check warn about that.
 3. Copy the backups off the server regularly, together with one copy of `.env`: a backup does not hold it, and without `APP_KEY` encrypted values are lost.
 
-Until 0.31 a new `APP_KEY` also means that bank accounts entered before are no longer recognised on a new statement: rotate it only when it may have become known. To rotate `APP_KEY`, put the old key into `APP_PREVIOUS_KEYS` (comma separated) when you set the new one: queued mail and chat jobs are encrypted with `APP_KEY`, so without the old key in `APP_PREVIOUS_KEYS` the jobs that are still queued fail.
+### Nobody gets in after the office got a new address
+
+A company can let people in from its own networks only (**Admin** > **Sign-in networks**). When its address changes, set `SIGN_IN_ADDRESSES=off` in `.env`. Everybody then gets in again, in every company of this installation. Correct the list, take the line out again, and the lists count as before; the system check warns until then. Behind a proxy the lists work only when exactly this proxy is named in `TRUSTED_PROXIES`.
+
+### When somebody else knows `APP_KEY`
+
+Make a backup, then run `php artisan projektrack:key:rotate` as the user the files belong to. It puts a new key into `.env`, keeps the old one in `APP_PREVIOUS_KEYS`, and writes every encrypted value and the hashes of bank accounts anew, while people work.
+
+- Ten minutes later run it once more with `--values-only`. It takes what was being saved at the moment of the change.
+- When it is stopped, run it again: it goes on without another new key. Everything can be read at any time.
+- With `--sign-out` everybody signs in again, and open invitations and links for a new password end. Use it when `.env` was in the wrong hands.
+- Leave the old key in `APP_PREVIOUS_KEYS`. The audit log and approved status reports of before are checked with it.
+- Put a copy of the new `.env` into the password vault, and keep the older copies as long as the backups of their days: each backup needs the `.env` of its day.
+- It names tables with values no key opens. Enter these again, for example the password of a mailbox.
+- A right to wipe the data of the company that was given with `projektrack:data-reset:grant` ends. Give it again if you need it.
+- The database and mail passwords in `.env` are not changed by this. Change them at your host when somebody else knew the file.
+
+Without a shell, add the command to the scheduler of your host for one single time today, for example `php /path/to/projektrack/artisan projektrack:key:rotate`, and delete the entry when it has run: each run makes a new key.
+
+If you changed `APP_KEY` by hand earlier, put the old one into `APP_PREVIOUS_KEYS` (comma separated) and run the command with `--values-only`. Before 0.31, bank accounts and remembered payers were no longer found after such a change; this repairs it.
 
 The system check warns when the newest backup is older than 26 hours or not signed, and on MySQL or MariaDB when a table does not support transactions (MyISAM): a failed restore or update cannot be taken back there.
 

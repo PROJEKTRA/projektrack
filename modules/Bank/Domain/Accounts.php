@@ -44,6 +44,11 @@ final class Accounts
             throw ValidationException::withMessages(['iban' => __('bank:problem.iban_taken')]);
         }
 
+        // A number typed twice, with other spaces: its payments would stand twice.
+        if ($iban === null && BankAccount::query()->where('currency', $currency)->whereNotNull('domestic_number')->pluck('domestic_number')->contains(fn (mixed $n): bool => is_string($n) && self::digits($n) === self::digits((string) $domestic))) {
+            throw ValidationException::withMessages(['domestic_number' => __('bank:problem.iban_taken')]);
+        }
+
         try {
             $account = BankAccount::query()->create([
                 'name' => trim($data['name']),
@@ -61,5 +66,11 @@ final class Accounts
         $this->audit->record('bank.account_created', $account, ['currency' => $currency], $by);
 
         return $account;
+    }
+
+    /** A domestic number without what only makes it readable. */
+    private static function digits(string $number): string
+    {
+        return strtoupper((string) preg_replace('/[^\pL\pN]/u', '', $number));
     }
 }

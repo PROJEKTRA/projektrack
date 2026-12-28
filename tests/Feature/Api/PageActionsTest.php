@@ -6,7 +6,10 @@
  */
 
 use App\Api\OpenApiDocument;
+use App\Auth\Confirmation;
+use App\Http\Middleware\GuardApiRequest;
 use App\SharedLinks\SharedLinks;
+use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Routing\RedirectController;
 use Illuminate\Routing\Route as RouteDefinition;
 use Illuminate\Support\Facades\Route;
@@ -33,6 +36,7 @@ const PA_TWINS = [
     'setup.samples.destroy' => 'samples.destroy',
     'timesheets.approvals.decide' => 'timesheets.decide',
     'timesheets.offline.store' => 'timesheets.book',
+    'dashboard.steps.' => 'getting_started.',
     'work.filters.tile' => 'views.tile',
     'expenses.approvals.paid_back' => 'expenses.paid_back',
     'expenses.approvals.paid_back.undo' => 'expenses.paid_back.undo',
@@ -61,16 +65,17 @@ const PA_ONLY_PAGES = [
     'login.' => 'signing in', 'logout' => 'signing out', 'passkey.' => 'signing in', 'passkeys.' => 'keys of the own account',
     'password.' => 'the own password, and the confirmation of a person', 'user-password.update' => 'the own password', 'verification.send' => 'the own address',
     'two-factor.' => 'the second factor', 'users.two-factor.reset' => 'the second factor of somebody', 'sso.disconnect' => 'an account of another provider',
-    'sessions.' => 'the own devices', 'signup.' => 'a new company, before there is an account', 'profile.destroy' => 'the end of the own account',
+    'sessions.destroy' => 'the own devices', 'sessions.destroy-one' => 'the own devices', 'signup.' => 'a new company, before there is an account', 'profile.destroy' => 'the end of the own account',
     'admin.users.password_link' => 'a way to the password of somebody', 'admin.users.set_password' => 'the password of somebody',
     // What an app may do is decided by a person.
-    'api-tokens.' => 'tokens', 'oauth.' => 'consent for apps', 'settings.apps.withdraw' => 'consent for apps', 'preview.' => 'looking as another person',
+    'api-tokens.' => 'tokens', 'oauth.decide' => 'consent for apps', 'oauth.revoke' => 'consent for apps', 'oauth.token' => 'is an endpoint itself', 'settings.apps.withdraw' => 'consent for apps', 'preview.' => 'looking as another person',
     // Nobody else is asked for a secret, and what leaves for a provider of AI is chosen by a person.
-    'admin.integrations.providers.store' => 'secret of a provider', 'einvoice_inbound.mailbox.' => 'password of a mailbox', 'ai.' => 'providers of AI, and what they are sent',
-    'admin.license.' => 'license and trial', 'admin.addresses.primary' => 'the main address of the company', 'admin.data_reset.' => 'wiping data (S-1743)',
+    'admin.integrations.providers.store' => 'secret of a provider', 'einvoice_inbound.mailbox.' => 'password of a mailbox', 'ai.providers.store' => 'secret of a provider', 'ai.providers.update' => 'secret of a provider', 'ai.providers.destroy' => 'providers of AI', 'ai.providers.try' => 'a question to a provider',
+    'ai.update' => 'what is sent to a provider', 'ai.uses.update' => 'what is sent to a provider', 'ai.decide' => 'whether a person takes a text of AI',
+    'admin.license.store' => 'the license of the installation', 'admin.license.trial' => 'the trial of the installation', 'admin.addresses.primary' => 'the main address of the company', 'admin.sign_in_networks.update' => 'from where people get in', 'admin.data_reset.' => 'wiping data (S-1743)',
     'crm.companies.vat_check' => 'a question to a public office, asked by a person',
     // No action of its own, or an address that is none of the pages.
-    'dashboard.steps.' => 'hints of the start page', 'start.skip' => 'hints of the start page', 'invoices.live_sample' => 'picture beside the form',
+    'start.skip' => 'hints of the start page', 'invoices.live_sample' => 'picture beside the form',
     'automation_pro.hook' => 'is an endpoint itself', 'licensing.' => 'the shop of the maker, on no other installation', 'shared.' => 'people without an account',
 ];
 
@@ -100,6 +105,22 @@ it('has an endpoint for each action of a page, or a reason why not (S-1873)', fu
     $missing = array_values(array_filter(array_keys(paWrites()), fn (string $name): bool => ! paHasEndpoint($name) && paLine($name, PA_ONLY_PAGES) === null));
 
     expect($missing)->toBe([]);
+});
+
+it('closes an endpoint to apps when its page asks a person to confirm (review of 0.31, F-4)', function () {
+    $open = [];
+    foreach (paWrites() as $name => $page) {
+        $asks = array_any($page->gatherMiddleware(), fn (mixed $m): bool => $m === RequirePassword::class || (is_string($m) && str_starts_with($m, Confirmation::MARKER)));
+        $line = paLine($name, PA_TWINS);
+        foreach ($asks ? array_unique([$name, (string) preg_replace('/^admin\./', '', $name), ...($line === null ? [] : [str_ends_with($line, '.') ? PA_TWINS[$line].substr($name, strlen($line)) : PA_TWINS[$line]])]) : [] as $twin) {
+            $endpoint = Route::getRoutes()->getByName("api.v1.{$twin}");
+            if ($endpoint !== null && ! GuardApiRequest::needsPerson($endpoint)) {
+                $open[] = $twin;
+            }
+        }
+    }
+
+    expect($open)->toBe([]);
 });
 
 it('finds an action without an endpoint (S-1873)', function () {

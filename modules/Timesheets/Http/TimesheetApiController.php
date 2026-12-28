@@ -209,9 +209,12 @@ class TimesheetApiController extends Controller
         permission: 'timesheets.lock_period',
         response: ['type' => 'object', 'required' => ['month', 'locked', 'unapproved', 'data', 'page', 'pages'], 'properties' => ['month' => ['type' => 'string'], 'locked' => ['type' => 'boolean'], 'unapproved' => ['type' => 'integer'], 'data' => ['type' => 'array', 'items' => self::OF_MONTH], 'page' => ['type' => 'integer'], 'pages' => ['type' => 'integer']]],
         tag: 'timesheets',
+        invalid: true,
     )]
     public function month(Request $request, TenantContext $tenant): JsonResponse
     {
+        // The page shows this month when the address is wrong; a program has to hear of it (finance review of 0.31, M2).
+        $request->validate(['month' => ['nullable', 'string', 'regex:/^20\d{2}-(0[1-9]|1[0-2])\z/']]);
         [$start, $page, $unapproved] = PeriodController::month($request, $tenant);
         $names = User::query()->whereIn('id', $page->getCollection()->pluck('user_id')->unique()->values())->pluck('name', 'id');
 
@@ -226,20 +229,22 @@ class TimesheetApiController extends Controller
         summary: 'Close a month, so nobody books or corrects time in it any more, or open it again with a reason.',
         scope: 'timesheets:approve',
         permission: 'timesheets.lock_period',
-        response: ['type' => 'object', 'required' => ['month', 'locked'], 'properties' => ['month' => ['type' => 'string'], 'locked' => ['type' => 'boolean']]],
+        response: ['type' => 'object', 'required' => ['month', 'locked', 'unapproved'], 'properties' => ['month' => ['type' => 'string'], 'locked' => ['type' => 'boolean'], 'unapproved' => ['type' => 'integer', 'description' => 'Entries of the month that are not approved: while it is closed, nobody can approve them.']]],
         request: ['type' => 'object', 'required' => ['month', 'locked'], 'properties' => ['month' => ['type' => 'string', 'description' => 'Such as 2027-01'], 'locked' => ['type' => 'boolean'], 'reason' => ['type' => ['string', 'null'], 'maxLength' => 500, 'description' => 'Required to open it.']]],
         tag: 'timesheets',
     )]
     public function lock(Request $request, Timesheets $timesheets): JsonResponse
     {
-        return response()->json(['month' => PeriodController::lock($request, $timesheets, $this->currentUser($request)), 'locked' => $request->boolean('locked')]);
+        $month = PeriodController::lock($request, $timesheets, $this->currentUser($request));
+
+        return response()->json(['month' => $month, 'locked' => $request->boolean('locked'), 'unapproved' => PeriodController::unapproved($month)]);
     }
 
     #[ApiOperation(
         summary: 'Correct approved time of somebody else. "minutes" is what it should be in all; the difference becomes an entry of its own, and the approved one stays.',
         scope: 'timesheets:approve',
         permission: 'timesheets.correct',
-        response: ['type' => 'object', 'required' => ['id', 'minutes'], 'properties' => ['id' => ['type' => 'string'], 'minutes' => ['type' => 'integer', 'description' => 'The difference.']]],
+        response: ['type' => 'object', 'required' => ['id', 'minutes', 'billable_minutes'], 'properties' => ['id' => ['type' => 'string'], 'minutes' => ['type' => 'integer', 'description' => 'The difference as worked.'], 'billable_minutes' => ['type' => 'integer', 'description' => 'The difference as billed, after rounding: another number than "minutes".']]],
         status: 201,
         request: ['type' => 'object', 'required' => ['minutes', 'reason'], 'properties' => ['minutes' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 1560], 'reason' => ['type' => 'string', 'maxLength' => 500]]],
         tag: 'timesheets',
@@ -248,7 +253,7 @@ class TimesheetApiController extends Controller
     {
         $correction = PeriodController::correction($request, $entry, $timesheets, $this->currentUser($request));
 
-        return response()->json(['id' => $correction->id, 'minutes' => $correction->duration_minutes], 201);
+        return response()->json(['id' => $correction->id, 'minutes' => $correction->duration_minutes, 'billable_minutes' => $correction->billable_minutes], 201);
     }
 
     /** @return array{from: string, to: string} */

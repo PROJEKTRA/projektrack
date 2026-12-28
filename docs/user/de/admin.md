@@ -328,6 +328,24 @@ Freigabelinks und E-Mails mit Dokumenten, etwa Angebote, Rechnungen, Mahnungen, 
 
 Solange die Regel gilt, fragt das Kopieren eines Angebots- oder Unterschriftslinks nach der Adresse, für die er gedacht ist; eine Adresse außerhalb der erlaubten Domains wird abgelehnt, und die Adresse wird beim Link gespeichert. Wohin Sie ihn danach schicken, kann das Programm nicht prüfen. Früher kopierte Links haben keine Adresse und werden nicht geprüft. Die Regel gilt nicht für Einladungen der eigenen Mitarbeitenden.
 
+<!-- help: admin/SignInNetworks -->
+## Anmelden nur aus Ihren Netzen
+
+Arbeitet Ihre Firma nur an festen Orten, lassen Sie nur von dort jemanden hinein. Ein gestohlenes Passwort nützt anderswo dann nichts.
+
+1. Öffnen Sie **Netze für die Anmeldung** und bestätigen Sie Ihr Passwort. Die Seite zeigt die Adresse, von der Sie jetzt kommen.
+2. Wählen Sie **Netz hinzufügen**. Beim ersten ist Ihre eigene Adresse eingetragen. Geben Sie jedem einen Namen, zum Beispiel Büro. Tragen Sie eine Adresse (`203.0.113.7`) oder ein ganzes Netz (`203.0.113.0/24`, `2001:db8:10::/48`) ein, dann **Netze speichern**.
+
+- Fragen Sie zuerst Ihren Internetanbieter, ob Ihre Adresse gleich bleibt. Wechselt sie, tragen Sie das Netz ein, aus dem sie kommt, oder verzichten Sie auf die Liste.
+- Eine Liste ohne Ihre eigene Adresse wird abgelehnt, Sie können sich auf der Seite also nicht aussperren.
+- Von anderswo bekommt jeder dieselbe Antwort wie bei einem falschen Passwort, auch mit einem Passkey oder über einen anderen Anbieter. Das Prüfprotokoll nennt die Adresse als Grund, wenn das Passwort stimmte: Dann kennt es vielleicht jemand anderes, setzen Sie also ein neues.
+- Wer mit offener Sitzung das Netz verlässt, muss sich neu anmelden.
+- Die Liste gilt auch für Gäste der Firma, Tokens und verbundene Apps. Ein Programm mit eigener Adresse braucht diese Adresse in der Liste.
+- Kunden mit einem Konto für das Portal, geteilte Links, Unterschriften und Antworten auf Angebote funktionieren von überall.
+- Wer unterwegs arbeitet, braucht ein VPN der Firma, das durch eines der Netze führt.
+
+Bekommt das Büro eine neue Adresse und niemand kommt mehr hinein, lässt der Betreiber des Servers mit einer Zeile in `.env` wieder alle hinein, siehe Installationsanleitung.
+
 <!-- help: admin/Addresses -->
 ## Adresse des Arbeitsbereichs
 

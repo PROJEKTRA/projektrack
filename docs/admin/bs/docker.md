@@ -182,6 +182,21 @@ Vježbajte svakog mjeseca na privremenom hostu, a nakon gubitka vraćajte na ist
 
 Ciljevi za upravljane instance: RPO 6 sati, RTO 4 sata (radno vrijeme).
 
+## Niko ne može ući jer je ured dobio novu adresu
+
+Firma može dozvoliti ulaz samo sa svojih mreža (**Administracija** > **Mreže za prijavu**). Kada joj se adresa promijeni, stavite `SIGN_IN_ADDRESSES=off` u `.env` i pokrenite `docker compose up -d`. Tada svi ponovo mogu ući, u svakoj firmi ove instalacije. Ispravite listu, uklonite taj red i liste važe kao prije; provjera sistema dotle upozorava. Iza proxyja liste rade samo kada je baš taj proxy naveden u `TRUSTED_PROXIES`.
+
+## Kada neko drugi zna `APP_KEY`
+
+Ključ dolazi iz datoteke `.env` pored `compose.yaml`, pa ga mijenjate tamo:
+
+1. Napravite backup. U `.env` prekopirajte vrijednost iz `APP_KEY` u `APP_PREVIOUS_KEYS` (dodajte red; više ključeva odvojite zarezom), a u `APP_KEY` stavite novi: `echo "base64:$(openssl rand -base64 32)"`.
+2. `docker compose up -d`
+3. `docker compose exec app php artisan projektrack:key:rotate --values-only --sign-out`. Bez `--sign-out` ljudi ostaju prijavljeni.
+4. Deset minuta kasnije pokrenite je još jednom, samo uz `--values-only`.
+
+Šta ostaje, šta prestaje i koje kopije čuvati: isti naslov u [plain-hosting.md](plain-hosting.md).
+
 ## Dnevnici
 
 Kontejneri pišu dnevnike u Docker (`docker compose logs`), s rotacijom na 10 x 10 MB po kontejneru. Nijedan dnevnik ne sadrži putanje zahtjeva, jer putanje mogu nositi jednokratne tokene (postavljanje nove lozinke, dijeljeni linkovi): dnevnici pristupa ih izostavljaju, Nginx bilježi samo kritične greške, a Caddyjevi unosi o greškama zahtjeva su isključeni. Za čuvanje od 90 dana na upravljanim instancama prosljeđujte Docker dnevnike u journal hosta.

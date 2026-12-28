@@ -182,6 +182,21 @@ Sicherung jetzt: `docker compose exec backup projektrack-backup run`.
 
 Ziele für verwaltete Instanzen: RPO 6 Stunden, RTO 4 Stunden (Geschäftszeiten).
 
+## Niemand kommt hinein, weil das Büro eine neue Adresse hat
+
+Eine Firma kann Personen nur aus ihren eigenen Netzen hineinlassen (**Verwaltung** > **Netze für die Anmeldung**). Ändert sich ihre Adresse, setzen Sie `SIGN_IN_ADDRESSES=off` in `.env` und führen Sie `docker compose up -d` aus. Dann kommen alle wieder hinein, in jeder Firma dieser Installation. Berichtigen Sie die Liste und nehmen Sie die Zeile wieder heraus, dann gelten die Listen wie zuvor; bis dahin warnt die Systemprüfung. Hinter einem Proxy funktionieren die Listen nur, wenn genau dieser Proxy in `TRUSTED_PROXIES` steht.
+
+## Wenn jemand anderes `APP_KEY` kennt
+
+Der Schlüssel kommt aus `.env` neben `compose.yaml`, dort ändern Sie ihn auch:
+
+1. Machen Sie eine Sicherung. Kopieren Sie in `.env` den Wert von `APP_KEY` nach `APP_PREVIOUS_KEYS` (Zeile ergänzen; mehrere Schlüssel durch Komma trennen) und tragen Sie in `APP_KEY` einen neuen ein: `echo "base64:$(openssl rand -base64 32)"`.
+2. `docker compose up -d`
+3. `docker compose exec app php artisan projektrack:key:rotate --values-only --sign-out`. Ohne `--sign-out` bleiben alle angemeldet.
+4. Führen Sie den Befehl zehn Minuten später noch einmal nur mit `--values-only` aus.
+
+Was bleibt, was endet und welche Kopien Sie behalten: dieselbe Überschrift in [plain-hosting.md](plain-hosting.md).
+
 ## Logs
 
 Container loggen nach Docker (`docker compose logs`), rotiert bei 10 x 10 MB pro Container. Kein Log enthält Anfragepfade, denn Pfade können Einmal-Token enthalten (Passwort zurücksetzen, Freigabelinks): Zugriffslogs lassen sie weg, Nginx loggt nur kritische Fehler, und die Einträge von Caddy zu Anfragefehlern sind abgeschaltet. Für 90 Tage Aufbewahrung auf verwalteten Instanzen leiten Sie die Docker-Logs in das Journal des Hosts.

@@ -182,6 +182,21 @@ Rehearse monthly on a scratch host, and restore the same way after a loss. CI ru
 
 Targets for managed instances: RPO 6 hours, RTO 4 hours (business hours).
 
+## Nobody gets in after the office got a new address
+
+A company can let people in from its own networks only (**Admin** > **Sign-in networks**). When its address changes, set `SIGN_IN_ADDRESSES=off` in `.env` and run `docker compose up -d`. Everybody then gets in again, in every company of this installation. Correct the list, take the line out again, and the lists count as before; the system check warns until then. Behind a proxy the lists work only when exactly this proxy is named in `TRUSTED_PROXIES`.
+
+## When somebody else knows `APP_KEY`
+
+The key comes from `.env` beside `compose.yaml`, so you change it there:
+
+1. Make a backup. In `.env`, copy the value of `APP_KEY` to `APP_PREVIOUS_KEYS` (add the line; more keys are separated by commas), and put a new one into `APP_KEY`: `echo "base64:$(openssl rand -base64 32)"`.
+2. `docker compose up -d`
+3. `docker compose exec app php artisan projektrack:key:rotate --values-only --sign-out`. Without `--sign-out` people stay signed in.
+4. Ten minutes later run it once more with `--values-only` alone.
+
+What stays, what ends and which copies to keep: see the same heading in [plain-hosting.md](plain-hosting.md).
+
 ## Logs
 
 Containers log to Docker (`docker compose logs`), rotated at 10 x 10 MB per container. No log contains request paths, because paths can carry one-time tokens (password reset, shared links): access logs leave them out, Nginx logs only critical errors and Caddy's request error entries are switched off. For 90-day retention on managed instances, ship the Docker logs to the host's journal.

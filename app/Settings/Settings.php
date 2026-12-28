@@ -115,6 +115,12 @@ final class Settings
         return $definition->secret ? $this->reveal($key, $stored[$key]) : $stored[$key];
     }
 
+    /** What a page of its own keeps beside the settings, without a definition; null when nothing is kept. */
+    public function kept(string $key): mixed
+    {
+        return $this->stored()[$key] ?? null;
+    }
+
     /** @return array<string, mixed> name => value of one component */
     public function values(string $component): array
     {

@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Tenancy\TenantContext;
 use App\Users\OwnApproval;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -64,10 +65,20 @@ class PeriodController extends Controller
     {
         $month = $request->query('month');
         $start = CarbonImmutable::parse(is_string($month) && preg_match('/^20\d{2}-(0[1-9]|1[0-2])\z/', $month) === 1 ? "{$month}-01" : now($tenant->current()->timezone)->startOfMonth()->toDateString(), 'UTC');
-        // Plain comparisons, so the index on the date is used.
-        $inMonth = fn () => TimeEntry::query()->where('work_date', '>=', $start->toDateString())->where('work_date', '<', $start->addMonth()->toDateString());
 
-        return [$start, $inMonth()->orderBy('work_date')->orderBy('id')->paginate(200)->withQueryString(), $inMonth()->where('status', '!=', 'approved')->count()];
+        return [$start, self::inMonth($start)->orderBy('work_date')->orderBy('id')->paginate(200)->withQueryString(), self::unapproved($start->format('Y-m'))];
+    }
+
+    /** How many entries of the month are not approved. */
+    public static function unapproved(string $month): int
+    {
+        return self::inMonth(CarbonImmutable::parse("{$month}-01", 'UTC'))->where('status', '!=', 'approved')->count();
+    }
+
+    /** @return Builder<TimeEntry> plain comparisons, so the index on the date is used */
+    private static function inMonth(CarbonImmutable $start): Builder
+    {
+        return TimeEntry::query()->where('work_date', '>=', $start->toDateString())->where('work_date', '<', $start->addMonth()->toDateString());
     }
 
     public function update(Request $request, Timesheets $timesheets): RedirectResponse

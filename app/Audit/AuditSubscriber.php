@@ -7,6 +7,7 @@
 
 namespace App\Audit;
 
+use App\Auth\AllowedNetworks;
 use App\Auth\TwoFactor\RecoveryCodeUsed;
 use App\Auth\TwoFactor\TwoFactorReset;
 use App\Authorization\Events\PermissionsChanged;
@@ -88,7 +89,8 @@ final class AuditSubscriber
                 $user = $found !== null && hash_equals(Str::lower($found->email), Str::lower(trim($email))) ? $found : null;
             }
 
-            $this->audit()->record('auth.login_failed', $user, [], null);
+            $outside = $user !== null && request()->attributes->get(AllowedNetworks::REFUSED) === $user->id;
+            $this->audit()->record('auth.login_failed', $user, $outside ? ['reason' => 'address'] : [], null);
         }
     }
 

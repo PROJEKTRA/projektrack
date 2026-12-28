@@ -334,7 +334,8 @@ class RateController extends Controller
             if (UserJobRole::query()->where('user_id', $user->id)->whereDate('valid_from', '>=', $from)->exists()) {
                 throw ValidationException::withMessages(['valid_from' => __('rates:errors.later_role')]);
             }
-            UserJobRole::query()->where('user_id', $user->id)->whereNull('valid_to')->update(['valid_to' => CarbonImmutable::parse($from, 'UTC')->subDay()->toDateString()]);
+            // Also one that would end later: otherwise it counts again when the new one ends.
+            UserJobRole::query()->where('user_id', $user->id)->where(fn ($q) => $q->whereNull('valid_to')->orWhere('valid_to', '>=', $from))->update(['valid_to' => CarbonImmutable::parse($from, 'UTC')->subDay()->toDateString()]);
             $row = UserJobRole::query()->create(['user_id' => $user->id, 'job_role_id' => $role->id, 'valid_from' => $from]);
             $audit->record('rates.job_role.assigned', $row, ['user' => $user->id, 'role' => $role->id, 'from' => $from], $actor);
 
@@ -435,7 +436,7 @@ class RateController extends Controller
     /** Shared by the web route and the API: how many entries got a value. */
     public static function value(Request $request, ProjectDirectory $projects, ApprovedTime $time, TimeValues $values, User $user): int
     {
-        $request->validate(['from' => ['required', 'date_format:Y-m-d'], 'to' => ['required', 'date_format:Y-m-d']]);
+        $request->validate(['from' => ['required', 'date_format:Y-m-d'], 'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from']]);
         $valued = 0;
         foreach ($projects->all() as $project) {
             $valued += $values->valueMissing($time->between($project['id'], $request->string('from')->toString(), $request->string('to')->toString()), $user);

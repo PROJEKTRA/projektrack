@@ -71,7 +71,7 @@ class OvertimeController extends Controller
         return response()->json(['data' => $overtime->weeks(...self::period($request, $calendar)), 'states' => ['federal' => OvertimeLaw::federalStates(), 'unsupported' => OvertimeLaw::UNSUPPORTED]]);
     }
 
-    #[ApiOperation(summary: 'Overtime of the law by work week as a CSV file for payroll ("from", "to", default the month before), as the page gives it. Every download is audited.', scope: 'absences:read', permission: 'absences.manage', response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'], invalid: true)]
+    #[ApiOperation(summary: 'Overtime of the law by work week as a CSV file for payroll ("from", "to", default the month before), as the page gives it. Whole weeks the period touches: a week over the end of a month stands in the files of both months, so take such a week once. At most a year from "from". Every download is audited.', scope: 'absences:read', permission: 'absences.manage', response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'], invalid: true)]
     public function apiExport(Request $request, Overtime $overtime, WorkCalendar $calendar, AuditLog $audit): HttpResponse
     {
         return $this->export($request, $overtime, $calendar, $audit);

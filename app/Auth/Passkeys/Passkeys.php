@@ -8,6 +8,7 @@
 namespace App\Auth\Passkeys;
 
 use App\Audit\AuditLog;
+use App\Auth\AllowedNetworks;
 use App\Auth\LoginThrottle;
 use App\Models\User;
 use App\Notifications\PasskeyChanged;
@@ -185,6 +186,10 @@ final class Passkeys
             throw ValidationException::withMessages(['credential' => __('core:auth.locked', ['minutes' => (int) ceil($seconds / 60)])]);
         }
         if ($owner->deactivated_at !== null || ! $this->holds($request, $passkey, $answer, $options, $for)) {
+            $this->refuse($owner, $for);
+        }
+        if (! app(AllowedNetworks::class)->admits($owner, $request)) {
+            $request->attributes->set(AllowedNetworks::REFUSED, $owner->id);
             $this->refuse($owner, $for);
         }
 

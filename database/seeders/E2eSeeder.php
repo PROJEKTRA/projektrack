@@ -306,7 +306,7 @@ class E2eSeeder extends Seeder
             app(Quotes::class)->save($quote, ['title' => 'Seeded quote', 'valid_until' => now()->addDays(30)->toDateString(), 'discount_ppm' => 0, 'intro' => 'Hello', 'closing' => null, 'lines' => [['id' => null, 'kind' => 'item', 'job_role_id' => null, 'description' => 'Consulting', 'quantity' => '1', 'unit' => 'piece', 'unit_price' => '100', 'unit_cost' => null, 'discount_ppm' => 0, 'rate_class' => 'standard', 'choice' => 'included']]], $users['access'], true);
             $sent = app(Quotes::class)->send($quote, [], $users['access']);
             foreach (self::SHARED as $i => $token) {
-                app(SharedLinks::class)->create($users['access'], QuoteLink::TYPE, $sent->id, QuoteLink::ACTIONS, password: $i === 0 ? null : self::PASSWORD)['link']->forceFill(['token' => SharedLinks::hash($token)])->save();
+                app(SharedLinks::class)->create($users['access'], QuoteLink::TYPE, $sent->id, null, QuoteLink::ACTIONS, password: $i === 0 ? null : self::PASSWORD)['link']->forceFill(['token' => SharedLinks::hash($token)])->save();
             }
 
             // A customer of its own, so its history and its rounding belong to one test (S-1834, S-1836).

@@ -62,7 +62,7 @@ function pdToken(User $by, array $scopes = ['timesheets:approve']): array
 
 it('corrects approved time of somebody else by an entry of its own (S-1869)', function () {
     $entry = pdEntry($this->emir);
-    $made = $this->postJson("/api/v1/timesheets/entries/{$entry->id}/corrections", ['minutes' => 450, 'reason' => 'Left earlier'], pdToken($this->selma))->assertCreated()->assertJsonPath('minutes', -30);
+    $made = $this->postJson("/api/v1/timesheets/entries/{$entry->id}/corrections", ['minutes' => 450, 'reason' => 'Left earlier'], pdToken($this->selma))->assertCreated()->assertJsonPath('minutes', -30)->assertJsonPath('billable_minutes', -30);
     $correction = TimeEntry::query()->findOrFail($made->json('id'));
 
     expect([$correction->duration_minutes, $correction->corrects_id, $correction->correction_reason])->toBe([-30, $entry->id, 'Left earlier'])->and($entry->refresh()->duration_minutes)->toBe(480)
@@ -90,7 +90,7 @@ it('shows a month, closes it and opens it with a reason (S-1869)', function () {
     $month = $this->getJson('/api/v1/timesheets/periods?month=2027-01', $token)->assertOk()->assertJson(['month' => '2027-01', 'locked' => false, 'unapproved' => 0, 'page' => 1, 'pages' => 1]);
     expect($month->json('data'))->toHaveCount(1)->and($month->json('data.0'))->toMatchArray(['date' => '2027-01-12', 'person' => 'Emir', 'project_id' => $this->project->id, 'duration_minutes' => 480, 'status' => 'approved']);
 
-    $this->postJson('/api/v1/timesheets/periods', ['month' => '2027-01', 'locked' => true], $token)->assertOk()->assertExactJson(['month' => '2027-01', 'locked' => true]);
+    $this->postJson('/api/v1/timesheets/periods', ['month' => '2027-01', 'locked' => true], $token)->assertOk()->assertExactJson(['month' => '2027-01', 'locked' => true, 'unapproved' => 0]);
     app()->forgetScopedInstances();
     app('auth')->forgetGuards();
     $this->withoutToken()->actingAs($this->emir)->putJson('/timesheets/cells', ['work_package_id' => $this->package->id, 'date' => '2027-01-13', 'minutes' => 60, 'description' => null])->assertUnprocessable();
@@ -99,4 +99,17 @@ it('shows a month, closes it and opens it with a reason (S-1869)', function () {
     $this->postJson('/api/v1/timesheets/periods', ['month' => '2027-01', 'locked' => false, 'reason' => 'One day was missing'], $token)->assertOk()->assertJsonPath('locked', false);
     expect(TimePeriod::isLocked('2027-01-13'))->toBeFalse()
         ->and(AuditEntry::query()->where('action', 'timesheets.period.reopened')->sole()->contextData())->toMatchArray(['month' => '2027-01', 'reason' => 'One day was missing']);
+});
+
+it('refuses a month that is written wrong instead of showing this one (finance review of 0.31, M2)', function (string $month) {
+    $this->getJson("/api/v1/timesheets/periods?month={$month}", pdToken($this->selma))->assertUnprocessable()->assertJsonValidationErrors('month');
+})->with(['2027-1', '2027-13', '2027', '1027-01']);
+
+it('tells what stays open in a month that is closed, and refuses a correction in it (finance review of 0.31, L5)', function () {
+    $entry = pdEntry($this->emir);
+    TimeEntry::query()->create([...$entry->only(['user_id', 'project_id', 'work_package_id', 'duration_minutes', 'billable_minutes', 'rounding_minutes', 'minimum_minutes', 'billable']), 'work_date' => '2027-01-13', 'status' => 'submitted']);
+    $token = pdToken($this->selma);
+    $this->postJson('/api/v1/timesheets/periods', ['month' => '2027-01', 'locked' => true], $token)->assertOk()->assertJsonPath('unapproved', 1);
+    $this->postJson("/api/v1/timesheets/entries/{$entry->id}/corrections", ['minutes' => 60, 'reason' => 'x'], $token)->assertUnprocessable();
+    expect(TimeEntry::query()->whereNotNull('corrects_id')->count())->toBe(0);
 });

@@ -22,6 +22,7 @@ use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\InvoiceDelivery;
+use Modules\Invoices\Domain\InvoiceDesignVersion;
 use Modules\Invoices\Domain\InvoicePayment;
 use Modules\Invoices\Domain\Invoices;
 use Modules\Invoices\Domain\SalesTaxes;
@@ -568,4 +569,25 @@ it('takes a rate of a sales tax out with the scope of writing (S-1872)', functio
     iaApi(iaToken($this->controller, ['invoices:read']))->deleteJson("/api/v1/invoices/sales-tax/{$rate->id}")->assertForbidden();
     iaApi(iaToken($this->controller, ['invoices:write']))->deleteJson("/api/v1/invoices/sales-tax/{$rate->id}")->assertNoContent();
     expect(SalesTaxRate::query()->count())->toBe(0)->and(iaAudits('invoices.sales_tax.deleted'))->toBe(1);
+});
+
+it('writes payments and credits into the accounting file as numbers a program can read (finance review of 0.31, M1)', function () {
+    $this->company->update(['einvoice_format' => 'pdf']);
+    $paid = iaIssue(iaDraft([iaLine('1', '100')]));
+    $this->actingAs($this->controller)->post("/invoices/{$paid->id}/payments", ['paid_on' => now()->toDateString(), 'amount' => '119.00', 'note' => null])->assertSessionHasNoErrors()->assertRedirect();
+    app(Invoices::class)->cancel(iaIssue(iaDraft([iaLine('1', '50')])), $this->controller, 'Entered twice');
+    $today = now()->toDateString();
+    $csv = (string) iaApi(iaToken($this->controller, ['invoices:read']))->get("/api/v1/invoices/accounting/export?from={$today}&to={$today}&format=csv")->assertOk()->getContent();
+    expect($csv)->toContain('"119.00"')->toContain('"-119.00"')->toContain('"-59.50"')->not->toContain("'");
+});
+
+it('refuses a period that begins in the future without an end (finance review of 0.31, L12)', function () {
+    iaApi(iaToken($this->controller, ['invoices:read']))->getJson('/api/v1/invoices/accounting/export?format=csv&from='.now()->addMonth()->toDateString())->assertUnprocessable()->assertJsonValidationErrors('from');
+});
+
+it('keeps the look before when the settings are changed by API (review of 0.31, F-2)', function () {
+    $admin = iaUser('admin');
+    iaApi(iaToken($admin, ['core:admin']))->putJson('/api/v1/settings/invoices', ['design' => 'modern'])->assertOk();
+    app(TenantContext::class)->set($this->tenant);
+    expect(InvoiceDesignVersion::query()->count())->toBe(1);
 });

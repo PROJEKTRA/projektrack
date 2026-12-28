@@ -326,6 +326,24 @@ You can limit shared links and mails with documents, such as quotes, invoices, d
 
 While the rule is set, copying a link of a quote or a sign-off request asks for the address it is meant for; an address outside the allowed domains is refused, and the address is kept with the link. The program cannot check where you then send it. Links copied before this had no address and are not checked. The rule does not apply to the invitations of your own staff.
 
+<!-- help: admin/SignInNetworks -->
+## Sign in only from your networks
+
+If your company works from fixed places only, let people in from there only. A stolen password is then of no use elsewhere.
+
+1. Open **Sign-in networks** and confirm your password. The page shows the address you come from now.
+2. Choose **Add a network**. Your own address is filled in for the first one. Give each one a name, for example the office. Enter one address (`203.0.113.7`) or a whole network (`203.0.113.0/24`, `2001:db8:10::/48`), then **Save networks**.
+
+- Ask your internet provider first whether your address stays the same. If it changes, enter the network it comes from, or do without the list.
+- A list without your own address is refused, so you cannot lock yourself out from the page.
+- From elsewhere everybody gets the same answer as for a wrong password, also with a passkey or by another provider. The audit log names the address as the reason when the password was right: then somebody else may know it, so set a new one.
+- Whoever leaves the network with an open session has to sign in again.
+- The list also holds for guests of the company, tokens and connected apps. A program with an address of its own needs that address in the list.
+- Customers with an account for the portal, shared links, signatures and answers to quotes work from everywhere.
+- People who work on the road need a VPN of the company that leads through one of the networks.
+
+If the office gets a new address and nobody comes in any more, whoever runs the server lets everybody in again with a line in `.env`, see the installation guide.
+
 <!-- help: admin/Addresses -->
 ## Address of the workspace
 

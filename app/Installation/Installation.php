@@ -179,12 +179,63 @@ class Installation
             return false;
         }
 
-        // Whole or not at all: a request in between never reads half a file.
+        return self::replace($file, $content);
+    }
+
+    /** Why the key cannot be changed by a command, null when it can. */
+    public function keyProblem(): ?string
+    {
+        $content = @file_get_contents($this->app->environmentFilePath());
+        try {
+            $key = is_string($content) ? (Dotenv::parse($content)['APP_KEY'] ?? null) : null;
+        } catch (Throwable) {
+            $key = null;
+        }
+
+        return match (true) {
+            blank(config('app.key')) => 'There is no APP_KEY yet: install first.',
+            // Docker hands it over; a cached configuration can also be older than the file.
+            $key !== config('app.key') => 'APP_KEY does not come from the file .env of this folder. Where it is set, put a new one, and the old one into APP_PREVIOUS_KEYS; start the program again and run this command with --values-only. If .env was changed by hand, run "php artisan config:clear" first.',
+            str_contains($key, ',') => 'APP_KEY holds a comma and could not stand in APP_PREVIOUS_KEYS.',
+            default => null,
+        };
+    }
+
+    /** @param  list<string>  $earlier */
+    public function changeKey(#[\SensitiveParameter] string $key, #[\SensitiveParameter] array $earlier): bool
+    {
+        $file = $this->app->environmentFilePath();
+        $content = @file_get_contents($file);
+        if (! is_string($content)) {
+            return false;
+        }
+        if (preg_match('/^APP_PREVIOUS_KEYS=/m', $content) !== 1) {
+            $content = (string) preg_replace('/^APP_KEY=.*$/m', "$0\nAPP_PREVIOUS_KEYS=", $content, 1);
+        }
+        $content = $this->withValues($content, ['APP_KEY' => $key, 'APP_PREVIOUS_KEYS' => implode(',', $earlier)]);
+
+        return $content !== null && self::replace($file, $content);
+    }
+
+    /** Whole or not at all: a request in between never reads half a file. Who may read it stays as it was. */
+    private static function replace(string $file, #[\SensitiveParameter] string $content): bool
+    {
+        // The file can be a link to one outside of the release.
+        $file = realpath($file) ?: $file;
+        $new = $file.'.new';
         $mask = umask(0077);
-        $written = @file_put_contents($file.'.new', $content) === strlen($content) && @rename($file.'.new', $file);
+        $written = @file_put_contents($new, $content) === strlen($content);
         umask($mask);
+        if ($written && PHP_OS_FAMILY !== 'Windows') {
+            @chown($new, (int) fileowner($file));
+            @chgrp($new, (int) filegroup($file));
+            clearstatcache();
+            // Another owner or group could shut the web server out.
+            $written = fileowner($new) === fileowner($file) && filegroup($new) === filegroup($file) && chmod($new, ((int) fileperms($file)) & 0777);
+        }
+        $written = $written && @rename($new, $file);
         if (! $written) {
-            @unlink($file.'.new');
+            @unlink($new);
         }
 
         return $written;

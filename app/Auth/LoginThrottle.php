@@ -38,6 +38,8 @@ final class LoginThrottle
 
     public const int MAX_LOCK = 24 * 60 * 60;
 
+    private const string OUTSIDE = '.outside';
+
     public function __construct(
         private readonly Repository $cache,
         private readonly TenantContext $tenant,
@@ -147,11 +149,17 @@ final class LoginThrottle
     public function clear(string $email): void
     {
         $this->cache->forget($this->key($email));
+        $this->cache->forget($this->key($email).self::OUTSIDE);
     }
 
     /** The counter this request uses: the one of its known device, unless that is used up. */
     private function counter(string $email): string
     {
+        // From outside the allowed networks nobody gets in, whatever is entered. A counter of its own keeps strangers from
+        // locking the office out, and counts every address alike, so it does not tell a right password (S-1883).
+        if (app(AllowedNetworks::class)->outside(request())) {
+            return $this->key($email).self::OUTSIDE;
+        }
         $account = $this->key($email);
         $device = $this->devices->idFor($email);
         if ($device === null) {

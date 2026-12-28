@@ -1091,3 +1091,11 @@ it('gives missing values by API as the page does, and nothing more the second ti
     expect($send($write)->assertOk()->json('valued'))->toBeGreaterThan(0)->and($send($write)->assertOk()->json('valued'))->toBe(0)
         ->and(app(TimeValues::class)->of([$entry->id])[$entry->id]['amount_minor'])->toBe(10000);
 });
+
+it('ends also a job role that would run on after the new one (finance review of 0.31, L14)', function () {
+    $this->actingAs($this->controller);
+    [$first, $second] = [JobRole::query()->create(['name' => 'First']), JobRole::query()->create(['name' => 'Second'])];
+    UserJobRole::query()->create(['user_id' => $this->employee->id, 'job_role_id' => $first->id, 'valid_from' => '2026-01-01', 'valid_to' => '2026-12-31']);
+    $this->post('/rates/job-roles/assign', ['user_id' => $this->employee->id, 'job_role_id' => $second->id, 'valid_from' => '2026-07-01'])->assertSessionHasNoErrors()->assertRedirect();
+    expect(UserJobRole::query()->where('job_role_id', $first->id)->sole()->valid_to?->toDateString())->toBe('2026-06-30');
+});

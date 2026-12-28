@@ -326,6 +326,24 @@ Linkove za dijeljenje i e-mailove s dokumentima, na primjer ponude, fakture, opo
 
 Dok je pravilo postavljeno, kopiranje linka ponude ili zahtjeva za potpis traži adresu kojoj je link namijenjen; adresa izvan dozvoljenih domena se odbija, a adresa se čuva uz link. Program ne može provjeriti kuda ga zatim pošaljete. Ranije kopirani linkovi nemaju adresu i ne provjeravaju se. Pravilo ne vrijedi za pozivnice vlastitih zaposlenih.
 
+<!-- help: admin/SignInNetworks -->
+## Prijava samo s vaših mreža
+
+Ako vaša firma radi samo sa stalnih mjesta, dozvolite ulaz samo odatle. Ukradena lozinka tada drugdje ne vrijedi ništa.
+
+1. Otvorite **Mreže za prijavu** i potvrdite lozinku. Stranica pokazuje adresu s koje sada dolazite.
+2. Odaberite **Dodaj mrežu**. Za prvu je već upisana vaša adresa. Svakoj dajte naziv, na primjer ured. Unesite jednu adresu (`203.0.113.7`) ili cijelu mrežu (`203.0.113.0/24`, `2001:db8:10::/48`), pa **Sačuvaj mreže**.
+
+- Prvo pitajte svog internet provajdera da li vaša adresa ostaje ista. Ako se mijenja, unesite mrežu iz koje dolazi ili ostanite bez liste.
+- Lista bez vaše vlastite adrese se odbija, pa sebi ne možete zatvoriti pristup s te stranice.
+- S drugog mjesta svako dobija isti odgovor kao za pogrešnu lozinku, i s pristupnim ključem ili preko drugog davaoca. Revizijski zapisnik navodi adresu kao razlog kada je lozinka bila tačna: tada je možda zna još neko, pa postavite novu.
+- Ko s otvorenom sesijom napusti mrežu, mora se ponovo prijaviti.
+- Lista važi i za goste firme, tokene i povezane aplikacije. Program s vlastitom adresom treba tu adresu na listi.
+- Klijenti s nalogom za portal, podijeljeni linkovi, potpisi i odgovori na ponude rade odakle god.
+- Ljudi koji rade na terenu trebaju VPN firme koji vodi kroz jednu od tih mreža.
+
+Ako ured dobije novu adresu i niko više ne može ući, onaj ko vodi server jednim redom u `.env` ponovo pušta sve, vidi upute za instalaciju.
+
 <!-- help: admin/Addresses -->
 ## Adresa radnog prostora
 

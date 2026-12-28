@@ -43,6 +43,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Sanctum\Sanctum;
@@ -90,6 +91,8 @@ class AppServiceProvider extends ServiceProvider
         // Not a permission of a role: one person, named by the operator (S-1743).
         Gate::define('reset-company-data', fn (User $user): bool => $this->app->make(DataResetRight::class)->allows($user));
         $this->configureDefaults();
+        // Links are signed and checked with the current key only: they live for minutes, and an earlier key may be known to somebody (S-1881).
+        URL::setKeyResolver(fn (): string => config()->string('app.key'));
 
         // REST API (S-0913): tokens in their own tenant-scoped table, 60 requests a minute per token.
         Sanctum::usePersonalAccessTokenModel(ApiToken::class);

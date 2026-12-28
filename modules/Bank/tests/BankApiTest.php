@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Storage;
 use Modules\Bank\Domain\Accounts;
 use Modules\Bank\Domain\BankAccount;
 use Modules\Bank\Domain\BankMatch;
+use Modules\Bank\Domain\BankStatement;
 use Modules\Bank\Domain\BankTransaction;
 use Modules\Bank\Domain\Statements;
 
@@ -121,4 +122,18 @@ it('gives the original of a statement to a person, never to an app, and has no e
         ->and(AuditEntry::query()->where('action', 'bank.statement_downloaded')->sole()->contextData())->toHaveKey('api_token')
         ->and(GuardApiRequest::needsPerson(Route::getRoutes()->getByName('api.v1.bank.statements.file')))->toBeTrue()
         ->and(collect(Route::getRoutes()->getRoutes())->contains(fn ($r): bool => str_starts_with($r->uri(), 'api/') && str_contains($r->uri(), 'transfer')))->toBeFalse();
+});
+
+it('refuses a domestic number the company has already, also with other spaces (finance review of 0.31, L8)', function () {
+    $api = fn (array $more) => baApi($this->admin, ['bank:write'])->postJson('/api/v1/bank/accounts', ['name' => 'Giro', 'currency' => 'BAM', ...$more]);
+    $api(['domestic_number' => '1290079401028494'])->assertCreated();
+    $api(['domestic_number' => '129 007 9401028494'])->assertUnprocessable()->assertJsonValidationErrors('domestic_number');
+    $api(['domestic_number' => '1290079401028494', 'currency' => 'EUR'])->assertCreated();
+});
+
+it('names the statement with the latest day first, whenever it was imported (finance review of 0.31, L7)', function () {
+    $made = fn (string $from, string $to): BankStatement => BankStatement::query()->create(['account_id' => $this->account->id, 'format' => 'csv', 'from_on' => $from, 'to_on' => $to, 'statement_id' => $from, 'file_sha256' => hash('sha256', $from), 'imported_by' => $this->admin->id]);
+    $made('2026-12-01', '2026-12-31');
+    $made('2026-11-01', '2026-11-30');
+    baApi($this->admin, ['bank:read'])->getJson("/api/v1/bank/accounts/{$this->account->id}/statements")->assertOk()->assertJsonPath('data.0.to', '2026-12-31')->assertJsonPath('data.1.to', '2026-11-30');
 });

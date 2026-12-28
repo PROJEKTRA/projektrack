@@ -17,6 +17,7 @@ use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -643,6 +644,47 @@ it('keeps the remembered payer under a hash of its own company, not the one the 
     app(Matching::class)->confirm($tx->id, [['invoice_id' => $invoice->id, 'amount_minor' => 11900]], [], $this->admin, remember: true);
 
     expect(BankRule::query()->sole()->iban_hash)->not->toBe(BankAccount::hash('GB82WEST12345698765432'));
+});
+
+/** A new key by hand, the old one among the earlier ones. */
+function mtNewKey(): void
+{
+    $old = config()->string('app.key');
+    config(['app.key' => 'base64:'.base64_encode(random_bytes(32)), 'app.previous_keys' => [$old]]);
+    app()->forgetInstance('encrypter');
+    Crypt::clearResolvedInstance('encrypter');
+}
+
+it('finds accounts and remembered payers again after the key was changed (S-1882)', function () {
+    $taught = mtTeach();
+    [$mine] = mtTwins();
+    mtNewKey();
+    $tx = mtPay('119.00', 'Thank you', iban: MT_PAYER);
+
+    $this->artisan('projektrack:key:rotate --values-only')->doesntExpectOutputToContain('forgotten')->assertSuccessful();
+    app(TenantContext::class)->set($this->tenant);
+
+    expect(DB::table('bank_accounts')->value('iban_hash'))->toBe(BankAccount::hash('DE89370400440532013000'))
+        ->and(BankRule::query()->sole()->iban_hash)->toBe(BankAccount::hash($this->tenant->id.'|'.MT_PAYER))
+        ->and($taught->fresh()?->counterpartyIban())->toBe(MT_PAYER);
+    expect(fn () => app(Accounts::class)->create(['name' => 'Twice', 'currency' => 'EUR', 'iban' => 'DE89370400440532013000'], $this->admin))->toThrow(ValidationException::class);
+    $proposal = array_find(app(Matching::class)->proposals($this->account), fn (array $p): bool => $p['transaction_id'] === $tx->id);
+    expect($proposal['rank'] ?? null)->toBe('rule')->and($proposal['invoice_id'] ?? null)->toBe($mine->id);
+});
+
+it('keeps the newer rule and account when both were entered again under the new key, and forgets a payer without a payment (S-1882)', function () {
+    mtTeach();
+    $rule = BankRule::query()->sole();
+    BankRule::query()->create([...$rule->only(['company_id', 'match_id', 'created_by']), 'iban_hash' => str_repeat('a', 64)]);
+    mtNewKey();
+    app(Accounts::class)->create(['name' => 'Twice', 'currency' => 'EUR', 'iban' => 'DE89370400440532013000'], $this->admin);
+    $newer = BankRule::query()->create([...$rule->only(['company_id', 'match_id', 'created_by']), 'iban_hash' => BankAccount::hash($this->tenant->id.'|'.MT_PAYER)]);
+
+    $this->artisan('projektrack:key:rotate --values-only')->expectsOutputToContain('forgotten: 1')->assertSuccessful();
+    app(TenantContext::class)->set($this->tenant);
+
+    expect(BankRule::query()->pluck('id')->all())->toBe([$newer->id])
+        ->and(BankAccount::query()->where('iban_hash', BankAccount::hash('DE89370400440532013000'))->count())->toBe(1);
 });
 
 // Splitting a payment by hand (S-1728): the same confirm routes, with the invoices and amounts the person chose.

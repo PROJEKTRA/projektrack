@@ -119,7 +119,26 @@ Sve u njoj je sintetičko; niko se ne može prijaviti kao osoba iz primjera, a n
 2. Od tada cron svake noći upisuje šifrovani, potpisani backup u `storage/backups` (čuva se 14 dana). `php artisan projektrack:backup` ga upisuje odmah. Bez `BACKUP_SIGNING_KEY` backup nije potpisan; komanda i sistemska provjera na to upozoravaju.
 3. Redovno kopirajte backupe van servera, zajedno s jednom kopijom datoteke `.env`: backup je ne sadrži, a bez `APP_KEY` su šifrovane vrijednosti izgubljene.
 
-Za rotaciju `APP_KEY` stavite stari ključ u `APP_PREVIOUS_KEYS` (odvojeno zarezom) kada postavljate novi: poslovi u redu čekanja za mail i chat šifrovani su ključem `APP_KEY`, pa bez starog ključa u `APP_PREVIOUS_KEYS` poslovi koji su još u redu čekanja ne uspijevaju.
+### Niko ne može ući jer je ured dobio novu adresu
+
+Firma može dozvoliti ulaz samo sa svojih mreža (**Administracija** > **Mreže za prijavu**). Kada joj se adresa promijeni, stavite `SIGN_IN_ADDRESSES=off` u `.env`. Tada svi ponovo mogu ući, u svakoj firmi ove instalacije. Ispravite listu, uklonite taj red i liste važe kao prije; provjera sistema dotle upozorava. Iza proxyja liste rade samo kada je baš taj proxy naveden u `TRUSTED_PROXIES`.
+
+### Kada neko drugi zna `APP_KEY`
+
+Napravite backup, zatim pokrenite `php artisan projektrack:key:rotate` kao korisnik kojem pripadaju datoteke. Naredba upisuje novi ključ u `.env`, stari čuva u `APP_PREVIOUS_KEYS` i iznova zapisuje svaku šifrovanu vrijednost i otiske bankovnih računa, dok ljudi rade.
+
+- Deset minuta kasnije pokrenite je još jednom uz `--values-only`. Tako obuhvata i ono što se čuvalo u trenutku promjene.
+- Ako bude prekinuta, pokrenite je ponovo: nastavlja bez još jednog novog ključa. Sve se u svakom trenutku može pročitati.
+- Uz `--sign-out` svi se prijavljuju ponovo, a otvorene pozivnice i linkovi za novu lozinku prestaju važiti. Koristite to kada je `.env` bio u pogrešnim rukama.
+- Stari ključ ostavite u `APP_PREVIOUS_KEYS`. Njime se provjeravaju raniji revizijski zapisnik i odobreni izvještaji o stanju.
+- Kopiju nove datoteke `.env` stavite u trezor lozinki, a starije kopije čuvajte dok čuvate backupe iz tih dana: svaki backup traži `.env` svog dana.
+- Naredba imenuje tabele s vrijednostima koje nijedan ključ ne otvara. Unesite ih ponovo, na primjer lozinku poštanskog sandučeta.
+- Pravo na brisanje podataka firme, dato naredbom `projektrack:data-reset:grant`, prestaje. Po potrebi ga dajte ponovo.
+- Lozinke baze i e-pošte u `.env` ovim se ne mijenjaju. Promijenite ih kod hostinga ako je neko drugi znao datoteku.
+
+Bez komandne linije dodajte naredbu u raspored zadataka hostinga za jedno jedino vrijeme danas, na primjer `php /path/to/projektrack/artisan projektrack:key:rotate`, i obrišite unos čim se izvrši: svako pokretanje pravi novi ključ.
+
+Ako ste `APP_KEY` ranije promijenili ručno, stavite stari u `APP_PREVIOUS_KEYS` (odvojeno zarezom) i pokrenite naredbu uz `--values-only`. Prije 0.31 bankovni računi i zapamćeni platioci nakon takve promjene više nisu bili pronađeni; ovo to popravlja.
 
 Sistemska provjera upozorava kada je najnoviji backup stariji od 26 sati ili nije potpisan, a na MySQL-u ili MariaDB-u kada tabela ne podržava transakcije (MyISAM): tu se neuspjelo vraćanje ili ažuriranje ne može poništiti.
 

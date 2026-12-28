@@ -6,6 +6,7 @@
  */
 
 use App\Http\Controllers\Admin\IntegrationController;
+use App\Http\Controllers\Admin\SignInNetworkController;
 use App\Http\Controllers\Api\V1\AddressController;
 use App\Http\Controllers\Api\V1\AuditController;
 use App\Http\Controllers\Api\V1\BrandController;
@@ -74,6 +75,8 @@ Route::prefix('v1')
             Route::post('doctor/mail', 'mail')->middleware(['permission:core.admin', 'throttle:3,1,doctor-mail'])->name('doctor.mail');
             Route::get('license', 'license')->middleware('permission:core.license.manage')->name('license.show');
         });
+
+        Route::get('sign-in-networks', [SignInNetworkController::class, 'show'])->middleware(['scope:core:admin', 'permission:core.settings.manage'])->name('sign_in_networks.index');
 
         Route::get('settings/{component}', [SettingsController::class, 'show'])
             ->middleware(['scope:core:admin', 'permission:core.settings.manage'])

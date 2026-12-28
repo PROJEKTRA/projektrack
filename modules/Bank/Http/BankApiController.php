@@ -48,18 +48,18 @@ class BankApiController extends Controller
         return response()->json(['data' => BankAccount::query()->orderBy('name')->get()->map(self::account(...))->all()]);
     }
 
-    #[ApiOperation(summary: 'Add a bank account to import statements for, with an "iban" or a "domestic_number". The answer shows the last four characters only. An IBAN the company has already is refused (422).', scope: 'bank:write', permission: 'bank.accounts.manage', status: 201, response: self::ACCOUNT, request: ['type' => 'object', 'required' => ['name', 'currency'], 'properties' => ['name' => ['type' => 'string', 'maxLength' => 80], 'currency' => ['type' => 'string', 'minLength' => 3, 'maxLength' => 3], 'iban' => ['type' => ['string', 'null'], 'maxLength' => 42], 'domestic_number' => ['type' => ['string', 'null'], 'maxLength' => 34]]], tag: 'bank')]
+    #[ApiOperation(summary: 'Add a bank account to import statements for, with an "iban" or a "domestic_number". The answer shows the last four characters only. An account the company has already is refused (422).', scope: 'bank:write', permission: 'bank.accounts.manage', status: 201, response: self::ACCOUNT, request: ['type' => 'object', 'required' => ['name', 'currency'], 'properties' => ['name' => ['type' => 'string', 'maxLength' => 80], 'currency' => ['type' => 'string', 'minLength' => 3, 'maxLength' => 3], 'iban' => ['type' => ['string', 'null'], 'maxLength' => 42], 'domestic_number' => ['type' => ['string', 'null'], 'maxLength' => 34]]], tag: 'bank')]
     public function store(Request $request, Accounts $accounts): JsonResponse
     {
         return response()->json(self::account(BankController::made($request, $accounts, $this->currentUser($request))), 201);
     }
 
-    #[ApiOperation(summary: 'The statements of an account, the latest first, at most 500. "file" says whether the original of the bank is kept.', scope: 'bank:read', permission: 'bank.view', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'format', 'from', 'to', 'file'], 'properties' => ['id' => ['type' => 'string'], 'format' => ['type' => 'string'], 'from' => ['type' => 'string', 'format' => 'date'], 'to' => ['type' => 'string', 'format' => 'date'], 'file' => ['type' => 'boolean']]]]]], tag: 'bank', notFound: true)]
+    #[ApiOperation(summary: 'The statements of an account, the one with the latest last day first, at most 500. "file" says whether the original of the bank is kept.', scope: 'bank:read', permission: 'bank.view', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'format', 'from', 'to', 'file'], 'properties' => ['id' => ['type' => 'string'], 'format' => ['type' => 'string'], 'from' => ['type' => 'string', 'format' => 'date'], 'to' => ['type' => 'string', 'format' => 'date'], 'file' => ['type' => 'boolean']]]]]], tag: 'bank', notFound: true)]
     public function statements(string $account): JsonResponse
     {
         $row = BankAccount::query()->findOrFail($account);
 
-        return response()->json(['data' => BankStatement::query()->where('account_id', $row->id)->orderByDesc('id')->limit(500)->get()->map(fn (BankStatement $s): array => ['id' => $s->id, 'format' => $s->format, 'from' => $s->from_on->toDateString(), 'to' => $s->to_on->toDateString(), 'file' => $s->file_id !== null])->all()]);
+        return response()->json(['data' => BankStatement::query()->where('account_id', $row->id)->orderByDesc('to_on')->orderByDesc('id')->limit(500)->get()->map(fn (BankStatement $s): array => ['id' => $s->id, 'format' => $s->format, 'from' => $s->from_on->toDateString(), 'to' => $s->to_on->toDateString(), 'file' => $s->file_id !== null])->all()]);
     }
 
     #[ApiOperation(summary: 'The original of a statement as the bank gave it. It names everybody who paid: with a token of a person only, never for an app (403). Every download is audited.', scope: 'bank:read', permission: 'bank.view', response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'], tag: 'bank', notFound: true)]

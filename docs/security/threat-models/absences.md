@@ -67,7 +67,7 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I.
 | Risk | Why it may be accepted | Accepted by | Review date |
 |---|---|---|---|
 | I-03 | Needs a custom role that splits two permissions. | Open: product-owner | 31.01.2027 |
-| A change of `APP_KEY` makes notes and reasons unreadable, as all encrypted data. | Described in the backup guide. | Open: devops-engineer | 31.01.2027 |
+| A change of `APP_KEY` makes notes and reasons unreadable, as all encrypted data. | `projektrack:key:rotate` keeps the old key and writes them anew (S-1881, `KeyChangeTest`). | Repaired 28.12.2026 | - |
 | E-01, leads chosen as approvers: a lead adds a person to a project and so decides on them. | The company chooses it for each person and is told; a wrong decision is in the log and can be cancelled. | Open: product-owner | 31.01.2027 |
 
 ## 5. Change log

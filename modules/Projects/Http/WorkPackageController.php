@@ -38,7 +38,7 @@ class WorkPackageController extends Controller
         'name' => ['type' => 'string', 'maxLength' => 191],
         'billable' => ['type' => 'boolean'],
         'parent_id' => ['type' => ['string', 'null'], 'description' => 'Only for a new one.'],
-        'status' => ['type' => 'string', 'enum' => WorkPackage::STATUSES],
+        'status' => ['type' => 'string', 'enum' => WorkPackage::STATUSES, 'description' => 'Only for a change: a new one is always open.'],
         'contract_id' => ['type' => ['string', 'null']],
         'planned_minutes' => ['type' => ['integer', 'null'], 'minimum' => 0, 'maximum' => 60000000],
         'planned_cost_minor' => ['type' => ['integer', 'null'], 'minimum' => 0, 'maximum' => 1000000000000],
@@ -102,6 +102,8 @@ class WorkPackageController extends Controller
         $row = WorkPackage::query()->where('project_id', $model->id)->findOrFail($package);
         // An update changes what is sent; name and billing may be left as they are.
         self::ensurePercent($request, $row);
+        // An end before the start is seen also when only one of them comes.
+        $request->mergeIfMissing(['start_date' => $row->start_date?->toDateString(), 'end_date' => $row->end_date?->toDateString()]);
         $row->fill($this->values($request, $model, ['sometimes', 'required'], $row->service_category));
         $people = self::people($request, $row);
         $own = $fields->of('work_package')->read($request->input('fields'), $this->currentUser($request), $model, $row->id);

@@ -7,6 +7,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Auth\AllowedNetworks;
 use App\Authorization\Permissions;
 use App\Authorization\TwoFactorRequirement;
 use App\Models\ApiToken;
@@ -23,6 +24,7 @@ use Symfony\Component\HttpFoundation\Response;
  * checks web requests run:
  * - deny by default: a route without a declared token scope is refused;
  * - the token user must still be allowed to use tokens;
+ * - the request comes from an allowed network of the company, if it has any (S-1883);
  * - a user whose roles require two-factor authentication must have it set up.
  */
 final class GuardApiRequest
@@ -30,6 +32,7 @@ final class GuardApiRequest
     public function __construct(
         private readonly Permissions $permissions,
         private readonly TwoFactorRequirement $twoFactor,
+        private readonly AllowedNetworks $networks,
     ) {}
 
     public function handle(Request $request, Closure $next): Response
@@ -39,6 +42,7 @@ final class GuardApiRequest
 
         abort_unless($route instanceof Route && self::declaresScope($route), 403);
         abort_unless($user instanceof User, 403);
+        abort_unless($this->networks->admits($user, $request), 403);
         $token = $user->currentAccessToken();
         // An administrator chose the app and what it may do; own tokens need the permission.
         $app = $token instanceof ApiToken && is_string($token->app_id);
