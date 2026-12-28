@@ -54596,7 +54596,7 @@
                                             "string",
                                             "null"
                                         ],
-                                        "description": "The value of \"seen\" the change starts from; refused when the quote changed since."
+                                        "description": "The value of \"seen\" of the quote as it was read. Required while the latest version is a draft (422 without); refused when the quote changed since."
                                     }
                                 }
                             }

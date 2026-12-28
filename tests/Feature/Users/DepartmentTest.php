@@ -16,7 +16,10 @@ use App\Privacy\AccountRecords;
 use App\Tenancy\TenantContext;
 use App\Users\Department;
 use App\Users\Departments;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
 
 /** A person of the company with a role (S-1855). */
@@ -161,6 +164,33 @@ it('keeps what somebody else saved while the window was open (review of 0.29, L5
     $entry = AuditEntry::query()->where('action', 'departments.updated')->orderByDesc('seq')->firstOrFail();
     expect($entry->contextData())->toEqual(['name' => 'Design 2', 'lead_id' => null, 'in' => [], 'out' => [$lena->id]]);
     $this->put("/admin/departments/{$design->id}", ['name' => 'Design 2', 'people' => [], 'people_before' => 'x'])->assertSessionHasErrors('people_before');
+});
+
+it('writes nothing to a department that somebody deleted meanwhile (retest of 0.29, S4)', function (Closure $do, string $action) {
+    $design = dptNew('Design', [$this->emir]);
+    // Deleted by somebody else after it was read, before anything is written.
+    $gone = false;
+    Event::listen(TransactionBeginning::class, function () use ($design, &$gone): void {
+        if (! $gone) {
+            $gone = true;
+            DB::table('departments')->where('id', $design->id)->delete();
+        }
+    });
+    expect(fn () => $do($design))->toThrow(ModelNotFoundException::class)
+        ->and($gone)->toBeTrue()
+        ->and($this->amra->refresh()->department_id)->toBeNull()
+        ->and(AuditEntry::query()->where('action', $action)->count())->toBe(0);
+})->with([
+    'saved' => [fn (Department $d) => app(Departments::class)->save(test()->admin, $d->id, ['name' => 'Design 2', 'people' => [test()->amra->id, test()->emir->id]]), 'departments.updated'],
+    'deleted again' => [fn (Department $d) => app(Departments::class)->delete(test()->admin, $d->id), 'departments.deleted'],
+]);
+
+it('takes all people of a new department, whatever is said to have been in it before (retest of 0.29, S7)', function () {
+    $this->post('/admin/departments', ['name' => 'Design', 'people' => [$this->amra->id], 'people_before' => [$this->amra->id]])->assertSessionHasNoErrors();
+    expect($this->amra->refresh()->department_id)->toBe(Department::query()->sole()->id);
+    $this->withToken(app(ApiTokens::class)->create($this->admin, 't', ['core:people'], 30)['secret']);
+    app('auth')->forgetGuards();
+    $this->postJson('/api/v1/departments', ['name' => 'Sales', 'people' => [$this->emir->id], 'people_before' => [$this->emir->id]])->assertCreated()->assertJsonPath('people', [$this->emir->id]);
 });
 
 it('comes back to the same department, search and page after an action (review of 0.29, L6)', function () {
