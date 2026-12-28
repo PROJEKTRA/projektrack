@@ -79,5 +79,6 @@
     "document.handed": "Filled in on the settings page. It is saved there.",
     "discarded": "Discarded",
     "unknown": "There was no answer, so it is not known whether this was done. Check it on its page before you confirm again.",
-    "full": "No more than {count} characters fit here. What was beyond that is not in it."
+    "full": "No more than {count} characters fit here. What was beyond that is not in it.",
+    "gone": "This is no longer available. Reload the page."
 }

@@ -79,5 +79,6 @@
     "document.handed": "Rellenado en la página de ajustes. Se guarda allí.",
     "discarded": "Descartado",
     "unknown": "No llegó respuesta, así que no se sabe si se hizo. Compruébelo en su página antes de confirmar otra vez.",
-    "full": "Aquí caben como máximo {count} caracteres. Lo que pasaba de ahí no está."
+    "full": "Aquí caben como máximo {count} caracteres. Lo que pasaba de ahí no está.",
+    "gone": "Esto ya no está disponible. Vuelva a cargar la página."
 }

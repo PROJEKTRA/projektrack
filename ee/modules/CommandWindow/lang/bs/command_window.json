@@ -79,5 +79,6 @@
     "document.handed": "Upisano na stranici postavki. Tamo se i čuva.",
     "discarded": "Odbačeno",
     "unknown": "Odgovor nije stigao, pa se ne zna da li je ovo urađeno. Provjerite na njegovoj stranici prije nego što ponovo potvrdite.",
-    "full": "Ovdje stane najviše {count} znakova. Ono što je bilo preko toga nije uneseno."
+    "full": "Ovdje stane najviše {count} znakova. Ono što je bilo preko toga nije uneseno.",
+    "gone": "Ovo više nije dostupno. Učitajte stranicu ponovo."
 }

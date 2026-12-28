@@ -79,5 +79,6 @@
     "document.handed": "Rempli sur la page des paramètres. L'enregistrement se fait là.",
     "discarded": "Abandonné",
     "unknown": "Aucune réponse n'est arrivée : on ne sait pas si c'est fait. Vérifiez sur la page concernée avant de confirmer à nouveau.",
-    "full": "{count} caractères au plus tiennent ici. Ce qui dépassait n'y est pas."
+    "full": "{count} caractères au plus tiennent ici. Ce qui dépassait n'y est pas.",
+    "gone": "Ceci n'est plus disponible. Rechargez la page."
 }

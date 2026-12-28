@@ -1411,6 +1411,9 @@ it('leaves nothing that was named without a word, and chooses no open page for i
     // No item has its line, and the prices hold the tax: both are said.
     $none = cwRead($this->admin, 'quote', "Demo kupac\nWebsite 119,00 incl. VAT", [['action' => 'draft_quote', 'customer' => 'Demo kupac', 'title' => 'Demo kupac', 'with_tax' => true, 'lines' => [['description' => 'Website', 'price' => 119]], 'from' => ['customer' => 1, 'title' => 1]]]);
     expect($none->json('steps.0.note'))->toContain(__('core:assistant.items_missing'))->toContain(__('core:assistant.with_tax'));
+    // A discount that cannot be read, and no item at all.
+    $discount = cwRead($this->admin, 'quote', "Demo kupac\nDiscount 10", [['action' => 'draft_quote', 'customer' => 'Demo kupac', 'title' => 'Demo kupac', 'discount' => 10, 'from' => ['customer' => 1, 'title' => 1, 'discount' => 2]]]);
+    expect($discount->json('steps.0.note'))->toContain(__('core:assistant.discount_unsure'));
     // The customer is named, but from a line where it does not stand: not the one of the open page.
     $open = cwRead($this->admin, 'quote', "Demo kupac\nWebsite", [['action' => 'draft_quote', 'customer' => 'Demo kupac', 'title' => 'Website', 'from' => ['customer' => 2, 'title' => 2]]], ['page' => ['company' => $this->company->id]]);
     expect(cwField($open, 'company_id'))->toMatchArray(['value' => null, 'note' => __('core:assistant.unsure')]);

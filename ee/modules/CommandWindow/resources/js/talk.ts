@@ -183,7 +183,7 @@ const changes = (step: Step): Field[] =>
 const WHY: Record<number, string> = {
     401: 'core:errors.401.message',
     403: 'command_window:not_allowed',
-    404: 'core:errors.404.message',
+    404: 'command_window:gone',
     419: 'core:errors.419.message',
     429: 'core:errors.429.message',
 };

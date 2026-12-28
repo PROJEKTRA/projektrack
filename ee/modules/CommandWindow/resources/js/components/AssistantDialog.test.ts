@@ -445,7 +445,7 @@ describe('the assistant (S-1861 to S-1863)', () => {
         expect(await failed({ status: 403 })).toBe(
             'command_window:not_allowed',
         );
-        expect(await failed({ status: 404 })).toBe('core:errors.404.message');
+        expect(await failed({ status: 404 })).toBe('command_window:gone');
         expect(await failed({ status: 419 })).toBe('core:errors.419.message');
         expect(await failed({ status: 429 })).toBe('core:errors.429.message');
     });

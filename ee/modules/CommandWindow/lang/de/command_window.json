@@ -79,5 +79,6 @@
     "document.handed": "Auf der Seite der Einstellungen eingetragen. Gespeichert wird dort.",
     "discarded": "Verworfen",
     "unknown": "Es kam keine Antwort, daher ist nicht bekannt, ob das erledigt wurde. Prüfen Sie es auf der jeweiligen Seite, bevor Sie erneut bestätigen.",
-    "full": "Hier passen höchstens {count} Zeichen. Was darüber hinausging, fehlt."
+    "full": "Hier passen höchstens {count} Zeichen. Was darüber hinausging, fehlt.",
+    "gone": "Das ist nicht mehr verfügbar. Laden Sie die Seite neu."
 }
