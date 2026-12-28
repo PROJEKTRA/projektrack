@@ -83,6 +83,7 @@
     "toast.saved": "Règle enregistrée. Elle a désormais vos droits.",
     "toast.saved_off": "Règle enregistrée. Essayez-la, puis activez-la.",
     "toast.skipped": "La condition de la règle n’est pas remplie, rien ne s’est donc produit.",
+    "toast.stopped": "La règle n’est pas allée au bout. Demandez à la personne qui s’en occupe.",
     "toast.waits": "Démarrée. L’étape suivante attend.",
     "trigger": "Ce qui démarre la règle",
     "try": "Essayer",

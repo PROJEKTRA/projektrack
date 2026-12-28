@@ -14,6 +14,7 @@
     "exchange.date": "Date",
     "exchange.fixed": "Fixed: 1 EUR = 1.95583 BAM",
     "exchange.from": "One unit of",
+    "exchange.large": "Read as 1 {from} = {rate} {to}. If this is right, save again.",
     "exchange.new": "New exchange rate",
     "exchange.rate": "Rate",
     "exchange.title": "Exchange rates",

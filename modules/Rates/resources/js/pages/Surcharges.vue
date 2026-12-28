@@ -16,7 +16,7 @@ import Heading from '@/components/Heading.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
-import { formatDay, formatPlain } from '@/i18n/formats';
+import { formatDay } from '@/i18n/formats';
 import { formatDecimal } from '@/lib/decimal';
 import { t } from '@/i18n/strings';
 
@@ -109,7 +109,7 @@ function end(): void {
 
 const shown = (r: Rule) =>
     r.mode === 'percent'
-        ? `${formatPlain(Number(r.value))} %`
+        ? `${formatDecimal(r.value)} %`
         : `${formatDecimal(r.value, 2)} ${r.currency}/h`;
 </script>
 

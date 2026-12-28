@@ -83,6 +83,7 @@
     "toast.saved": "Rule saved. It now has your rights.",
     "toast.saved_off": "Rule saved. Try it, then switch it on.",
     "toast.skipped": "The condition of the rule is not met, so nothing happened.",
+    "toast.stopped": "The rule did not finish. Ask the person who looks after it.",
     "toast.waits": "Started. The next step waits.",
     "trigger": "What starts the rule",
     "try": "Try it",

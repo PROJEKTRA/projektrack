@@ -262,3 +262,4 @@ Rules:
 | BL-250 | Team of a project: show which places do not count for the leads who decide on absences, because a lead gave them or they are older than 0.29 (R29-58). | Security review of 0.29 (low) | 28.12.2026 | open |
 | BL-251 | Read a price in the step of a rule that makes an invoice, and one the model of the assistant repeats as text, as the person writes amounts (R30-111). | Finance review of 0.30 | 28.12.2026 | open |
 | BL-252 | Take a chosen file out of a form again, and tell the largest size beside the kinds (R30-112). Show long names in the team calendar to a finger too. | QA review of 0.30 | 28.12.2026 | open |
+| BL-253 | Refuse a budget with more digits than can be read instead of taking it in the wrong unit, and read a price formatted as text in a costing sheet as the person writes amounts (R30-115). | Finance review of 0.30 | 28.12.2026 | open |

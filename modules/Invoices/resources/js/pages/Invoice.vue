@@ -15,7 +15,7 @@ import PdfPreview from '@/components/PdfPreview.vue';
 import CountryField from '@/components/CountryField.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
-import { formatDecimal, showDecimal } from '@/lib/decimal';
+import { showDecimal } from '@/lib/decimal';
 import InputError from '@/components/InputError.vue';
 import LookChoice from '@/components/LookChoice.vue';
 import RegionField from '@/components/RegionField.vue';
@@ -1943,7 +1943,7 @@ function finishEdit(): void {
                     conversion.rate
                         ? $t('invoices:currency_rate', {
                               ...conversion.rate,
-                              rate: formatDecimal(conversion.rate.rate),
+                              rate: showDecimal(conversion.rate.rate),
                               date: formatDay(conversion.rate.date),
                           })
                         : $t('invoices:currency_no_rate')

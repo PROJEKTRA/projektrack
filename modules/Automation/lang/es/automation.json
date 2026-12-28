@@ -83,6 +83,7 @@
     "toast.saved": "Regla guardada. Ahora tiene los permisos de usted.",
     "toast.saved_off": "Regla guardada. Pruébela y actívela después.",
     "toast.skipped": "La condición de la regla no se cumple, por lo que no ha ocurrido nada.",
+    "toast.stopped": "La regla no ha terminado. Pregunte a la persona que se ocupa de ella.",
     "toast.waits": "Iniciada. El siguiente paso está en espera.",
     "trigger": "Qué inicia la regla",
     "try": "Probar",

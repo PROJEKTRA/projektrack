@@ -14,6 +14,7 @@
     "exchange.date": "تاریخ",
     "exchange.fixed": "ثابت: 1 EUR = 1.95583 BAM",
     "exchange.from": "یک واحد از",
+    "exchange.large": "به صورت 1 {from} = {rate} {to} خوانده شد. اگر درست است، دوباره ذخیره کنید.",
     "exchange.new": "نرخ تبدیل جدید",
     "exchange.rate": "نرخ",
     "exchange.title": "نرخ‌های تبدیل ارز",

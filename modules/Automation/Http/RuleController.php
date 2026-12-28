@@ -120,7 +120,7 @@ class RuleController extends Controller
             'done' => ['type' => 'success', 'message' => __('automation:toast.ran')],
             'waiting' => ['type' => 'success', 'message' => __('automation:toast.waits')],
             'skipped' => ['type' => 'info', 'message' => __('automation:toast.skipped')],
-            default => ['type' => 'error', 'message' => $last['what'] ?? __('automation:run.error')],
+            default => ['type' => 'error', 'message' => $last['what'] ?? __('automation:toast.stopped')],
         });
 
         return back();

@@ -498,6 +498,18 @@ it('tells what a rule did only who may read its runs, also who starts it', funct
     };
     expect($start($this->member))->toMatchArray(['status' => 'done', 'log' => []])
         ->and($start($this->lead)['log'])->not->toBe([]);
+
+    // On the page too, where a run that failed says why.
+    $field = autoField('Origin', 'text', ['project_ids' => [autoProject('P-00077', 'Elsewhere')->id]]);
+    $rule = autoRule($this->lead, 'work.manual', [['do' => 'work.edit', 'settings' => ["field:{$field->id}" => 'Customer']]], ['project_id' => $this->project->id]);
+    $says = function (User $who) use ($rule, $issue): string {
+        app()->forgetScopedInstances();
+        $this->actingAs($who->fresh())->post("/automation/{$rule->id}/start", ['item' => $issue->id])->assertRedirect();
+
+        return session('inertia.flash_data')['toast']['message'];
+    };
+    expect($says($this->member))->toBe(__('automation:toast.stopped'))
+        ->and($says($this->lead))->not->toBe(__('automation:toast.stopped'))->not->toBe(__('automation:run.error'));
 });
 
 it('keeps an employee of a project a Light user, also one counted as Full before', function () {

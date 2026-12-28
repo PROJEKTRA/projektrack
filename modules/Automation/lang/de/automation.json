@@ -83,6 +83,7 @@
     "toast.saved": "Regel gespeichert. Sie hat jetzt Ihre Rechte.",
     "toast.saved_off": "Regel gespeichert. Probieren Sie sie aus und schalten Sie sie dann ein.",
     "toast.skipped": "Die Bedingung der Regel ist nicht erfüllt, es ist nichts passiert.",
+    "toast.stopped": "Die Regel wurde nicht zu Ende ausgeführt. Fragen Sie die Person, die sie betreut.",
     "toast.waits": "Gestartet. Der nächste Schritt wartet.",
     "trigger": "Was die Regel auslöst",
     "try": "Ausprobieren",

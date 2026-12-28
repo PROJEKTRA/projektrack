@@ -56,10 +56,8 @@ export function readDecimal(
         return grouped[5] ? `${whole}.${grouped[5]}` : whole;
     }
 
-    // Zeros nobody needs would be too many decimals for an amount: "1,250" (bs) is 1.25.
-    return /^-?\d+[.,]\d+$/.test(typed)
-        ? typed.replace(',', '.').replace(/(\.\d\d\d*?)0+$/, '$1')
-        : typed;
+    // Three decimals stay, so that the server refuses them for an amount: "1,250" (bs) may be meant as 1250.
+    return /^-?\d+[.,]\d+$/.test(typed) ? typed.replace(',', '.') : typed;
 }
 
 /** A plain number as a person would type it: "1250.5000" is "1250,50" (bs). */

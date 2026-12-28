@@ -83,6 +83,7 @@
     "toast.saved": "Pravilo je sačuvano. Sada ima vaša prava.",
     "toast.saved_off": "Pravilo je sačuvano. Isprobajte ga, pa ga uključite.",
     "toast.skipped": "Uslov pravila nije ispunjen, pa se ništa nije desilo.",
+    "toast.stopped": "Pravilo nije završeno. Obratite se osobi koja ga uređuje.",
     "toast.waits": "Pokrenuto. Sljedeći korak čeka.",
     "trigger": "Šta pokreće pravilo",
     "try": "Isprobaj",

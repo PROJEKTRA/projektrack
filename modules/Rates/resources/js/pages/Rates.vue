@@ -17,7 +17,7 @@ import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import { formatDay } from '@/i18n/formats';
-import { formatDecimal } from '@/lib/decimal';
+import { formatDecimal, showDecimal } from '@/lib/decimal';
 import { t } from '@/i18n/strings';
 
 type Rule = {
@@ -113,6 +113,22 @@ const fx = useForm({
     rate: '',
     rate_date: props.today,
 });
+// "1.173" is 1173 in some formats: a rate that large is asked about once, as it was read.
+const askedRate = ref('');
+
+function saveExchange(): void {
+    if (Number(fx.rate) >= 1000 && askedRate.value !== fx.rate) {
+        askedRate.value = fx.rate;
+
+        return;
+    }
+
+    fx.post(RateController.exchange.url(), {
+        preserveScroll: true,
+        onSuccess: () => (fxOpen.value = false),
+    });
+}
+
 const fxErrors = computed(
     () => fx.errors as Record<string, string | undefined>,
 );
@@ -304,7 +320,7 @@ function end(): void {
         <ul class="text-sm">
             <li v-for="e in exchange" :key="e.id">
                 <bdi>{{
-                    `${formatDay(e.date)}: 1 ${e.from} = ${formatDecimal(e.rate)} ${e.to}`
+                    `${formatDay(e.date)}: 1 ${e.from} = ${showDecimal(e.rate)} ${e.to}`
                 }}</bdi>
             </li>
         </ul>
@@ -605,12 +621,7 @@ function end(): void {
         :title="$t('rates:exchange.new')"
         :save="$t('rates:save')"
         :processing="fx.processing"
-        @submit="
-            fx.post(RateController.exchange.url(), {
-                preserveScroll: true,
-                onSuccess: () => (fxOpen = false),
-            })
-        "
+        @submit="saveExchange"
     >
         <CurrencyField
             v-model="fx.from_currency"
@@ -640,6 +651,20 @@ function end(): void {
             :errors="fxErrors"
             required
         />
+        <p
+            v-if="askedRate !== '' && askedRate === fx.rate"
+            role="alert"
+            class="text-sm text-destructive"
+            data-test="large-rate"
+        >
+            {{
+                $t('rates:exchange.large', {
+                    from: fx.from_currency,
+                    to: fx.to_currency,
+                    rate: showDecimal(fx.rate),
+                })
+            }}
+        </p>
     </FormDialog>
 
     <FormDialog

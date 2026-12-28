@@ -14,6 +14,7 @@
     "exchange.date": "Fecha",
     "exchange.fixed": "Fijo: 1 EUR = 1.95583 BAM",
     "exchange.from": "Una unidad de",
+    "exchange.large": "Leído como 1 {from} = {rate} {to}. Si es correcto, guarde otra vez.",
     "exchange.new": "Nuevo tipo de cambio",
     "exchange.rate": "Tipo de cambio",
     "exchange.title": "Tipos de cambio",
