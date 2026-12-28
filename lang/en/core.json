@@ -1792,5 +1792,8 @@
     "assistant.partly": "Found by a part of the name: check that it is the right one.",
     "assistant.with_tax": "The prices include tax, but here they are without it: enter them without tax.",
     "assistant.other_currency": "The prices are in {currency}: enter them in the currency of the customer.",
-    "assistant.standard_rate": "Every item has the standard tax rate; change it in the draft where another one is due."
+    "assistant.standard_rate": "Every item has the standard tax rate; change it in the draft where another one is due.",
+    "admin_settings.api_unknown": "There is no such setting.",
+    "admin_settings.api_page_only": "A person changes this on the page of the settings, where it is confirmed: {page}",
+    "profile.api_only": "Only language, regional format, time zone and look are changed here. The rest is on the page of the profile."
 }

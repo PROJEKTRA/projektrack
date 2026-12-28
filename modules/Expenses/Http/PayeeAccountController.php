@@ -59,4 +59,13 @@ class PayeeAccountController extends Controller
 
         return response()->json(['account' => $accounts->masked($target)]);
     }
+
+    #[ApiOperation(summary: 'Take out the own account for money paid back.', scope: 'expenses:write', permission: 'expenses.submit', response: self::STATE, tag: 'expenses')]
+    public function apiForget(Request $request, PayeeAccounts $accounts): JsonResponse
+    {
+        $user = $this->currentUser($request);
+        $accounts->forget($user, $user);
+
+        return response()->json(['account' => null]);
+    }
 }

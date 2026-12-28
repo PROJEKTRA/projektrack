@@ -56,12 +56,13 @@ final class SharedLinks
     ) {}
 
     /**
+     * @param  string|null  $recipient  the address it is for; null says that nobody knows (BL-156)
      * @param  list<string>  $actions  granted actions; "view" is always granted
      * @return array{link: SharedLink, token: string} the token is never available again
      *
      * @throws AuthorizationException when the object is not there or the user may not share it
      */
-    public function create(User $user, string $type, string $id, array $actions = ['view'], int $days = self::DEFAULT_DAYS, ?string $password = null, ?string $recipient = null): array
+    public function create(User $user, string $type, string $id, ?string $recipient, array $actions = ['view'], int $days = self::DEFAULT_DAYS, ?string $password = null): array
     {
         $target = $this->targets->get($type);
         $object = $this->modules->isEnabled($target->module()) ? $this->objectOf($target, $id) : null;

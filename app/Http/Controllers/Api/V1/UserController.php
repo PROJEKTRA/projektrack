@@ -17,6 +17,7 @@ use App\Users\People;
 use App\Users\PeopleList;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
@@ -128,6 +129,14 @@ class UserController extends Controller
         $this->people->reactivate($this->currentUser($request), $user);
 
         return $this->show($user);
+    }
+
+    #[ApiOperation(summary: 'Delete somebody who has done nothing yet, for example an invitation to a wrong address. Whoever booked time or stands in a document stays (422): deactivate them instead. Never the last administrator (422).', scope: 'core:people', permission: 'core.users.manage', status: 204)]
+    public function destroy(Request $request, string $user): Response
+    {
+        $this->people->delete($this->currentUser($request), $user);
+
+        return response()->noContent();
     }
 
     private function one(User $person): JsonResponse

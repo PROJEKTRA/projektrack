@@ -232,8 +232,10 @@ class IssueController extends Controller
 
     public static function keepWatch(Request $request, string $issue, Access $access, Issues $issues, User $user): void
     {
+        // First the task: one of another company is not there, whatever is sent.
+        $found = $access->issue($issue, $user);
         $request->validate(['watching' => ['required', 'boolean']]);
-        $issues->watch($access->issue($issue, $user), $request->boolean('watching'), $user);
+        $issues->watch($found, $request->boolean('watching'), $user);
     }
 
     public function comment(Request $request, string $issue, Access $access, Issues $issues): RedirectResponse

@@ -72,6 +72,7 @@ Route::prefix('api/v1/crm/companies')
             Route::delete('/', 'apiDestroy')->middleware(['scope:crm:write', 'permission:crm.manage', 'throttle:30,1'])->name('destroy');
         });
         Route::prefix('{company}/logo')->whereUlid('company')->name('logo.')->controller(CompanyLogoController::class)->group(function () {
+            Route::get('/', 'apiShow')->middleware(['scope:crm:read', 'throttle:120,1'])->name('show');
             Route::post('/', 'apiStore')->middleware(['scope:crm:write', 'permission:crm.manage', 'throttle:30,1'])->name('store');
             Route::delete('/', 'apiDestroy')->middleware(['scope:crm:write', 'permission:crm.manage'])->name('destroy');
         });
@@ -79,5 +80,6 @@ Route::prefix('api/v1/crm/companies')
             Route::get('/', 'apiIndex')->middleware('scope:crm:read')->name('index');
             Route::post('/', 'apiStore')->middleware(['scope:crm:write', 'permission:crm.tax_profile.manage', 'throttle:30,1'])->name('store');
             Route::delete('{certificate}', 'apiDestroy')->whereUlid('certificate')->middleware(['scope:crm:write', 'permission:crm.tax_profile.manage'])->name('destroy');
+            Route::get('{certificate}/file', 'apiFile')->whereUlid('certificate')->middleware(['scope:crm:read', 'throttle:60,1'])->name('file');
         });
     });

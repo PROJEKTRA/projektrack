@@ -8,11 +8,13 @@
 namespace Modules\Bank\Http;
 
 use App\Api\ApiOperation;
+use App\Audit\AuditLog;
 use App\Files\FileStore;
 use App\Http\Controllers\Controller;
 use App\Support\Lists;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Modules\Bank\Domain\Accounts;
 use Modules\Bank\Domain\BankAccount;
 use Modules\Bank\Domain\BankMatch;
 use Modules\Bank\Domain\BankReceipt;
@@ -43,7 +45,33 @@ class BankApiController extends Controller
     #[ApiOperation(summary: 'The bank accounts of the company. The account number is masked.', scope: 'bank:read', permission: 'bank.view', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => self::ACCOUNT]]], tag: 'bank')]
     public function accounts(): JsonResponse
     {
-        return response()->json(['data' => BankAccount::query()->orderBy('name')->get()->map(fn (BankAccount $a): array => ['id' => $a->id, 'name' => $a->name, 'currency' => $a->currency, 'account_number' => BankController::masked($a->iban() ?? $a->domestic_number)])->all()]);
+        return response()->json(['data' => BankAccount::query()->orderBy('name')->get()->map(self::account(...))->all()]);
+    }
+
+    #[ApiOperation(summary: 'Add a bank account to import statements for, with an "iban" or a "domestic_number". The answer shows the last four characters only. An IBAN the company has already is refused (422).', scope: 'bank:write', permission: 'bank.accounts.manage', status: 201, response: self::ACCOUNT, request: ['type' => 'object', 'required' => ['name', 'currency'], 'properties' => ['name' => ['type' => 'string', 'maxLength' => 80], 'currency' => ['type' => 'string', 'minLength' => 3, 'maxLength' => 3], 'iban' => ['type' => ['string', 'null'], 'maxLength' => 42], 'domestic_number' => ['type' => ['string', 'null'], 'maxLength' => 34]]], tag: 'bank')]
+    public function store(Request $request, Accounts $accounts): JsonResponse
+    {
+        return response()->json(self::account(BankController::made($request, $accounts, $this->currentUser($request))), 201);
+    }
+
+    #[ApiOperation(summary: 'The statements of an account, the latest first, at most 500. "file" says whether the original of the bank is kept.', scope: 'bank:read', permission: 'bank.view', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'format', 'from', 'to', 'file'], 'properties' => ['id' => ['type' => 'string'], 'format' => ['type' => 'string'], 'from' => ['type' => 'string', 'format' => 'date'], 'to' => ['type' => 'string', 'format' => 'date'], 'file' => ['type' => 'boolean']]]]]], tag: 'bank', notFound: true)]
+    public function statements(string $account): JsonResponse
+    {
+        $row = BankAccount::query()->findOrFail($account);
+
+        return response()->json(['data' => BankStatement::query()->where('account_id', $row->id)->orderByDesc('id')->limit(500)->get()->map(fn (BankStatement $s): array => ['id' => $s->id, 'format' => $s->format, 'from' => $s->from_on->toDateString(), 'to' => $s->to_on->toDateString(), 'file' => $s->file_id !== null])->all()]);
+    }
+
+    #[ApiOperation(summary: 'The original of a statement as the bank gave it. It names everybody who paid: with a token of a person only, never for an app (403). Every download is audited.', scope: 'bank:read', permission: 'bank.view', response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'], tag: 'bank', notFound: true)]
+    public function file(Request $request, string $statement, FileStore $files, AuditLog $audit): StreamedResponse
+    {
+        return BankController::original(BankStatement::query()->findOrFail($statement), $this->currentUser($request), $files, $audit);
+    }
+
+    /** @return array{id: string, name: string, currency: string, account_number: string|null} */
+    private static function account(BankAccount $a): array
+    {
+        return ['id' => $a->id, 'name' => $a->name, 'currency' => $a->currency, 'account_number' => BankController::masked($a->iban() ?? $a->domestic_number)];
     }
 
     #[ApiOperation(summary: 'The transactions of an account as the bank reported them, the latest first, at most 500, with the names and references of the other side. "status" narrows them (open, partial, matched, ignored).', scope: 'bank:read', permission: 'bank.view', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => self::TRANSACTION]]], tag: 'bank')]

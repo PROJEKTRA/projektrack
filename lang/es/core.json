@@ -1792,5 +1792,8 @@
     "assistant.partly": "Encontrado por una parte del nombre: compruebe que es el correcto.",
     "assistant.with_tax": "Los precios incluyen el impuesto, pero aquí van sin él: introdúzcalos sin impuesto.",
     "assistant.other_currency": "Los precios están en {currency}: introdúzcalos en la moneda del cliente.",
-    "assistant.standard_rate": "Cada línea tiene el tipo impositivo general; cámbielo en el borrador donde corresponda otro."
+    "assistant.standard_rate": "Cada línea tiene el tipo impositivo general; cámbielo en el borrador donde corresponda otro.",
+    "admin_settings.api_unknown": "No existe ese ajuste.",
+    "admin_settings.api_page_only": "Esto lo cambia una persona en la página de ajustes, donde se confirma: {page}",
+    "profile.api_only": "Aquí solo se cambian el idioma, el formato regional, la zona horaria y la apariencia. Lo demás está en la página del perfil."
 }

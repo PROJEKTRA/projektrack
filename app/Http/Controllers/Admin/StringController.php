@@ -8,14 +8,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\I18n\LanguageChangeRefused;
 use App\I18n\StringCatalog;
 use App\I18n\StringEditor;
 use App\I18n\TenantLanguages;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -27,6 +26,23 @@ use Inertia\Response;
 class StringController extends Controller
 {
     public function index(Request $request, StringEditor $editor, TenantLanguages $languages, string $locale): Response
+    {
+        [$filters, $result] = self::found($request, $editor, $locale);
+        $locale = $languages->knownLocale($locale);
+
+        return Inertia::render('admin/Strings', [
+            'language' => [
+                'locale' => $locale,
+                'name' => $languages->label($locale),
+                'direction' => $languages->locales()->direction($locale),
+            ],
+            'filters' => $filters,
+            ...$result,
+        ]);
+    }
+
+    /** @return array{array{q: string, component: string, filter: string}, array{rows: list<array{identifier: string, component: string, source: string, original: string|null, override: string|null, needs_review: bool, source_changed: bool, protected: bool}>, total: int, page: int, pages: int, components: list<string>}} what was asked for, and one page of it */
+    public static function found(Request $request, StringEditor $editor, string $locale): array
     {
         $request->validate([
             'q' => ['nullable', 'string', 'max:200'],
@@ -41,78 +57,55 @@ class StringController extends Controller
             'filter' => $request->string('filter', 'all')->toString(),
         ];
 
-        $result = $this->refusalsAsErrors(fn () => $editor->search(
+        return [$filters, LanguageController::refusalsAsErrors(fn () => $editor->search(
             $locale,
             $filters['q'],
             $filters['component'],
             $filters['filter'],
             $request->integer('page', 1),
-        ));
-
-        $locale = $languages->knownLocale($locale);
-
-        return Inertia::render('admin/Strings', [
-            'language' => [
-                'locale' => $locale,
-                'name' => $languages->label($locale),
-                'direction' => $languages->locales()->direction($locale),
-            ],
-            'filters' => $filters,
-            ...$result,
-        ]);
+        ))];
     }
 
     /** Replace one string with the tenant's own text. */
     public function update(Request $request, StringEditor $editor, string $locale): RedirectResponse
+    {
+        self::kept($request, $editor, $locale, $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('core:strings.saved')]);
+
+        return back();
+    }
+
+    public static function kept(Request $request, StringEditor $editor, string $locale, User $user): void
     {
         $request->validate([
             'identifier' => ['required', 'string', 'max:160', 'regex:'.StringCatalog::IDENTIFIER],
             'value' => ['required', 'string'],
         ]);
 
-        $this->refusalsAsErrors(fn () => $editor->save(
+        LanguageController::refusalsAsErrors(fn () => $editor->save(
             $locale,
             $request->string('identifier')->toString(),
             $request->string('value')->toString(),
-            $this->currentUser($request),
+            $user,
         ));
-
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('core:strings.saved')]);
-
-        return back();
     }
 
     /** Remove the tenant's text, so the shipped one applies again. */
     public function destroy(Request $request, StringEditor $editor, string $locale): RedirectResponse
     {
-        $request->validate([
-            'identifier' => ['required', 'string', 'max:160', 'regex:'.StringCatalog::IDENTIFIER],
-        ]);
-
-        $this->refusalsAsErrors(fn () => $editor->reset($locale, $request->string('identifier')->toString(), $this->currentUser($request)));
-
+        self::shipped($request, $editor, $locale, $this->currentUser($request));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('core:strings.reset_done')]);
 
         return back();
     }
 
-    /**
-     * @template T
-     *
-     * @param  callable(): T  $action
-     * @return T
-     */
-    private function refusalsAsErrors(callable $action): mixed
+    /** The shipped text again. */
+    public static function shipped(Request $request, StringEditor $editor, string $locale, User $user): void
     {
-        try {
-            return $action();
-        } catch (LanguageChangeRefused $refused) {
-            throw ValidationException::withMessages([
-                $refused->field => implode("\n", array_map(
-                    fn (array $reason): string => __($reason[0], $reason[1]),
-                    $refused->reasons,
-                )),
-            ]);
-        }
+        $request->validate([
+            'identifier' => ['required', 'string', 'max:160', 'regex:'.StringCatalog::IDENTIFIER],
+        ]);
+
+        LanguageController::refusalsAsErrors(fn () => $editor->reset($locale, $request->string('identifier')->toString(), $user));
     }
 }

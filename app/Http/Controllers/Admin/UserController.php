@@ -10,10 +10,8 @@ namespace App\Http\Controllers\Admin;
 use App\Audit\AuditLog;
 use App\Auth\LoginThrottle;
 use App\Auth\Passkeys\UserPasskey;
-use App\Auth\PasswordTokens;
 use App\Auth\Sessions;
 use App\Authorization\ChangeableUsers;
-use App\Authorization\RoleManager;
 use App\Authorization\UserType;
 use App\Concerns\PasswordValidationRules;
 use App\Http\Controllers\Controller;
@@ -29,14 +27,12 @@ use App\Users\People;
 use App\Users\PeopleList;
 use App\Users\UserLinks;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Throwable;
@@ -231,23 +227,9 @@ class UserController extends Controller
      * address. Booked time and issued documents keep their people: such a
      * person is refused and can be deactivated instead.
      */
-    public function destroy(Request $request, string $user, RoleManager $manager, AuditLog $audit, PasswordTokens $tokens): RedirectResponse
+    public function destroy(Request $request, string $user): RedirectResponse
     {
-        $actor = $this->currentUser($request);
-        $person = $this->changeable($actor, $user);
-
-        try {
-            DB::transaction(function () use ($person, $manager, $audit, $actor, $tokens): void {
-                if ($manager->isOnlyAdministrator($person)) {
-                    throw ValidationException::withMessages(['user' => __('core:users.last_admin')]);
-                }
-                $tokens->forget($person);
-                $audit->record('users.deleted', $person, [], $actor);
-                $person->delete();
-            });
-        } catch (QueryException) {
-            throw ValidationException::withMessages(['user' => __('core:users.in_use')]);
-        }
+        $this->people->delete($this->currentUser($request), $user);
         Inertia::flash('toast', ['type' => 'success', 'message' => __('core:users.deleted')]);
 
         return self::toList();

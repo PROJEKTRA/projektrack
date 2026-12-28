@@ -171,7 +171,7 @@ final class OpenApiDocument
         }
 
         if ($operation->request !== null && $method !== 'GET') {
-            $result['requestBody'] = ['required' => true, 'content' => [$operation->requestType => ['schema' => $operation->request]]];
+            $result['requestBody'] = ['required' => ($operation->request['required'] ?? []) !== [], 'content' => [$operation->requestType => ['schema' => $operation->request]]];
             $result['responses']['422'] = $error('The request is not valid.');
         }
         if ($operation->invalid) {

@@ -8,6 +8,7 @@
 use App\Http\Controllers\Admin\IntegrationController;
 use App\Http\Controllers\Api\V1\AddressController;
 use App\Http\Controllers\Api\V1\AuditController;
+use App\Http\Controllers\Api\V1\BrandController;
 use App\Http\Controllers\Api\V1\CompanyBasicsController;
 use App\Http\Controllers\Api\V1\ContactDataController;
 use App\Http\Controllers\Api\V1\DepartmentController;
@@ -15,12 +16,14 @@ use App\Http\Controllers\Api\V1\ExternalSharingController;
 use App\Http\Controllers\Api\V1\FileController;
 use App\Http\Controllers\Api\V1\GettingStartedController;
 use App\Http\Controllers\Api\V1\GlobalSearchController;
+use App\Http\Controllers\Api\V1\LanguageController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\ModuleApiController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PersonDataController;
 use App\Http\Controllers\Api\V1\RoleController;
 use App\Http\Controllers\Api\V1\SettingsController;
+use App\Http\Controllers\Api\V1\SystemController;
 use App\Http\Controllers\Api\V1\TourController;
 use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Controllers\Api\V1\UserLockController;
@@ -42,6 +45,10 @@ Route::prefix('v1')
     ->middleware(['throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api'])
     ->group(function () {
         Route::get('me', [MeController::class, 'show'])->middleware('scope:core:read')->name('me');
+        // S-1871: what the person chose for themselves. Name, address and password stay on their page.
+        Route::patch('me', [MeController::class, 'update'])->middleware(['scope:core:write', 'throttle:30,1,me'])->name('me.update');
+        Route::get('me/notifications', [NotificationController::class, 'preferences'])->middleware('scope:core:read')->name('me.notifications');
+        Route::put('me/notifications', [NotificationController::class, 'prefer'])->middleware(['scope:core:write', 'throttle:30,1,me-notifications'])->name('me.notifications.update');
         Route::post('me/tour', [TourController::class, 'store'])->middleware('scope:core:write')->name('me.tour');
 
         // PRD-CORE-08: every group needs the read scope of its module as well.
@@ -58,11 +65,50 @@ Route::prefix('v1')
 
         Route::get('notifications', [NotificationController::class, 'index'])->middleware('scope:core:read')->name('notifications.index');
         Route::post('notifications/read', [NotificationController::class, 'readAll'])->middleware('scope:core:write')->name('notifications.read-all');
+        Route::post('notifications/{notification}/read', [NotificationController::class, 'read'])->middleware('scope:core:write')->whereUlid('notification')->name('notifications.read');
+
+        // S-1871: the state of the installation, for the company of the operator.
+        Route::middleware('scope:core:admin')->controller(SystemController::class)->group(function () {
+            Route::get('doctor', 'doctor')->middleware('permission:core.admin')->name('doctor.index');
+            Route::post('doctor', 'check')->middleware(['permission:core.admin', 'throttle:6,1,doctor'])->name('doctor.store');
+            Route::post('doctor/mail', 'mail')->middleware(['permission:core.admin', 'throttle:3,1,doctor-mail'])->name('doctor.mail');
+            Route::get('license', 'license')->middleware('permission:core.license.manage')->name('license.show');
+        });
 
         Route::get('settings/{component}', [SettingsController::class, 'show'])
             ->middleware(['scope:core:admin', 'permission:core.settings.manage'])
             ->where('component', '[a-z][a-z0-9_]{1,40}')
             ->name('settings.show');
+        Route::put('settings/{component}', [SettingsController::class, 'update'])
+            ->middleware(['scope:core:admin', 'permission:core.settings.manage', 'throttle:60,1'])
+            ->where('component', '[a-z][a-z0-9_]{1,40}')
+            ->name('settings.update');
+
+        // S-1870: the brand, the languages and the own words.
+        Route::middleware(['scope:core:admin', 'permission:core.branding.manage'])->prefix('brand')->name('brand.')->controller(BrandController::class)->group(function () {
+            Route::get('/', 'show')->name('edit');
+            Route::middleware('throttle:20,1,brand')->group(function () {
+                Route::put('/', 'update')->name('update');
+                Route::post('logo', 'storeLogo')->name('logo.store');
+                Route::delete('logo', 'destroyLogo')->name('logo.destroy');
+                Route::post('icon', 'storeIcon')->name('icon.store');
+                Route::delete('icon', 'destroyIcon')->name('icon.destroy');
+            });
+        });
+        Route::middleware(['scope:core:admin', 'permission:core.strings.customize'])->prefix('languages')->controller(LanguageController::class)->where(['locale' => '[A-Za-z]{2,3}(-[A-Za-z0-9]{2,4})?'])->group(function () {
+            Route::name('languages.')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('/', 'store')->name('store');
+                Route::patch('{locale}', 'update')->name('update');
+                Route::get('{locale}/export', 'export')->name('export');
+                Route::post('{locale}/import', 'import')->middleware('throttle:10,1')->name('import');
+            });
+            Route::prefix('{locale}/strings')->name('strings.')->group(function () {
+                Route::get('/', 'strings')->name('index');
+                Route::put('/', 'keep')->name('update');
+                Route::delete('/', 'reset')->name('destroy');
+            });
+        });
 
         // S-1787: the first questions about the company.
         Route::middleware(['scope:core:admin', 'permission:core.settings.manage'])->prefix('company')->name('company.')->controller(CompanyBasicsController::class)->group(function () {
@@ -129,6 +175,7 @@ Route::prefix('v1')
                 Route::post('{user}/invite', 'invite')->whereUlid('user')->name('invite');
                 Route::post('{user}/deactivate', 'deactivate')->whereUlid('user')->name('deactivate');
                 Route::post('{user}/reactivate', 'reactivate')->whereUlid('user')->name('reactivate');
+                Route::delete('{user}', 'destroy')->whereUlid('user')->name('destroy');
             });
         });
 

@@ -59,6 +59,10 @@ Route::prefix('api/v1/bank')->name('api.v1.bank.')
             Route::get('export', 'export')->middleware(['scope:bank:read', 'permission:bank.view', 'throttle:20,1'])->name('export');
         });
         Route::get('accounts', 'accounts')->middleware(['scope:bank:read', 'permission:bank.view'])->name('accounts.index');
+        Route::post('accounts', 'store')->middleware(['scope:bank:write', 'permission:bank.accounts.manage', 'throttle:20,1'])->name('accounts.store');
+        Route::get('accounts/{account}/statements', 'statements')->whereUlid('account')->middleware(['scope:bank:read', 'permission:bank.view'])->name('statements.index');
+        // As the page, which asks for the password: never for an app. The file for payments has no endpoint at all.
+        Route::get('statements/{statement}/file', 'file')->whereUlid('statement')->middleware(['scope:bank:read', 'permission:bank.view', 'throttle:20,1'])->name('statements.file');
         Route::get('accounts/{account}/transactions', 'transactions')->whereUlid('account')->middleware(['scope:bank:read', 'permission:bank.view'])->name('transactions.index');
         Route::post('accounts/{account}/import', 'import')->whereUlid('account')->middleware(['scope:bank:write', 'permission:bank.import', 'throttle:20,1'])->name('accounts.import');
         Route::get('accounts/{account}/proposals', 'proposals')->whereUlid('account')->middleware(['scope:bank:read', 'scope:invoices:read', 'permission:bank.view', 'permission:bank.match', 'throttle:30,1'])->name('proposals.index');

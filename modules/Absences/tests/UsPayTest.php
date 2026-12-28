@@ -138,3 +138,15 @@ it('tells the states also over the API, by their two letters (S-1860)', function
     expect($states)->toBe(['federal' => OvertimeLaw::federalStates(), 'unsupported' => ['CT', 'KY', 'NV', 'OR', 'PR', 'RI']])
         ->and($states['federal'])->toContain('TX')->toContain('KS')->not->toContain('CA');
 });
+
+it('gives the overtime as the file of the page over the API (S-1872)', function () {
+    $this->mock(WorkedTime::class, fn ($mock) => $mock->shouldReceive('minutesByDay')->andReturn(array_fill_keys(['2026-10-05', '2026-10-06', '2026-10-07', '2026-10-08', '2026-10-09'], 540)));
+    app()->forgetScopedInstances();
+    $this->actingAs($this->admin)->put(route('absences.overtime.update', $this->person), ['valid_from' => '2026-10-01', 'status' => 'nonexempt', 'rule' => 'us'])->assertSessionHasNoErrors();
+    $period = ['from' => '2026-10-04', 'to' => '2026-10-10'];
+    $page = $this->get(route('absences.overtime.export', $period))->assertOk()->getContent();
+    Sanctum::actingAs($this->admin, ['absences:read']);
+    expect($this->get(route('api.v1.absences.overtime.export', $period))->assertOk()->getContent())->toBe($page)->and($page)->toContain('"40.00";"5.00";"0.00"');
+    Sanctum::actingAs($this->admin, ['core:read']);
+    $this->getJson(route('api.v1.absences.overtime.export', $period))->assertForbidden();
+});

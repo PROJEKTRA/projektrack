@@ -71,6 +71,12 @@ class OvertimeController extends Controller
         return response()->json(['data' => $overtime->weeks(...self::period($request, $calendar)), 'states' => ['federal' => OvertimeLaw::federalStates(), 'unsupported' => OvertimeLaw::UNSUPPORTED]]);
     }
 
+    #[ApiOperation(summary: 'Overtime of the law by work week as a CSV file for payroll ("from", "to", default the month before), as the page gives it. Every download is audited.', scope: 'absences:read', permission: 'absences.manage', response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'], invalid: true)]
+    public function apiExport(Request $request, Overtime $overtime, WorkCalendar $calendar, AuditLog $audit): HttpResponse
+    {
+        return $this->export($request, $overtime, $calendar, $audit);
+    }
+
     #[ApiOperation(summary: 'Set whether the law gives a person overtime from a day on, and by which rules.', scope: 'absences:write', permission: 'absences.manage', response: ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => ['type' => 'string']]], request: ['type' => 'object', 'required' => ['valid_from', 'status'], 'properties' => ['valid_from' => ['type' => 'string', 'format' => 'date'], 'status' => ['type' => 'string', 'enum' => PayStatus::STATUSES], 'rule' => ['type' => ['string', 'null'], 'enum' => [...OvertimeLaw::RULES, null]]]], tag: 'absences')]
     public function apiUpdate(Request $request, string $person, Overtime $overtime): JsonResponse
     {

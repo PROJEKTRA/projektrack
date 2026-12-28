@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Api\ApiTokens;
 use App\Auth\Confirmation;
 use App\Auth\Oidc\IdentityProvider;
 use App\Auth\TwoFactor\RecoveryCodes;
@@ -285,10 +286,18 @@ describe('the bank account of the company', function () {
         expect(app(Settings::class)->get('invoices.contact_name'))->toBe('Test Contact');
     });
 
-    it('has no route of the API that writes settings', function () {
-        $writing = collect(Route::getRoutes()->getRoutes())->filter(fn (RouteDefinition $route): bool => str_starts_with($route->uri(), 'api/v1/settings') && array_diff($route->methods(), ['GET', 'HEAD']) !== []);
+    // Since S-1870 the API writes settings, but never the ones the page asks a confirmation for (SetupApiTest has all of them).
+    it('is not changed by the API, and no app writes settings', function () {
+        $writing = collect(Route::getRoutes()->getRoutes())->filter(fn (RouteDefinition $route): bool => str_starts_with($route->uri(), 'api/v1/settings') && array_diff($route->methods(), ['GET', 'HEAD']) !== [])->values();
+        expect($writing->map(fn (RouteDefinition $route): string => (string) $route->getName())->all())->toBe(['api.v1.settings.update'])
+            ->and(GuardApiRequest::needsPerson($writing[0]))->toBeTrue();
 
-        expect($writing->all())->toBe([]);
+        $before = app(Settings::class)->get('invoices.iban');
+        $secret = app(ApiTokens::class)->create($this->admin, 't', ['core:admin'], 30)['secret'];
+        app('auth')->forgetGuards();
+        $this->withToken($secret)->putJson('/api/v1/settings/invoices', ['iban' => 'DE02 1203 0000 0000 2020 51'])->assertUnprocessable()->assertJsonValidationErrors('iban');
+        app()->forgetScopedInstances();
+        expect(app(Settings::class)->get('invoices.iban'))->toBe($before);
     });
 });
 
@@ -460,11 +469,16 @@ it('lets apps use only these routes of the administration and of data protection
         ->map(fn (RouteDefinition $r): string => (string) $r->getName())->sort()->values()->all();
     expect($open)->toBe([
         'api.v1.audit.export', 'api.v1.audit.index', 'api.v1.audit.verify',
+        // Look and languages (S-1870) and the system check (S-1871): their pages ask no confirmation.
+        'api.v1.brand.edit', 'api.v1.brand.icon.destroy', 'api.v1.brand.icon.store', 'api.v1.brand.logo.destroy', 'api.v1.brand.logo.store', 'api.v1.brand.update',
+        'api.v1.doctor.index', 'api.v1.doctor.mail', 'api.v1.doctor.store',
         'api.v1.external_sharing.index', 'api.v1.external_sharing.revoke', 'api.v1.external_sharing.revoke_all',
         'api.v1.getting_started.skip', 'api.v1.getting_started.undo',
+        'api.v1.languages.export', 'api.v1.languages.import', 'api.v1.languages.index', 'api.v1.languages.store', 'api.v1.languages.update',
         // The list of service categories (S-1829): the page asks no confirmation either.
         'api.v1.projects.categories.update', 'api.v1.projects.fields.update',
         // Removes only what the program made itself and nothing of the company hangs on (S-1798); the page asks no confirmation either.
         'api.v1.samples.destroy', 'api.v1.samples.show', 'api.v1.samples.store', 'api.v1.settings.show',
+        'api.v1.strings.destroy', 'api.v1.strings.index', 'api.v1.strings.update',
     ]);
 });

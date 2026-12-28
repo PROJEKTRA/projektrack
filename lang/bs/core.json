@@ -1792,5 +1792,8 @@
     "assistant.partly": "Pronađeno po dijelu naziva: provjerite da li je to pravi.",
     "assistant.with_tax": "Cijene su sa porezom, a ovdje se upisuju bez njega: upišite cijene bez poreza.",
     "assistant.other_currency": "Cijene su u valuti {currency}: upišite ih u valuti klijenta.",
-    "assistant.standard_rate": "Svaka stavka ima opću poreznu stopu; u nacrtu je promijenite gdje vrijedi druga."
+    "assistant.standard_rate": "Svaka stavka ima opću poreznu stopu; u nacrtu je promijenite gdje vrijedi druga.",
+    "admin_settings.api_unknown": "Takva postavka ne postoji.",
+    "admin_settings.api_page_only": "Ovo mijenja osoba na stranici postavki, gdje se i potvrđuje: {page}",
+    "profile.api_only": "Ovdje se mijenjaju samo jezik, regionalni format, vremenska zona i izgled. Ostalo je na stranici profila."
 }

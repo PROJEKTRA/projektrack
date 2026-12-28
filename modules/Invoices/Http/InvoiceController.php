@@ -1169,10 +1169,15 @@ class InvoiceController extends Controller
 
     public function xml(Request $request, string $invoice, Originals $originals, AuditLog $audit): HttpResponse
     {
-        $i = Invoice::query()->findOrFail($invoice);
-        $xml = $i->isDraft() ? null : $originals->xml($i, $this->currentUser($request));
+        return self::xmlFile(Invoice::query()->findOrFail($invoice), $this->currentUser($request), $originals, $audit);
+    }
+
+    /** Shared by the web route and the API: the archived file, checked against its hash. */
+    public static function xmlFile(Invoice $i, User $user, Originals $originals, AuditLog $audit): HttpResponse
+    {
+        $xml = $i->isDraft() ? null : $originals->xml($i, $user);
         abort_unless(is_string($xml), 404);
-        $audit->record('invoices.downloaded', $i, ['number' => $i->number, 'as' => 'xml'], $this->currentUser($request));
+        $audit->record('invoices.downloaded', $i, ['number' => $i->number, 'as' => 'xml'], $user);
 
         return response($xml, 200, ['Content-Type' => 'application/xml', 'Content-Disposition' => 'attachment; filename="'.Numbers::fileName((string) $i->number).'.xml"', 'Cache-Control' => 'private, no-store']);
     }

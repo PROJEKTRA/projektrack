@@ -96,7 +96,7 @@ beforeEach(function () {
 
 function share(array $actions = ['view'], int $days = 30, ?string $password = null): array
 {
-    return test()->links->create(test()->owner, 'fake_report', test()->report->id, $actions, $days, $password);
+    return test()->links->create(test()->owner, 'fake_report', test()->report->id, null, $actions, $days, $password);
 }
 
 /** The page without the nonce, which differs per response. */
@@ -132,14 +132,14 @@ it('caps the validity at the tenant limit', function () {
 });
 
 it('lets only people who may share the object create a link', function () {
-    $this->links->create(User::factory()->create(), 'fake_report', $this->report->id);
+    $this->links->create(User::factory()->create(), 'fake_report', $this->report->id, null);
 })->throws(AuthorizationException::class);
 
 it('refuses to share an object of another tenant', function () {
     $foreign = app(TenantContext::class)->run(Tenant::factory()->create(), fn () => fakeReport());
     $this->target->owners[$foreign->id] = $this->owner->id;
 
-    $this->links->create($this->owner, 'fake_report', $foreign->id);
+    $this->links->create($this->owner, 'fake_report', $foreign->id, null);
 })->throws(AuthorizationException::class);
 
 it('refuses weak link passwords', function () {

@@ -355,6 +355,7 @@ function xtPayload(string $name): array
         'invoices.expenses.store' => ['ids' => [test()->ids['expense']]],
         'api.v1.invoices.expenses.store' => ['ids' => [test()->ids['expense']]],
         'timesheets.correct' => ['minutes' => 0, 'reason' => 'x'],
+        'api.v1.timesheets.correct' => ['minutes' => 0, 'reason' => 'x'],
         'timesheets.approvals.decide' => ['ids' => [test()->ids['submitted']], 'decision' => 'approve'],
         'service_reports.store' => ['project_id' => test()->ids['project'], 'period_from' => '2026-10-01', 'period_to' => '2026-10-31'],
         ...$both('service_reports.live_preview', ['project_id' => test()->ids['project'], 'period_from' => '2026-10-01', 'period_to' => '2026-10-31']),
@@ -456,7 +457,7 @@ it('answers every web address with an id of another tenant as missing and change
 });
 
 it('answers every API address with an id of another tenant as missing and changes nothing', function () {
-    $secret = app(TenantContext::class)->run($this->other, fn (): string => app(ApiTokens::class)->create($this->intruder, 't', ['crm:read', 'crm:write', 'projects:read', 'projects:write', 'timesheets:read', 'timesheets:write', 'service_reports:read', 'service_reports:write', 'invoices:read', 'invoices:write', 'invoices:issue', 'rates:write', 'absences:read', 'absences:write', 'rates:read', 'quotes:read', 'quotes:write', 'expenses:read', 'expenses:write', 'work:read', 'work:write', 'workflow:read', 'workflow:write', 'automation:read', 'automation:write', 'ai:read', 'ai:write', 'bank:read', 'bank:write', 'core:admin'], 30)['secret']);
+    $secret = app(TenantContext::class)->run($this->other, fn (): string => app(ApiTokens::class)->create($this->intruder, 't', ['crm:read', 'crm:write', 'projects:read', 'projects:write', 'timesheets:read', 'timesheets:write', 'timesheets:approve', 'service_reports:read', 'service_reports:write', 'invoices:read', 'invoices:write', 'invoices:issue', 'rates:write', 'absences:read', 'absences:write', 'rates:read', 'quotes:read', 'quotes:write', 'expenses:read', 'expenses:write', 'work:read', 'work:write', 'workflow:read', 'workflow:write', 'automation:read', 'automation:write', 'ai:read', 'ai:write', 'bank:read', 'bank:write', 'core:admin'], 30)['secret']);
     // More addresses than requests a minute.
     RateLimiter::for('api', fn (): Limit => Limit::none());
     RateLimiter::for('api-ip', fn (): Limit => Limit::none());

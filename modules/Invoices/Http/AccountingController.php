@@ -62,6 +62,12 @@ class AccountingController extends Controller
         return $response;
     }
 
+    #[ApiOperation(summary: 'Issued documents and payments of a period (from, to) as a file for bookkeeping, as the page gives it ("format": csv, xlsx or iif). The period is the fiscal year to date when left out. Every download is audited.', scope: 'invoices:read', permission: 'invoices.view', response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'], invalid: true)]
+    public function apiExport(Request $request, Ledger $ledger, AuditLog $audit): HttpResponse
+    {
+        return $this->export($request, $ledger, $audit);
+    }
+
     /** The statement of account of a customer, in its document language. */
     public function statement(Request $request, Ledger $ledger, CompanyDirectory $companies, DocumentBasis $basis, Pdf $pdf, AuditLog $audit): HttpResponse
     {

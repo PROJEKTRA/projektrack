@@ -24,6 +24,7 @@ use App\Support\Contains;
 use App\Tenancy\PlanLimit;
 use App\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\QueryException;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -354,6 +355,25 @@ final readonly class People
             $this->links->revokeAllBy($locked, $actor);
             $this->audit->record('users.deactivated', $locked, [], $actor);
         });
+    }
+
+    /** @throws ValidationException for the last administrator, and for whom booked time or a document names */
+    public function delete(User $actor, string $id): void
+    {
+        $person = $this->users->find($actor, $id);
+
+        try {
+            DB::transaction(function () use ($person, $actor): void {
+                if ($this->manager->isOnlyAdministrator($person)) {
+                    throw ValidationException::withMessages(['user' => __('core:users.last_admin')]);
+                }
+                $this->tokens->forget($person);
+                $this->audit->record('users.deleted', $person, [], $actor);
+                $person->delete();
+            });
+        } catch (QueryException) {
+            throw ValidationException::withMessages(['user' => __('core:users.in_use')]);
+        }
     }
 
     /** @throws ValidationException when the plan has no free place */

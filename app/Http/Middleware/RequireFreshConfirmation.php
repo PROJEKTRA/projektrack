@@ -9,6 +9,7 @@ namespace App\Http\Middleware;
 
 use App\Api\ApiTokens;
 use App\Auth\Confirmation;
+use App\Settings\SettingDefinition;
 use App\Settings\Settings;
 use App\Users\OwnApproval;
 use Closure;
@@ -120,33 +121,41 @@ final class RequireFreshConfirmation
     {
         $component = $request->route('component');
 
-        if (! is_string($component)) {
+        return ! is_string($component) || $this->sensitive($component, $request->all()) !== [];
+    }
+
+    /**
+     * The settings whose new value asks for a confirmation.
+     *
+     * @param  array<array-key, mixed>  $input
+     * @param  bool  $only  what is left out stays as it is
+     * @return list<string>
+     */
+    public function sensitive(string $component, array $input, bool $only = false): array
+    {
+        return array_values(array_map(fn (SettingDefinition $definition): string => $definition->name, array_filter(
+            $this->settings->definitions()[$component] ?? [],
+            fn (SettingDefinition $definition): bool => (! $only || array_key_exists($definition->name, $input)) && $this->weakens($definition, $input[$definition->name] ?? null),
+        )));
+    }
+
+    private function weakens(SettingDefinition $definition, mixed $value): bool
+    {
+        if ($definition->secret && $value !== null && $value !== '') {
             return true;
         }
 
-        foreach ($this->settings->definitions()[$component] ?? [] as $definition) {
-            $value = $request->input($definition->name);
-
-            if ($definition->secret && $value !== null && $value !== '') {
-                return true;
-            }
-
-            // A field left out is cleared by the save (App\Settings\Settings::save).
-            if (in_array($definition->key(), self::PAYEE, true) && $definition->cast($value) !== $this->settings->get($definition->key())) {
-                return true;
-            }
-
-            // The rule of two people for time and money ends with it (S-1822).
-            if ($definition->key() === OwnApproval::SETTING && $definition->cast($value) === true && $this->settings->get($definition->key()) !== true) {
-                return true;
-            }
-
-            // Left empty or out, the period is the default again.
-            if ($definition->key() === 'core.confirmation_minutes' && (is_numeric($value) ? (int) $value : Confirmation::DEFAULT_MINUTES) > $this->confirmation->minutes()) {
-                return true;
-            }
+        // A field left out is cleared by the save (App\Settings\Settings::save).
+        if (in_array($definition->key(), self::PAYEE, true) && $definition->cast($value) !== $this->settings->get($definition->key())) {
+            return true;
         }
 
-        return false;
+        // The rule of two people for time and money ends with it (S-1822).
+        if ($definition->key() === OwnApproval::SETTING && $definition->cast($value) === true && $this->settings->get($definition->key()) !== true) {
+            return true;
+        }
+
+        // Left empty or out, the period is the default again.
+        return $definition->key() === 'core.confirmation_minutes' && (is_numeric($value) ? (int) $value : Confirmation::DEFAULT_MINUTES) > $this->confirmation->minutes();
     }
 }

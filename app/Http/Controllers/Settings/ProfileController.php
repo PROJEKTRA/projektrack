@@ -16,6 +16,7 @@ use App\Http\Requests\Settings\ProfileUpdateRequest;
 use App\I18n\Formats;
 use App\I18n\Strings;
 use App\I18n\TenantLanguages;
+use App\Models\User;
 use App\Notifications\EmailWasChanged;
 use App\Tenancy\TenantContext;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -75,22 +76,7 @@ class ProfileController extends Controller
     {
         $user = $this->currentUser($request);
         $former = $user->email;
-        $user->fill($request->profile());
-
-        if ($user->isDirty('email')) {
-            $user->email_verified_at = null;
-        }
-
-        // Field names only, never the old or new values.
-        $changed = array_keys($user->getDirty());
-
-        DB::transaction(function () use ($user, $changed): void {
-            $user->save();
-
-            if ($changed !== []) {
-                $this->audit->record('users.profile_updated', $user, ['fields' => $changed]);
-            }
-        });
+        self::keep($user, $request->profile(), $this->audit);
 
         // The old address hears of it, so a takeover is noticed.
         if ($user->email !== $former) {
@@ -106,6 +92,27 @@ class ProfileController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('core:flash.profile_updated')]);
 
         return to_route('profile.edit');
+    }
+
+    /** @param array<string, mixed> $data checked before, with the names of the fields a person may change */
+    public static function keep(User $user, array $data, AuditLog $audit): void
+    {
+        $user->forceFill($data);
+
+        if ($user->isDirty('email')) {
+            $user->email_verified_at = null;
+        }
+
+        // Field names only, never the old or new values.
+        $changed = array_keys($user->getDirty());
+
+        DB::transaction(function () use ($user, $changed, $audit): void {
+            $user->save();
+
+            if ($changed !== []) {
+                $audit->record('users.profile_updated', $user, ['fields' => $changed]);
+            }
+        });
     }
 
     /**

@@ -68,6 +68,12 @@ class BankController extends Controller
 
     public function store(Request $request, Accounts $accounts): RedirectResponse
     {
+        return to_route('bank.accounts.show', self::made($request, $accounts, $this->currentUser($request))->id);
+    }
+
+    /** Shared by the web route and the API. */
+    public static function made(Request $request, Accounts $accounts, User $user): BankAccount
+    {
         /** @var array{name: string, currency: string, iban?: string|null, domestic_number?: string|null} $data */
         $data = $request->validate([
             'name' => ['required', 'string', 'max:80'],
@@ -75,9 +81,8 @@ class BankController extends Controller
             'iban' => ['nullable', 'string', 'max:42'],
             'domestic_number' => ['nullable', 'string', 'max:34'],
         ]);
-        $account = $accounts->create($data, $this->currentUser($request));
 
-        return to_route('bank.accounts.show', $account->id);
+        return $accounts->create($data, $user);
     }
 
     public function show(Request $request, string $account, TenantModules $modules): Response
@@ -285,9 +290,14 @@ class BankController extends Controller
     /** The statement file as the bank gave it. Whoever sees the statements may take it, with a recent password; the audit says who. */
     public function file(Request $request, string $statement, FileStore $files, AuditLog $audit): StreamedResponse
     {
-        $row = BankStatement::query()->findOrFail($statement);
+        return self::original(BankStatement::query()->findOrFail($statement), $this->currentUser($request), $files, $audit);
+    }
+
+    /** Shared by the web route and the API. */
+    public static function original(BankStatement $row, User $user, FileStore $files, AuditLog $audit): StreamedResponse
+    {
         $stored = StoredFile::query()->findOrFail($row->file_id ?? abort(404));
-        $audit->record('bank.statement_downloaded', $row, ['statement' => $row->id, 'account' => $row->account_id], $this->currentUser($request));
+        $audit->record('bank.statement_downloaded', $row, ['statement' => $row->id, 'account' => $row->account_id], $user);
 
         return $files->download($stored, false);
     }

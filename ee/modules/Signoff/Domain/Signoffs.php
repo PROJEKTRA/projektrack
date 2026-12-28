@@ -93,7 +93,7 @@ final class Signoffs
                 throw ValidationException::withMessages(['report' => __('signoff:errors.closed')]);
             }
 
-            return $this->links->create($actor, SignoffLink::TYPE, $request->id, SignoffLink::ACTIONS, recipient: $recipient);
+            return $this->links->create($actor, SignoffLink::TYPE, $request->id, $recipient, SignoffLink::ACTIONS);
         }, 3);
 
         return ['url' => route('shared.show', ['token' => $made['token']]), 'link' => $made['link']];

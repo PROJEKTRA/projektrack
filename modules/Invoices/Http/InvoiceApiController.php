@@ -280,6 +280,19 @@ class InvoiceApiController extends Controller
     }
 
     #[ApiOperation(
+        summary: 'The XML of an issued e-invoice, byte for byte as archived and checked against its hash. Drafts and documents without an XML have none (404). Every download is audited.',
+        scope: 'invoices:read',
+        permission: 'invoices.view',
+        response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'],
+        tag: 'invoices',
+        notFound: true,
+    )]
+    public function xml(Request $request, string $invoice, Originals $originals, AuditLog $audit): Response
+    {
+        return InvoiceController::xmlFile(Invoice::query()->findOrFail($invoice), $this->currentUser($request), $originals, $audit);
+    }
+
+    #[ApiOperation(
         summary: 'An issued invoice, cancellation or credit note as a Word file (DOCX), made from its sealed content. Drafts have none (404). The PDF and the e-invoice stay the documents of record. Every download is audited.',
         scope: 'invoices:read',
         permission: 'invoices.view',
@@ -696,6 +709,22 @@ class InvoiceApiController extends Controller
     public function correct(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
     {
         return response()->json(self::describe($invoices->correct(Invoice::query()->findOrFail($invoice), $this->currentUser($request))->refresh(), $invoices, $tenant), 201);
+    }
+
+    #[ApiOperation(
+        summary: 'Set the reference of the fiscal device on a draft (empty takes it away). An issued document is refused (422): that is "fiscal-reference", with the scope invoices:issue.',
+        scope: 'invoices:write',
+        permission: 'invoices.finalize',
+        response: self::INVOICE,
+        request: ['type' => 'object', 'required' => ['fiscal_reference'], 'properties' => ['fiscal_reference' => ['type' => ['string', 'null'], 'maxLength' => 120]]],
+        tag: 'invoices',
+    )]
+    public function draftFiscal(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
+    {
+        $model = Invoice::query()->findOrFail($invoice);
+        $invoices->setFiscalReference($model, InvoiceController::fiscalInput($request)[0], null, $this->currentUser($request), draftOnly: true);
+
+        return response()->json(self::describe($model->refresh(), $invoices, $tenant));
     }
 
     #[ApiOperation(

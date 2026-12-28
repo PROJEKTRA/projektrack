@@ -189,6 +189,7 @@ Route::prefix('api/v1/invoices')->name('api.v1.invoices.')
     ->group(function () {
         Route::middleware('scope:invoices:read')->controller(AccountingController::class)->prefix('accounting')->name('accounting.')->group(function () {
             Route::get('entries', 'apiEntries')->name('entries');
+            Route::get('export', 'apiExport')->middleware('throttle:20,1')->name('export');
             Route::get('statement', 'apiStatement')->name('statement');
             Route::get('sales-tax', 'apiSalesTax')->name('sales_tax');
         });
@@ -196,6 +197,7 @@ Route::prefix('api/v1/invoices')->name('api.v1.invoices.')
             Route::get('/', 'apiIndex')->middleware('scope:invoices:read')->name('index');
             Route::post('/', 'apiStore')->middleware(['scope:invoices:write', 'permission:invoices.sales_tax.manage'])->name('store');
             Route::put('{rate}', 'apiEnd')->whereUlid('rate')->middleware(['scope:invoices:write', 'permission:invoices.sales_tax.manage'])->name('end');
+            Route::delete('{rate}', 'apiDestroy')->whereUlid('rate')->middleware(['scope:invoices:write', 'permission:invoices.sales_tax.manage'])->name('destroy');
         });
     });
 
@@ -237,6 +239,7 @@ Route::prefix('api/v1/invoices')->name('api.v1.invoices.')
             Route::get('{invoice}/pdf', 'pdf')->whereUlid('invoice')->middleware('throttle:60,1')->name('pdf');
             Route::get('{invoice}/draft-preview', 'draftPreview')->whereUlid('invoice')->middleware(['permission:invoices.create', 'throttle:20,1'])->name('draft_preview');
             Route::get('{invoice}/docx', 'docx')->whereUlid('invoice')->middleware('throttle:60,1')->name('docx');
+            Route::get('{invoice}/xml', 'xml')->whereUlid('invoice')->middleware('throttle:60,1')->name('xml');
         });
         Route::middleware('scope:invoices:write')->group(function () {
             Route::post('/', 'store')->middleware('permission:invoices.create')->name('store');
@@ -260,6 +263,8 @@ Route::prefix('api/v1/invoices')->name('api.v1.invoices.')
             Route::delete('{invoice}/expenses/{expense}', 'removeExpense')->whereUlid('invoice')->whereUlid('expense')->middleware('permission:invoices.create')->name('expenses.destroy');
             Route::post('{invoice}/payments', 'pay')->whereUlid('invoice')->middleware('permission:invoices.payments.record')->name('pay');
             Route::put('{invoice}/tax-case', 'taxCase')->whereUlid('invoice')->middleware('permission:invoices.tax_override')->name('tax_case');
+            // A field of the draft; the scope of issuing is for the issued document.
+            Route::put('{invoice}/draft-fiscal', 'draftFiscal')->whereUlid('invoice')->middleware(['permission:invoices.finalize', 'throttle:60,1'])->name('draft_fiscal');
         });
         Route::get('retention', 'retention')->middleware(['scope:invoices:read', 'permission:core.settings.manage'])->name('retention.show');
         Route::put('retention', 'setRetention')->middleware(['scope:core:admin', 'permission:core.settings.manage'])->name('retention.update');

@@ -515,3 +515,27 @@ it('keeps the telephone number of a contact as it was typed, also over the API (
     $this->putJson("/api/v1/crm/companies/{$made['id']}", array_diff_key(companyInput(['name' => 'Another name']), ['contacts' => 1]))->assertOk()->assertJsonPath('contacts.0.phone', $typed);
     expect(Contact::query()->sole()->phone)->toBe($typed);
 })->with(['033 123 456 / 061 222 333', '0711/12 34-56 (mornings)', '2125550123 ext. 12', 'over the switchboard']);
+
+it('gives the logo and the tax certificate of a customer over the API (S-1872)', function () {
+    $user = crmUser('admin');
+    $this->actingAs($user)->post('/crm/companies', companyInput());
+    $company = Company::query()->sole();
+    $api = function (string $scope) use ($user) {
+        $secret = app(ApiTokens::class)->create($user, 't', [$scope], 30)['secret'];
+        app('auth')->forgetGuards();
+
+        return $this->withToken($secret);
+    };
+    $logo = "/api/v1/crm/companies/{$company->id}/logo";
+    $api('crm:read')->getJson($logo)->assertNotFound();
+    $this->actingAs($user)->post("/crm/companies/{$company->id}/logo", ['logo' => UploadedFile::fake()->createWithContent('a.png', companyLogoPng())])->assertSessionHasNoErrors();
+    $api('crm:read')->get($logo)->assertOk()->assertHeader('Content-Type', 'image/png');
+    $api('invoices:read')->getJson($logo)->assertForbidden();
+
+    $paper = ['number' => 'X-1', 'reason' => 'Resale', 'valid_from' => '2026-01-01'];
+    $of = "/api/v1/crm/companies/{$company->id}/certificates";
+    $none = $api('crm:write')->postJson($of, $paper)->assertCreated()->json('id');
+    $with = $api('crm:write')->post($of, [...$paper, 'file' => UploadedFile::fake()->createWithContent('proof.png', companyLogoPng())], ['Accept' => 'application/json'])->assertCreated()->json('id');
+    expect($api('crm:read')->get("{$of}/{$with}/file")->assertOk()->streamedContent())->toStartWith("\x89PNG");
+    $api('crm:read')->getJson("{$of}/{$none}/file")->assertNotFound();
+});
