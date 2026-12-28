@@ -30,7 +30,7 @@ export const E2E_ENV: Record<string, string> = {
     // S-1776: companies open workspaces at http://start.localhost:<port>/signup.
     SIGNUP_DOMAIN: 'start.localhost',
     // The model of the assistant is a server inside its test (assistant.spec.ts).
-    AI_INTERNAL_ORIGINS: 'http://127.0.0.1:8124',
+    AI_INTERNAL_ORIGINS: 'http://127.0.0.1:8129',
     // Several requests at once (Linux and macOS; ignored on Windows).
     PHP_CLI_SERVER_WORKERS: '4',
 };
