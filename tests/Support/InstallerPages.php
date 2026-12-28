@@ -7,9 +7,14 @@
 
 namespace Tests\Support;
 
+use App\Audit\AuditLog;
+use App\Audit\ChainKeys;
+use App\I18n\Strings;
+use App\I18n\TenantLanguages;
 use App\Installation\ServerTrial;
 use App\Tenancy\TenantContext;
 use Dotenv\Dotenv;
+use Illuminate\Contracts\Routing\ResponseFactory;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Testing\TestResponse;
@@ -36,7 +41,7 @@ trait InstallerPages
         $this->app->useEnvironmentPath($this->dir);
         $this->app->loadEnvironmentFrom('.env');
         $this->app->make(TenantContext::class)->forget();
-        $this->usual = ['database.default' => config('database.default'), 'cache.default' => config('cache.default'), 'app.key' => config('app.key')];
+        $this->usual = ['database.default' => config('database.default'), 'cache.default' => config('cache.default'), 'app.key' => config('app.key'), 'session.driver' => config('session.driver')];
         config([
             'app.key' => null,
             'app.url' => 'http://localhost',
@@ -52,6 +57,7 @@ trait InstallerPages
             'database.connections.nowhere' => ['driver' => 'mysql', 'host' => '127.0.0.1', 'port' => 1, 'database' => 'nowhere', 'username' => '', 'password' => '', 'charset' => 'utf8mb4', 'collation' => 'utf8mb4_unicode_ci', 'prefix' => ''],
             'cache.stores.nowhere' => ['driver' => 'database', 'connection' => 'nowhere', 'table' => 'cache'],
         ]);
+        $this->forgetBuilt();
         $this->withHeader('Accept-Language', 'bs');
     }
 
@@ -59,6 +65,7 @@ trait InstallerPages
     {
         // The test database is rolled back on its own connection.
         config($this->usual);
+        $this->forgetBuilt();
         DB::purge('fresh');
         File::deleteDirectory($this->dir);
     }
@@ -76,7 +83,17 @@ trait InstallerPages
             'cache.default' => 'array',
             'mail.default' => 'array',
             'queue.default' => 'sync',
+            'session.driver' => 'array',
         ]);
+        $this->forgetBuilt();
+    }
+
+    /** What was built with other settings: a new process has none of it yet. */
+    private function forgetBuilt(): void
+    {
+        foreach (['session', 'session.store', 'redirect', 'encrypter', 'cache', 'cache.store', ResponseFactory::class, ChainKeys::class, AuditLog::class, TenantLanguages::class, Strings::class] as $built) {
+            $this->app->forgetInstance($built);
+        }
     }
 
     /** An empty database of its own. */

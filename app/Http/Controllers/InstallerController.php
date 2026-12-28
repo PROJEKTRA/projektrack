@@ -23,6 +23,7 @@ use App\Tenancy\Workspaces;
 use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as Page;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -40,7 +41,8 @@ use Throwable;
  * nothing is installed. No session and no key: a file of the state says how
  * far the installation is, and the code that only the owner of the files can
  * read stands before everything. The company comes last, because from then on
- * these pages do not exist.
+ * these pages do not exist. Answers are made without response(), which builds
+ * the session, and that needs the key.
  */
 final class InstallerController extends Controller
 {
@@ -67,7 +69,14 @@ final class InstallerController extends Controller
 
     public function __invoke(Request $request): Response
     {
+        // Texts and messages about fields are built with parts that need a key. Without .env they get one
+        // for this answer only: nothing made with it is kept.
+        $key = config('app.key');
+        if (blank($key)) {
+            config(['app.key' => 'base64:'.base64_encode(random_bytes(32))]);
+        }
         $response = $this->answer($request);
+        config(['app.key' => $key]);
         // Codes, keys and the link for the password stay in no cache.
         $response->headers->set('Cache-Control', 'no-store');
 
@@ -78,7 +87,7 @@ final class InstallerController extends Controller
     {
         $reads = in_array($request->getMethod(), ['GET', 'HEAD'], true);
         if ($reads && $request->is('install/steps.js')) {
-            return response(InstallerText::asset('js/installer.js'), 200, ['Content-Type' => 'text/javascript; charset=UTF-8']);
+            return new Page(InstallerText::asset('js/installer.js'), 200, ['Content-Type' => 'text/javascript; charset=UTF-8']);
         }
         if (! $request->is('install')) {
             return $reads ? new RedirectResponse(self::PATH) : $this->unknown();
@@ -101,7 +110,7 @@ final class InstallerController extends Controller
             return $this->show('address', ['problem' => $problem, 'secure' => 'https://'.$request->getHost().self::PATH]);
         }
         if (! $this->state->ready()) {
-            return response()->view('installer.blocked', ['text' => $this->text], 503);
+            return new Page(view('installer.blocked', ['text' => $this->text]), 503);
         }
 
         $cookie = $this->isSecure($request) ? '__Host-setup' : 'setup';
@@ -267,7 +276,7 @@ final class InstallerController extends Controller
             $this->state->set(['backup' => 'made']);
             $text = implode("\r\n", [$this->text->get('core:installer.backup_file_secret'), $keys['secret'], '', $this->text->get('core:installer.backup_file_verify'), $keys['verify'], '']);
 
-            return response($text, 200, ['Content-Type' => 'text/plain; charset=UTF-8', 'Content-Disposition' => 'attachment; filename="backup-secret-key.txt"']);
+            return new Page($text, 200, ['Content-Type' => 'text/plain; charset=UTF-8', 'Content-Disposition' => 'attachment; filename="backup-secret-key.txt"']);
         });
     }
 
@@ -382,7 +391,7 @@ final class InstallerController extends Controller
     {
         $number = array_search($step, self::STEPS, true);
 
-        return response()->view('installer.'.$step, [
+        return new Page(view()->file(resource_path("views/installer/{$step}.blade.php"), [
             ...match ($step) {
                 'server' => [
                     'extensions' => $this->installation->missingExtensions('mysql'),
@@ -403,7 +412,7 @@ final class InstallerController extends Controller
             'values' => [],
             'errors' => [],
             ...$with,
-        ], $step === 'down' ? 503 : $status);
+        ]), $step === 'down' ? 503 : $status);
     }
 
     /** @return array{done: int, total: int} the migrations, then the rights and the texts */
@@ -455,7 +464,7 @@ final class InstallerController extends Controller
     /** The bare answer of an unknown address; the usual page for it could not be built yet. */
     private function unknown(): Response
     {
-        return response('Not Found', 404, ['Content-Type' => 'text/plain; charset=UTF-8']);
+        return new Page('Not Found', 404, ['Content-Type' => 'text/plain; charset=UTF-8']);
     }
 
     private function typed(Request $request, string $field): string

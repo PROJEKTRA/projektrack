@@ -12,6 +12,7 @@ use App\Installation\Installation;
 use Closure;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as Page;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -34,7 +35,7 @@ final class OfferInstaller
             // Nothing can answer without the settings: every address is an unknown one, that of the installer too.
             Log::error('The file .env is missing. Put it back from the copy you keep.');
 
-            return response('Not Found', 404, ['Content-Type' => 'text/plain; charset=UTF-8']);
+            return new Page('Not Found', 404, ['Content-Type' => 'text/plain; charset=UTF-8']);
         }
 
         /** @var Response $response */
