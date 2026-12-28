@@ -267,6 +267,14 @@ it('warns about rounded hours also on the copy of a copy (retest of 0.29, F1)', 
         ->and(app(Invoices::class)->preview($second)['warnings'])->toBe(['copy_rounded']);
 });
 
+it('does not blame rounding for hours that a person added to the copy (review of 0.30)', function () {
+    $copy = app(Invoices::class)->copy(cpTimed(480, '100.0000', 80_000), $this->controller);
+    $line = InvoiceLine::query()->where('invoice_id', $copy->id)->sole();
+    $line->replicate()->forceFill(['position' => 2, 'description' => 'One day more', 'billed_minutes' => null])->save();
+    $copy->update(['net_minor' => 160_000]);
+    expect(app(Invoices::class)->preview($copy->refresh())['warnings'])->not->toContain('copy_rounded');
+});
+
 it('keeps the time exact when the copy changes its currency and back (S-1857)', function () {
     $this->company->update(['einvoice_format' => 'zugferd']);
     $copy = app(Invoices::class)->copy(cpTimed(2, '80.0000', 267), $this->controller);

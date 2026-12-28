@@ -25,9 +25,8 @@ Release notes for users: `resources/release-notes/`.
 - What a rule started by hand did, and why it failed, is told only to who may see its runs; the others learn whether it ran. REST: `log` in `POST /api/v1/automation/{rule}/start` is empty for them.
 - An exchange rate of 1000 or more is asked about once before it is saved, and rates stand without a sign between the thousands.
 - From testing the pages one by one: adding items to an empty quote and its tax; what waits for approval after a week is sent, and why a time was not taken; status and assignee of a task before its comments on a tablet; filters of the tasks that fold; the budget of a project in money; links to the parts of the settings; the audit log in words; choosing files in the language of the person; a way back from a page that is not there; a wide logo, long names and numbers of reports in tables.
-- Negative amounts in CSV files, such as payments and credits in the accounting export, got an apostrophe before them and were read as text or as 0. They stand as numbers now; formulas are still defused.
 - A draft of a quote is sent only with the value `seen` of what the person saw of it, as an invoice is issued, so a look changed meanwhile is never sealed unseen. REST: `POST /api/v1/quotes/{quote}/send` answers 422 for a draft without `seen`.
-- A Word template in which a relation names the properties, the comments or another part that is left out under a name of its own is refused.
+- A Word template in which a relation names the properties, the comments or another part that is left out under a name of its own is refused; one that is stored already stops its report with the reason until it is replaced.
 - A department that somebody deleted while it was saved takes no people, and a new department takes all people sent with it.
 - The copy of a copy of an invoice warns, like a first copy, when its hours were rounded and a cent changed (S-1857).
 

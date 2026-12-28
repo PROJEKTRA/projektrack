@@ -2081,7 +2081,7 @@ final class Invoices
         $rounded = $copy->lines()->whereNull('minutes')->whereNull('billed_minutes')->where('unit', 'hour')->where('discount_ppm', 0)->get();
 
         // A first invoice that is a copy itself holds the minutes behind its hours, which stand on it as they were rounded.
-        return $rounded->isNotEmpty() && $source->lines()->get()->contains(fn (InvoiceLine $time): bool => ($time->minutes !== null || $time->billed_minutes !== null) && $rounded->contains(fn (InvoiceLine $line): bool => $line->quantity === ($time->minutes !== null ? self::hours($time->minutes) : $time->quantity) && $line->unit_price === $time->unit_price));
+        return $rounded->isNotEmpty() && $source->lines()->get()->contains(fn (InvoiceLine $time): bool => ($time->minutes !== null || $time->billed_minutes !== null) && $rounded->contains(fn (InvoiceLine $line): bool => $line->quantity === ($time->minutes !== null ? self::hours($time->minutes) : $time->quantity) && $line->unit_price === $time->unit_price && $line->net_minor !== $time->net_minor));
     }
 
     private static function hours(int $minutes): string
