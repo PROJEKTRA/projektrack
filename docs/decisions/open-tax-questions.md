@@ -171,6 +171,8 @@ Documents with a look or template of one's own (S-1850, S-1853, S-1857), 26.12.2
 - May a second name stand in the header or footer beside the legal one, and is the tax number in the footer of the page enough?
 - Does a service report as an annex to an invoice have to name the supplier, also in a Word template of one's own? Which of the two files is the record when the DOCX and the PDF look different?
 - The document prints time as hours and minutes, the e-invoice has minutes at a price for sixty of them. Is that one invoice for an examiner?
+- Leave by the hour on a short day: two hours on a Friday of four hours cost half a day of leave, which the balance shows as 3:36 where the average day has 7:12. Is that the rule for leave counted in working days, and how should the page say it?
+- When somebody changes the number of working days in a week, the days of leave of the year are not counted anew by the program; it shows the vacation before and after, and a person changes the number. Is that enough, or does the law ask for a conversion?
 
 Papers read by the assistant, and receipts (S-1862 to S-1866), 28.12.2026. Built: the assistant fills in only what stands on the paper and can be read one way; a person checks and saves it.
 

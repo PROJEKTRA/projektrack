@@ -194,7 +194,7 @@ it('refuses the sheet of another quote, of an older version, and a file that is 
     csSend($mine, ['preview' => true])->assertSessionHasErrors(['file' => __('quotes:costing_read.other_quote', [], 'en')]);
 
     $this->quote = $first;
-    $this->post("/quotes/{$first->id}/send", [])->assertSessionHasNoErrors();
+    $this->post("/quotes/{$first->id}/send", ['seen' => $this->get("/quotes/{$first->id}")->inertiaProps('version.seen')])->assertSessionHasNoErrors();
     csSave(csLines([1 => ['unit_price' => '510']]));
     csSend($mine, ['preview' => true])->assertSessionHasErrors(['file' => __('quotes:costing_read.other_version', ['file' => 1, 'quote' => 2], 'en')]);
 
@@ -258,7 +258,7 @@ it('takes nothing over when the quote changed after the person looked', function
 });
 
 it('reads a sent quote into a new version only, and an accepted one not at all', function () {
-    $this->post("/quotes/{$this->quote->id}/send", [])->assertSessionHasNoErrors();
+    $this->post("/quotes/{$this->quote->id}/send", ['seen' => $this->get("/quotes/{$this->quote->id}")->inertiaProps('version.seen')])->assertSessionHasNoErrors();
     $sheet = csSheet(fn (Worksheet $s) => $s->setCellValue('H2', 600));
     $result = csCheck($sheet);
     expect($result['version'])->toBe(2)->and($this->quote->refresh()->latest()->version)->toBe(1);

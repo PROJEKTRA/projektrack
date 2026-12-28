@@ -19,6 +19,10 @@ Release notes for users: `resources/release-notes/`.
 
 - A photo taken upright on a phone was stored lying on its side, because its note which way is up was lost when the picture was made anew (S-1866).
 - Negative amounts in CSV files, such as payments and credits in the accounting export, got an apostrophe before them and were read as text or as 0. They stand as numbers now; formulas are still defused.
+- A draft of a quote is sent only with the value `seen` of what the person saw of it, as an invoice is issued, so a look changed meanwhile is never sealed unseen. REST: `POST /api/v1/quotes/{quote}/send` answers 422 for a draft without `seen`.
+- A Word template in which a relation names the properties, the comments or another part that is left out under a name of its own is refused.
+- A department that somebody deleted while it was saved takes no people, and a new department takes all people sent with it.
+- The copy of a copy of an invoice warns, like a first copy, when its hours were rounded and a cent changed (S-1857).
 
 ### Security
 
