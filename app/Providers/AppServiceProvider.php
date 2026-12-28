@@ -9,6 +9,7 @@ namespace App\Providers;
 
 use App\Auth\NotCommonPassword;
 use App\Automation\Happened;
+use App\Backup\BackupKeys;
 use App\Branding\Brand;
 use App\Branding\SetMailSender;
 use App\Console\GuardedMigrate;
@@ -30,6 +31,8 @@ use App\Settings\Settings;
 use App\Settings\SettingsSaving;
 use App\SharedLinks\SharedLinks;
 use App\SharedLinks\SharedLinkTargets;
+use App\Update\Kept;
+use App\Update\KeptCore;
 use App\Update\Place;
 use App\Update\UpdateFindings;
 use App\Users\OwnApproval;
@@ -81,6 +84,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(Trial::class);
         // What the system check says about the version that runs (S-1876).
         $this->app->tag([UpdateFindings::class], FindingSource::TAG);
+        $this->app->tag([KeptCore::class], Kept::TAG);
+        $this->app->when(BackupKeys::class)->needs('$env')->give(fn (): string => $this->app->environmentFilePath());
         $this->app->when(Place::class)->needs('$base')->give(fn (): string => str_replace('\\', '/', base_path()));
         // Brand of the current tenant (S-0911).
         $this->app->scoped(Brand::class);

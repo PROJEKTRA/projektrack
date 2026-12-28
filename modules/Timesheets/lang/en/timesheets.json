@@ -243,5 +243,6 @@
     "assistant.no_package": "No work package on which you can book on this day has this name.",
     "assistant.adds": "The time is added to what is already booked there on this day.",
     "assistant.no_time": "Enter a time.",
-    "assistant.booked": "Time booked on {date}"
+    "assistant.booked": "Time booked on {date}",
+    "kept.approved": "Approved time"
 }

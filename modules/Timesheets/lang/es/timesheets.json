@@ -243,5 +243,6 @@
     "assistant.no_package": "Ningún paquete de trabajo con este nombre admite sus horas ese día.",
     "assistant.adds": "El tiempo se suma a lo que ya está registrado allí ese día.",
     "assistant.no_time": "Indique un tiempo.",
-    "assistant.booked": "Tiempo registrado el {date}"
+    "assistant.booked": "Tiempo registrado el {date}",
+    "kept.approved": "Tiempo aprobado"
 }

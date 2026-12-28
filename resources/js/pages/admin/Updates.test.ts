@@ -9,10 +9,14 @@ import { helpOpen } from '@/lib/help';
 import Updates from './Updates.vue';
 
 const poll = vi.hoisted(() => ({ start: vi.fn(), stop: vi.fn() }));
+const flashed = vi.hoisted(
+    () => ({}) as { backupKey?: { secret: string; verify: string } },
+);
 vi.mock('@inertiajs/vue3', async () => ({
     ...(await vi.importActual<Record<string, unknown>>('@inertiajs/vue3')),
     router: { post: vi.fn(), reload: vi.fn() },
     usePoll: () => poll,
+    usePage: () => ({ flash: flashed }),
 }));
 vi.mock('@/i18n/strings', () => ({ t: (key: string) => key }));
 vi.mock('@/i18n/formats', () => ({
@@ -36,6 +40,10 @@ const open = (props: Record<string, unknown> = {}) =>
             docker: false,
             look,
             postgresql: null,
+            backupKey: true,
+            run: null,
+            last: null,
+            history: [],
             release: { found: null, waiting: false, check: null },
             versions: [],
             notices: [],
@@ -43,7 +51,12 @@ const open = (props: Record<string, unknown> = {}) =>
         },
         global: {
             mocks: { $t: (key: string) => key },
-            stubs: { Button: false },
+            stubs: {
+                Button: false,
+                Alert: false,
+                AlertTitle: false,
+                AlertDescription: false,
+            },
         },
     });
 
@@ -147,4 +160,103 @@ it('S-1877 opens the way by hand, also where the page cannot update', async () =
     helpOpen.value = false;
     await page.get('[data-test="by-hand"]').trigger('click');
     expect(helpOpen.value).toBe(true);
+});
+
+const run = { phase: 'requested', step: null, from: '0.31.0', to: '0.31.1' };
+
+it('S-1879 offers the update only after a check without a problem', async () => {
+    expect(shows(open(release(null)), 'start')).toBe(false);
+    expect(shows(open(release({ ...checked, ok: false })), 'start')).toBe(
+        false,
+    );
+    expect(shows(open({ ...release(checked), run }), 'start')).toBe(false);
+
+    const page = open(release(checked));
+    await page.get('[data-test="start"]').trigger('click');
+    expect(router.post).toHaveBeenLastCalledWith(
+        '/admin/updates/start',
+        { to: '0.31.1' },
+        expect.anything(),
+    );
+});
+
+it('S-1879 goes on by itself while the pages are closed', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal(
+        'fetch',
+        vi.fn(() => Promise.resolve(new Response('', { status: 503 }))),
+    );
+    const page = open({ run });
+    expect(page.get('[data-test="run"]').text()).toContain(
+        'core:updates.run.requested',
+    );
+    await vi.advanceTimersByTimeAsync(5100);
+    expect(page.get('[data-test="run"]').text()).toContain(
+        'core:updates.run.closed',
+    );
+    await vi.advanceTimersByTimeAsync(5100);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    page.unmount();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+});
+
+it('S-1879 makes the key where none is set, and shows the secret one once', async () => {
+    const page = open({ backupKey: false });
+    await page.get('[data-test="make-key"]').trigger('click');
+    expect(router.post).toHaveBeenLastCalledWith(
+        '/admin/updates/key',
+        {},
+        expect.anything(),
+    );
+    expect(shows(page, 'made-key')).toBe(false);
+
+    flashed.backupKey = { secret: 'synthetic-secret', verify: 'v' };
+    const made = open();
+    expect(shows(made, 'no-key')).toBe(false);
+    expect(made.get('[data-test="made-key"]').text()).toContain(
+        'synthetic-secret',
+    );
+    const save = vi.fn(() => 'blob:x');
+    vi.stubGlobal('URL', { createObjectURL: save, revokeObjectURL: vi.fn() });
+    await made.get('[data-test="save-key"]').trigger('click');
+    expect(save).toHaveBeenCalled();
+    vi.unstubAllGlobals();
+    delete flashed.backupKey;
+});
+
+it('S-1878 says until when it can be taken back, and lists what was', async () => {
+    const page = open({
+        last: {
+            from: '0.31.0',
+            to: '0.31.1',
+            since: 'a',
+            until: 'b',
+            command: 'php artisan back',
+        },
+        history: [
+            {
+                at: '2027-02-01',
+                result: 'failed',
+                from: '0.31.0',
+                to: '0.31.1',
+                who: 'Amra',
+                minutes: 4,
+                closed: 2,
+            },
+        ],
+    });
+    expect(page.get('[data-test="last"]').text()).toContain('php artisan back');
+    expect(page.get('[data-test="history"]').text()).toContain('Amra');
+    expect(page.get('[data-test="history"]').text()).toContain(
+        'core:updates.history.failed',
+    );
+    await page.get('[data-test="confirm"]').trigger('click');
+    expect(router.post).toHaveBeenLastCalledWith(
+        '/admin/updates/confirm',
+        {},
+        expect.anything(),
+    );
 });

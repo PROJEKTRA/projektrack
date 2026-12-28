@@ -652,6 +652,9 @@ Artisan::command('projektrack:license:show', function (InstanceLicense $licenses
 Schedule::command('projektrack:doctor')->dailyAt('04:30')->withoutOverlapping(10);
 Schedule::command('projektrack:doctor --requested')->everyMinute()->withoutOverlapping(10);
 
+// S-1878: the snapshot of an update and the version before are deleted after a day.
+Schedule::command('projektrack:update:confirm --old')->hourly()->withoutOverlapping(10);
+
 // S-1876: the list of versions; asked for outside only where that is switched on, read from the folder in any case.
 Schedule::command('projektrack:update:look')->dailyAt('04:20')->withoutOverlapping(10);
 Schedule::command('projektrack:update:check --requested')->everyMinute()->withoutOverlapping(20)->when(fn (): bool => Cache::has(ReleaseCheck::REQUESTED_KEY));

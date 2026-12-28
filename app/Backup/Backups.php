@@ -339,8 +339,9 @@ final class Backups
     /**
      * A folder for the plain text while the backup is made, one run at a time.
      * A run that was killed leaves nothing behind for longer than the next run.
+     * The snapshot of an update uses it too, so the two never run at once.
      */
-    private function workFolder(): string
+    public function workFolder(): string
     {
         File::ensureDirectoryExists(storage_path('framework'));
         $lock = fopen(storage_path('framework/backup.lock'), 'c');
@@ -359,7 +360,7 @@ final class Backups
         return $work;
     }
 
-    private function release(?ZipArchive $zip, string $work): void
+    public function release(?ZipArchive $zip, string $work): void
     {
         // An open archive cannot be deleted on every system.
         try {

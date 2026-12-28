@@ -22,12 +22,12 @@ class CheckRelease extends Command
     public function handle(ReleaseCheck $check): int
     {
         $web = Cache::pull(ReleaseCheck::REQUESTED_KEY);
-        if ($this->option('requested') === true && ! is_string($web)) {
+        if ($this->option('requested') === true && ! is_array($web)) {
             return self::SUCCESS;
         }
         Cache::put(ReleaseCheck::RUNNING_KEY, true, now()->addMinutes(15));
         try {
-            $result = $check->run(is_string($web) ? $web : PHP_VERSION);
+            $result = $check->run(is_array($web) && is_string($web['php'] ?? null) ? $web['php'] : PHP_VERSION, is_array($web) && is_int($web['user'] ?? null) ? $web['user'] : null);
         } finally {
             Cache::forget(ReleaseCheck::RUNNING_KEY);
         }

@@ -51,6 +51,20 @@ class Place
         }
     }
 
+    /** Goes on with what is written down for the update, and says what it does. */
+    public function run(): int
+    {
+        $process = proc_open([PHP_BINARY, $this->work().'/run.php'], [['file', 'php://stdin', 'r'], ['file', 'php://stdout', 'w'], ['file', 'php://stderr', 'w']], $pipes, $this->base);
+
+        return $process === false ? 1 : proc_close($process);
+    }
+
+    /** The files of the program are others by now, so this process ends without another one of them. */
+    public function leave(int $code): never
+    {
+        exit($code);
+    }
+
     /**
      * Tries on an empty folder what the update does with those of the program:
      * move it from there into storage and back.

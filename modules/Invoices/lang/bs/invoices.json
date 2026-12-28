@@ -914,5 +914,7 @@
     "assistant.seller_other": "Dokument je od firme {name}, a ne od vaše. Bankovni račun, PDV broj i registar su izostavljeni.",
     "assistant.seller_status": "U dokumentu piše da se PDV ne obračunava. Provjerite PDV status u postavkama.",
     "assistant.seller_vat": "PDV broj u dokumentu nema oblik vaše države i izostavljen je.",
-    "assistant.seller_bic": "U dokumentu je IBAN bez BIC-a: provjerite da li BIC u postavkama pripada njemu."
+    "assistant.seller_bic": "U dokumentu je IBAN bez BIC-a: provjerite da li BIC u postavkama pripada njemu.",
+    "kept.numbers": "Brojevi faktura",
+    "kept.documents": "Izdani dokumenti"
 }

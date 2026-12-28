@@ -24,6 +24,7 @@ use App\Settings\CountryChanging;
 use App\Settings\Settings;
 use App\Settings\SettingsSaving;
 use App\Tenancy\TenantContext;
+use App\Update\Kept;
 use Brick\Math\BigRational;
 use Brick\Math\RoundingMode;
 use Illuminate\Console\Scheduling\Schedule;
@@ -70,6 +71,7 @@ use Modules\Invoices\Domain\InvoiceAutomation;
 use Modules\Invoices\Domain\InvoiceEvents;
 use Modules\Invoices\Domain\KeepLayoutVersion;
 use Modules\Invoices\Domain\KeepVatStatus;
+use Modules\Invoices\Domain\KeptInvoices;
 use Modules\Invoices\Domain\MonthlyRevenue;
 use Modules\Invoices\Domain\NoExpenses;
 use Modules\Invoices\Domain\NoQuotes;
@@ -127,6 +129,7 @@ class InvoicesServiceProvider extends ServiceProvider
         // The list under a name (S-1808, S-1809).
         $this->app->tag([InvoiceViews::class], ListSource::TAG);
         $this->app->tag([ProspectInvoices::class], ProspectHold::TAG);
+        $this->app->tag([KeptInvoices::class], Kept::TAG);
         $this->app->tag([QueuedDeliveries::class], QueuedMails::TAG);
         $this->app->tag([ContactInvoices::class], ContactRecords::TAG);
     }

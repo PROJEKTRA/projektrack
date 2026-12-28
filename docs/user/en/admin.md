@@ -179,6 +179,11 @@ Shown only to administrators of the company that operates the installation.
 1. Open **Updates**. The page shows the version that runs, newer versions and security notices, if somebody switched looking for them on.
 2. Get the ZIP of the new version with `SHA256SUMS` and `SHA256SUMS.sig`. Put the three files into the folder `storage/releases` with the file manager of your host. Do not rename them.
 3. Choose **Check**. The result appears after a minute: whether the maker signed the release, what is missing on the server, how long the update takes and what it changes.
+4. Is there no key for backups yet, choose **Make the key for backups** and save the file away from the server. You see it only once.
+5. Choose **Update now** and enter your password. Leave the page open. The pages close for everybody for some minutes, then the new version runs.
+6. Is all well, choose **All is well: delete the way back**. After 24 hours that happens by itself.
+
+If something fails, the version from before runs again by itself, with the data from before, and you get an e-mail.
 
 **By hand**, for example with PostgreSQL:
 

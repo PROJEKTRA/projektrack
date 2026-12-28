@@ -905,5 +905,7 @@
     "assistant.seller_other": "El documento es de {name}, no de su empresa. Se han omitido la cuenta bancaria, el NIF-IVA y el registro.",
     "assistant.seller_status": "El documento dice que no se cobra IVA. Compruebe la situación de IVA en los ajustes.",
     "assistant.seller_vat": "El NIF-IVA del documento no tiene la forma de su país y se ha omitido.",
-    "assistant.seller_bic": "El documento tiene un IBAN pero no BIC: compruebe que el BIC de los ajustes le corresponde."
+    "assistant.seller_bic": "El documento tiene un IBAN pero no BIC: compruebe que el BIC de los ajustes le corresponde.",
+    "kept.numbers": "Números de facturas",
+    "kept.documents": "Documentos emitidos"
 }

@@ -914,5 +914,7 @@
     "assistant.seller_other": "Das Dokument ist von {name}, nicht von Ihrer Firma. Bankverbindung, USt-IdNr. und Register wurden weggelassen.",
     "assistant.seller_status": "Laut Dokument wird keine Umsatzsteuer berechnet. Prüfen Sie den Umsatzsteuerstatus in den Einstellungen.",
     "assistant.seller_vat": "Die USt-IdNr. im Dokument hat nicht die Form Ihres Landes und wurde weggelassen.",
-    "assistant.seller_bic": "Das Dokument hat eine IBAN, aber keine BIC: Prüfen Sie, ob die BIC in den Einstellungen dazu gehört."
+    "assistant.seller_bic": "Das Dokument hat eine IBAN, aber keine BIC: Prüfen Sie, ob die BIC in den Einstellungen dazu gehört.",
+    "kept.numbers": "Rechnungsnummern",
+    "kept.documents": "Ausgestellte Dokumente"
 }

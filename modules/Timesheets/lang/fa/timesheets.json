@@ -243,5 +243,6 @@
     "assistant.no_package": "هیچ بستهٔ کاری با این نام نیست که بتوانید در این روز روی آن زمان ثبت کنید.",
     "assistant.adds": "این زمان به آنچه در این روز آنجا ثبت شده افزوده می‌شود.",
     "assistant.no_time": "زمانی وارد کنید.",
-    "assistant.booked": "زمان در {date} ثبت شد"
+    "assistant.booked": "زمان در {date} ثبت شد",
+    "kept.approved": "زمان تاییدشده"
 }

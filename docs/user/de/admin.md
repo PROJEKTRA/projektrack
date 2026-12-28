@@ -181,6 +181,11 @@ Nur für Administratoren der Firma, die die Installation betreibt.
 1. Öffnen Sie **Updates**. Die Seite zeigt die laufende Version und, wenn das Nachsehen eingeschaltet ist, neuere Versionen und Sicherheitshinweise.
 2. Holen Sie das ZIP der neuen Version mit `SHA256SUMS` und `SHA256SUMS.sig`. Legen Sie die drei Dateien mit dem Dateimanager Ihres Hosters in den Ordner `storage/releases`. Benennen Sie sie nicht um.
 3. Wählen Sie **Prüfen**. Nach einer Minute steht da, ob der Hersteller das Release signiert hat, was auf dem Server fehlt, wie lange das Update dauert und was es ändert.
+4. Gibt es noch keinen Schlüssel für Sicherungen, wählen Sie **Schlüssel für Sicherungen machen** und speichern Sie die Datei außerhalb des Servers. Sie sehen ihn nur einmal.
+5. Wählen Sie **Jetzt aktualisieren** und geben Sie Ihr Passwort ein. Lassen Sie die Seite offen. Die Seiten schließen für alle einige Minuten, dann läuft die neue Version.
+6. Ist alles gut, wählen Sie **Alles gut: Rückweg löschen**. Nach 24 Stunden geschieht das von selbst.
+
+Schlägt etwas fehl, läuft von selbst wieder die vorige Version mit den Daten von vorher, und Sie bekommen eine E-Mail.
 
 **Von Hand**, zum Beispiel mit PostgreSQL:
 

@@ -13,17 +13,26 @@ use App\Doctor\FindingSource;
 /** What the system check says about the version that runs (S-1876, S-1878). */
 final class UpdateFindings implements FindingSource
 {
-    public function __construct(private readonly VersionList $versions) {}
+    public function __construct(private readonly VersionList $versions, private readonly Place $place) {}
 
     public function findings(): array
     {
-        $list = $this->versions->read()['list'];
         $findings = [];
-        foreach ($list === null ? [] : $this->versions->open($list) as $notice) {
+        // Everything of all companies lies there with its key: a day, and no longer.
+        $oldest = Snapshot::oldest();
+        if ($oldest !== null) {
+            $findings[] = new Finding('update_snapshot', Finding::CRITICAL, $oldest > now()->subHours(Updates::HOURS + 2)->getTimestamp());
+        }
+        if ((Updates::state($this->place)['phase'] ?? null) === 'stuck') {
+            $findings[] = new Finding('update_stuck', Finding::CRITICAL, false);
+        }
+        $list = $this->versions->read()['list'];
+        $open = $list === null ? [] : $this->versions->open($list);
+        foreach ($open as $notice) {
             $findings[] = new Finding('security_notice', VersionList::critical($notice) ? Finding::CRITICAL : Finding::WARNING, false, $notice['number']);
         }
         // Only what is known counts as well.
-        if ($findings === [] && $list !== null && ! VersionList::silent($this->versions->knownAt($list))) {
+        if ($open === [] && $list !== null && ! VersionList::silent($this->versions->knownAt($list))) {
             $findings[] = new Finding('security_notice', Finding::CRITICAL, true);
         }
 

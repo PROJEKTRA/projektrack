@@ -243,5 +243,6 @@
     "assistant.no_package": "لا توجد حزمة عمل بهذا الاسم يمكنك التسجيل عليها في هذا اليوم.",
     "assistant.adds": "يُضاف الوقت إلى ما هو مسجل هناك في هذا اليوم.",
     "assistant.no_time": "أدخل وقتًا.",
-    "assistant.booked": "تم تسجيل الوقت بتاريخ {date}"
+    "assistant.booked": "تم تسجيل الوقت بتاريخ {date}",
+    "kept.approved": "الوقت المعتمد"
 }

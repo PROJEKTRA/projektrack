@@ -8,6 +8,7 @@
 namespace App\Update;
 
 use App\Console\MigrationState;
+use App\Doctor\CheckResults;
 use App\Doctor\Doctor;
 use Carbon\CarbonImmutable;
 use FilesystemIterator;
@@ -27,12 +28,14 @@ use Throwable;
  * has a key of core:updates.problem, which says what to do.
  *
  * @phpstan-type Problem array{key: string, args: array<string, int|string>}
- * @phpstan-type Result array{at: string, zip: string, stamp: string, from: string, to: string, problems: list<Problem>, migrations: int, minutes: int, closed: int, changed: array{known: bool, count: int, names: list<string>}, news: array<string, string>}
+ * @phpstan-type Result array{at: string, zip: string, stamp: string, from: string, to: string, problems: list<Problem>, migrations: int, minutes: int, closed: int, changed: array{known: bool, count: int, names: list<string>}}
  */
 final class ReleaseCheck
 {
-    /** Holds the version of PHP of the web server; the scheduler checks within a minute. */
+    /** Holds the version of PHP of the web server and the owner of its files; the scheduler checks within a minute. */
     public const string REQUESTED_KEY = 'update.check.requested';
+
+    public const string RESULT_KEY = 'update.check';
 
     public const string RUNNING_KEY = 'update.check.running';
 
@@ -44,24 +47,48 @@ final class ReleaseCheck
         private readonly Migrator $migrator,
         private readonly Doctor $doctor,
         private readonly Factory $http,
+        private readonly CheckResults $results,
     ) {}
 
-    /** @return Result */
-    public function run(string $webPhp): array
+    /**
+     * @param  int|null  $webUser  owner of the files the web server writes
+     * @return Result
+     */
+    public function run(string $webPhp, ?int $webUser = null): array
     {
         $result = $this->check($webPhp);
-        File::replace($this->place->work().'/check.json', json_encode($result, JSON_THROW_ON_ERROR), 0600);
+        if ($webUser !== null && $webUser !== self::user()) {
+            $result['problems'][] = $this->problem('user');
+        }
+        $this->results->put(self::RESULT_KEY, $result);
 
         return $result;
+    }
+
+    /** Owner of the files this process writes. */
+    public static function user(): ?int
+    {
+        $file = tmpfile();
+        $owner = $file === false ? null : (fstat($file)['uid'] ?? null);
+
+        return $owner;
+    }
+
+    /** The notes of the release in the folder, once it was checked, in this language or in English. */
+    public function news(string $locale): string
+    {
+        $package = ReleasePackage::newest(VersionList::folder());
+        $folder = 'resources/release-notes/'.implode('.', array_slice(explode('.', $package->version ?? ''), 0, 2)).'/';
+
+        return $package?->read($folder.$locale.'.md') ?? $package?->read($folder.'en.md') ?? '';
     }
 
     /** @return Result|null the last result, as long as it is about the file that lies there now */
     public function last(): ?array
     {
-        $file = $this->place->work().'/check.json';
-        $kept = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
+        $kept = $this->results->get(self::RESULT_KEY)['result'] ?? null;
         $package = ReleasePackage::newest(VersionList::folder());
-        if (! is_array($kept) || $package === null || ($kept['stamp'] ?? null) !== $this->stamp($package) || ($kept['from'] ?? null) !== config('app.version')) {
+        if ($kept === null || $package === null || ($kept['stamp'] ?? null) !== $this->stamp($package) || ($kept['from'] ?? null) !== config('app.version')) {
             return null;
         }
 
@@ -90,7 +117,7 @@ final class ReleaseCheck
         $result = [
             'at' => CarbonImmutable::now('UTC')->toIso8601String(), 'zip' => $package === null ? '' : basename($package->zip), 'stamp' => $package === null ? '' : $this->stamp($package),
             'from' => config()->string('app.version'), 'to' => $package->version ?? '', 'problems' => [], 'migrations' => 0, 'minutes' => 0, 'closed' => 0,
-            'changed' => ['known' => false, 'count' => 0, 'names' => []], 'news' => [],
+            'changed' => ['known' => false, 'count' => 0, 'names' => []],
         ];
         $problem = match (true) {
             config('database.connections.'.config()->string('database.default').'.driver') === 'pgsql' => 'postgresql',
@@ -118,7 +145,6 @@ final class ReleaseCheck
             'minutes' => 3 + intdiv($database, 50_000_000) + intdiv($stored, 500_000_000),
             'closed' => 2 + intdiv($database, 50_000_000),
             'changed' => $this->changed(),
-            'news' => $this->news($package, array_keys($files)),
         ] + $result;
     }
 
@@ -140,6 +166,11 @@ final class ReleaseCheck
     private function server(int $need): array
     {
         $problems = [];
+        if (Updates::active($this->place)) {
+            $problems[] = $this->problem('running');
+        } elseif (is_dir($this->place->work().'/old')) {
+            $problems[] = $this->problem('previous');
+        }
         if ($this->place->freeSpace() < $need) {
             $problems[] = $this->problem('space', ['need' => (int) ceil($need / 1_000_000), 'have' => intdiv($this->place->freeSpace(), 1_000_000)]);
         }
@@ -229,15 +260,9 @@ final class ReleaseCheck
      */
     private function changed(): array
     {
-        $list = $this->place->base.'/'.ReleasePackage::FILES;
-        if (! is_file($list)) {
+        $hashes = ReleasePackage::hashes($this->place->base);
+        if ($hashes === []) {
             return ['known' => false, 'count' => 0, 'names' => []];
-        }
-        $hashes = [];
-        foreach (file($list, FILE_IGNORE_NEW_LINES) ?: [] as $line) {
-            if (preg_match('/^([0-9a-f]{64}) [ *](.+)$/', $line, $entry) === 1) {
-                $hashes[$entry[2]] = $entry[1];
-            }
         }
         $names = [];
         foreach ($hashes as $path => $hash) {
@@ -262,25 +287,6 @@ final class ReleaseCheck
         sort($names);
 
         return ['known' => true, 'count' => count($names), 'names' => array_slice($names, 0, self::NAMES)];
-    }
-
-    /**
-     * The notes of the release, by language.
-     *
-     * @param  list<string>  $files
-     * @return array<string, string>
-     */
-    private function news(ReleasePackage $package, array $files): array
-    {
-        $folder = 'resources/release-notes/'.implode('.', array_slice(explode('.', $package->version), 0, 2)).'/';
-        $news = [];
-        foreach ($files as $file) {
-            if (str_starts_with($file, $folder) && str_ends_with($file, '.md')) {
-                $news[basename($file, '.md')] = $package->read($file) ?? '';
-            }
-        }
-
-        return $news;
     }
 
     /** The files of the newest version, where the operator lets the program look outside. */

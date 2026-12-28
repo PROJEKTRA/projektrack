@@ -179,6 +179,11 @@ Vidi se samo administratorima firme koja upravlja instalacijom.
 1. Otvorite **Ažuriranja**. Stranica prikazuje verziju koja radi, a ako je traženje uključeno, i novije verzije i sigurnosna obavještenja.
 2. Preuzmite ZIP nove verzije sa `SHA256SUMS` i `SHA256SUMS.sig`. Sve tri datoteke stavite u folder `storage/releases` pomoću upravitelja datotekama kod vašeg hosta. Ne mijenjajte im naziv.
 3. Izaberite **Provjeri**. Rezultat se pojavljuje nakon minute: da li je izdanje potpisao proizvođač, šta nedostaje na serveru, koliko traje ažuriranje i šta mijenja.
+4. Ako još nema ključa za sigurnosne kopije, izaberite **Napravi ključ za sigurnosne kopije** i sačuvajte datoteku van servera. Vidite je samo jednom.
+5. Izaberite **Ažuriraj sada** i unesite lozinku. Ostavite stranicu otvorenu. Stranice se za sve zatvaraju na nekoliko minuta, a zatim radi nova verzija.
+6. Ako je sve u redu, izaberite **Sve je u redu: izbriši povratak**. Nakon 24 sata to se dešava samo.
+
+Ako nešto ne uspije, prethodna verzija sama ponovo radi sa podacima od prije, a vi dobijate e-mail.
 
 **Ručno**, na primjer sa PostgreSQL:
 

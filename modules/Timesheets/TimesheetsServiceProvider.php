@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Privacy\PersonalRecords;
 use App\Search\SearchSource;
 use App\Tenancy\TenantContext;
+use App\Update\Kept;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Projects\Contracts\ApprovedMinutes;
@@ -39,6 +40,7 @@ use Modules\Timesheets\Contracts\TimeEntryState;
 use Modules\Timesheets\Contracts\WorkedTime;
 use Modules\Timesheets\Domain\ApprovedEntries;
 use Modules\Timesheets\Domain\EntryTotals;
+use Modules\Timesheets\Domain\KeptTime;
 use Modules\Timesheets\Domain\NoBookingRoles;
 use Modules\Timesheets\Domain\NoDaysOff;
 use Modules\Timesheets\Domain\NoRatesByHand;
@@ -61,6 +63,7 @@ class TimesheetsServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->tag([KeptTime::class], Kept::TAG);
         $this->app->tag([PersonalTime::class], PersonalRecords::TAG);
         $this->app->singleton(DayHints::class);
         $this->app->bind(BookedTime::class, EntryTotals::class);

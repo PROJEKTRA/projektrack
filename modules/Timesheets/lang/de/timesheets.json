@@ -243,5 +243,6 @@
     "assistant.no_package": "Kein Arbeitspaket, auf das Sie an diesem Tag buchen können, heißt so.",
     "assistant.adds": "Die Zeit kommt zu dem hinzu, was dort an diesem Tag schon gebucht ist.",
     "assistant.no_time": "Geben Sie eine Zeit ein.",
-    "assistant.booked": "Zeit gebucht am {date}"
+    "assistant.booked": "Zeit gebucht am {date}",
+    "kept.approved": "Freigegebene Zeiten"
 }

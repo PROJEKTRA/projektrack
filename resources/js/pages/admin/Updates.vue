@@ -3,8 +3,8 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, router, usePoll } from '@inertiajs/vue3';
-import { computed, watch } from 'vue';
+import { Head, Link, router, usePage, usePoll } from '@inertiajs/vue3';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import UpdateController from '@/actions/App/Http/Controllers/Admin/UpdateController';
 import Heading from '@/components/Heading.vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -13,6 +13,9 @@ import { Button } from '@/components/ui/button';
 import { formatDateTime, formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { helpOpen } from '@/lib/help';
+import { askProgress } from '@/lib/updateProgress';
+import type { Heard, Run } from '@/lib/updateProgress';
+import { about } from '@/routes';
 
 defineOptions({
     layout: () => ({
@@ -53,6 +56,26 @@ const props = defineProps<{
             html: string;
         } | null;
     };
+    /** Without a key for backups no update starts. */
+    backupKey: boolean;
+    run: Run | null;
+    /** The last update, as long as it can be taken back. */
+    last: {
+        from: string;
+        to: string;
+        since: string;
+        until: string;
+        command: string;
+    } | null;
+    history: {
+        at: string;
+        result: 'finished' | 'failed' | 'taken_back';
+        from: string;
+        to: string;
+        who: string | null;
+        minutes: number;
+        closed: number;
+    }[];
     versions: { version: string; day: string; html: string }[];
     notices: {
         number: string;
@@ -81,11 +104,103 @@ function check(): void {
     router.post(UpdateController.check.url(), {}, { preserveScroll: true });
 }
 
+// While an update runs the pages close, so this page asks by itself and goes on when they open.
+const heard = ref<Heard>({
+    closed: false,
+    over: false,
+    run: props.run,
+});
+let timer: number | undefined;
+
+function ask(): void {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(async () => {
+        heard.value = await askProgress(
+            UpdateController.progress.url(),
+            heard.value,
+        );
+
+        if (heard.value.over) {
+            window.location.reload();
+        } else {
+            ask();
+        }
+    }, 5000);
+}
+
+watch(
+    () => props.run,
+    (run) => {
+        heard.value = { closed: false, over: false, run };
+
+        if (run) {
+            ask();
+        }
+    },
+    { immediate: true },
+);
+onBeforeUnmount(() => window.clearTimeout(timer));
+
+const doing = computed(() => {
+    if (heard.value.closed) {
+        return t('core:updates.run.closed');
+    }
+
+    switch (heard.value.run?.phase) {
+        case 'requested':
+            return t('core:updates.run.requested');
+        case 'back':
+        case 'failed':
+            return t('core:updates.run.back');
+        default:
+            return heard.value.run?.step === 'prepare'
+                ? t('core:updates.run.step.prepare')
+                : t('core:updates.run.step.backup');
+    }
+});
+
+function start(): void {
+    router.post(
+        UpdateController.start.url(),
+        { to: props.release.check?.to ?? '' },
+        { preserveScroll: true },
+    );
+}
+
+function confirm(): void {
+    router.post(UpdateController.confirm.url(), {}, { preserveScroll: true });
+}
+
+function makeKey(): void {
+    router.post(UpdateController.key.url(), {}, { preserveScroll: true });
+}
+
+// Given once, and only to be saved as a file.
+const page = usePage();
+const madeKey = computed(
+    () =>
+        (page.flash as { backupKey?: { secret: string; verify: string } })
+            .backupKey,
+);
+
+function saveKey(): void {
+    if (!madeKey.value) {
+        return;
+    }
+
+    const text = `${t('core:updates.key.secret')}:\n${madeKey.value.secret}\n\n${t('core:updates.key.verify')}:\n${madeKey.value.verify}\n`;
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+    link.download = 'backup-key.txt';
+    link.click();
+    URL.revokeObjectURL(link.href);
+}
+
 function byHand(): void {
     helpOpen.value = true;
 }
 
-function ask(on: boolean): void {
+function switchLook(on: boolean): void {
     router.post(UpdateController.look.url(), { on }, { preserveScroll: true });
 }
 </script>
@@ -103,6 +218,63 @@ function ask(on: boolean): void {
                 {{ $t('core:updates.running', { version }) }}
             </p>
         </div>
+
+        <Alert v-if="heard.run" role="status" data-test="run">
+            <AlertTitle>{{
+                $t('core:updates.run.title', {
+                    from: heard.run.from,
+                    to: heard.run.to,
+                })
+            }}</AlertTitle>
+            <AlertDescription>{{ doing }}</AlertDescription>
+        </Alert>
+
+        <Alert v-if="madeKey" data-test="made-key">
+            <AlertTitle>{{ $t('core:updates.key.once') }}</AlertTitle>
+            <AlertDescription class="space-y-2">
+                <p class="break-all">
+                    {{ $t('core:updates.key.secret') }}:
+                    <code dir="ltr">{{ madeKey.secret }}</code>
+                </p>
+                <p class="break-all">
+                    {{ $t('core:updates.key.verify') }}:
+                    <code dir="ltr">{{ madeKey.verify }}</code>
+                </p>
+                <Button data-test="save-key" @click="saveKey">{{
+                    $t('core:updates.key.save')
+                }}</Button>
+            </AlertDescription>
+        </Alert>
+
+        <section v-if="last" class="space-y-3 text-sm" data-test="last">
+            <p>
+                {{
+                    $t('core:updates.run.done', {
+                        to: last.to,
+                        date: formatDateTime(last.since),
+                    })
+                }}
+                <Link :href="about()" class="underline">{{
+                    $t('core:updates.release.news')
+                }}</Link>
+            </p>
+            <p>
+                {{
+                    $t('core:updates.run.way_back', {
+                        from: last.from,
+                        date: formatDateTime(last.until),
+                    })
+                }}
+            </p>
+            <code
+                dir="ltr"
+                class="block rounded-md bg-muted p-2"
+                v-text="last.command"
+            ></code>
+            <Button variant="outline" data-test="confirm" @click="confirm">{{
+                $t('core:updates.run.good')
+            }}</Button>
+        </section>
 
         <section
             v-if="notices.length > 0"
@@ -350,11 +522,33 @@ function ask(on: boolean): void {
                     </p>
                 </div>
             </template>
+            <div
+                v-if="!postgresql && !backupKey"
+                class="space-y-2 rounded-md border p-3 text-sm"
+                data-test="no-key"
+            >
+                <p>{{ $t('core:updates.key.why') }}</p>
+                <Button data-test="make-key" @click="makeKey">{{
+                    $t('core:updates.key.make')
+                }}</Button>
+            </div>
+            <p
+                v-if="release.check?.ok && !heard.run"
+                class="text-sm text-muted-foreground"
+            >
+                {{ $t('core:updates.run.what') }}
+            </p>
             <div class="flex flex-wrap gap-2">
+                <Button
+                    v-if="release.check?.ok && !heard.run"
+                    data-test="start"
+                    @click="start"
+                    >{{ $t('core:updates.run.start') }}</Button
+                >
                 <Button
                     v-if="!postgresql"
                     variant="outline"
-                    :disabled="release.waiting"
+                    :disabled="release.waiting || heard.run !== null"
                     data-test="check"
                     @click="check"
                     >{{ $t('core:updates.release.check') }}</Button
@@ -381,7 +575,7 @@ function ask(on: boolean): void {
                 <Button
                     variant="outline"
                     data-test="look"
-                    @click="ask(!look.on)"
+                    @click="switchLook(!look.on)"
                     >{{
                         look.on
                             ? $t('core:updates.look.switch_off')
@@ -389,6 +583,69 @@ function ask(on: boolean): void {
                     }}</Button
                 >
             </template>
+        </section>
+
+        <section
+            v-if="history.length > 0"
+            class="space-y-3"
+            data-test="history"
+        >
+            <Heading
+                variant="small"
+                :title="$t('core:updates.history.title')"
+            />
+            <div class="overflow-x-auto rounded-md border">
+                <table class="w-full text-sm">
+                    <thead class="text-start text-muted-foreground">
+                        <tr>
+                            <th
+                                v-for="column in [
+                                    'version',
+                                    'at',
+                                    'who',
+                                    'time',
+                                    'result',
+                                ]"
+                                :key="column"
+                                scope="col"
+                                class="p-2 text-start font-medium"
+                            >
+                                {{ $t(`core:updates.history.${column}`) }}
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr
+                            v-for="entry in history"
+                            :key="entry.at"
+                            class="border-t"
+                        >
+                            <td class="p-2">
+                                <bdi>{{ entry.from }}</bdi>
+                                <span aria-hidden="true">, </span>
+                                <bdi>{{ entry.to }}</bdi>
+                            </td>
+                            <td class="p-2">
+                                {{ formatDateTime(entry.at) }}
+                            </td>
+                            <td class="p-2">
+                                <bdi>{{ entry.who ?? '' }}</bdi>
+                            </td>
+                            <td class="p-2">
+                                {{
+                                    $t('core:updates.history.minutes', {
+                                        minutes: entry.minutes,
+                                        closed: entry.closed,
+                                    })
+                                }}
+                            </td>
+                            <td class="p-2">
+                                {{ $t(`core:updates.history.${entry.result}`) }}
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
         </section>
     </div>
 </template>

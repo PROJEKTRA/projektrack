@@ -184,7 +184,7 @@ it('S-1877 is done by the scheduler, and only for the operator', function () {
     $this->site->release('0.31.1');
     $admin = updateOperator();
     $this->actingAs($admin)->post('/admin/updates/check')->assertRedirect();
-    expect(Cache::get(ReleaseCheck::REQUESTED_KEY))->toBe(PHP_VERSION);
+    expect(Cache::get(ReleaseCheck::REQUESTED_KEY))->toBe(['php' => PHP_VERSION, 'user' => ReleaseCheck::user()]);
     $this->actingAs($admin)->get('/admin/updates')->assertInertia(fn (AssertableInertia $page) => $page->where('release.waiting', true)->where('release.check', null));
     $this->artisan('projektrack:update:check', ['--requested' => true])->assertSuccessful();
     $this->actingAs($admin)->get('/admin/updates')->assertInertia(fn (AssertableInertia $page) => $page->where('release.waiting', false)->where('release.check.ok', true));

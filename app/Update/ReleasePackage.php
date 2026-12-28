@@ -71,6 +71,23 @@ final readonly class ReleasePackage
         });
     }
 
+    /**
+     * What the release that lies in a folder was made of.
+     *
+     * @return array<string, string> hash of each file by its path; empty for a version without the list
+     */
+    public static function hashes(string $base): array
+    {
+        $hashes = [];
+        foreach (is_file($base.'/'.self::FILES) ? (file($base.'/'.self::FILES, FILE_IGNORE_NEW_LINES) ?: []) : [] as $line) {
+            if (preg_match('/^([0-9a-f]{64}) [ *](.+)$/', $line, $entry) === 1) {
+                $hashes[$entry[2]] = $entry[1];
+            }
+        }
+
+        return $hashes;
+    }
+
     /** The same three files where only the owner of the installation can change them. */
     public function copyTo(string $folder): self
     {

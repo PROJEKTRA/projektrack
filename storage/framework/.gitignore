@@ -2,6 +2,8 @@ compiled.php
 config.php
 down
 install.lock
+backup.lock
+schedule.lock
 events.scanned.php
 lsp-*.php
 maintenance.php
