@@ -27,6 +27,11 @@ use Symfony\Component\Console\Output\NullOutput;
 beforeEach(function () {
     $this->dir = sys_get_temp_dir().'/install-'.bin2hex(random_bytes(6));
     mkdir($this->dir);
+    // The mark of a finished installation and the lock stay out of the project too (S-1874).
+    foreach (['app', 'framework', 'logs'] as $folder) {
+        mkdir("{$this->dir}/site/{$folder}", 0700, true);
+    }
+    app()->useStoragePath($this->dir.'/site');
     app()->useEnvironmentPath($this->dir);
     app()->loadEnvironmentFrom('.env');
     // The compiled strings of this test stay out of the project.
@@ -88,6 +93,16 @@ it('keeps the data of an existing installation', function () {
 
     $this->artisan('projektrack:install')->expectsOutputToContain('The data is kept')->assertSuccessful();
     Notification::assertNothingSent();
+});
+
+it('closes the pages of the installer for an installation of the command too, at its next run (S-1875)', function () {
+    configured();
+    expect(storage_path('app/installed'))->not->toBeFile();
+    file_put_contents(storage_path('app/install-code.txt'), 'AAAAA');
+
+    $this->artisan('projektrack:install')->assertSuccessful();
+
+    expect(storage_path('app/installed'))->toBeFile()->and(storage_path('app/install-code.txt'))->not->toBeFile();
 });
 
 // BL-030: one run at a time, no older release over a newer database, a backup first.
@@ -362,7 +377,8 @@ it('installs into an empty database that also holds the cache', function () {
 
     try {
         $this->artisan('projektrack:install', ['--slug' => 'fresh', '--name' => 'Fresh d.o.o.', '--admin-email' => 'admin@example.test', '--admin-name' => 'Fresh Admin'])->assertSuccessful();
-        expect(DB::connection('fresh')->table('tenants')->count())->toBe(1);
+        expect(DB::connection('fresh')->table('tenants')->count())->toBe(1)
+            ->and(storage_path('app/installed'))->toBeFile();
     } finally {
         // The test database is rolled back on its own connection.
         config(['database.default' => $default, 'cache.default' => 'array']);

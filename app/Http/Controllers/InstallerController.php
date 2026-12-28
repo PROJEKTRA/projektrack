@@ -333,20 +333,21 @@ final class InstallerController extends Controller
     private function link(Tenant $tenant, string $email): array
     {
         $root = (string) app(TenantUrls::class)->root($tenant);
-        $link = $root.'/forgot-password';
+        $token = null;
+        $send = function (User $user, #[\SensitiveParameter] string $made) use (&$token): void {
+            $token = $made;
+            $user->sendPasswordResetNotification($made);
+        };
         try {
-            app(TenantContext::class)->run($tenant, fn (): string => Password::broker()->sendResetLink(['email' => $email], function (User $user, #[\SensitiveParameter] string $token) use ($root, &$link): void {
-                $link = $root.route('password.reset', ['token' => $token, 'email' => $user->email], false);
-                $user->sendPasswordResetNotification($token);
-            }));
+            $mailed = app(TenantContext::class)->run($tenant, fn (): string => Password::broker()->sendResetLink(['email' => $email], $send)) === Password::RESET_LINK_SENT;
         } catch (Throwable $e) {
             // The company is there and the link on the page is valid.
             Log::error('The mail with the link for the password could not be handed over', ['reason' => $e::class]);
-
-            return [$link, false];
+            $mailed = false;
         }
 
-        return [$link, true];
+        // Without a link there is still the way of everybody who forgot the password.
+        return [$root.($token === null ? route('password.request', [], false) : route('password.reset', ['token' => $token, 'email' => $email], false)), $mailed];
     }
 
     /**

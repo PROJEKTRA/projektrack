@@ -25,6 +25,7 @@ use App\Files\OrphanBlobs;
 use App\Files\Rescan;
 use App\I18n\Locales;
 use App\I18n\StringCatalog;
+use App\Installation\InstallerState;
 use App\Integrations\OauthGrant;
 use App\Integrations\Webhooks;
 use App\Licensing\InstanceId;
@@ -667,6 +668,10 @@ Schedule::call(function (InstanceLicense $licenses): void {
 // Plain hosting (S-0925): no worker runs, so the one cron entry drains the queue.
 Schedule::command('queue:work database --stop-when-empty --max-time=50 --tries=3')
     ->everyMinute()->withoutOverlapping(5)->when(fn (): bool => config('queue.default') === 'database');
+
+// S-1875: the installer says when the line for cron has run. Each job is a process of its own, so it says too when PHP may start none.
+Schedule::call(fn (InstallerState $state): bool => $state->set(['scheduler' => function_exists('proc_open') ? 'ran' : 'blocked']))
+    ->name('installer')->everyMinute()->when(fn (InstallerState $state): bool => $state->exists() && $state->get('scheduler') !== 'ran');
 
 // Security baseline 8.2: weekly verification; failures are logged as critical.
 Schedule::command('projektrack:audit:verify')->weekly()->sundays()->at('03:00');

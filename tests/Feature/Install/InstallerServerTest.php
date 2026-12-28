@@ -350,10 +350,11 @@ describe('a real server', function () {
         $this->with = ['host' => $this->real['host'] ?? '', 'port' => (string) ($this->real['port'] ?? ''), 'name' => $this->real['database'] ?? '', 'user' => $this->real['username'] ?? '', 'password' => (string) ($this->real['password'] ?? '')];
     });
 
-    it('finds the company in it and tells MySQL from MariaDB (S-1874)', function () {
+    it('sees that it is in use and tells MySQL from MariaDB (S-1874)', function () {
         $trial = app(ServerTrial::class);
 
-        expect($trial->database($this->with))->toBe(['driver' => $this->usual['database.default'], 'problem' => 'company'])
+        // The company of this test is not committed, so another connection sees the tables only.
+        expect($trial->database($this->with))->toBe(['driver' => $this->usual['database.default'], 'problem' => 'filled'])
             ->and($trial->database(['password' => 'wrong-one'] + $this->with)['problem'])->toBe('unreachable')
             ->and(config('database.connections.installer'))->toBeNull();
     });

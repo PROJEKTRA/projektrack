@@ -7,15 +7,35 @@ Für Betreiber von geteiltem oder einfachem AMP-Hosting (S-0925): Apache, PHP, M
 - PHP 8.4 oder neuer, für Web und Kommandozeile, mit den Erweiterungen bcmath, ctype, curl, dom, fileinfo, gd, intl, mbstring, openssl, pdo, pdo_mysql, session, sodium, tokenizer, xml, xmlreader, xmlwriter und zip. Die Installation nennt eine fehlende.
 - MySQL 8.4 oder MariaDB 11.4 mit leerer Datenbank und einem Konto, das darin Tabellen anlegen darf. Eine Datenbank auf einem anderen Server wird über TLS erreicht: Setzen Sie `MYSQL_ATTR_SSL_CA` in `.env` auf die CA-Datei des Datenbankservers (PostgreSQL: `DB_SSLMODE=verify-full`). Die Systemprüfung warnt, wenn das fehlt.
 - Apache mit `mod_rewrite` und `AllowOverride`. Die Domain muss auf einen Unterordner (`public/`) zeigen.
-- Zugang zur Kommandozeile (SSH) und ein Cron-Eintrag jede Minute. Einen Web-Installer gibt es noch nicht.
+- Ein Cron-Eintrag jede Minute, angelegt im Hosting-Panel. Zum Installieren ist kein Zugang zur Kommandozeile (SSH) nötig; Aktualisierungen und manche Aufgaben weiter unten brauchen sie noch.
 - Ein eigener Hostname (kein Unterordner einer Website) mit Zertifikat. Beginnt `APP_URL` mit `https://`, leitet die Anwendung einfaches HTTP selbst auf HTTPS um; "force HTTPS" im Hosting-Panel schadet nicht. Hinter einem TLS-Proxy des Hosters tragen Sie ihn in `TRUSTED_PROXIES` ein, sonst weiß die Anwendung nicht, dass die Verbindung sicher ist. Die Systemprüfung warnt, wenn einfaches HTTP nicht auf HTTPS umgeleitet wird und wenn die Seiten auf `http://` verlinken, weil der Proxy nicht in `TRUSTED_PROXIES` steht.
 - Ein Konto auf einem Mailserver. Der erste Administrator erhält den Einrichtungslink per E-Mail.
 
 ## ZIP holen
 
-## Installieren
+## Auf der Seite installieren
 
-Die Befehle laufen im Ordner mit der Datei `artisan`. Heißt PHP 8.4 beim Hosting anders (zum Beispiel `php8.4`), verwenden Sie überall diesen Namen. Eine Einschränkung nach IP oder Passwort gehört in das Hosting-Panel; `public/.htaccess` öffnet seinen Ordner und wird bei Aktualisierungen ersetzt.
+Eine Kommandozeile ist nicht nötig. Halten Sie die Angaben der Datenbank und eines Mailkontos aus dem Hosting-Panel bereit.
+
+1. Entpacken Sie das ZIP in einen Ordner außerhalb jedes anderen Web-Roots. Richten Sie die Domain auf dessen Ordner `public`, nie auf den Ordner selbst. Schalten Sie zuerst ein Zertifikat für die Domain ein: Über `http://` fragt die Seite nichts ab.
+2. Öffnen Sie die Adresse. Die Seite fragt nach einem Code. Er steht in der Datei `storage/app/install-code.txt`; öffnen Sie sie im Dateimanager des Hostings oder über FTP. So kann nur installieren, wer an die Dateien kommt. Der Code gilt einen Tag. Nach fünf falschen Codes wartet die Seite 15 Minuten; löschen Sie die Datei, dann gibt es sofort einen neuen Code. Dürfen Sie die Datei nicht lesen, sind Webserver und FTP-Konto verschiedene Benutzer: Fragen Sie das Hosting oder nehmen Sie den Befehl weiter unten.
+3. Die Seite nennt, was dem Server fehlt. Schalten Sie es im Panel ein und wählen Sie "Erneut prüfen".
+4. Geben Sie Datenbank und Mailserver ein. Beide werden ausprobiert, bevor `.env` mit einem neuen Schlüssel geschrieben wird, nur für den Eigentümer lesbar. Enthält die Datenbank schon eine Firma, wird nichts geändert: Legen Sie deren alte Datei `.env` zurück. Eine Datenbank auf einem anderen Server, die TLS verlangt: Nehmen Sie den Befehl oder ergänzen Sie `MYSQL_ATTR_SSL_CA` danach in `.env`.
+5. Die Tabellen entstehen in mehreren kurzen Schritten. Lassen Sie die Seite offen. Sie können sie jederzeit schließen und später mit dem Code weitermachen.
+6. Legen Sie die Schlüssel für Sicherungen an und bewahren Sie die heruntergeladene Datei im Passwort-Tresor auf, nie auf dem Server, zusammen mit einer Kopie von `.env`: Ohne `APP_KEY` sind verschlüsselte Daten verloren.
+7. Kopieren Sie die Zeile für Cron in das Panel. Die Seite sagt, wann sie zum ersten Mal gelaufen ist.
+8. Geben Sie Ihre Firma und sich selbst ein. Die Seite zeigt den Link für Ihr Passwort einmal; derselbe Link kommt per E-Mail, sobald Cron läuft. Geht er verloren, wählen Sie auf der Anmeldeseite "Passwort vergessen?".
+9. Melden Sie sich an, schalten Sie die Zwei-Faktor-Anmeldung ein (Pflicht für Administratoren), öffnen Sie dann "Systemprüfung" und starten Sie sie.
+
+Von da an ist die Seite für immer geschlossen und ihre Adresse unbekannt wie jede andere, auch wenn `.env` verloren geht: Das sagt die Datei `storage/app/installed`. Sie geht mit `storage/app` in den Ordner einer neueren Ausgabe und in jede Sicherung. Löschen Sie sie nur, um mit einer leeren Datenbank neu zu beginnen.
+
+Hinter einem TLS-Proxy des Hosters setzen Sie danach `TRUSTED_PROXIES` in `.env` (siehe Voraussetzungen). Die 30 Tage von Business starten Sie auf der Seite Lizenz.
+
+Prüfen Sie, dass `https://<host>/.env` und `https://<host>/composer.json` mit 403 oder 404 antworten.
+
+## Mit dem Befehl installieren
+
+Der andere Weg, mit Zugang zur Kommandozeile (SSH). Beide tun dasselbe, und einer verweigert, solange der andere läuft. Die Befehle laufen im Ordner mit der Datei `artisan`. Heißt PHP 8.4 beim Hosting anders (zum Beispiel `php8.4`), verwenden Sie überall diesen Namen. Eine Einschränkung nach IP oder Passwort gehört in das Hosting-Panel; `public/.htaccess` öffnet seinen Ordner und wird bei Aktualisierungen ersetzt.
 
 1. Entpacken Sie das ZIP in einen Ordner außerhalb jedes anderen Web-Roots. Richten Sie die Domain auf dessen Ordner `public`, nie auf den Ordner selbst.
 2. Erster Lauf. Er schreibt `.env`, nur für Sie lesbar, mit einem erzeugten Schlüssel:
@@ -90,7 +110,8 @@ Alles darin ist synthetisch; niemand kann sich als Beispielperson anmelden, und 
 | Spesen mit Belegen, Genehmigung und Weiterberechnung an den Kunden | fertig |
 | Abschlagszahlungen | noch nicht gebaut |
 | Verschlüsselte Sicherung und Wiederherstellung auf einfachem Hosting | fertig |
-| Web-Installer, Nginx-Beispiel | noch nicht gebaut |
+| Installieren auf einer Seite, ohne Kommandozeile | fertig |
+| Nginx-Beispiel | noch nicht gebaut |
 
 ## Sicherung
 
