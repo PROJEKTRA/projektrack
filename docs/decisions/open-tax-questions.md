@@ -172,4 +172,17 @@ Documents with a look or template of one's own (S-1850, S-1853, S-1857), 26.12.2
 - Does a service report as an annex to an invoice have to name the supplier, also in a Word template of one's own? Which of the two files is the record when the DOCX and the PDF look different?
 - The document prints time as hours and minutes, the e-invoice has minutes at a price for sixty of them. Is that one invoice for an examiner?
 
+Papers read by the assistant, and receipts (S-1862 to S-1866), 28.12.2026. Built: the assistant fills in only what stands on the paper and can be read one way; a person checks and saves it.
+
+- Bosnia and Herzegovina: is the VAT number always the JIB without its first digit, and may the program point out when it is not? Which of the two must an invoice show?
+- A receipt with a tip: is the tip part of the expense without tax, and which proof does it need (Germany: § 4 (5) no. 2 EStG)?
+- A receipt with several tax rates: is one total of the tax enough, or is it needed for each rate?
+- A receipt from abroad in EUR: always without input tax, or marked for the refund procedure?
+- A receipt in a foreign currency: the rate of which day and which source (Germany: § 16 (6) UStG; Bosnia and Herzegovina: the central bank)?
+- Must an expense say whether a card of the company or private money was used? There is no such field.
+- May a photo or a PDF replace the paper in Germany and in Bosnia and Herzegovina?
+- A new VAT number of a customer: a correction, or a change from a day on?
+- An invoice made from a quote: which day of service counts when nobody names one? The program takes the day of the invoice.
+- Germany: new business customers start with a plain PDF. Is that acceptable from 1.1.2027 (§ 27 (38) UStG)?
+
 Still to answer before they are built: exempt services with their reasons (S-1839), and sellers in other countries of the EU (S-1858).

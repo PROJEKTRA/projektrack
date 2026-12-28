@@ -6,7 +6,7 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
-## [0.30.0] „Đurđevak“ - in development
+## [0.30.0] „Đurđevak“ - 2026-12-28
 
 ### Added
 
@@ -18,6 +18,11 @@ Release notes for users: `resources/release-notes/`.
 ### Fixed
 
 - A photo taken upright on a phone was stored lying on its side, because its note which way is up was lost when the picture was made anew (S-1866).
+- Negative amounts in CSV files, such as payments and credits in the accounting export, got an apostrophe before them and were read as text or as 0. They stand as numbers now; formulas are still defused.
+
+### Security
+
+- A connected app could add and remove a connection for automation rules and delete a prospect over the API, although their pages ask a person to confirm. Both are closed to apps now.
 
 ## [0.29.0] „Kadifa“ - 2026-12-26
 

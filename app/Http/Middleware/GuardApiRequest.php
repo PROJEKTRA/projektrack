@@ -7,6 +7,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Auth\Confirmation;
 use App\Authorization\Permissions;
 use App\Authorization\TwoFactorRequirement;
 use App\Models\ApiToken;
@@ -63,7 +64,8 @@ final class GuardApiRequest
         $page = self::ONE_PAGE[$name] ?? self::ONE_PAGE[explode('.', $name)[0]] ?? null;
         foreach ([$name, "admin.{$name}", ...($page === null ? [] : [$page])] as $candidate) {
             $page = Routes::getRoutes()->getByName($candidate);
-            if ($page !== null && in_array(RequirePassword::class, $page->gatherMiddleware(), true)) {
+            // The confirmation of every page, or the one of a single sensitive action.
+            if ($page !== null && array_any($page->gatherMiddleware(), fn (mixed $m): bool => $m === RequirePassword::class || (is_string($m) && str_starts_with($m, Confirmation::MARKER)))) {
                 return true;
             }
         }
