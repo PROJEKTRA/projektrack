@@ -199,6 +199,7 @@ function remove(): void {
         <TextField
             v-model="form.rate"
             name="rate"
+            inputmode="decimal"
             :label="$t(inMiles(`expenses:rates.per.${form.type}`))"
             :errors="errors"
             required

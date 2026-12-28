@@ -174,6 +174,7 @@ function submit(): void {
             v-if="money && currency"
             v-model="form.budget_minor"
             name="budget_minor"
+            inputmode="decimal"
             :label="`${$t('projects:field.budget')} · ${currency}`"
             :hint="$t('projects:hint.contract_money')"
             :errors="errors"

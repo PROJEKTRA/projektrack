@@ -27,7 +27,7 @@ function startPerson(string $role = 'employee', bool $asks = true): User
 it('asks once, saves like the profile and goes on to where the person wanted', function () {
     $person = startPerson();
     $this->actingAs($person)->get('/settings/profile')->assertRedirect('/start');
-    $this->get('/start')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('auth/Start')->where('name', 'Emir')->has('locales')->has('timezones'));
+    $this->get('/start')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('auth/Start')->where('personName', 'Emir')->has('locales')->has('timezones'));
 
     $this->patch('/start', ['name' => 'Emir H.', 'locale' => 'en', 'timezone' => 'Europe/Berlin', 'email' => 'other@example.test'])->assertRedirect('/settings/profile');
     $saved = $person->fresh();

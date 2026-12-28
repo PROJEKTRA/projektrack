@@ -1705,6 +1705,7 @@ function finishEdit(): void {
             <TextField
                 v-model="edit.discount"
                 name="discount"
+                inputmode="decimal"
                 :label="$t('invoices:field.discount')"
                 :errors="editErrors"
             />
@@ -1818,6 +1819,7 @@ function finishEdit(): void {
                         v-else
                         v-model="edit.values[field.key]"
                         :name="`values.${field.key}`"
+                        :decimal="field.type === 'number'"
                         :label="field.label"
                         :type="field.type === 'date' ? 'date' : 'text'"
                         :maxlength="200"
@@ -1978,6 +1980,7 @@ function finishEdit(): void {
         <TextField
             v-model="pay.amount"
             name="amount"
+            decimal
             :label="$t('invoices:field.amount')"
             :errors="payErrors"
             required

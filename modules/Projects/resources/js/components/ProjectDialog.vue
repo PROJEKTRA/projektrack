@@ -248,6 +248,7 @@ function submit(): void {
             v-if="meta.can.money"
             v-model="form.budget_minor"
             name="budget_minor"
+            inputmode="decimal"
             :label="$t('projects:field.budget')"
             :hint="$t('projects:hint.budget')"
             :errors="errors"
