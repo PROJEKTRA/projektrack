@@ -62,6 +62,7 @@ use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\WorkBreakdown;
 use Mpdf\Mpdf;
 use Smalot\PdfParser\Config;
+use Symfony\Component\Process\Exception\ProcessSignaledException;
 
 /*
  * PRD-INV-14: e-invoices of suppliers.
@@ -503,6 +504,37 @@ it('reads every company in a process of its own and goes on after one that broke
     Process::fake(['*' => Process::sequence()->push(Process::result(exitCode: 255))->push(Process::result('ok'))]);
     $this->artisan('projektrack:einvoices:fetch')->assertSuccessful();
     Process::assertRanTimes(fn (PendingProcess $p): bool => is_array($p->command) && end($p->command) === "--tenant={$this->tenant->slug}", 2);
+});
+
+it('gives the process of a company a limit of memory, and goes on when the system ended it (security retest of 0.30)', function () {
+    Mailbox::query()->create(['host' => 'imap.example.test', 'username' => 'in', 'password' => 'x', 'uid_validity' => 7, 'last_uid' => 4, 'set_up_by' => $this->controller->id]);
+    $asked = [];
+    Process::fake(function (PendingProcess $process) use (&$asked) {
+        $asked[] = (array) $process->command;
+        throw_if(count($asked) === 1, (new ReflectionClass(ProcessSignaledException::class))->newInstanceWithoutConstructor());
+
+        return Process::result('ok');
+    });
+    $this->artisan('projektrack:einvoices:fetch')->assertSuccessful();
+    expect($asked)->toHaveCount(2)->and(array_slice($asked[0], 1, 3))->toBe(['-d', 'memory_limit=256M', 'artisan']);
+});
+
+// A file that ends the process while it is read must not stay behind without anybody knowing of it.
+it('keeps a file only after it could be read, and unpacks a mail where leftovers are cleared (security retest of 0.30)', function () {
+    $files = Storage::fake('local');
+    $kept = null;
+    app()->instance(ImapServer::class, inServer([inHello(7, 6)."* SEARCH 5\r\nA3 OK\r\n* 1 FETCH (UID 5 RFC822.SIZE ".strlen($mail = inMailOf('RE-1')).")\r\nA4 OK\r\n* 1 FETCH (UID 5 BODY[] {".strlen($mail)."}\r\n{$mail})\r\nA5 OK\r\nA6 OK bye\r\n"]));
+    Mailbox::query()->create(['host' => 'imap.example.test', 'username' => 'in', 'password' => 'x', 'uid_validity' => 7, 'last_uid' => 4, 'set_up_by' => $this->controller->id]);
+    $unpacked = 0;
+    StoredFile::creating(function () use (&$unpacked): void {
+        $unpacked = count(File::glob(storage_path('framework/sheets/ein*')));
+    });
+    expect(app(Mailboxes::class)->check())->toBe(1)->and($unpacked)->toBe(1)->and(File::glob(storage_path('framework/sheets/ein*')))->toBe([])->and($files->allFiles())->toHaveCount(1);
+
+    // The store is not even asked for a file that cannot be read.
+    $broken = inUpload('<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"/>', 'broken.xml');
+    Storage::shouldReceive('disk')->never();
+    expect(fn () => app(IncomingInvoices::class)->receive($broken, $this->controller))->toThrow(ValidationException::class);
 });
 
 it('leaves mails in the mailbox when there is no room, and shows when a check fails', function () {

@@ -437,14 +437,14 @@ it('marks exactly these routes as sensitive, and no route of the API', function 
     expect($sensitive)->toBe($expected);
 });
 
-it('leaves what apps may do over the API as it was', function (string $name, bool $needsPerson) {
+it('closes to apps what asks for a confirmation on its page', function (string $name, bool $needsPerson) {
     $route = Route::getRoutes()->getByName($name);
 
     expect($route)->not->toBeNull()->and(GuardApiRequest::needsPerson($route))->toBe($needsPerson);
 })->with([
     ['api.v1.invoices.finalize', true],
-    ...(is_dir(__DIR__.'/../../../ee/modules') ? [['api.v1.automation_pro.connections.store', false]] : []),
-    ['api.v1.crm.companies.prospect.destroy', false],
+    ...(is_dir(__DIR__.'/../../../ee/modules') ? [['api.v1.automation_pro.connections.store', true], ['api.v1.automation_pro.connections.destroy', true]] : []),
+    ['api.v1.crm.companies.prospect.destroy', true],
     // Pages of the administration (0.24): the data of people, modules, addresses and connections stay with a person.
     ['api.v1.users.data', true], ['api.v1.users.anonymize', true], ['api.v1.outside_people.data', true], ['api.v1.outside_people.remove', true],
     ['api.v1.modules.enable', true], ['api.v1.addresses.store', true], ['api.v1.connections.apps.store', true], ['api.v1.connections.webhooks.store', true], ['api.v1.connections.chat.set', true],

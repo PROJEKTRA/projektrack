@@ -185,8 +185,11 @@ final class Mailboxes
             $message = MailMessage::read($raw);
             $mail->update(['sender' => $message->sender, 'subject' => $message->subject]);
             $results = [];
+            $folder = storage_path('framework/sheets');
+            File::ensureDirectoryExists($folder, 0700);
             foreach ($message->files as $file) {
-                $path = (string) tempnam(sys_get_temp_dir(), 'einvoice');
+                // A file can end this process: what is left of it here is cleared every hour.
+                $path = (string) tempnam($folder, 'ein');
                 try {
                     File::put($path, $file['content']);
                     $invoice = $this->invoices->receive(new UploadedFile($path, $file['name'], null, null, true), $actor, $message->sender);

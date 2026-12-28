@@ -1,6 +1,6 @@
 # Napomene uz izdanje 0.29.0 „Kadifa“
 
-Stanje: završeno 26.12.2026, još nije objavljeno.
+Stanje: završeno 28.12.2026, još nije objavljeno.
 
 0.29 se bavi dokumentima koji izgledaju onako kako ih vaši klijenti žele i vremenom koje se računa onako kako je zaista bilo. Ime nosi po kadifi pred bosanskim kućama.
 
@@ -27,4 +27,7 @@ Stanje: završeno 26.12.2026, još nije objavljeno.
 - **Prekovremeni sati u SAD:** stranica prekovremenih sati navodi države čija vlastita pravila program ne poznaje. Tamo provjerite ručno.
 - **Praznici pojedinih mjesta u Njemačkoj:** ponovo izaberite regiju ako je vaša firma u Augsburgu, u katoličkom mjestu Bavarske ili u mjestu Saske ili Tiringije koje slavi Tijelovo.
 - **Red čekanja:** ako dolazite sa 0.20 do 0.28, prije ažuriranja pustite da se red čekanja isprazni: pravila za odsustva koja tamo čekaju broje dane na stari način.
+- **Povezane aplikacije** preko API-ja više ne mogu dodati ili ukloniti vezu za pravila niti obrisati potencijalnog klijenta: na stranici to potvrđuje osoba, pa je potreban vlastiti token osobe.
+- **CSV za knjigovodstvo:** negativni iznosi kao -119.00 stoje kao broj, bez apostrofa ispred. Ako vaš uvoz uklanja apostrof, to više nije potrebno.
+- **Sandučić za ulazne fakture:** čitanje po firmi troši najviše 256 MB memorije, a datoteka koja se ne može pročitati više ne ostaje na serveru. `php artisan projektrack:files:orphans` nalazi datoteke koje su ranije ostale.
 - Ako dolazite sa 0.16, pročitajte i napomene za 0.17 do 0.28 ispod: ovo ažuriranje sadrži sve njih.
