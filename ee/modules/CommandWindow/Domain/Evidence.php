@@ -27,12 +27,12 @@ final class Evidence
     /** Known without a figure beside them. */
     private const array USUAL = ['BAM', 'EUR', 'USD', 'GBP', 'CHF', 'RSD'];
 
-    private const array COUNTRY_ALIASES = ['BA' => ['bih', 'bosna', 'bosnia'], 'US' => ['usa', 'united states of america', 'sad'], 'GB' => ['uk', 'england', 'great britain'], 'CZ' => ['czech republic']];
+    private const array COUNTRY_ALIASES = ['BA' => ['bih', 'bosna', 'bosnia'], 'US' => ['usa', 'united states of america'], 'GB' => ['uk', 'england', 'great britain'], 'CZ' => ['czech republic']];
 
     /** Before a postal code. */
     private const array PLATES = ['DE' => 'D', 'AT' => 'A', 'FR' => 'F', 'IT' => 'I'];
 
-    private const string MINUS = '[-\x{2212}\x{2013}]';
+    private const string MINUS = '[-\x{2212}\x{2013}\x{2014}]';
 
     /** @var array<int, string> */
     private static array $months = [];
@@ -139,7 +139,7 @@ final class Evidence
         $unit = '(?:(?:[A-Z]{2,3}|[€$£]) ?)?';
         $found = [];
         foreach ($cells ? ['[0-9]{1,3}(?: [0-9]{3})+(?![0-9])|[0-9]+', '[0-9]+'] : ['[0-9]{1,3}(?: [0-9]{3})+(?![0-9])|[0-9]+'] as $whole) {
-            preg_match_all("/(?<minus>(?<![\\p{L}\\p{N}]){$minus}{$unit}|[:|] ?{$minus} {$unit})?(?<![0-9])(?<figure>(?:{$whole})(?:[.,'’][0-9]+)*)(?<back>{$minus}(?![\\p{L}\\p{N}]))?(?<percent> ?(?:%|posto\\b|prozent\\b|percent\\b|per cent\\b))?/iu", $text, $m, PREG_SET_ORDER | PREG_OFFSET_CAPTURE | PREG_UNMATCHED_AS_NULL);
+            preg_match_all("/(?<minus>(?<![\\p{L}\\p{N}]){$minus}{$unit}|[:|] ?{$minus} {$unit})?(?<![0-9])(?<figure>(?:{$whole})(?:[.,'’][0-9]+)*)(?<back>{$minus}(?![\\p{L}\\p{N}]))?(?<percent> ?(?:%|posto\\b|prozent\\b|percent\\b|per cent\\b|pour cent\\b|por ciento\\b|بالمئة|بالمائة|في المئة|درصد))?/iu", $text, $m, PREG_SET_ORDER | PREG_OFFSET_CAPTURE | PREG_UNMATCHED_AS_NULL);
             foreach ($m as $one) {
                 if (($one['percent'][0] !== null) !== $percent) {
                     continue;
@@ -148,7 +148,8 @@ final class Evidence
                 $figure = (string) $one['figure'][0];
                 // Bookkeepers write a negative figure in brackets.
                 $negative = $one['minus'][0] !== null || $one['back'][0] !== null || (($text[$at - 1] ?? '') === '(' && ($text[$at + strlen($figure)] ?? '') === ')' && $at > 0);
-                $found[] = [$negative ? null : self::read($figure), $at];
+                // "Rabatt -10 %" is a discount of ten.
+                $found[] = [$negative && ! $percent ? null : self::read($figure), $at];
             }
         }
 
@@ -211,7 +212,7 @@ final class Evidence
         if (preg_match("/(?<![0-9]){$year}(?![0-9])/", $lower) !== 1) {
             return [];
         }
-        preg_match_all('/(?:(?<![0-9])(?<before>[0-9]{1,2})(?:\.|st|nd|rd|th|er|º)? ?(?:of |de )?)?(?<!\p{L})(?:'.self::month($month).')(?:a|u|om)?\.?(?!\p{L})(?: ?(?<after>[0-9]{1,2})(?:st|nd|rd|th)?(?![0-9]))?/u', $lower, $m, PREG_SET_ORDER | PREG_OFFSET_CAPTURE | PREG_UNMATCHED_AS_NULL);
+        preg_match_all('/(?:(?<![0-9])(?<before>[0-9]{1,2})(?:\.|st|nd|rd|th|er|º)?[ \/-]?(?:of |de )?)?(?<!\p{L})(?:'.self::month($month).')(?:a|u|om)?\.?(?!\p{L})(?: ?(?<after>[0-9]{1,2})(?:st|nd|rd|th)?(?![0-9]))?/u', $lower, $m, PREG_SET_ORDER | PREG_OFFSET_CAPTURE | PREG_UNMATCHED_AS_NULL);
         foreach ($m as $one) {
             $found[] = [(int) ($one['before'][0] ?? $one['after'][0] ?? 0) === $d ? $day : null, $one[0][1]];
         }
@@ -223,7 +224,8 @@ final class Evidence
     private static function month(int $month): string
     {
         return self::$months[$month] ??= implode('|', array_unique(array_merge(...array_map(fn (string $locale): array => array_map(
-            fn (string $pattern): string => preg_quote(rtrim(self::folded((string) (new IntlDateFormatter($locale, IntlDateFormatter::NONE, IntlDateFormatter::NONE, 'UTC', str_contains($locale, 'calendar') ? IntlDateFormatter::TRADITIONAL : IntlDateFormatter::GREGORIAN, $pattern))->format((int) gmmktime(12, 0, 0, $month, 15, 2027))), '.'), '/'),
+            // Bosnian writes "decembra" for the "decembar" of the lists.
+            fn (string $pattern): string => preg_replace('/bar\z/', 'ba?r', preg_quote(rtrim(self::folded((string) (new IntlDateFormatter($locale, IntlDateFormatter::NONE, IntlDateFormatter::NONE, 'UTC', str_contains($locale, 'calendar') ? IntlDateFormatter::TRADITIONAL : IntlDateFormatter::GREGORIAN, $pattern))->format((int) gmmktime(12, 0, 0, $month, 15, 2027))), '.'), '/')) ?? '',
             ['MMMM', 'LLLL', 'MMM'],
         ), self::LANGUAGES))));
     }
@@ -262,8 +264,10 @@ final class Evidence
         }
         $names = array_unique([...self::COUNTRY_ALIASES[$code] ?? [], ...array_map(fn (string $locale): string => self::folded((string) Locale::getDisplayRegion("und-{$code}", $locale)), self::LANGUAGES), self::folded(Countries::name($code, 'bs'))]);
         $plate = isset(self::PLATES[$code]) ? '|(?<![\\p{L}\\p{N}])'.self::PLATES[$code].'[- ][0-9]{4,5}(?![0-9])' : '';
+        // In small letters it is a word.
+        $plate .= $code === 'US' ? '|(?<!\\p{L})SAD(?!\\p{L})' : '';
         $found = preg_match('/(?<!\p{L})(?:'.implode('|', array_map(fn (string $name): string => preg_quote($name, '/'), $names)).')(?!\p{L})/u', self::folded($text), $m, PREG_OFFSET_CAPTURE) === 1
-            || preg_match("/(?:^|[,(|\\/] ?){$code}(?=\$|[,)|.])|(?<![\\p{L}\\p{N}]){$code}(?:-[0-9]{3,}| ?U?[0-9]{6,}){$plate}/u", $text, $m, PREG_OFFSET_CAPTURE) === 1;
+            || preg_match("/(?:^|[,(|\\/] ?){$code}(?=\$|[,)|.])|(?<![\\p{L}\\p{N}]){$code}(?:-[0-9]{3,}| ?U?[0-9]{6,12}(?![0-9])){$plate}/u", $text, $m, PREG_OFFSET_CAPTURE) === 1;
 
         return $found ? [[$code, $m[0][1]]] : [];
     }
@@ -274,9 +278,9 @@ final class Evidence
         return (string) preg_replace('/\p{M}+/u', '', mb_strtolower($text));
     }
 
-    /** Arabic and Persian digits as those of the program. */
+    /** Arabic and Persian digits and marks as those of the program: one sign for one. */
     private static function digits(string $text): string
     {
-        return strtr($text, array_combine(mb_str_split('۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩'), array_map(strval(...), [...range(0, 9), ...range(0, 9)])));
+        return strtr($text, ['٫' => '.', '٬' => "'", '٪' => '%', ...array_combine(mb_str_split('۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩'), array_map(strval(...), [...range(0, 9), ...range(0, 9)]))]);
     }
 }

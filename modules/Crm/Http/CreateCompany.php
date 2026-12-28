@@ -90,7 +90,7 @@ final class CreateCompany implements Action
             Field::of('tax.vat_id', 'crm:field.vat_id', $vat)->from($given, 'vat_id'),
             Field::of('tax.tax_number', 'crm:field.tax_number', $given->text('tax_number'))->from($given, 'tax_number'),
             Field::choice('tax.tax_status', 'crm:field.tax_status', Field::words('crm:tax.', CompanyTaxProfile::STATUSES), value: $status),
-            Field::of('currency', 'crm:field.currency', $given->text('currency') ?? $home->base_currency, true)->from($given, 'currency'),
+            Field::of('currency', 'crm:field.currency', $given->text('currency') ?? ($given->doubt('currency') === null ? $home->base_currency : null), true)->from($given, 'currency'),
         ];
         $note = $there === [] ? null : (string) __('crm:assistant.several');
         if ($given->any('contact', 'email', 'phone')) {

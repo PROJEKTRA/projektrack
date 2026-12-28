@@ -26,6 +26,9 @@ final class DocumentText
     /** Characters a person sees and sends at once. */
     public const int LONGEST = 20_000;
 
+    /** The same with the number that stands before each line, so that the task of the model fits beside it. */
+    private const int LONGEST_NUMBERED = 24_000;
+
     private const int MOST_BYTES = 1_000_000;
 
     private const int PDF_PAGES = 50;
@@ -57,7 +60,7 @@ final class DocumentText
     {
         $rows = null;
         if ($mime === 'application/pdf') {
-            $text = self::pdf($bytes);
+            $text = BoundedPdfParser::within(fn (): string => self::pdf($bytes));
         } elseif ($extension === 'docx') {
             $text = self::docx($bytes);
         } elseif (in_array($extension, ['csv', 'xlsx'], true)) {
@@ -73,14 +76,31 @@ final class DocumentText
             self::refuse('no_text');
         }
 
-        return ['text' => mb_substr($text, 0, self::LONGEST), 'cut' => $long || mb_strlen($text) > self::LONGEST, 'rows' => $rows];
+        $fits = self::fitting(mb_substr($text, 0, self::LONGEST));
+
+        return ['text' => $fits, 'cut' => $long || $fits !== $text, 'rows' => $rows];
+    }
+
+    /** As many of its lines as can be sent at once. */
+    public static function fitting(string $text): string
+    {
+        $size = 0;
+        $lines = explode("\n", $text);
+        foreach ($lines as $i => $line) {
+            $size += mb_strlen("{$i}: {$line}\n");
+            if ($size > self::LONGEST_NUMBERED) {
+                return implode("\n", array_slice($lines, 0, $i));
+            }
+        }
+
+        return $text;
     }
 
     /** Short lines without what nobody can see: a person reads what is sent. */
     public static function plain(string $text): string
     {
         // The picture of a contact card goes first. The rest is far more than is read: millions of short lines would take all memory.
-        $text = (string) preg_replace('~^[ \t]?[A-Za-z0-9+/=]{60,}[ \t]*\r?\n?~m', '', $text);
+        $text = (string) preg_replace('~^[ \t]?[A-Za-z0-9+/=]{60,}[ \t]*(?:\r?\n|\z)~m', '', $text);
         $text = mb_scrub(substr(ltrim($text), 0, self::MOST_BYTES), 'UTF-8');
         // Also marks that change the direction or have no width: they could hide words from who reads it.
         $text = (string) preg_replace('/[\x{034F}\x{061C}\x{115F}\x{1160}\x{180B}-\x{180F}\x{200B}\x{200E}\x{200F}\x{202A}-\x{202E}\x{2060}-\x{206F}\x{2800}\x{3164}\x{FE00}-\x{FE0F}\x{FEFF}\x{FFA0}\x{00AD}\x{E0000}-\x{E007F}\x{E0100}-\x{E01EF}]|[^\P{Cc}\n\t]/u', '', str_replace(["\r\n", "\r"], "\n", $text));
@@ -123,7 +143,7 @@ final class DocumentText
         $config->setRetainImageContent(false);
         $text = '';
         try {
-            foreach ((new BoundedPdfParser($config, self::PDF_STREAMS))->parseContent($bytes)->getPages() as $i => $page) {
+            foreach ((new BoundedPdfParser($config, self::PDF_STREAMS, true))->parseContent($bytes)->getPages() as $i => $page) {
                 $text .= $page->getText()."\n";
                 if ($i >= self::PDF_PAGES || mb_strlen($text) > self::LONGEST * 2 || microtime(true) > $until) {
                     break;

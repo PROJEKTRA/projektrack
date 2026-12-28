@@ -14,8 +14,9 @@ final readonly class Given
      * @param  array<string, string|true|list<array<string, string|null>>|null>  $values
      * @param  array<string, string>|null  $sources  the line of the document each value is from; null for a typed command
      * @param  string  $document  all its text
+     * @param  array<string, string>  $doubts  what was named but could not be found there
      */
-    public function __construct(private array $values, private ?array $sources = null, private string $document = '') {}
+    public function __construct(private array $values, private ?array $sources = null, private string $document = '', private array $doubts = []) {}
 
     /** From a document: what it does not say stays empty, also where a form would begin with the usual (S-1864). */
     public function document(): bool
@@ -27,6 +28,24 @@ final readonly class Given
     public function says(string $pattern): bool
     {
         return preg_match($pattern, $this->document) === 1;
+    }
+
+    /** What was read for it but does not stand there for certain; null when nothing was. */
+    public function doubt(string $key): ?string
+    {
+        return $this->doubts[$key] ?? null;
+    }
+
+    /**
+     * Names what was read but does not stand there for certain, where no field can say it.
+     *
+     * @param  array<string, string>  $labels  id of the name by key
+     */
+    public function unsure(array $labels): ?string
+    {
+        $fields = array_map(fn (string $label): string => (string) __($label), array_values(array_intersect_key($labels, $this->doubts)));
+
+        return $fields === [] ? null : (string) __('core:assistant.unsure_about', ['fields' => implode(', ', $fields)]);
     }
 
     public function source(string $key): ?string

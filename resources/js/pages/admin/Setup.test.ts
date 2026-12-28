@@ -3,6 +3,7 @@
 // @vitest-environment jsdom
 import { mount } from '@vue/test-utils';
 import { expect, it } from 'vitest';
+import { assistantOpen } from '@/lib/assistant';
 import Setup from './Setup.vue';
 
 const step = (label: string, done = false) => ({
@@ -12,14 +13,14 @@ const step = (label: string, done = false) => ({
     skipped: false,
 });
 
-it('starts at the step the server names and moves on and back (S-1713)', async () => {
-    const page = mount(Setup, {
+const open = (papers: boolean) =>
+    mount(Setup, {
         shallow: true,
         props: {
             steps: [step('a', true), step('b'), step('c')],
             current: 1,
             samples: { offered: false, names: [] },
-            papers: false,
+            papers,
         },
         global: {
             mocks: { $t: (key: string) => key },
@@ -33,6 +34,14 @@ it('starts at the step the server names and moves on and back (S-1713)', async (
         },
     });
 
+it('opens the assistant for the papers of the company, where it is allowed (S-1865)', async () => {
+    expect(open(false).find('[data-test="setup-papers"]').exists()).toBe(false);
+    await open(true).get('[data-test="setup-papers-open"]').trigger('click');
+    expect(assistantOpen.value).toBe(true);
+});
+
+it('starts at the step the server names and moves on and back (S-1713)', async () => {
+    const page = open(false);
     expect(page.get('[data-test="setup-open"]').attributes('href')).toBe('/b');
     await page.get('[data-test="setup-next"]').trigger('click');
     expect(page.get('[data-test="setup-open"]').attributes('href')).toBe('/c');

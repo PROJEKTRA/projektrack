@@ -68,7 +68,7 @@ final class ChangeTask implements Action
             throw Refused::noMatch('work:assistant.no_task');
         }
         $people = $given->text('person') === null ? null : $this->people($user, $found, (string) $given->text('person'));
-        $status = $given->text('status') === null ? null : $this->status($user, $found, (string) $given->text('status'));
+        [$status, $steps, $notes] = $given->text('status') === null ? [null, [], []] : $this->status($user, $found, (string) $given->text('status'));
         // Only tasks on which everything that was said can be done.
         $found = array_values(array_filter($found, fn (Issue $i): bool => ($people === null || isset($people[$i->id])) && ($status === null || isset($status[$i->id]))
             && ($given->text('due') === null && $given->text('priority') === null || $this->access->may($user, 'work.edit', $i->project_id))));
@@ -77,10 +77,10 @@ final class ChangeTask implements Action
         }
         $fields = [Field::choice('task', 'work:assistant.task', array_map(fn (Issue $i): array => ['value' => $i->id, 'text' => "{$this->reader->key($i)} {$i->title}"], $found))];
         if ($people !== null) {
-            $fields[] = Field::choiceBy('assignee_id', 'work:field.assignee', 'task', $people);
+            $fields[] = Field::choiceBy('assignee_id', 'work:field.assignee', 'task', $people, noteBy: array_filter(array_map(fn (array $found): ?string => CreateTask::unclear((string) $given->text('person'), $found), $people), is_string(...)));
         }
         if ($status !== null) {
-            $fields[] = Field::choiceBy('transition', 'work:field.status', 'task', $status);
+            $fields[] = Field::choiceBy('transition', 'work:field.status', 'task', $status, chosenBy: $steps, noteBy: $notes);
         }
         if ($given->text('due') !== null) {
             $fields[] = Field::of('due_date', 'work:field.due_date', $given->text('due'), true, 'day');
@@ -114,7 +114,7 @@ final class ChangeTask implements Action
 
     /**
      * @param  list<Issue>  $issues
-     * @return array<string, list<array{value: string, text: string}>> only the tasks that can go to one of them
+     * @return array<string, non-empty-list<array{value: string, text: string}>> only the tasks that can go to one of them
      */
     private function people(User $user, array $issues, string $wanted): array
     {
@@ -141,20 +141,26 @@ final class ChangeTask implements Action
 
     /**
      * @param  list<Issue>  $issues
-     * @return array<string, list<array{value: string, text: string}>> steps of the workflow that lead there and ask for nothing more
+     * @return array{array<string, list<array{value: string, text: string}>>, array<string, string>, array<string, string>} steps of the workflow that lead there and ask for nothing more, the one that is meant, and what to know
      */
     private function status(User $user, array $issues, string $wanted): array
     {
-        $by = [];
+        [$by, $chosen, $notes] = [[], [], []];
         foreach ($issues as $issue) {
             $all = $this->reader->steps($issue, $user);
             // Said in other words, or in another language: the person chooses among all.
-            $steps = Names::matching($wanted, $all, fn (array $t): array => [$t['to'], $t['name']]) ?: $all;
+            $found = Names::matching($wanted, $all, fn (array $t): array => [$t['to'], $t['name']]);
+            $steps = $found ?: $all;
             if ($steps !== []) {
                 $by[$issue->id] = array_map(fn (array $t): array => ['value' => $t['key'], 'text' => $t['to']], $steps);
+                if (count($found) === 1) {
+                    $chosen[$issue->id] = $found[0]['key'];
+                } elseif ($found === []) {
+                    $notes[$issue->id] = (string) __('work:assistant.no_status');
+                }
             }
         }
 
-        return $by === [] ? throw Refused::noMatch('work:assistant.no_status') : $by;
+        return $by === [] ? throw Refused::noMatch('work:assistant.no_status') : [$by, $chosen, $notes];
     }
 }

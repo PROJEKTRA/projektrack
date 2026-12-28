@@ -39,7 +39,7 @@ final class DraftQuote implements Action
 
     public function shape(): string
     {
-        return '{"action":"draft_quote","customer":name or number of the customer,"title":what is offered,"lines":list of {"description","quantity":number,"unit":one of "hour","day","piece","flat","price":number for one unit without tax},"with_tax":true when the prices include tax,"currency":three letters of the prices such as "BAM","discount":percent off the whole}';
+        return '{"action":"draft_quote","customer":name or number of the customer,"title":what is offered,"lines":list of {"description","quantity":number,"unit":one of "hour","day","piece","flat","price":number for one unit without tax},"with_tax":true when the prices include tax,"currency":three letters of the prices such as "BAM","discount":percent off the whole, never one for paying early}';
     }
 
     public function takes(): array

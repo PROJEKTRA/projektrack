@@ -9,6 +9,8 @@ export type JsonResult<T> =
     | {
           ok: false;
           message: string | null;
+          /** Not there when no answer came: what was asked for may have been done. */
+          status?: number;
           field?: string;
           errors?: Record<string, string>;
       };
@@ -68,6 +70,8 @@ export async function requestJson<T>(
     url: string,
     body?: unknown,
 ): Promise<JsonResult<T>> {
+    let status: number | undefined;
+
     try {
         const response = await fetch(url, {
             method,
@@ -83,6 +87,7 @@ export async function requestJson<T>(
             },
             body: body instanceof FormData ? body : JSON.stringify(body),
         });
+        status = response.status;
         const data: unknown = await response.json();
 
         if (response.ok) {
@@ -93,6 +98,7 @@ export async function requestJson<T>(
 
         return {
             ok: false,
+            status,
             message: errors ? (Object.values(errors)[0]?.[0] ?? null) : null,
             ...(errors
                 ? {
@@ -107,6 +113,6 @@ export async function requestJson<T>(
                 : {}),
         };
     } catch {
-        return { ok: false, message: null };
+        return { ok: false, message: null, status };
     }
 }

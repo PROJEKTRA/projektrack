@@ -24,6 +24,7 @@ import { Label } from '@/components/ui/label';
 import { t } from '@/i18n/strings';
 import { handedFile } from '@/lib/assistant';
 import { requestJson } from '@/lib/requestJson';
+import { whyNot } from '../talk';
 import type { Given, Offer } from '../talk';
 
 const props = defineProps<{ offer: Offer; busy: boolean; refused: string }>();
@@ -33,10 +34,20 @@ const words = defineModel<string>('words', { required: true });
 const root = useTemplateRef<HTMLElement>('root');
 const id = useId();
 const taking = ref(false);
+const picture = ref('');
 const area =
     'mt-1.5 w-full rounded-input border border-input bg-transparent px-3 py-2 text-base shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-hidden md:text-sm';
 
+/** Only on this device, to compare the text with; also when the dialog is opened again. */
+function show(): void {
+    if (given.value.read?.kind === 'picture' || given.value.request) {
+        picture.value = URL.createObjectURL(given.value.file);
+    }
+}
+
 onMounted(async () => {
+    show();
+
     if (!given.value.reading) {
         return;
     }
@@ -52,7 +63,7 @@ onMounted(async () => {
     given.value.reading = false;
 
     if (!result.ok) {
-        given.value.failed = result.message ?? t('command_window:failed');
+        given.value.failed = whyNot(result);
 
         return;
     }
@@ -60,9 +71,7 @@ onMounted(async () => {
     given.value.read = result.data;
     given.value.text = result.data.text;
 
-    if (result.data.kind === 'picture') {
-        given.value.picture = URL.createObjectURL(given.value.file);
-    }
+    show();
 
     if (props.offer.purposes.length === 1) {
         given.value.purpose = props.offer.purposes[0].value;
@@ -71,9 +80,8 @@ onMounted(async () => {
     await first();
 });
 onBeforeUnmount(() => {
-    if (given.value.picture) {
-        URL.revokeObjectURL(given.value.picture);
-        given.value.picture = '';
+    if (picture.value) {
+        URL.revokeObjectURL(picture.value);
     }
 });
 
@@ -103,7 +111,7 @@ async function look(): Promise<void> {
     taking.value = false;
 
     if (!result.ok) {
-        given.value.failed = result.message ?? t('command_window:failed');
+        given.value.failed = whyNot(result);
 
         return;
     }
@@ -171,10 +179,9 @@ function list(): void {
         </p>
         <InputError :message="given.failed" role="alert" />
 
-        <!-- Only on this device, to compare the text with. -->
         <img
-            v-if="given.picture"
-            :src="given.picture"
+            v-if="picture"
+            :src="picture"
             :alt="given.file.name"
             class="max-h-64 max-w-full rounded-md border object-contain"
         />
@@ -242,11 +249,19 @@ function list(): void {
                     name="text"
                     rows="8"
                     maxlength="20000"
+                    :readonly="busy"
                     dir="auto"
                     required
                     :class="area"
-                    :aria-describedby="`${id}-leaves`"
+                    :aria-describedby="`${id}-full ${id}-leaves`"
                 ></textarea>
+                <p
+                    v-if="given.text.length >= 20000"
+                    :id="`${id}-full`"
+                    class="mt-1.5 text-sm"
+                >
+                    {{ $t('command_window:full', { count: 20000 }) }}
+                </p>
                 <p
                     :id="`${id}-leaves`"
                     class="mt-1.5 text-sm text-muted-foreground"
@@ -272,14 +287,23 @@ function list(): void {
                     name="words"
                     rows="2"
                     maxlength="2000"
+                    :readonly="busy"
                     dir="auto"
                     :class="area"
+                    :aria-describedby="`${id}-words-full`"
                 ></textarea>
+                <p
+                    v-if="words.length >= 2000"
+                    :id="`${id}-words-full`"
+                    class="mt-1.5 text-sm"
+                >
+                    {{ $t('command_window:full', { count: 2000 }) }}
+                </p>
             </div>
         </template>
         <InputError :message="refused" role="alert" />
         <p
-            v-if="busy || (taking && given.picture)"
+            v-if="busy || (taking && picture)"
             class="text-sm text-muted-foreground"
         >
             {{ $t('command_window:busy') }}

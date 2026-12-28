@@ -16,6 +16,9 @@ final class Context
     /** @var array<string, string> of customers that are not made yet */
     private array $currencies = [];
 
+    /** @var list<string> what fitted the last choice, by what was said */
+    private array $fits = [];
+
     /** @param array<string, string> $page ids of what the page shows, by the name of its parameter: "project", "issue", "company" */
     public function __construct(private array $page = []) {}
 
@@ -49,7 +52,7 @@ final class Context
     /**
      * A required choice among what earlier steps make and what the person sees.
      * Without a name what was just made is meant, else what the page shows; the
-     * others stay to choose from.
+     * others stay to choose from. A name that fits nothing, or several, leaves it to the person.
      *
      * @param  string  $kind  "company" or "project": both the made kind and the parameter of a page
      * @param  list<array{value: string, text: string, names: list<string>}>  $known
@@ -61,18 +64,21 @@ final class Context
     {
         $made = $this->made[$kind] ?? [];
         $all = [...$made, ...array_filter($known, fn (array $one): bool => ! in_array($one['value'], array_column($made, 'value'), true))];
-        $found = Names::matching($wanted, $all, fn (array $one): array => $one['names']);
-        if ($found === []) {
+        if ($all === []) {
             throw Refused::noMatch($none);
         }
-        $value = null;
+        [$found, $all] = Names::first($wanted, $all, fn (array $one): array => $one['names']);
+        $this->fits = array_column($found, 'value');
+        $value = count($found) === 1 ? $found[0]['value'] : null;
         if ($wanted === null) {
             $here = $this->page($kind);
             $value = count($made) === 1 ? $made[0]['value'] : ($made === [] && in_array($here, array_column($known, 'value'), true) ? $here : null);
         }
 
-        $field = Field::choice($name, $label, array_map(fn (array $one): array => ['value' => $one['value'], 'text' => $one['text']], $found), value: $value);
-        if ($wanted !== null && count($found) === 1 && ! Names::whole($wanted, $found[0]['names'])) {
+        $field = Field::choice($name, $label, array_map(fn (array $one): array => ['value' => $one['value'], 'text' => $one['text']], $all), value: $value);
+        if ($wanted !== null && count($found) !== 1) {
+            $field->open((string) (__($found === [] ? $none : 'core:assistant.several')));
+        } elseif ($wanted !== null && ! Names::whole($wanted, $found[0]['names'])) {
             $field->note = (string) __('core:assistant.partly');
         }
 
@@ -89,20 +95,27 @@ final class Context
     public function items(Given $given, Field $company, array $currencies): array
     {
         $lines = $given->lines('lines');
-        if ($lines === []) {
+        $missing = $given->doubt('lines') !== null ? [__('core:assistant.items_missing')] : [];
+        if ($lines === [] && $missing === [] && $given->doubt('discount') === null) {
             return [[], ''];
         }
         $said = $given->text('currency');
         $currencies += $this->currencies;
-        $possible = array_unique(array_map(fn (string $id): string => $currencies[$id] ?? '', is_string($company->value) ? [$company->value] : array_column($company->options, 'value')));
+        $of = fn (array $ids): array => array_values(array_unique(array_map(fn (mixed $id): string => is_string($id) ? $currencies[$id] ?? '' : '', $ids)));
+        $all = array_column($company->options, 'value');
+        $possible = $of(is_string($company->value) ? [$company->value] : ($this->fits === [] ? $all : $this->fits));
         $notes = [
-            ...($given->yes('with_tax') ? [__('core:assistant.with_tax')] : []),
-            ...($said !== null && array_values($possible) !== [$said] ? [__('core:assistant.other_currency', ['currency' => $said])] : []),
+            ...($given->yes('with_tax') || $given->doubt('with_tax') !== null ? [__('core:assistant.with_tax')] : []),
+            ...($given->doubt('currency') !== null ? [__('core:assistant.currency_unsure')] : []),
+            ...($said !== null && $possible !== [$said] ? [__('core:assistant.other_currency', ['currency' => $said])] : []),
         ];
         if ($notes !== []) {
             $lines = array_map(fn (array $line): array => [...$line, 'price' => null], $lines);
+        } elseif ($said !== null && $of($all) !== [$said]) {
+            // Another customer can be chosen.
+            $notes[] = __('core:assistant.prices_in', ['currency' => $said]);
         }
 
-        return [$lines, ' '.implode(' ', array_filter([...$notes, __('core:assistant.standard_rate')], is_string(...)))];
+        return [$lines, ' '.implode(' ', array_filter([...$notes, ...$missing, ...($given->doubt('discount') !== null ? [__('core:assistant.discount_unsure')] : []), __('core:assistant.standard_rate')], is_string(...)))];
     }
 }

@@ -43,7 +43,7 @@ import {
 import { requestJson } from '@/lib/requestJson';
 import AssistantDocument from './AssistantDocument.vue';
 import AssistantStep from './AssistantStep.vue';
-import { readyValues, stepOf } from '../talk';
+import { readyValues, stepOf, whyNot } from '../talk';
 import type { Answer, Done, Given, Offer, Said, Step } from '../talk';
 
 const page = usePage();
@@ -95,6 +95,7 @@ async function show(said: Said): Promise<void> {
 
 function discard(said: Said): void {
     if (said.answer && !said.closed) {
+        said.discarded = open(said).length > 0;
         said.closed = true;
 
         // Once something of it was done it was taken.
@@ -113,6 +114,8 @@ function give(files: FileList | null | undefined): void {
     if (file && !busy.value && offer.value.purposes.length > 0) {
         refused.value = '';
         assistantDocument.value = reactive<Given>({
+            // The same file again is a new one.
+            id: (given.value?.id ?? 0) + 1,
             file: markRaw(file),
             reading: true,
             failed: '',
@@ -120,7 +123,6 @@ function give(files: FileList | null | undefined): void {
             text: '',
             purpose: '',
             request: '',
-            picture: '',
         });
     }
 }
@@ -153,7 +155,6 @@ async function ask(): Promise<void> {
         : words;
 
     refused.value = '';
-    talk.filter((said) => !said.closed).forEach(discard);
     const said = reactive<Said>({
         id: (talk.at(-1)?.id ?? 0) + 1,
         command,
@@ -163,6 +164,7 @@ async function ask(): Promise<void> {
         steps: [],
         saving: false,
         closed: false,
+        discarded: false,
         receipt:
             paper && /\.(pdf|jpe?g|png|webp)$/i.test(paper.file.name)
                 ? markRaw(paper.file)
@@ -191,22 +193,36 @@ async function ask(): Promise<void> {
     if (!result.ok) {
         // It stays in the field, to be sent again.
         talk.splice(talk.indexOf(said), 1);
-        refused.value = result.message ?? t('command_window:failed');
+        refused.value = whyNot(result);
 
         return;
     }
 
-    assistantText.value = '';
+    const proposal = result.data.outcome === 'proposal';
 
-    if (paper?.request) {
-        decideAi(paper.request, true);
+    // What was typed since then stays.
+    if (
+        (!paper || (proposal && offer.value.words)) &&
+        assistantText.value.trim() === words
+    ) {
+        assistantText.value = '';
     }
 
-    assistantDocument.value = null;
+    // One proposal at a time; the earlier one stays when nothing takes its place, and so does the document.
+    if (proposal) {
+        talk.filter((one) => !one.closed && one.answer).forEach(discard);
+
+        if (paper?.request) {
+            decideAi(paper.request, true);
+        }
+
+        assistantDocument.value = null;
+    }
+
     said.answer = result.data;
     said.steps = result.data.steps.map(stepOf);
     said.message = result.data.message ?? '';
-    said.closed = result.data.outcome !== 'proposal';
+    said.closed = !proposal;
     await show(said);
 }
 
@@ -230,7 +246,7 @@ function body(said: Said, action: string, values: object): object {
 
 /** One after the other: later steps need what earlier ones make. */
 async function confirm(said: Said): Promise<void> {
-    if (said.saving || !said.answer) {
+    if (busy.value || !said.answer) {
         return;
     }
 
@@ -257,7 +273,11 @@ async function confirm(said: Said): Promise<void> {
         if (step.page) {
             // Saved there, with the checks and the confirmation of that page.
             handedSettings.value = ready.values;
-            step.done = { id: '', text: step.title ?? '', url: step.page };
+            step.done = {
+                id: '',
+                text: t('command_window:document.handed'),
+                url: step.page,
+            };
             leave = step.page;
             continue;
         }
@@ -283,9 +303,16 @@ async function confirm(said: Said): Promise<void> {
                         key.startsWith(`${f.name}.`),
                     )),
         );
+        // Without an answer, or with one that cannot be read, it may have been done.
+        const told =
+            result.status !== undefined &&
+            result.status >= 400 &&
+            result.status < 502;
         step.failed = named
             ? ''
-            : (result.message ?? t('command_window:failed'));
+            : told
+              ? whyNot(result)
+              : t('command_window:unknown');
     }
 
     said.saving = false;
@@ -312,6 +339,12 @@ async function confirm(said: Said): Promise<void> {
     }
 
     await show(said);
+    // To the field that was refused.
+    list.value
+        ?.querySelector<HTMLElement>(
+            `[data-said="${said.id}"] [aria-invalid="true"]`,
+        )
+        ?.focus();
 }
 </script>
 
@@ -407,9 +440,7 @@ async function confirm(said: Said): Promise<void> {
                         <div v-if="!said.closed" class="flex flex-wrap gap-2">
                             <Button
                                 class="h-10"
-                                :disabled="
-                                    said.saving || open(said).length === 0
-                                "
+                                :disabled="busy || open(said).length === 0"
                                 data-test="assistant-confirm"
                                 >{{
                                     open(said).length > 1
@@ -434,6 +465,13 @@ async function confirm(said: Said): Promise<void> {
                             >
                         </div>
                     </form>
+                    <p
+                        v-if="said.discarded"
+                        class="text-sm text-muted-foreground"
+                        data-test="assistant-discarded"
+                    >
+                        {{ $t('command_window:discarded') }}
+                    </p>
                     <p v-if="said.answer?.link" class="text-sm">
                         <Link
                             :href="said.answer.link.url"
@@ -450,7 +488,7 @@ async function confirm(said: Said): Promise<void> {
                 </div>
                 <AssistantDocument
                     v-if="given"
-                    :key="given.file.name + given.file.lastModified"
+                    :key="given.id"
                     v-model:words="assistantText"
                     :model-value="given"
                     :offer="offer"
@@ -483,7 +521,7 @@ async function confirm(said: Said): Promise<void> {
                         maxlength="2000"
                         dir="auto"
                         class="min-h-10 w-full rounded-input border border-input bg-transparent px-3 py-2 text-base shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-hidden md:text-sm"
-                        :aria-describedby="`${id}-leaves`"
+                        :aria-describedby="`${id}-leaves ${id}-full`"
                         :aria-invalid="refused !== '' || undefined"
                         @keydown.enter.exact.prevent="ask"
                     ></textarea>
@@ -521,11 +559,19 @@ async function confirm(said: Said): Promise<void> {
                         class="size-10 shrink-0"
                         :disabled="busy || assistantText.trim() === ''"
                         :aria-label="$t('command_window:ask')"
+                        :title="$t('command_window:ask')"
                         data-test="assistant-send"
                         ><ArrowUp class="size-4" aria-hidden="true"
                     /></Button>
                 </div>
-                <InputError :message="refused" />
+                <InputError :message="refused" role="alert" />
+                <p
+                    v-if="assistantText.length >= 2000"
+                    :id="`${id}-full`"
+                    class="text-sm"
+                >
+                    {{ $t('command_window:full', { count: 2000 }) }}
+                </p>
                 <p :id="`${id}-leaves`" class="text-xs text-muted-foreground">
                     {{ $t('command_window:leaves') }}
                 </p>

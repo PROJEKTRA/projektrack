@@ -1795,5 +1795,12 @@
     "assistant.standard_rate": "Chaque ligne a le taux de taxe normal ; modifiez-le dans le brouillon là où un autre s'applique.",
     "admin_settings.api_unknown": "Ce paramètre n'existe pas.",
     "admin_settings.api_page_only": "Une personne modifie cela sur la page des paramètres, où c'est confirmé : {page}",
-    "profile.api_only": "Ici, seuls la langue, le format régional, le fuseau horaire et l'apparence sont modifiés. Le reste est sur la page du profil."
+    "profile.api_only": "Ici, seuls la langue, le format régional, le fuseau horaire et l'apparence sont modifiés. Le reste est sur la page du profil.",
+    "assistant.unsure": "Le document indique quelque chose ici, mais la lecture n'est pas sûre : saisissez-le vous-même.",
+    "assistant.currency_unsure": "La devise des prix ne peut pas être lue avec certitude : saisissez les prix dans la devise du client.",
+    "assistant.discount_unsure": "Une remise est indiquée, mais la lecture n'est pas sûre : saisissez-la dans le brouillon.",
+    "assistant.unsure_about": "Indiqué dans le document, mais lu sans certitude : {fields}. Vérifiez vous-même.",
+    "assistant.items_missing": "Tous les postes n'ont pas été repris : comparez avec le document et ajoutez les autres.",
+    "assistant.several": "Plusieurs correspondent : ils sont en tête de liste.",
+    "assistant.prices_in": "Les prix sont en {currency}. Si vous choisissez un client avec une autre devise, saisissez-les à nouveau."
 }

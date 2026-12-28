@@ -229,20 +229,20 @@ Press **Ctrl+K** (**Cmd+K** on a Mac) or tap the magnifier at the top to open th
 <!-- help: CommandWindow::CommandWindow -->
 ## Assistant
 
-In the Business edition, where your company has set up AI for it, the bar at the top of every page has the button of the assistant. **Ctrl** and **J** open it as well. Type what you want, for example "ticket for Emir: renew the certificate, due Friday" or "two hours on the website yesterday", and choose **Propose**. You can ask for several things at once.
+In the Business edition, where your company has set up AI for it, the bar at the top of every page has the button of the assistant. **Ctrl** and **J** open it as well. Type what you want, for example "ticket for Emir: renew the certificate, due Friday" or "two hours on the website yesterday", and tap the arrow or press **Enter**. You can ask for several things at once.
 
-You see one filled form for each thing. Change what is wrong, choose where several projects or people fit, and leave out what you do not want. Nothing happens until you choose **Confirm**, and then with your own rights. A quote or an invoice is only a draft, and its tax and number come from the program. The assistant never issues, sends, cancels, approves or deletes anything: then it names the page where you do that. When you sign out, what was said is gone.
+You see one filled form for each thing. Change what is wrong, choose where several customers, projects or people fit, and leave out what you do not want. If the wrong customer or project was found, the others are in the same list. The person you named is chosen as soon as the project is known; where nobody in it is called so, that is said below the field. Nothing happens until you choose **Confirm**, and then with your own rights. A quote or an invoice is only a draft, and its tax and number come from the program. The assistant never issues, sends, cancels, approves or deletes anything: then it names the page where you do that. When you sign out, what was said is gone.
 
 You can also give it a document, with the paper clip or by dropping it on the window:
 
 1. The document is read in Projektrack. Nothing is sent yet.
 2. Choose what it is for: a new customer, a project, tasks, an expense, a quote, or the data of your own company.
 3. Read the text. It goes to the AI provider named there: take out what nobody needs to see. Then choose **Fill the forms**.
-4. Under each value you see the place in the document it was taken from. What was not found stays empty. Compare amounts, days and numbers.
+4. Under each value you see the place in the document it was taken from. What was not found, or cannot be read for certain, stays empty, with a note. Compare amounts, days and numbers.
 
 An e-invoice is read exactly by Projektrack, and a list of customers opens the import: nothing goes to AI. A bank account of a customer is never taken from a document. Data of your own company are filled in on the page of the settings, and only saving there keeps them; the VAT status you always choose yourself.
 
-A photo or a scan can be given where your company allows pictures. A scan inside a PDF has no text: take a photo of it instead. The picture itself is sent, with everything that can be seen on it. Then you see what was read, beside the picture. Compare the two before you go on. With an expense, choose **Keep the document as the receipt**.
+A photo or a scan can be given where your company allows pictures. A scan inside a PDF has no text: take a photo of it instead. The picture itself is sent, with everything that can be seen on it. Then you see what was read, beside the picture. Compare the two before you go on. With an expense the document is kept as the receipt, unless you clear **Keep the document as the receipt**.
 
 What you type and the text you leave in are sent to the AI provider of your company; your lists and records are not. Everything works without the assistant on its own page.
 

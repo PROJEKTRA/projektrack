@@ -41,6 +41,22 @@ final class Names
     }
 
     /**
+     * Those that fit, and all of them with these first: a wrong match can be put right.
+     *
+     * @template T
+     *
+     * @param  list<T>  $all
+     * @param  callable(T): list<string>  $names
+     * @return array{list<T>, list<T>}
+     */
+    public static function first(?string $wanted, array $all, callable $names): array
+    {
+        $found = self::matching($wanted, $all, $names);
+
+        return [$found, [...$found, ...array_values(array_filter($all, fn (mixed $one): bool => ! in_array($one, $found, true)))]];
+    }
+
+    /**
      * Whether it is a whole number or name, not only some of its words.
      *
      * @param  list<string>  $names
@@ -48,6 +64,12 @@ final class Names
     public static function whole(string $wanted, array $names): bool
     {
         return in_array(self::fold($wanted), array_map(self::fold(...), $names), true);
+    }
+
+    /** Whether each typed word is a word of the name, not only the beginning of one. */
+    public static function said(string $wanted, string $name): bool
+    {
+        return array_diff(self::words(self::fold($wanted)), self::words(self::fold($name))) === [];
     }
 
     /** @return array{value: string, text: string, names: list<string>} something to choose, and what it can be called */

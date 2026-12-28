@@ -10,7 +10,7 @@ Status: in development.
 | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Assistant | On every page with a button or Ctrl and J (Business edition, with AI). You type what you want and get filled forms: tasks, customers, projects, time, expenses, absences, drafts of quotes and invoices, also several at once |
 | Documents | Give the assistant a contract, a request, a receipt or a list. You see the text before it is sent, and under each value where it stands in the document                                                                       |
-| Company   | Name, address, tax numbers and bank account of your own company from an old invoice or a letterhead, filled in on the page of the settings and in the first setup                                                             |
+| Company   | Name, address, tax numbers and bank account of your own company from an old invoice or a letterhead, filled in on the page of the settings; the first setup opens it                                                          |
 | Photos    | A receipt from the phone, where your company allows pictures and has a model that reads them                                                                                                                                  |
 | Receipts  | A photo taken upright on a phone no longer lies on its side                                                                                                                                                                   |
 

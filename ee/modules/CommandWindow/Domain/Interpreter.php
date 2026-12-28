@@ -21,6 +21,7 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Turns a typed command into filled forms, one for each thing it asks for. Only
@@ -94,7 +95,11 @@ final class Interpreter
         // One receipt is one expense, so that it is not entered twice.
         $most = $purpose === 'expense' ? 1 : self::MOST;
         $now = now($this->tenant->current()->timezone);
-        $lines = explode("\n", DocumentText::plain($text));
+        $text = DocumentText::plain($text);
+        if (DocumentText::fitting($text) !== $text) {
+            throw ValidationException::withMessages(['text' => __('command_window:document.long')]);
+        }
+        $lines = explode("\n", $text);
         $numbered = implode("\n", array_map(fn (int $i, string $line): string => ($i + 1).": {$line}", array_keys($lines), $lines));
         $answer = $this->gateway->ask($user, Purposes::USE_CASE, ['documents' => $numbered, ...($words === null ? [] : ['commands' => $words])],
             sprintf(self::DOCUMENT, "{$now->toDateString()}, a {$now->englishDayOfWeek}", Purposes::WORDS[$purpose], self::shapes($offered), $most));
@@ -211,10 +216,15 @@ final class Interpreter
         if (array_diff(array_keys($given), array_keys($takes)) !== []) {
             return null;
         }
-        [$values, $sources] = [[], []];
+        [$values, $sources, $doubts] = [[], [], []];
         foreach ($takes as $key => $kind) {
             if ($kind === 'lines') {
-                $values[$key] = self::items($given[$key] ?? null, $lines);
+                $items = $given[$key] ?? [];
+                $values[$key] = self::items($items, $lines);
+                if (! is_array($items) || count($values[$key] ?? []) < count($items)) {
+                    // Too many, or without a line of the document.
+                    $doubts[$key] = '';
+                }
 
                 continue;
             }
@@ -225,10 +235,13 @@ final class Interpreter
             $values[$key] = $value === true || ($kind === 'word' && $value !== false) || $source !== null ? $value : null;
             if ($source !== null) {
                 $sources[$key] = $source;
+            } elseif ($values[$key] === null && $value !== null && $value !== '0') {
+                // Not the same as saying nothing, which some models write as zero: the person is told.
+                $doubts[$key] = is_string($value) ? $value : '';
             }
         }
 
-        return new Given($values, $sources, implode("\n", $lines));
+        return new Given($values, $sources, implode("\n", $lines), $doubts);
     }
 
     /**
@@ -244,14 +257,19 @@ final class Interpreter
             $line = $item['line'];
             // The cells of one row of a table often stand below each other in the text of a PDF, but the next item is not of this one.
             $end = min([$line + 6, ...array_filter($starts, fn (mixed $other): bool => $other > $line)]);
-            $near = implode(' ', array_slice($lines, $line - 1, $end - $line));
-            $read = [];
+            $near = implode("\n", array_slice($lines, $line - 1, $end - $line));
+            [$read, $source] = [[], Evidence::around($lines[$line - 1], 0)];
             foreach (self::ITEM as $key => $kind) {
                 // A value that can not be, such as a price below zero, is left for the person.
                 $value = self::value($item[$key] ?? null, $kind);
-                $read[$key] = is_string($value) && Evidence::of($value, $kind, $near, cells: true) !== null ? $value : null;
+                $found = is_string($value) ? Evidence::of($value, $kind, $near, cells: true) : null;
+                $read[$key] = $found === null ? null : $value;
+                if ($key === 'price' && $found !== null && Evidence::of($value, $kind, $lines[$line - 1], cells: true) === null) {
+                    // The price stands lines below: the person has to see it too.
+                    $source = str_replace("\n", ' ', $found);
+                }
             }
-            $items[] = [...$read, 'source' => Evidence::around($lines[$line - 1], 0)];
+            $items[] = [...$read, 'source' => $source];
         }
 
         return $items === [] ? null : $items;
@@ -261,7 +279,8 @@ final class Interpreter
     private static function value(mixed $value, string $kind): string|bool|null
     {
         if ($kind === 'yes') {
-            return $value === true ? true : ($value === null || $value === false ? null : false);
+            // Some models write a word or a number for it; only what means "no" is the same as nothing said.
+            return $value === true ? true : (in_array(is_string($value) ? strtolower(trim($value)) : $value, [null, false, 0, '', '0', 'false', 'no'], true) ? null : false);
         }
         if (is_int($value) || is_float($value)) {
             $value = rtrim(rtrim(number_format($value, 4, '.', ''), '0'), '.');

@@ -35,7 +35,7 @@ class SetupController extends Controller
         $open = array_key_first(array_filter($steps, fn (array $s): bool => ! $s['done'] && ! $s['skipped']));
 
         return Inertia::render('admin/Setup', ['steps' => $steps, 'current' => $open ?? 0, 'samples' => ['offered' => $samples->offered($this->currentUser($request)), 'names' => $samples->present()],
-            // The company data from its papers (S-1865), where the company allows documents.
-            'papers' => $modules->isEnabled('invoices') && $gateway->available($this->currentUser($request), 'command_window.document')]);
+            // The company data from its papers (S-1865), where the company allows documents; the window opens only with commands.
+            'papers' => $modules->isEnabled('invoices') && $gateway->available($this->currentUser($request), 'command_window.document') && $gateway->available($this->currentUser($request), 'command_window.command')]);
     }
 }

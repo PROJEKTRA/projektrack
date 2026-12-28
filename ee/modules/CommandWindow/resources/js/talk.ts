@@ -3,6 +3,8 @@
  * Proprietary. Not part of the Community Edition.
  */
 
+import { t } from '@/i18n/strings';
+
 export type Option = { value: string; text: string };
 export type Line = {
     description: string | null;
@@ -31,6 +33,9 @@ export type Field = {
     options: Option[];
     by: string | null;
     options_by: Record<string, Option[]>;
+    /** For each value of the choice it hangs on: the one that is certain, and what to know. */
+    chosen_by?: Record<string, string>;
+    note_by?: Record<string, string>;
     source: string | null;
     /** What to know about this one value. */
     note?: string | null;
@@ -77,6 +82,8 @@ export type Said = {
     saving: boolean;
     /** Confirmed or discarded: nothing more to do here. */
     closed: boolean;
+    /** Closed with something not taken. */
+    discarded: boolean;
     /** A file that can be kept as the receipt of an expense (S-1864). */
     receipt: File | null;
     keep: boolean;
@@ -93,6 +100,7 @@ export type Offer = {
 
 /** A document being given: read on the server, sent only when the person says so. */
 export type Given = {
+    id: number;
     file: File;
     reading: boolean;
     failed: string;
@@ -104,9 +112,8 @@ export type Given = {
     } | null;
     text: string;
     purpose: string;
-    /** The call that read the picture, and the picture to compare with. */
+    /** The call that read the picture. */
     request: string;
-    picture: string;
 };
 
 /** "@2" stands for what the third step makes, until it is made. */
@@ -116,12 +123,19 @@ export const madeBy = (value: unknown): number | null => {
     return found ? Number(found[1]) : null;
 };
 
+/** What is certain for what is chosen in the field it hangs on. */
+export const chosenOf = (field: Field, values: Step['values']): string =>
+    field.by === null
+        ? ''
+        : (field.chosen_by?.[String(values[field.by] ?? '')] ?? '');
+
 export function stepOf(proposed: Proposed): Step {
     const values: Step['values'] = {};
 
     for (const field of proposed.fields) {
         values[field.name] =
             field.value ??
+            (chosenOf(field, values) || null) ??
             (field.kind === 'lines' ? [] : field.kind === 'yes' ? false : '');
     }
 
@@ -165,6 +179,21 @@ const changes = (step: Step): Field[] =>
     ['change_company', 'set_up_seller'].includes(step.action ?? '')
         ? step.fields.filter((f) => f.kind === 'choice' && f.source !== null)
         : [];
+
+const WHY: Record<number, string> = {
+    401: 'core:errors.401.message',
+    403: 'command_window:not_allowed',
+    404: 'command_window:gone',
+    419: 'core:errors.419.message',
+    429: 'core:errors.429.message',
+};
+
+/** Why it was not done, and what helps: to try again does not where the session is over. */
+export const whyNot = (result: {
+    message: string | null;
+    status?: number;
+}): string =>
+    result.message ?? t(WHY[result.status ?? 0] ?? 'command_window:failed');
 
 /** The first step it needs that was not done, else its values with the ids of what was made. */
 export function readyValues(

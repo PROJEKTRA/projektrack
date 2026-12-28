@@ -1795,5 +1795,12 @@
     "assistant.standard_rate": "Every item has the standard tax rate; change it in the draft where another one is due.",
     "admin_settings.api_unknown": "There is no such setting.",
     "admin_settings.api_page_only": "A person changes this on the page of the settings, where it is confirmed: {page}",
-    "profile.api_only": "Only language, regional format, time zone and look are changed here. The rest is on the page of the profile."
+    "profile.api_only": "Only language, regional format, time zone and look are changed here. The rest is on the page of the profile.",
+    "assistant.unsure": "The document names something here, but it cannot be read for certain: enter it yourself.",
+    "assistant.currency_unsure": "The currency of the prices cannot be read for certain: enter the prices in the currency of the customer.",
+    "assistant.discount_unsure": "A discount is named, but it cannot be read for certain: enter it in the draft.",
+    "assistant.unsure_about": "Named in the document, but not read for certain: {fields}. Check it yourself.",
+    "assistant.items_missing": "Not all items were taken over: compare with the document and add the others.",
+    "assistant.several": "Several fit: they stand first in the list.",
+    "assistant.prices_in": "The prices are in {currency}. If you choose a customer with another currency, enter them anew."
 }

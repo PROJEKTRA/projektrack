@@ -49,7 +49,7 @@ final class EnterExpense implements TakesDocument
 
     public function scopes(): array
     {
-        return ['expenses:read', 'expenses:write'];
+        return ['expenses:read', 'expenses:write', 'projects:read'];
     }
 
     public function may(User $user): bool
@@ -63,7 +63,7 @@ final class EnterExpense implements TakesDocument
         $day = $given->text('day') ?? ($given->document() ? null : $this->expenses->today());
         $projects = array_map(fn (array $p): array => Names::option($p['id'], $p['name'], $p['name']), array_values($this->expenses->projectsOf($user, $day ?? $this->expenses->today())));
         if ($projects === []) {
-            throw Refused::noMatch('expenses:errors.project');
+            throw Refused::noMatch('expenses:no_projects');
         }
         $kind = $given->one('kind', Expense::TYPES);
         $rated = in_array($kind, Expense::RATED, true);
@@ -79,7 +79,7 @@ final class EnterExpense implements TakesDocument
         if ($rated) {
             $rates = $this->expenses->rates($day ?? $this->expenses->today(), $kind);
             $fields[] = Field::of('quantity', 'expenses:field.quantity', $given->text('quantity'), true, 'amount')->from($given, 'quantity');
-            if ($given->any('amount')) {
+            if ($given->any('amount') || $given->doubt('amount') !== null) {
                 $note[] = __('expenses:assistant.by_rate');
             }
             if ($rates->count() > 1) {
@@ -96,7 +96,7 @@ final class EnterExpense implements TakesDocument
                 $note[] = __('expenses:assistant.same');
             }
         }
-        $fields[] = Field::yes('rebillable', 'expenses:field.rebillable', ! $given->yes('own_cost'));
+        $fields[] = Field::yes('rebillable', 'expenses:field.rebillable', ! $given->yes('own_cost') && $given->doubt('own_cost') === null);
 
         return new Step($fields, note: $note === [] ? null : implode(' ', array_filter($note, is_string(...))));
     }

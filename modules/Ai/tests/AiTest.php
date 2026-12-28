@@ -312,7 +312,13 @@ it('hides addresses, numbers and names and puts them back', function () {
 // Without its day an expense or invoice can not be read from a document (finance review of 0.30).
 it('does not take a day for a telephone number', function (string $day) {
     expect((new Redactor([]))->hide("Date {$day}, tel. 061/123-456"))->toContain($day)->not->toContain('123-456');
-})->with(['01/02/2027', '01-02-2027', '01.02.27', '01/02/27', '01. 02. 2027']);
+})->with(['01/02/2027', '01-02-2027', '01.02.27', '01/02/27', '01. 02. 2027', '31/01/2027 14:22', '2027-01-31 14:22', '31/01/2027 25,50', '31.01.2027 09:15']);
+
+// Two digits and a point are the usual French form (security retest of 0.30).
+it('hides a telephone number that begins like a day', function (string $number) {
+    $hidden = (new Redactor([]))->hide("Tel. {$number}, 01.02.2027 12:30");
+    expect($hidden)->toMatch('/^Tel\. \[PHONE_1\], 01\.02\.2027 12:30$/');
+})->with(['01.23.45.67.89', '03/12/34 567', '04. 2012 345', '02/03/45 67 89']);
 
 it('refuses a text it cannot hide instead of sending it as it is', function () {
     // Not valid UTF-8: the patterns fail on it, and what they could not hide must not leave.

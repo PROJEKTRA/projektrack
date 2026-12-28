@@ -1795,5 +1795,12 @@
     "assistant.standard_rate": "Svaka stavka ima opću poreznu stopu; u nacrtu je promijenite gdje vrijedi druga.",
     "admin_settings.api_unknown": "Takva postavka ne postoji.",
     "admin_settings.api_page_only": "Ovo mijenja osoba na stranici postavki, gdje se i potvrđuje: {page}",
-    "profile.api_only": "Ovdje se mijenjaju samo jezik, regionalni format, vremenska zona i izgled. Ostalo je na stranici profila."
+    "profile.api_only": "Ovdje se mijenjaju samo jezik, regionalni format, vremenska zona i izgled. Ostalo je na stranici profila.",
+    "assistant.unsure": "U dokumentu nešto piše, ali se ne može pouzdano pročitati: unesite sami.",
+    "assistant.currency_unsure": "Valuta cijena ne može se pouzdano pročitati: unesite cijene u valuti klijenta.",
+    "assistant.discount_unsure": "Naveden je popust, ali se ne može pouzdano pročitati: unesite ga u nacrtu.",
+    "assistant.unsure_about": "U dokumentu piše, ali nije pouzdano pročitano: {fields}. Provjerite sami.",
+    "assistant.items_missing": "Nisu preuzete sve stavke: uporedite s dokumentom i dodajte ostale.",
+    "assistant.several": "Više njih odgovara: na početku su popisa.",
+    "assistant.prices_in": "Cijene su u valuti {currency}. Ako izaberete klijenta s drugom valutom, unesite ih ponovo."
 }
