@@ -316,6 +316,7 @@ const errors = computed(
             <TextField
                 v-model="form.points"
                 name="points"
+                inputmode="decimal"
                 :label="$t('work:field.points')"
                 :errors="errors"
                 autocomplete="off"

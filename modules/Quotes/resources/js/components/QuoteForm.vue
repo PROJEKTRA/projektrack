@@ -261,6 +261,7 @@ function save(): void {
                 <TextField
                     v-model="form.discount"
                     name="discount"
+                    inputmode="decimal"
                     :label="$t('quotes:field.discount')"
                     :errors="errors"
                 />
@@ -389,6 +390,7 @@ function save(): void {
                 <TextField
                     v-model="line.quantity"
                     :name="`lines.${i}.quantity`"
+                    inputmode="decimal"
                     :label="$t('quotes:field.quantity')"
                     :errors="errors"
                     required
@@ -396,6 +398,7 @@ function save(): void {
                 <TextField
                     v-model="line.unit_price"
                     :name="`lines.${i}.unit_price`"
+                    inputmode="decimal"
                     :label="$t('quotes:field.unit_price')"
                     :errors="errors"
                     required
@@ -404,12 +407,14 @@ function save(): void {
                     v-if="costs"
                     v-model="line.unit_cost"
                     :name="`lines.${i}.unit_cost`"
+                    inputmode="decimal"
                     :label="$t('quotes:field.unit_cost')"
                     :errors="errors"
                 />
                 <TextField
                     v-model="line.discount"
                     :name="`lines.${i}.discount`"
+                    inputmode="decimal"
                     :label="$t('quotes:field.discount')"
                     :errors="errors"
                 />

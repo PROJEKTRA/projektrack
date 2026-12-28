@@ -386,7 +386,7 @@ function cancel(): void {
                     <tr>
                         <th
                             scope="col"
-                            class="sticky start-0 z-10 w-24 max-w-24 bg-muted px-2 py-2 text-start font-medium"
+                            class="sticky start-0 z-10 w-24 max-w-24 bg-muted px-2 py-2 text-start font-medium sm:w-40 sm:max-w-40"
                         >
                             {{ $t('absences:field.person') }}
                         </th>
@@ -407,7 +407,7 @@ function cancel(): void {
                     <tr class="border-t text-foreground" data-test="fewest">
                         <th
                             scope="row"
-                            class="sticky start-0 z-10 w-24 max-w-24 bg-muted px-2 py-2 text-start font-medium"
+                            class="sticky start-0 z-10 w-24 max-w-24 bg-muted px-2 py-2 text-start font-medium sm:w-40 sm:max-w-40"
                         >
                             {{ $t('absences:team.fewest') }}
                         </th>
@@ -446,7 +446,7 @@ function cancel(): void {
                     <tr v-for="p in people" :key="p.id" class="border-t">
                         <th
                             scope="row"
-                            class="sticky start-0 z-10 w-24 max-w-24 truncate bg-background px-2 py-2 text-start font-normal"
+                            class="sticky start-0 z-10 w-24 max-w-24 truncate bg-background px-2 py-2 text-start font-normal sm:w-40 sm:max-w-40"
                             :title="p.name"
                         >
                             <bdi>{{ p.name }}</bdi>
@@ -511,7 +511,7 @@ function cancel(): void {
                     <tr>
                         <th
                             scope="col"
-                            class="sticky start-0 z-10 w-24 max-w-24 bg-muted px-2 py-2 text-start font-medium"
+                            class="sticky start-0 z-10 w-24 max-w-24 bg-muted px-2 py-2 text-start font-medium sm:w-40 sm:max-w-40"
                         >
                             {{ $t('absences:field.person') }}
                         </th>
@@ -537,7 +537,7 @@ function cancel(): void {
                     <tr class="border-t text-foreground" data-test="there">
                         <th
                             scope="row"
-                            class="sticky start-0 z-10 w-24 max-w-24 bg-muted px-2 py-2 text-start font-medium"
+                            class="sticky start-0 z-10 w-24 max-w-24 bg-muted px-2 py-2 text-start font-medium sm:w-40 sm:max-w-40"
                         >
                             {{ $t('absences:team.there') }}
                         </th>
@@ -560,7 +560,7 @@ function cancel(): void {
                     <tr v-for="p in people" :key="p.id" class="border-t">
                         <th
                             scope="row"
-                            class="sticky start-0 z-10 w-24 max-w-24 truncate bg-background px-2 py-2 text-start font-normal"
+                            class="sticky start-0 z-10 w-24 max-w-24 truncate bg-background px-2 py-2 text-start font-normal sm:w-40 sm:max-w-40"
                             :title="p.name"
                         >
                             <bdi>{{ p.name }}</bdi>

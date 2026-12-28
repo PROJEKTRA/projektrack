@@ -266,6 +266,7 @@ const shown = (r: Rule) =>
         <TextField
             v-model="form.value"
             name="value"
+            inputmode="decimal"
             :label="$t('rates:surcharge.value')"
             :errors="errors"
             required

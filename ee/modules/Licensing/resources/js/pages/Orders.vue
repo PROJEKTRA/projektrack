@@ -299,6 +299,7 @@ const planErrors = computed(
         <TextField
             v-model="prices.full_price"
             name="full_price"
+            inputmode="decimal"
             :label="$t('licensing:field.full_price')"
             :errors="priceErrors"
             required
@@ -306,6 +307,7 @@ const planErrors = computed(
         <TextField
             v-model="prices.light_price"
             name="light_price"
+            inputmode="decimal"
             :label="$t('licensing:field.light_price')"
             :errors="priceErrors"
             required
@@ -438,6 +440,7 @@ const planErrors = computed(
         <TextField
             v-model="plan.full_price"
             name="full_price"
+            inputmode="decimal"
             :label="$t('licensing:field.full_price')"
             :errors="planErrors"
             required
@@ -445,6 +448,7 @@ const planErrors = computed(
         <TextField
             v-model="plan.light_price"
             name="light_price"
+            inputmode="decimal"
             :label="$t('licensing:field.light_price')"
             :errors="planErrors"
             required
@@ -452,6 +456,7 @@ const planErrors = computed(
         <TextField
             v-model="plan.onboarding_price"
             name="onboarding_price"
+            inputmode="decimal"
             :label="$t('licensing:field.onboarding_price')"
             :errors="planErrors"
             required

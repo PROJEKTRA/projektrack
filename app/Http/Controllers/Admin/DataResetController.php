@@ -35,7 +35,7 @@ class DataResetController extends Controller
             'people' => User::query()->orderBy('name')->orderBy('id')->limit(500)->get(['id', 'tenant_id', 'name', 'email'])
                 ->map(fn (User $u): array => ['id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'admin' => in_array($u->id, $admins, true), 'self' => $u->id === $self->id])->all(),
             'choice' => is_array($choice) ? $choice : ['keep_areas' => [], 'keep_users' => []],
-            'preview' => is_array($choice) ? $areas->preview(self::list($choice['keep_areas'] ?? []), self::list($choice['keep_users'] ?? []), $self) : null,
+            'counts' => is_array($choice) ? $areas->preview(self::list($choice['keep_areas'] ?? []), self::list($choice['keep_users'] ?? []), $self) : null,
         ]);
     }
 

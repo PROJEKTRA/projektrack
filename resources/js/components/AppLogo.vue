@@ -15,11 +15,12 @@ const brand = computed(() => page.props.brand);
 </script>
 
 <template>
+    <!-- A wide logo keeps its width; the narrow menu shows its first square, where the mark is. -->
     <img
         v-if="brand.logoUrl"
         :src="brand.logoUrl"
         alt=""
-        class="size-8 rounded-md object-contain"
+        class="h-8 w-auto max-w-36 min-w-8 shrink-0 rounded-md object-contain group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:object-cover group-data-[collapsible=icon]:object-left"
         :class="{ 'bg-logo-ground p-0.5': brand.logoLight }"
     />
     <div

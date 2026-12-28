@@ -35,6 +35,7 @@ const values = defineModel<Record<string, string>>({ required: true });
             v-else
             v-model="values[field.id]"
             :name="`fields.${field.id}`"
+            :decimal="field.type === 'number'"
             :type="field.type === 'date' ? 'date' : 'text'"
             :label="field.name"
             :maxlength="255"

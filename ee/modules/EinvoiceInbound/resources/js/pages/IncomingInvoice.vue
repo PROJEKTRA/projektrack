@@ -16,6 +16,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDateTime, formatDay, formatMoney } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
+import { formatDecimal } from '@/lib/decimal';
 import { formatMinor, parseMinor } from '@/lib/money';
 
 type Party = {
@@ -541,17 +542,22 @@ const rejection = useForm({ reason: '' });
                             <td
                                 class="px-3 py-2 whitespace-nowrap tabular-nums"
                             >
-                                <bdi>{{ l.quantity }} {{ l.unit }}</bdi>
+                                <bdi
+                                    >{{ formatDecimal(l.quantity) }}
+                                    {{ l.unit }}</bdi
+                                >
                             </td>
                             <td
                                 class="px-3 py-2 whitespace-nowrap tabular-nums"
                             >
-                                <bdi>{{ l.unit_price }}</bdi>
+                                <bdi>{{ formatDecimal(l.unit_price, 2) }}</bdi>
                             </td>
                             <td
                                 class="px-3 py-2 whitespace-nowrap tabular-nums"
                             >
-                                <bdi v-if="l.rate">{{ `${l.rate} %` }}</bdi>
+                                <bdi v-if="l.rate">{{
+                                    `${formatDecimal(l.rate)} %`
+                                }}</bdi>
                             </td>
                             <td
                                 class="px-3 py-2 whitespace-nowrap tabular-nums"
@@ -684,6 +690,7 @@ const rejection = useForm({ reason: '' });
                 <TextField
                     v-model="s.amount"
                     :name="`allocations.${i}.amount`"
+                    decimal
                     :label="$t('einvoice_inbound:field.amount')"
                     :errors="{}"
                 />

@@ -248,7 +248,7 @@ describe('profile', () => {
                 locale: null,
                 locales: [],
                 formatLocale: null,
-                formats: [],
+                formatOptions: [],
                 timezone: null,
                 timezones: [],
                 tenantTimezone: 'UTC',

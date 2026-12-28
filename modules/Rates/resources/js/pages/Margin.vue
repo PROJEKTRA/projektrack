@@ -15,6 +15,7 @@ import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import { formatDay, formatMoney } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
+import { formatDecimal } from '@/lib/decimal';
 import { formatHours } from '@/lib/hours';
 
 type Open = {
@@ -385,7 +386,7 @@ const to = ref(props.to);
                             </td>
                             <td class="px-4 py-2" :data-test="`rate-${o.id}`">
                                 <bdi v-if="o.rate" class="tabular-nums">{{
-                                    `${o.rate} ${o.rate_currency}`
+                                    `${formatDecimal(o.rate, 2)} ${o.rate_currency}`
                                 }}</bdi>
                                 <span v-else class="text-muted-foreground">{{
                                     $t('rates:open.none')
@@ -417,6 +418,7 @@ const to = ref(props.to);
         <TextField
             v-model="rateForm.rate"
             name="rate"
+            inputmode="decimal"
             :label="$t('rates:field.rate')"
             :errors="rateErrors"
             required

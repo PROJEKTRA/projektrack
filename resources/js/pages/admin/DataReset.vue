@@ -22,7 +22,7 @@ const props = defineProps<{
         self: boolean;
     }[];
     choice: { keep_areas: string[]; keep_users: string[] };
-    preview: {
+    counts: {
         areas: { key: string; rows: number; reason: string | null }[];
         kept_people: number;
         deleted_people: number;
@@ -103,12 +103,12 @@ function show(): void {
             >
         </form>
 
-        <section v-if="preview" class="space-y-2" data-test="preview">
+        <section v-if="counts" class="space-y-2" data-test="preview">
             <p class="text-sm">
                 {{
                     $t('core:data_reset.people_summary', {
-                        kept: preview.kept_people,
-                        deleted: preview.deleted_people,
+                        kept: counts.kept_people,
+                        deleted: counts.deleted_people,
                     })
                 }}
             </p>
@@ -129,7 +129,7 @@ function show(): void {
                     </thead>
                     <tbody>
                         <tr
-                            v-for="a in preview.areas"
+                            v-for="a in counts.areas"
                             :key="a.key"
                             class="border-t"
                             :data-test="`area-${a.key}`"

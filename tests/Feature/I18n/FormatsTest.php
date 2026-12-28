@@ -138,7 +138,8 @@ describe('choosing the format and time zone', function () {
                 ->where('formatLocale', null)
                 ->where('timezone', null)
                 ->where('tenantTimezone', $this->tenant->timezone)
-                ->has('formats', count(Formats::offered()))
+                ->where('formats.locale', fn (string $locale): bool => $locale !== '')
+                ->has('formatOptions', count(Formats::offered()))
                 ->where('timezones', fn ($zones) => collect($zones)->contains('value', 'Europe/Sarajevo')));
     });
 });

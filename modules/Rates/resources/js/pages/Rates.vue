@@ -17,6 +17,7 @@ import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import { formatDay } from '@/i18n/formats';
+import { formatDecimal } from '@/lib/decimal';
 import { t } from '@/i18n/strings';
 
 type Rule = {
@@ -259,7 +260,10 @@ function end(): void {
                             <bdi>{{ r.name }}</bdi>
                         </td>
                         <td class="px-4 py-2 tabular-nums">
-                            <bdi>{{ r.rate }} {{ r.currency }}</bdi>
+                            <bdi
+                                >{{ formatDecimal(r.rate, 2) }}
+                                {{ r.currency }}</bdi
+                            >
                         </td>
                         <td class="px-4 py-2">
                             <bdi>{{ formatDay(r.valid_from) }}</bdi>
@@ -300,7 +304,7 @@ function end(): void {
         <ul class="text-sm">
             <li v-for="e in exchange" :key="e.id">
                 <bdi>{{
-                    `${formatDay(e.date)}: 1 ${e.from} = ${e.rate} ${e.to}`
+                    `${formatDay(e.date)}: 1 ${e.from} = ${formatDecimal(e.rate)} ${e.to}`
                 }}</bdi>
             </li>
         </ul>
@@ -709,6 +713,7 @@ function end(): void {
         <TextField
             v-model="form.rate"
             name="rate"
+            inputmode="decimal"
             :label="$t('rates:field.rate')"
             :errors="errors"
             required
