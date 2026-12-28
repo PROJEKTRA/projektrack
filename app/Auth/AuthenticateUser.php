@@ -50,7 +50,8 @@ final class AuthenticateUser
 
         // From elsewhere: the same answer; only the audit log says why (S-1883).
         if (! app(AllowedNetworks::class)->admits($user, $request)) {
-            $request->attributes->set(AllowedNetworks::REFUSED, $user->id);
+            // The form of the sign-in has attributes of its own: the audit log reads those of the request.
+            request()->attributes->set(AllowedNetworks::REFUSED, $user->id);
 
             return null;
         }
