@@ -53,7 +53,7 @@ docker compose exec -T -e HOME=/tmp -e XDG_CONFIG_HOME=/tmp/config app php artis
     foreach (['service_reports', 'invoices', 'absences', 'quotes', 'expenses', 'work', 'bank'] as \$module) {
         app(App\Modules\TenantModules::class)->enable(\$module);
     }
-    App\Models\User::query()->where('email', 'e2e-crawl@example.test')->sole()->forceFill(['password' => 'e2e-password-not-secret', 'email_verified_at' => now(), 'locale' => 'bs', 'two_factor_secret' => encrypt('KRSXG5DDOJQXOZBA'), 'two_factor_confirmed_at' => now(), 'tour_seen_at' => now(), 'asks_profile' => false])->save();
+    App\Models\User::query()->where('email', 'e2e-crawl@example.test')->sole()->forceFill(['password' => 'e2e-password-not-secret', 'email_verified_at' => now(), 'locale' => 'bs', 'two_factor_secret' => encrypt('KRSXG5DDOJQXOZBA'), 'two_factor_recovery_codes' => json_encode([]), 'two_factor_confirmed_at' => now(), 'tour_seen_at' => now(), 'asks_profile' => false])->save();
 });"
 for _ in $(seq 1 30); do
     [[ "$(curl -sk -o /dev/null -w '%{http_code}' "https://${DOMAIN}/login")" == 200 ]] && break

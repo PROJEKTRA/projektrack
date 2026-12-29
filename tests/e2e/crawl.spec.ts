@@ -279,13 +279,15 @@ async function checkDirect(
 ): Promise<string[]> {
     const headers = response.headers();
     const type = headers['content-type'] ?? '';
+    const moved = response.status() >= 300 && response.status() < 400;
 
     return [
         ...headerProblems(response.url(), headers, type),
         ...bodyProblems(
             response.url(),
             response.status(),
-            type,
+            // A redirect is no page with a head for the meta tag: its headers say it. The names are looked for all the same.
+            moved ? '' : type,
             await response.text(),
             anonymous,
         ),
