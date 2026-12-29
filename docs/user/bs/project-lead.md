@@ -93,6 +93,18 @@ Takav izvještaj sadrži samo projekte u kojima smijete praviti izvještaje. Ako
 
 Okvir **Plan i ostvarenje** na vrhu projekta sabira njegove radne pakete: odobrene sate od planiranih, procenat završenosti i ono što smijete vidjeti od troška, prihoda i marže. Radni paket pokazuje **Odstupanje od plana** tek kada je gotov ili iznad plana, na primjer +4:00 h (+10%); prije toga pokazuje koliko je preostalo. Budžet sati projekta računa unesene sate, a budžet ugovora odobrene.
 
+<!-- help: Controlling::EarnedValue -->
+## Pogledajte koliko će projekat na kraju koštati
+
+Ovo je dio izdanja Business; modul **Kontroling** mora biti uključen.
+
+1. Svakom radnom paketu dajte planirane sate, planirani trošak, početak i kraj, i redovno ažurirajte **procenat završenosti**. Planirani trošak obuhvata i nabavke i rad.
+2. Otvorite projekat i izaberite **Ostvarena vrijednost i prognoza**.
+3. **Ostvarena vrijednost** je planirani trošak pomnožen procentom završenosti. **Indeks troška** manji od 1 znači da je obavljeni rad koštao više od plana, a **indeks vremena** manji od 1 da je do danas urađeno manje od plana.
+4. **Trošak na kraju** kaže koliko projekat košta ako se ovako nastavi. Bez prava da vidite trošak isto vidite u satima.
+
+Radni paketi bez plana prikazani su odvojeno i navedeni imenom, a navedeno je i šta nedostaje kada neki pokazatelj nije poznat.
+
 <!-- help: Projects::Portfolio -->
 ## Pregled svih projekata u portfoliju
 

@@ -3,7 +3,7 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import {
     ArrowDown,
     ArrowUp,
@@ -61,6 +61,7 @@ import type {
     ProjectFormMeta,
 } from '../types';
 
+const page = usePage();
 const props = defineProps<{
     project: ProjectDetails;
     /** What the project was made from, for example a quote. */
@@ -680,6 +681,22 @@ const contractValues = computed(() =>
                             :href="StatusReportController.index(project.id)"
                             data-test="reports"
                             >{{ $t('projects:reports.title') }}</Link
+                        ></Button
+                    >
+                    <!-- Of the Business edition (S-1918): there only with its module. -->
+                    <Button
+                        v-if="
+                            page.props.auth.permissionsAnywhere?.includes(
+                                'controlling.view',
+                            )
+                        "
+                        as-child
+                        size="sm"
+                        variant="outline"
+                        ><Link
+                            :href="`/controlling/projects/${project.id}/earned-value`"
+                            data-test="earned-value"
+                            >{{ $t('controlling:earned.title') }}</Link
                         ></Button
                     >
                     <Button

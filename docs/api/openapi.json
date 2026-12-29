@@ -11608,6 +11608,234 @@
                 ]
             }
         },
+        "/api/v1/controlling/projects/{project}/earned-value": {
+            "get": {
+                "operationId": "api.v1.controlling.earned_value",
+                "tags": [
+                    "controlling"
+                ],
+                "summary": "What the work done so far is worth in the plan and what the project will take in the end, in hours and, for who may see cost, in money: planned value, earned value, cost index, time index and cost at completion of today.",
+                "x-scope": "controlling:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "day",
+                                        "percent_complete",
+                                        "hours",
+                                        "without_planned_hours"
+                                    ],
+                                    "properties": {
+                                        "day": {
+                                            "type": "string",
+                                            "format": "date"
+                                        },
+                                        "percent_complete": {
+                                            "type": "integer"
+                                        },
+                                        "hours": {
+                                            "type": "object",
+                                            "required": [
+                                                "planned_minutes",
+                                                "earned_minutes",
+                                                "approved_minutes",
+                                                "outside_minutes",
+                                                "at_completion_minutes",
+                                                "difference_minutes"
+                                            ],
+                                            "properties": {
+                                                "planned_minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "earned_minutes": {
+                                                    "type": "integer",
+                                                    "description": "Planned hours times percent complete."
+                                                },
+                                                "approved_minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "outside_minutes": {
+                                                    "type": "integer",
+                                                    "description": "Approved on work packages without planned hours."
+                                                },
+                                                "at_completion_minutes": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "Planned times approved, divided by earned; null while nothing is earned."
+                                                },
+                                                "difference_minutes": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                }
+                                            }
+                                        },
+                                        "without_planned_hours": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "without_planned_cost": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "without_days": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "few_people": {
+                                            "type": "boolean",
+                                            "description": "Too few people stand behind the cost to say it."
+                                        },
+                                        "cost": {
+                                            "type": "object",
+                                            "description": "Only for who may see cost, with the scope rates:read.",
+                                            "required": [
+                                                "currency",
+                                                "planned_minor",
+                                                "planned_value_minor",
+                                                "earned_minor",
+                                                "actual_minor",
+                                                "outside_minor",
+                                                "without_cost",
+                                                "cost_index",
+                                                "time_index",
+                                                "at_completion_minor",
+                                                "difference_minor"
+                                            ],
+                                            "properties": {
+                                                "currency": {
+                                                    "type": "string"
+                                                },
+                                                "planned_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "planned_value_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "In minor units; null when it is not known."
+                                                },
+                                                "earned_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "actual_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "In minor units; null when it is not known."
+                                                },
+                                                "outside_minor": {
+                                                    "type": "integer",
+                                                    "description": "Cost of work packages without a planned cost; not in the other figures."
+                                                },
+                                                "without_cost": {
+                                                    "type": "integer",
+                                                    "description": "Entries without a cost."
+                                                },
+                                                "cost_index": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "In whole hundredths, 81 for 0.81; null when it is not known."
+                                                },
+                                                "time_index": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "In whole hundredths, 81 for 0.81; null when it is not known."
+                                                },
+                                                "at_completion_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "In minor units; null when it is not known."
+                                                },
+                                                "difference_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "In minor units; null when it is not known."
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "controlling.view",
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
         "/api/v1/crm/companies": {
             "get": {
                 "operationId": "api.v1.crm.companies.index",
