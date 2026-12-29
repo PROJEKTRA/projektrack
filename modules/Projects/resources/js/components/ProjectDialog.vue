@@ -13,11 +13,11 @@ import InputError from '@/components/InputError.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { t } from '@/i18n/strings';
-import { formatHours, parseHours } from '@/lib/hours';
+import { formatHours } from '@/lib/hours';
 import OwnFields from './OwnFields.vue';
 import { fieldValues } from '../customFields';
 import { formatMinor } from '@/lib/money';
-import { minor } from '../money';
+import { readBudget } from '../money';
 import type {
     Option,
     ProjectDetails,
@@ -109,7 +109,30 @@ watch(open, (shown) => {
 });
 
 function submit(): void {
+    // What cannot be read stays in the dialog as an error and is never sent.
+    // The hour budget of an existing project only from those who may see it,
+    // the money budget too: the server refuses it otherwise (BL-124).
+    const budget = readBudget(
+        {
+            ...(!props.project || props.meta.can.money
+                ? { budget_minutes: form.budget_minutes }
+                : {}),
+            ...(props.meta.can.money
+                ? { budget_minor: form.budget_minor }
+                : {}),
+        },
+        form.currency,
+    );
+    form.clearErrors('budget_minutes', 'budget_minor');
+
+    if (Object.keys(budget.errors).length > 0) {
+        form.setError(budget.errors);
+
+        return;
+    }
+
     const request = form.transform(
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         ({ budget_minutes, budget_minor, status, fields, team, ...rest }) => ({
             ...rest,
             fields,
@@ -128,20 +151,7 @@ function submit(): void {
                   }
                 : {}),
             ...(props.project ? { status } : {}),
-            // An unreadable value is sent as it is, so the server refuses it.
-            // The hour budget of an existing project only from those who may see it,
-            // the money budget too: the server refuses it otherwise (BL-124).
-            ...(!props.project || props.meta.can.money
-                ? {
-                      budget_minutes:
-                          budget_minutes === ''
-                              ? null
-                              : (parseHours(budget_minutes) ?? budget_minutes),
-                  }
-                : {}),
-            ...(props.meta.can.money
-                ? { budget_minor: minor(budget_minor, form.currency) }
-                : {}),
+            ...budget.values,
         }),
     );
     const then = {

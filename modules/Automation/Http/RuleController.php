@@ -194,11 +194,13 @@ class RuleController extends Controller
         $names = User::query()->whereIn('id', $found->pluck('owner_id')->unique()->values())->pluck('name', 'id');
 
         return array_values($found->map(function (Rule $r) use ($definition, $rules, $user, $projects, $names): array {
-            $last = $definition->knows($rules->version($r)->content, $user, $r->project_id) ? Run::query()->where('automation_rule_id', $r->id)->where('status', '!=', 'skipped')->latest('id')->first() : null;
+            $content = $rules->version($r)->content;
+            $last = $definition->knows($content, $user, $r->project_id) ? Run::query()->where('automation_rule_id', $r->id)->where('status', '!=', 'skipped')->latest('id')->first() : null;
 
             return [
                 'id' => $r->id, 'name' => $r->name, 'project' => $r->project_id === null ? null : $projects[$r->project_id]['name'] ?? '', 'owner' => $names[$r->owner_id] ?? '', 'enabled' => $r->enabled, 'paused' => $r->paused,
                 'trigger' => $definition->trigger($r->trigger)['label'] ?? null, 'last_run' => $last?->created_at->toIso8601String(), 'last_status' => $last?->status, 'next_run' => $r->enabled ? $r->next_run_at?->toIso8601String() : null, 'manage' => self::manages($rules, $user, $r),
+                'wrong' => (object) $definition->wrong($content['steps']),
             ];
         })->all());
     }
@@ -209,7 +211,7 @@ class RuleController extends Controller
         $version = $rules->version($rule);
         $hidden = ! app(Definition::class)->knows($version->content, $user, $rule->project_id);
 
-        return ['id' => $rule->id, 'name' => $rule->name, 'project_id' => $rule->project_id, 'owner' => User::query()->find($rule->owner_id)->name ?? '', 'enabled' => $rule->enabled, 'paused' => $rule->paused, 'version' => $version->version_no, 'next_run' => $rule->enabled ? $rule->next_run_at?->toIso8601String() : null, 'conditions' => [], ...$version->content, ...($hidden ? ['conditions' => []] : []), 'hidden' => $hidden];
+        return ['id' => $rule->id, 'name' => $rule->name, 'project_id' => $rule->project_id, 'owner' => User::query()->find($rule->owner_id)->name ?? '', 'enabled' => $rule->enabled, 'paused' => $rule->paused, 'version' => $version->version_no, 'next_run' => $rule->enabled ? $rule->next_run_at?->toIso8601String() : null, 'conditions' => [], ...$version->content, ...($hidden ? ['conditions' => []] : []), 'hidden' => $hidden, 'wrong' => (object) app(Definition::class)->wrong($version->content['steps'])];
     }
 
     /** Who may read what a rule did: its steps run with the rights of its owner and can name what others may not know. */

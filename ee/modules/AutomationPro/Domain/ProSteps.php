@@ -53,6 +53,9 @@ final class ProSteps extends AutomationSource
     /** Characters an approval shows; what goes out after it has to fit in. */
     private const int MAX_SHOWN = 15000;
 
+    /** As kept: with a point, at most two digits after it. */
+    private const string PRICE = '/^\d{1,9}(?:\.\d{1,2})?\z/';
+
     public function __construct(
         private readonly Automations $automations,
         private readonly Clock $clock,
@@ -133,7 +136,7 @@ final class ProSteps extends AutomationSource
             ])] : []),
             ...($this->sends($user, $projectId) ? [self::action('mail', null, [self::setting('to', 'text', true), self::setting('subject', 'text', true), self::setting('text', 'long', true)])] : []),
             ...($targets === [] || ! $this->sends($user, $projectId) ? [] : [self::action('webhook', null, [self::setting('target', 'choice', true, $targets), self::setting('text', 'long', false)])]),
-            ...($customers === [] ? [] : [self::action('invoice', null, [self::setting('customer', 'choice', true, $customers), self::setting('line', 'text', true), self::setting('quantity', 'number', true), self::setting('price', 'text', true)])]),
+            ...($customers === [] ? [] : [self::action('invoice', null, [self::setting('customer', 'choice', true, $customers), self::setting('line', 'text', true), self::setting('quantity', 'number', true), self::setting('price', 'amount', true)])]),
             self::action('note', null, [self::setting('text', 'text', true)]),
         ];
     }
@@ -173,6 +176,14 @@ final class ProSteps extends AutomationSource
     public function next(string $trigger, mixed $settings, CarbonImmutable $after): ?CarbonImmutable
     {
         return in_array($trigger, ['automation_pro.schedule', 'automation_pro.tasks'], true) && is_array($settings) ? $this->clock->next($settings, $after) : null;
+    }
+
+    public function wrong(string $action, array $settings): ?array
+    {
+        $price = is_string($settings['price'] ?? null) ? str_replace(',', '.', trim($settings['price'])) : '';
+
+        // What a word fills in is looked at when the rule runs.
+        return $action === 'automation_pro.invoice' && preg_match('/\{\{\s*[a-z_.]+\s*\}\}/', $price) !== 1 && preg_match(self::PRICE, $price) !== 1 ? ['price', (string) __('automation_pro:errors.price_unread')] : null;
     }
 
     public function act(string $action, array $settings, Happened $happened, User $as, bool $trial): Done
@@ -347,7 +358,7 @@ final class ProSteps extends AutomationSource
     {
         abort_unless($this->invoices($as), 403);
         $name = app(CompanyDirectory::class)->names([$customer])[$customer] ?? throw ValidationException::withMessages(['customer' => __('automation:errors.choice')]);
-        if (preg_match('/^[1-9]\d{0,3}\z/', $quantity) !== 1 || preg_match('/^\d{1,9}(?:\.\d{1,2})?\z/', $price) !== 1) {
+        if (preg_match('/^[1-9]\d{0,3}\z/', $quantity) !== 1 || preg_match(self::PRICE, $price) !== 1) {
             throw ValidationException::withMessages(['price' => __('automation_pro:errors.price')]);
         }
         if (! $trial) {
@@ -420,7 +431,7 @@ final class ProSteps extends AutomationSource
     }
 
     /**
-     * @param  'text'|'long'|'number'|'choice'|'choices'|'query'|'steps'  $kind
+     * @param  'text'|'long'|'number'|'amount'|'choice'|'choices'|'query'|'steps'  $kind
      * @param  list<Option>  $options
      * @return Setting
      */

@@ -210,7 +210,7 @@ final class Definition
                 'number' => preg_match('/^-?\d{1,4}\z/', $value) === 1 ?: self::refuse($at, 'number'),
                 'decimal' => preg_match('/^-?\d{1,14}([.,]\d{1,4})?\z/', $value) === 1 ?: self::refuse($at, 'decimal'),
                 'query' => $this->query($value, $trigger, $user, $projectId, $at),
-                'text' => $this->text($value, 255, $trigger, $at, $setting['words'] ?? true),
+                'text', 'amount' => $this->text($value, 255, $trigger, $at, $setting['words'] ?? true),
                 default => $this->text($value, 5000, $trigger, $at),
             };
             $range = $setting['range'] ?? null;
@@ -220,10 +220,35 @@ final class Definition
                     throw ValidationException::withMessages([$at => __($range['error'])]);
                 }
             }
-            $values[$setting['key']] = $value;
+            $values[$setting['key']] = $setting['kind'] === 'amount' ? str_replace(',', '.', $value) : $value;
         }
 
         return $values;
+    }
+
+    /**
+     * What a rule saved earlier says that cannot be taken like this any more, by its place as check() names it (S-1944).
+     *
+     * @param  array<mixed>  $steps
+     * @return array<string, string>
+     */
+    public function wrong(array $steps, string $path = 'steps'): array
+    {
+        $found = [];
+        foreach ($steps as $i => $step) {
+            $do = is_array($step) && is_string($step['do'] ?? null) ? $step['do'] : '';
+            /** @var array<string, mixed> $settings */
+            $settings = is_array($step) && is_array($step['settings'] ?? null) ? $step['settings'] : [];
+            $wrong = $this->automations->source(explode('.', $do)[0])?->wrong($do, $settings);
+            if ($wrong !== null) {
+                $found["{$path}.{$i}.settings.{$wrong[0]}"] = $wrong[1];
+            }
+            foreach ($settings as $key => $value) {
+                $found += is_array($value) ? $this->wrong($value, "{$path}.{$i}.settings.{$key}") : [];
+            }
+        }
+
+        return $found;
     }
 
     /** @param Trigger $trigger */

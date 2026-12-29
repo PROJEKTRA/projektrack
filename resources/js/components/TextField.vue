@@ -8,7 +8,7 @@ import FieldHint from '@/components/FieldHint.vue';
 import InputError from '@/components/InputError.vue';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { readDecimal, showDecimal } from '@/lib/decimal';
+import { readDecimal, showAmount, showDecimal } from '@/lib/decimal';
 
 const props = defineProps<{
     name: string;
@@ -22,6 +22,8 @@ const props = defineProps<{
     inputmode?: 'decimal' | 'numeric';
     /** A number in the format of the person; so is every field with the `decimal` keyboard. */
     decimal?: boolean;
+    /** A decimal field that shows an amount with its thousands: 1.500,00. */
+    grouped?: boolean;
     /** What a difficult field is for, with an example; opened by a sign beside the label. */
     hint?: string;
     /** What counts while the field is empty. */
@@ -37,7 +39,7 @@ const isDecimal = computed(
 );
 const shown = () =>
     isDecimal.value
-        ? showDecimal(String(value.value ?? ''))
+        ? (props.grouped ? showAmount : showDecimal)(String(value.value ?? ''))
         : (value.value ?? '');
 const text = ref(shown());
 

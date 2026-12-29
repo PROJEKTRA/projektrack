@@ -78,7 +78,9 @@ const form = reactive({
     ) as Condition[],
     steps: JSON.parse(JSON.stringify(props.rule?.steps ?? [])) as Step[],
 });
-const errors = ref<Record<string, string | undefined>>({});
+const errors = ref<Record<string, string | undefined>>({
+    ...props.rule?.wrong,
+});
 const saving = ref(false);
 const trigger = computed(() =>
     offered.value.triggers.find((x) => x.key === form.trigger),

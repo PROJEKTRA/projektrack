@@ -12,7 +12,8 @@ import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import { t } from '@/i18n/strings';
-import { formatHours, parseHours } from '@/lib/hours';
+import { formatHours } from '@/lib/hours';
+import { hoursUnread, readHours } from '../money';
 import type { ContractData } from '../types';
 
 const props = defineProps<{
@@ -68,13 +69,27 @@ function submit(): void {
         return;
     }
 
+    // What cannot be read stays in the dialog as an error and is never sent as minutes.
+    const unread = form.quotas.flatMap((q, i) =>
+        q.minutes.trim() !== '' && readHours(q.minutes) === null
+            ? [[`quotas.${i}.minutes`, hoursUnread()]]
+            : [],
+    );
+    form.clearErrors();
+
+    if (unread.length > 0) {
+        form.setError(Object.fromEntries(unread));
+
+        return;
+    }
+
     form.transform(({ quotas }) => ({
         // A row nobody filled in is none.
         quotas: quotas
             .filter((q) => q.job_role_id !== '' || q.minutes !== '')
             .map((q) => ({
                 ...q,
-                minutes: parseHours(q.minutes) ?? q.minutes,
+                minutes: readHours(q.minutes),
             })),
     })).put(
         RoleQuotaController.update.url([props.projectId, props.contract.id]),

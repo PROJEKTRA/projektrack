@@ -163,5 +163,6 @@
     "rights.connections_manage": "Verbindungen für Regeln verwalten",
     "rights.connections_manage_help": "Andere Systeme einrichten, die Regeln aufrufen dürfen oder die eine Regel starten dürfen, mit ihren geheimen Schlüsseln. Das Schreiben der Regeln gehört nicht dazu.",
     "rights.send": "Mit Regeln nach außen senden",
-    "rights.send_help": "Eigene Regeln dürfen E-Mails an Adressen außerhalb der Firma senden und Daten an andere Systeme weitergeben. Braucht auch „Regeln erstellen und ändern“."
+    "rights.send_help": "Eigene Regeln dürfen E-Mails an Adressen außerhalb der Firma senden und Daten an andere Systeme weitergeben. Braucht auch „Regeln erstellen und ändern“.",
+    "errors.price_unread": "Der Preis ist nicht lesbar. Ein Betrag hat höchstens zwei Stellen nach dem Komma, zum Beispiel 450,00."
 }

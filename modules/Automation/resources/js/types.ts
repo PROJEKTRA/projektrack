@@ -18,6 +18,7 @@ export type Setting = {
         | 'long'
         | 'number'
         | 'decimal'
+        | 'amount'
         | 'choice'
         | 'choices'
         | 'query'
@@ -90,6 +91,8 @@ export type Rule = {
     next_run: string | null;
     /** The conditions ask for what the person may not know. */
     hidden: boolean;
+    /** What was saved before and cannot be taken any more: the message by its place. */
+    wrong: Record<string, string>;
     trigger: string;
     on: Values;
     query: string;

@@ -28,6 +28,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia;
+use Laravel\Sanctum\Sanctum;
+use Modules\Automation\Domain\Definition;
 use Modules\Automation\Domain\Rule;
 use Modules\Automation\Domain\RuleNotice;
 use Modules\Automation\Domain\RuleVersion;
@@ -40,6 +42,7 @@ use Modules\AutomationPro\Domain\Connection;
 use Modules\AutomationPro\Domain\Connections;
 use Modules\AutomationPro\Domain\StepMail;
 use Modules\Crm\Domain\Company;
+use Modules\Invoices\Domain\Invoice;
 use Modules\Projects\Domain\Project;
 use Modules\Work\Domain\Issue;
 use Modules\Work\Domain\IssueComment;
@@ -837,4 +840,109 @@ it('ends the call of a connection at an endless answer (S-1779, AUT-7)', functio
     });
     app(Connections::class)->send($out, ['x' => 1]);
     expect($took)->toBe([20480, 0]);
+});
+
+/** A step that drafts an invoice of one line. @return array{do: string, settings: array<string, mixed>} */
+function invoiceStep(string $price): array
+{
+    $customer = Company::query()->firstOrFail();
+    $customer->update(['currency' => 'BAM']);
+
+    return ['do' => 'automation_pro.invoice', 'settings' => ['customer' => $customer->id, 'line' => 'Maintenance', 'quantity' => '1', 'price' => $price]];
+}
+
+function viewerRole(): Role
+{
+    $role = Role::query()->create(['name' => 'Viewer', 'key' => 'viewer'])->refresh();
+    app(RoleManager::class)->grant($role, ['automation.view']);
+
+    return $role;
+}
+
+/** What stands in a rule from before S-1944, which only looked at a price when it ran. */
+function priceFromBefore(Rule $rule, string $price): void
+{
+    $version = RuleVersion::query()->findOrFail($rule->current_version_id);
+    $content = $version->content;
+    $content['steps'][0]['settings']['price'] = $price;
+    DB::table('automation_rule_versions')->where('id', $version->id)->update(['content' => json_encode($content)]);
+}
+
+it('keeps the price of an invoice step in one spelling and drafts with it (S-1944)', function (string $sent, string $kept) {
+    app(TenantModules::class)->enable('invoices');
+    app()->forgetScopedInstances();
+    // The page sends "1.500,00" of a Bosnian as 1500.00; other programs may still send a comma.
+    $rule = proRule('work.created', [invoiceStep($sent)]);
+    expect(RuleVersion::query()->findOrFail($rule->current_version_id)->content['steps'][0]['settings']['price'])->toBe($kept);
+    $this->get('/automation')->assertInertia(fn (AssertableInertia $p) => $p->where('rules.0.wrong', []));
+
+    proIssue('One');
+    proWork();
+    expect(Run::query()->sole()->status)->toBe('done');
+    $invoice = Invoice::query()->with('lines')->sole();
+    expect($invoice->lines->sole()->net_minor)->toBe(150000)->and($invoice->currency)->toBe('BAM');
+})->with([['1500.00', '1500.00'], ['1500,00', '1500.00'], ['1500', '1500']]);
+
+it('refuses a price nobody can read when the rule is saved, by page and API, and saves nothing (S-1944)', function (string $price) {
+    app(TenantModules::class)->enable('invoices');
+    app()->forgetScopedInstances();
+    $rule = ['name' => 'R', 'project_id' => null, 'trigger' => 'work.created', 'on' => [], 'query' => '', 'steps' => [say('x'), invoiceStep($price)]];
+    $said = 'The price cannot be read. An amount has at most two digits after the point, for example 450.00.';
+    $this->actingAs($this->admin)->post('/automation', $rule)->assertSessionHasErrors(['steps.1.settings.price' => $said]);
+    Sanctum::actingAs($this->admin, ['*']);
+    $this->postJson('/api/v1/automation', $rule)->assertUnprocessable()->assertJsonPath('errors', ['steps.1.settings.price' => [$said]]);
+    expect(Rule::query()->count())->toBe(0);
+})->with(['1.500', '1.500,00', '1,500.00', '-5', '1234567890', 'abc']);
+
+it('marks a rule from before whose price nobody can read, and drafts nothing until it is saved again (S-1944)', function () {
+    app(TenantModules::class)->enable('invoices');
+    app()->forgetScopedInstances();
+    $rule = proRule('work.created', [invoiceStep('450.00')]);
+    priceFromBefore($rule, '1.500,00');
+    $said = 'The price cannot be read. An amount has at most two digits after the point, for example 450.00.';
+    $this->get('/automation')->assertInertia(fn (AssertableInertia $p) => $p->where('rules.0.wrong', ['steps.0.settings.price' => $said]));
+    $this->get("/automation/{$rule->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('rule.wrong', ['steps.0.settings.price' => $said]));
+    proIssue('One');
+    proWork();
+    expect(Run::query()->sole()->status)->toBe('failed')->and(Invoice::query()->count())->toBe(0);
+    $this->put("/automation/{$rule->id}/switch", ['enabled' => true])->assertSessionHasErrors('steps.0.settings.price');
+
+    $this->put("/automation/{$rule->id}", ['name' => 'R', 'project_id' => null, 'trigger' => 'work.created', 'on' => [], 'query' => '', 'steps' => [invoiceStep('1500.00')], 'version' => 1])->assertSessionHasNoErrors();
+    $this->get('/automation')->assertInertia(fn (AssertableInertia $p) => $p->where('rules.0.wrong', []));
+    proIssue('Two');
+    proWork();
+    expect(Invoice::query()->with('lines')->sole()->lines->sole()->net_minor)->toBe(150000);
+});
+
+it('finds such a price in a part of another step, and leaves alone what can be read or is filled in later (S-1944)', function () {
+    app(TenantModules::class)->enable('invoices');
+    app()->forgetScopedInstances();
+    $wrong = fn (string $price): array => app(Definition::class)->wrong([say('x'), ['do' => 'automation_pro.if', 'settings' => ['query' => 'priority = high', 'then' => [invoiceStep($price)], 'else' => []]]]);
+    expect(array_keys($wrong('1.500,00')))->toBe(['steps.1.settings.then.0.settings.price'])
+        ->and($wrong('1500,00'))->toBe([])->and($wrong('{{ hook.title }}'))->toBe([]);
+
+    $rule = proRule('work.created', [invoiceStep('{{task.title}}')]);
+    // A comma that could always be read goes on working.
+    priceFromBefore($second = proRule('work.created', [invoiceStep('450.00')]), '1500,00');
+    $this->put("/automation/{$second->id}/switch", ['enabled' => true])->assertSessionHasNoErrors();
+    proIssue('99.50');
+    proWork();
+    expect(Invoice::query()->with('lines')->get()->map(fn (Invoice $i) => $i->lines->sole()->net_minor)->sort()->values()->all())->toBe([9950, 150000])
+        ->and($rule->refresh()->paused)->toBeNull();
+});
+
+it('shows the price to who may only see rules and lets nobody else change it (S-1944)', function () {
+    app(TenantModules::class)->enable('invoices');
+    app()->forgetScopedInstances();
+    $rule = proRule('work.created', [invoiceStep('1500.00')]);
+    $change = ['name' => 'R', 'project_id' => null, 'trigger' => 'work.created', 'on' => [], 'query' => '', 'steps' => [invoiceStep('1.00')], 'version' => 1];
+    $viewer = proUser('employee', 'Viewer');
+    app(RoleManager::class)->assign($viewer, viewerRole());
+    app()->forgetScopedInstances();
+    auth()->logout();
+    $this->flushSession()->actingAs($viewer)->get("/automation/{$rule->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('rule.steps.0.settings.price', '1500.00')->where('canManage', false));
+    $this->put("/automation/{$rule->id}", $change)->assertForbidden();
+    Sanctum::actingAs($viewer, ['*']);
+    $this->putJson("/api/v1/automation/{$rule->id}", $change)->assertForbidden();
+    expect($rule->refresh()->name)->not->toBe('R');
 });

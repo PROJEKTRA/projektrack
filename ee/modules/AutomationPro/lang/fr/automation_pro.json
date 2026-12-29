@@ -163,5 +163,6 @@
     "rights.connections_manage": "Gérer les connexions des règles",
     "rights.connections_manage_help": "Configurer les autres systèmes que les règles peuvent appeler ou qui peuvent lancer une règle, avec leurs clés secrètes. L’écriture des règles n’est pas comprise.",
     "rights.send": "Envoyer à l’extérieur par des règles",
-    "rights.send_help": "Ses propres règles peuvent envoyer des e-mails à des adresses extérieures à l’entreprise et transmettre des données à d’autres systèmes. Nécessite aussi « Créer et modifier des règles »."
+    "rights.send_help": "Ses propres règles peuvent envoyer des e-mails à des adresses extérieures à l’entreprise et transmettre des données à d’autres systèmes. Nécessite aussi « Créer et modifier des règles ».",
+    "errors.price_unread": "Le prix est illisible. Un montant a au plus deux chiffres après la virgule, par exemple 450.00."
 }

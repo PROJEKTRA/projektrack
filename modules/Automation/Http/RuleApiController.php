@@ -31,7 +31,7 @@ class RuleApiController extends Controller
 
     private const array CONTENT = ['name' => self::TEXT, 'project_id' => self::NULLABLE, 'trigger' => self::TEXT, 'on' => self::FREE, 'query' => self::TEXT, 'conditions' => self::CONDITIONS, 'steps' => self::STEPS];
 
-    private const array RULE = ['type' => 'object', 'required' => ['id', 'name', 'enabled', 'version', 'trigger', 'steps'], 'properties' => ['id' => self::TEXT, ...self::CONTENT, 'owner' => self::TEXT, 'enabled' => ['type' => 'boolean'], 'paused' => self::NULLABLE, 'version' => ['type' => 'integer'], 'next_run' => self::NULLABLE, 'hidden' => ['type' => 'boolean', 'description' => 'The conditions ask for what the user may not know: they are left out, and so are the runs.']]];
+    private const array RULE = ['type' => 'object', 'required' => ['id', 'name', 'enabled', 'version', 'trigger', 'steps'], 'properties' => ['id' => self::TEXT, ...self::CONTENT, 'owner' => self::TEXT, 'enabled' => ['type' => 'boolean'], 'paused' => self::NULLABLE, 'version' => ['type' => 'integer'], 'next_run' => self::NULLABLE, 'hidden' => ['type' => 'boolean', 'description' => 'The conditions ask for what the user may not know: they are left out, and so are the runs.'], 'wrong' => ['type' => 'object', 'additionalProperties' => self::TEXT, 'description' => 'What a rule saved earlier says that cannot be taken any more, for example a price nobody can read: the message by its place, such as "steps.0.settings.price". Empty when all is well.']]];
 
     private const array ID = ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => self::TEXT]];
 
