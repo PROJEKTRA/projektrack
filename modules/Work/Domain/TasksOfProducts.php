@@ -8,6 +8,7 @@
 namespace Modules\Work\Domain;
 
 use App\Models\User;
+use App\Support\Lists;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -129,6 +130,13 @@ final class TasksOfProducts implements ProductTasks
     public function inRelease(string $releaseId, User $user): array
     {
         return array_values($this->read($this->access->visible(self::effective($this->types->ofLevels(Issue::query(), 0, 1), $releaseId), $user)->orderBy('project_id')->orderBy('rank')->limit(self::MOST)));
+    }
+
+    public function finished(string $releaseId, User $user): array
+    {
+        $found = $this->access->visible(self::effective($this->types->ofLevels(Issue::query()->where('status_category', 'done'), 0), $releaseId), $user)->with('labels')->orderBy('project_id')->orderBy('rank')->orderBy('id')->get();
+
+        return array_values($found->map(fn (Issue $i): array => ['id' => $i->id, 'title' => $i->title, 'kind' => $this->types->find($i->issue_type_id)?->standard, 'labels' => Lists::strings($i->labels->pluck('name'))])->all());
     }
 
     public function release(array $ids, ?string $releaseId, User $actor): void

@@ -277,3 +277,15 @@ Wer einen Vorgang ändern darf, darf ihn in ein Release nehmen. Die Tage des Rel
 Die Zahlen zählen Vorgänge der Projekte, die Sie öffnen dürfen. Zeigt Ihre Firma ganze Zahlen, sagt die Seite, wenn auch Arbeit in anderen Projekten gezählt ist.
 
 **Das Release ist draußen**: Wählen Sie **Veröffentlichen**, geben Sie den wirklichen Tag ein (heute oder früher) und sagen Sie, wohin die offenen Vorgänge gehen. Die Seite hält fest, wie viel von allem Geplanten erledigt war und um wie viele Tage es später oder früher kam. Spätere Änderungen an Vorgängen ändern das nicht. Aus Versehen? Am selben Tag öffnet **Zurücknehmen** das Release wieder, mit oder ohne die verschobenen Vorgänge, solange keine Notizen veröffentlicht sind.
+
+<!-- help: Product::Notes -->
+## Die Notizen zu einem Release schreiben
+
+Öffnen Sie ein Release, dann **Notizen**.
+
+1. **Entwurf machen** setzt die Titel erledigter Vorgänge in Gruppen: neu, besser, repariert. Schlüssel, Namen von Personen, offene Vorgänge und Vorgänge mit dem Label "internal" sind nicht darin. Die Firma kann in den Einstellungen ein anderes Label wählen.
+2. Machen Sie die Sätze gut und wählen Sie **Entwurf speichern**. Machen Sie später noch einmal einen Entwurf, bleibt Ihr Text, und das Neue steht daneben.
+3. Schreiben Sie den Text für jede Sprache der Firma. **Veröffentlichen** nennt die fehlenden; Sie können auch ohne sie veröffentlichen.
+4. Eine veröffentlichte Version bleibt, wie sie ist. Eine Korrektur wird Version 2, und beide lassen sich lesen.
+
+Ist KI eingeschaltet, schlägt **Sätze machen** einen Text vor. Er wird nur verwendet, wenn Sie ihn übernehmen, und nichts wird von selbst veröffentlicht. Wer das Produkt nur sehen darf, liest veröffentlichte Notizen und keinen Entwurf.

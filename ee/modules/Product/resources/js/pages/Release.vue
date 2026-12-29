@@ -3,8 +3,9 @@
     Proprietary. Not part of the Community Edition.
 -->
 <script setup lang="ts">
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import NotesController from '@/actions/Modules/Product/Http/NotesController';
 import ProductController from '@/actions/Modules/Product/Http/ProductController';
 import ReleaseController from '@/actions/Modules/Product/Http/ReleaseController';
 import FormDialog from '@/components/FormDialog.vue';
@@ -32,6 +33,8 @@ const props = defineProps<{
     today: string;
     /** Closed today: it can still be taken back. */
     undo: boolean;
+    /** Its notes are published. */
+    noted: boolean;
     may: { manage: boolean; tasks: boolean };
 }>();
 
@@ -180,6 +183,15 @@ const now = (task: Task) =>
                 </p>
             </div>
             <div class="flex flex-wrap gap-2">
+                <Button
+                    v-if="noted || (may.manage && release.state !== 'dropped')"
+                    variant="secondary"
+                    as-child
+                >
+                    <Link :href="NotesController.index(at)" data-test="notes">{{
+                        $t('product:notes.title')
+                    }}</Link>
+                </Button>
                 <Button
                     v-if="running && may.tasks"
                     data-test="add-tasks"

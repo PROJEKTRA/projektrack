@@ -14,6 +14,7 @@ use Inertia\Response as Page;
 use Modules\Product\Domain\Access;
 use Modules\Product\Domain\History;
 use Modules\Product\Domain\Release;
+use Modules\Product\Domain\ReleaseNotes;
 use Modules\Product\Domain\ReleasePlan;
 use Modules\Work\Contracts\ProductTasks;
 use Symfony\Component\HttpFoundation\Response;
@@ -54,7 +55,7 @@ class ReleaseController extends Screen
             'release' => $plan->read($model, [$one], $user)[0], 'tasks' => $tasks->inRelease($one->id, $user), 'history' => $history->of($one->id, $user),
         ], [
             'product' => $access->heading($model), 'may' => ['manage' => $access->may($user, 'product.manage'), 'tasks' => $access->mayAnywhere($user, 'work.edit')],
-            'today' => Access::today(), 'undo' => $plan->closedToday($one),
+            'today' => Access::today(), 'undo' => $plan->closedToday($one) && ! ReleaseNotes::published($one), 'noted' => ReleaseNotes::published($one),
             'others' => array_values(array_filter(ReleasePlan::open($model), fn (array $r): bool => $r['id'] !== $one->id)),
         ]);
     }

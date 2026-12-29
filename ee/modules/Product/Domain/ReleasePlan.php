@@ -95,6 +95,9 @@ final class ReleasePlan
             if (! $this->closedToday($release)) {
                 throw ValidationException::withMessages(['release' => __('product:errors.release_back')]);
             }
+            if (ReleaseNotes::published($release)) {
+                throw ValidationException::withMessages(['release' => __('product:errors.release_noted')]);
+            }
             if ($tasks && $release->moved !== null) {
                 $this->tasks->bringBack($release->moved['ids'], $release->moved['to'], $release->id, $actor);
             }

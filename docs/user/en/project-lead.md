@@ -276,3 +276,15 @@ Whoever may change a task may put it into a release. Its dates are changed only 
 The figures count tasks of the projects you may open. If your company shows whole figures, the page says when work in other projects is counted too.
 
 **The release is out**: choose **Release**, enter the real day (today or earlier) and say where the open tasks go. The page keeps how much was done of all that was planned, and how many days it was later or earlier. Later changes to tasks do not change that. By mistake? On the same day **Take back** opens the release again, with or without the tasks that were moved, as long as no notes are published.
+
+<!-- help: Product::Notes -->
+## Write the notes of a release
+
+Open a release, then **Notes**.
+
+1. **Make a draft** puts the titles of finished tasks into groups: new, better, repaired. Keys, names of people, open tasks and tasks with the label "internal" are not in it. The company can choose another label in Settings.
+2. Make the sentences good and **Save draft**. If you make a draft again later, your text stays and what is new stands beside it.
+3. Write the text for each language of the company. **Publish** names the ones that are missing; you can publish without them.
+4. A published version is kept as it is. A correction becomes version 2, and both can be read.
+
+Where AI is switched on, **Make sentences** proposes a text. It is used only when you take it, and nothing is published by itself. Who may only see the product reads published notes and no draft.

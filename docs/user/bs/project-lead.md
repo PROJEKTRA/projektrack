@@ -276,3 +276,15 @@ Ko smije mijenjati zadatak, smije ga staviti u izdanje. Datume izdanja mijenja s
 Brojke broje zadatke projekata koje smijete otvoriti. Ako vaša firma prikazuje cijele brojke, stranica kaže kad je uračunat i posao u drugim projektima.
 
 **Izdanje je izašlo**: izaberite **Izdaj**, unesite stvarni dan (danas ili ranije) i recite gdje idu otvoreni zadaci. Stranica čuva koliko je završeno od svega planiranog i koliko dana je bilo kasnije ili ranije. Kasnije promjene zadataka to ne mijenjaju. Greškom? Isti dan **Vrati** ponovo otvara izdanje, sa zadacima koji su premješteni ili bez njih, dok bilješke nisu objavljene.
+
+<!-- help: Product::Notes -->
+## Napišite bilješke o izdanju
+
+Otvorite izdanje, zatim **Bilješke**.
+
+1. **Napravi nacrt** stavlja naslove završenih zadataka u grupe: novo, bolje, popravljeno. Oznaka zadatka, imena osoba, otvoreni zadaci i zadaci s oznakom "internal" nisu u njemu. Firma može u Postavkama izabrati drugu oznaku.
+2. Dotjerajte rečenice i izaberite **Sačuvaj nacrt**. Ako kasnije ponovo napravite nacrt, vaš tekst ostaje, a novo stoji pored njega.
+3. Napišite tekst za svaki jezik firme. **Objavi** nabraja one koji nedostaju; možete objaviti i bez njih.
+4. Objavljena verzija ostaje kakva jeste. Ispravka postaje verzija 2, a obje se mogu čitati.
+
+Gdje je AI uključen, **Napravi rečenice** predlaže tekst. Koristi se samo ako ga prihvatite i ništa se ne objavljuje samo. Ko smije samo vidjeti proizvod čita objavljene bilješke, a ne nacrt.

@@ -73,6 +73,13 @@ interface ProductTasks
     public function inRelease(string $releaseId, User $user): array;
 
     /**
+     * The finished tasks of a release the person may open, for its notes.
+     *
+     * @return list<array{id: string, title: string, kind: string|null, labels: list<string>}> kind is story, task or bug; null for a type of the company
+     */
+    public function finished(string $releaseId, User $user): array;
+
+    /**
      * Puts tasks into a release or, with null, out of the one they are in. Needs the right to change each task.
      *
      * @param  list<string>  $ids

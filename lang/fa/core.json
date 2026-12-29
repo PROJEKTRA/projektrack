@@ -2465,5 +2465,6 @@
     "audit.action.product.order_returned": "ترتیب محصول در پروژه برگردانده شد",
     "audit.action.product.order_taken": "پروژه ترتیب محصول را پذیرفت",
     "audit.action.product.release_taken_back": "نسخه محصول: پس گرفته شد",
-    "audit.action.product.released": "نسخه محصول: منتشر شد"
+    "audit.action.product.released": "نسخه محصول: منتشر شد",
+    "audit.action.product.notes_published": "یادداشت‌های نسخه منتشر شد"
 }

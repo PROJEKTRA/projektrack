@@ -7,6 +7,8 @@
 
 namespace Modules\Product;
 
+use App\Ai\UseCase;
+use App\Ai\UseCases;
 use App\Automation\Automations;
 use App\DataReset\DataAreas;
 use App\Models\Tenant;
@@ -18,6 +20,7 @@ use Illuminate\Support\ServiceProvider;
 use Modules\Product\Domain\Access;
 use Modules\Product\Domain\Initiatives;
 use Modules\Product\Domain\ProductAutomation;
+use Modules\Product\Domain\ReleaseNotes;
 use Modules\Product\Domain\ReleasesOfTasks;
 use Modules\Product\Http\RoadmapViews;
 use Modules\Work\Contracts\Releases;
@@ -38,8 +41,10 @@ class ProductServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // What a data reset counts and keeps of this module (S-1743).
-        $this->app->make(DataAreas::class)->add('projects', ['products', 'product_projects', 'product_releases', 'product_events', 'product_goals', 'product_backlog_items', 'product_order_takes', 'product_initiatives', 'product_initiative_items']);
+        $this->app->make(DataAreas::class)->add('projects', ['products', 'product_projects', 'product_releases', 'product_release_notes', 'product_events', 'product_goals', 'product_backlog_items', 'product_order_takes', 'product_initiatives', 'product_initiative_items']);
         $this->app->make(Automations::class)->add('product', ProductAutomation::class);
+        // Makes sentences out of titles when the company has switched it on; a person publishes (S-2065).
+        $this->app->make(UseCases::class)->add(new UseCase(ReleaseNotes::AI, 'customer', ['texts']));
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         // Also where the module is switched off: what was deleted ends all the same.

@@ -14,6 +14,8 @@ use Modules\Product\Http\GoalApiController;
 use Modules\Product\Http\GoalController;
 use Modules\Product\Http\InitiativeApiController;
 use Modules\Product\Http\InitiativeController;
+use Modules\Product\Http\NotesApiController;
+use Modules\Product\Http\NotesController;
 use Modules\Product\Http\ProductApiController;
 use Modules\Product\Http\ProductController;
 use Modules\Product\Http\ReleaseApiController;
@@ -64,6 +66,13 @@ $initiatives = [
     ['delete', '{product}/initiatives/{initiative}/deleted', 'restore', 'initiatives.restore', $manage],
 ];
 
+$notes = [
+    ['get', '{product}/releases/{release}/notes', 'index', 'notes.index', $view],
+    ['put', '{product}/releases/{release}/notes', 'save', 'notes.save', $manage],
+    ['post', '{product}/releases/{release}/notes/published', 'publish', 'notes.publish', $manage],
+    ['post', '{product}/releases/{release}/notes/proposal', 'propose', 'notes.propose', $manage],
+];
+
 $backlog = [
     ['get', '{product}/backlog', 'index', 'backlog.index', $view],
     ['put', '{product}/backlog/{issue}/place', 'move', 'backlog.move', $manage],
@@ -92,6 +101,7 @@ $pages = [
     [BacklogController::class, BacklogApiController::class, $backlog],
     [GoalController::class, GoalApiController::class, $goals],
     [ProductController::class, ProductApiController::class, $products],
+    [NotesController::class, NotesApiController::class, $notes],
     [ReleaseController::class, ReleaseApiController::class, $releases],
     [InitiativeController::class, InitiativeApiController::class, $initiatives],
 ];

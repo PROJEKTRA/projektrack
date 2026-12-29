@@ -2465,5 +2465,6 @@
     "audit.action.product.order_returned": "Reihenfolge eines Produkts im Projekt zurückgenommen",
     "audit.action.product.order_taken": "Projekt hat die Reihenfolge eines Produkts übernommen",
     "audit.action.product.release_taken_back": "Release eines Produkts: zurückgenommen",
-    "audit.action.product.released": "Release eines Produkts: veröffentlicht"
+    "audit.action.product.released": "Release eines Produkts: veröffentlicht",
+    "audit.action.product.notes_published": "Notizen zu einem Release veröffentlicht"
 }

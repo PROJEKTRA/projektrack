@@ -2465,5 +2465,6 @@
     "audit.action.product.order_returned": "Redoslijed proizvoda vraćen iz projekta",
     "audit.action.product.order_taken": "Projekat preuzeo redoslijed proizvoda",
     "audit.action.product.release_taken_back": "Izdanje proizvoda: vraćeno",
-    "audit.action.product.released": "Izdanje proizvoda: izašlo"
+    "audit.action.product.released": "Izdanje proizvoda: izašlo",
+    "audit.action.product.notes_published": "Bilješke o izdanju objavljene"
 }

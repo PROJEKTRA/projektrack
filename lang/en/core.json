@@ -2465,5 +2465,6 @@
     "audit.action.product.order_returned": "Order of a product taken back from a project",
     "audit.action.product.order_taken": "Order of a product taken over by a project",
     "audit.action.product.release_taken_back": "Release of a product: taken back",
-    "audit.action.product.released": "Release of a product: out"
+    "audit.action.product.released": "Release of a product: out",
+    "audit.action.product.notes_published": "Notes of a release published"
 }

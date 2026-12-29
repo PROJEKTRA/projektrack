@@ -2465,5 +2465,6 @@
     "audit.action.product.order_returned": "ترتيب منتج: أُلغي في مشروع",
     "audit.action.product.order_taken": "مشروع اعتمد ترتيب منتج",
     "audit.action.product.release_taken_back": "إصدار منتج: سُحب",
-    "audit.action.product.released": "إصدار منتج: صدر"
+    "audit.action.product.released": "إصدار منتج: صدر",
+    "audit.action.product.notes_published": "نُشرت ملاحظات إصدار"
 }
