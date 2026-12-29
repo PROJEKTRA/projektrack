@@ -148,6 +148,8 @@ A customer wants the service report in its own form? Open **Service reports** an
 
 A report takes the nearest template: that of its customer in its language, then that of the customer, of the language, and last the one for all. The new one replaces the old one for the same choice. Approved reports keep their files, also when you change or remove the template.
 
+Office programs sometimes leave parts in a file that nothing in the document refers to, for example from an older version. The page says how many there are. No report gives them out, also not from a template you uploaded earlier.
+
 A template is only for the DOCX file. The PDF keeps the look of the program, and it is the PDF that goes out by e-mail. A report on a person never takes a template.
 
 Refused are files with macros, comments or tracked changes, with pictures or fields taken from elsewhere, and files over 5 MB. The message says what to change.

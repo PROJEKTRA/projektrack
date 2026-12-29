@@ -148,6 +148,8 @@ Klijent želi servisni izvještaj u svom obliku? Otvorite **Servisni izvještaji
 
 Izvještaj uzima najbliži obrazac: svog klijenta na svom jeziku, zatim obrazac klijenta, jezika i na kraju onaj za sve. Novi zamjenjuje stari za isti izbor. Odobreni izvještaji zadržavaju svoje datoteke, i kad obrazac promijenite ili uklonite.
 
+Programi za tekst ponekad ostave u datoteci dijelove na koje ništa u dokumentu ne upućuje, na primjer iz starije verzije. Stranica kaže koliko ih ima. Nijedan izvještaj ih ne izdaje, ni iz obrasca koji ste ranije učitali.
+
 Obrazac važi samo za DOCX datoteku. PDF zadržava izgled programa, a e-mailom se šalje upravo PDF. Izvještaj o jednoj osobi nikad ne koristi obrazac.
 
 Odbijaju se datoteke s makroima, komentarima ili praćenim izmjenama, sa slikama ili poljima koja se uzimaju s drugog mjesta i datoteke veće od 5 MB. Poruka kaže šta treba izmijeniti.

@@ -18,6 +18,7 @@ use DOMXPath;
 use Illuminate\Support\Facades\File;
 use Illuminate\Validation\ValidationException;
 use LogicException;
+use RuntimeException;
 use ZipArchive;
 
 /**
@@ -104,8 +105,10 @@ final readonly class DocxTemplate
     /**
      * @param  array<string, DOMDocument>  $texts  the document, its headers and footers, by the name of the part
      * @param  string  $main  the name of the document itself
+     * @param  array<string, true>  $kept  the parts a filled file has, in small letters: those the document leads to (S-1947)
+     * @param  int  $unused  how many parts nothing in the document refers to; they are not given out
      */
-    private function __construct(private string $bytes, private array $texts, private string $main) {}
+    private function __construct(private string $bytes, private array $texts, private string $main, private array $kept, public int $unused) {}
 
     /** @throws ValidationException when the file is not one that may be used */
     public static function open(string $bytes, string $field = 'file'): self
@@ -155,7 +158,7 @@ final readonly class DocxTemplate
                     if ($relations > self::RELATIONS) {
                         $refuse('file');
                     }
-                    $of = str_replace('_rels/', '', substr($name, 0, -5));
+                    $of = self::owner($name);
                     $outside[strtolower($of)] = self::relations($dom, $of, $names, $refuse);
                 }
             }
@@ -178,7 +181,9 @@ final readonly class DocxTemplate
             if ($opened !== [$main] || ! isset($doms[$main])) {
                 $refuse('file');
             }
-            $texts = array_intersect_key($doms, array_filter($types, fn (string $type): bool => preg_match('/\.(document\.main|header|footer)\+xml$/', $type) === 1));
+            $kept = self::kept($main, $doms, $names);
+            $unused = count(array_filter(array_diff_key($types, array_flip(array_intersect_key($names, $kept))), fn (string $name): bool => ! str_ends_with($name, '.rels') && preg_match(self::LEFT_OUT, $name) !== 1, ARRAY_FILTER_USE_KEY));
+            $texts = array_filter($doms, fn (string $name): bool => isset($kept[strtolower($name)]) && preg_match('/\.(document\.main|header|footer)\+xml$/', $types[$name] ?? '') === 1, ARRAY_FILTER_USE_KEY);
             // More pieces of text than any template has: each placeholder looks at those around it.
             if (array_sum(array_map(fn (DOMDocument $dom): int => $dom->getElementsByTagNameNS(self::W, 't')->length, $texts)) > self::PIECES) {
                 $refuse('file');
@@ -203,7 +208,7 @@ final readonly class DocxTemplate
                 }
             }
 
-            return new self($bytes, $texts, $main);
+            return new self($bytes, $texts, $main, $kept, $unused);
         } finally {
             if ($open) {
                 $zip->close();
@@ -286,20 +291,30 @@ final readonly class DocxTemplate
         $parts[$this->main] = strtr($parts[$this->main], $marks);
 
         $file = self::onDisk($this->bytes);
+        $new = self::onDisk('');
         $zip = new ZipArchive;
+        // Written anew: a file can hold more beside its parts, for example a comment or a folder with a name.
+        $filled = new ZipArchive;
         try {
-            $zip->open($file);
+            $zip->open($file, ZipArchive::RDONLY);
+            $filled->open($new, ZipArchive::OVERWRITE);
             // Who made the template is not for the customer.
             for ($i = 0; $i < $zip->numFiles; $i++) {
                 $name = (string) $zip->getNameIndex($i);
-                if (preg_match(self::LEFT_OUT, $name) === 1) {
-                    $zip->deleteIndex($i);
-                } elseif ($name === 'docProps/core.xml') {
+                if (! isset($this->kept[strtolower($name)])) {
+                    continue;
+                }
+                if ($name === 'docProps/core.xml') {
                     $parts[$name] = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>'.htmlspecialchars(self::allowed($title), ENT_XML1).'</dc:title></cp:coreProperties>';
                 } elseif ($name === '[Content_Types].xml' || str_ends_with($name, '.rels')) {
                     $dom = self::read((string) $zip->getFromIndex($i)) ?? throw new LogicException("The template has no {$name} any more.");
-                    foreach (self::all($dom, '//*[local-name()="Override" or local-name()="Relationship"]') as $entry) {
-                        if (preg_match(self::LEFT_OUT, ltrim($entry->getAttribute('PartName'), '/')) === 1 || in_array(basename($entry->getAttribute('Type')), self::LEFT_OUT_RELATIONS, true)) {
+                    foreach (self::all($dom, '//*[local-name()="Override"]') as $entry) {
+                        if (! isset($this->kept[strtolower(ltrim($entry->getAttribute('PartName'), '/'))])) {
+                            $entry->parentNode?->removeChild($entry);
+                        }
+                    }
+                    foreach (self::all($dom, '//*[local-name()="Relationship"]') as $entry) {
+                        if (in_array(basename($entry->getAttribute('Type')), self::LEFT_OUT_RELATIONS, true) || (! self::outside($entry) && ! isset($this->kept[self::target(self::owner($name), $entry->getAttribute('Target'))]))) {
                             $entry->parentNode?->removeChild($entry);
                         }
                     }
@@ -309,16 +324,66 @@ final readonly class DocxTemplate
                     self::clean($dom);
                     $parts[$name] = (string) $dom->saveXML();
                 }
-            }
-            foreach ($parts as $name => $xml) {
-                $zip->addFromString($name, $xml);
+                $filled->addFromString($name, $parts[$name] ?? (string) $zip->getFromIndex($i));
             }
             $zip->close();
+            if (! $filled->close()) {
+                throw new RuntimeException('The filled template could not be written.');
+            }
 
-            return (string) file_get_contents($file);
+            return (string) file_get_contents($new);
         } finally {
             @unlink($file);
+            @unlink($new);
         }
+    }
+
+    /**
+     * What a filled file has: all that the relations lead to from the document, however far, with these relations, and
+     * what every file needs. What is left out leads nowhere.
+     *
+     * @param  array<string, DOMDocument>  $doms
+     * @param  array<array-key, string>  $names  all parts, by their name in small letters
+     * @return array<string, true> in small letters
+     */
+    private static function kept(string $main, array $doms, array $names): array
+    {
+        $of = [];
+        foreach ($doms as $name => $dom) {
+            if (str_ends_with($name, '.rels')) {
+                $of[strtolower(self::owner($name))] = [strtolower($name), $dom];
+            }
+        }
+        $kept = ['[content_types].xml' => true, '_rels/.rels' => true, 'docprops/core.xml' => true];
+        $next = [strtolower($main)];
+        while (($part = array_pop($next)) !== null) {
+            if (isset($kept[$part]) || ! isset($names[$part]) || preg_match(self::LEFT_OUT, $part) === 1) {
+                continue;
+            }
+            $kept[$part] = true;
+            if (isset($of[$part])) {
+                [$relations, $dom] = $of[$part];
+                $kept[$relations] = true;
+                foreach (self::all($dom, '//*[local-name()="Relationship"]') as $relation) {
+                    if (! self::outside($relation) && ! in_array(basename($relation->getAttribute('Type')), self::LEFT_OUT_RELATIONS, true)) {
+                        $next[] = self::target($part, $relation->getAttribute('Target'));
+                    }
+                }
+            }
+        }
+
+        return $kept;
+    }
+
+    /** The part a list of relations belongs to; none for the file as a whole. */
+    private static function owner(string $relations): string
+    {
+        return str_replace('_rels/', '', substr($relations, 0, -5));
+    }
+
+    private static function outside(DOMElement $relation): bool
+    {
+        return strcasecmp(trim($relation->getAttribute('TargetMode')), 'External') === 0;
     }
 
     /** Values a program keeps, who may change what in the template, and where a picture came from, are not for the customer. */
@@ -389,7 +454,7 @@ final readonly class DocxTemplate
         $outside = [];
         foreach (self::all($dom, '//*[local-name()="Relationship"]') as $relation) {
             $kind = basename($relation->getAttribute('Type'));
-            $external = strcasecmp(trim($relation->getAttribute('TargetMode')), 'External') === 0;
+            $external = self::outside($relation);
             if (! in_array($kind, self::KNOWN_RELATIONS, true) || ($external && ! ($kind === self::BASE && $of === 'word/settings.xml') && ($kind !== 'hyperlink' || preg_match('#^(https?://|mailto:)#i', $relation->getAttribute('Target')) !== 1))) {
                 $refuse('links', mb_substr($relation->getAttribute('Target'), 0, 100));
             }

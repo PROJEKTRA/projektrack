@@ -261,5 +261,6 @@
     "template.refused_part": "Datoteka ima dio koji program ne prihvata ({what}). Sačuvajte je ponovo kao DOCX u programu za pisanje, sa slikama kao PNG ili JPEG i bez dijagrama i umetnutih objekata.",
     "document.total_hours": "Ukupno sati",
     "template.unnamed": "Ne navodi vašu firmu ni oznakom ni kod potpisa: provjerite da li naziv stoji u zaglavlju.",
+    "template.unused": "{count, plural, one {# dio datoteke na koji ništa u dokumentu ne upućuje neće biti izdat.} few {# dijela datoteke na koje ništa u dokumentu ne upućuje neće biti izdata.} other {# dijelova datoteke na koje ništa u dokumentu ne upućuje neće biti izdato.}}",
     "template.refused_hidden": "Datoteka sadrži skriveni tekst ({what}) koji ne pokazuju ni primjer ni odštampana stranica, a klijent ga može naći. Prvo ga uklonite."
 }
