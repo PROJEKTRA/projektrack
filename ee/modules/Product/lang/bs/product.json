@@ -460,5 +460,12 @@
     "share.what": "2. Šta se vidi pored naslova",
     "share.withdraw": "Povuci",
     "share.withdraw_ask": "Link prestaje odmah. Povući ga?",
-    "toast.withdrawn": "Link više ne važi"
+    "toast.withdrawn": "Link više ne važi",
+    "overview.goals": "Otvoreni ciljevi",
+    "overview.initiatives": "Sada u radu",
+    "overview.releases": "Naredna izdanja",
+    "overview.no_goals": "Nema otvorenog cilja. Napišite šta proizvod treba da postigne.",
+    "overview.no_initiatives": "Na mapi puta nema ničega pod „Sada“.",
+    "overview.no_releases": "Nijedno izdanje nije planirano.",
+    "overview.until": "do {day}"
 }

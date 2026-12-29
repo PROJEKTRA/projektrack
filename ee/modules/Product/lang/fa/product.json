@@ -460,5 +460,12 @@
     "share.what": "۲. افزون بر عنوان چه نشان داده شود",
     "share.withdraw": "پس گرفتن",
     "share.withdraw_ask": "پیوند بی‌درنگ پایان می‌یابد. پس گرفته شود؟",
-    "toast.withdrawn": "پیوند پایان یافت"
+    "toast.withdrawn": "پیوند پایان یافت",
+    "overview.goals": "هدف‌های باز",
+    "overview.initiatives": "اکنون در دست کار",
+    "overview.releases": "نسخه‌های بعدی",
+    "overview.no_goals": "هیچ هدف بازی نیست. بنویسید محصول باید به چه برسد.",
+    "overview.no_initiatives": "در نقشه راه چیزی زیر «اکنون» نیست.",
+    "overview.no_releases": "هیچ نسخه‌ای برنامه‌ریزی نشده است.",
+    "overview.until": "تا {day}"
 }

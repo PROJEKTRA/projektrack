@@ -128,3 +128,14 @@ it('says the same by API as on the page, and nothing while the module is off', f
     app()->forgetScopedInstances();
     $this->getJson("/api/v1/products/{$product->id}")->assertNotFound();
 });
+
+it('shows on the page of the product where it stands: open goals, what is in work now, the next releases', function () {
+    $this->product = pdProduct();
+    $this->actingAs($this->selma)->post("/products/{$this->product->id}/goals", ['title' => 'Fewer calls', 'ends_on' => '2027-06-30'])->assertSessionHasNoErrors();
+    pdInitiative($this->product, 'Offline mode', ['horizon' => 'now']);
+    pdInitiative($this->product, 'Some day');
+    pdInitiative($this->product, 'Finished', ['horizon' => 'now', 'state' => 'done']);
+    pdRelease('1.4');
+
+    $this->get("/products/{$this->product->id}")->assertInertia(fn (AssertableInertia $p) => $p->has('goals', 1)->where('goals.0.title', 'Fewer calls')->has('initiatives', 1)->where('initiatives.0.title', 'Offline mode')->has('releases', 1));
+});

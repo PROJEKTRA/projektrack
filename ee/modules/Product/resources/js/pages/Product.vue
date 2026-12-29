@@ -3,20 +3,35 @@
     Proprietary. Not part of the Community Edition.
 -->
 <script setup lang="ts">
-import { Head, router, useForm } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import GoalController from '@/actions/Modules/Product/Http/GoalController';
+import InitiativeController from '@/actions/Modules/Product/Http/InitiativeController';
 import ProductController from '@/actions/Modules/Product/Http/ProductController';
+import ReleaseController from '@/actions/Modules/Product/Http/ReleaseController';
 import FormDialog from '@/components/FormDialog.vue';
 import { Button } from '@/components/ui/button';
+import { formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import CheckList from '../components/CheckList.vue';
 import ProductDialog from '../components/ProductDialog.vue';
 import ProductHead from '../components/ProductHead.vue';
-import type { Errors, Named, Product } from '../types';
+import ProgressBar from '../components/ProgressBar.vue';
+import type {
+    Errors,
+    Goal,
+    Initiative,
+    Named,
+    Product,
+    Release,
+} from '../types';
 
 const props = defineProps<{
     product: Product;
     may: { manage: boolean };
+    goals: Goal[];
+    initiatives: Initiative[];
+    releases: Release[];
     projects?: Named[];
     people?: Named[];
     colors?: string[];
@@ -62,6 +77,53 @@ function close(closed: boolean): void {
         );
     }
 }
+
+/** Where the product stands, in the order in which a plan is made. */
+const parts = computed(() => {
+    const id = props.product.id;
+
+    return [
+        {
+            key: 'goals',
+            title: t('product:overview.goals'),
+            none: t('product:overview.no_goals'),
+            href: GoalController.index.url(id),
+            rows: props.goals.map((g) => ({
+                id: g.id,
+                title: g.title,
+                day: g.ends_on,
+                progress: g.progress,
+                href: `${GoalController.index.url(id)}#goal-${g.id}`,
+            })),
+        },
+        {
+            key: 'initiatives',
+            title: t('product:overview.initiatives'),
+            none: t('product:overview.no_initiatives'),
+            href: InitiativeController.index.url(id),
+            rows: props.initiatives.map((i) => ({
+                id: i.id,
+                title: i.title,
+                day: i.ends_on,
+                progress: i.progress,
+                href: InitiativeController.initiative.url([id, i.id]),
+            })),
+        },
+        {
+            key: 'releases',
+            title: t('product:overview.releases'),
+            none: t('product:overview.no_releases'),
+            href: ReleaseController.index.url(id),
+            rows: props.releases.map((r) => ({
+                id: r.id,
+                title: r.label,
+                day: r.planned_on,
+                progress: r.progress,
+                href: ReleaseController.release.url([id, r.id]),
+            })),
+        },
+    ];
+});
 </script>
 
 <template>
@@ -103,6 +165,52 @@ function close(closed: boolean): void {
                 >
                     {{ product.description }}
                 </p>
+                <section
+                    v-for="part in parts"
+                    :key="part.key"
+                    class="space-y-2"
+                    :data-test="`now-${part.key}`"
+                >
+                    <h2 class="text-lg">
+                        <Link
+                            :href="part.href"
+                            class="underline-offset-4 hover:underline"
+                            >{{ part.title }}</Link
+                        >
+                    </h2>
+                    <ul
+                        v-if="part.rows.length"
+                        class="divide-y rounded-card border bg-card"
+                    >
+                        <li
+                            v-for="row in part.rows"
+                            :key="row.id"
+                            class="relative grid gap-3 px-5 py-4 focus-within:ring-2 focus-within:ring-ring hover:bg-muted/40 md:grid-cols-[minmax(0,1fr)_16rem] md:items-center"
+                        >
+                            <div class="min-w-0 space-y-1">
+                                <Link
+                                    :href="row.href"
+                                    class="font-medium outline-hidden after:absolute after:inset-0"
+                                    ><bdi>{{ row.title }}</bdi></Link
+                                >
+                                <p
+                                    v-if="row.day"
+                                    class="text-sm text-muted-foreground"
+                                >
+                                    {{
+                                        $t('product:overview.until', {
+                                            day: formatDay(row.day),
+                                        })
+                                    }}
+                                </p>
+                            </div>
+                            <ProgressBar :progress="row.progress" />
+                        </li>
+                    </ul>
+                    <p v-else class="text-sm text-muted-foreground">
+                        {{ part.none }}
+                    </p>
+                </section>
             </div>
             <aside
                 class="space-y-5 self-start rounded-card border bg-card p-5 text-sm"

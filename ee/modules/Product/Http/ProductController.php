@@ -16,10 +16,13 @@ use Illuminate\Validation\Rule;
 use Inertia\Response as Page;
 use Modules\Product\Domain\Access;
 use Modules\Product\Domain\Backlog;
+use Modules\Product\Domain\Goals;
+use Modules\Product\Domain\Initiatives;
 use Modules\Product\Domain\Product;
 use Modules\Product\Domain\ProductProject;
 use Modules\Product\Domain\Products;
 use Modules\Product\Domain\Progress;
+use Modules\Product\Domain\ReleasePlan;
 use Modules\Work\Contracts\ProductTasks;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -51,12 +54,19 @@ class ProductController extends Screen
     }
 
     #[ApiOperation(summary: 'One product.', scope: 'product:read', permission: 'product.view', response: ['type' => 'object', 'required' => ['product'], 'properties' => ['product' => self::ROW]], tag: 'product')]
-    public function overview(Request $request, string $product, Access $access): Page|Response
+    public function overview(Request $request, string $product, Access $access, Goals $goals, Initiatives $initiatives, ReleasePlan $plan): Page|Response
     {
         $user = $this->currentUser($request);
         $model = $access->product($product, $user);
 
-        return $this->show('Product::Product', ['product' => self::rows([$model], $access, $user)[0]], ['may' => ['manage' => $access->may($user, 'product.manage')], ...self::choices($access, $user)]);
+        return $this->show('Product::Product', ['product' => self::rows([$model], $access, $user)[0]], [
+            'may' => ['manage' => $access->may($user, 'product.manage')],
+            // Where the product stands; each list has its own page and its own endpoint.
+            'goals' => fn (): array => array_slice(array_values(array_filter($goals->rows($model, $user), fn (array $g): bool => $g['state'] === 'open')), 0, 5),
+            'initiatives' => fn (): array => array_slice(array_values(array_filter($initiatives->rows($model, $user), fn (array $i): bool => $i['horizon'] === 'now' && ! in_array($i['state'], ['done', 'dropped'], true))), 0, 5),
+            'releases' => fn (): array => array_slice(array_values(array_filter($plan->rows($model, $user), fn (array $r): bool => in_array($r['state'], ['planned', 'in_progress'], true))), 0, 3),
+            ...self::choices($access, $user),
+        ]);
     }
 
     #[ApiOperation(summary: 'Create a product.', scope: 'product:write', permission: 'product.manage', response: ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => ['type' => 'string']]], status: 201, request: self::INPUT, tag: 'product')]

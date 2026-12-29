@@ -460,5 +460,12 @@
     "share.what": "2. ما يُعرض إلى جانب العنوان",
     "share.withdraw": "سحب",
     "share.withdraw_ask": "ينتهي الرابط فورًا. سحبه؟",
-    "toast.withdrawn": "انتهى الرابط"
+    "toast.withdrawn": "انتهى الرابط",
+    "overview.goals": "الأهداف المفتوحة",
+    "overview.initiatives": "قيد العمل الآن",
+    "overview.releases": "الإصدارات القادمة",
+    "overview.no_goals": "لا هدف مفتوح. اكتب ما يجب أن يحققه المنتج.",
+    "overview.no_initiatives": "لا شيء تحت «الآن» في خريطة الطريق.",
+    "overview.no_releases": "لا إصدار مخططًا.",
+    "overview.until": "حتى {day}"
 }

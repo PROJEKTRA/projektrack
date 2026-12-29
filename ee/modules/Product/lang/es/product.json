@@ -460,5 +460,12 @@
     "share.what": "2. Qué se muestra además del título",
     "share.withdraw": "Retirar",
     "share.withdraw_ask": "El enlace termina al momento. ¿Retirarlo?",
-    "toast.withdrawn": "El enlace ha terminado"
+    "toast.withdrawn": "El enlace ha terminado",
+    "overview.goals": "Objetivos abiertos",
+    "overview.initiatives": "Ahora en curso",
+    "overview.releases": "Próximas versiones",
+    "overview.no_goals": "Ningún objetivo abierto. Escriba qué debe lograr el producto.",
+    "overview.no_initiatives": "No hay nada en «Ahora» en la hoja de ruta.",
+    "overview.no_releases": "No hay ninguna versión prevista.",
+    "overview.until": "hasta el {day}"
 }

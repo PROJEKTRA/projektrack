@@ -45,6 +45,7 @@ watch(open, (now) => {
     }
 
     form.clearErrors();
+    proposed = '';
     form.name = props.product?.name ?? '';
     form.key = props.product?.key ?? '';
     form.description = props.product?.description ?? '';
@@ -57,17 +58,23 @@ watch(open, (now) => {
     form.projects = [];
 });
 
-/** A short key from the first letters of the name, until somebody writes one. */
-function propose(): void {
-    if (form.key === '') {
-        form.key = form.name
+/** A short key from the first letters of the name while it is written, until somebody writes one. */
+let proposed = '';
+watch(
+    () => form.name,
+    (name) => {
+        if (props.product || form.key !== proposed) {
+            return;
+        }
+
+        form.key = proposed = name
             .normalize('NFD')
             .replace(/[^A-Za-z0-9]/g, '')
             .replace(/^\d+/, '')
             .slice(0, 3)
             .toUpperCase();
-    }
-}
+    },
+);
 
 function save(): void {
     const done = {
@@ -103,7 +110,6 @@ const people = computed(() => [
             :errors="errors"
             :maxlength="120"
             required
-            @focusout="propose"
         />
         <TextField
             v-model="form.key"

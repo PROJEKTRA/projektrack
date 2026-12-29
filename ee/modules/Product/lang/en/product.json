@@ -460,5 +460,12 @@
     "share.what": "2. What is shown besides the title",
     "share.withdraw": "Withdraw",
     "share.withdraw_ask": "The link ends at once. Withdraw it?",
-    "toast.withdrawn": "The link has ended"
+    "toast.withdrawn": "The link has ended",
+    "overview.goals": "Open goals",
+    "overview.initiatives": "In work now",
+    "overview.releases": "Next releases",
+    "overview.no_goals": "No open goal. Write what the product is to reach.",
+    "overview.no_initiatives": "Nothing stands under \"Now\" on the roadmap.",
+    "overview.no_releases": "No release is planned.",
+    "overview.until": "until {day}"
 }
