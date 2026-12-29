@@ -32,6 +32,11 @@ $change = <<<'PHP'
             Schema::create('synthetic_things', fn (Blueprint $table) => $table->id());
             DB::table('time_entries')->update(['duration_minutes' => 1]);
             DB::table('number_sequences')->delete();
+            touch(storage_path('in-migrate'));
+            while (is_file(storage_path('slow-migrate'))) {
+                sleep(1);
+                clearstatcache();
+            }
             // FAIL
         }
     };
