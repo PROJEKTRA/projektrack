@@ -132,6 +132,8 @@ Machen Sie eine Sicherung und führen Sie dann `php artisan projektrack:key:rota
 - Mit `--sign-out` melden sich alle neu an, offene Einladungen und Links für ein neues Passwort enden. Nutzen Sie das, wenn `.env` in falsche Hände kam.
 - Lassen Sie den alten Schlüssel in `APP_PREVIOUS_KEYS`. Das frühere Prüfprotokoll und freigegebene Statusberichte werden damit geprüft.
 - Legen Sie eine Kopie der neuen `.env` in den Passwort-Tresor und behalten Sie ältere Kopien so lange wie die Sicherungen dieser Tage: Jede Sicherung braucht die `.env` ihres Tages.
+- Der Befehl zählt fehlgeschlagene Aufträge mit Texten, die der alte Schlüssel noch öffnet, zum Beispiel eine E-Mail, die nicht gesendet werden konnte. Versuchen Sie sie erneut mit `php artisan queue:retry all`, oder entfernen Sie alle fehlgeschlagenen mit `php artisan queue:flush`.
+- Sagt er, dass gemerkte Zahler bleiben, wie sie sind, fehlt in `APP_PREVIOUS_KEYS` ein früherer Schlüssel. Ergänzen Sie ihn und führen Sie den Befehl noch einmal mit `--values-only` aus.
 - Der Befehl nennt Tabellen mit Werten, die kein Schlüssel öffnet. Geben Sie diese neu ein, zum Beispiel das Passwort eines Postfachs.
 - Ein mit `projektrack:data-reset:grant` gegebenes Recht, die Daten der Firma zu löschen, endet. Geben Sie es bei Bedarf neu.
 - Die Passwörter für Datenbank und E-Mail in `.env` ändert der Befehl nicht. Ändern Sie sie beim Hoster, wenn jemand anderes die Datei kannte.

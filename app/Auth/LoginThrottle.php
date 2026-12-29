@@ -55,7 +55,7 @@ final class LoginThrottle
     /** The lock of the account for devices it does not know, as administrators see it. */
     public function accountLock(string $email): int
     {
-        return $this->wait($this->key($email));
+        return max($this->wait($this->key($email)), $this->wait($this->key($email).self::OUTSIDE));
     }
 
     /**
@@ -122,17 +122,18 @@ final class LoginThrottle
      */
     public function lift(string $email): void
     {
-        $state = $this->state($this->key($email));
-        if ($state['locks'] === 0) {
-            $this->clear($email);
+        foreach ([$this->key($email), $this->key($email).self::OUTSIDE] as $key) {
+            $state = $this->state($key);
+            if ($state['locks'] === 0) {
+                $this->cache->forget($key);
 
-            return;
+                continue;
+            }
+            $state['until'] = 0;
+            $state['failures'] = 0;
+            $state['first'] = now()->getTimestamp();
+            $this->cache->put($key, $state, self::MAX_LOCK);
         }
-        $now = now()->getTimestamp();
-        $state['until'] = 0;
-        $state['failures'] = 0;
-        $state['first'] = $now;
-        $this->cache->put($this->key($email), $state, self::MAX_LOCK);
     }
 
     /**
@@ -155,17 +156,14 @@ final class LoginThrottle
     /** The counter this request uses: the one of its known device, unless that is used up. */
     private function counter(string $email): string
     {
-        // From outside the allowed networks nobody gets in, whatever is entered. A counter of its own keeps strangers from
-        // locking the office out, and counts every address alike, so it does not tell a right password (S-1883).
-        if (app(AllowedNetworks::class)->outside(request())) {
-            return $this->key($email).self::OUTSIDE;
-        }
-        $account = $this->key($email);
+        // From outside the allowed networks only customers get in. A counter of its own keeps strangers from locking
+        // the office out, and counts every address alike, so it does not tell a right password (S-1883).
+        $account = $this->key($email).(app(AllowedNetworks::class)->outside(request()) ? self::OUTSIDE : '');
         $device = $this->devices->idFor($email);
         if ($device === null) {
             return $account;
         }
-        $own = $account.'.device.'.hash('sha256', $device);
+        $own = $this->key($email).'.device.'.hash('sha256', $device);
 
         return $this->wait($own) > 0 ? $account : $own;
     }

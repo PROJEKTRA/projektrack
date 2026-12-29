@@ -7,6 +7,7 @@
 
 use App\Api\ApiTokens;
 use App\Authorization\RoleManager;
+use App\Models\ApiToken;
 use App\Models\AuditEntry;
 use App\Models\ProjectRole;
 use App\Models\Role;
@@ -66,7 +67,8 @@ it('corrects approved time of somebody else by an entry of its own (S-1869)', fu
     $correction = TimeEntry::query()->findOrFail($made->json('id'));
 
     expect([$correction->duration_minutes, $correction->corrects_id, $correction->correction_reason])->toBe([-30, $entry->id, 'Left earlier'])->and($entry->refresh()->duration_minutes)->toBe(480)
-        ->and(AuditEntry::query()->where('action', 'timesheets.entry.corrected')->sole()->actor_id)->toBe($this->selma->id);
+        ->and(AuditEntry::query()->where('action', 'timesheets.entry.corrected')->sole()->actor_id)->toBe($this->selma->id)
+        ->and(AuditEntry::query()->where('action', 'timesheets.entry.corrected')->sole()->contextData()['api_token'] ?? null)->toBe(ApiToken::query()->sole()->id);
     // The same again changes nothing.
     $this->postJson("/api/v1/timesheets/entries/{$entry->id}/corrections", ['minutes' => 450, 'reason' => 'x'], pdToken($this->selma))->assertUnprocessable()->assertJsonValidationErrors('minutes');
 });
@@ -98,7 +100,8 @@ it('shows a month, closes it and opens it with a reason (S-1869)', function () {
     $this->postJson('/api/v1/timesheets/periods', ['month' => '2027-01', 'locked' => false], $token)->assertUnprocessable()->assertJsonValidationErrors('reason');
     $this->postJson('/api/v1/timesheets/periods', ['month' => '2027-01', 'locked' => false, 'reason' => 'One day was missing'], $token)->assertOk()->assertJsonPath('locked', false);
     expect(TimePeriod::isLocked('2027-01-13'))->toBeFalse()
-        ->and(AuditEntry::query()->where('action', 'timesheets.period.reopened')->sole()->contextData())->toMatchArray(['month' => '2027-01', 'reason' => 'One day was missing']);
+        ->and(AuditEntry::query()->where('action', 'timesheets.period.reopened')->sole()->contextData())->toMatchArray(['month' => '2027-01', 'reason' => 'One day was missing'])
+        ->and(AuditEntry::query()->where('action', 'like', 'timesheets.period.%')->get()->map(fn (AuditEntry $e): mixed => $e->contextData()['api_token'] ?? null)->all())->toBe(array_fill(0, 2, ApiToken::query()->sole()->id));
 });
 
 it('refuses a month that is written wrong instead of showing this one (finance review of 0.31, M2)', function (string $month) {

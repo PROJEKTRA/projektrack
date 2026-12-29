@@ -1,15 +1,15 @@
-# Threat model: Sign-in with a passkey
+# Threat model: Sign-in
 
 | Field | Value |
 |---|---|
 | Module key | core (`App\Auth`) |
 | Edition | Community |
-| Version of this model | 2 |
-| Last updated | 26.12.2026 |
-| Authors | backend-engineer, from the findings of the security review of S-1802 |
+| Version of this model | 3 |
+| Last updated | 29.12.2026 |
+| Authors | backend-engineer, from the findings of the security reviews of S-1802 and of 0.31 |
 | Independent reviewer | security-engineer (the code); the text is open |
 | Status | Draft |
-| Related ADRs and stories | S-1802, S-0905, PRD-ONB-08, PRD-SEC-03, `docs/security/security-baseline.md` |
+| Related ADRs and stories | S-1802, S-1883, S-0905, PRD-ONB-08, PRD-SEC-03, `docs/security/security-baseline.md` |
 
 Rules: synthetic examples only; every threat has an owner, a mitigation and a test or review gate that verifies it. Open high risks block the milestone. The owner of every threat is the backend-engineer.
 
@@ -19,14 +19,15 @@ Tests without a file are in `tests/Feature/Auth/PasskeyTest.php`.
 
 ## 1. Scope and assets
 
-- What it does: a person makes a passkey on a device and signs in with it, or confirms with it who they are, instead of password and code. The device checks the person (finger, face or PIN).
-- In scope: `app/Auth/Passkeys/`, the eight routes for passkeys, the two pages that confirm who somebody is, the mails about passkeys.
-- Out of scope: password, authenticator app and sessions (see the baseline); sign-in by a company directory (not built); the API, which has no route for passkeys.
+- What it does: a person makes a passkey on a device and signs in with it, or confirms with it who they are, instead of password and code. The device checks the person (finger, face or PIN). A company can let people in from its own networks only.
+- In scope: `app/Auth/Passkeys/`, the eight routes for passkeys, the two pages that confirm who somebody is, the mails about passkeys; the list of networks (`AllowedNetworks`, checked by `EnsureSessionIsValid` on every page of an open session), the lock of an account (`LoginThrottle`), and the sign-in with another provider (`SsoController`) as far as the list and the lock hold for it.
+- Out of scope: password, authenticator app and sessions (see the baseline); what another provider does before it answers; the API, which has no route for passkeys.
 
 | Asset | Classification | Why it matters |
 |---|---|---|
 | The account | confidential | One step replaces the password and the second factor. |
 | Public key and identifier of a passkey | personal | Not secret, but tells that a person has one. |
+| The list of networks | control | Decides from where a stolen password is worth something. |
 | The question in the session | control | An answer counts only for the question it was given for. |
 
 ## 2. Actors and entry points
@@ -53,11 +54,17 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I.
 | S-04 | Spoofing | After an account was taken over and recovered, a passkey of the attacker stays. | 2 | 3 | 6 | A reset by an administrator, the operator or the mail with a new password, a password set by an administrator, leaving the company and setting up a second factor remove all passkeys, after the version of the sessions moved on; one entry in the audit log says how many. A person who changes only the password or the app or signs out the other sessions is told how many passkeys still open the account. | "forgets the passkeys when the account is recovered or gets a second factor (R26-1, R26-3)", "offers the reset for a person who has a passkey but no app, and names those that stay (R26-4, R26-5)", "says that passkeys stay when the other sessions are signed out (R26-13)", "writes down and tells that all passkeys are gone (R26-14)", "removes a passkey that was made at the moment of the second factor (R26-12)" | Mitigated |
 | S-05 | Spoofing | The device did not check the person, so whoever holds it signs in. | 1 | 3 | 3 | The check is demanded when a passkey is made and each time it is used. The device says itself that it did so; no proof of the maker is asked for (PK-4). | "makes no passkey when the device did not check the person" | Mitigated |
 | S-06 | Spoofing | Somebody takes over the store that copies a passkey, and signs in as an administrator or in finance, or confirms as them in an open session. | 2 | 3 | 6 | Once the app is set up, and some roles have to, a passkey that can be copied stands for the password only: the sign-in asks for the code as well, and a confirmation takes only the code. A key that stays on its device does for both. The list says which can be copied. | "takes a passkey that can be copied for the password only, once the app is set up (PK-1)" | Mitigated |
+| S-10 | Spoofing | A made-up forwarding header puts a stranger into the office. | 2 | 2 | 4 | Only the named proxy counts. With a proxy setting that believes everybody (`*`, `REMOTE_ADDR`, whole networks of all addresses) a list cannot be switched on, and the system check warns while one counts. | `AllowedNetworksTest`: "cannot be switched on while a proxy hides the addresses", "warns the operator while a list counts and every proxy is believed" | Mitigated |
+| S-11 | Spoofing | A silent proxy gives everybody one address, and that address is allowed. | 2 | 2 | 4 | With an own address of an internal network the list is saved only after the person says that the server is used only inside it; the audit log keeps that. | `AllowedNetworksTest`: "is switched on from an address of an own network only when the person says that the server is used only there" | Mitigated |
+| S-12 | Spoofing | A stolen session, remember-me cookie or token is used elsewhere. | 2 | 3 | 6 | The list is checked on each page and each call, also of apps. | `AllowedNetworksTest`: "ends an open session outside, for this device only, and opens public pages as for anybody", "holds for tokens and tells the list by API" | Mitigated |
 | T-01 | Tampering | A passkey is added at the moment in which the account is recovered or closed. | 1 | 3 | 3 | Compared under a lock with the version of the sessions and the state of the account. | "lets a reset at the same moment win (R26-6)" | Mitigated |
 | R-01 | Repudiation | Nobody knows who added, renamed or removed a passkey, or that a copy was used. | 2 | 2 | 4 | Each is in the audit log, as are the removal of all of them, a sign-in with one (also when it stops at the code), a confirmation, and a refused answer with an old counter; of the last one the person gets a mail. | "names a copy of the passkey as the reason in the audit log", "tells the person that there may be a copy of their passkey (R26-15)", "tells the person about a new and a removed passkey, and writes down a new name (R26-2, R26-10)" | Mitigated |
 | I-01 | Information disclosure | A stranger learns whether somebody has an account or a passkey. | 3 | 1 | 3 | The question before the sign-in names nobody; every refusal says the same. Only who knows the identifier of a passkey of the account learns that the account is locked. | "refuses with the same words whatever is wrong" | Mitigated |
+| I-10 | Information disclosure | The answer from outside tells whether the password was right. | 2 | 2 | 4 | The same answer and the same counting for both. | `AllowedNetworksTest`: "answers from elsewhere as to a wrong password, and only the audit log tells the reason", "neither locks the office out nor tells a right password by the lock" | Mitigated |
 | D-01 | Denial of service | Long answers or many questions slow the installation down. | 2 | 2 | 4 | An answer over 64 KB is not read; 60 questions a minute for an address, counted apart from the sign-ins. | "refuses an answer that is too long before it is read (R26-7)", "does not use up the sign-ins with questions for passkeys (R26-11)" | Mitigated |
 | D-02 | Denial of service | Somebody locks a person out with wrong answers. | 1 | 2 | 2 | It counts for the lock only with the identifier of a passkey of the person, which strangers do not get. Somebody at an open computer can cause a lock of some minutes, as with wrong passwords. | "counts for the lock of the account and obeys it" | Mitigated |
+| D-10 | Denial of service | Strangers lock customers of the portal out while a list is on. | 2 | 2 | 4 | Tries from outside have a counter of their own; a device that signed in before has one of its own as everywhere. An administrator sees the lock and ends it. | `AllowedNetworksTest`: "lets a customer in from the device used before while strangers outside use up the tries", "shows an administrator the lock from outside and ends it, also after an earlier lock inside" | Mitigated |
+| D-11 | Denial of service | The company locks itself out. | 2 | 2 | 4 | The own address must be in the list; `SIGN_IN_ADDRESSES=off` lets everybody in again, and the system check warns until it is gone. | `AllowedNetworksTest`: "refuses a list without the own address, and what is no network", "lets everybody in again when the operator says so" | Mitigated |
 | E-01 | Elevation of privilege | A person confirms with the passkey of somebody else, or changes theirs. | 2 | 3 | 6 | Only the own passkeys count and can be seen. | "confirms who one is with a passkey of the own", "lets a person rename and remove only their own, and holds the limit" | Mitigated |
 
 ## 4. Residual risks
@@ -77,3 +84,4 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I.
 |---|---|---|---|
 | 1 | 25.12.2026 | Initial model from the code and the review of S-1802 | Open |
 | 2 | 26.12.2026 | Findings of the second review: a passkey that can be copied is one factor once the app is set up (S-06), removal of all passkeys is written down and told, risks rated with L x I, PK-4 to PK-6 added | Open |
+| 3 | 29.12.2026 | Sign-in networks (S-1883), other providers, findings F1, F2 and F4 of the review of 0.31 | Open |

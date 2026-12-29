@@ -32,7 +32,7 @@ final class VersionList
     /** Set by the page; the scheduler asks within a minute. */
     public const string REQUESTED_KEY = 'update.look.requested';
 
-    /** After this long without an answer nothing is said to be well. */
+    /** With a list older than this nothing is said to be well; the maker signs a fresh one at least every week. */
     public const int SILENT_DAYS = 14;
 
     public const string VERSION = '/\A\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?\z/';
@@ -41,7 +41,7 @@ final class VersionList
 
     private const string STATE = 'update.list';
 
-    private const int MAX_BYTES = 2_097_152;
+    public const int MAX_BYTES = 2_097_152;
 
     public function __construct(
         private readonly CheckResults $results,
@@ -86,7 +86,7 @@ final class VersionList
                 File::ensureDirectoryExists(self::folder(), 0700);
                 File::replace(self::folder().'/'.self::FILE, $json);
                 File::replace(self::folder().'/'.self::FILE.'.sig', $signature);
-                $state = ['made_at' => $list['made_at'], 'answered_at' => CarbonImmutable::now('UTC')->toIso8601String()] + $state;
+                $state = ['made_at' => $list['made_at']] + $state;
             }
         } catch (Throwable) {
             $problem = 'silent';
@@ -117,7 +117,7 @@ final class VersionList
         return $read;
     }
 
-    /** @return array{made_at: string|null, answered_at: string|null, problem: string|null, told: list<string>} */
+    /** @return array{made_at: string|null, problem: string|null, told: list<string>} */
     public function state(): array
     {
         $kept = $this->results->get(self::STATE)['result'] ?? [];
@@ -125,7 +125,6 @@ final class VersionList
 
         return [
             'made_at' => $text('made_at'),
-            'answered_at' => $text('answered_at'),
             'problem' => $text('problem'),
             'told' => array_values(array_filter(is_array($kept['told'] ?? null) ? $kept['told'] : [], is_string(...))),
         ];
@@ -173,16 +172,14 @@ final class VersionList
     }
 
     /**
-     * Since when nothing is known: the last answer, or the day of a file that
-     * was put there by hand. Null when nothing was ever known.
+     * The state of what is known: the day the maker made the list, not the day somebody sent it. Who sends an
+     * old one again and again hides nothing with it. Null when nothing was ever known.
      *
      * @param  Listed|null  $list
      */
     public function knownAt(?array $list): ?CarbonImmutable
     {
-        $known = max(($this->on() ? $this->state()['answered_at'] : null) ?? '', $list['made_at'] ?? '');
-
-        return $known === '' ? null : CarbonImmutable::parse($known);
+        return $list === null ? null : CarbonImmutable::parse($list['made_at']);
     }
 
     public static function silent(?CarbonImmutable $knownAt): bool
@@ -245,10 +242,24 @@ final class VersionList
         return ['made_at' => $text($data['made_at'] ?? null, '/\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\z/'), 'versions' => $versions, 'notices' => $notices];
     }
 
+    /**
+     * Ends a transfer as soon as more is sent than there may be, and unpacks nothing on the way.
+     *
+     * @return array<string, mixed> options of a request
+     */
+    public static function atMost(int $bytes): array
+    {
+        return ['decode_content' => false, 'progress' => function (int|float $size, int|float $sent) use ($bytes): void {
+            if (max($size, $sent) > $bytes) {
+                throw new RuntimeException('More than there may be.');
+            }
+        }];
+    }
+
     /** Tells nothing but that somebody asks: no name, number or version of the installation. */
     private function get(string $url): string
     {
-        $response = $this->http->withUserAgent('updates')->withoutRedirecting()->connectTimeout(10)->timeout(30)->get($url)->throw();
+        $response = $this->http->withUserAgent('updates')->withoutRedirecting()->connectTimeout(10)->timeout(30)->withOptions(self::atMost(self::MAX_BYTES))->get($url)->throw();
         $body = $response->body();
         if (! $response->ok() || strlen($body) > self::MAX_BYTES) {
             throw new RuntimeException('No answer that can be used.');

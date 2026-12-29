@@ -10,14 +10,18 @@ use App\Authorization\RoleManager;
 use App\Models\AuditEntry;
 use App\Models\ProjectRole;
 use App\Models\Role;
+use App\Models\Setting;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
+use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
 use Modules\Invoices\Domain\Invoice;
@@ -590,4 +594,20 @@ it('keeps the look before when the settings are changed by API (review of 0.31, 
     iaApi(iaToken($admin, ['core:admin']))->putJson('/api/v1/settings/invoices', ['design' => 'modern'])->assertOk();
     app(TenantContext::class)->set($this->tenant);
     expect(InvoiceDesignVersion::query()->count())->toBe(1);
+});
+
+it('does not let two changes of the settings at the same moment give invoices and credit notes the same number (finance review of 0.31, F3)', function () {
+    $settings = app(Settings::class);
+    $admin = iaUser('admin');
+    expect($settings->get('invoices.cancellation_pattern'))->not->toBe('{year}-{number:4}');
+    $other = false;
+    // Allowed by itself, as long as the credit notes have their letters: another request takes them away meanwhile.
+    Event::listen(TransactionBeginning::class, function () use (&$other): void {
+        if (! $other) {
+            $other = true;
+            Setting::query()->updateOrCreate(['scope_type' => 'tenant', 'scope_id' => '', 'key' => 'invoices.cancellation_pattern'], ['value' => '{year}-{number:4}']);
+        }
+    });
+    expect(fn () => $settings->save('invoices', ['number_pattern' => '{year}-{number:4}'], $admin, only: true))->toThrow(ValidationException::class)
+        ->and($other)->toBeTrue()->and($settings->get('invoices.number_pattern'))->not->toBe('{year}-{number:4}');
 });

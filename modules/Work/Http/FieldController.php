@@ -61,6 +61,12 @@ class FieldController extends Controller
     /** @return Data */
     public static function data(Request $request, PqlWords $words): array
     {
+        // An identifier in capitals is the same identifier; stored ones are lower case.
+        foreach (['project_ids', 'type_ids'] as $key) {
+            if (is_array($request->input($key))) {
+                $request->merge([$key => array_map(fn (mixed $id): mixed => is_string($id) ? strtolower($id) : $id, $request->input($key))]);
+            }
+        }
         $request->validate([
             // Names stand in queries, so they hold no quotes.
             'name' => ['required', 'string', 'max:60', 'not_regex:/["\\\\]/'], 'kind' => ['required', Rule::in(CustomField::KINDS)], 'required' => ['required', 'boolean'], 'active' => ['required', 'boolean'],

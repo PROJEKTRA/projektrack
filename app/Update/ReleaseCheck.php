@@ -41,6 +41,9 @@ final class ReleaseCheck
 
     private const int NAMES = 20;
 
+    /** Far more than a release needs. */
+    private const int MAX_ZIP = 500_000_000;
+
     public function __construct(
         private readonly Place $place,
         private readonly VersionList $versions,
@@ -301,7 +304,12 @@ final class ReleaseCheck
         $names = ['projektrack-'.$newest['version'].'.zip', 'SHA256SUMS', 'SHA256SUMS.sig'];
         try {
             foreach ($names as $name) {
-                $this->http->withUserAgent('updates')->withoutRedirecting()->connectTimeout(10)->timeout(900)->sink(VersionList::folder().'/'.$name.'.part')->get($newest['files'].'/'.$name)->throw();
+                $most = str_ends_with($name, '.zip') ? self::MAX_ZIP : VersionList::MAX_BYTES;
+                $part = VersionList::folder().'/'.$name.'.part';
+                $this->http->withUserAgent('updates')->withoutRedirecting()->connectTimeout(10)->timeout(900)->withOptions(VersionList::atMost($most))->sink($part)->get($newest['files'].'/'.$name)->throw();
+                if (filesize($part) > $most) {
+                    throw new RuntimeException('More than there may be.');
+                }
             }
             foreach (array_reverse($names) as $name) {
                 rename(VersionList::folder().'/'.$name.'.part', VersionList::folder().'/'.$name);

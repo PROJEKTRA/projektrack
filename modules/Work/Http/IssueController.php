@@ -557,7 +557,7 @@ class IssueController extends Controller
             'assignee_id' => $id, 'parent_id' => $id, 'priority' => ['sometimes', Rule::in(Issue::PRIORITIES)],
         ]);
         /** @var Values $row */
-        $row = array_map(fn (mixed $value): ?string => is_scalar($value) ? (string) $value : null, Arr::only($given, ['assignee_id', 'parent_id', 'priority']));
+        $row = array_map(fn (mixed $value): ?string => is_scalar($value) ? strtolower((string) $value) : null, Arr::only($given, ['assignee_id', 'parent_id', 'priority']));
         $text = fn (string $key): ?string => isset($given[$key]) && is_string($given[$key]) && $given[$key] !== '' ? $given[$key] : null;
         $byStatus = $text('transition') === null;
         $how = $text($byStatus ? 'status' : 'transition');
@@ -585,7 +585,7 @@ class IssueController extends Controller
     {
         $access->issue($issue, $user, 'work.edit');
         $request->validate(['after' => ['nullable', 'string', 'ulid'], 'before' => ['nullable', 'string', 'ulid'], 'sprint_id' => ['sometimes', 'nullable', 'string', 'ulid']]);
-        $id = fn (string $key): ?string => $request->filled($key) ? $request->string($key)->toString() : null;
+        $id = fn (string $key): ?string => $request->filled($key) ? $request->string($key)->lower()->toString() : null;
         if ($request->has('sprint_id')) {
             $issues->change($issue, ['sprint_id' => $id('sprint_id')], null, null, $user);
         }
@@ -663,6 +663,9 @@ class IssueController extends Controller
         foreach ($given as $key => $value) {
             if ($key === 'labels') {
                 $labels = array_values(array_filter(is_array($value) ? $value : [], is_string(...)));
+            } elseif (is_string($value) && str_ends_with((string) $key, '_id')) {
+                // An identifier in capitals is the same identifier; stored ones are lower case.
+                $values[(string) $key] = strtolower($value);
             } else {
                 $values[(string) $key] = $key === 'estimate_minutes' && is_numeric($value) ? (int) $value : (is_scalar($value) ? (string) $value : null);
             }

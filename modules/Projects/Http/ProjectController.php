@@ -94,7 +94,7 @@ class ProjectController extends Controller
     {
         $user = $this->currentUser($request);
         $model = Project::query()->findOrFail($project);
-        $projects->update($model, $input->validate($request, $user, $model), $user, $input->custom($request, $user, $model));
+        $projects->update($model, $input->validate($request, $user, $model), $user, $input->custom($request, $user, $model), $input->currencyFree(...));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('projects:saved')]);
 
         return to_route('projects.show', $project);

@@ -364,6 +364,7 @@ Arbeitet Ihre Firma nur an festen Orten, lassen Sie nur von dort jemanden hinein
 
 - Fragen Sie zuerst Ihren Internetanbieter, ob Ihre Adresse gleich bleibt. Wechselt sie, tragen Sie das Netz ein, aus dem sie kommt, oder verzichten Sie auf die Liste.
 - Eine Liste ohne Ihre eigene Adresse wird abgelehnt, Sie können sich auf der Seite also nicht aussperren.
+- Zeigt die Seite eine Adresse aus einem internen Netz (etwa `10.0.0.7` oder `192.168.1.20`), sollen Sie bestätigen, dass der Server nur in Ihrem eigenen Netz benutzt wird. Ist er auch aus dem Internet erreichbar, bestätigen Sie das nicht: Dann scheinen vielleicht alle von dieser einen Adresse zu kommen, und die Liste hält niemanden fern. Fragen Sie zuerst den Betreiber des Servers.
 - Von anderswo bekommt jeder dieselbe Antwort wie bei einem falschen Passwort, auch mit einem Passkey oder über einen anderen Anbieter. Das Prüfprotokoll nennt die Adresse als Grund, wenn das Passwort stimmte: Dann kennt es vielleicht jemand anderes, setzen Sie also ein neues.
 - Wer mit offener Sitzung das Netz verlässt, muss sich neu anmelden.
 - Die Liste gilt auch für Gäste der Firma, Tokens und verbundene Apps. Ein Programm mit eigener Adresse braucht diese Adresse in der Liste.

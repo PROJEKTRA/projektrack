@@ -62,6 +62,12 @@ class Project extends Model implements ProjectScoped
         };
     }
 
+    /** Before an amount is written: who changes the currency of the project comes before or after it, never in between. */
+    public static function holdCurrency(string $id): void
+    {
+        self::query()->whereKey($id)->lockForUpdate()->first();
+    }
+
     protected static function booted(): void
     {
         // The day it was closed, for the history of the client (S-1834); open again, there is none.

@@ -2435,8 +2435,12 @@
     "sign_in_networks.proxy": "The server cannot tell visitors apart by their address, because a proxy stands in between. The operator has to name exactly this proxy in TRUSTED_PROXIES. Until then the list cannot be switched on.",
     "sign_in_networks.own_missing": "Your own address {address} is not in the list. Add it, or you lock yourself out.",
     "sign_in_networks.invalid": "Enter an address such as 203.0.113.7 or a range such as 203.0.113.0/24.",
+    "sign_in_networks.internal": "This server is used only inside our own network.",
+    "sign_in_networks.internal_help": "Your address is one of an internal network. If the server can also be reached from the internet, everybody may seem to come from this address, and the list keeps nobody out. Then the operator has to name the proxy in TRUSTED_PROXIES first.",
     "doctor.sign_in_networks_off.title": "The lists of sign-in networks count",
     "doctor.sign_in_networks_off.fix": "SIGN_IN_ADDRESSES=off lets everybody sign in from everywhere. Correct the list under Admin > Sign-in networks, then take the line out of .env.",
     "doctor.visitor_addresses.title": "Every visitor comes with an address of their own",
-    "doctor.visitor_addresses.fix": "Sign-ins came with the address of the network between the proxy and the application, so visitors cannot be told apart: one person with wrong passwords locks out the others, and a list of sign-in networks lets in everybody or nobody. See \"Visitors over IPv6\" in docs/admin/docker.md."
+    "doctor.visitor_addresses.fix": "Sign-ins came with the address of the network between the proxy and the application, so visitors cannot be told apart: one person with wrong passwords locks out the others, and a list of sign-in networks lets in everybody or nobody. See \"Visitors over IPv6\" in docs/admin/docker.md.",
+    "doctor.sign_in_networks_proxy.title": "A list of sign-in networks counts only with a proxy that is named",
+    "doctor.sign_in_networks_proxy.fix": "TRUSTED_PROXIES takes everybody who calls for a proxy, so a visitor can write any address into the header and get around the lists of sign-in networks. Name exactly the address of your proxy, or leave it empty when there is none."
 }

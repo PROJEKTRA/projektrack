@@ -217,6 +217,8 @@ final class Rates
     public function valueMissing(array $entries, User $actor): int
     {
         return DB::transaction(function () use ($entries, $actor): int {
+            // One after the other: what another request has just valued is seen here, not met at the unique index.
+            Tenant::query()->whereKey($this->tenant->id())->lockForUpdate()->first();
             $ids = array_map(fn (TimeApproved $e): string => $e->entryId, $entries);
             $valued = fn (): int => Valuation::query()->whereIn('time_entry_id', $ids)->count();
             $before = $valued();

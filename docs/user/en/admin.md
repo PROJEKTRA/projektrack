@@ -362,6 +362,7 @@ If your company works from fixed places only, let people in from there only. A s
 
 - Ask your internet provider first whether your address stays the same. If it changes, enter the network it comes from, or do without the list.
 - A list without your own address is refused, so you cannot lock yourself out from the page.
+- If the page shows an address of an internal network (such as `10.0.0.7` or `192.168.1.20`), it asks you to confirm that the server is used only inside your own network. If it can also be opened from the internet, do not confirm: then everybody may seem to come from this one address, and the list keeps nobody out. Ask whoever runs the server first.
 - From elsewhere everybody gets the same answer as for a wrong password, also with a passkey or by another provider. The audit log names the address as the reason when the password was right: then somebody else may know it, so set a new one.
 - Whoever leaves the network with an open session has to sign in again.
 - The list also holds for guests of the company, tokens and connected apps. A program with an address of its own needs that address in the list.

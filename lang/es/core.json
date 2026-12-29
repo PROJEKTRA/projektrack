@@ -2435,8 +2435,12 @@
     "sign_in_networks.proxy": "El servidor no puede distinguir a los visitantes por su dirección, porque hay un proxy en medio. El operador debe indicar exactamente ese proxy en TRUSTED_PROXIES. Hasta entonces no se puede activar la lista.",
     "sign_in_networks.own_missing": "Su propia dirección {address} no está en la lista. Añádala, o se quedará fuera.",
     "sign_in_networks.invalid": "Introduzca una dirección como 203.0.113.7 o un rango como 203.0.113.0/24.",
+    "sign_in_networks.internal": "Este servidor solo se usa dentro de nuestra propia red.",
+    "sign_in_networks.internal_help": "Su dirección pertenece a una red interna. Si el servidor también es accesible desde Internet, quizá todos parezcan venir de esta dirección y la lista no detiene a nadie. En ese caso, el operador debe indicar primero el proxy en TRUSTED_PROXIES.",
     "doctor.sign_in_networks_off.title": "Las listas de redes de acceso cuentan",
     "doctor.sign_in_networks_off.fix": "SIGN_IN_ADDRESSES=off permite a todos iniciar sesión desde cualquier lugar. Corrija la lista en Administración > Redes de acceso y quite después la línea de .env.",
     "doctor.visitor_addresses.title": "Cada visitante llega con su propia dirección",
-    "doctor.visitor_addresses.fix": "Hubo inicios de sesión con la dirección de la red entre el proxy y la aplicación, así que no se puede distinguir a los visitantes: una persona con contraseñas erróneas bloquea a las demás, y una lista de redes de acceso deja entrar a todos o a nadie. Consulte «Visitors over IPv6» en docs/admin/docker.md."
+    "doctor.visitor_addresses.fix": "Hubo inicios de sesión con la dirección de la red entre el proxy y la aplicación, así que no se puede distinguir a los visitantes: una persona con contraseñas erróneas bloquea a las demás, y una lista de redes de acceso deja entrar a todos o a nadie. Consulte «Visitors over IPv6» en docs/admin/docker.md.",
+    "doctor.sign_in_networks_proxy.title": "Una lista de redes de acceso solo vale con un proxy indicado",
+    "doctor.sign_in_networks_proxy.fix": "TRUSTED_PROXIES toma por proxy a cualquiera que llame, así que un visitante puede escribir cualquier dirección en la cabecera y eludir las listas de redes de acceso. Indique exactamente la dirección de su proxy, o déjelo vacío si no hay ninguno."
 }

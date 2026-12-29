@@ -14,6 +14,7 @@ use App\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BilledWork;
@@ -48,6 +49,10 @@ final class ProjectInput
     /** @return array<string, mixed> */
     public function validate(Request $request, User $user, ?Project $project): array
     {
+        // An identifier in capitals is the same identifier; stored ones are lower case.
+        if (is_string($request->input('company_id'))) {
+            $request->merge(['company_id' => strtolower($request->input('company_id'))]);
+        }
         $mayMoney = $user->can('projects.budget.view', $project === null ? [] : [$project]);
         abort_if($request->has('budget_minor') && ! $mayMoney, 403);
         // The hour budget one may not see is not overwritten either (BL-124); a new project
@@ -82,6 +87,14 @@ final class ProjectInput
         ])->validate();
 
         return $values;
+    }
+
+    /** The currency is still free to change, asked again while nobody can enter an amount (Projects::update()). */
+    public function currencyFree(Project $locked): void
+    {
+        if ($this->holdsMoney($locked)) {
+            throw ValidationException::withMessages(['currency' => __('projects:errors.currency_held')]);
+        }
     }
 
     /** Approved time, a planned cost, a budget amount, an invoice or a cost of a supplier in the currency of the project. */

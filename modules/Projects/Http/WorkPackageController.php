@@ -109,6 +109,9 @@ class WorkPackageController extends Controller
         $own = $fields->of('work_package')->read($request->input('fields'), $this->currentUser($request), $model, $row->id);
         DB::transaction(function () use ($request, $row, $people, $wbs, $audit, $fields, $own): void {
             $changed = array_keys($row->getDirty());
+            if (in_array('planned_cost_minor', $changed, true)) {
+                Project::holdCurrency($row->project_id);
+            }
             $row->save();
             // Owner and assignees stay as they are when the form does not send them.
             $changed = [...$changed, ...($people === null ? [] : $wbs->people($row, $people['owner'], $people['assignees'], $people['roles']))];
@@ -180,6 +183,9 @@ class WorkPackageController extends Controller
     private function values(Request $request, Project $project, array $given = ['required'], ?string $category = null): array
     {
         self::ensureCost($request, $this->currentUser($request), $project);
+        if (is_string($request->input('contract_id'))) {
+            $request->merge(['contract_id' => strtolower($request->input('contract_id'))]);
+        }
         /** @var array<string, mixed> $values */
         $values = Validator::make($request->all(), [
             'name' => [...$given, 'string', 'max:191'],
