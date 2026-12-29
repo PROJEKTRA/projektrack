@@ -2449,5 +2449,9 @@
     "audit.action.product.release_created": "Release of a product: planned",
     "audit.action.product.release_changed": "Release of a product: changed",
     "audit.action.product.release_dropped": "Release of a product: dropped",
-    "audit.object.product_releases": "Release of a product"
+    "audit.object.product_releases": "Release of a product",
+    "audit.action.product.initiative_created": "Initiative of a product: created",
+    "audit.action.product.initiative_deleted": "Initiative of a product: deleted",
+    "audit.action.product.initiative_restored": "Initiative of a product: brought back",
+    "audit.object.product_initiatives": "Initiative of a product"
 }

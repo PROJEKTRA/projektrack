@@ -495,6 +495,20 @@ function value(field: string, text: string | null): string {
                                 <bdi>{{ text }}</bdi>
                             </dd>
                         </div>
+                        <div v-if="issue.initiative">
+                            <dt class="text-muted-foreground">
+                                {{ $t('work:field.initiative') }}
+                            </dt>
+                            <dd>
+                                <Link
+                                    :href="issue.initiative.href"
+                                    class="underline underline-offset-4"
+                                    ><bdi>{{
+                                        issue.initiative.name
+                                    }}</bdi></Link
+                                >
+                            </dd>
+                        </div>
                         <div
                             v-for="f in issue.fields.filter(
                                 (x) => x.text !== '',

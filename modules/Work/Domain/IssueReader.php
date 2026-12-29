@@ -236,6 +236,7 @@ final class IssueReader
             'created_at' => $issue->created_at->toIso8601String(), 'resolved_at' => $issue->resolved_at?->toIso8601String(),
             'work_package' => $package === null ? null : ['id' => $package['id'], 'name' => "{$package['code']} {$package['name']}"],
             'sprint' => $sprint === null ? null : ['id' => $sprint->id, 'name' => $sprint->name],
+            ...($this->releases->shown() ? ['initiative' => $this->releases->initiative(array_values(array_filter([$issue->id, $issue->parent_id])))] : []),
             'parent' => $parent === null ? null : ['id' => $parent->id, 'key' => $this->key($parent), 'title' => $parent->title],
             'children' => $this->rows(Issue::query()->where('parent_id', $issue->id)->orderBy('rank')->get()),
             'transitions' => $this->ways($issue, $user),

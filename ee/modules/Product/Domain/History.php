@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Support\Lists;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection;
+use Modules\Work\Contracts\ProductTasks;
 
 /**
  * Who changed what in a release, an initiative or an idea. Names are looked up when somebody reads.
@@ -19,9 +20,9 @@ use Illuminate\Database\Eloquent\Collection;
  */
 final class History
 {
-    public function __construct(private readonly Access $access) {}
+    public function __construct(private readonly Access $access, private readonly ProductTasks $tasks) {}
 
-    public function note(string $kind, Release $about, string $field, ?string $old, ?string $new, ?User $actor): void
+    public function note(string $kind, Release|Initiative $about, string $field, ?string $old, ?string $new, ?User $actor): void
     {
         ProductEvent::query()->create(['product_id' => $about->product_id, 'kind' => $kind, 'about_id' => $about->id, 'actor_id' => $actor?->id, 'field' => $field, 'old_value' => $old, 'new_value' => $new, 'occurred_at' => now()]);
     }
@@ -31,7 +32,7 @@ final class History
      *
      * @param  list<string>  $fields
      */
-    public function save(string $kind, Release $about, array $fields, User $actor): void
+    public function save(string $kind, Release|Initiative $about, array $fields, User $actor): void
     {
         $new = ! $about->exists;
         $changes = $new ? [] : array_filter(array_combine($fields, array_map(fn (string $f): array => [self::text($about->getOriginal($f)), self::text($about->getAttribute($f))], $fields)), fn (array $c): bool => $c[0] !== $c[1]);
@@ -44,14 +45,17 @@ final class History
         }
     }
 
-    /** @return list<Line> newest first, at most 200 */
-    public function of(string $id): array
+    /** @return list<Line> newest first, at most 200; what is about a task the person may not open is left out */
+    public function of(string $id, User $user): array
     {
         $events = ProductEvent::query()->where('about_id', $id)->orderByDesc('occurred_at')->orderByDesc('id')->limit(200)->get();
         $people = $this->access->names([...$events->pluck('actor_id'), ...self::ids($events, 'responsible_id')]);
+        $keys = array_column($this->tasks->rows(self::ids($events, 'item'), $user), 'key', 'id');
+        $events = $events->reject(fn (ProductEvent $e): bool => $e->field === 'item' && ! isset($keys[$e->new_value ?? $e->old_value ?? '']));
         $word = fn (string $field, ?string $value): ?string => match (true) {
             $value === null => null,
             $field === 'responsible_id' => $people[$value] ?? '',
+            $field === 'item' => $keys[$value] ?? '',
             default => $value,
         };
 

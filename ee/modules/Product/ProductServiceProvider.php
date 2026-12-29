@@ -8,8 +8,13 @@
 namespace Modules\Product;
 
 use App\DataReset\DataAreas;
+use App\Models\Tenant;
+use App\Tenancy\TenantContext;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\ServiceProvider;
 use Modules\Product\Domain\Access;
+use Modules\Product\Domain\Initiatives;
 use Modules\Product\Domain\ReleasesOfTasks;
 use Modules\Work\Contracts\Releases;
 
@@ -28,8 +33,22 @@ class ProductServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // What a data reset counts and keeps of this module (S-1743).
-        $this->app->make(DataAreas::class)->add('projects', ['products', 'product_projects', 'product_releases', 'product_events']);
+        $this->app->make(DataAreas::class)->add('projects', ['products', 'product_projects', 'product_releases', 'product_events', 'product_initiatives', 'product_initiative_items']);
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
+        // Also where the module is switched off: what was deleted ends all the same.
+        Artisan::command('projektrack:product:prune', function (): void {
+            foreach (Tenant::query()->orderBy('id')->get() as $tenant) {
+                try {
+                    app(TenantContext::class)->run($tenant, Initiatives::prune(...));
+                } catch (\Throwable $e) {
+                    // One company does not hold up the others.
+                    report($e);
+                }
+            }
+        })->purpose('Remove initiatives for good that were deleted long ago');
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->command('projektrack:product:prune')->dailyAt('04:25')->withoutOverlapping(60);
+        });
     }
 }

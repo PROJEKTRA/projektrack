@@ -2449,5 +2449,9 @@
     "audit.action.product.release_created": "نسخه محصول: برنامه‌ریزی شد",
     "audit.action.product.release_changed": "نسخه محصول: تغییر کرد",
     "audit.action.product.release_dropped": "نسخه محصول: کنار گذاشته شد",
-    "audit.object.product_releases": "نسخه محصول"
+    "audit.object.product_releases": "نسخه محصول",
+    "audit.action.product.initiative_created": "ابتکار محصول: ساخته شد",
+    "audit.action.product.initiative_deleted": "ابتکار محصول: حذف شد",
+    "audit.action.product.initiative_restored": "ابتکار محصول: بازگردانده شد",
+    "audit.object.product_initiatives": "ابتکار محصول"
 }

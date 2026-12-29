@@ -51,7 +51,7 @@ class ReleaseController extends Screen
         $one = $plan->find($model, $release);
 
         return $this->show('Product::Release', [
-            'release' => $plan->read($model, [$one], $user)[0], 'tasks' => $tasks->inRelease($one->id, $user), 'history' => $history->of($one->id),
+            'release' => $plan->read($model, [$one], $user)[0], 'tasks' => $tasks->inRelease($one->id, $user), 'history' => $history->of($one->id, $user),
         ], [
             'product' => $access->heading($model), 'may' => ['manage' => $access->may($user, 'product.manage'), 'tasks' => $access->mayAnywhere($user, 'work.edit')],
             'others' => array_values(array_filter(ReleasePlan::open($model), fn (array $r): bool => $r['id'] !== $one->id)),

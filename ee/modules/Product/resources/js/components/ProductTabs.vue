@@ -4,6 +4,7 @@
 -->
 <script setup lang="ts">
 import { computed } from 'vue';
+import InitiativeController from '@/actions/Modules/Product/Http/InitiativeController';
 import ProductController from '@/actions/Modules/Product/Http/ProductController';
 import ReleaseController from '@/actions/Modules/Product/Http/ReleaseController';
 import ModuleTabs from '@/components/ModuleTabs.vue';
@@ -17,6 +18,11 @@ const items = computed(() => [
         key: 'overview',
         text: t('product:tab.overview'),
         href: ProductController.overview.url(props.product.id),
+    },
+    {
+        key: 'initiatives',
+        text: t('product:tab.initiatives'),
+        href: InitiativeController.index.url(props.product.id),
     },
     {
         key: 'releases',

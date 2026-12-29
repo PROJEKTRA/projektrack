@@ -57,6 +57,20 @@ export type Release = {
     progress: Progress;
 };
 
+export type Initiative = {
+    id: string;
+    title: string;
+    description: string | null;
+    state: 'planned' | 'in_progress' | 'done' | 'dropped';
+    starts_on: string | null;
+    ends_on: string | null;
+    responsible: Named | null;
+    projects: Named[];
+    progress: Progress;
+    /** The last day of its tasks is after the planned end. */
+    over: boolean;
+};
+
 /** A task or an epic as it stands in a plan. */
 export type Task = {
     id: string;

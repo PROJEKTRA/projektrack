@@ -2449,5 +2449,9 @@
     "audit.action.product.release_created": "إصدار منتج: خُطّط",
     "audit.action.product.release_changed": "إصدار منتج: غُيّر",
     "audit.action.product.release_dropped": "إصدار منتج: أُلغي",
-    "audit.object.product_releases": "إصدار منتج"
+    "audit.object.product_releases": "إصدار منتج",
+    "audit.action.product.initiative_created": "مبادرة منتج: أُنشئت",
+    "audit.action.product.initiative_deleted": "مبادرة منتج: حُذفت",
+    "audit.action.product.initiative_restored": "مبادرة منتج: استُعيدت",
+    "audit.object.product_initiatives": "مبادرة منتج"
 }

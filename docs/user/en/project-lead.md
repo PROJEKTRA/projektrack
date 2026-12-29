@@ -214,6 +214,19 @@ Everybody with the right "View products" sees every product. Of its projects eac
 
 **What a product counts in**: under **Edit product** choose points, sizes XS to XL, hours or the number of tasks. All sums of the product use it. A change changes no task, and points never become hours. The company sets how many points a size counts, under Settings. Where a product counts in sizes, its tasks have a field **Size**. A sum says from how many tasks it comes; **Show those without an estimate** lists the others.
 
+<!-- help: Product::Initiatives Product::Initiative -->
+## Gather epics of several teams under an initiative
+
+An **epic** holds tasks of one project. An **initiative** is a large plan with epics and single tasks of several projects. Open a product, then **Initiatives**.
+
+1. Choose **Create initiative** and give it a title, start, end and the person who is responsible.
+2. Choose **Add epics and tasks**. An epic counts with all its tasks, so a task of it cannot be added a second time.
+3. A task or epic is in one initiative at most. If it is in another one already, you are asked whether to move it.
+4. The page shows how much of the work is done, and beside the planned days the first and the last day of the tasks. It says when the work goes on after the planned end.
+5. A deleted initiative can be brought back for 90 days. Its epics and tasks stay in any case.
+
+The page of an epic or a task shows the initiative it belongs to.
+
 <!-- help: Product::Releases Product::Release -->
 ## Plan a release and put tasks into it
 
@@ -225,6 +238,6 @@ Open a product, then **Releases**.
 4. To take tasks out, tick them and choose **Take out of the release**.
 5. **Drop release** asks where the open tasks go: to another release or to the backlog. What is done stays, and no task is deleted.
 
-Whoever may change a task may put it into a release. Its dates are changed only by those who may manage products. Every change stands in the history of the task and of the release. A project leaves a product only when none of its tasks is in an open release.
+Whoever may change a task may put it into a release. Its dates are changed only by those who may manage products. Every change stands in the history of the task and of the release. A project leaves a product only when none of its tasks is in an open release or an initiative.
 
 The figures count tasks of the projects you may open. If your company shows whole figures, the page says when work in other projects is counted too.

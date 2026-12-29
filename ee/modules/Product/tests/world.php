@@ -15,6 +15,8 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use Modules\Crm\Domain\Company;
+use Modules\Product\Domain\Initiative;
+use Modules\Product\Domain\Initiatives;
 use Modules\Product\Domain\Product;
 use Modules\Product\Domain\Products;
 use Modules\Projects\Domain\Project;
@@ -108,4 +110,16 @@ function pdTask(Project $project, string $title, array $values = [], string $typ
 function pdDone(Issue $task): void
 {
     app(Issues::class)->move($task->id, 'done', true, null, test()->selma);
+}
+
+/** @param array<string, mixed> $values */
+function pdInitiative(Product $product, string $title, array $values = []): Initiative
+{
+    return app(Initiatives::class)->save($product, null, ['title' => $title, 'description' => null, 'responsible_id' => null, 'state' => 'planned', 'starts_on' => null, 'ends_on' => null, ...$values], test()->selma);
+}
+
+/** @return array<string, mixed> an initiative as Selma reads it, or somebody else */
+function pdInitiativeRow(Initiative $initiative, ?User $user = null): array
+{
+    return app(Initiatives::class)->read(Product::query()->findOrFail($initiative->product_id), [$initiative->refresh()->load('items')], $user ?? test()->selma)[0];
 }

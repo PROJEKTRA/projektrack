@@ -8,6 +8,8 @@
 use App\Http\Middleware\GuardApiRequest;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
+use Modules\Product\Http\InitiativeApiController;
+use Modules\Product\Http\InitiativeController;
 use Modules\Product\Http\ProductApiController;
 use Modules\Product\Http\ProductController;
 use Modules\Product\Http\ReleaseApiController;
@@ -43,20 +45,37 @@ $releases = [
     ['delete', '{product}/releases/{release}/dropped', 'takeUp', 'releases.take_up', $manage],
 ];
 
-Route::middleware(['web', 'auth', 'verified', 'module:product'])->prefix('products')->name('product.')->group(function () use ($products, $releases) {
-    foreach ([ProductController::class => $products, ReleaseController::class => $releases] as $controller => $routes) {
+$initiatives = [
+    ['get', '{product}/initiatives', 'index', 'initiatives.index', $view],
+    ['post', '{product}/initiatives', 'store', 'initiatives.store', $manage],
+    ['get', '{product}/initiatives/{initiative}', 'initiative', 'initiatives.show', $view],
+    ['put', '{product}/initiatives/{initiative}', 'update', 'initiatives.update', $manage],
+    ['put', '{product}/initiatives/{initiative}/items', 'items', 'initiatives.items', $manage],
+    ['delete', '{product}/initiatives/{initiative}', 'destroy', 'initiatives.destroy', $manage],
+    ['delete', '{product}/initiatives/{initiative}/deleted', 'restore', 'initiatives.restore', $manage],
+];
+
+$pages = [
+    [ProductController::class, ProductApiController::class, $products],
+    [ReleaseController::class, ReleaseApiController::class, $releases],
+    [InitiativeController::class, InitiativeApiController::class, $initiatives],
+];
+$ids = ['product', 'release', 'initiative'];
+
+Route::middleware(['web', 'auth', 'verified', 'module:product'])->prefix('products')->name('product.')->group(function () use ($pages, $ids) {
+    foreach ($pages as [$controller, , $routes]) {
         foreach ($routes as [$verb, $path, $method, $name, $right]) {
-            Route::match([$verb], $path, [$controller, $method])->whereUlid(['product', 'release'])->middleware("permission:{$right}")->name($name);
+            Route::match([$verb], $path, [$controller, $method])->whereUlid($ids)->middleware("permission:{$right}")->name($name);
         }
     }
 });
 
 Route::prefix('api/v1/products')->name('api.v1.product.')
     ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:product'])
-    ->group(function () use ($products, $releases) {
-        foreach ([ProductApiController::class => $products, ReleaseApiController::class => $releases] as $controller => $routes) {
+    ->group(function () use ($pages, $ids) {
+        foreach ($pages as [, $controller, $routes]) {
             foreach ($routes as [$verb, $path, $method, $name, $right]) {
-                Route::match([$verb], $path, [$controller, $method])->whereUlid(['product', 'release'])
+                Route::match([$verb], $path, [$controller, $method])->whereUlid($ids)
                     ->middleware(['scope:product:'.($verb === 'get' ? 'read' : 'write'), "permission:{$right}"])->name($name);
             }
         }

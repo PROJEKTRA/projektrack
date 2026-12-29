@@ -215,6 +215,19 @@ Wer das Recht "Produkte ansehen" hat, sieht jedes Produkt. Von dessen Projekten 
 
 **Worin ein Produkt zählt**: Wählen Sie unter **Produkt bearbeiten** Punkte, Größen XS bis XL, Stunden oder die Anzahl der Vorgänge. Alle Summen des Produkts nutzen dieses Maß. Eine Änderung ändert keinen Vorgang, und aus Punkten werden nie Stunden. Wie viele Punkte eine Größe zählt, legt die Firma in den Einstellungen fest. Zählt ein Produkt in Größen, haben seine Vorgänge ein Feld **Größe**. Eine Summe sagt, aus wie vielen Vorgängen sie kommt; **Die ohne Schätzung zeigen** listet die anderen.
 
+<!-- help: Product::Initiatives Product::Initiative -->
+## Epics mehrerer Teams in einer Initiative bündeln
+
+Ein **Epic** hält Vorgänge eines Projekts zusammen. Eine **Initiative** ist ein großes Vorhaben mit Epics und einzelnen Vorgängen mehrerer Projekte. Öffnen Sie ein Produkt, dann **Initiativen**.
+
+1. Wählen Sie **Initiative anlegen** und geben Sie Titel, Beginn, Ende und die verantwortliche Person an.
+2. Wählen Sie **Epics und Vorgänge hinzufügen**. Ein Epic zählt mit allen seinen Vorgängen, deshalb lässt sich ein Vorgang daraus nicht noch einmal hinzufügen.
+3. Ein Vorgang oder Epic ist in höchstens einer Initiative. Ist er schon in einer anderen, fragt die Seite, ob er verschoben werden soll.
+4. Die Seite zeigt, wie viel der Arbeit erledigt ist, und neben den geplanten Tagen den ersten und letzten Tag der Vorgänge. Sie sagt auch, wenn die Arbeit über das geplante Ende hinausgeht.
+5. Eine gelöschte Initiative lässt sich 90 Tage lang zurückholen. Ihre Epics und Vorgänge bleiben in jedem Fall.
+
+Die Seite eines Epics oder Vorgangs zeigt die Initiative, zu der er gehört.
+
 <!-- help: Product::Releases Product::Release -->
 ## Ein Release planen und Vorgänge aufnehmen
 
@@ -226,6 +239,6 @@ Wer das Recht "Produkte ansehen" hat, sieht jedes Produkt. Von dessen Projekten 
 4. Zum Herausnehmen Vorgänge ankreuzen und **Aus dem Release nehmen** wählen.
 5. **Release verwerfen** fragt, wohin die offenen Vorgänge gehen: in ein anderes Release oder in das Backlog. Erledigtes bleibt, und kein Vorgang wird gelöscht.
 
-Wer einen Vorgang ändern darf, darf ihn in ein Release nehmen. Die Tage des Releases ändert nur, wer Produkte verwalten darf. Jede Änderung steht im Verlauf des Vorgangs und des Releases. Ein Projekt verlässt ein Produkt erst, wenn keiner seiner Vorgänge mehr in einem offenen Release ist.
+Wer einen Vorgang ändern darf, darf ihn in ein Release nehmen. Die Tage des Releases ändert nur, wer Produkte verwalten darf. Jede Änderung steht im Verlauf des Vorgangs und des Releases. Ein Projekt verlässt ein Produkt erst, wenn keiner seiner Vorgänge mehr in einem offenen Release oder einer Initiative ist.
 
 Die Zahlen zählen Vorgänge der Projekte, die Sie öffnen dürfen. Zeigt Ihre Firma ganze Zahlen, sagt die Seite, wenn auch Arbeit in anderen Projekten gezählt ist.

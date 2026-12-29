@@ -34,10 +34,7 @@ final class Products
         if (Product::query()->where('key', $values['key'])->when($product !== null, fn ($q) => $q->whereKeyNot($product?->id))->exists()) {
             $this->taken();
         }
-        // Who was made responsible before and has left meanwhile may stay until somebody else is named.
-        if ($values['responsible_id'] !== null && $values['responsible_id'] !== $product?->responsible_id && ! in_array($values['responsible_id'], array_column($this->access->people(), 'id'), true)) {
-            throw ValidationException::withMessages(['responsible_id' => __('product:errors.person')]);
-        }
+        $this->access->mustBeActive($values['responsible_id'], $product?->responsible_id);
         try {
             return DB::transaction(function () use ($product, $values, $projects, $actor): Product {
                 $made = $product === null;
@@ -97,7 +94,11 @@ final class Products
     private function free(Product $product, array $gone, User $actor): void
     {
         $open = Lists::strings(Release::query()->where('product_id', $product->id)->whereIn('state', Release::OPEN)->pluck('id'));
-        foreach ($gone === [] ? [] : $this->tasks->releasedFrom($open, $gone) as $project => $count) {
+        $counts = $gone === [] ? [] : $this->tasks->releasedFrom($open, $gone);
+        foreach (InitiativeItem::query()->whereIn('project_id', $gone)->whereIn('initiative_id', Initiative::query()->select('id'))->get() as $item) {
+            $counts[$item->project_id] = ($counts[$item->project_id] ?? 0) + 1;
+        }
+        foreach ($counts as $project => $count) {
             throw ValidationException::withMessages(['projects' => __('product:errors.project_planned', ['project' => $this->access->projects([$project], $actor)[0]['name'] ?? '', 'n' => $count])]);
         }
     }

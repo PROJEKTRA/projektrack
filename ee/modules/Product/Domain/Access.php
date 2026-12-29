@@ -111,6 +111,14 @@ final class Access
         return array_values(User::query()->whereNull('deactivated_at')->where('user_type', '!=', 'portal')->orderBy('name')->orderBy('id')->get(['id', 'name'])->map(fn (User $u): array => ['id' => $u->id, 'name' => $u->name])->all());
     }
 
+    /** Somebody new must be active; who was named before and has left meanwhile may stay until somebody else is. */
+    public function mustBeActive(?string $id, ?string $before): void
+    {
+        if ($id !== null && $id !== $before && ! in_array($id, array_column($this->people(), 'id'), true)) {
+            throw ValidationException::withMessages(['responsible_id' => __('product:errors.person')]);
+        }
+    }
+
     /**
      * @param  iterable<mixed>  $ids
      * @return array<string, string> id => name

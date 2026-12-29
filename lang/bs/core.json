@@ -2449,5 +2449,9 @@
     "audit.action.product.release_created": "Izdanje proizvoda: planirano",
     "audit.action.product.release_changed": "Izdanje proizvoda: promijenjeno",
     "audit.action.product.release_dropped": "Izdanje proizvoda: odustalo se",
-    "audit.object.product_releases": "Izdanje proizvoda"
+    "audit.object.product_releases": "Izdanje proizvoda",
+    "audit.action.product.initiative_created": "Inicijativa proizvoda: kreirana",
+    "audit.action.product.initiative_deleted": "Inicijativa proizvoda: izbrisana",
+    "audit.action.product.initiative_restored": "Inicijativa proizvoda: vraćena",
+    "audit.object.product_initiatives": "Inicijativa proizvoda"
 }

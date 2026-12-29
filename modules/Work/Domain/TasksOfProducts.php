@@ -38,6 +38,21 @@ final class TasksOfProducts implements ProductTasks
         return $rows;
     }
 
+    public function under(array $epicIds): array
+    {
+        $under = [];
+        foreach (array_chunk($epicIds, 1000) as $ids) {
+            foreach (Issue::query()->whereIn('parent_id', $ids)->toBase()->get(['id', 'parent_id']) as $row) {
+                $line = (array) $row;
+                if (is_string($line['id']) && is_string($line['parent_id'])) {
+                    $under[$line['id']] = $line['parent_id'];
+                }
+            }
+        }
+
+        return $under;
+    }
+
     public function search(array $projectIds, string $text, User $user, int $most = 20): array
     {
         $query = $this->types->ofLevels($this->access->visible(Issue::query(), $user)->whereIn('project_id', $projectIds), 0, 1);

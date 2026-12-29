@@ -164,7 +164,7 @@ it('changes the release of many tasks at once', function () {
 it('keeps a project in the product while tasks of it are in an open release', function () {
     $task = pdTask($this->backend, 'Tokens', ['release_id' => pdRelease()->id]);
     $this->actingAs($this->selma)->put("/products/{$this->product->id}/projects", ['projects' => [$this->app_->id]])
-        ->assertSessionHasErrors(['projects' => 'Backend stays: 1 of its tasks is in an open release. Take it out first.']);
+        ->assertSessionHasErrors(['projects' => 'Backend stays: 1 of its tasks is in an open release or an initiative. Take it out first.']);
 
     app(Issues::class)->change($task->id, ['release_id' => null], null, null, $this->selma);
     $this->put("/products/{$this->product->id}/projects", ['projects' => [$this->app_->id]])->assertSessionHasNoErrors();

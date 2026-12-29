@@ -8,7 +8,7 @@
 namespace Modules\Work\Contracts;
 
 /**
- * Releases tasks can be put into. A module with products answers; without one no task shows a release (ADR-0014).
+ * Releases tasks can be put into, and the larger plan a task belongs to. A module with products answers; without one no task shows a release (ADR-0014).
  */
 interface Releases
 {
@@ -26,6 +26,14 @@ interface Releases
      * @return array<string, string> id => name
      */
     public function names(array $ids): array;
+
+    /**
+     * The initiative that holds one of the tasks, for the page of a task and its epic; null when there is none to see.
+     *
+     * @param  list<string>  $issueIds
+     * @return array{id: string, name: string, href: string}|null
+     */
+    public function initiative(array $issueIds): ?array;
 
     /** Why a task of the project cannot go to the release, in the language of the person; null when it can. */
     public function problem(string $releaseId, string $projectId): ?string;

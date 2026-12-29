@@ -53,6 +53,14 @@ final class ReleasesOfTasks implements Releases
         return $names;
     }
 
+    public function initiative(array $issueIds): ?array
+    {
+        $item = $this->shown() ? InitiativeItem::query()->whereIn('issue_id', $issueIds)->whereIn('initiative_id', Initiative::query()->select('id'))->first() : null;
+        $initiative = $item === null ? null : Initiative::query()->find($item->initiative_id);
+
+        return $initiative === null ? null : ['id' => $initiative->id, 'name' => $initiative->title, 'href' => route('product.initiatives.show', [$initiative->product_id, $initiative->id], false)];
+    }
+
     public function problem(string $releaseId, string $projectId): ?string
     {
         $release = $this->modules->isEnabled('product') ? Release::query()->find($releaseId) : null;

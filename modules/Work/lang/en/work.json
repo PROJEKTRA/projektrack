@@ -645,5 +645,6 @@
     "field.release": "Release",
     "errors.release": "This release is not open for tasks of this project.",
     "errors.release_part": "A sub-task goes with its task into a release.",
-    "field.size": "Size"
+    "field.size": "Size",
+    "field.initiative": "Initiative"
 }

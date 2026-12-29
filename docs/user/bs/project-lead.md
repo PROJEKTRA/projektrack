@@ -214,6 +214,19 @@ Ko ima pravo "Pregledati proizvode", vidi svaki proizvod. Od njegovih projekata 
 
 **U čemu proizvod broji**: pod **Uredi proizvod** izaberite bodove, veličine XS do XL, sate ili broj zadataka. Svi zbirovi proizvoda koriste tu mjeru. Promjena ne mijenja nijedan zadatak, a bodovi nikad ne postaju sati. Firma u Postavkama određuje koliko bodova vrijedi koja veličina. Gdje proizvod broji u veličinama, zadaci imaju polje **Veličina**. Zbir kaže iz koliko zadataka dolazi; **Prikaži one bez procjene** nabraja ostale.
 
+<!-- help: Product::Initiatives Product::Initiative -->
+## Okupite epike više timova u inicijativu
+
+**Epik** drži zadatke jednog projekta. **Inicijativa** je veliki plan sa epicima i pojedinačnim zadacima više projekata. Otvorite proizvod, zatim **Inicijative**.
+
+1. Izaberite **Kreiraj inicijativu** i unesite naslov, početak, kraj i odgovornu osobu.
+2. Izaberite **Dodaj epike i zadatke**. Epik se broji sa svim svojim zadacima, pa se njegov zadatak ne može dodati još jednom.
+3. Zadatak ili epik je najviše u jednoj inicijativi. Ako je već u drugoj, stranica pita da li da ga premjesti.
+4. Stranica pokazuje koliko je posla završeno, a pored planiranih dana i prvi i zadnji dan zadataka. Kaže i kad posao traje nakon planiranog kraja.
+5. Izbrisana inicijativa može se vratiti 90 dana. Njeni epici i zadaci u svakom slučaju ostaju.
+
+Stranica epika ili zadatka pokazuje inicijativu kojoj pripada.
+
 <!-- help: Product::Releases Product::Release -->
 ## Planirajte izdanje i stavite zadatke u njega
 
@@ -225,6 +238,6 @@ Otvorite proizvod, zatim **Izdanja**.
 4. Da zadatke izvadite, označite ih i izaberite **Izvadi iz izdanja**.
 5. **Odustani od izdanja** pita kuda idu otvoreni zadaci: u drugo izdanje ili u backlog. Završeno ostaje i nijedan zadatak se ne briše.
 
-Ko smije mijenjati zadatak, smije ga staviti u izdanje. Datume izdanja mijenja samo ko smije upravljati proizvodima. Svaka promjena stoji u historiji zadatka i izdanja. Projekat napušta proizvod tek kad nijedan njegov zadatak nije u otvorenom izdanju.
+Ko smije mijenjati zadatak, smije ga staviti u izdanje. Datume izdanja mijenja samo ko smije upravljati proizvodima. Svaka promjena stoji u historiji zadatka i izdanja. Projekat napušta proizvod tek kad nijedan njegov zadatak nije u otvorenom izdanju ili inicijativi.
 
 Brojke broje zadatke projekata koje smijete otvoriti. Ako vaša firma prikazuje cijele brojke, stranica kaže kad je uračunat i posao u drugim projektima.

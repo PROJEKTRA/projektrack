@@ -79,6 +79,8 @@ export type Details = Row & {
     resolved_at: string | null;
     work_package: Named | null;
     sprint: Named | null;
+    /** The plan of a product that holds the task or its epic. */
+    initiative?: (Named & { href: string }) | null;
     parent: { id: string; key: string; title: string } | null;
     children: Row[];
     transitions: {

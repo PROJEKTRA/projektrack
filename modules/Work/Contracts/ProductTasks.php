@@ -27,6 +27,14 @@ interface ProductTasks
     public function rows(array $ids, User $user): array;
 
     /**
+     * The tasks of epics, for counting and comparing; it says nothing about them and asks for no right.
+     *
+     * @param  list<string>  $epicIds
+     * @return array<string, string> task => epic
+     */
+    public function under(array $epicIds): array;
+
+    /**
      * Tasks and epics of some projects by key or by words of the title, open ones first.
      *
      * @param  list<string>  $projectIds

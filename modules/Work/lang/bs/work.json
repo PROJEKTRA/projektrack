@@ -645,5 +645,6 @@
     "field.release": "Izdanje",
     "errors.release": "Ovo izdanje nije otvoreno za zadatke ovog projekta.",
     "errors.release_part": "Podzadatak ide u izdanje zajedno sa svojim zadatkom.",
-    "field.size": "Veličina"
+    "field.size": "Veličina",
+    "field.initiative": "Inicijativa"
 }

@@ -32,6 +32,11 @@ final class NoReleases implements Releases
         return [];
     }
 
+    public function initiative(array $issueIds): null
+    {
+        return null;
+    }
+
     public function problem(string $releaseId, string $projectId): string
     {
         return (string) __('work:errors.release');

@@ -645,5 +645,6 @@
     "field.release": "نسخه",
     "errors.release": "این نسخه برای وظیفه‌های این پروژه باز نیست.",
     "errors.release_part": "زیروظیفه همراه وظیفه خود به نسخه می‌رود.",
-    "field.size": "اندازه"
+    "field.size": "اندازه",
+    "field.initiative": "ابتکار"
 }
