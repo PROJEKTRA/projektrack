@@ -78,7 +78,7 @@ GitHub cannot enforce branch or tag rules on this repository's plan. Anyone with
 
 ## The list of versions and security notices
 
-Installations show new versions and security notices under **Administration** > **Updates** from one signed file. It is made on the machine of the maintainer after each release, and for a security notice also without one:
+Installations show new versions and security notices under **Administration** > **Updates** from one signed file. It is made on the machine of the maintainer after each release, for a security notice also without one, and **at least once a week** in any case: steps 2 and 3 alone, also when nothing changed. An installation counts the age of the list from the day it was signed; when it is older than 14 days, it no longer says that all is well and names the day.
 
 1. Add the release to `deploy/release/versions-source.json`, with its day. `files` is optional: the https address of the folder that holds the ZIP, `SHA256SUMS` and `SHA256SUMS.sig`, without a slash at the end.
 

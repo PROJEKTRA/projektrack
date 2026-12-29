@@ -4,8 +4,8 @@
 |---|---|
 | Module key | core (`App\Update`) |
 | Edition | Community |
-| Version of this model | 1 |
-| Last updated | 28.12.2026 |
+| Version of this model | 2 |
+| Last updated | 29.12.2026 |
 | Authors | devops-engineer |
 | Independent reviewer | security-engineer (open) |
 | Status | Draft |
@@ -71,7 +71,7 @@ Trust boundaries: from the outside into `storage/releases` (nothing there is tru
 | UP-01 | A changed or foreign ZIP is taken into use. | High | Ed25519 signature over the hash of the ZIP; name and `VERSION` inside must match; nothing is opened before. | `ReleaseCheckTest`: "refuses a release that was changed" | Closed |
 | UP-02 | The ZIP is exchanged between check and use. | High | The update copies the three files into a folder with rights 0700, checks the copy and unpacks from it. | "checks once more from a copy nobody else can change"; rights in `tests/amp/update.sh` | Closed |
 | UP-03 | A path in the ZIP leads outside, or a link does. | High | All names are checked before the first file is written; links are refused; files are only created, never overwritten. | "lets no path in the ZIP lead outside" | Closed |
-| UP-04 | An old release with a known hole is offered as new, or an old list hides a notice. | Medium | Only higher versions; the list carries its time and is refused when older than the one seen. When nothing new comes for 14 days the page says so. | `VersionListTest`, "refuses the same version and an older one" | Closed |
+| UP-04 | An old release with a known hole is offered as new, or an old list hides a notice. | Medium | Only higher versions; the list carries its time and is refused when older than the one seen. Its age counts from the day the maker made it, not from the last answer: with a list older than 14 days nothing is said to be well, also when the same old one is served again and again. So the maker signs a fresh one at least every week. | `VersionListTest`: "does not say that all is well while the same old list is served again and again"; `ReleaseCheckTest`: "refuses the same version and an older one" | Closed |
 | UP-05 | The request for the list tells who runs which version. | Medium | Off by default; the request holds no name, number or version; https only, no redirects. The address of the server is seen, and the page says so. | "asks nobody until an administrator switches it on" | Closed |
 | UP-06 | Another company, or a stolen session of the operator, starts an update. | High | Operator only, others get 404; fresh password for this step alone; at most 5 tries a minute; audit entry. | `PageTest`: "starts within a minute after a fresh password", "answers 404 to every other company"; `ConfirmationGraceTest` | Closed |
 | UP-07 | The snapshot is read by somebody else. | High | Rights 0600 in a folder 0700, encrypted; deleted on confirmation, after going back, and after 24 hours; critical finding of the system check when older. Key and file lie on the same disk for that day: whoever reads all files of this user reads the database password in `.env` as well. | `SnapshotTest`, `PageTest`: "goes back for 24 hours at most", "never deletes a snapshot that is still needed, and warns" | Accepted for a day |
@@ -83,6 +83,7 @@ Trust boundaries: from the outside into `storage/releases` (nothing there is tru
 | UP-13 | The key for backups is replaced, so older backups cannot be read, or its secret half stays on the server. | High | Made only where none is set; the secret is shown once and is not in `.env`, log or audit entry. | "makes the key for backups once" | Closed |
 | UP-14 | Two updates, the installer and the nightly backup work at once. | Medium | Locks held for the whole time, also by a child whose parent was ended. | "runs one update at a time", "lets jobs that run end first", "shows everybody the page for maintenance" | Closed; the inherited lock only on Linux |
 | UP-15 | The signing key of the maker is stolen. | High | Not closed here: rotation of keys in `docs/admin/releases.md`. | Review | Accepted, see `docs/admin/releases.md` |
+| UP-16 | The server of the files sends without end and fills the disk or the memory. | Low | A transfer ends as soon as more comes than there may be: 500 MB for the ZIP, 2 MB for the list, the checksums and each signature; nothing is unpacked on the way; nothing of it stays. | `ReleaseCheckTest`: "stops a file larger than a release can be while it comes in, and leaves nothing behind"; `VersionListTest`: "stops an answer that is larger than a list can be, while it comes in" | Closed |
 
 ## 5. Privacy
 
