@@ -71,7 +71,7 @@ class SettingsController extends Controller
     {
         $request->validate(['name' => ['required', 'string', 'max:60'], 'level' => ['required', 'integer', Rule::in(IssueTypes::LEVELS)], 'workflow_id' => ['required', 'string', 'ulid'], 'active' => ['required', 'boolean']]);
 
-        return ['name' => $request->string('name')->trim()->toString(), 'level' => $request->integer('level'), 'workflow_id' => $request->string('workflow_id')->toString(), 'active' => $request->boolean('active')];
+        return ['name' => $request->string('name')->trim()->toString(), 'level' => $request->integer('level'), 'workflow_id' => $request->string('workflow_id')->lower()->toString(), 'active' => $request->boolean('active')];
     }
 
     /** @return array{key: string, types: list<array{id: string, name: string, enabled: bool, workflow_id: string|null}>} */
@@ -91,7 +91,7 @@ class SettingsController extends Controller
             if (is_array($t) && is_string($t['id'] ?? null)) {
                 $workflow = $t['workflow_id'] ?? null;
                 try {
-                    $types->saveFor($project, $t['id'], filter_var($t['enabled'] ?? true, FILTER_VALIDATE_BOOL), is_string($workflow) && $workflow !== '' ? $workflow : null, $user);
+                    $types->saveFor($project, strtolower($t['id']), filter_var($t['enabled'] ?? true, FILTER_VALIDATE_BOOL), is_string($workflow) && $workflow !== '' ? strtolower($workflow) : null, $user);
                 } catch (ValidationException $e) {
                     throw ValidationException::withMessages(["types.{$i}.workflow_id" => $e->validator->errors()->first()]);
                 }

@@ -48,6 +48,10 @@ final class ProjectInput
     /** @return array<string, mixed> */
     public function validate(Request $request, User $user, ?Project $project): array
     {
+        // An identifier in capitals is the same identifier; stored ones are lower case.
+        if (is_string($request->input('company_id'))) {
+            $request->merge(['company_id' => strtolower($request->input('company_id'))]);
+        }
         $mayMoney = $user->can('projects.budget.view', $project === null ? [] : [$project]);
         abort_if($request->has('budget_minor') && ! $mayMoney, 403);
         // The hour budget one may not see is not overwritten either (BL-124); a new project

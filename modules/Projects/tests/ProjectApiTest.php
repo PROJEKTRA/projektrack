@@ -14,6 +14,8 @@ use App\Models\Role;
 use App\Models\User;
 use App\Modules\TenantModules;
 use Modules\Crm\Domain\Company;
+use Modules\Projects\Domain\Contract;
+use Modules\Projects\Domain\Milestone;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectField;
 use Modules\Projects\Domain\ProjectMember;
@@ -77,6 +79,25 @@ it('makes a project by API with the person of the token as its lead (S-1867)', f
     $this->postJson('/api/v1/projects', paInput(['company_id' => $project->id]), paToken($this->selma))->assertUnprocessable()->assertJsonValidationErrors('company_id');
     $this->postJson('/api/v1/projects', paInput(['status' => 'closed']), paToken($this->selma))->assertUnprocessable()->assertJsonValidationErrors('status');
     expect(Project::query()->count())->toBe(1);
+});
+
+it('keeps an identifier sent in capitals as the one it stands for (reviews of 0.31)', function () {
+    $id = $this->postJson('/api/v1/projects', paInput(['company_id' => strtoupper($this->company->id)]), paToken($this->selma))->assertCreated()->json('id');
+    $project = Project::query()->findOrFail($id);
+    expect($project->company_id)->toBe($this->company->id);
+    // Who may not change the client sends the one it has.
+    $this->putJson("/api/v1/projects/{$id}", ['company_id' => strtoupper($this->company->id)], paToken(paLead($project)))->assertOk();
+    $this->putJson("/api/v1/projects/{$id}", ['company_id' => strtoupper($this->company->id)], paToken($this->selma))->assertOk();
+    expect($project->refresh()->company_id)->toBe($this->company->id);
+
+    $contract = Contract::query()->create(['project_id' => $id, 'number' => 'SOW-1', 'contract_type' => 'time_and_material', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0]);
+    $package = $this->postJson("/api/v1/projects/{$id}/work-packages", ['name' => 'Build', 'billable' => true, 'contract_id' => strtoupper($contract->id)], paToken($this->selma))->assertCreated()->json('id');
+    expect(WorkPackage::query()->findOrFail($package)->contract_id)->toBe($contract->id);
+    $this->putJson("/api/v1/projects/{$id}/work-packages/{$package}", ['contract_id' => strtoupper($contract->id)], paToken($this->selma))->assertOk();
+    expect(WorkPackage::query()->findOrFail($package)->contract_id)->toBe($contract->id);
+
+    $this->actingAs($this->selma)->post("/projects/{$id}/plan/milestones", ['name' => 'Start', 'due_date' => '2027-04-01', 'work_package_id' => strtoupper($package)])->assertSessionHasNoErrors();
+    expect(Milestone::query()->sole()->work_package_id)->toBe($package);
 });
 
 it('asks by API for the own fields that must be filled (S-1867)', function () {
