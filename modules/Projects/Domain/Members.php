@@ -10,6 +10,7 @@ namespace Modules\Projects\Domain;
 use App\Audit\AuditLog;
 use App\Authorization\Permissions;
 use App\Authorization\RoleManager;
+use App\Authorization\UserType;
 use App\Models\ProjectRole;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -32,7 +33,8 @@ final class Members
     /** Adds a person somebody chose, with everything that can stand against it; the refusal belongs to that field. */
     public function join(Project $project, string $personId, string $roleId, User $actor, string $field = 'user_id'): void
     {
-        $person = User::query()->findOrFail($personId);
+        // An account of rules is nobody: it gets its roles where it is made (S-2006).
+        $person = User::query()->where('user_type', '!=', UserType::Service)->findOrFail($personId);
         $role = ProjectRole::query()->findOrFail($roleId);
         if (! $this->mayGive($actor, $project->id, $role)) {
             // One of several places of a template: say which.

@@ -13,8 +13,10 @@ use App\Authorization\Permissions;
 use App\Authorization\RoleManager;
 use App\Authorization\UserType;
 use App\Automation\ServiceAccounts;
+use App\Licensing\EditionGate;
 use App\Models\Role;
 use App\Models\User;
+use App\Modules\Edition;
 use App\Modules\TenantModules;
 use App\Support\Lists;
 use App\Users\People;
@@ -34,11 +36,11 @@ final readonly class Accounts implements ServiceAccounts
 
     private const string RIGHT = 'automation_pro.service_actor.manage';
 
-    public function __construct(private TenantModules $modules, private Permissions $permissions, private ChangeableUsers $users, private People $people, private RoleManager $manager, private AuditLog $audit) {}
+    public function __construct(private TenantModules $modules, private EditionGate $editions, private Permissions $permissions, private ChangeableUsers $users, private People $people, private RoleManager $manager, private AuditLog $audit) {}
 
     public function usable(string $id): ?User
     {
-        return ! $this->modules->isEnabled('automation_pro') || Account::query()->where('user_id', $id)->doesntExist() ? null
+        return ! $this->open() || Account::query()->where('user_id', $id)->doesntExist() ? null
             : User::query()->where('user_type', UserType::Service)->whereNull('deactivated_at')->find($id);
     }
 
@@ -49,8 +51,14 @@ final readonly class Accounts implements ServiceAccounts
 
     public function for(User $actor): array
     {
-        return ! $this->modules->isEnabled('automation_pro') ? []
+        return ! $this->open() ? []
             : array_values($this->all()->filter(fn (User $u): bool => $this->may($actor, $u))->map(fn (User $u): array => ['id' => $u->id, 'name' => $u->name])->all());
+    }
+
+    /** Without a license for it the module is only read: no rule goes on with rights nobody holds. */
+    private function open(): bool
+    {
+        return $this->modules->isEnabled('automation_pro') && $this->editions->allows(Edition::Business);
     }
 
     /** @return Collection<int, User> by name */

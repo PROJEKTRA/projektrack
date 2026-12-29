@@ -15,6 +15,7 @@ use App\Licensing\InstanceLicense;
 use App\Licensing\LicenseSeats;
 use App\Licensing\LicenseToken;
 use App\Models\AuditEntry;
+use App\Models\ProjectRole;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
@@ -24,6 +25,7 @@ use App\Tenancy\TenantContext;
 use App\Users\People;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
@@ -40,6 +42,7 @@ use Modules\AutomationPro\Domain\Accounts;
 use Modules\AutomationPro\Domain\Approval;
 use Modules\Crm\Domain\Company;
 use Modules\Projects\Domain\Project;
+use Modules\Projects\Domain\ProjectMember;
 use Modules\Work\Domain\Issue;
 use Modules\Work\Domain\IssueEvent;
 use Modules\Work\Domain\Issues;
@@ -186,6 +189,22 @@ it('is no person: not in the lists, not to be changed there, and it costs no lic
     expect($people)->toContain('Amra')->not->toContain('Service desk');
 });
 
+it('gets no role in a project by its id either, and the API of people does not know it', function () {
+    $account = deskAccount();
+    $role = ProjectRole::query()->where('key', 'project_lead')->firstOrFail();
+    $member = ['user_id' => $account->id, 'project_role_id' => $role->id];
+    deskSends($this->selma, 'POST', "/projects/{$this->project->id}/members", $member)->assertNotFound();
+    app(RoleManager::class)->grant(Role::query()->where('key', 'admin')->firstOrFail(), ['core.api_tokens.manage']);
+    app()->forgetScopedInstances();
+    app('auth')->forgetGuards();
+    $this->flushSession();
+    Sanctum::actingAs($this->selma->fresh(), ['*']);
+    $this->postJson("/api/v1/projects/{$this->project->id}/members", $member)->assertNotFound();
+    $this->getJson("/api/v1/users/{$account->id}")->assertNotFound();
+    $this->putJson("/api/v1/users/{$account->id}", ['roles' => [$this->maker->id]])->assertNotFound();
+    expect(ProjectMember::query()->where('user_id', $account->id)->exists())->toBeFalse()->and($account->refresh()->user_type)->toBe(UserType::Service);
+});
+
 it('gives an account only roles the maker could hand out', function () {
     $give = fn (User $as, array $roles, string $name = 'Bot') => deskSends($as, 'POST', '/automation/accounts', ['name' => $name, 'roles' => array_map(fn (Role $r): string => $r->id, $roles)]);
     $give($this->emir, [$this->maker])->assertForbidden();
@@ -311,6 +330,18 @@ it('keeps the steps closed while the account cannot be used', function () use ($
     // Given to a person it runs again, with the rights of that person.
     deskLends($rule, null, $this->amra)->assertSessionHasNoErrors();
     expect($rule->refresh()->only(['runs_as_id', 'owner_id', 'paused']))->toBe(['runs_as_id' => null, 'owner_id' => $this->amra->id, 'paused' => null])->and(deskTask('Scanner')->priority)->toBe('high');
+});
+
+it('stands still without a license for business, says why, and can be given to a person', function () use ($raise) {
+    $rule = deskRule($raise);
+    deskLends($rule, deskAccount());
+    DB::table('instance_licenses')->update(['is_active' => false]);
+    app()->forgetInstance(InstanceLicense::class);
+    app()->forgetScopedInstances();
+    expect(deskTask()->priority)->not->toBe('high')->and($rule->refresh()->paused)->toBe('account');
+    deskSends($this->amra, 'GET', "/automation/{$rule->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('canTakeBack', true)->where('accounts', []));
+    deskLends($rule, null, $this->amra)->assertSessionHasNoErrors();
+    expect($rule->refresh()->only(['runs_as_id', 'paused']))->toBe(['runs_as_id' => null, 'paused' => null])->and(deskTask('Scanner')->priority)->toBe('high');
 });
 
 it('stands still when the account is deleted, and the name stays in the history', function () use ($raise) {
