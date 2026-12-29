@@ -249,6 +249,18 @@ Die Seite eines Epics oder Vorgangs zeigt die Initiative, zu der er gehört.
 4. Die Spalte wird von Hand gewählt. Sagen die Tage etwas anderes, schreibt es die Karte, und nichts verschiebt sich von selbst.
 5. Filter und Ansicht lassen sich unter **Gespeicherte Ansichten** behalten, für Sie oder für alle.
 
+<!-- help: Product::RoadmapShares -->
+## Die Roadmap mit einem Kunden teilen
+
+Öffnen Sie die Roadmap und drücken Sie **Teilen**. Den Knopf sehen nur Personen, die Roadmaps teilen dürfen.
+
+1. Kreuzen Sie die Einträge an, die man außen sehen darf. Am Anfang ist es keiner. Die Markierung zählt sofort, auch für Links, die schon draußen sind.
+2. Wählen Sie, was neben dem Titel zu sehen ist: Termine nach Quartal oder Tag, Stand, Produkt, Ziel. Am Anfang ist nichts davon an.
+3. Die Vorschau ist die Seite des Kunden, Wort für Wort. Sie sagt nie, dass es andere Einträge gibt.
+4. Geben Sie ein, für wen der Link ist, wie viele Tage er gilt und, wenn Sie wollen, ein Passwort. **Link machen** zeigt die Adresse einmal: Kopieren und senden Sie sie.
+
+Darunter sehen Sie jeden Link mit dem letzten Besuch und können ihn zurückziehen. Ein Link endet auch, wenn das Konto der Person geschlossen wird, die ihn gemacht hat.
+
 <!-- help: Product::Backlog Product::Order -->
 ## Ein Backlog über alle Projekte eines Produkts ordnen
 

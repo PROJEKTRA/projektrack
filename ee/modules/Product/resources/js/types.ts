@@ -101,6 +101,25 @@ export type Initiative = {
     over: boolean;
 };
 
+/** A roadmap for somebody outside: every word comes with it. */
+export type SharedPage = {
+    title: string;
+    seller: string;
+    locale: string;
+    dir: 'ltr' | 'rtl';
+    columns: {
+        key: string;
+        label: string;
+        entries: {
+            title: string;
+            product?: string;
+            goal?: string;
+            state?: string;
+            when?: string;
+        }[];
+    }[];
+    nothing: string;
+};
 export const IDEA_STATES = [
     'new',
     'considered',

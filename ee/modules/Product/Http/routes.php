@@ -26,6 +26,8 @@ use Modules\Product\Http\ReleaseApiController;
 use Modules\Product\Http\ReleaseController;
 use Modules\Product\Http\RoadmapApiController;
 use Modules\Product\Http\RoadmapController;
+use Modules\Product\Http\RoadmapShareApiController;
+use Modules\Product\Http\RoadmapShareController;
 
 /*
  * E19: the pages and the endpoints of a product. Each action is one method for both, so each stands here once. What a
@@ -91,6 +93,15 @@ $backlog = [
     ['delete', '{product}/backlog/order', 'giveBack', 'backlog.back', $view],
 ];
 
+$share = 'product.roadmaps.share';
+$shares = [
+    ['get', 'roadmap/shares', 'index', 'shares.index', $share],
+    ['post', 'roadmap/shares/preview', 'preview', 'shares.preview', $share, 'read'],
+    ['post', 'roadmap/shares', 'store', 'shares.store', $share, 'share'],
+    ['delete', 'roadmap/shares/{share}', 'destroy', 'shares.destroy', $share, 'share'],
+    ['put', '{product}/initiatives/{initiative}/outside', 'mark', 'shares.mark', $share, 'share'],
+];
+
 $roadmap = [
     ['get', 'roadmap', 'index', 'roadmap', $view],
 ];
@@ -129,6 +140,7 @@ $ideas = [
 ];
 
 $pages = [
+    [RoadmapShareController::class, RoadmapShareApiController::class, $shares],
     [RoadmapController::class, RoadmapApiController::class, $roadmap],
     [BacklogController::class, BacklogApiController::class, $backlog],
     [IdeaController::class, IdeaApiController::class, $ideas],
@@ -139,7 +151,7 @@ $pages = [
     [ReleaseController::class, ReleaseApiController::class, $releases],
     [InitiativeController::class, InitiativeApiController::class, $initiatives],
 ];
-$ids = ['product', 'release', 'initiative', 'goal', 'issue', 'idea', 'asked', 'file'];
+$ids = ['product', 'release', 'initiative', 'goal', 'issue', 'idea', 'asked', 'file', 'share'];
 
 Route::middleware(['web', 'auth', 'verified', 'module:product'])->prefix('products')->name('product.')->group(function () use ($pages, $ids) {
     foreach ($pages as [$controller, , $routes]) {
@@ -153,9 +165,10 @@ Route::prefix('api/v1/products')->name('api.v1.product.')
     ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:product'])
     ->group(function () use ($pages, $ids) {
         foreach ($pages as [, $controller, $routes]) {
-            foreach ($routes as [$verb, $path, $method, $name, $right]) {
+            foreach ($routes as $route) {
+                [$verb, $path, $method, $name, $right] = $route;
                 Route::match([$verb], $path, [$controller, $method])->whereUlid($ids)
-                    ->middleware(['scope:product:'.($verb === 'get' ? 'read' : 'write'), "permission:{$right}"])->name($name);
+                    ->middleware(['scope:product:'.($route[5] ?? ($verb === 'get' ? 'read' : 'write')), "permission:{$right}"])->name($name);
             }
         }
     });

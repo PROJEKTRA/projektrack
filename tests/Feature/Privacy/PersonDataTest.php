@@ -463,7 +463,7 @@ it('knows every table that names a person (S-1765)', function () {
         // Who did a step of an order; the audit log of the person has it.
         'license_order_events',
         // Who changed a plan of a product; the name is looked up from the account.
-        'product_events', 'product_release_notes', 'product_order_takes', 'product_idea_mails'];
+        'product_events', 'product_release_notes', 'product_order_takes', 'product_idea_mails', 'product_roadmap_shares'];
 
     $unknown = [];
     foreach (Schema::getTables() as $table) {

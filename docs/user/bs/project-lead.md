@@ -248,6 +248,18 @@ Otvorite proizvod, zatim **Mapa puta**. Stranica **Proizvodi** ima mapu puta svi
 4. Kolona se bira ručno. Kad dani kažu nešto drugo, kartica to napiše, a ništa se ne pomjera samo.
 5. Filteri i izgled stranice mogu se sačuvati pod **Sačuvani pogledi**, za vas ili za sve.
 
+<!-- help: Product::RoadmapShares -->
+## Podijelite mapu puta s klijentom
+
+Otvorite mapu puta i pritisnite **Podijeli**. Dugme vide samo osobe koje smiju dijeliti mape puta.
+
+1. Označite stavke koje se smiju pokazati vani. Na početku nije nijedna. Oznaka važi odmah, i za linkove koji su već poslani.
+2. Izaberite šta se vidi pored naslova: datumi po kvartalu ili danu, stanje, proizvod, cilj. Na početku ništa od toga nije uključeno.
+3. Pregled je stranica klijenta, riječ po riječ. Nikad ne kaže da postoje i druge stavke.
+4. Upišite za koga je link, koliko dana važi i, ako želite, lozinku. **Napravi link** pokazuje adresu jednom: kopirajte je i pošaljite.
+
+Ispod vidite svaki link s posljednjom posjetom i možete ga povući. Link prestaje i kad se zatvori račun osobe koja ga je napravila.
+
 <!-- help: Product::Backlog Product::Order -->
 ## Poredajte jedan backlog preko svih projekata proizvoda
 

@@ -29,6 +29,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property CarbonInterface|null $starts_on
  * @property CarbonInterface|null $ends_on
  * @property string $horizon now, next or later, set by hand
+ * @property bool $outside may be shown to people outside the company (S-1937)
  * @property int $position order inside the column, over all products
  * @property CarbonInterface|null $deleted_at
  * @property-read Collection<int, InitiativeItem> $items
@@ -52,6 +53,6 @@ class Initiative extends Model
 
     protected function casts(): array
     {
-        return ['starts_on' => 'date', 'ends_on' => 'date'];
+        return ['starts_on' => 'date', 'ends_on' => 'date', 'outside' => 'boolean'];
     }
 }

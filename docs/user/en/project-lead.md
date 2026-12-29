@@ -248,6 +248,18 @@ Open a product, then **Roadmap**. The page **Products** has the roadmap of all p
 4. The column is set by hand. When the days say something else, the card says so, and nothing is moved by itself.
 5. Filters and the look of the page can be kept under **Saved views**, for you or for all.
 
+<!-- help: Product::RoadmapShares -->
+## Share the roadmap with a customer
+
+Open the roadmap and press **Share**. The button is there only for people who may share roadmaps.
+
+1. Tick the entries that may be shown outside. At first none is. The mark counts at once, also for links that are out already.
+2. Choose what is shown besides the title: dates by quarter or by day, state, product, goal. At first nothing of it is on.
+3. The preview is the page of the customer, word for word. It never says that there are other entries.
+4. Enter who it is for, how many days the link holds and, if you want, a password. **Make link** shows the address once: copy it and send it.
+
+Below you see every link with its last visit and can withdraw it. A link also ends when the account of the person who made it is closed.
+
 <!-- help: Product::Backlog Product::Order -->
 ## Order one backlog over all projects of a product
 

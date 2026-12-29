@@ -9,6 +9,7 @@ import { computed } from 'vue';
 import InitiativeController from '@/actions/Modules/Product/Http/InitiativeController';
 import ProductController from '@/actions/Modules/Product/Http/ProductController';
 import RoadmapController from '@/actions/Modules/Product/Http/RoadmapController';
+import RoadmapShareController from '@/actions/Modules/Product/Http/RoadmapShareController';
 import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
 import SavedViews from '@/components/SavedViews.vue';
@@ -36,7 +37,7 @@ const props = defineProps<{
     releases: RoadmapRelease[];
     goals: Named[];
     people: Named[];
-    may: { manage: boolean };
+    may: { manage: boolean; share: boolean };
     today: string;
     saved: SavedViewsBar;
 }>();
@@ -61,6 +62,11 @@ defineOptions({
     }),
 });
 
+const shares = computed(() =>
+    RoadmapShareController.index.url({
+        query: { product: props.product?.id },
+    }),
+);
 const view = computed(() => props.filters.view ?? 'time');
 const zoom = computed(() => (props.filters.zoom ?? 'month') as Zoom);
 const several = computed(() => props.product === null);
@@ -144,13 +150,25 @@ function place(initiative: Initiative, data: Record<string, string | null>) {
     />
 
     <div class="space-y-5 px-4 py-6">
-        <ProductHead v-if="product" :product="product" current="roadmap" />
-        <Heading
-            v-else
-            class="mb-0"
-            :title="$t('product:roadmap.title')"
-            :description="$t('product:roadmap.description')"
-        />
+        <ProductHead v-if="product" :product="product" current="roadmap">
+            <Button v-if="may.share" variant="secondary" as-child>
+                <Link :href="shares" data-test="share">{{
+                    $t('product:share.title')
+                }}</Link>
+            </Button>
+        </ProductHead>
+        <div v-else class="flex flex-wrap items-start justify-between gap-3">
+            <Heading
+                class="mb-0"
+                :title="$t('product:roadmap.title')"
+                :description="$t('product:roadmap.description')"
+            />
+            <Button v-if="may.share" variant="secondary" as-child>
+                <Link :href="shares" data-test="share">{{
+                    $t('product:share.title')
+                }}</Link>
+            </Button>
+        </div>
 
         <SavedViews :saved="saved" :address="filters" />
 
