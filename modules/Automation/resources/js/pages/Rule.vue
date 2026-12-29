@@ -32,7 +32,7 @@ const props = defineProps<{
     choices: Choices;
     canManage: boolean;
     /** False while the rule runs as an account that may do more than this person. */
-    canWrite?: boolean;
+    canWrite: boolean;
     /** Its account cannot be used any more: the rule can be given to this person. */
     canTakeBack?: boolean;
     /** Service accounts this person may let the rule run as. */
@@ -47,7 +47,7 @@ const props = defineProps<{
 
 /** Saving without the conditions a person may not know would lose them. */
 const canChange = computed(
-    () => props.canManage && props.canWrite !== false && !props.rule?.hidden,
+    () => props.canManage && props.canWrite && !props.rule?.hidden,
 );
 
 defineOptions({
@@ -224,9 +224,7 @@ function remove(): void {
                 </Badge>
                 <template v-if="canManage">
                     <Button
-                        v-if="
-                            canWrite !== false || (rule.enabled && !rule.paused)
-                        "
+                        v-if="canWrite || (rule.enabled && !rule.paused)"
                         variant="outline"
                         data-test="switch"
                         @click="turn(!rule.enabled || rule.paused !== null)"
@@ -237,7 +235,7 @@ function remove(): void {
                         }}</Button
                     >
                     <Button
-                        v-if="canWrite !== false || canTakeBack"
+                        v-if="canWrite || canTakeBack"
                         variant="ghost"
                         @click="remove"
                         >{{ $t('automation:delete') }}</Button
@@ -326,7 +324,7 @@ function remove(): void {
             </form>
         </section>
         <p
-            v-else-if="rule?.runs_as && canManage && canWrite === false"
+            v-else-if="rule?.runs_as && canManage && !canWrite"
             class="text-sm text-muted-foreground"
         >
             {{ $t('automation:account_closed') }}

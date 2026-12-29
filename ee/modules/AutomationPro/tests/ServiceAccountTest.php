@@ -399,4 +399,6 @@ it('has a page for who may use accounts, and a choice on rules of the company', 
     deskSends($this->emir, 'GET', '/automation/accounts')->assertForbidden();
     deskSends($this->selma, 'GET', "/automation/{$rule->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('accounts', [['id' => $account->id, 'name' => 'Service desk']])->where('rule.runs_as', null));
     deskSends($this->lena, 'GET', "/automation/{$rule->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('accounts', []));
+    // A new rule is nobody's yet: its form is open.
+    deskSends($this->emir, 'GET', '/automation/new')->assertInertia(fn (AssertableInertia $p) => $p->where('canManage', true)->where('canWrite', true));
 });

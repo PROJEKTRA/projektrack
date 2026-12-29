@@ -67,7 +67,7 @@ class RuleController extends Controller
         abort_if($ids === [], 403);
         $project = $ids === null ? null : $ids[0];
 
-        return Inertia::render('Automation::Rule', ['rule' => null, 'runs' => [], 'projects' => self::projects($rules, $user), 'everywhere' => $ids === null, 'choices' => self::offered($definition, $user, $project), 'canManage' => true, 'templates' => self::templates($definition, $user, $project)]);
+        return Inertia::render('Automation::Rule', ['rule' => null, 'runs' => [], 'projects' => self::projects($rules, $user), 'everywhere' => $ids === null, 'choices' => self::offered($definition, $user, $project), 'canManage' => true, 'canWrite' => true, 'templates' => self::templates($definition, $user, $project)]);
     }
 
     public function choices(Request $request, Rules $rules, Definition $definition): JsonResponse
