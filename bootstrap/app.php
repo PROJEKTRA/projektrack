@@ -7,6 +7,7 @@
 
 use App\Audit\AuditLog;
 use App\Authorization\PortalGate;
+use App\Files\ScanRefused;
 use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\SecurityTxtController;
@@ -119,6 +120,15 @@ return Application::configure(basePath: dirname(__DIR__))
             if (app(TenantContext::class)->has()) {
                 app(AuditLog::class)->record('security.cross_tenant_write', null, ['refused' => $e->getMessage()]);
             }
+        });
+
+        // Neither does the entry that a file was refused as malware, wherever a transaction took it back (S-1973).
+        $exceptions->render(function (ScanRefused $e): null {
+            if (app(TenantContext::class)->has() && ! app(AuditLog::class)->wrote('files.refused')) {
+                app(AuditLog::class)->record('files.refused', null, $e->entry ?? ['reason' => $e->reason]);
+            }
+
+            return null;
         });
 
         // A wrong method says as much as a wrong path: nothing (S-0986, INV-08).
