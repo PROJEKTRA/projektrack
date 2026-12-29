@@ -7,42 +7,138 @@
 
 namespace Modules\ServiceDesk\Domain;
 
+use App\Automation\Happened;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Modules\Work\Contracts\Tasks;
 
 /**
- * The clocks of a request: time to the first reply and to the solution (S-1899). They are counted from what is
- * stored, never ticked (ADR-0007, point 13).
+ * The clocks of a request: time to the first reply and to the solution (S-1899, S-1900). They are counted from what is
+ * stored, never ticked (ADR-0007, point 13). Whatever changes a request calls follow(); the scheduler calls scan().
+ *
+ * A clock runs, stands still while the request waits, or has ended. A stop in the last minute of the target meets it.
+ * A miss stays.
  *
  * @phpstan-import-type Agreement from Targets
  *
- * @phpstan-type Clock array{kind: string, target_minutes: int|null, due_at: string|null}
+ * @phpstan-type Clock array{kind: string, state: string, target_minutes: int|null, used_minutes: int, left_minutes: int|null, due_at: string|null, missed_at: string|null, ended_at: string|null}
+ * @phpstan-type Next array{kind: string, state: string, due_at: string|null, left_minutes: int|null, missed_at: string|null}
  */
 final readonly class Clocks
 {
-    public function __construct(private Targets $targets, private Hours $hours, private Tasks $tasks) {}
+    public const string WARNING = 'servicedesk.target_warning';
 
-    /** From its arrival, by what is agreed now; without an agreement there is no clock. Again when it gets a project, which can bring a contract. */
+    public const string MISSED = 'servicedesk.target_missed';
+
+    public function __construct(private Targets $targets, private Hours $hours, private Tasks $tasks, private Desk $desk, private Notices $notices) {}
+
+    /**
+     * From its arrival, by what is agreed now; without an agreement there is no clock. Again when it first gets a
+     * project, which can bring a contract: what happened until then is counted by it.
+     */
     public function start(ServiceRequest $request): void
     {
-        $task = $request->issue_id === null ? null : $this->tasks->facts([$request->issue_id])[$request->issue_id] ?? null;
-        $agreement = $this->targets->agreed($request, $task['work_package_id'] ?? null);
+        $agreement = $this->targets->agreed($request, $this->task($request)['work_package_id'] ?? null);
+        if ($agreement !== null && ($request->agreement['scope'] ?? null) !== $agreement['scope']) {
+            $request->update(['agreement' => $agreement]);
+            $time = $this->time($agreement['hours_id']);
+            $reply = $this->firstReply($request);
+            foreach (ServiceClock::KINDS as $kind) {
+                $clock = ServiceClock::query()->firstOrNew(['service_request_id' => $request->id, 'kind' => $kind]);
+                $clock->fill(['service_hours_id' => $agreement['hours_id'], 'target_minutes' => $this->target($request, $kind), 'used_minutes' => 0, 'started_at' => ServiceTime::whole($request->arrived_at), 'missed_at' => null, 'ended_at' => null]);
+                foreach ($this->turns($request) as [$at, $state]) {
+                    if ($kind === 'solve' || $reply === null || $at < $reply) {
+                        $this->turn($clock, $time, $state, $agreement, $at);
+                    }
+                }
+                if ($kind === 'reply' && $reply !== null) {
+                    $this->turn($clock, $time, 'ended', $agreement, $reply);
+                }
+                $this->keep($request, $clock);
+            }
+        }
+        $this->follow($request);
+    }
+
+    /** Its task got another priority or package: another contract counts from now on. What was agreed stays where nothing fits any more. */
+    public function changed(ServiceRequest $request): void
+    {
+        $agreement = $this->targets->agreed($request, $this->task($request)['work_package_id'] ?? null);
         if ($agreement === null || ($request->agreement['scope'] ?? null) === $agreement['scope']) {
+            $this->follow($request);
+
             return;
         }
-        $request->update(['agreement' => $agreement]);
-        $time = $this->hours->time(ServiceHours::query()->findOrFail($agreement['hours_id']));
-        $priority = $task['priority'] ?? RequestType::query()->find($request->request_type_id)->priority ?? 'normal';
-        foreach (ServiceClock::KINDS as $kind) {
-            $target = $agreement['targets'][$priority][$kind] ?? null;
-            ServiceClock::query()->updateOrCreate(['service_request_id' => $request->id, 'kind' => $kind], [
-                'service_hours_id' => $agreement['hours_id'], 'target_minutes' => $target, 'used_minutes' => 0, 'started_at' => ServiceTime::whole($request->arrived_at),
-                'due_at' => $target === null ? null : $time->due($request->arrived_at, $target),
-            ]);
+        if ($request->agreement === null) {
+            $this->start($request);
+
+            return;
+        }
+        DB::transaction(function () use ($request, $agreement): void {
+            [$locked, $clocks] = $this->locked($request->id);
+            $before = $locked->agreement ?? $agreement;
+            $locked->update(['agreement' => $agreement]);
+            foreach ($clocks as $clock) {
+                $this->swap($locked, $clock, $this->time($before['hours_id']), $this->time($agreement['hours_id']), $before);
+                $clock->service_hours_id = $agreement['hours_id'];
+                $this->keep($locked, $clock);
+            }
+        }, 3);
+        $this->follow($request->refresh());
+    }
+
+    /** Brings the clocks to where the request is now. */
+    public function follow(ServiceRequest $request): void
+    {
+        if ($request->agreement !== null) {
+            DB::transaction(fn () => $this->followed($request->id), 3);
         }
     }
 
     /**
-     * What staff read of it: where the targets come from, and when each is due. No customer is told.
+     * What ran out or is about to, told once. It counts from when it was due, also when nobody looked for hours.
+     */
+    public function scan(): void
+    {
+        $now = ServiceTime::whole(now());
+        $due = ServiceClock::query()->whereNull('missed_at')->where(fn (Builder $q) => $q->where('due_at', '<', $now)->orWhere(fn (Builder $w) => $w->whereNull('warned_at')->where('warn_at', '<=', $now)))
+            ->distinct()->pluck('service_request_id');
+        foreach ($due as $id) {
+            try {
+                DB::transaction(function () use ($id, $now): void {
+                    [$request, $clocks] = $this->followed(is_string($id) ? $id : '');
+                    foreach ($clocks as $clock) {
+                        if ($clock->warned_at === null && $clock->warn_at !== null && $now >= $clock->warn_at) {
+                            $clock->update(['warned_at' => $clock->warn_at, 'warn_at' => null]);
+                            $this->tell($request, $clock, 'warning');
+                        }
+                    }
+                }, 3);
+            } catch (\Throwable $e) {
+                // One request does not hold up the others.
+                report($e);
+            }
+        }
+    }
+
+    /** Hours of service were changed: what runs was counted by those of before until now, and is by the new ones from now on. */
+    public function hoursChanged(ServiceHours $hours, ServiceTime $before): void
+    {
+        $after = $this->hours->time($hours);
+        foreach (ServiceClock::query()->where('service_hours_id', $hours->id)->whereNotNull('started_at')->distinct()->pluck('service_request_id') as $id) {
+            [$request, $clocks] = $this->locked(is_string($id) ? $id : '');
+            foreach ($clocks as $clock) {
+                if ($clock->started_at !== null && $request->agreement !== null) {
+                    $this->swap($request, $clock, $before, $after, $request->agreement);
+                    $this->keep($request, $clock);
+                }
+            }
+        }
+    }
+
+    /**
+     * What staff read of it: where the targets come from, and how far each clock is. No customer is told.
      *
      * @return array{from: string, contract: string|null, clocks: list<Clock>}|null
      */
@@ -52,10 +148,190 @@ final readonly class Clocks
             return null;
         }
         $clocks = ServiceClock::query()->where('service_request_id', $request->id)->orderBy('kind')->get();
+        $time = $this->time($request->agreement['hours_id']);
 
         return [
             'from' => explode(':', $request->agreement['scope'])[0], 'contract' => $request->agreement['number'],
-            'clocks' => array_values($clocks->map(fn (ServiceClock $c): array => ['kind' => $c->kind, 'target_minutes' => $c->target_minutes, 'due_at' => $c->due_at?->toIso8601String()])->all()),
+            'clocks' => array_values($clocks->map(function (ServiceClock $c) use ($time): array {
+                $used = $c->used_minutes + ($c->started_at === null ? 0 : $time->minutes($c->started_at, now()));
+
+                return ['kind' => $c->kind, 'state' => $c->state(), 'target_minutes' => $c->target_minutes, 'used_minutes' => $used, 'left_minutes' => $c->target_minutes === null ? null : max(0, $c->target_minutes - $used), 'due_at' => $c->due_at?->toIso8601String(), 'missed_at' => $c->missed()?->toIso8601String(), 'ended_at' => $c->ended_at?->toIso8601String()];
+            })->all()),
         ];
+    }
+
+    /**
+     * The clock of each request that matters next: the first that is due, else one that stands still.
+     *
+     * @param  list<string>  $ids
+     * @return array<string, Next> by request
+     */
+    public function next(array $ids): array
+    {
+        $next = [];
+        $times = [];
+        $clocks = ServiceClock::query()->whereIn('service_request_id', $ids)->whereNull('ended_at')->whereNotNull('target_minutes')->get()
+            ->sortBy(fn (ServiceClock $c): array => [$c->due_at === null ? 1 : 0, $c->due_at?->getTimestamp(), $c->kind]);
+        foreach ($clocks as $c) {
+            if (! isset($next[$c->service_request_id])) {
+                $missed = $c->missed();
+                $time = $times[$c->service_hours_id] ??= $this->time($c->service_hours_id);
+                $next[$c->service_request_id] = ['kind' => $c->kind, 'state' => $c->state(), 'due_at' => $c->due_at?->toIso8601String(), 'left_minutes' => $c->due_at === null || $missed !== null ? null : $time->minutes(now(), $c->due_at), 'missed_at' => $missed?->toIso8601String()];
+            }
+        }
+
+        return $next;
+    }
+
+    /** @return array{0: ServiceRequest, 1: list<ServiceClock>} */
+    private function followed(string $id): array
+    {
+        [$request, $clocks] = $this->locked($id);
+        $agreement = $request->agreement;
+        if ($agreement === null) {
+            return [$request, []];
+        }
+        $now = ServiceTime::whole(now());
+        $task = $this->task($request);
+        $state = match (true) {
+            $request->public_status === 'solved' => 'ended',
+            $request->public_status === 'waiting', $task !== null && $this->desk->pauses($task['workflow_id'], $task['status']) => 'paused',
+            default => 'running',
+        };
+        foreach ($clocks as $clock) {
+            // The first reply is given once.
+            $ended = $clock->kind === 'reply' && ($clock->ended_at !== null || $this->firstReply($request) !== null);
+            $this->turn($clock, $this->time($clock->service_hours_id), $ended ? 'ended' : $state, $agreement, $now, $this->target($request, $clock->kind));
+            $this->keep($request, $clock);
+        }
+
+        return [$request, $clocks];
+    }
+
+    /**
+     * Takes a clock from the state it is in to another one, at this moment.
+     *
+     * @param  Agreement  $agreement
+     */
+    private function turn(ServiceClock $clock, ServiceTime $time, string $state, array $agreement, CarbonImmutable $at, int|false|null $target = false): void
+    {
+        $at = ServiceTime::whole($at);
+        // By the calendar of today: a day off can have been added since.
+        $this->plan($clock, $time, $agreement);
+        if ($clock->due_at !== null && $at > $clock->due_at) {
+            $clock->missed_at ??= $clock->due_at;
+        }
+        if ($clock->started_at !== null && $state !== 'running') {
+            $clock->used_minutes += $time->minutes($clock->started_at, $at);
+            $clock->started_at = null;
+        }
+        if ($clock->started_at === null && $state === 'running') {
+            $clock->started_at = $at;
+        }
+        $clock->ended_at = $state === 'ended' ? $clock->ended_at ?? $at : null;
+        if ($target !== false && $state !== 'ended') {
+            $clock->target_minutes = $target;
+        }
+        $this->plan($clock, $time, $agreement);
+        if ($clock->due_at !== null && $at > $clock->due_at) {
+            // Less time than was used already: missed from the change on, not before it.
+            $clock->missed_at ??= $at;
+            $clock->due_at = $clock->missed_at;
+        }
+    }
+
+    /**
+     * @param  Agreement  $agreement  of before
+     */
+    private function swap(ServiceRequest $request, ServiceClock $clock, ServiceTime $before, ServiceTime $after, array $agreement): void
+    {
+        $now = ServiceTime::whole(now());
+        if ($clock->started_at !== null) {
+            $this->turn($clock, $before, 'paused', $agreement, $now);
+            $this->turn($clock, $after, 'running', $request->agreement ?? $agreement, $now);
+        }
+    }
+
+    /**
+     * When it is due and when it warns, from what is left. A clock that was missed keeps that moment.
+     *
+     * @param  Agreement  $agreement
+     */
+    private function plan(ServiceClock $clock, ServiceTime $time, array $agreement): void
+    {
+        [$clock->due_at, $clock->warn_at] = [null, null];
+        if ($clock->started_at === null || $clock->target_minutes === null) {
+            return;
+        }
+        $clock->due_at = $clock->missed_at ?? $time->due($clock->started_at, max(0, $clock->target_minutes - $clock->used_minutes));
+        if ($clock->missed_at === null && $clock->warned_at === null) {
+            // The share of the time in whole minutes, upwards.
+            $warn = intdiv($clock->target_minutes * $agreement['warn_percent'] + 99, 100);
+            $clock->warn_at = $time->due($clock->started_at, max(0, $warn - $clock->used_minutes));
+        }
+    }
+
+    /** Stores a clock; a miss nobody was told of is told, once. */
+    private function keep(ServiceRequest $request, ServiceClock $clock): void
+    {
+        $new = $clock->missed_at !== null && $clock->getOriginal('missed_at') === null;
+        $clock->save();
+        if ($new) {
+            $this->tell($request, $clock, 'missed');
+        }
+    }
+
+    private function tell(ServiceRequest $request, ServiceClock $clock, string $what): void
+    {
+        $task = $this->task($request);
+        event(new Happened($what === 'missed' ? self::MISSED : self::WARNING, $request->id, $task['project_id'] ?? null, null, ['target' => $clock->kind, 'priority' => $this->priority($request)], ['number' => $request->label()]));
+        // Not before it is stored: a second try of the transaction would tell it twice.
+        DB::afterCommit(fn () => $this->notices->target($request, "target_{$clock->kind}_{$what}"));
+    }
+
+    /** @return array{0: ServiceRequest, 1: list<ServiceClock>} whoever comes second waits here and then reads what the first one stored */
+    private function locked(string $id): array
+    {
+        return [ServiceRequest::query()->lockForUpdate()->findOrFail($id), array_values(ServiceClock::query()->where('service_request_id', $id)->orderBy('kind')->lockForUpdate()->get()->all())];
+    }
+
+    /** @return list<array{0: CarbonImmutable, 1: string}> when the request waited for the customer and when it went on, before it had a project */
+    private function turns(ServiceRequest $request): array
+    {
+        $turns = [];
+        foreach (ServiceEvent::query()->where('service_request_id', $request->id)->where('kind', 'public_status')->orderBy('happened_at')->orderBy('id')->get() as $event) {
+            $to = $event->data['to'] ?? null;
+            $turns[] = [CarbonImmutable::instance($event->happened_at), $to === 'waiting' ? 'paused' : ($to === 'solved' ? 'ended' : 'running')];
+        }
+
+        return $turns;
+    }
+
+    private function firstReply(ServiceRequest $request): ?CarbonImmutable
+    {
+        $first = ServiceMessage::query()->where('service_request_id', $request->id)->where('side', 'staff')->orderBy('written_at')->first();
+
+        return $first === null ? null : CarbonImmutable::instance($first->written_at);
+    }
+
+    private function target(ServiceRequest $request, string $kind): ?int
+    {
+        return $request->agreement['targets'][$this->priority($request)][$kind] ?? null;
+    }
+
+    private function priority(ServiceRequest $request): string
+    {
+        return $this->task($request)['priority'] ?? RequestType::query()->find($request->request_type_id)->priority ?? 'normal';
+    }
+
+    /** @return array{id: string, key: string, title: string, project_id: string, workflow_id: string, status: string, status_name: string, category: string, priority: string, assignee_id: string|null, assignee: string|null, work_package_id: string|null}|null */
+    private function task(ServiceRequest $request): ?array
+    {
+        return $request->issue_id === null ? null : $this->tasks->facts([$request->issue_id])[$request->issue_id] ?? null;
+    }
+
+    private function time(string $hoursId): ServiceTime
+    {
+        return $this->hours->time(ServiceHours::query()->findOrFail($hoursId));
     }
 }

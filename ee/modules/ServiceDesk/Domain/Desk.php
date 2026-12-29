@@ -19,7 +19,7 @@ final class Desk
 {
     private ?DeskSettings $row = null;
 
-    /** @var array<string, string>|null "workflow|status" => public status */
+    /** @var array<string, array{public: string, pauses: bool}>|null by "workflow|status" */
     private ?array $statuses = null;
 
     public function __construct(private readonly TenantContext $tenant, private readonly AuditLog $audit, private readonly Brand $brand, private readonly Strings $strings) {}
@@ -59,9 +59,19 @@ final class Desk
     /** The word of the portal for a status of a workflow. */
     public function publicOf(string $workflowId, string $status, string $category): string
     {
-        $this->statuses ??= PublicStatus::query()->get()->mapWithKeys(fn (PublicStatus $s): array => ["{$s->workflow_id}|{$s->status}" => $s->public_status])->all();
+        return $this->statuses()["{$workflowId}|{$status}"]['public'] ?? self::usual($category);
+    }
 
-        return $this->statuses["{$workflowId}|{$status}"] ?? self::usual($category);
+    /** Whether the clocks of a request stand still while its task is in this status (S-1900). */
+    public function pauses(string $workflowId, string $status): bool
+    {
+        return $this->statuses()["{$workflowId}|{$status}"]['pauses'] ?? false;
+    }
+
+    /** @return array<string, array{public: string, pauses: bool}> */
+    private function statuses(): array
+    {
+        return $this->statuses ??= PublicStatus::query()->get()->mapWithKeys(fn (PublicStatus $s): array => ["{$s->workflow_id}|{$s->status}" => ['public' => $s->public_status, 'pauses' => $s->pauses]])->all();
     }
 
     /** The word as long as nobody chose another one. */
@@ -75,18 +85,18 @@ final class Desk
     }
 
     /**
-     * The words customers read, by workflow and status. Only what differs from the usual word is kept.
+     * The words customers read and where the clocks stand still, by workflow and status. Only what differs from the usual is kept.
      *
-     * @param  list<array{workflow_id: string, status: string, category: string, public_status: string}>  $chosen
+     * @param  list<array{workflow_id: string, status: string, category: string, public_status: string, pauses: bool}>  $chosen
      */
     public function saveStatuses(array $chosen, User $actor): void
     {
         DB::transaction(function () use ($chosen, $actor): void {
             foreach ($chosen as $c) {
                 $key = ['workflow_id' => $c['workflow_id'], 'status' => $c['status']];
-                $c['public_status'] === self::usual($c['category'])
+                $c['public_status'] === self::usual($c['category']) && ! $c['pauses']
                     ? PublicStatus::query()->where($key)->delete()
-                    : PublicStatus::query()->updateOrCreate($key, ['public_status' => $c['public_status']]);
+                    : PublicStatus::query()->updateOrCreate($key, ['public_status' => $c['public_status'], 'pauses' => $c['pauses']]);
             }
             $this->audit->record('servicedesk.statuses_changed', ['service_public_statuses', null], ['statuses' => count($chosen)], $actor);
         });

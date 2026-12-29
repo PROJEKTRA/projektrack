@@ -197,6 +197,8 @@ If somebody else has answered while you were writing, you see that answer first 
 
 **Search** finds a request by its number, the customer, who asked, or a word in the subject, the messages and the internal notes; so does the search of the program, where R-1042 leads straight to it. **More filters** narrows the list down, for example to one customer and **Older than** 7 days. Keep such a list under a name and put it on your start page. **Export** writes what is shown into a file.
 
+**Time left**: if your company has set service times, a request shows how much time is left for the first reply and for the solution, and the list has the column **Next target**. What is due first stands at the top. Only the hours of service count. The first message to the customer ends the time for the first reply; an internal note does not. While the request waits for the customer, the time stands still, and it goes on when they answer. You get one notice before the time runs out and one when it has run out. A target that was missed stays missed, also when you solve the request later. If the priority changes, the new target counts, less the minutes used so far. Customers never see any of this.
+
 **To be placed** lists requests of customers without a project. Open one, choose project and work package, and **Put into a project**. **History** shows who did what and when.
 
 Keys: **/** goes to the search. **j** and **k** go to the next request and the one before, in the list and on a request. **t** takes it, **r** replies to the customer, **m** writes an internal note, **b** books time, **o** opens the task. **?** shows all keys.

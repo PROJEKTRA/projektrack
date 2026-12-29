@@ -198,6 +198,8 @@ Hat jemand anderes geantwortet, während Sie schreiben, sehen Sie zuerst diese A
 
 **Suche** findet eine Anfrage nach Nummer, Kunde, anfragender Person oder einem Wort in Betreff, Nachrichten und internen Notizen; ebenso die Suche des Programms, in der R-1042 direkt zu ihr führt. Weitere Filter grenzen die Liste ein, zum Beispiel auf einen Kunden und **Älter als** 7 Tage. Speichern Sie eine solche Liste unter einem Namen und legen Sie sie auf Ihre Startseite. Der Export schreibt in eine Datei, was angezeigt wird.
 
+**Verbleibende Zeit**: Hat Ihre Firma Servicezeiten festgelegt, zeigt eine Anfrage, wie viel Zeit für die erste Antwort und für die Lösung bleibt, und die Liste hat die Spalte **Nächste Zielzeit**. Was zuerst fällig ist, steht oben. Es zählen nur die Servicestunden. Die erste Nachricht an den Kunden beendet die Zeit für die erste Antwort; eine interne Notiz nicht. Solange die Anfrage auf den Kunden wartet, steht die Zeit still, und sie läuft weiter, wenn er antwortet. Sie bekommen eine Benachrichtigung, bevor die Zeit abläuft, und eine, wenn sie abgelaufen ist. Eine verfehlte Zielzeit bleibt verfehlt, auch wenn Sie die Anfrage später lösen. Ändert sich die Priorität, zählt die neue Zielzeit, abzüglich der bisher verbrauchten Minuten. Kunden sehen davon nichts.
+
 **Zuzuordnen** zeigt Anfragen von Kunden ohne Projekt. Öffnen Sie eine, wählen Sie Projekt und Arbeitspaket, dann **Einem Projekt zuordnen**. **Verlauf** zeigt, wer wann was getan hat.
 
 Tasten: **/** führt zur Suche. **j** und **k** führen zur nächsten und zur vorigen Anfrage, in der Liste und auf einer Anfrage. **t** übernimmt sie, **r** antwortet dem Kunden, **m** schreibt eine interne Notiz, **b** bucht Zeit, **o** öffnet den Vorgang. **?** zeigt alle Tasten.

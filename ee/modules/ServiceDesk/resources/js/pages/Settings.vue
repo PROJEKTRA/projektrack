@@ -24,7 +24,12 @@ const props = defineProps<{
         workflows: {
             id: string;
             name: string;
-            statuses: { key: string; name: string; public_status: string }[];
+            statuses: {
+                key: string;
+                name: string;
+                public_status: string;
+                pauses: boolean;
+            }[];
         }[];
         public_statuses: string[];
     };
@@ -66,6 +71,7 @@ const words = useForm({
             workflow_id: w.id,
             status: s.key,
             public_status: s.public_status,
+            pauses: s.pauses,
         })),
     ),
 });
@@ -158,20 +164,31 @@ const word = (workflow: string, status: string) =>
                     <bdi>{{ w.name }}</bdi>
                 </legend>
                 <div class="grid gap-3 sm:grid-cols-2">
-                    <SelectField
-                        v-for="s in w.statuses"
-                        :key="s.key"
-                        v-model="word(w.id, s.key).public_status"
-                        :name="`${w.id}.${s.key}`"
-                        :label="s.name"
-                        :errors="{}"
-                        :options="
-                            settings.public_statuses.map((v) => ({
-                                value: v,
-                                text: $t(`servicedesk:portal.status.${v}`),
-                            }))
-                        "
-                    />
+                    <div v-for="s in w.statuses" :key="s.key" class="space-y-2">
+                        <SelectField
+                            v-model="word(w.id, s.key).public_status"
+                            :name="`${w.id}.${s.key}`"
+                            :label="s.name"
+                            :errors="{}"
+                            :options="
+                                settings.public_statuses.map((v) => ({
+                                    value: v,
+                                    text: $t(`servicedesk:portal.status.${v}`),
+                                }))
+                            "
+                        />
+                        <label class="flex items-center gap-2 text-sm"
+                            ><input
+                                v-model="word(w.id, s.key).pauses"
+                                type="checkbox"
+                                :name="`${w.id}.${s.key}.pauses`"
+                                :disabled="
+                                    word(w.id, s.key).public_status ===
+                                    'waiting'
+                                "
+                            />{{ $t('servicedesk:settings.pauses') }}</label
+                        >
+                    </div>
                 </div>
             </fieldset>
             <InputError :message="Object.values(words.errors)[0]" />

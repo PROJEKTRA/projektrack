@@ -141,6 +141,7 @@ final readonly class Requests
                     $locked->update(['public_status' => 'in_work']);
                     $this->history->add($locked, 'public_status', $customer, ['to' => 'in_work']);
                 }
+                $this->clocks->follow($locked);
                 $this->audit->record('servicedesk.message_arrived', $locked, [], $customer);
             }, 3);
         } catch (UniqueConstraintViolationException) {
@@ -171,6 +172,7 @@ final readonly class Requests
                 $locked->update(['public_status' => 'waiting', 'solved_at' => null]);
                 $this->history->add($locked, 'public_status', $actor, ['to' => 'waiting']);
             }
+            $this->clocks->follow($locked);
             $this->audit->record('servicedesk.message_sent', $locked, ['wait' => $wait], $actor);
 
             return $message;
@@ -214,6 +216,9 @@ final readonly class Requests
             return;
         }
         $this->taken($request, $facts['assignee_id'], $actor);
+        if ($event->trigger === 'work.changed') {
+            $this->clocks->changed($request);
+        }
         if ($event->trigger === 'work.moved') {
             $this->moved($request, $facts['status_name'], $this->desk->publicOf($facts['workflow_id'], $facts['status'], $facts['category']), $actor);
         }
@@ -249,6 +254,7 @@ final readonly class Requests
                 $locked->update(['public_status' => $public, 'solved_at' => $public === 'solved' ? now() : null]);
                 $this->history->add($locked, 'public_status', $actor, ['to' => $public]);
             }
+            $this->clocks->follow($locked);
         });
         if ($solved) {
             $this->notices->solved($request->refresh());

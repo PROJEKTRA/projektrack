@@ -17,7 +17,8 @@ class StaffNotice extends AppNotice
 
     public function type(): string
     {
-        return "servicedesk.{$this->kind}";
+        // Warning and miss, of the reply and of the solution, are one choice in the settings of a person.
+        return str_starts_with($this->kind, 'target_') ? 'servicedesk.target' : "servicedesk.{$this->kind}";
     }
 
     public function message(): string

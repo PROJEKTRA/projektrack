@@ -3,12 +3,12 @@
     Proprietary. Not part of the Community Edition.
 -->
 <script setup lang="ts">
-import { formatDateTime } from '@/i18n/formats';
 import { formatHours } from '@/lib/hours';
-import type { RequestClock } from '../types';
+import type { RequestClocks } from '../types';
+import ClockState from './ClockState.vue';
 
-/** Within what time a request is answered and solved (S-1899). Customers never see it. */
-defineProps<{ clock: RequestClock }>();
+/** Within what time a request is answered and solved, and how far that is (S-1899, S-1900). Customers never see it. */
+defineProps<{ clocks: RequestClocks }>();
 </script>
 
 <template>
@@ -17,8 +17,8 @@ defineProps<{ clock: RequestClock }>();
         data-test="clock"
         :aria-label="$t('servicedesk:clock.title')"
     >
-        <dl class="flex flex-wrap gap-x-6 gap-y-2">
-            <div v-for="c in clock.clocks" :key="c.kind">
+        <dl class="flex flex-wrap gap-x-8 gap-y-3">
+            <div v-for="c in clocks.clocks" :key="c.kind">
                 <dt class="text-muted-foreground">
                     {{ $t(`servicedesk:clock.${c.kind}`) }}
                 </dt>
@@ -27,23 +27,24 @@ defineProps<{ clock: RequestClock }>();
                         $t('servicedesk:targets.none')
                     }}</template>
                     <template v-else>
-                        <bdi>{{ formatHours(c.target_minutes) }}</bdi>
-                        <template v-if="c.due_at">
-                            ·
-                            {{
-                                $t('servicedesk:clock.due', {
-                                    at: formatDateTime(c.due_at),
-                                })
-                            }}</template
-                        >
+                        <span v-if="c.state === 'ended' && !c.missed_at">{{
+                            $t('servicedesk:clock.met')
+                        }}</span>
+                        <ClockState v-else :clock="c" />
+                        <span class="block text-muted-foreground">{{
+                            $t('servicedesk:clock.used', {
+                                used: formatHours(c.used_minutes),
+                                target: formatHours(c.target_minutes),
+                            })
+                        }}</span>
                     </template>
                 </dd>
             </div>
         </dl>
         <p class="text-muted-foreground" data-test="clock-from">
             {{
-                $t(`servicedesk:clock.from.${clock.from}`, {
-                    number: clock.contract ?? '',
+                $t(`servicedesk:clock.from.${clocks.from}`, {
+                    number: clocks.contract ?? '',
                 })
             }}
         </p>

@@ -48,7 +48,7 @@ it('counts the hours: what arrives on Friday at 15:30 is due on Monday at 08:30'
 
     expect(deskDue($request, 'reply'))->toBe('2027-01-11 08:30')->and(deskDue($request, 'solve'))->toBe('2027-01-11 15:30');
     $this->actingAs($this->selma)->get("/service-desk/requests/{$request->id}")->assertInertia(fn (AssertableInertia $p) => $p
-        ->where('request.clock.from', 'all')->where('request.clock.clocks.0.kind', 'reply')->where('request.clock.clocks.0.target_minutes', 60)->where('request.clock.clocks.0.due_at', '2027-01-11T07:30:00+00:00'));
+        ->where('request.clocks.from', 'all')->where('request.clocks.clocks.0.kind', 'reply')->where('request.clocks.clocks.0.target_minutes', 60)->where('request.clocks.clocks.0.due_at', '2027-01-11T07:30:00+00:00'));
 });
 
 it('leaves out a public holiday of the region of the service, and a day the company is closed', function () {
@@ -88,7 +88,7 @@ it('lets the contract win over the customer and the customer over all, and says 
 
     $request = ($this->ask)('2027-01-29 08:00');
     expect(deskDue($request, 'reply'))->toBe('2027-01-29 09:00')->and(deskDue($request, 'solve'))->toBeNull();
-    $this->actingAs($this->selma)->get("/service-desk/requests/{$request->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('request.clock.from', 'contract')->where('request.clock.contract', 'V-2027-01'));
+    $this->actingAs($this->selma)->get("/service-desk/requests/{$request->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('request.clocks.from', 'contract')->where('request.clocks.contract', 'V-2027-01'));
 
     // The contract ended on 31 January: on 1 February the target of the customer counts, and after it is gone that for all.
     expect(deskDue(($this->ask)('2027-02-01 08:00'), 'reply'))->toBe('2027-02-01 10:00');
@@ -137,7 +137,7 @@ it('keeps the target of open requests when it is changed, and gives the new one 
 it('works without a clock while nothing is set', function () {
     $request = ($this->ask)('2027-01-08 09:00');
     expect(ServiceClock::query()->count())->toBe(0);
-    $this->actingAs($this->selma)->get("/service-desk/requests/{$request->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('request.clock', null));
+    $this->actingAs($this->selma)->get("/service-desk/requests/{$request->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('request.clocks', null));
     $this->actingAs($this->amra)->get('/service-desk/settings/targets')->assertInertia(fn (AssertableInertia $p) => $p->where('hours', [])->where('targets', []));
 });
 
@@ -145,7 +145,7 @@ it('lets Selma read the target of a request, but neither read nor change the set
     $hours = deskHours();
     $set = deskTargets($hours);
     $request = ($this->ask)('2027-01-08 09:00');
-    $this->actingAs($this->selma)->get("/service-desk/requests/{$request->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('request.clock.clocks.0.target_minutes', 60));
+    $this->actingAs($this->selma)->get("/service-desk/requests/{$request->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('request.clocks.clocks.0.target_minutes', 60));
 
     $this->get('/service-desk/settings/targets')->assertForbidden();
     $this->post('/service-desk/settings/hours', deskHoursInput(['name' => 'Mine']))->assertForbidden();

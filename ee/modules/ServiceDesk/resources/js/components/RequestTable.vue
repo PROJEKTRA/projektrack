@@ -4,12 +4,14 @@
 -->
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import { toast } from 'vue-sonner';
 import DeskController from '@/actions/Modules/ServiceDesk/Http/DeskController';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/i18n/formats';
 import { useShortcuts } from '@/lib/shortcuts';
 import type { RequestRow } from '../types';
+import ClockState from './ClockState.vue';
 import PublicBadge from './PublicBadge.vue';
 
 const props = defineProps<{
@@ -20,6 +22,9 @@ const props = defineProps<{
     /** Whether the person works on requests. */
     take: boolean;
 }>();
+
+/** Without targets there is no column for them. */
+const timed = computed(() => props.rows.some((r) => r.clock !== null));
 
 const free = (r: RequestRow | undefined): boolean =>
     props.take && !!r?.task && r.task.assignee === null;
@@ -85,6 +90,7 @@ useShortcuts({
                             'priority',
                             'status',
                             'assignee',
+                            ...(timed ? ['due'] : []),
                             'arrived',
                         ]"
                         :key="c"
@@ -148,6 +154,14 @@ useShortcuts({
                         <bdi v-else>{{
                             r.task.assignee ?? $t('servicedesk:unassigned')
                         }}</bdi>
+                    </td>
+                    <td v-if="timed" class="px-3 py-2" data-test="due">
+                        <template v-if="r.clock">
+                            {{ $t(`servicedesk:clock.${r.clock.kind}`) }}
+                            <span class="block"
+                                ><ClockState :clock="r.clock"
+                            /></span>
+                        </template>
                     </td>
                     <td class="px-3 py-2 whitespace-nowrap">
                         <bdi>{{ formatDateTime(r.arrived_at) }}</bdi>

@@ -13,6 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Projects\Contracts\ProjectDirectory;
+use Modules\ServiceDesk\Domain\Clocks;
 use Modules\ServiceDesk\Domain\Hours;
 use Modules\ServiceDesk\Domain\ServiceHours;
 use Modules\ServiceDesk\Domain\Targets;
@@ -58,15 +59,15 @@ class TargetsApiController extends Controller
     }
 
     #[ApiOperation(summary: 'Add hours of service.', scope: 'servicedesk:write', permission: TargetsController::MANAGE, response: self::HOURS_OUT, status: 201, request: self::HOURS_IN, tag: 'servicedesk')]
-    public function storeHours(Request $request, Hours $hours): JsonResponse
+    public function storeHours(Request $request, Hours $hours, Clocks $clocks): JsonResponse
     {
-        return response()->json(TargetsController::hoursRow(TargetsController::savedHours($request, null, $hours, $this->currentUser($request))), 201);
+        return response()->json(TargetsController::hoursRow(TargetsController::savedHours($request, null, $hours, $clocks, $this->currentUser($request))), 201);
     }
 
-    #[ApiOperation(summary: 'Change hours of service.', scope: 'servicedesk:write', permission: TargetsController::MANAGE, response: self::HOURS_OUT, request: self::HOURS_IN, tag: 'servicedesk')]
-    public function updateHours(Request $request, string $service, Hours $hours): JsonResponse
+    #[ApiOperation(summary: 'Change hours of service. Running requests are counted by the hours of before until now, and by the new ones from now on.', scope: 'servicedesk:write', permission: TargetsController::MANAGE, response: self::HOURS_OUT, request: self::HOURS_IN, tag: 'servicedesk')]
+    public function updateHours(Request $request, string $service, Hours $hours, Clocks $clocks): JsonResponse
     {
-        return response()->json(TargetsController::hoursRow(TargetsController::savedHours($request, $service, $hours, $this->currentUser($request))));
+        return response()->json(TargetsController::hoursRow(TargetsController::savedHours($request, $service, $hours, $clocks, $this->currentUser($request))));
     }
 
     #[ApiOperation(summary: 'Remove hours of service. While targets or requests are counted by them, the answer is 422.', scope: 'servicedesk:write', permission: TargetsController::MANAGE, response: self::DONE, tag: 'servicedesk')]

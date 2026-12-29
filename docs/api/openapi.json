@@ -64012,7 +64012,8 @@
                                                         "enum": [
                                                             "oldest",
                                                             "newest",
-                                                            "priority"
+                                                            "priority",
+                                                            "due"
                                                         ]
                                                     },
                                                     "filter": {
@@ -64175,7 +64176,8 @@
                                         "enum": [
                                             "oldest",
                                             "newest",
-                                            "priority"
+                                            "priority",
+                                            "due"
                                         ]
                                     },
                                     "filter": {
@@ -64318,7 +64320,8 @@
                                         "enum": [
                                             "oldest",
                                             "newest",
-                                            "priority"
+                                            "priority",
+                                            "due"
                                         ]
                                     },
                                     "filter": {
@@ -64437,7 +64440,7 @@
                 "tags": [
                     "servicedesk"
                 ],
-                "summary": "Requests of customers you see, 50 per page (\"page\"), in the order of the queue. \"queue\": new (the usual: nobody has them yet), mine, waiting, open, solved, unplaced for those without a project, which needs servicedesk.agent, or the key of a queue of the company. With one of the filters it is all requests you see that fit: \"q\" (number, customer, who asked, or a word in subject, messages and notes), company_id, request_type_id, project_id, priority and status (several with commas), assignee (me, none or an id), older (days), sort (oldest, newest, priority).",
+                "summary": "Requests of customers you see, 50 per page (\"page\"), in the order of the queue. \"queue\": new (the usual: nobody has them yet), mine, waiting, open, solved, unplaced for those without a project, which needs servicedesk.agent, or the key of a queue of the company. With one of the filters it is all requests you see that fit: \"q\" (number, customer, who asked, or a word in subject, messages and notes), company_id, request_type_id, project_id, priority and status (several with commas), assignee (me, none or an id), older (days), sort (oldest, newest, priority, due).",
                 "x-scope": "servicedesk:read",
                 "responses": {
                     "200": {
@@ -64530,6 +64533,52 @@
                                                             "lowest"
                                                         ],
                                                         "description": "Of its task; without one, of its kind."
+                                                    },
+                                                    "clock": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "description": "The target that is due next; null without one.",
+                                                        "properties": {
+                                                            "kind": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "reply",
+                                                                    "solve"
+                                                                ],
+                                                                "description": "First reply or solution."
+                                                            },
+                                                            "state": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "running",
+                                                                    "paused",
+                                                                    "ended"
+                                                                ]
+                                                            },
+                                                            "due_at": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ],
+                                                                "format": "date-time"
+                                                            },
+                                                            "left_minutes": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ],
+                                                                "description": "Minutes of service left."
+                                                            },
+                                                            "missed_at": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ],
+                                                                "format": "date-time"
+                                                            }
+                                                        }
                                                     }
                                                 }
                                             }
@@ -64874,6 +64923,52 @@
                                             ],
                                             "description": "Of its task; without one, of its kind."
                                         },
+                                        "clock": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The target that is due next; null without one.",
+                                            "properties": {
+                                                "kind": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "reply",
+                                                        "solve"
+                                                    ],
+                                                    "description": "First reply or solution."
+                                                },
+                                                "state": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "running",
+                                                        "paused",
+                                                        "ended"
+                                                    ]
+                                                },
+                                                "due_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "format": "date-time"
+                                                },
+                                                "left_minutes": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "Minutes of service left."
+                                                },
+                                                "missed_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "format": "date-time"
+                                                }
+                                            }
+                                        },
                                         "company_id": {
                                             "type": "string"
                                         },
@@ -64951,12 +65046,12 @@
                                                 }
                                             }
                                         },
-                                        "clock": {
+                                        "clocks": {
                                             "type": [
                                                 "object",
                                                 "null"
                                             ],
-                                            "description": "Targets of the request; null without any. No customer reads them.",
+                                            "description": "Targets of the request and how far they are; null without any. No customer reads them.",
                                             "properties": {
                                                 "from": {
                                                     "type": "string",
@@ -64982,7 +65077,37 @@
                                                                 "enum": [
                                                                     "reply",
                                                                     "solve"
+                                                                ],
+                                                                "description": "First reply or solution."
+                                                            },
+                                                            "state": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "running",
+                                                                    "paused",
+                                                                    "ended"
                                                                 ]
+                                                            },
+                                                            "due_at": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ],
+                                                                "format": "date-time"
+                                                            },
+                                                            "left_minutes": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ],
+                                                                "description": "Minutes of service left."
+                                                            },
+                                                            "missed_at": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ],
+                                                                "format": "date-time"
                                                             },
                                                             "target_minutes": {
                                                                 "type": [
@@ -64990,7 +65115,11 @@
                                                                     "null"
                                                                 ]
                                                             },
-                                                            "due_at": {
+                                                            "used_minutes": {
+                                                                "type": "integer",
+                                                                "description": "Minutes of service so far, without those it stood still."
+                                                            },
+                                                            "ended_at": {
                                                                 "type": [
                                                                     "string",
                                                                     "null"
@@ -66093,6 +66222,10 @@
                                                                         "waiting",
                                                                         "solved"
                                                                     ]
+                                                                },
+                                                                "pauses": {
+                                                                    "type": "boolean",
+                                                                    "description": "The clocks of a request stand still in this status; they always do while it waits for the customer."
                                                                 }
                                                             }
                                                         }
@@ -66220,6 +66353,10 @@
                                                                         "waiting",
                                                                         "solved"
                                                                     ]
+                                                                },
+                                                                "pauses": {
+                                                                    "type": "boolean",
+                                                                    "description": "The clocks of a request stand still in this status; they always do while it waits for the customer."
                                                                 }
                                                             }
                                                         }
@@ -66752,7 +66889,7 @@
                 "tags": [
                     "servicedesk"
                 ],
-                "summary": "Change hours of service.",
+                "summary": "Change hours of service. Running requests are counted by the hours of before until now, and by the new ones from now on.",
                 "x-scope": "servicedesk:write",
                 "responses": {
                     "200": {
@@ -68043,7 +68180,7 @@
                 "tags": [
                     "servicedesk"
                 ],
-                "summary": "Set the word customers read for statuses of a workflow.",
+                "summary": "Set the word customers read for statuses of a workflow, and in which of them the clocks of a request stand still.",
                 "x-scope": "servicedesk:write",
                 "responses": {
                     "200": {
@@ -68108,6 +68245,10 @@
                                                                         "waiting",
                                                                         "solved"
                                                                     ]
+                                                                },
+                                                                "pauses": {
+                                                                    "type": "boolean",
+                                                                    "description": "The clocks of a request stand still in this status; they always do while it waits for the customer."
                                                                 }
                                                             }
                                                         }
@@ -68208,6 +68349,10 @@
                                                         "waiting",
                                                         "solved"
                                                     ]
+                                                },
+                                                "pauses": {
+                                                    "type": "boolean",
+                                                    "description": "The clocks of a request stand still in this status; they always do while it waits for the customer."
                                                 }
                                             }
                                         }

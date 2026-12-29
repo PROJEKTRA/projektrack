@@ -24,6 +24,7 @@ const row = (id: string, assignee: string | null): RequestRow => ({
     arrived_at: '2027-02-15T09:00:00+00:00',
     type: null,
     priority: 'high',
+    clock: null,
     task: {
         id: `t${id}`,
         key: 'SUP-1',
@@ -83,4 +84,31 @@ it('offers nothing to take to who does not work on requests', () => {
     press('t');
     expect(posted).toEqual([]);
     table.unmount();
+});
+
+it('shows what is due next only where there are targets (S-1900)', async () => {
+    const table = show(true);
+    expect(table.find('[data-test=due]').exists()).toBe(false);
+    const clock = {
+        kind: 'reply' as const,
+        state: 'running' as const,
+        due_at: '2027-02-15T10:00:00+00:00',
+        left_minutes: 80,
+        missed_at: null,
+    };
+    await table.setProps({
+        rows: [
+            { ...row('1', 'Emir'), clock },
+            {
+                ...row('2', null),
+                clock: { ...clock, missed_at: '2027-02-15T08:00:00+00:00' },
+            },
+            row('3', null),
+        ],
+    });
+    const cells = table.findAll('[data-test=due]');
+    expect(cells[0]!.text()).toContain('servicedesk:clock.left');
+    expect(cells[1]!.find('[data-test=missed]').exists()).toBe(true);
+    expect(cells[1]!.text()).not.toContain('servicedesk:clock.left');
+    expect(cells[2]!.text()).toBe('');
 });

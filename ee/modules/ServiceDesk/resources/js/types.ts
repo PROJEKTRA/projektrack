@@ -21,6 +21,8 @@ export type RequestRow = {
         project_id: string;
     } | null;
     priority: string;
+    /** The target that is due next. */
+    clock: NextClock | null;
 };
 
 /** Minutes on the task and its parts, and what the person can choose when booking some (S-1905). */
@@ -56,15 +58,24 @@ export type TargetSet = {
     warn_percent: number;
 };
 
+/** How far a target is: what is left counts in minutes of service (S-1900). */
+export type NextClock = {
+    kind: 'reply' | 'solve';
+    state: 'running' | 'paused' | 'ended';
+    due_at: string | null;
+    left_minutes: number | null;
+    missed_at: string | null;
+};
+
 /** The targets of a request and where they come from (S-1899). */
-export type RequestClock = {
+export type RequestClocks = {
     from: 'all' | 'company' | 'contract';
     contract: string | null;
-    clocks: {
-        kind: 'reply' | 'solve';
+    clocks: (NextClock & {
         target_minutes: number | null;
-        due_at: string | null;
-    }[];
+        used_minutes: number;
+        ended_at: string | null;
+    })[];
 };
 
 /** A queue with how many requests the person sees in it (S-1897). */
@@ -107,7 +118,7 @@ export type RequestDetails = RequestRow & {
     staff_names: string;
     channel: string;
     time: RequestTime;
-    clock: RequestClock | null;
+    clocks: RequestClocks | null;
     /** Who of the team entered it for the customer. */
     entered_by: string | null;
     /** Steps of the task the person can take now that ask for nothing more. */

@@ -31,9 +31,11 @@ class SettingsApiController extends Controller
 
     private const array PUBLIC = ['type' => 'string', 'enum' => ServiceRequest::STATUSES];
 
+    private const array PAUSES = ['type' => 'boolean', 'description' => 'The clocks of a request stand still in this status; they always do while it waits for the customer.'];
+
     private const array SETTINGS = ['type' => 'object', 'required' => ['staff_names', 'welcome', 'two_factor'], 'properties' => [
         'staff_names' => ['type' => 'string', 'enum' => ['team', 'first', 'full'], 'description' => 'What customers read as the name of who answers.'], 'welcome' => self::TEXTS, 'two_factor' => ['type' => 'boolean', 'description' => 'Accounts of customers need a second factor.'],
-        'workflows' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'statuses' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['key' => self::TEXT, 'name' => self::TEXT, 'public_status' => self::PUBLIC]]]]]],
+        'workflows' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'statuses' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['key' => self::TEXT, 'name' => self::TEXT, 'public_status' => self::PUBLIC, 'pauses' => self::PAUSES]]]]]],
         'public_statuses' => ['type' => 'array', 'items' => self::PUBLIC],
     ]];
 
@@ -61,7 +63,7 @@ class SettingsApiController extends Controller
         return response()->json(SettingsController::values($desk, $tasks));
     }
 
-    #[ApiOperation(summary: 'Set the word customers read for statuses of a workflow.', scope: 'servicedesk:write', permission: 'servicedesk.portal.manage', response: self::SETTINGS, request: ['type' => 'object', 'required' => ['statuses'], 'properties' => ['statuses' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['workflow_id', 'status', 'public_status'], 'properties' => ['workflow_id' => self::TEXT, 'status' => self::TEXT, 'public_status' => self::PUBLIC]]]]], tag: 'servicedesk')]
+    #[ApiOperation(summary: 'Set the word customers read for statuses of a workflow, and in which of them the clocks of a request stand still.', scope: 'servicedesk:write', permission: 'servicedesk.portal.manage', response: self::SETTINGS, request: ['type' => 'object', 'required' => ['statuses'], 'properties' => ['statuses' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['workflow_id', 'status', 'public_status'], 'properties' => ['workflow_id' => self::TEXT, 'status' => self::TEXT, 'public_status' => self::PUBLIC, 'pauses' => self::PAUSES]]]]], tag: 'servicedesk')]
     public function statuses(Request $request, Desk $desk, Tasks $tasks): JsonResponse
     {
         SettingsController::savedStatuses($request, $desk, $tasks, $this->currentUser($request));

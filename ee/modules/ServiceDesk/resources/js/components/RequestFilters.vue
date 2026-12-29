@@ -138,7 +138,7 @@ function apply(): void {
                     :label="$t('servicedesk:sort.label')"
                     :errors="{}"
                     :options="
-                        ['', 'oldest', 'priority'].map((s) => ({
+                        ['', 'oldest', 'priority', 'due'].map((s) => ({
                             value: s,
                             text: t(`servicedesk:sort.${s || 'newest'}`),
                         }))

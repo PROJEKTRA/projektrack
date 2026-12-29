@@ -29,7 +29,7 @@ final readonly class RequestFilter
 {
     public const string OPEN = 'received,in_work,waiting';
 
-    public const array SORTS = ['oldest', 'newest', 'priority'];
+    public const array SORTS = ['oldest', 'newest', 'priority', 'due'];
 
     public function __construct(private Tasks $tasks, private CompanyDirectory $companies, private ProjectDirectory $projects, private Desk $desk) {}
 
@@ -144,6 +144,10 @@ final readonly class RequestFilter
         if ($sort === 'priority') {
             // What waits for a project comes first: nobody works on it until somebody places it.
             $query->orderByRaw('case when issue_id is null or task_gone = ? then 0 else 1 end', [true])->orderBy($this->tasks->rank('service_requests.issue_id'));
+        }
+        if ($sort === 'due') {
+            // What runs out first; then what has no clock or stands still. Not every database puts "none" last.
+            $query->orderBy(ServiceClock::query()->selectRaw("coalesce(min(due_at), '9999-12-31 00:00:00')")->whereColumn('service_clocks.service_request_id', 'service_requests.id')->whereNull('ended_at'));
         }
         $way = $sort === 'newest' ? 'desc' : 'asc';
 

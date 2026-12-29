@@ -338,3 +338,4 @@ The scheduler starts these two as well; each can also be run by hand.
 |---|---|---|
 | `php artisan projektrack:work:prune` | daily, 04:20 | Removes tasks and comments for good that were deleted more than 90 days ago, with their files. Tasks with booked time keep number and title. Runs also where the module Tasks is switched off. |
 | `php artisan projektrack:addresses:look` | Mondays, 05:10 | Checks whether own addresses still lead to this server and tells the administrators when one leads elsewhere at two looks in a row. |
+| `php artisan projektrack:servicedesk:clocks` (new in 0.32) | every minute | Tells who has a request of the service desk that its target is about to run out or has run out, once each. When the server was off, it counts from the moment the time ran out. |

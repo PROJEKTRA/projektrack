@@ -10,16 +10,22 @@ namespace Modules\ServiceDesk;
 use App\Automation\Happened;
 use App\Backup\QueuedMails;
 use App\DataReset\DataAreas;
+use App\Models\Tenant;
 use App\Models\User;
+use App\Modules\TenantModules;
 use App\Notifications\NoticeGuard;
 use App\Privacy\PersonalRecords;
 use App\SavedViews\ListSource;
 use App\Search\SearchSource;
+use App\Tenancy\TenantContext;
 use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Crm\Contracts\ClientArchived;
 use Modules\Crm\Contracts\ClientPanel;
+use Modules\ServiceDesk\Domain\Clocks;
 use Modules\ServiceDesk\Domain\CustomerCard;
 use Modules\ServiceDesk\Domain\CustomerPart;
 use Modules\ServiceDesk\Domain\Desk;
@@ -62,6 +68,26 @@ class ServiceDeskServiceProvider extends ServiceProvider
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         Event::listen(Happened::class, fn (Happened $event) => $this->app->make(Requests::class)->onWork($event));
         Event::listen(TaskGone::class, fn (TaskGone $event) => $this->app->make(Requests::class)->onGone($event));
+        // Targets are counted, not ticked: once a minute somebody looks which have run out (ADR-0007, 13).
+        Artisan::command('projektrack:servicedesk:clocks', function (): void {
+            foreach (Tenant::query()->orderBy('id')->get() as $tenant) {
+                try {
+                    app(TenantContext::class)->run($tenant, function (): void {
+                        if (app(TenantModules::class)->isEnabled('servicedesk')) {
+                            // What it keeps of one company must not count for the next.
+                            app()->forgetInstance(Desk::class);
+                            app(Clocks::class)->scan();
+                        }
+                    });
+                } catch (\Throwable $e) {
+                    // One company does not hold up the others.
+                    report($e);
+                }
+            }
+        })->purpose('Tell which requests are about to miss a target or have missed it');
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->command('projektrack:servicedesk:clocks')->everyMinute()->withoutOverlapping(10);
+        });
         Event::listen(ClientArchived::class, fn (ClientArchived $event) => $this->app->make(PortalAccounts::class)->closeAll($event->companyId, $event->actor));
         Event::listen(PasswordReset::class, function (PasswordReset $event): void {
             // Only the link of an invitation: a reset of the password confirms no customer.

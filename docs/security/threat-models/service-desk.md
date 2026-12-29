@@ -91,6 +91,7 @@ Trust boundaries:
 | Search in the portal | `servicedesk.portal.use` | Number, subject and public messages of the own requests; no notes, no task | Global scope | the same |
 | Add, change and remove queues | `servicedesk.portal.manage` | What a queue holds and its number are asked for each person, from what they see | Global scope | the same |
 | Set hours of service and targets | `servicedesk.sla.manage` | For the whole company; customers and contracts offered are those of the company; the portal tells no target | Global scope | `ee/modules/ServiceDesk/tests/TargetTest.php` |
+| Read the time left of a request | as reading the request | Only for staff; neither the portal nor its pages carry a target, a miss or the word clock. Warning and miss go to the assignee only while that person may see requests | Global scope | `ee/modules/ServiceDesk/tests/ClockTest.php` |
 | Answer the customer | `servicedesk.reply_public` | As above | Global scope | the same |
 | Place a request | `servicedesk.agent` | A project of the same customer in which the person may create tasks | Global scope | `ee/modules/ServiceDesk/tests/PlacingTest.php` |
 | Remove the text of a message | `servicedesk.portal.manage` | As reading | Global scope | `ee/modules/ServiceDesk/tests/RequestTest.php` |

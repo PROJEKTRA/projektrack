@@ -187,7 +187,7 @@ const step = (e: RequestDetails['history'][number]): string => {
             </div>
             <InputError :message="refused" />
         </section>
-        <ClockPart v-if="request.clock" :clock="request.clock" />
+        <ClockPart v-if="request.clocks" :clocks="request.clocks" />
         <form
             v-if="projects"
             class="space-y-4 rounded-lg border p-4"

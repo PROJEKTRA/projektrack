@@ -38,6 +38,18 @@ class ServiceClock extends Model
 
     public const array KINDS = ['reply', 'solve'];
 
+    /** running, paused or ended */
+    public function state(): string
+    {
+        return $this->ended_at !== null ? 'ended' : ($this->started_at === null ? 'paused' : 'running');
+    }
+
+    /** The moment the time ran out, also before the scheduler has come by. */
+    public function missed(): ?CarbonInterface
+    {
+        return $this->missed_at ?? ($this->due_at !== null && $this->due_at < ServiceTime::whole(now()) ? $this->due_at : null);
+    }
+
     protected function casts(): array
     {
         return ['target_minutes' => 'integer', 'used_minutes' => 'integer', 'started_at' => 'datetime', 'warn_at' => 'datetime', 'due_at' => 'datetime', 'warned_at' => 'datetime', 'missed_at' => 'datetime', 'ended_at' => 'datetime'];

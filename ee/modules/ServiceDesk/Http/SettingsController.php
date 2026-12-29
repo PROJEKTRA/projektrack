@@ -69,14 +69,14 @@ class SettingsController extends Controller
         return $this->done('service_desk.settings.types.index');
     }
 
-    /** @return array{staff_names: string, welcome: array<string, string>, two_factor: bool, workflows: list<array{id: string, name: string, statuses: list<array{key: string, name: string, public_status: string}>}>, public_statuses: list<string>} */
+    /** @return array{staff_names: string, welcome: array<string, string>, two_factor: bool, workflows: list<array{id: string, name: string, statuses: list<array{key: string, name: string, public_status: string, pauses: bool}>}>, public_statuses: list<string>} */
     public static function values(Desk $desk, Tasks $tasks): array
     {
         $settings = $desk->settings();
 
         return [
             'staff_names' => $settings->staff_names, 'welcome' => $settings->welcome ?? [], 'two_factor' => self::customers()->requires_two_factor,
-            'workflows' => array_map(fn (array $w): array => ['id' => $w['id'], 'name' => $w['name'], 'statuses' => array_map(fn (array $s): array => ['key' => $s['key'], 'name' => $s['name'], 'public_status' => $desk->publicOf($w['id'], $s['key'], $s['category'])], $w['statuses'])], $tasks->workflows()),
+            'workflows' => array_map(fn (array $w): array => ['id' => $w['id'], 'name' => $w['name'], 'statuses' => array_map(fn (array $s): array => ['key' => $s['key'], 'name' => $s['name'], 'public_status' => $desk->publicOf($w['id'], $s['key'], $s['category']), 'pauses' => $desk->pauses($w['id'], $s['key'])], $w['statuses'])], $tasks->workflows()),
             'public_statuses' => ServiceRequest::STATUSES,
         ];
     }
@@ -91,7 +91,7 @@ class SettingsController extends Controller
 
     public static function savedStatuses(Request $request, Desk $desk, Tasks $tasks, User $user): void
     {
-        $request->validate(['statuses' => ['required', 'list', 'max:500'], 'statuses.*.workflow_id' => ['required', 'string'], 'statuses.*.status' => ['required', 'string'], 'statuses.*.public_status' => ['required', Rule::in(ServiceRequest::STATUSES)]]);
+        $request->validate(['statuses' => ['required', 'list', 'max:500'], 'statuses.*.workflow_id' => ['required', 'string'], 'statuses.*.status' => ['required', 'string'], 'statuses.*.public_status' => ['required', Rule::in(ServiceRequest::STATUSES)], 'statuses.*.pauses' => ['sometimes', 'boolean']]);
         $known = [];
         foreach ($tasks->workflows() as $workflow) {
             foreach ($workflow['statuses'] as $status) {
@@ -101,7 +101,7 @@ class SettingsController extends Controller
         $chosen = [];
         foreach (array_keys($request->array('statuses')) as $i) {
             [$workflow, $status] = [$request->string("statuses.{$i}.workflow_id")->toString(), $request->string("statuses.{$i}.status")->toString()];
-            $chosen[] = ['workflow_id' => $workflow, 'status' => $status, 'category' => $known["{$workflow}|{$status}"] ?? abort(404), 'public_status' => $request->string("statuses.{$i}.public_status")->toString()];
+            $chosen[] = ['workflow_id' => $workflow, 'status' => $status, 'category' => $known["{$workflow}|{$status}"] ?? abort(404), 'public_status' => $request->string("statuses.{$i}.public_status")->toString(), 'pauses' => $request->has("statuses.{$i}.pauses") ? $request->boolean("statuses.{$i}.pauses") : $desk->pauses($workflow, $status)];
         }
         $desk->saveStatuses($chosen, $user);
     }

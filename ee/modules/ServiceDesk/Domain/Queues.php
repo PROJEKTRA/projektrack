@@ -26,12 +26,13 @@ final readonly class Queues
     /** Every page counts all of them. */
     public const int MOST = 30;
 
+    /** In the order of what is due first; without targets the oldest comes first. */
     private const array READY = [
         'unplaced' => [['placed' => 'no', 'status' => RequestFilter::OPEN], 'oldest'],
-        'new' => [['assignee' => 'none', 'status' => 'received,in_work'], 'oldest'],
-        'mine' => [['assignee' => 'me', 'status' => RequestFilter::OPEN], 'oldest'],
+        'new' => [['assignee' => 'none', 'status' => 'received,in_work'], 'due'],
+        'mine' => [['assignee' => 'me', 'status' => RequestFilter::OPEN], 'due'],
         'waiting' => [['status' => 'waiting'], 'oldest'],
-        'open' => [['status' => RequestFilter::OPEN], 'oldest'],
+        'open' => [['status' => RequestFilter::OPEN], 'due'],
         'solved' => [['status' => 'solved'], 'newest'],
     ];
 

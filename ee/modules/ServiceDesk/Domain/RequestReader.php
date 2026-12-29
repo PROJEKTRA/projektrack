@@ -17,6 +17,8 @@ use Modules\Work\Contracts\Tasks;
 /**
  * Requests as staff see them. A request with a task is seen by whoever sees its project; one without has no project
  * to protect it and is seen only by who works on requests (ADR-0012).
+ *
+ * @phpstan-import-type Next from Clocks
  */
 final readonly class RequestReader
 {
@@ -53,7 +55,7 @@ final readonly class RequestReader
 
     /**
      * @param  iterable<ServiceRequest>  $requests
-     * @return list<array{id: string, number: string, subject: string, company: string, requester: string, public_status: string, arrived_at: string, task: array{id: string, key: string, status: string, assignee: string|null, project_id: string}|null, type: string|null, priority: string}>
+     * @return list<array{id: string, number: string, subject: string, company: string, requester: string, public_status: string, arrived_at: string, task: array{id: string, key: string, status: string, assignee: string|null, project_id: string}|null, type: string|null, priority: string, clock: Next|null}>
      */
     public function rows(iterable $requests): array
     {
@@ -66,14 +68,16 @@ final readonly class RequestReader
         $tasks = $this->tasks->facts(array_values(array_filter(array_map(fn (ServiceRequest $r): ?string => $r->unplaced() ? null : $r->issue_id, $list))));
         $types = RequestType::query()->whereIn('id', array_filter(array_map(fn (ServiceRequest $r): ?string => $r->request_type_id, $list)))->get()->keyBy('id');
 
-        return array_map(function (ServiceRequest $r) use ($companies, $names, $tasks, $types): array {
+        $clocks = $this->clocks->next(array_map(fn (ServiceRequest $r): string => $r->id, $list));
+
+        return array_map(function (ServiceRequest $r) use ($companies, $names, $tasks, $types, $clocks): array {
             $task = $tasks[(string) $r->issue_id] ?? null;
 
             return [
                 'id' => $r->id, 'number' => $r->label(), 'subject' => $r->subject, 'company' => $companies[$r->company_id] ?? '', 'requester' => $names[(string) $r->requester_id] ?? $r->requester_name ?? '',
                 'public_status' => $r->public_status, 'arrived_at' => $r->arrived_at->toIso8601String(), 'type' => $r->request_type_id === null ? null : $this->desk->text($types->get($r->request_type_id)->name ?? null),
                 'task' => $task === null ? null : ['id' => $task['id'], 'key' => $task['key'], 'status' => $task['status_name'], 'assignee' => $task['assignee'], 'project_id' => $task['project_id']],
-                'priority' => $task['priority'] ?? $types->get((string) $r->request_type_id)->priority ?? 'normal',
+                'priority' => $task['priority'] ?? $types->get((string) $r->request_type_id)->priority ?? 'normal', 'clock' => $clocks[$r->id] ?? null,
             ];
         }, $list);
     }
@@ -93,7 +97,7 @@ final readonly class RequestReader
             'company_id' => $request->company_id, 'contact_id' => $request->contact_id, 'channel' => $request->channel, 'entered_by' => People::names([$request->entered_by])[(string) $request->entered_by] ?? null, 'answers' => array_map(fn (array $a): array => ['label' => $a['label'], 'value' => $a['value']], $request->answers ?? []),
             'only_requester' => $request->only_requester, 'solved_at' => $request->solved_at?->toIso8601String(),
             'messages' => $this->messages($request), 'mails_stopped' => $address !== null && MailStops::silent($address, $request->id), 'history' => $this->history->of($request),
-            'time' => $this->tasks->time($task['id'] ?? null, $user), 'clock' => $this->clocks->of($request),
+            'time' => $this->tasks->time($task['id'] ?? null, $user), 'clocks' => $this->clocks->of($request),
             'steps' => $task === null ? [] : $this->tasks->steps($task['id'], $user),
             'staff_names' => $this->desk->settings()->staff_names,
             'may' => [

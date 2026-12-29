@@ -321,3 +321,4 @@ Naredbe aplikacije izvršavaju se u kontejneru `app`: `docker compose exec app p
 | `projektrack:quotes:reminders` | Obavještava prije nego što poslana ponuda istekne. `scheduler` je pokreće svaki dan. |
 | `projektrack:work:prune` | Trajno uklanja zadatke i komentare izbrisane prije više od 90 dana. `scheduler` je pokreće svaki dan. |
 | `projektrack:addresses:look` | Obavještava administratore kada vlastita adresa dva puta zaredom vodi drugdje. `scheduler` je pokreće ponedjeljkom. |
+| `projektrack:servicedesk:clocks` | Obavještava onoga ko ima zahtjev da rok ističe ili je istekao. `scheduler` je pokreće svake minute. |

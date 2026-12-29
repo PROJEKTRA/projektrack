@@ -223,6 +223,7 @@ class DeskController extends Controller
                 $rows[] = [
                     $r['number'], $r['subject'], $r['type'] ?? '', $r['company'], $r['requester'], __("work:priority.{$r['priority']}"), __("servicedesk:portal.status.{$r['public_status']}"),
                     $r['task'] === null ? __('servicedesk:unplaced') : $r['task']['assignee'] ?? __('servicedesk:unassigned'), CarbonImmutable::parse($r['arrived_at'])->setTimezone($zone)->format('Y-m-d H:i'),
+                    ($due = $r['clock']['missed_at'] ?? $r['clock']['due_at'] ?? null) === null ? '' : CarbonImmutable::parse($due)->setTimezone($zone)->format('Y-m-d H:i'),
                 ];
             }
         }
@@ -230,7 +231,7 @@ class DeskController extends Controller
         $names = array_keys($filters);
         sort($names);
         $audit->record('servicedesk.exported', null, ['format' => $format, 'count' => count($rows), 'filters' => $names], $user);
-        $head = array_map(fn (string $c): string => __("servicedesk:field.{$c}"), ['number', 'subject', 'kind', 'company', 'requester', 'priority', 'status', 'assignee', 'arrived']);
+        $head = array_map(fn (string $c): string => __("servicedesk:field.{$c}"), ['number', 'subject', 'kind', 'company', 'requester', 'priority', 'status', 'assignee', 'arrived', 'due']);
 
         return TextTable::response('requests-'.now($zone)->toDateString(), $format, $head, $rows, app(Strings::class)->direction(app()->getLocale()) === 'rtl');
     }

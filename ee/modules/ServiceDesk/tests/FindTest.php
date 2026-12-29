@@ -118,8 +118,8 @@ it('exports the rows and columns of the list and keeps in the audit log that it 
     $this->actingAs($this->selma);
     $lines = explode("\r\n", trim((string) $this->get('/service-desk/export?format=csv&sort=oldest&q=Demo')->assertOk()->assertHeader('Content-Type', 'text/csv; charset=UTF-8')->getContent(), "\xEF\xBB\xBF\r\n"));
     expect($lines)->toHaveCount(3)
-        ->and($lines[0])->toBe('"Number";"Subject";"Kind of request";"Customer";"Requested by";"Priority";"Status for the customer";"Assignee";"Arrived"')
-        ->and($lines[1])->toStartWith('"R-1001";"\'=Formula of Demo";"";"Demo d.o.o.";')->and($lines[1])->toEndWith('"2027-02-15 10:00"')
+        ->and($lines[0])->toBe('"Number";"Subject";"Kind of request";"Customer";"Requested by";"Priority";"Status for the customer";"Assignee";"Arrived";"Next target"')
+        ->and($lines[1])->toStartWith('"R-1001";"\'=Formula of Demo";"";"Demo d.o.o.";')->and($lines[1])->toEndWith('"2027-02-15 10:00";""')
         ->and($lines[2])->toStartWith('"R-1002"');
     $entry = AuditEntry::query()->where('action', 'servicedesk.exported')->sole();
     expect($entry->contextData())->toEqual(['format' => 'csv', 'count' => 2, 'filters' => ['q', 'sort']]);

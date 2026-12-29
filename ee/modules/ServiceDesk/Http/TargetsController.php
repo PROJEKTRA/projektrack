@@ -14,12 +14,14 @@ use App\Support\Lists;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Projects\Contracts\ProjectDirectory;
+use Modules\ServiceDesk\Domain\Clocks;
 use Modules\ServiceDesk\Domain\Hours;
 use Modules\ServiceDesk\Domain\RequestTypes;
 use Modules\ServiceDesk\Domain\ServiceHours;
@@ -58,16 +60,16 @@ class TargetsController extends Controller
         ]);
     }
 
-    public function storeHours(Request $request, Hours $hours): RedirectResponse
+    public function storeHours(Request $request, Hours $hours, Clocks $clocks): RedirectResponse
     {
-        self::savedHours($request, null, $hours, $this->currentUser($request));
+        self::savedHours($request, null, $hours, $clocks, $this->currentUser($request));
 
         return $this->done();
     }
 
-    public function updateHours(Request $request, string $service, Hours $hours): RedirectResponse
+    public function updateHours(Request $request, string $service, Hours $hours, Clocks $clocks): RedirectResponse
     {
-        self::savedHours($request, $service, $hours, $this->currentUser($request));
+        self::savedHours($request, $service, $hours, $clocks, $this->currentUser($request));
 
         return $this->done();
     }
@@ -159,7 +161,7 @@ class TargetsController extends Controller
         return array_map(fn (array $c): array => ['id' => $c['id'], 'name' => trim("{$c['number']} ".($names[$c['company_id']] ?? ''))], $contracts);
     }
 
-    public static function savedHours(Request $request, ?string $id, Hours $hours, User $user): ServiceHours
+    public static function savedHours(Request $request, ?string $id, Hours $hours, Clocks $clocks, User $user): ServiceHours
     {
         $model = $id === null ? null : ServiceHours::query()->findOrFail($id);
         $time = ['required', 'string', 'regex:/^(?:[01]\d|2[0-3]):[0-5]\d$|^24:00$/'];
@@ -184,10 +186,20 @@ class TargetsController extends Controller
         }
         usort($days, fn (array $a, array $b): int => $a['date'] <=> $b['date']);
 
-        return $hours->save($model, [
+        $values = [
             'name' => $request->string('name')->trim()->toString(), 'timezone' => $request->string('timezone')->toString(), 'region' => $request->string('region')->toString(), 'company_days' => $request->boolean('company_days'),
             'week' => $week, 'days' => $days,
-        ], $user);
+        ];
+        $before = $model === null ? null : $hours->time($model);
+
+        return DB::transaction(function () use ($hours, $clocks, $model, $values, $before, $user): ServiceHours {
+            $saved = $hours->save($model, $values, $user);
+            if ($before !== null) {
+                $clocks->hoursChanged($saved, $before);
+            }
+
+            return $saved;
+        }, 3);
     }
 
     public static function saved(Request $request, ?string $id, Targets $targets, CompanyDirectory $companies, ProjectDirectory $projects, User $user): TargetSet

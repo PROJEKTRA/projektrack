@@ -197,6 +197,8 @@ Ako je neko drugi odgovorio dok ste pisali, prvo vidite taj odgovor, a zatim pon
 
 **Pretraga** pronalazi zahtjev po broju, klijentu, osobi koja ga je poslala ili riječi u temi, porukama i internim bilješkama; isto radi i pretraga programa, gdje R-1042 vodi pravo na njega. Dodatni filteri sužavaju listu, na primjer na jednog klijenta i **Stariji od** 7 dana. Sačuvajte takvu listu pod nazivom i stavite je na početnu stranicu. Izvoz upisuje u datoteku ono što je prikazano.
 
+**Preostalo vrijeme**: ako je vaša firma odredila vrijeme servisa, zahtjev pokazuje koliko je vremena ostalo za prvi odgovor i za rješenje, a lista ima kolonu **Sljedeći rok**. Na vrhu je ono čiji je rok najbliži. Računaju se samo sati rada servisa. Prva poruka klijentu završava vrijeme za prvi odgovor; interna bilješka ne. Dok zahtjev čeka klijenta, vrijeme miruje, a nastavlja se kada klijent odgovori. Dobijete jednu obavijest prije isteka i jednu kada vrijeme istekne. Probijen rok ostaje probijen, i kada zahtjev riješite kasnije. Ako se promijeni prioritet, vrijedi novi rok, umanjen za dosad iskorištene minute. Klijenti ništa od ovoga ne vide.
+
 **Za svrstavanje** prikazuje zahtjeve klijenata bez projekta. Otvorite zahtjev, izaberite projekat i radni paket, pa **Svrstaj u projekat**. **Historija** pokazuje ko je šta i kada uradio.
 
 Tipke: **/** vodi u pretragu. **j** i **k** vode na sljedeći i prethodni zahtjev, u listi i na samom zahtjevu. **t** ga preuzima, **r** odgovara klijentu, **m** piše internu bilješku, **b** knjiži vrijeme, **o** otvara zadatak. **?** prikazuje sve tipke.

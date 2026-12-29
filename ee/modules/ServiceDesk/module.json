@@ -93,6 +93,10 @@
     {
       "type": "servicedesk.answered",
       "label_string": "servicedesk:notice.answered_label"
+    },
+    {
+      "type": "servicedesk.target",
+      "label_string": "servicedesk:notice.target_label"
     }
   ],
   "api_scopes": [

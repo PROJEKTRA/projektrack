@@ -321,3 +321,4 @@ Commands of the application run in the `app` container: `docker compose exec app
 | `projektrack:quotes:reminders` | Tells before a sent quote runs out. The `scheduler` runs it daily. |
 | `projektrack:work:prune` | Removes tasks and comments for good that were deleted more than 90 days ago. The `scheduler` runs it daily. |
 | `projektrack:addresses:look` | Tells administrators when an own address leads elsewhere at two looks in a row. The `scheduler` runs it on Mondays. |
+| `projektrack:servicedesk:clocks` | Tells who has a request that its target is about to run out or has run out. The `scheduler` runs it every minute. |

@@ -111,7 +111,7 @@ function remove(): void {
             :label="$t('servicedesk:sort.label')"
             :errors="errors"
             :options="
-                ['oldest', 'newest', 'priority'].map((v) => ({
+                ['oldest', 'newest', 'priority', 'due'].map((v) => ({
                     value: v,
                     text: $t(`servicedesk:sort.${v}`),
                 }))
