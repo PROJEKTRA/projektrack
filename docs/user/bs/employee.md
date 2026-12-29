@@ -191,12 +191,13 @@ Ako je modul **Servisni centar** uključen i smijete ga vidjeti, **Servisni cent
 2. Dio **Zahtjev klijenta** pokazuje ko pita, odgovore iz obrasca i sve poruke.
 3. **Odgovor klijentu** klijent čita u portalu i e-mailom. Ne može se mijenjati ni povući; ispravku napišite kao novi odgovor. Označite **Čekamo odgovor klijenta** kada ste nešto pitali.
 4. **Interna bilješka** je komentar zadatka. Klijent je nikad ne vidi.
+5. **Vrijeme**: upišite minute, na primjer 45, i **Knjiži vrijeme**. Idu u vaše radno vrijeme, na radni paket zahtjeva, a odatle u servisni izvještaj i u fakturu, jednom. Izvještaj navodi "R-1042: Printer ne štampa" ili vašu napomenu umjesto teme. Za zahtjev koji je samo za onoga ko ga je poslao navodi samo broj. Dok zahtjev nema projekat, izaberite ga također ovdje: vaše minute ostaju. Klijent na portalu ne vidi vrijeme.
 
 Ako je neko drugi odgovorio dok ste pisali, prvo vidite taj odgovor, a zatim ponovo šaljete svoj. Datoteka klijenta ide među datoteke zadatka s **Dodaj uz zadatak**; datoteke zadatka nikad same ne idu klijentu.
 
 **Za svrstavanje** prikazuje zahtjeve klijenata bez projekta. Otvorite zahtjev, izaberite projekat i radni paket, pa **Svrstaj u projekat**. **Historija** pokazuje ko je šta i kada uradio.
 
-Tipke: **j** i **k** vode na sljedeći i prethodni zahtjev, u listi i na samom zahtjevu. **t** ga preuzima, **r** odgovara klijentu, **m** piše internu bilješku, **o** otvara zadatak. **?** prikazuje sve tipke.
+Tipke: **j** i **k** vode na sljedeći i prethodni zahtjev, u listi i na samom zahtjevu. **t** ga preuzima, **r** odgovara klijentu, **m** piše internu bilješku, **b** knjiži vrijeme, **o** otvara zadatak. **?** prikazuje sve tipke.
 
 <!-- help: Work::Tasks -->
 ## Pronađite zadatke

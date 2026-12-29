@@ -64867,6 +64867,36 @@
                                             ],
                                             "description": "Who of the company entered it for the customer."
                                         },
+                                        "time": {
+                                            "type": "object",
+                                            "properties": {
+                                                "minutes": {
+                                                    "type": "integer",
+                                                    "description": "On the task and its parts, by everybody."
+                                                },
+                                                "book": {
+                                                    "type": "boolean"
+                                                },
+                                                "today": {
+                                                    "type": "string",
+                                                    "format": "date"
+                                                },
+                                                "roles": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
                                         "steps": {
                                             "type": "array",
                                             "description": "Steps of the task you can take now that ask for nothing more.",
@@ -65745,6 +65775,146 @@
                         }
                     }
                 ]
+            }
+        },
+        "/api/v1/service-desk/requests/{item}/time": {
+            "post": {
+                "operationId": "api.v1.service_desk.time",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "Book minutes of yours on the task of a request. A request that waits for a project needs \"project_id\" and \"work_package_id\" too: it gets them with the time, both or nothing.",
+                "x-scope": "timesheets:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "done"
+                                    ],
+                                    "properties": {
+                                        "done": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "timesheets.book",
+                "parameters": [
+                    {
+                        "name": "item",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "date",
+                                    "minutes"
+                                ],
+                                "properties": {
+                                    "date": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "minutes": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 1500
+                                    },
+                                    "note": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "job_role_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "project_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "work_package_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/service-desk/settings": {

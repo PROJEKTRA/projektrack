@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { useShortcuts } from '@/lib/shortcuts';
+import BookTime from '../components/BookTime.vue';
 import CustomerPart from '../components/CustomerPart.vue';
 import PlaceFields from '../components/PlaceFields.vue';
 import type { PlaceProject } from '../components/PlaceFields.vue';
@@ -249,6 +250,14 @@ const step = (e: RequestDetails['history'][number]): string => {
                 >{{ $t('servicedesk:contact.add') }}</Button
             >
         </form>
+
+        <BookTime
+            v-if="request.time.book || request.time.minutes > 0"
+            :id="request.id"
+            :time="request.time"
+            :projects="projects"
+            :only-requester="request.only_requester"
+        />
 
         <form
             v-if="request.may.note"

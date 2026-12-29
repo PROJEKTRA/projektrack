@@ -18,6 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -115,6 +116,14 @@ class DeskController extends Controller
     {
         self::taken($item, $reader, $tasks, $this->currentUser($request));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('servicedesk:toast.taken')]);
+
+        return back();
+    }
+
+    public function time(Request $request, string $item, RequestReader $reader, Placing $placing, Tasks $tasks): RedirectResponse
+    {
+        self::booked($request, $item, $reader, $placing, $tasks, $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('servicedesk:toast.booked')]);
 
         return back();
     }
@@ -243,6 +252,24 @@ class DeskController extends Controller
         $model = $reader->find($item, $user);
         $request->validate(['contact_id' => ['required', 'string', 'max:26']]);
         $requests->setContact($model, $request->string('contact_id')->toString(), $user);
+    }
+
+    /** Time on a request (S-1905). One that waits for a project gets it with the time: both or nothing. */
+    public static function booked(Request $request, string $item, RequestReader $reader, Placing $placing, Tasks $tasks, User $user): void
+    {
+        $model = $reader->find($item, $user);
+        abort_unless($tasks->time(null, $user)['book'], 403);
+        $place = $model->unplaced() ? ['required', 'string', 'max:26'] : ['exclude'];
+        $request->validate([
+            'date' => ['required', 'date_format:Y-m-d'], 'minutes' => ['required', 'integer', 'min:1', 'max:1500'], 'note' => ['nullable', 'string', 'max:500'], 'job_role_id' => ['nullable', 'ulid'],
+            'project_id' => $place, 'work_package_id' => $place,
+        ]);
+        DB::transaction(function () use ($request, $model, $placing, $tasks, $user): void {
+            if ($model->unplaced()) {
+                $placing->place($model, $request->string('project_id')->toString(), $request->string('work_package_id')->toString(), false, $user);
+            }
+            $tasks->book((string) $model->issue_id, $request->string('date')->toString(), $request->integer('minutes'), $request->string('note')->trim()->toString() ?: null, $request->filled('job_role_id') ? $request->string('job_role_id')->lower()->toString() : null, $user);
+        });
     }
 
     /** @throws ValidationException naming who has it already */

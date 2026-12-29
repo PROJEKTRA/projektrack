@@ -192,12 +192,13 @@ Wenn das Modul **Service-Desk** an ist und Sie es sehen dürfen, zeigt **Service
 2. Der Teil **Anfrage des Kunden** zeigt, wer fragt, die Antworten des Formulars und alle Nachrichten.
 3. **Antwort an den Kunden** liest der Kunde im Portal und per E-Mail. Sie lässt sich nicht ändern oder zurücknehmen; eine Korrektur schreiben Sie als neue Antwort. Setzen Sie **Wir warten auf eine Antwort des Kunden**, wenn Sie etwas gefragt haben.
 4. **Interne Notiz** ist ein Kommentar des Vorgangs. Der Kunde sieht sie nie.
+5. **Zeit**: Geben Sie die Minuten ein, zum Beispiel 45, und wählen Sie **Zeit buchen**. Sie gehen in Ihren Stundenzettel, auf das Arbeitspaket der Anfrage, und von dort einmal in den Leistungsnachweis und in die Rechnung. Der Nachweis nennt "R-1042: Drucker druckt nicht" oder statt des Betreffs Ihre Notiz. Bei einer Anfrage nur für die anfragende Person nennt er nur die Nummer. Hat die Anfrage noch kein Projekt, wählen Sie es ebenfalls hier: Ihre Minuten bleiben stehen. Der Kunde sieht im Portal keine Zeit.
 
 Hat jemand anderes geantwortet, während Sie schreiben, sehen Sie zuerst diese Antwort und senden Ihre dann noch einmal. Eine Datei des Kunden kommt mit **Zum Vorgang legen** zu den Dateien des Vorgangs; Dateien des Vorgangs gehen nie von selbst an den Kunden.
 
 **Zuzuordnen** zeigt Anfragen von Kunden ohne Projekt. Öffnen Sie eine, wählen Sie Projekt und Arbeitspaket, dann **Einem Projekt zuordnen**. **Verlauf** zeigt, wer wann was getan hat.
 
-Tasten: **j** und **k** führen zur nächsten und zur vorigen Anfrage, in der Liste und auf einer Anfrage. **t** übernimmt sie, **r** antwortet dem Kunden, **m** schreibt eine interne Notiz, **o** öffnet den Vorgang. **?** zeigt alle Tasten.
+Tasten: **j** und **k** führen zur nächsten und zur vorigen Anfrage, in der Liste und auf einer Anfrage. **t** übernimmt sie, **r** antwortet dem Kunden, **m** schreibt eine interne Notiz, **b** bucht Zeit, **o** öffnet den Vorgang. **?** zeigt alle Tasten.
 
 <!-- help: Work::Tasks -->
 ## Vorgänge finden

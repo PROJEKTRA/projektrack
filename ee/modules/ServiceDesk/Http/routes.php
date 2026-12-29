@@ -39,6 +39,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:servicedesk'])->prefix('se
             Route::delete('messages/{message}', 'removeText')->whereUlid('message')->middleware('permission:servicedesk.portal.manage')->name('messages.remove');
             Route::post('place', 'place')->middleware('permission:servicedesk.agent')->name('place');
             Route::post('take', 'take')->middleware('permission:servicedesk.agent')->name('take');
+            Route::post('time', 'time')->middleware(['permission:timesheets.book', 'throttle:60,1'])->name('time');
             Route::get('files/{file}', 'file')->whereUlid('file')->name('files.show');
             Route::post('files/{file}/task', 'attach')->whereUlid('file')->middleware('throttle:60,1')->name('files.attach');
         });
@@ -112,6 +113,7 @@ Route::prefix('api/v1/service-desk')->name('api.v1.service_desk.')
                 Route::post('place', 'place')->middleware(['scope:servicedesk:write', 'permission:servicedesk.agent'])->name('place');
                 Route::put('contact', 'contact')->middleware(['scope:servicedesk:write', 'permission:servicedesk.agent'])->name('contact');
                 Route::post('take', 'take')->middleware(['scope:servicedesk:write', 'permission:servicedesk.agent'])->name('take');
+                Route::post('time', 'time')->middleware(['scope:timesheets:write', 'permission:timesheets.book', 'throttle:60,1'])->name('time');
                 Route::get('files/{file}', 'file')->whereUlid('file')->middleware('scope:servicedesk:read')->name('files.show');
                 Route::post('files/{file}/task', 'attach')->whereUlid('file')->middleware(['scope:servicedesk:write', 'throttle:60,1'])->name('files.attach');
             });

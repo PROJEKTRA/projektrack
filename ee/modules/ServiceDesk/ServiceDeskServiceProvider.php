@@ -25,10 +25,12 @@ use Modules\ServiceDesk\Domain\PersonalRequests;
 use Modules\ServiceDesk\Domain\PortalAccounts;
 use Modules\ServiceDesk\Domain\QueuedCustomerMails;
 use Modules\ServiceDesk\Domain\RequestGuard;
+use Modules\ServiceDesk\Domain\RequestLabels;
 use Modules\ServiceDesk\Domain\Requests;
 use Modules\ServiceDesk\Domain\Visitor;
 use Modules\Work\Contracts\TaskGone;
 use Modules\Work\Contracts\TaskPanel;
+use Modules\Work\Contracts\TimeLabels;
 
 /** Requests of customers and their portal (E16, ADR-0012, Business edition). */
 class ServiceDeskServiceProvider extends ServiceProvider
@@ -38,6 +40,7 @@ class ServiceDeskServiceProvider extends ServiceProvider
         $this->app->scoped(Desk::class);
         $this->app->scoped(Visitor::class);
         $this->app->bind(TaskPanel::class, CustomerPart::class);
+        $this->app->bind(TimeLabels::class, RequestLabels::class);
         $this->app->bind(ClientPanel::class, CustomerCard::class);
         $this->app->tag([PersonalRequests::class], PersonalRecords::TAG);
         $this->app->tag([QueuedCustomerMails::class], QueuedMails::TAG);

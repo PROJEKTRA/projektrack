@@ -191,12 +191,13 @@ If the module **Service desk** is on and you may see it, **Service desk** shows 
 2. The part **Request of the customer** shows who asked, the answers of the form and all messages.
 3. **Reply to the customer** is read by the customer, in the portal and by mail. It cannot be changed or taken back; write a second reply to correct something. Tick **We wait for an answer of the customer** when you asked something.
 4. **Internal note** is a comment of the task. The customer never sees it.
+5. **Time**: type the minutes, for example 45, and **Book time**. They go into your timesheet, onto the work package of the request, and from there into the service report and the invoice, once. The report says "R-1042: Printer does not print", or your note instead of the subject. For a request that is only for who asked, it says only the number. While the request has no project, choose it here too: your minutes stay. The customer sees no time in the portal.
 
 If somebody else has answered while you were writing, you see that answer first and then send yours again. A file of the customer goes to the files of the task with **Add to the task**; files of the task never go to the customer by themselves.
 
 **To be placed** lists requests of customers without a project. Open one, choose project and work package, and **Put into a project**. **History** shows who did what and when.
 
-Keys: **j** and **k** go to the next request and the one before, in the list and on a request. **t** takes it, **r** replies to the customer, **m** writes an internal note, **o** opens the task. **?** shows all keys.
+Keys: **j** and **k** go to the next request and the one before, in the list and on a request. **t** takes it, **r** replies to the customer, **m** writes an internal note, **b** books time, **o** opens the task. **?** shows all keys.
 
 <!-- help: Work::Tasks -->
 ## Find tasks

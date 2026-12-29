@@ -86,6 +86,7 @@ Trust boundaries:
 | Read a request as staff | `servicedesk.view_queues` | With a task: `work.view` in its project; without one: `servicedesk.agent` | Global scope | `ee/modules/ServiceDesk/tests/RequestTest.php` |
 | Take a request | `servicedesk.agent` | `work.transition` or `work.assign` in its project; only one that nobody holds | Global scope | `ee/modules/ServiceDesk/tests/QueueTest.php` |
 | Enter a request for a customer, add its contact | `servicedesk.agent` | Contact of the same customer only; the contact is set once; the portal says that the team entered it, never who | Global scope | `ee/modules/ServiceDesk/tests/PhoneTest.php` |
+| Book time on a request | `timesheets.book` | The request is one the person sees; the rules of the timesheet; the portal shows no time, and the report of a request only for who asked shows only its number | Global scope | `ee/modules/ServiceDesk/tests/TimeTest.php` |
 | Add, change and remove queues | `servicedesk.portal.manage` | What a queue holds and its number are asked for each person, from what they see | Global scope | the same |
 | Answer the customer | `servicedesk.reply_public` | As above | Global scope | the same |
 | Place a request | `servicedesk.agent` | A project of the same customer in which the person may create tasks | Global scope | `ee/modules/ServiceDesk/tests/PlacingTest.php` |

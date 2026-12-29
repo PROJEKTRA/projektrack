@@ -43,6 +43,7 @@ class DeskApiController extends Controller
     private const array DETAILS = ['type' => 'object', 'required' => ['id', 'number', 'subject', 'public_status', 'messages', 'history'], 'properties' => [
         ...self::ROW, 'company_id' => self::TEXT, 'only_requester' => ['type' => 'boolean'], 'solved_at' => ['type' => ['string', 'null'], 'format' => 'date-time'], 'mails_stopped' => ['type' => 'boolean', 'description' => 'The contact stopped the mails about this request.'], 'staff_names' => ['type' => 'string', 'enum' => ['team', 'first', 'full']],
         'contact_id' => self::NONE, 'channel' => ['type' => 'string', 'enum' => ['portal', ...ServiceRequest::CHANNELS]], 'entered_by' => ['type' => ['string', 'null'], 'description' => 'Who of the company entered it for the customer.'],
+        'time' => ['type' => 'object', 'properties' => ['minutes' => ['type' => 'integer', 'description' => 'On the task and its parts, by everybody.'], 'book' => ['type' => 'boolean'], 'today' => ['type' => 'string', 'format' => 'date'], 'roles' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT]]]]],
         'steps' => ['type' => 'array', 'description' => 'Steps of the task you can take now that ask for nothing more.', 'items' => ['type' => 'object', 'properties' => ['to' => self::TEXT, 'name' => self::TEXT]]],
         'answers' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['label' => self::TEXT, 'value' => self::TEXT]]],
         'messages' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'side' => ['type' => 'string', 'enum' => ['customer', 'staff']], 'author' => self::TEXT, 'body' => self::NONE, 'removed_at' => self::NONE, 'removed_by' => self::NONE, 'at' => self::AT, 'files' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'bytes' => ['type' => 'integer'], 'scanned' => ['type' => 'boolean']]]]]]],
@@ -100,6 +101,14 @@ class DeskApiController extends Controller
         $made = DeskController::entered($request, $requests, $companies, $tenant, $this->currentUser($request));
 
         return response()->json(['id' => $made->id, 'number' => $made->label()], 201);
+    }
+
+    #[ApiOperation(summary: 'Book minutes of yours on the task of a request. A request that waits for a project needs "project_id" and "work_package_id" too: it gets them with the time, both or nothing.', scope: 'timesheets:write', permission: 'timesheets.book', response: self::DONE, request: ['type' => 'object', 'required' => ['date', 'minutes'], 'properties' => ['date' => ['type' => 'string', 'format' => 'date'], 'minutes' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 1500], 'note' => self::NONE, 'job_role_id' => self::NONE, 'project_id' => self::NONE, 'work_package_id' => self::NONE]], tag: 'servicedesk')]
+    public function time(Request $request, string $item, RequestReader $reader, Placing $placing, Tasks $tasks): JsonResponse
+    {
+        DeskController::booked($request, $item, $reader, $placing, $tasks, $this->currentUser($request));
+
+        return response()->json(['done' => true]);
     }
 
     #[ApiOperation(summary: 'Say which contact of the customer asked, for a request that has none yet.', scope: 'servicedesk:write', permission: 'servicedesk.agent', response: self::DONE, request: ['type' => 'object', 'required' => ['contact_id'], 'properties' => ['contact_id' => self::TEXT]], tag: 'servicedesk')]

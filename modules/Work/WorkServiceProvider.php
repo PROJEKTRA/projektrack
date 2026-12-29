@@ -35,6 +35,7 @@ use Modules\Work\Contracts\Availability;
 use Modules\Work\Contracts\TaskChoices;
 use Modules\Work\Contracts\TaskPanel;
 use Modules\Work\Contracts\Tasks;
+use Modules\Work\Contracts\TimeLabels;
 use Modules\Work\Domain\Access;
 use Modules\Work\Domain\EverybodyHere;
 use Modules\Work\Domain\Fields;
@@ -46,6 +47,7 @@ use Modules\Work\Domain\IssueSearchSource;
 use Modules\Work\Domain\IssuesOnWorkflows;
 use Modules\Work\Domain\IssueTimes;
 use Modules\Work\Domain\IssueTypes;
+use Modules\Work\Domain\KeyAndTitle;
 use Modules\Work\Domain\NoPanel;
 use Modules\Work\Domain\OwnDay;
 use Modules\Work\Domain\PersonalTasks;
@@ -77,6 +79,7 @@ class WorkServiceProvider extends ServiceProvider
         // For modules with a record of their own beside a task (ADR-0012).
         $this->app->bind(Tasks::class, TasksForModules::class);
         $this->app->bindIf(TaskPanel::class, NoPanel::class);
+        $this->app->bindIf(TimeLabels::class, KeyAndTitle::class);
         $this->app->bind(TaskTimes::class, TasksInWeek::class);
         $this->app->scoped(IssueTypes::class);
         $this->app->scoped(Access::class);

@@ -19,7 +19,7 @@ use Modules\Workflow\Contracts\Workflows;
 /** Tasks for a module with a record of its own beside them. */
 final readonly class TasksForModules implements Tasks
 {
-    public function __construct(private Issues $issues, private IssueReader $reader, private IssueTypes $types, private Fields $fields, private Access $access, private Workflows $workflows, private TaskChoices $choices) {}
+    public function __construct(private Issues $issues, private IssueReader $reader, private IssueTypes $types, private Fields $fields, private Access $access, private Workflows $workflows, private TaskChoices $choices, private IssueTimes $times) {}
 
     public function create(string $projectId, array $task, User $author): string
     {
@@ -118,6 +118,22 @@ final readonly class TasksForModules implements Tasks
         $statuses = array_column($this->workflows->find($issue->workflow_id)->transitions ?? [], 'to', 'key');
 
         return array_map(fn (array $t): array => ['to' => $statuses[$t['key']], 'name' => $t['name']], $this->reader->steps($issue, $user));
+    }
+
+    public function time(?string $id, User $user): array
+    {
+        $issue = $id === null ? null : Issue::query()->find($id);
+
+        return [
+            'minutes' => $issue === null ? 0 : $this->times->sum($issue), 'book' => $this->times->open($user), 'today' => $this->times->today($user),
+            'roles' => $issue === null ? [] : $this->times->roles($this->times->package($issue), $user),
+        ];
+    }
+
+    public function book(string $id, string $date, int $minutes, ?string $note, ?string $jobRoleId, User $user): void
+    {
+        $issue = Issue::query()->findOrFail($id);
+        $this->times->book($issue, $this->reader->key($issue), $date, $minutes, $note, $user, $jobRoleId);
     }
 
     public function attach(string $id, UploadedFile $file, User $actor): void

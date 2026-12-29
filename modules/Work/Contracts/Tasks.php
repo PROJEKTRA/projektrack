@@ -71,6 +71,21 @@ interface Tasks
     /** @return list<array{to: string, name: string}> the steps the person can take now that ask for nothing more */
     public function steps(string $id, User $user): array;
 
+    /**
+     * The time of a task with its parts, and what the person may choose when booking some. Without a task yet: nothing
+     * booked, and the same choice as before a package is known.
+     *
+     * @return array{minutes: int, book: bool, today: string, roles: list<array{id: string, name: string}>}
+     */
+    public function time(?string $id, User $user): array;
+
+    /**
+     * Books minutes of the person on the task, under all rules of the timesheet.
+     *
+     * @throws ValidationException when the day, the package or the month takes no time
+     */
+    public function book(string $id, string $date, int $minutes, ?string $note, ?string $jobRoleId, User $user): void;
+
     public function attach(string $id, UploadedFile $file, User $actor): void;
 
     /** @return list<array{id: string, name: string}> types a request can become: no epics and nothing that needs a task above it */

@@ -23,6 +23,14 @@ export type RequestRow = {
     priority: string;
 };
 
+/** Minutes on the task and its parts, and what the person can choose when booking some (S-1905). */
+export type RequestTime = {
+    minutes: number;
+    book: boolean;
+    today: string;
+    roles: { id: string; name: string }[];
+};
+
 /** A queue with how many requests the person sees in it (S-1897). */
 export type Queue = {
     key: string;
@@ -60,6 +68,7 @@ export type RequestDetails = RequestRow & {
     mails_stopped: boolean;
     staff_names: string;
     channel: string;
+    time: RequestTime;
     /** Who of the team entered it for the customer. */
     entered_by: string | null;
     /** Steps of the task the person can take now that ask for nothing more. */

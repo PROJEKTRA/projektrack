@@ -9,6 +9,7 @@ use App\Api\ApiTokens;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use Modules\Crm\Domain\Company;
 use Modules\ServiceDesk\Domain\PortalAccount;
@@ -29,7 +30,7 @@ beforeEach(function () {
     $this->demo = deskCustomer('Demo d.o.o.');
     [$this->project, $this->package] = deskProject($this->demo, 'Support Demo', $this->amra);
     $this->contact = deskContact($this->demo, 'Lena');
-    $this->token = function (User $user, array $scopes = ['servicedesk:read', 'servicedesk:write']): array {
+    $this->token = function (User $user, array $scopes = ['servicedesk:read', 'servicedesk:write', 'timesheets:write']): array {
         app()->forgetScopedInstances();
         $secret = app(ApiTokens::class)->create($user, 'Script', $scopes, 30)['secret'];
         auth()->forgetGuards();
@@ -64,6 +65,17 @@ it('gives the queues with their numbers, adds one and takes a request by the API
     $this->putJson("/api/v1/service-desk/queues/{$id}", ['name' => 'Demo', 'filter' => ['priority' => 'none'], 'sort' => 'oldest'], $with)->assertUnprocessable();
     $this->deleteJson("/api/v1/service-desk/queues/{$id}", [], $with)->assertOk();
     $this->getJson("/api/v1/service-desk/requests?queue={$id}", $with)->assertNotFound();
+});
+
+it('books time by the API and shows the sum of it', function () {
+    app(TenantModules::class)->enable('timesheets');
+    deskPlace($this->demo, $this->project->id, $this->package->id);
+    $request = deskAsk(deskPerson($this->contact));
+    deskJoin($selma = deskOnly('Selma Script', 'servicedesk.view_queues', 'servicedesk.agent', 'timesheets.book', 'core.api_tokens.manage'), $this->project);
+    $with = ($this->token)($selma);
+    $this->postJson("/api/v1/service-desk/requests/{$request->id}/time", ['date' => now()->toDateString(), 'minutes' => 45], $with)->assertOk();
+    $this->postJson("/api/v1/service-desk/requests/{$request->id}/time", ['date' => now()->toDateString(), 'minutes' => 0], $with)->assertUnprocessable();
+    $this->getJson("/api/v1/service-desk/requests/{$request->id}", $with)->assertOk()->assertJsonPath('time.minutes', 45);
 });
 
 it('keeps who may only read from writing, and a token without the scope from both', function () {
@@ -111,6 +123,11 @@ it('knows nothing of a request, a kind, a contact or an account of another compa
         expect($this->json($method, "/api/v1/service-desk/{$path}", $data, $with)->getStatusCode())->toBe(404, "api {$method} {$path}");
     }
     $this->getJson('/api/v1/service-desk/requests', $with)->assertOk()->assertJsonPath('data', []);
+    app(TenantModules::class)->enable('timesheets');
+    $selma = deskOnly('Selma Script', 'servicedesk.view_queues', 'servicedesk.agent', 'timesheets.book', 'core.api_tokens.manage');
+    $time = ['date' => '2027-02-15', 'minutes' => 10];
+    $this->actingAs($selma)->post("/service-desk/requests/{$foreign['request']}/time", $time)->assertNotFound();
+    $this->postJson("/api/v1/service-desk/requests/{$foreign['request']}/time", $time, ($this->token)($selma))->assertNotFound();
     auth()->forgetGuards();
 
     // The number is counted in each company: 1001 of the other one is not mine.
