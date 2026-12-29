@@ -1,6 +1,6 @@
 # E15: Plan of 0.31 to 0.35
 
-Written on 29.12.2026 by order of the owner, and widened the same day: as many stories as possible up to 0.35. Every story is written out with its criteria. Nothing here is built before the owner starts it.
+Written on 29.12.2026 by order of the owner, and widened the same day: as many stories as possible up to 0.35. Every story is written out with its criteria. The owner accepted this schedule on 29.12.2026. Nothing here is built before the owner starts it.
 
 | File                                  | Release                           | Stories       | Core     |
 | ------------------------------------- | --------------------------------- | ------------- | -------- |
