@@ -85,7 +85,7 @@ class RuleController extends Controller
 
         return Inertia::render('Automation::Rule', [
             'rule' => self::details($model, $rules, $user), 'runs' => self::log($model, $user), 'projects' => self::projects($rules, $user, $model), 'everywhere' => $rules->projects($user, 'automation.manage') === null,
-            'choices' => self::offered($definition, $user, $model->project_id), 'canManage' => self::manages($rules, $user, $model), 'canWrite' => $rules->lends($model, $user), 'canTakeBack' => $rules->stands($model),
+            'choices' => self::withLocked(self::offered($definition, $user, $model->project_id), $definition, $model, $rules), 'canManage' => self::manages($rules, $user, $model), 'canWrite' => $rules->lends($model, $user), 'canTakeBack' => $rules->stands($model),
             'accounts' => $model->project_id === null && self::manages($rules, $user, $model) ? app(Automations::class)->accounts()?->for($user) ?? [] : [],
         ]);
     }
@@ -257,6 +257,30 @@ class RuleController extends Controller
         $conditions = app(Conditions::class);
 
         return ['triggers' => array_map(fn (array $t): array => [...$t, 'fields' => $conditions->own($t, $user, $project), 'words' => array_map(fn (string $w): array => ['value' => $w, 'text' => (string) __("automation:word.{$w}")], $definition->words($t))], $definition->triggers($user, $project)), 'common' => $conditions->common($user, $project), 'actions' => $definition->actions($user, $project)];
+    }
+
+    /**
+     * With the steps of a rule the person may not use, so that what they say can be read. Of their choices only the
+     * names are left out: what a customer is called is for who may choose one.
+     *
+     * @param  array{triggers: list<array<string, mixed>>, common: list<Field>, actions: list<Action>}  $offered
+     * @return array{triggers: list<array<string, mixed>>, common: list<Field>, actions: list<array<string, mixed>>}
+     */
+    private static function withLocked(array $offered, Definition $definition, Rule $rule, Rules $rules): array
+    {
+        $missing = array_diff(Rules::kinds($rules->version($rule)->content['steps']), array_column($offered['actions'], 'key'));
+        if ($missing === []) {
+            return $offered;
+        }
+        $runner = User::query()->find($rule->runs_as_id ?? $rule->owner_id);
+        $known = $runner === null ? [] : array_column($definition->actions($runner, $rule->project_id), null, 'key');
+        foreach ($missing as $key) {
+            // Nobody left who may: then the settings stay without names.
+            $action = $known[$key] ?? ['label' => 'automation:locked', 'items' => null, 'settings' => []];
+            $offered['actions'][] = ['key' => $key, 'label' => $action['label'], 'items' => $action['items'], 'settings' => array_map(fn (array $s): array => isset($s['options']) ? [...$s, 'options' => []] : $s, $action['settings']), 'locked' => true];
+        }
+
+        return $offered;
     }
 
     /** @return list<array<string, mixed>> */

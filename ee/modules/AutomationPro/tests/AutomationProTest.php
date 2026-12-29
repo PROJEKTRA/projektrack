@@ -994,6 +994,29 @@ it('shows the currency beside the price, and drafts nothing when the customer ha
     expect($run->status)->toBe('failed')->and(array_last($run->log)['what'])->toContain('JPY')->and(Invoice::query()->count())->toBe(0);
 });
 
+it('shows a step somebody may not use as it is kept, without the names of its choices, and lets nobody wipe it', function () {
+    app(TenantModules::class)->enable('invoices');
+    app()->forgetScopedInstances();
+    $rule = proRule('work.created', [say('x'), ['do' => 'automation_pro.if', 'settings' => ['query' => 'priority = high', 'then' => [invoiceStep('1500.00')], 'else' => []]]]);
+    $role = Role::query()->create(['name' => 'Rules only', 'key' => 'rules_only'])->refresh();
+    app(RoleManager::class)->grant($role, ['automation.view', 'automation.manage', 'automation_pro.send', 'work.view']);
+    $tarik = proUser('employee', 'Tarik');
+    app(RoleManager::class)->assign($tarik, $role);
+    app()->forgetScopedInstances();
+    auth()->logout();
+    $this->flushSession()->actingAs($tarik)->get("/automation/{$rule->id}")->assertInertia(function (AssertableInertia $p): void {
+        $locked = array_values(array_filter($p->toArray()['props']['choices']['actions'], fn (array $a): bool => $a['locked'] ?? false));
+        expect($locked)->toHaveCount(1)->and($locked[0]['key'])->toBe('automation_pro.invoice')->and($locked[0]['label'])->toBe('automation_pro:do.invoice')
+            ->and(array_column($locked[0]['settings'], 'key'))->toBe(['customer', 'line', 'quantity', 'price'])->and($locked[0]['settings'][0]['options'])->toBe([])
+            ->and($p->toArray()['props']['rule']['steps'][1]['settings']['then'][0]['settings']['price'])->toBe('1500.00');
+    });
+    $this->put("/automation/{$rule->id}", ['name' => 'R', 'project_id' => null, 'trigger' => 'work.created', 'on' => [], 'query' => '', 'steps' => [invoiceStep('')], 'version' => 1])->assertSessionHasErrors('steps.0.do');
+    expect($rule->refresh()->owner_id)->toBe($this->admin->id);
+    // Whoever may use everything sees no locked step, and a new rule offers none.
+    auth()->logout();
+    $this->flushSession()->actingAs($this->admin)->get("/automation/{$rule->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('choices.actions', fn ($a): bool => collect($a)->where('locked', true)->isEmpty()));
+});
+
 /*
  * S-1889: a rule keeps a value for its later steps, and another one goes on after an approval.
  */

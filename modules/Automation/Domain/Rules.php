@@ -182,7 +182,7 @@ final class Rules
      * @param  array<mixed>  $steps
      * @return list<string> the kinds of steps, also of those inside others
      */
-    private static function kinds(array $steps): array
+    public static function kinds(array $steps): array
     {
         $kinds = [];
         array_walk_recursive($steps, function (mixed $value, int|string $key) use (&$kinds): void {

@@ -253,5 +253,8 @@
     "account_closed": "Pour modifier ou activer cette règle, il faut le droit d’utiliser les comptes de service et tous les droits de ce compte.",
     "run.account": "En pause : le compte de service utilisé n’est plus disponible. Faites exécuter la règle en votre nom ou avec un autre compte.",
     "errors.runs_as_company": "Seule une règle de toute l’entreprise peut s’exécuter avec un compte de service. Faites-la d’abord exécuter en votre nom.",
-    "to_step": "Aller à l’étape"
+    "to_step": "Aller à l’étape",
+    "locked": "Une étape que vous ne pouvez pas utiliser",
+    "locked_hint": "Vous pouvez lire cette étape mais pas l’utiliser. Elle reste telle quelle. Pour enregistrer la règle, il faut quelqu’un qui peut utiliser l’étape, ou il faut la retirer.",
+    "locked_choice": "Choisi ; le nom est réservé à qui peut utiliser cette étape"
 }
