@@ -18,6 +18,7 @@ use Inertia\Testing\AssertableInertia;
 use Modules\Crm\Domain\Contact;
 use Modules\ServiceDesk\Domain\MailStop;
 use Modules\ServiceDesk\Domain\MailStops;
+use Modules\ServiceDesk\Domain\PortalAccounts;
 use Modules\ServiceDesk\Domain\ServiceMail;
 use Modules\ServiceDesk\Domain\ServiceMessage;
 use Modules\ServiceDesk\Domain\ServiceRequest;
@@ -123,6 +124,20 @@ it('erases name, address, messages and files, and leaves the requests and their 
     $this->actingAs($this->selma)->get("/service-desk/requests/{$request->id}")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
         ->where('request.requester', 'Bivši kontakt 1')->where('request.subject', 'Zahtjev R-1001')->where('request.messages.0.body', null)->where('request.messages.0.files', [])->where('request.messages.1.body', 'We come at 10:00'));
     expect(($this->find)()->json('found'))->toBe([]);
+});
+
+it('leaves neither the name nor the words in the notices of staff', function () {
+    deskRealNotices();
+    ($this->boss)()->post("/service-desk/customers/{$this->demo}/contacts/".deskContact($this->demo, 'Mia')->id, ['sees_all' => false])->assertSessionHasNoErrors();
+    $mia = User::query()->where('email', 'mia@example.com')->sole();
+    app(PortalAccounts::class)->accepted($mia);
+    $request = deskAsk($mia, 'Mia needs 4711');
+    $this->actingAs($this->amra)->patch("/tasks/{$request->issue_id}", ['assignee_id' => $this->selma->id])->assertSessionHasNoErrors();
+    $this->actingAs($mia)->post("/portal/requests/{$request->number}/messages", ['body' => 'Still 4711'])->assertSessionHasNoErrors();
+    expect(deskStanding('/4711|mia/i'))->toContain('notifications.data');
+    ($this->erase)('mia@example.com');
+
+    expect(deskStanding('/4711|mia/i'))->toBe([]);
 });
 
 it('says what is open and what goes before anything happens', function () {

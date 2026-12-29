@@ -140,7 +140,7 @@ Trust boundaries:
 | SD-6. The number of a request tells a customer how many requests the company gets. | A number of its own for each customer would be mistaken on the phone. | Open: product-owner | 31.01.2027 |
 | SD-7. A rule that uses the title of a task (`task.title`) sends the subject of a customer out, by mail or webhook. | Who writes rules decides what they send. | Open: product-owner | 31.01.2027 |
 | SD-8. Answers of a kind of request that fill an own field of the task are read by everybody in the project, also for a request only the requester may see. | The company chooses the field for each question. | Open: product-owner | 31.01.2027 |
-| SD-9. After an erasure these stay: replies of staff, notes, comments and texts of booked time, files somebody copied to the task, and backups. The page lists the replies in which the name stands. | They are words and records of the company; a program cannot say whom a text means. | Open: product-owner | 31.01.2027 |
+| SD-9. After an erasure these stay: replies of staff, notes, comments and texts of booked time, files somebody copied to the task, and backups. The log of an automation that named the task keeps its title for up to 90 days, one that waits until it ends. The page lists the replies in which the name stands. | They are words and records of the company; a program cannot say whom a text means. | Open: product-owner | 31.01.2027 |
 | SD-10. When nobody has access to a request any more, a reply of staff reaches nobody, and the page does not say so. | Nothing leaves the company. A hint on the page belongs to the work on queues. | Open: product-owner | 31.01.2027 |
 
 ## 9. Change log

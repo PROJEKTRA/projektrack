@@ -11,10 +11,12 @@ use App\Modules\TenantModules;
 use App\Notifications\InvitationLink;
 use App\Privacy\ContactData;
 use App\Users\People;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia;
 use Modules\Crm\Domain\Contact;
 use Modules\ServiceDesk\Domain\CustomerMail;
@@ -22,6 +24,7 @@ use Modules\ServiceDesk\Domain\PortalAccounts;
 use Modules\ServiceDesk\Domain\PortalInvitation;
 use Modules\ServiceDesk\Domain\SendCustomerMail;
 use Modules\ServiceDesk\Domain\ServiceMail;
+use Modules\ServiceDesk\Domain\ServiceMessageFile;
 
 require_once __DIR__.'/desk.php';
 
@@ -172,9 +175,26 @@ it('asks who looks at the portal as a contact for the right to see requests', fu
     $this->get('/dashboard')->assertOk();
     $this->get('/portal/requests/1001')->assertNotFound();
 
+    // A request and a file, each as the first page of a new look.
+    Storage::fake('local');
+    session()->flush();
+    $request = deskAsk($this->lena, 'With a picture', ['files' => [UploadedFile::fake()->image('fault.png', 40, 40)]]);
+    $file = "/portal/requests/{$request->number}/files/".ServiceMessageFile::query()->sole()->file_id;
+    foreach (["/portal/requests/{$request->number}", $file] as $n => $page) {
+        session()->flush();
+        $look(deskOnly("Tarik Roles {$n}", 'core.users.manage', 'core.roles.manage'));
+        $this->get($page)->assertNotFound();
+        $this->get('/dashboard')->assertOk();
+    }
+
     session()->flush();
     $look(deskOnly('Selma Desk', 'core.users.manage', 'core.roles.manage', 'servicedesk.view_queues'));
     $this->get('/portal')->assertOk();
+    $this->get("/portal/requests/{$request->number}")->assertOk();
+    $this->get($file)->assertRedirect();
+    // Whoever looks decides nothing for the person.
+    $this->post('/portal/second-step/later')->assertForbidden();
+    expect(deskTie($this->lena)->second_step_declined)->toBeFalse();
 });
 
 it('gives a look-alike address no customer of somebody else', function () {

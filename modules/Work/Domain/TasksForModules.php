@@ -7,6 +7,7 @@
 
 namespace Modules\Work\Domain;
 
+use App\Models\AppNotification;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
@@ -103,6 +104,9 @@ final readonly class TasksForModules implements Tasks
                 CustomFieldValue::query()->where('issue_id', $id)->where('custom_field_id', $field)->delete();
             }
         }
+        // Who was told of the task has its title in the notice.
+        AppNotification::query()->where('subject_type', 'issues')->where('subject_id', $id)->get()
+            ->filter(fn (AppNotification $n): bool => ($n->data['args']['title'] ?? null) === $written)->each(fn (AppNotification $n) => $n->delete());
         if ($issue->title === $written) {
             // Nobody worked on it: its age stays.
             $issue->timestamps = false;
