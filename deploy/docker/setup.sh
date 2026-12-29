@@ -76,10 +76,14 @@ command -v docker >/dev/null || fail 'Docker is not installed.'
 
 umask 077
 
+# The same registry, also with its port and in capitals.
+name="${image,,}"
+name="${name/#${repository%%/*}:443\//${repository%%/*}/}"
 if [[ -n "${release}" ]]; then
     [[ -f ../release/verify.sh && -f ../../resources/release/public-keys.txt ]] \
         || fail 'The check needs deploy/release/ and resources/release/ of the release ZIP, in the same places as there. Nothing was started.'
-    command -v openssl >/dev/null || fail 'openssl is needed to check the signature. Nothing was started.'
+    # Asked first: an older one would say of every signature that it is wrong.
+    [[ "$(openssl pkeyutl -help 2>&1 || true)" == *-rawin* ]] || fail 'OpenSSL 3 or newer is needed to check the signature. Nothing was started.'
     # A private copy, so nothing changes between the check and its use.
     copy="$(mktemp -d)"
     trap 'rm -rf "${copy}"' EXIT
@@ -93,7 +97,10 @@ if [[ -n "${release}" ]]; then
     image="$(cat "${copy}/${file}")"
     [[ "${image}" == "${repository}@sha256:"* && "${image##*@sha256:}" =~ ^[0-9a-f]{64}$ ]] \
         || fail "The release names no image of ${repository}. Nothing was started."
-elif [[ "${image}" == "${repository}" || "${image}" == "${repository}"[:@]* ]]; then
+    # An older release has a genuine signature too, so the person has to see which one it is.
+    version="${file#projektrack-}"
+    echo "setup: installing release ${version%.image.txt}; its signature is right. Is it the one you meant to install?" >&2
+elif [[ "${name}" == "${repository}" || "${name}" == "${repository}"[:@]* ]]; then
     fail 'The signature of this image was not checked. Give the folder of its release with --release (docs/admin/docker.md). Nothing was started.'
 else
     echo "setup: ${image} is taken as an image of your own; no signature was checked." >&2
@@ -176,6 +183,12 @@ if [[ "${edge}" == 1 ]]; then
 EDGE_PROXY_IP=${edge_ip}
 EDGE_ALIAS=projektrack-proxy
 EOF
+    if [[ "${edge_ip}" != 172.31.250.* ]]; then
+        cat >> .env <<EOF
+# The network "edge", for the system check; the same as EDGE_SUBNET in deploy/edge/.env.
+EDGE_SUBNET=${edge_ip%.*}.0/24
+EOF
+    fi
 fi
 
 cat <<EOF

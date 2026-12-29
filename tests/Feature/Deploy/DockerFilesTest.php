@@ -108,6 +108,25 @@ it('has IPv6 in a file of its own, which only COMPOSE_FILE brings in (S-1950)', 
         ->and(Yaml::parseFile(base_path('deploy/edge/compose.ipv6.yaml')))->toBe(['networks' => ['edge' => ['enable_ipv6' => true]]]);
 });
 
+it('names every network a gateway can be on to the application and to the scheduler, which makes the system check (S-1950)', function () {
+    $stack = dockerServices('deploy/docker/compose.yaml');
+    $edge = Yaml::parseFile(base_path('deploy/docker/compose.edge.yaml'), Yaml::PARSE_CUSTOM_TAGS)['services'];
+    foreach (['app', 'scheduler'] as $name) {
+        // With IPv6 the gateway has an address of fc00::/7 too. Whoever has such visitors names the networks in .env.
+        expect($stack[$name]['environment']['PROXY_NETWORKS'])->toBe('${PROXY_NETWORKS:-${PROJEKTRACK_SUBNET},fc00::/7}', $name)
+            ->and($edge[$name]['environment']['PROXY_NETWORKS'] ?? null)->toBe('${PROXY_NETWORKS:-${PROJEKTRACK_SUBNET},${EDGE_SUBNET:-172.31.250.0/24},fc00::/7}', $name);
+    }
+});
+
+it('lets the cache refuse what does not fit before the system ends it, and never drops a lock or a job (S-1949)', function () {
+    $redis = dockerServices('deploy/docker/compose.yaml')['redis'];
+    $command = implode(' ', $redis['command']);
+    expect(preg_match('/--maxmemory \$\{REDIS_MAXMEMORY:-(\d+)mb\} --maxmemory-policy noeviction$/', $command, $most))->toBe(1)
+        ->and(preg_match('/:-(\d+)m\}$/', $redis['mem_limit'], $limit))->toBe(1)
+        // Writing its file anew can need as much again for a moment.
+        ->and((int) $most[1] * 2)->toBeLessThanOrEqual((int) $limit[1]);
+});
+
 it('needs nothing new in the .env of an installation from before (S-1949, S-1950)', function () {
     preg_match_all('/\$\{(\w+):\?/', (string) file_get_contents(base_path('deploy/docker/compose.yaml')), $needed);
     expect(array_values(array_unique($needed[1])))->toEqualCanonicalizing(['PROJEKTRACK_IMAGE', 'APP_KEY', 'PROJEKTRACK_DOMAIN', 'DB_PASSWORD', 'DB_MIGRATOR_PASSWORD', 'REDIS_PASSWORD', 'PROXY_IP', 'ACME_EMAIL', 'BACKUP_AGE_RECIPIENT', 'BACKUP_HMAC_KEY', 'PROJEKTRACK_SUBNET', 'PROJEKTRACK_IP_RANGE']);

@@ -70,8 +70,9 @@ x-app-env: &app-env
   QUEUE_CONNECTION: redis
   SESSION_DRIVER: database
   TRUSTED_PROXIES: ${PROXY_IP:?PROXY_IP is not set}
-  # No visitor has an address of this network: who comes with one was handed on by its gateway (S-1950).
-  PROXY_NETWORKS: ${PROJEKTRACK_SUBNET}
+  # No visitor has an address of these networks: who comes with one was handed on by a gateway (S-1950). With IPv6 the
+  # gateway has one of fc00::/7. A company whose people come with such addresses names the networks itself in .env.
+  PROXY_NETWORKS: ${PROXY_NETWORKS:-${PROJEKTRACK_SUBNET},fc00::/7}
   HEALTH_ALLOWED_IPS: ${HEALTH_ALLOWED_IPS:-127.0.0.1}
   SECURITY_CONTACT: ${SECURITY_CONTACT:-}
   SIGN_IN_ADDRESSES: ${SIGN_IN_ADDRESSES:-on}
@@ -401,7 +402,10 @@ services:
     # As the database: not root, no rights, and only its data can be written.
     user: valkey
     read_only: true
-    command: ['valkey-server', '--requirepass', '${REDIS_PASSWORD}', '--appendonly', 'yes', '--save', '']
+    # Full at half of mem_limit, because writing its file anew can need as much again; without it the system would end it,
+    # again and again with the same data. Full means that it refuses to write: any other policy would drop locks of the
+    # sign-in or jobs, and nobody would know. The system check warns before (S-1949).
+    command: ['valkey-server', '--requirepass', '${REDIS_PASSWORD}', '--appendonly', 'yes', '--save', '', '--maxmemory', '${REDIS_MAXMEMORY:-256mb}', '--maxmemory-policy', 'noeviction']
     environment:
       REDISCLI_AUTH: ${REDIS_PASSWORD}
       VALKEYCLI_AUTH: ${REDIS_PASSWORD}

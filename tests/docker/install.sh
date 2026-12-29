@@ -61,8 +61,16 @@ check 'a file the release does not name: nothing is started' refused 'not from t
 check 'an image of another repository: nothing is started' refused 'names no image of' --release "${work}/elsewhere"
 check 'an image of the maker by its name alone: nothing is started' refused 'was not checked' --image "${IMAGE}"
 check 'by its tag: nothing is started' refused 'was not checked' --image ghcr.io/projektra/projektrack:1.2.3
+check 'by its name with the port: nothing is started' refused 'was not checked' --image ghcr.io:443/projektra/projektrack:1.2.3
+check 'by its name in capitals: nothing is started' refused 'was not checked' --image GHCR.IO/projektra/projektrack:1.2.3
+# An OpenSSL that does not know -rawin, as every one before 3.0.
+mkdir "${work}/old"
+printf '#!/usr/bin/env bash\n[[ "$*" != *-help* ]] || echo "Usage: pkeyutl [options]"\nexit 1\n' > "${work}/old/openssl"
+chmod +x "${work}/old/openssl"
+check 'an OpenSSL that cannot check the signature: it says that, and nothing is started' env PATH="${work}/old:${PATH}" bash -c "$(declare -f install refused); work='${work}'; refused 'OpenSSL 3' --release '${work}/good'"
 check 'a folder that is none: nothing is started' refused 'Give --release' --release "${work}/none"
 check 'a signed release is taken' install --release "${work}/good"
+check 'and its version is named' grep -q 'release 1\.2\.3' "${work}/out"
 check 'with the image it names' grep -qx "PROJEKTRACK_IMAGE=${IMAGE}" "${work}/app/deploy/docker/.env"
 fresh() { rm -rf "${work}/app/deploy/docker/.env" "${work}/app/deploy/docker/backup-identity.txt"; }
 # Once, whatever the choice: a second line would replace the first.
@@ -74,6 +82,10 @@ check 'with IPv6 on the server the network of the stack has it too' files compos
 fresh
 IPV6=1 install --release "${work}/good" --edge
 check 'behind the edge proxy the choice is with that one' files compose.yaml:compose.edge.yaml
+check 'the usual network of the edge proxy needs no line' bash -c '! grep -q "^EDGE_SUBNET=" "$1"' _ "${work}/app/deploy/docker/.env"
+fresh
+install --image projektrack:local --edge --edge-ip 10.99.7.10
+check 'another one is written down for the system check' grep -qx 'EDGE_SUBNET=10.99.7.0/24' "${work}/app/deploy/docker/.env"
 fresh
 check 'an own build is taken, and it says that nothing was checked' install --image projektrack:local
 check 'it says so' grep -q 'no signature was checked' "${work}/out"
