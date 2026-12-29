@@ -77,6 +77,8 @@ final class Engine
     /** Find the rules for what happened; they run behind the request. */
     public function happened(Happened $happened): void
     {
+        // Kept for a while, so that a rule can be tried on it before it is on (S-2015).
+        Heard::keep($happened);
         $chain = $this->causation->rules();
         $projects = self::touched($happened);
         $rules = Rule::query()->where('trigger', $happened->trigger)->where('enabled', true)->whereNull('paused')->whereNotIn('id', $chain)
@@ -87,7 +89,7 @@ final class Engine
     }
 
     /** @return list<string> the projects whose rules hear of it */
-    private static function touched(Happened $happened): array
+    public static function touched(Happened $happened): array
     {
         return [...($happened->projectId === null ? [] : [$happened->projectId]), ...array_keys($happened->parts)];
     }
@@ -110,7 +112,7 @@ final class Engine
         }
         $happened = $happened->in($rule->project_id);
         $owner = User::query()->whereNull('deactivated_at')->find($rule->owner_id);
-        $run = new Run(['automation_rule_id' => $rule->id, 'version_no' => $version->version_no, 'actor_id' => $happened->actorId, 'log' => [], 'status' => 'stopped', 'finished_at' => now()]);
+        $run = new Run(['automation_rule_id' => $rule->id, 'version_no' => $version->version_no, 'item_id' => $happened->itemId, 'actor_id' => $happened->actorId, 'log' => [], 'status' => 'stopped', 'finished_at' => now()]);
         if ($owner === null) {
             return $this->pause($rule, $run, 'owner');
         }
@@ -183,22 +185,34 @@ final class Engine
     }
 
     /**
-     * What a rule would do for an item, without doing it.
+     * What a rule would do, without doing it: for an item, or for something that happened or could (S-2015). Only
+     * then the conditions are tried as well, and the steps are told even when they would not be taken.
      *
      * @param  Content  $content  checked
-     * @return array{item: string|null, holds: bool, log: list<Entry>}
+     * @return array{item: string|null, holds: bool, today: bool, conditions: list<array{field: string, asked: string, value: string, holds: bool}>, log: list<Entry>, reached: list<string>}
      */
-    public function trial(array $content, string $name, ?string $projectId, ?string $itemId, User $user): array
+    public function trial(array $content, string $name, ?string $projectId, ?string $itemId, User $user, ?Happened $told = null): array
     {
         $trigger = $this->definition->trigger($content['trigger']) ?? abort(404);
         $rule = new Rule(['name' => $name, 'project_id' => $projectId]);
-        $happened = new Happened($content['trigger'], $itemId, $projectId, $user->id, [], array_fill_keys($trigger['values'], '?'));
-        if (! $this->holds($rule, $content, $trigger, $happened, $user)) {
-            return ['item' => $this->label($trigger, $happened, $user), 'holds' => false, 'log' => []];
+        $happened = $told ?? new Happened($content['trigger'], $itemId, $projectId, $user->id, [], array_fill_keys($trigger['values'], '?'));
+        $holds = $this->holds($rule, $content, $trigger, $happened, $user);
+        $conditions = $told === null || ! $this->definition->sees($trigger, $user, $happened->projectId ?? $projectId) ? [] : [
+            ...self::settings($content['on'], $trigger, $happened),
+            ...($content['query'] === '' ? [] : [['field' => (string) __('automation:try_query'), 'asked' => $content['query'], 'value' => '', 'holds' => $holds]]),
+            ...$this->conditions->explain($content['conditions'] ?? [], $trigger, $happened, $user, $projectId),
+        ];
+        $said = ['item' => $this->label($trigger, $happened, $user), 'holds' => $holds && array_all($conditions, fn (array $c): bool => $c['holds']), 'today' => $told !== null && $trigger['items'] !== null, 'conditions' => $conditions, 'log' => [], 'reached' => []];
+        if (! $holds && $conditions === []) {
+            return $said;
         }
 
         // In the language of a run, so that it shows what the run would write.
-        return $this->withLocale(app(TenantLanguages::class)->official(app()->getLocale()), fn (): array => ['item' => $this->label($trigger, $happened, $user), 'holds' => true, 'log' => $this->take($rule, $trigger, $content['steps'], [], $happened, [], $user, true)['log']]);
+        return $this->withLocale(app(TenantLanguages::class)->official(app()->getLocale()), function () use ($rule, $trigger, $content, $happened, $user, $said): array {
+            $taken = $this->take($rule, $trigger, $content['steps'], [], $happened, [], $user, true);
+
+            return [...$said, 'item' => $this->label($trigger, $happened, $user), 'log' => $taken['log'], 'reached' => $taken['reached']];
+        });
     }
 
     /** Start a rule by hand, now. */
@@ -262,7 +276,7 @@ final class Engine
         $old = Run::query()->where('status', '!=', 'waiting')->where(fn (Builder $q) => $q->where('created_at', '<', now()->subDays(self::KEEP_DAYS))
             ->orWhere(fn (Builder $s) => $s->where('status', 'skipped')->where('created_at', '<', now()->subDays(self::KEEP_SKIPPED_DAYS))));
 
-        return $old->toBase()->delete();
+        return $old->toBase()->delete() + Heard::query()->where('occurred_at', '<', now()->subDays(Heard::KEEP_DAYS))->toBase()->delete();
     }
 
     /**
@@ -307,7 +321,7 @@ final class Engine
         $trigger = $this->definition->trigger($rule->trigger) ?? throw new \LogicException('A running rule has a trigger.');
         // There before its first step: when the worker dies, somebody hears of it (AUT-10).
         $run->fill(['status' => 'running', 'finished_at' => null])->save();
-        $result = $this->take($rule, $trigger, $steps, $run->log, $happened, $chain, $owner, false);
+        $result = $this->take($rule, $trigger, $steps, $run->log, $happened, $chain, $owner, false, $run->id);
         if ($result['resume_at'] !== null) {
             $run->fill(['status' => 'waiting', 'log' => $result['log'], 'resume_at' => $result['resume_at'], 'wake' => $result['wake'], 'finished_at' => null, 'state' => ['steps' => $result['rest'], 'happened' => serialize($happened), 'chain' => $chain, 'owner' => $owner->id]])->save();
 
@@ -323,14 +337,16 @@ final class Engine
      * @param  list<Entry>  $log
      * @param  Happened  $happened  gets the words steps leave for those after them
      * @param  list<string>  $chain
-     * @return array{ok: bool, log: list<Entry>, rest: list<Step>, resume_at: CarbonImmutable|null, wake: string|null}
+     * @param  string|null  $runId  null in a trial
+     * @return array{ok: bool, log: list<Entry>, rest: list<Step>, resume_at: CarbonImmutable|null, wake: string|null, reached: list<string>}
      */
-    private function take(Rule $rule, array $trigger, array $steps, array $log, Happened &$happened, array $chain, User $owner, bool $trial): array
+    private function take(Rule $rule, array $trigger, array $steps, array $log, Happened &$happened, array $chain, User $owner, bool $trial, ?string $runId = null): array
     {
+        $reached = [];
         while ($steps !== []) {
             $step = array_shift($steps);
             if (count($log) >= self::MAX_TAKEN) {
-                return ['ok' => false, 'log' => [...$log, self::entry($step['do'], (string) __('automation:errors.many_steps', ['limit' => self::MAX_TAKEN]), false)], 'rest' => [], 'resume_at' => null, 'wake' => null];
+                return ['ok' => false, 'log' => [...$log, self::entry($step['do'], (string) __('automation:errors.many_steps', ['limit' => self::MAX_TAKEN]), false)], 'rest' => [], 'resume_at' => null, 'wake' => null, 'reached' => $reached];
             }
             try {
                 $source = $this->automations->source(explode('.', $step['do'])[0]) ?? throw ValidationException::withMessages(['do' => __('automation:errors.action')]);
@@ -367,7 +383,7 @@ final class Engine
                 // Of the texts a step writes only a title is a word for others; a choice of the author's own list is none of AI.
                 $title = is_string($step['settings']['title'] ?? null) ? Definition::used($step['settings']['title']) : null;
                 $spread = ($written && ($values['ai.free'] ?? '') === '1' && in_array('ai.answer', $title ?? [], true)) || ($mark !== '' && ($title === null || in_array($mark, $title, true))) || array_intersect($kept, $title ?? []) !== [];
-                $done = $this->causation->within([...$chain, (string) $rule->id], fn () => $source->act($step['do'], $settings, $at, $owner, $trial), $rule->name, str_ends_with($rule->trigger, '.manual') ? $at->actorId : null, $spread);
+                $done = $this->causation->within([...$chain, (string) $rule->id], fn () => $source->act($step['do'], $settings, $at, $owner, $trial), $rule->name, str_ends_with($rule->trigger, '.manual') ? $at->actorId : null, $spread, $runId);
                 $leaves = array_diff_key($done->values, ['approved' => 1]);
                 $name = $source->keeps($step['do'], $settings);
                 if ($name !== null) {
@@ -396,17 +412,19 @@ final class Engine
                     }
                 }
             } catch (Throwable $e) {
-                return ['ok' => false, 'log' => [...$log, self::entry($step['do'], self::why($e), false)], 'rest' => [], 'resume_at' => null, 'wake' => null];
+                return ['ok' => false, 'log' => [...$log, self::entry($step['do'], self::why($e), false)], 'rest' => [], 'resume_at' => null, 'wake' => null, 'reached' => $reached];
             }
-            $log[] = self::entry($step['do'], $done->what, true);
+            array_push($reached, ...$done->reached);
+            // A trial shows what would leave the company, with its words filled in.
+            $log[] = self::entry($step['do'], $trial && $outward ? implode("\n", [$done->what, ...self::texts($settings)]) : $done->what, true);
             $happened = $leaves === [] ? $happened : self::with($happened, $leaves);
             $steps = [...(isset($step['item']) ? array_map(fn (array $s): array => ['item' => $step['item'], ...$s], $done->next) : $done->next), ...$steps];
             if ($done->resumeAt !== null && ! $trial) {
-                return ['ok' => true, 'log' => $log, 'rest' => $steps, 'resume_at' => $done->resumeAt, 'wake' => $done->wake];
+                return ['ok' => true, 'log' => $log, 'rest' => $steps, 'resume_at' => $done->resumeAt, 'wake' => $done->wake, 'reached' => $reached];
             }
         }
 
-        return ['ok' => true, 'log' => $log, 'rest' => [], 'resume_at' => null, 'wake' => null];
+        return ['ok' => true, 'log' => $log, 'rest' => [], 'resume_at' => null, 'wake' => null, 'reached' => $reached];
     }
 
     /**
@@ -451,7 +469,7 @@ final class Engine
                     // It would fail as it stands; the texts say enough.
                     $what = '';
                 }
-                $texts[] = implode("\n", array_filter([$what, ...array_values(array_diff_key(['subject' => '', ...$settings], ['to' => 1, 'target' => 1, 'customer' => 1]))], fn (mixed $t): bool => is_string($t) && $t !== ''));
+                $texts[] = implode("\n", array_filter([$what, ...self::texts($settings)], fn (string $t): bool => $t !== ''));
 
                 continue;
             }
@@ -461,6 +479,15 @@ final class Engine
         }
 
         return $texts;
+    }
+
+    /**
+     * @param  array<string, mixed>  $settings
+     * @return list<string> the words of a step that leaves the company, the subject first
+     */
+    private static function texts(array $settings): array
+    {
+        return array_values(array_filter(array_diff_key(['subject' => '', ...$settings], ['to' => 1, 'target' => 1, 'customer' => 1]), fn (mixed $t): bool => is_string($t) && $t !== ''));
     }
 
     /**
@@ -498,7 +525,7 @@ final class Engine
     }
 
     /** @param Trigger $trigger */
-    private function label(array $trigger, Happened $happened, User $owner): ?string
+    public function label(array $trigger, Happened $happened, User $owner): ?string
     {
         if ($trigger['items'] === null || $happened->itemId === null) {
             return null;
@@ -529,6 +556,31 @@ final class Engine
 
             return $want === '' || in_array($want, (array) ($happened->facts[$s['key']] ?? []), true);
         });
+    }
+
+    /**
+     * What the settings of the trigger ask for, and what there was.
+     *
+     * @param  array<string, mixed>  $on
+     * @param  Trigger  $trigger
+     * @return list<array{field: string, asked: string, value: string, holds: bool}>
+     */
+    private static function settings(array $on, array $trigger, Happened $happened): array
+    {
+        $found = [];
+        foreach ($happened->facts === [] ? [] : $trigger['settings'] as $s) {
+            $want = $on[$s['key']] ?? '';
+            if (is_string($want) && $want !== '') {
+                $names = array_column($s['options'] ?? [], 'text', 'value');
+                $was = (array) ($happened->facts[$s['key']] ?? []);
+                $found[] = [
+                    'field' => (string) __($s['label']), 'asked' => __('automation:op.is').' '.($names[$want] ?? $want),
+                    'value' => $was === [] ? (string) __('automation:unknown') : implode(', ', array_map(fn (string $v): string => $names[$v] ?? $v, $was)), 'holds' => in_array($want, $was, true),
+                ];
+            }
+        }
+
+        return $found;
     }
 
     private function pause(Rule $rule, Run $run, string $why): Run

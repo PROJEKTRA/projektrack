@@ -15,22 +15,14 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
-import { requestJson } from '@/lib/requestJson';
 import ConditionList from '../components/ConditionList.vue';
 import QueryField from '../components/QueryField.vue';
 import RunLog from '../components/RunLog.vue';
 import SettingFields from '../components/SettingFields.vue';
 import StepList from '../components/StepList.vue';
+import TryRule from '../components/TryRule.vue';
 import { blank, withKept } from '../types';
-import type {
-    Choices,
-    Condition,
-    Entry,
-    Rule,
-    Run,
-    Step,
-    Values,
-} from '../types';
+import type { Choices, Condition, Rule, Run, Step, Values } from '../types';
 
 const props = defineProps<{
     rule: Rule | null;
@@ -178,33 +170,6 @@ function turn(enabled: boolean): void {
 function remove(): void {
     if (props.rule && window.confirm(t('automation:confirm_delete'))) {
         router.delete(RuleController.destroy.url(props.rule.id), stay);
-    }
-}
-
-const item = ref('');
-const trying = ref(false);
-const trial = ref<{
-    item: string | null;
-    holds: boolean;
-    log: Entry[];
-} | null>(null);
-const wrong = ref<string>();
-
-async function tryIt(): Promise<void> {
-    trying.value = true;
-    trial.value = null;
-    wrong.value = undefined;
-    const result = await requestJson<{
-        item: string | null;
-        holds: boolean;
-        log: Entry[];
-    }>('POST', RuleController.try.url(), { ...form, item: item.value });
-    trying.value = false;
-
-    if (result.ok) {
-        trial.value = result.data;
-    } else {
-        wrong.value = result.message ?? t('automation:run.error');
     }
 }
 </script>
@@ -413,53 +378,7 @@ async function tryIt(): Promise<void> {
             >
         </form>
 
-        <section
-            v-if="canChange && trigger"
-            class="space-y-4 rounded-lg border p-4"
-            aria-labelledby="try"
-        >
-            <div>
-                <h2 id="try" class="text-lg font-medium">
-                    {{ $t('automation:try') }}
-                </h2>
-                <p class="text-sm text-muted-foreground">
-                    {{ $t('automation:try_hint') }}
-                    <template v-if="form.conditions.length > 0">{{
-                        $t('automation:try_conditions')
-                    }}</template>
-                </p>
-            </div>
-            <form
-                class="flex flex-wrap items-end gap-3"
-                @submit.prevent="tryIt"
-            >
-                <TextField
-                    v-if="trigger.items"
-                    v-model="item"
-                    name="item"
-                    :label="$t('automation:item')"
-                    :errors="{}"
-                    :maxlength="40"
-                    required
-                />
-                <Button
-                    type="submit"
-                    variant="outline"
-                    :disabled="trying"
-                    data-test="try-rule"
-                    >{{ $t('automation:try_now') }}</Button
-                >
-            </form>
-            <div aria-live="polite">
-                <InputError :message="wrong" />
-                <template v-if="trial">
-                    <p v-if="!trial.holds" class="text-sm">
-                        {{ $t('automation:try_not') }}
-                    </p>
-                    <RunLog v-else :log="trial.log" />
-                </template>
-            </div>
-        </section>
+        <TryRule v-if="canChange && trigger" :trigger="trigger" :form="form" />
 
         <section v-if="rule && runs" class="space-y-4" aria-labelledby="runs">
             <h2 id="runs" class="text-lg font-medium">

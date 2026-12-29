@@ -4,12 +4,12 @@
 |---|---|
 | Module key | `automation`, `automation_pro`; webhooks and chat are part of the core |
 | Edition | Community; `automation_pro` Business |
-| Version of this model | 3 |
-| Last updated | 25.12.2026 |
+| Version of this model | 4 |
+| Last updated | 29.12.2026 |
 | Authors | security-engineer |
 | Independent reviewer | Open for the whole text; security-engineer read the repairs of 25.12.2026 |
 | Status | Draft |
-| Related ADRs and stories | ADR-0002, ADR-0003, ADR-0007, PRD-AUTO-01 to PRD-AUTO-07, S-1712, S-1758, S-1760, S-1761, BL-064, BL-101, BL-104, BL-174 |
+| Related ADRs and stories | ADR-0002, ADR-0003, ADR-0007, PRD-AUTO-01 to PRD-AUTO-07, S-1712, S-1758, S-1760, S-1761, S-1885 to S-1889, S-1892, S-2013, S-2015, BL-064, BL-101, BL-104, BL-174 |
 
 Rules: synthetic examples only; every threat has an owner, a mitigation and a test or review gate that verifies it. Open high risks block the milestone.
 
@@ -30,13 +30,15 @@ This model was written by reading the code. Line numbers are those of commit 427
 | Secrets of connections and webhooks | secret | They prove that a call came from here. |
 | Address of an incoming hook | secret | Whoever has it can start rules. |
 | Log of runs | internal | It shows what a rule did and for which item. |
+| What happened in the last 30 days | confidential | Kept so that a rule can be tried on it: names, amounts and states of all projects. |
 
 ## 2. Actors and entry points
 
 | Actor | Trust level | Entry points |
 |---|---|---|
 | `automation.run_manual` (project member) | Medium | Button on a task, `/automation/{rule}/start` |
-| `automation.manage`, in a project (project lead) or the company (administrator) | Medium to high | `/automation`, `/automation/try` |
+| `automation.manage`, in a project (project lead) or the company (administrator) | Medium to high | `/automation`, `/automation/try`, `/automation/events`, `/automation/try/count` |
+| `automation.logs.view`, in a project or the company | Medium | `/automation/log`, `/api/v1/automation/runs` |
 | `automation_pro.connections.manage` (administrator) | High | `/automation/connections` |
 | `core.settings.manage` (administrator) | High | `/admin/integrations`: webhooks, address of the chat tool |
 | Another system with the address of a hook | Low | `POST /hooks/{token}`, without signing in |
@@ -63,11 +65,15 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I.
 | I-04 | Information disclosure | A rule or its log tells what a person may not know. | 2 | 2 | 4 | Conditions and logs with such fields are closed to who may not see them, also when they start the rule by hand: they learn only whether it ran, and so whether its condition was met; a trial and a run read with the rights of the person or owner. | Condition "tells what a rule did only who may read its runs, also who starts it", "tells neither conditions nor runs to who may not know what they ask (S-1760, review)", "offers the kind of an absence only to who may see reasons, also when the right is gone later", "offers clients only to who may see them, and not to a rule of one project (S-1760, review)", "tells a rule nothing when it was moved to a project the event does not touch (S-1760, review)" | Mitigated |
 | I-05 | Information disclosure | Somebody adds a connection from an open session. | 1 | 3 | 3 | Adding and removing asks for the password each time; only administrators (`ee/modules/AutomationPro/Http/routes.php:19-24`). Over the API with an own token only, since 0.29 never for a connected app. | `tests/Feature/Auth/ConfirmationGraceTest.php` "marks exactly these routes as sensitive, and no route of the API"; `IntegrationsTest.php` "lets administrators set up connections behind a fresh password, and nobody else" | Mitigated |
 | I-06 | Information disclosure | Text AI wrote goes to a customer unread. | 2 | 3 | 6 | Mail, call, invoice and chat steps refuse a text with the answer of AI until somebody approved it (`Engine.php:302-304`). | Pro "asks AI only for who may, and nothing it wrote leaves without a person (PRD-AI-06, PRD-AI-07)" | Mitigated, AUT-3 below |
+| I-07 | Information disclosure | The log over all rules tells of a record its reader may not see. | 2 | 3 | 6 | Only runs of rules whose log the person may read are listed or found, and a filter by record finds only records the person may see. Title and texts of a run are shown only when the person may see the record it was about, and what a step did only with the right to see what it made; otherwise the page says that a step ran and nothing else. The same holds for the log on the page of a rule and in the API (`modules/Automation/Domain/Runs.php`). | `modules/Automation/tests/RunsTest.php` "leaves out the runs of other projects without a hint, and has no page without the right", "says only that a step ran when it was about what the reader may not see", "shows nothing of an item that is gone or hidden" | Mitigated |
+| I-08 | Information disclosure | What is kept to try rules on is read by somebody else, or stays too long. | 2 | 3 | 6 | The table is encrypted, holds 30 days and is emptied by the daily clean-up and a data reset; events about a person go when the person is made anonymous. A trial reads with the rights of who tries, asks for the right of the trigger and the project, and offers nothing of a record this person cannot open (`modules/Automation/Domain/Heard.php`, `Trials.php`). | `modules/Automation/tests/TrialTest.php` | Mitigated |
+| I-09 | Information disclosure | A value kept for later steps carries words of AI out of the company. | 2 | 3 | 6 | The value stays marked as one of AI through waits and other steps; a step that sends it is refused until a person was shown exactly these words and said yes. The log says that something was kept, never what (S-1889). | Pro, the tests of S-1889 | Mitigated |
 | R-01 | Repudiation | Nobody knows why a task changed. | 2 | 2 | 4 | The history of a task names the rule and who started it. Runs are kept for 90 days with every step. Saving, switching, pausing and deleting a rule, and every change of a connection or webhook, are in the audit log. | "sets the other fields of a task and its own fields at once, and the history names the rule (S-1761)" | Mitigated |
 | R-02 | Repudiation | After a restore, rules do again what was done already. | 1 | 3 | 3 | Waiting runs are stopped and the number is audited (`modules/Automation/Domain/WaitingRuns.php:23-38`). The job of a rule is never tried twice (`modules/Automation/Domain/RunRule.php:26`). | Review | Mitigated |
 | D-01 | Denial of service | Rules set each other off without end. | 2 | 3 | 6 | A rule never hears what it caused itself; a chain ends after five rules. | "keeps rules from setting each other off without end" | Mitigated |
 | D-02 | Denial of service | Rules flood the system. | 2 | 2 | 4 | 200 rules for each project, 20 steps saved and 100 taken in a run, 200 items for one time, 500 runs an hour for a rule, 10,000 a day for the company (`Engine.php:44-54`). | "counts the most rules for each project and for the company by itself (S-1758, review)"; review for the limits of runs | Mitigated, AUT-4 below |
 | D-03 | Denial of service | A receiver does not answer. | 2 | 1 | 2 | 10 seconds for each call, five tries, switched off after ten calls in a row that failed. | `IntegrationsTest.php` "switches a webhook off that nobody answers" | Mitigated, rest AUT-7 |
+| D-04 | Denial of service | Trying rules over 30 days is used to load the system. | 2 | 1 | 2 | At most the newest 1,000 events are looked at, six counts and thirty lists a minute for a person. | Review | Mitigated |
 
 Tenant scope holds for rules, versions, runs, connections, approvals, webhooks and calls. `tests/Feature/Tenancy/CrossTenantHttpTest.php` checks the routes of `automation`; for the others see AUT-14.
 
@@ -109,3 +115,4 @@ No open risk is high or medium.
 | 1 | 25.12.2026 | Initial model from the code of `next-1-0` | Open |
 | 2 | 25.12.2026 | Medium findings repaired | security-engineer, the repairs only |
 | 3 | 25.12.2026 | Low risks repaired (S-1779, S-1780) | security-engineer, see `docs/qa/0.24.md` |
+| 4 | 29.12.2026 | One log for all rules, trials on what happened, kept values (S-1885 to S-1889, S-1892, S-2013, S-2015) | Open |

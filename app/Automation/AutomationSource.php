@@ -155,6 +155,16 @@ abstract class AutomationSource
         return null;
     }
 
+    /**
+     * The right that the words of a step need which stand in the log, and the name of the step for who does not have it.
+     *
+     * @return array{right: string, label: string}|null null when anybody who reads the log may read them
+     */
+    public function reads(string $action): ?array
+    {
+        return null;
+    }
+
     /** When a trigger that follows the clock is due next; null for all others. */
     public function next(string $trigger, mixed $settings, CarbonImmutable $after): ?CarbonImmutable
     {

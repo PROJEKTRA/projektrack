@@ -57,6 +57,8 @@ export type Trigger = {
     items: string | null;
     settings: Setting[];
     fields: Field[];
+    /** The words that only what happened can fill in. */
+    values: string[];
     words: Option[];
 };
 

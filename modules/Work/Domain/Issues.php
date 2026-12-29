@@ -591,7 +591,7 @@ final class Issues
     public function note(Issue $issue, string $field, ?string $old, ?string $new, ?User $actor, bool $taken = true): void
     {
         $cause = app(Causation::class);
-        IssueEvent::query()->create(['issue_id' => $issue->id, 'actor_id' => $actor?->id, 'field' => $field, 'old_value' => $old, 'new_value' => $new, 'rule' => $cause->rule(), 'started_by' => $cause->starter(), 'taken' => $taken, 'occurred_at' => now()]);
+        IssueEvent::query()->create(['issue_id' => $issue->id, 'actor_id' => $actor?->id, 'field' => $field, 'old_value' => $old, 'new_value' => $new, 'rule' => $cause->rule(), 'started_by' => $cause->starter(), 'run_id' => $cause->run(), 'taken' => $taken, 'occurred_at' => now()]);
     }
 
     private function locked(string $id): Issue

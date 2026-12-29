@@ -202,6 +202,11 @@ final class WorkAutomation extends AutomationSource
         return "/tasks/{$itemId}";
     }
 
+    public function reads(string $action): array
+    {
+        return ['right' => 'work.view', 'label' => str_replace('work.', 'work:auto.do.', $action)];
+    }
+
     public function wrong(string $action, array $settings): ?array
     {
         $day = fn (string $key): ?int => is_string($settings[$key] ?? null) && $settings[$key] !== '' ? (int) $settings[$key] : null;

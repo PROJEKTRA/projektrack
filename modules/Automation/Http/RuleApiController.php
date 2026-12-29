@@ -10,12 +10,14 @@ namespace Modules\Automation\Http;
 use App\Api\ApiOperation;
 use App\Automation\Automations;
 use App\Http\Controllers\Controller;
+use App\I18n\Formats;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Automation\Domain\Definition;
 use Modules\Automation\Domain\Engine;
-use Modules\Automation\Domain\Rule;
 use Modules\Automation\Domain\Rules;
+use Modules\Automation\Domain\Runs;
+use Modules\Automation\Domain\Trials;
 
 class RuleApiController extends Controller
 {
@@ -60,6 +62,15 @@ class RuleApiController extends Controller
         return response()->json(RuleController::details($rules->find($rule, $this->currentUser($request)), $rules, $this->currentUser($request)));
     }
 
+    #[ApiOperation(summary: 'What the rules did whose logs the user may read, newest first, 50 a page. Filters: "from" and "to" (days), "rule", "status", "item" (for example "PRO-12"), "run". A line about what the user may not see says only that a step ran. Runs are kept for 90 days, skipped ones for 7.', scope: 'automation:read', permission: 'automation.logs.view', response: ['type' => 'object', 'required' => ['data', 'next_page'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'rule' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT]], 'project' => self::NULLABLE, 'trigger' => self::NULLABLE, 'status' => ['type' => 'string', 'enum' => Runs::STATUSES], 'item' => self::NULLABLE, 'link' => self::NULLABLE, 'person' => self::NULLABLE, 'version' => ['type' => 'integer'], 'at' => self::TEXT, 'resume_at' => self::NULLABLE, 'log' => self::LOG]]], 'next_page' => ['type' => ['integer', 'null']]]], tag: 'automation')]
+    public function all(Request $request, Runs $runs): JsonResponse
+    {
+        $user = $this->currentUser($request);
+        $page = $runs->page($runs->rules($user), RuleController::filters($request), $user, app(Formats::class)->current()->timezone);
+
+        return response()->json(['data' => $page['data'], 'next_page' => $page['next_page_url'] === null ? null : $page['current_page'] + 1]);
+    }
+
     #[ApiOperation(summary: 'The last 50 runs of a rule.', scope: 'automation:read', permission: 'automation.logs.view', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'status' => ['type' => 'string', 'enum' => ['done', 'failed', 'skipped', 'stopped', 'waiting', 'running']], 'item' => self::NULLABLE, 'person' => self::NULLABLE, 'version' => ['type' => 'integer'], 'at' => self::TEXT, 'resume_at' => self::NULLABLE, 'log' => self::LOG]]]]], tag: 'automation')]
     public function runs(Request $request, string $rule, Rules $rules): JsonResponse
     {
@@ -97,10 +108,22 @@ class RuleApiController extends Controller
         return response()->json(['deleted' => true]);
     }
 
-    #[ApiOperation(summary: 'Say what a rule would do for an item, for example "PRO-12", without doing it.', scope: 'automation:write', permission: 'automation.manage', response: ['type' => 'object', 'required' => ['holds', 'log'], 'properties' => ['item' => self::NULLABLE, 'holds' => ['type' => 'boolean'], 'log' => self::LOG]], request: ['type' => 'object', 'required' => ['trigger', 'steps'], 'properties' => [...self::CONTENT, 'item' => self::TEXT]], tag: 'automation')]
+    #[ApiOperation(summary: 'Say what a rule would do for an item, for example "PRO-12", without doing it. With "event" (from the list of events) or "given" (values that are typed in) the conditions are tried as well, each with its value.', scope: 'automation:write', permission: 'automation.manage', response: ['type' => 'object', 'required' => ['holds', 'log'], 'properties' => ['item' => self::NULLABLE, 'holds' => ['type' => 'boolean'], 'today' => ['type' => 'boolean', 'description' => 'What the item says is of today, not of the event.'], 'conditions' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['field' => self::TEXT, 'asked' => self::TEXT, 'value' => self::TEXT, 'holds' => ['type' => 'boolean']]]], 'log' => self::LOG]], request: ['type' => 'object', 'required' => ['trigger', 'steps'], 'properties' => [...self::CONTENT, 'item' => self::TEXT, 'event' => self::TEXT, 'given' => ['type' => 'object', 'properties' => ['facts' => self::FREE, 'values' => self::FREE, 'data' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['field', 'value'], 'properties' => ['field' => self::TEXT, 'value' => ['oneOf' => [self::TEXT, ['type' => 'array', 'items' => self::TEXT]]], 'currency' => self::TEXT]]]]]]], tag: 'automation')]
     public function try(Request $request, Rules $rules, Definition $definition, Engine $engine, Automations $automations): JsonResponse
     {
         return response()->json(RuleController::trial($request, $rules, $definition, $engine, $automations, $this->currentUser($request)));
+    }
+
+    #[ApiOperation(summary: 'The last 20 events a rule of the project ("project_id", empty for the whole company) with this "trigger" could start on, for a trial. Kept for 30 days; what the user may not see is left out.', scope: 'automation:read', permission: 'automation.manage', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'at' => self::TEXT, 'item' => self::NULLABLE, 'person' => self::NULLABLE, 'told' => ['type' => 'array', 'items' => self::TEXT]]]]]], tag: 'automation')]
+    public function events(Request $request, Rules $rules, Trials $trials): JsonResponse
+    {
+        return response()->json(['data' => RuleController::heard($request, $rules, $trials, $this->currentUser($request))]);
+    }
+
+    #[ApiOperation(summary: 'How often a rule would have run on what happened in the last 30 days (at most the last 1,000 events the user may see), and how many mails to how many addresses it would have sent. Nothing is done.', scope: 'automation:write', permission: 'automation.manage', response: ['type' => 'object', 'required' => ['ran', 'mails', 'contacts', 'looked_at', 'too_often'], 'properties' => ['ran' => ['type' => 'integer'], 'mails' => ['type' => 'integer'], 'contacts' => ['type' => 'integer'], 'looked_at' => ['type' => 'integer'], 'since' => self::NULLABLE, 'too_often' => ['type' => 'boolean', 'description' => 'It would have been paused: more than 500 runs in one hour.']]], request: ['type' => 'object', 'required' => ['trigger', 'steps'], 'properties' => self::CONTENT], tag: 'automation')]
+    public function count(Request $request, Rules $rules, Definition $definition, Trials $trials): JsonResponse
+    {
+        return response()->json(RuleController::counted($request, $rules, $definition, $trials, $this->currentUser($request)));
     }
 
     #[ApiOperation(summary: 'Start a rule with the trigger "by hand" on an item. The log is empty for who may not see the runs of the rule.', scope: 'automation:write', permission: 'automation.run_manual', response: ['type' => 'object', 'required' => ['status', 'log'], 'properties' => ['status' => self::TEXT, 'log' => self::LOG]], request: ['type' => 'object', 'required' => ['item'], 'properties' => ['item' => self::TEXT]], tag: 'automation')]
@@ -109,6 +132,6 @@ class RuleApiController extends Controller
         $user = $this->currentUser($request);
         $run = RuleController::launch($request, $rule, $engine, $user);
 
-        return response()->json(['status' => $run->status, 'log' => RuleController::readsLog(Rule::query()->findOrFail($run->automation_rule_id), $user) ? $run->log : []]);
+        return response()->json(['status' => $run->status, 'log' => RuleController::told($run, $user)]);
     }
 }

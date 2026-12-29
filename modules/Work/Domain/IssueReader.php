@@ -8,6 +8,7 @@
 namespace Modules\Work\Domain;
 
 use App\Authorization\ProjectMemberships;
+use App\Automation\Automations;
 use App\Models\User;
 use App\Support\Contains;
 use App\Support\Lists;
@@ -395,7 +396,7 @@ final class IssueReader
         ];
     }
 
-    /** @return list<array{id: string, at: string, by: string, field: string, name: string|null, old: string|null, new: string|null}> newest first, at most 200; "name" is that of a field of the company */
+    /** @return list<array{id: string, at: string, by: string, rule: string|null, run: string|null, field: string, name: string|null, old: string|null, new: string|null}> newest first, at most 200; "name" is that of a field of the company */
     private function history(Issue $issue, User $user): array
     {
         $events = IssueEvent::query()->where('issue_id', $issue->id)->where('field', '!=', 'status_category')->orderByDesc('occurred_at')->orderByDesc('id')->limit(200)->get();
@@ -427,8 +428,10 @@ final class IssueReader
             return is_string($name) ? $name : '';
         };
 
-        return array_values($events->map(function (IssueEvent $e) use ($people, $word): array {
-            $line = ['id' => $e->id, 'at' => $e->occurred_at->toIso8601String(), 'by' => $people[(string) $e->actor_id] ?? '', 'rule' => $e->rule];
+        $runs = app(Automations::class)->runs(Lists::strings($events->pluck('run_id')->filter()->unique()), $user);
+
+        return array_values($events->map(function (IssueEvent $e) use ($people, $word, $runs): array {
+            $line = ['id' => $e->id, 'at' => $e->occurred_at->toIso8601String(), 'by' => $people[(string) $e->actor_id] ?? '', 'rule' => $e->rule, 'run' => $runs[(string) $e->run_id] ?? null];
             if (str_starts_with($e->field, 'field:')) {
                 $field = $this->fields->find(substr($e->field, 6));
                 $text = fn (?string $value): ?string => $value === null || $field === null ? null : $this->fields->text($field, $value);

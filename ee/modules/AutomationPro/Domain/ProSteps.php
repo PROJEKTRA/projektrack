@@ -101,6 +101,15 @@ final class ProSteps extends AutomationSource
         return $action === 'automation_pro.keep' && preg_match('/^[a-z_]{1,30}\z/', (string) $this->keeps($action, $settings)) !== 1 ? ['name', (string) __('automation_pro:errors.keep_name')] : null;
     }
 
+    public function reads(string $action): ?array
+    {
+        return match ($action) {
+            'automation_pro.invoice' => ['right' => 'invoices.view', 'label' => 'automation_pro:do.invoice'],
+            'automation_pro.quote' => ['right' => 'quotes.view', 'label' => 'automation_pro:do.quote'],
+            default => null,
+        };
+    }
+
     public function triggers(): array
     {
         $times = [];
@@ -338,7 +347,7 @@ final class ProSteps extends AutomationSource
             }
         }
 
-        return new Done((string) __('automation_pro:did.mail', ['to' => implode(', ', $addresses)]));
+        return new Done((string) __('automation_pro:did.mail', ['to' => implode(', ', $addresses)]), reached: array_map(mb_strtolower(...), $addresses));
     }
 
     private function webhook(string $target, string $text, Happened $happened, User $as, bool $trial): Done

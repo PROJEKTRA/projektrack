@@ -181,7 +181,7 @@ Booked hours include time that is not yet approved and time returned for correct
 
 When the administrator has switched on AI for status reports, a draft has **Suggest text** in its edit dialog. It fills the highlights, risks and next steps that are still empty from the figures, the milestones and the report before; text you wrote stays as it is, and nothing is saved until you press Save. The report goes to your customer, so always read the suggestion and correct it before you save and approve: it may be wrong or incomplete. AI is optional and each suggestion is logged.
 
-<!-- help: Automation::Rules Automation::Rule AutomationPro::Approvals -->
+<!-- help: Automation::Rules Automation::Rule Automation::Runs AutomationPro::Approvals -->
 ## Let rules do the work
 
 The administrator switches on the module Automation. Open **Automation > New rule**.
@@ -189,7 +189,7 @@ The administrator switches on the module Automation. Open **Automation > New rul
 1. Choose what starts the rule, for example "A task changes its status", and for which project. The whole company is for administrators.
 2. Under **Only if**, write a condition in the language of the task search, such as `priority = high and assignee is empty`. Leave it empty for all. For invoices, absences and time, choose conditions from a list instead, for example "Amount (gross) is at least 5000 BAM". All must hold. Amounts are compared only in the same currency, so make one rule for each currency. Hours are those of the whole week that stand, also when it is handed in in parts.
 3. Add steps: assign, change the status, set or empty fields, comment, create a task, tell somebody. Fields the company added are offered too; one that a project does not use is left out and named in the log. Words like `{{task.key}}` fill themselves in. A step cannot set the due date before the start; the rule is not saved until the two fit. A comment written by a rule names the rule.
-4. **Try it** shows what the rule would do with a task, without doing it.
+4. **Try it** shows what the rule would do, without doing it. Choose something that happened in the last 30 days, or type the values yourself. For every condition it says what was asked, what the value was and whether it holds. **Last 30 days** says how often the rule would have run and how many mails it would have sent. Only what you may see is offered, and what happened before the update is not there. The values told with the event are those of then; a task is searched as it is today.
 5. Save, then switch it on.
 
 A rule may do only what its owner may do. Whoever saves it or switches it on becomes the owner. The log below the rule shows every run. A rule that runs too often is paused and you get a notice. When the rules of the whole company run more than 10,000 times in a day, they stand still until there are fewer; the rules stay on and administrators get a notice. A title that a rule wrote with words of AI is sent to nobody outside until you have changed the title or somebody has approved it. A run that waits goes on with the rights of who owned the rule when it began.
@@ -202,10 +202,14 @@ Rules also start when an invoice draft is made or an invoice is cancelled, when 
 
 Three conditions can be asked of every rule: **When it happened** (days, hours, public holidays), **Role of who did it**, and **Contract of the project**. The time and the holidays of the company count, and what matters is when it happened, not when the rule runs. For the night, choose **is outside** the hours of the day.
 
+**What rules did**, a button on the page of the rules, shows the runs of all rules whose log you may read, newest first. Filter by result, days, rule or record, for example `PORT-12`. The history of a task links to the run that changed it. Where a step was about something you may not see, or that is gone, the page says only that a step ran. Runs are kept for 90 days, skipped ones for 7. Runs from before the update are not found by record.
+
 Rules that start "By hand" appear as a button in the task.
 
 **Advanced automation** (Business) adds rules on a schedule, if/else, waits, approvals, e-mails and other systems. On the page of a new rule, start from a template: it fills in the rule, you choose the person or project that is missing. The steps **Send an e-mail** and **Send to another system** need a right of their own. If they are not offered to you, ask your administrator.
 
 With **Advanced automation**, the step **Keep a value for later steps** holds a short text for the steps after it, also over a wait: give it a name, for example `order`, and write `{{kept.order}}` where you need it. The log says only that something was kept, not what. A value with words of AI in it goes out of the company only after somebody approved exactly these words. An answer to an approval can start a rule of its own: approved, refused or not answered in time. The rule learns the subject and the outcome, never the comment.
+
+With **Advanced automation** and the module Quotes, the step **Draft a quote** makes a draft for a customer with one line: text, quantity and price. It takes the tax and the texts of the company like a quote you start yourself. The owner of the rule must be allowed to create quotes. Nothing is sent: a person opens the draft, checks it and sends it.
 
 If a rule asks you for an approval, you get a notice and see it on the dashboard. Open **Approvals**, then approve, or refuse with a reason. The page shows everybody who is asked the texts that go out after a yes, with receivers and prices; they are sent as they stand there, also when somebody changes the task in the meantime. An approval is not a check by a second person: the owner of the rule can be asked too, but not about an answer of AI where somebody else is asked as well. No answer in time counts as no.
