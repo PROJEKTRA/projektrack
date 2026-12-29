@@ -63,6 +63,69 @@ final class TasksOfProducts implements ProductTasks
         return array_values($this->read($query->orderByRaw("case when status_category = 'done' then 1 else 0 end")->orderByDesc('updated_at')->orderByDesc('id')->limit($most)));
     }
 
+    public function open(array $projectIds): array
+    {
+        $open = array_fill_keys($projectIds, []);
+        foreach (self::ranked($this->openOf($projectIds)) as $id => $row) {
+            $open[$row['project_id']][] = ['id' => $id, 'project_id' => $row['project_id']];
+        }
+
+        return array_merge(...array_values($open));
+    }
+
+    public function described(string $id): array
+    {
+        return ['description' => trim(Issue::query()->findOrFail($id)->description ?? '') !== '', 'checklist' => IssueCheck::query()->where('issue_id', $id)->exists()];
+    }
+
+    public function mayOrder(User $user, string $projectId): bool
+    {
+        return $this->access->may($user, 'work.edit', $projectId);
+    }
+
+    public function reorder(string $projectId, array $ids, User $actor): array
+    {
+        abort_unless($this->mayOrder($actor, $projectId), 403);
+
+        return DB::transaction(function () use ($projectId, $ids): array {
+            WorkProject::query()->where('project_id', $projectId)->lockForUpdate()->first();
+            $now = self::ranked($this->openOf([$projectId])->lockForUpdate());
+            $before = array_map(strval(...), array_keys($now));
+            $after = [...array_values(array_intersect($ids, $before)), ...array_values(array_diff($before, $ids))];
+            // The places stay, only who stands on them changes: nothing else in the project moves.
+            foreach (array_column($now, 'rank') as $n => $rank) {
+                if ($after[$n] !== $before[$n]) {
+                    Issue::query()->whereKey($after[$n])->toBase()->update(['rank' => $rank]);
+                }
+            }
+
+            return $before;
+        }, 3);
+    }
+
+    /**
+     * @param  list<string>  $projectIds
+     * @return Builder<Issue>
+     */
+    private function openOf(array $projectIds): Builder
+    {
+        return $this->types->ofLevels(Issue::query()->whereIn('project_id', $projectIds)->where('status_category', '!=', 'done'), 0);
+    }
+
+    /**
+     * @param  Builder<Issue>  $query
+     * @return array<string, array{project_id: string, rank: string}> by id, in the order of the projects
+     */
+    private static function ranked(Builder $query): array
+    {
+        $rows = [];
+        foreach ($query->orderBy('rank')->orderBy('id')->get(['id', 'project_id', 'rank']) as $issue) {
+            $rows[$issue->id] = ['project_id' => $issue->project_id, 'rank' => $issue->rank];
+        }
+
+        return $rows;
+    }
+
     public function inRelease(string $releaseId, User $user): array
     {
         return array_values($this->read($this->access->visible(self::effective($this->types->ofLevels(Issue::query(), 0, 1), $releaseId), $user)->orderBy('project_id')->orderBy('rank')->limit(self::MOST)));

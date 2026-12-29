@@ -646,5 +646,6 @@
     "errors.release": "Dieses Release ist für Vorgänge dieses Projekts nicht offen.",
     "errors.release_part": "Eine Teilaufgabe geht mit ihrem Vorgang in ein Release.",
     "field.size": "Größe",
-    "field.initiative": "Initiative"
+    "field.initiative": "Initiative",
+    "backlog.product_order": "Reihenfolge von {name}"
 }

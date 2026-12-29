@@ -646,5 +646,6 @@
     "errors.release": "هذا الإصدار غير مفتوح لمهام هذا المشروع.",
     "errors.release_part": "تنتقل المهمة الفرعية مع مهمتها إلى الإصدار.",
     "field.size": "الحجم",
-    "field.initiative": "المبادرة"
+    "field.initiative": "المبادرة",
+    "backlog.product_order": "ترتيب {name}"
 }

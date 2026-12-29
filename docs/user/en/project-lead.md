@@ -248,6 +248,18 @@ Open a product, then **Roadmap**. The page **Products** has the roadmap of all p
 4. The column is set by hand. When the days say something else, the card says so, and nothing is moved by itself.
 5. Filters and the look of the page can be kept under **Saved views**, for you or for all.
 
+<!-- help: Product::Backlog Product::Order -->
+## Order one backlog over all projects of a product
+
+Open a product, then **Backlog**. It shows the open tasks of all its projects in one order.
+
+1. Drag a task to another place, or choose **Move**: one place up or down, to the top, to the end, or to a place by number. The order inside each project stays as it is.
+2. Say how far a task is refined: **New**, **In discussion** or **Ready**. Under **Edit product** you choose what a task needs before it is ready: a description, a checklist with acceptance criteria, an estimate. Without it the task stays as it was, and the page says what is missing.
+3. Filter by project and by state to see what is ready to begin.
+4. Who may order the tasks of a project can take over the order of the product, here under **Order in the projects** or in the backlog of the project. You see the old and the new places first. On the same day it can be undone.
+
+Tasks of projects you cannot open are not shown.
+
 <!-- help: Product::Releases Product::Release -->
 ## Plan a release and put tasks into it
 

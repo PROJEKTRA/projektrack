@@ -2461,5 +2461,7 @@
     "gantt.back": "{name} je opet gdje je i bila.",
     "gantt.kept": "{name}: {days}.",
     "gantt.moved": "{name}: {days}. Enter zadržava, Escape vraća.",
-    "keys.gantt_month": "Pomjeri izabranu traku za mjesec, Enter zadržava"
+    "keys.gantt_month": "Pomjeri izabranu traku za mjesec, Enter zadržava",
+    "audit.action.product.order_returned": "Redoslijed proizvoda vraćen iz projekta",
+    "audit.action.product.order_taken": "Projekat preuzeo redoslijed proizvoda"
 }

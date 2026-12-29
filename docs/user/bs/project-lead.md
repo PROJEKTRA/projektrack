@@ -248,6 +248,18 @@ Otvorite proizvod, zatim **Mapa puta**. Stranica **Proizvodi** ima mapu puta svi
 4. Kolona se bira ručno. Kad dani kažu nešto drugo, kartica to napiše, a ništa se ne pomjera samo.
 5. Filteri i izgled stranice mogu se sačuvati pod **Sačuvani pogledi**, za vas ili za sve.
 
+<!-- help: Product::Backlog Product::Order -->
+## Poredajte jedan backlog preko svih projekata proizvoda
+
+Otvorite proizvod, zatim **Backlog**. Pokazuje otvorene zadatke svih njegovih projekata u jednom redoslijedu.
+
+1. Prevucite zadatak na drugo mjesto ili izaberite **Premjesti**: jedno mjesto gore ili dolje, na vrh, na kraj ili na mjesto po broju. Redoslijed unutar svakog projekta ostaje kakav jeste.
+2. Recite koliko je zadatak razrađen: **Novo**, **U razgovoru** ili **Spremno**. Pod **Uredi proizvod** birate šta zadatak treba prije nego što je spreman: opis, kontrolna lista s kriterijima prihvatanja, procjena. Bez toga ostaje kako je bio, a stranica kaže šta nedostaje.
+3. Filtrirajte po projektu i stanju da vidite šta je spremno za početak.
+4. Ko smije redati zadatke projekta može preuzeti redoslijed proizvoda, ovdje pod **Redoslijed u projektima** ili u backlogu projekta. Prvo vidite stara i nova mjesta. Isti dan se to može poništiti.
+
+Zadaci projekata koje ne možete otvoriti se ne prikazuju.
+
 <!-- help: Product::Releases Product::Release -->
 ## Planirajte izdanje i stavite zadatke u njega
 

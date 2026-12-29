@@ -4,6 +4,7 @@
 -->
 <script setup lang="ts">
 import { computed } from 'vue';
+import BacklogController from '@/actions/Modules/Product/Http/BacklogController';
 import GoalController from '@/actions/Modules/Product/Http/GoalController';
 import InitiativeController from '@/actions/Modules/Product/Http/InitiativeController';
 import ProductController from '@/actions/Modules/Product/Http/ProductController';
@@ -37,6 +38,11 @@ const items = computed(() => [
         href: RoadmapController.index.url({
             query: { product: props.product.id },
         }),
+    },
+    {
+        key: 'backlog',
+        text: t('product:backlog.title'),
+        href: BacklogController.index.url(props.product.id),
     },
     {
         key: 'releases',

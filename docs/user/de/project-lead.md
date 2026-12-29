@@ -249,6 +249,18 @@ Die Seite eines Epics oder Vorgangs zeigt die Initiative, zu der er gehört.
 4. Die Spalte wird von Hand gewählt. Sagen die Tage etwas anderes, schreibt es die Karte, und nichts verschiebt sich von selbst.
 5. Filter und Ansicht lassen sich unter **Gespeicherte Ansichten** behalten, für Sie oder für alle.
 
+<!-- help: Product::Backlog Product::Order -->
+## Ein Backlog über alle Projekte eines Produkts ordnen
+
+Öffnen Sie ein Produkt, dann **Backlog**. Es zeigt die offenen Vorgänge aller seiner Projekte in einer Reihenfolge.
+
+1. Ziehen Sie einen Vorgang an einen anderen Platz oder wählen Sie **Verschieben**: einen Platz nach oben oder unten, an den Anfang, ans Ende oder an einen Platz nach Nummer. Die Reihenfolge in jedem Projekt bleibt, wie sie ist.
+2. Sagen Sie, wie weit ein Vorgang ausgearbeitet ist: **Neu**, **Im Gespräch** oder **Bereit**. Unter **Produkt bearbeiten** wählen Sie, was ein Vorgang dafür braucht: eine Beschreibung, eine Checkliste mit Abnahmekriterien, eine Schätzung. Fehlt etwas, bleibt er, wie er war, und die Seite nennt es.
+3. Filtern Sie nach Projekt und Stand, um zu sehen, was beginnen kann.
+4. Wer die Vorgänge eines Projekts ordnen darf, kann die Reihenfolge des Produkts übernehmen, hier unter **Reihenfolge in den Projekten** oder im Backlog des Projekts. Zuerst sehen Sie die alten und neuen Plätze. Am selben Tag lässt es sich zurücknehmen.
+
+Vorgänge aus Projekten, die Sie nicht öffnen können, werden nicht gezeigt.
+
 <!-- help: Product::Releases Product::Release -->
 ## Ein Release planen und Vorgänge aufnehmen
 

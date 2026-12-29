@@ -21,6 +21,7 @@ const props = defineProps<{
     people?: Named[];
     colors?: string[];
     measures?: string[];
+    needs?: string[];
 }>();
 
 defineOptions({
@@ -149,6 +150,7 @@ function close(closed: boolean): void {
             :people="people ?? []"
             :colors="colors ?? []"
             :measures="measures ?? []"
+            :needs="needs ?? []"
             self=""
         />
         <FormDialog

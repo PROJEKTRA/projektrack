@@ -21,6 +21,7 @@ const props = defineProps<{
     people: Named[];
     colors: string[];
     measures: string[];
+    needs: string[];
     /** Who is proposed as responsible for a new one. */
     self: string;
 }>();
@@ -33,6 +34,7 @@ const form = useForm({
     responsible_id: '',
     color: 'blue',
     measure: 'points',
+    ready_needs: [] as string[],
     projects: [] as string[],
 });
 const errors = computed(() => form.errors as Errors);
@@ -51,6 +53,7 @@ watch(open, (now) => {
         : props.self;
     form.color = props.product?.color ?? props.colors[0] ?? 'blue';
     form.measure = props.product?.measure ?? 'points';
+    form.ready_needs = [...(props.product?.ready_needs ?? [])];
     form.projects = [];
 });
 
@@ -151,6 +154,18 @@ const people = computed(() => [
             :errors="errors"
             :rows="3"
             :maxlength="5000"
+        />
+        <CheckList
+            v-model="form.ready_needs"
+            class="sm:col-span-2"
+            :label="$t('product:field.ready_needs')"
+            :hint="$t('product:field.ready_needs_hint')"
+            :options="
+                needs.map((n) => ({
+                    id: n,
+                    name: $t(`product:ready.${n}`),
+                }))
+            "
         />
         <CheckList
             v-if="!product"

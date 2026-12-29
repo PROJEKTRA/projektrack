@@ -24,6 +24,7 @@ defineProps<{
     people?: Named[];
     colors?: string[];
     measures?: string[];
+    needs?: string[];
 }>();
 
 defineOptions({
@@ -128,6 +129,7 @@ const creating = ref(false);
         :people="people ?? []"
         :colors="colors ?? []"
         :measures="measures ?? []"
+        :needs="needs ?? []"
         :self="page.props.auth.user?.id ?? ''"
     />
 </template>

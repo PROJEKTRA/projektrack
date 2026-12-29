@@ -2461,5 +2461,7 @@
     "gantt.back": "{name} is back where it was.",
     "gantt.kept": "{name}: {days}.",
     "gantt.moved": "{name}: {days}. Enter keeps it, Escape takes it back.",
-    "keys.gantt_month": "Move the chosen bar by a month, Enter keeps it"
+    "keys.gantt_month": "Move the chosen bar by a month, Enter keeps it",
+    "audit.action.product.order_returned": "Order of a product taken back from a project",
+    "audit.action.product.order_taken": "Order of a product taken over by a project"
 }

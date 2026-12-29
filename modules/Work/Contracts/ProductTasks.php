@@ -43,6 +43,29 @@ interface ProductTasks
     public function search(array $projectIds, string $text, User $user, int $most = 20): array;
 
     /**
+     * The open tasks of projects, each project in its own order; it says nothing about them and asks for no right.
+     *
+     * @param  list<string>  $projectIds
+     * @return list<array{id: string, project_id: string}>
+     */
+    public function open(array $projectIds): array;
+
+    /** @return array{description: bool, checklist: bool} what a task has; asks for no right */
+    public function described(string $id): array;
+
+    /** Whether the person may order the tasks of a project. */
+    public function mayOrder(User $user, string $projectId): bool;
+
+    /**
+     * Gives the open tasks of a project the order of this list; those that are not in it come after them. Done tasks
+     * and tasks of other levels keep their place.
+     *
+     * @param  list<string>  $ids
+     * @return list<string> the order before
+     */
+    public function reorder(string $projectId, array $ids, User $actor): array;
+
+    /**
      * The tasks and epics that are in a release themselves, and the tasks that are in it through their epic.
      *
      * @return list<Row>

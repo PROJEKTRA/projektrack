@@ -2461,5 +2461,7 @@
     "gantt.back": "{name} vuelve a estar donde estaba.",
     "gantt.kept": "{name}: {days}.",
     "gantt.moved": "{name}: {days}. Intro lo mantiene, Escape lo deshace.",
-    "keys.gantt_month": "Mover la barra un mes, Intro la mantiene"
+    "keys.gantt_month": "Mover la barra un mes, Intro la mantiene",
+    "audit.action.product.order_returned": "Orden de un producto deshecho en un proyecto",
+    "audit.action.product.order_taken": "Un proyecto adoptó el orden de un producto"
 }

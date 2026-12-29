@@ -8,6 +8,8 @@
 use App\Http\Middleware\GuardApiRequest;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
+use Modules\Product\Http\BacklogApiController;
+use Modules\Product\Http\BacklogController;
 use Modules\Product\Http\GoalApiController;
 use Modules\Product\Http\GoalController;
 use Modules\Product\Http\InitiativeApiController;
@@ -60,6 +62,16 @@ $initiatives = [
     ['delete', '{product}/initiatives/{initiative}/deleted', 'restore', 'initiatives.restore', $manage],
 ];
 
+$backlog = [
+    ['get', '{product}/backlog', 'index', 'backlog.index', $view],
+    ['put', '{product}/backlog/{issue}/place', 'move', 'backlog.move', $manage],
+    ['put', '{product}/backlog/{issue}/refinement', 'refine', 'backlog.refine', $manage],
+    // Also needs the right to order the tasks of the project.
+    ['get', '{product}/backlog/order', 'order', 'backlog.order', $view],
+    ['put', '{product}/backlog/order', 'take', 'backlog.take', $view],
+    ['delete', '{product}/backlog/order', 'giveBack', 'backlog.back', $view],
+];
+
 $roadmap = [
     ['get', 'roadmap', 'index', 'roadmap', $view],
 ];
@@ -75,12 +87,13 @@ $goals = [
 
 $pages = [
     [RoadmapController::class, RoadmapApiController::class, $roadmap],
+    [BacklogController::class, BacklogApiController::class, $backlog],
     [GoalController::class, GoalApiController::class, $goals],
     [ProductController::class, ProductApiController::class, $products],
     [ReleaseController::class, ReleaseApiController::class, $releases],
     [InitiativeController::class, InitiativeApiController::class, $initiatives],
 ];
-$ids = ['product', 'release', 'initiative', 'goal'];
+$ids = ['product', 'release', 'initiative', 'goal', 'issue'];
 
 Route::middleware(['web', 'auth', 'verified', 'module:product'])->prefix('products')->name('product.')->group(function () use ($pages, $ids) {
     foreach ($pages as [$controller, , $routes]) {

@@ -2461,5 +2461,7 @@
     "gantt.back": "عاد {name} إلى مكانه.",
     "gantt.kept": "{name}: {days}.",
     "gantt.moved": "{name}: {days}. مفتاح Enter يثبته و Escape يعيده.",
-    "keys.gantt_month": "نقل الشريط المختار شهرًا، و Enter يثبته"
+    "keys.gantt_month": "نقل الشريط المختار شهرًا، و Enter يثبته",
+    "audit.action.product.order_returned": "ترتيب منتج: أُلغي في مشروع",
+    "audit.action.product.order_taken": "مشروع اعتمد ترتيب منتج"
 }

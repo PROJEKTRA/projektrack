@@ -61,6 +61,13 @@ final class ReleasesOfTasks implements Releases
         return $initiative === null ? null : ['id' => $initiative->id, 'name' => $initiative->title, 'href' => route('product.initiatives.show', [$initiative->product_id, $initiative->id], false)];
     }
 
+    public function order(string $projectId): ?array
+    {
+        $product = $this->shown() ? Product::query()->where('state', 'active')->whereIn('id', ProductProject::query()->where('project_id', $projectId)->select('product_id'))->first() : null;
+
+        return $product === null ? null : ['name' => $product->name, 'href' => route('product.backlog.order', ['product' => $product->id, 'project' => $projectId], false)];
+    }
+
     public function problem(string $releaseId, string $projectId): ?string
     {
         $release = $this->modules->isEnabled('product') ? Release::query()->find($releaseId) : null;

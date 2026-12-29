@@ -37,6 +37,11 @@ final class NoReleases implements Releases
         return null;
     }
 
+    public function order(string $projectId): null
+    {
+        return null;
+    }
+
     public function problem(string $releaseId, string $projectId): string
     {
         return (string) __('work:errors.release');

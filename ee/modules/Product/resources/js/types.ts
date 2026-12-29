@@ -12,6 +12,8 @@ export type Product = {
     state: 'active' | 'closed';
     color: string;
     measure: string;
+    /** What a task needs before it is ready. */
+    ready_needs: string[];
     responsible: Named | null;
     projects: Named[];
 };

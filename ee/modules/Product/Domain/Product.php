@@ -25,15 +25,21 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $state active or closed
  * @property string $color
  * @property string $measure what its sums count (S-1939)
+ * @property list<string>|null $ready_needs what a task needs before it is ready (S-1938)
  * @property-read Collection<int, ProductProject> $projects
  */
-#[Fillable(['name', 'key', 'description', 'responsible_id', 'state', 'color', 'measure'])]
+#[Fillable(['name', 'key', 'description', 'responsible_id', 'state', 'color', 'measure', 'ready_needs'])]
 class Product extends Model
 {
     use BelongsToTenant, HasUlids;
 
     /** Colors of the charts, which are right in light and dark. */
     public const array COLORS = ['blue', 'orange', 'navy', 'teal', 'gray', 'indigo'];
+
+    protected function casts(): array
+    {
+        return ['ready_needs' => 'array'];
+    }
 
     /** @return HasMany<ProductProject, $this> */
     public function projects(): HasMany

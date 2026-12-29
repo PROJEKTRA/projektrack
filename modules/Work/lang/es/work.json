@@ -646,5 +646,6 @@
     "errors.release": "Esta versión no está abierta para tareas de este proyecto.",
     "errors.release_part": "Una subtarea va con su tarea a una versión.",
     "field.size": "Talla",
-    "field.initiative": "Iniciativa"
+    "field.initiative": "Iniciativa",
+    "backlog.product_order": "Orden de {name}"
 }

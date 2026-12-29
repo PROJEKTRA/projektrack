@@ -35,6 +35,13 @@ interface Releases
      */
     public function initiative(array $issueIds): ?array;
 
+    /**
+     * Where the open tasks of a project can take over the order of a product; null when there is none to see.
+     *
+     * @return array{name: string, href: string}|null
+     */
+    public function order(string $projectId): ?array;
+
     /** Why a task of the project cannot go to the release, in the language of the person; null when it can. */
     public function problem(string $releaseId, string $projectId): ?string;
 }

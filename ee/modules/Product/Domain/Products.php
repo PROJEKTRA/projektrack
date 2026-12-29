@@ -18,7 +18,7 @@ use Modules\Work\Contracts\ProductTasks;
 /**
  * Making and changing products (S-1932). The caller checks the permissions.
  *
- * @phpstan-type Values array{name: string, key: string, description: string|null, responsible_id: string|null, color: string, measure: string}
+ * @phpstan-type Values array{name: string, key: string, description: string|null, responsible_id: string|null, color: string, measure: string, ready_needs: list<string>}
  */
 final class Products
 {

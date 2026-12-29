@@ -15,6 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Response as Page;
 use Modules\Product\Domain\Access;
+use Modules\Product\Domain\Backlog;
 use Modules\Product\Domain\Product;
 use Modules\Product\Domain\ProductProject;
 use Modules\Product\Domain\Products;
@@ -30,12 +31,12 @@ use Symfony\Component\HttpFoundation\Response;
 class ProductController extends Screen
 {
     private const array ROW = ['type' => 'object', 'required' => ['id', 'key', 'name', 'state'], 'properties' => [
-        'id' => ['type' => 'string'], 'key' => ['type' => 'string'], 'name' => ['type' => 'string'], 'description' => ['type' => ['string', 'null']], 'state' => ['type' => 'string', 'enum' => ['active', 'closed']], 'color' => ['type' => 'string', 'enum' => Product::COLORS], 'measure' => ['type' => 'string', 'enum' => Progress::MEASURES],
+        'id' => ['type' => 'string'], 'key' => ['type' => 'string'], 'name' => ['type' => 'string'], 'description' => ['type' => ['string', 'null']], 'state' => ['type' => 'string', 'enum' => ['active', 'closed']], 'color' => ['type' => 'string', 'enum' => Product::COLORS], 'measure' => ['type' => 'string', 'enum' => Progress::MEASURES], 'ready_needs' => ['type' => 'array', 'items' => ['type' => 'string', 'enum' => Backlog::NEEDS]],
         'responsible' => self::NAMED, 'projects' => ['type' => 'array', 'description' => 'Only the projects the token user may open.', 'items' => ['type' => 'object', 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string']]]],
     ]];
 
     private const array INPUT = ['type' => 'object', 'required' => ['name', 'key'], 'properties' => [
-        'name' => ['type' => 'string', 'maxLength' => 120], 'key' => ['type' => 'string', 'pattern' => '^[A-Za-z][A-Za-z0-9]{1,9}$'], 'description' => ['type' => ['string', 'null']], 'responsible_id' => ['type' => ['string', 'null'], 'description' => 'Left out of a new product: the token user.'], 'color' => ['type' => 'string', 'enum' => Product::COLORS], 'measure' => ['type' => 'string', 'enum' => Progress::MEASURES, 'description' => 'What sums of the product count. Changing it changes no task.'],
+        'name' => ['type' => 'string', 'maxLength' => 120], 'key' => ['type' => 'string', 'pattern' => '^[A-Za-z][A-Za-z0-9]{1,9}$'], 'description' => ['type' => ['string', 'null']], 'responsible_id' => ['type' => ['string', 'null'], 'description' => 'Left out of a new product: the token user.'], 'color' => ['type' => 'string', 'enum' => Product::COLORS], 'measure' => ['type' => 'string', 'enum' => Progress::MEASURES, 'description' => 'What sums of the product count. Changing it changes no task.'], 'ready_needs' => ['type' => 'array', 'items' => ['type' => 'string', 'enum' => Backlog::NEEDS], 'description' => 'What a task needs before it can be "ready".'],
         'projects' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Ids of projects. Only for a new product; later with PUT /products/{product}/projects.'],
     ]];
 
@@ -111,14 +112,14 @@ class ProductController extends Screen
 
     /**
      * @param  list<Product>  $products
-     * @return list<array{id: string, key: string, name: string, description: string|null, state: string, color: string, measure: string, responsible: array{id: string, name: string}|null, projects: list<array{id: string, name: string}>}>
+     * @return list<array{id: string, key: string, name: string, description: string|null, state: string, color: string, measure: string, ready_needs: list<string>, responsible: array{id: string, name: string}|null, projects: list<array{id: string, name: string}>}>
      */
     public static function rows(array $products, Access $access, User $user): array
     {
         $people = $access->names(array_map(fn (Product $p): ?string => $p->responsible_id, $products));
 
         return array_map(fn (Product $p): array => [
-            'id' => $p->id, 'key' => $p->key, 'name' => $p->name, 'description' => $p->description, 'state' => $p->state, 'color' => $p->color, 'measure' => $p->measure,
+            'id' => $p->id, 'key' => $p->key, 'name' => $p->name, 'description' => $p->description, 'state' => $p->state, 'color' => $p->color, 'measure' => $p->measure, 'ready_needs' => $p->ready_needs ?? [],
             'responsible' => $p->responsible_id === null ? null : ['id' => $p->responsible_id, 'name' => $people[$p->responsible_id] ?? ''],
             'projects' => $access->projects($p->projects->map(fn (ProductProject $link): string => $link->project_id), $user),
         ], $products);
@@ -127,7 +128,7 @@ class ProductController extends Screen
     /** @return array<string, mixed> what the form of a product offers, only to who may use it */
     private static function choices(Access $access, User $user): array
     {
-        return $access->may($user, 'product.manage') ? ['projects' => $access->choices($user), 'people' => $access->people(), 'colors' => Product::COLORS, 'measures' => Progress::MEASURES] : [];
+        return $access->may($user, 'product.manage') ? ['projects' => $access->choices($user), 'people' => $access->people(), 'colors' => Product::COLORS, 'measures' => Progress::MEASURES, 'needs' => Backlog::NEEDS] : [];
     }
 
     /** @return Values */
@@ -135,12 +136,12 @@ class ProductController extends Screen
     {
         $request->validate([
             'name' => ['required', 'string', 'max:120'], 'key' => ['required', 'string', 'regex:/^[a-z][a-z0-9]{1,9}\z/i'], 'description' => ['nullable', 'string', 'max:5000'],
-            'responsible_id' => ['nullable', 'string', 'ulid'], 'color' => ['sometimes', Rule::in(Product::COLORS)], 'measure' => ['sometimes', Rule::in(Progress::MEASURES)], 'projects' => ['sometimes', 'list', 'max:200'], 'projects.*' => ['string', 'ulid'],
+            'responsible_id' => ['nullable', 'string', 'ulid'], 'color' => ['sometimes', Rule::in(Product::COLORS)], 'measure' => ['sometimes', Rule::in(Progress::MEASURES)], 'ready_needs' => ['sometimes', 'list'], 'ready_needs.*' => [Rule::in(Backlog::NEEDS)], 'projects' => ['sometimes', 'list', 'max:200'], 'projects.*' => ['string', 'ulid'],
         ], ['key.regex' => __('product:errors.key_form')], ['name' => __('product:field.name'), 'key' => __('product:field.key')]);
 
         return [
             'name' => (string) self::text($request, 'name'), 'key' => (string) self::text($request, 'key'), 'description' => self::text($request, 'description'),
-            'responsible_id' => self::text($request, 'responsible_id') ?? $maker?->id, 'color' => self::text($request, 'color') ?? $now->color ?? Product::COLORS[0], 'measure' => self::text($request, 'measure') ?? $now->measure ?? 'points',
+            'responsible_id' => self::text($request, 'responsible_id') ?? $maker?->id, 'color' => self::text($request, 'color') ?? $now->color ?? Product::COLORS[0], 'measure' => self::text($request, 'measure') ?? $now->measure ?? 'points', 'ready_needs' => $request->has('ready_needs') ? array_values(array_unique(self::list($request, 'ready_needs'))) : $now->ready_needs ?? [],
         ];
     }
 }
