@@ -2444,5 +2444,9 @@
     "users.last_day": "روز آخر در شرکت",
     "users.last_day_early": "روز آخر پیش از روز اول است.",
     "validation.attributes.first_day": "روز اول",
-    "validation.attributes.last_day": "روز آخر"
+    "validation.attributes.last_day": "روز آخر",
+    "figures.period_too_long": "دوره بیش از حد طولانی است. حداکثر {months} ماه در هر بار ممکن است.",
+    "figures.unknown": "شاخصی با نام «{figure}» وجود ندارد.",
+    "figures.not_by": "شاخص «{figure}» را نمی‌توان بر اساس {by} خواست.",
+    "figures.too_many": "پاسخ بیش از {rows} ردیف دارد. شاخص‌های کمتر یا دوره کوتاه‌تری بخواهید."
 }

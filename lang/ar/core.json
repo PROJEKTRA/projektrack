@@ -2444,5 +2444,9 @@
     "users.last_day": "اليوم الأخير في الشركة",
     "users.last_day_early": "اليوم الأخير يسبق اليوم الأول.",
     "validation.attributes.first_day": "اليوم الأول",
-    "validation.attributes.last_day": "اليوم الأخير"
+    "validation.attributes.last_day": "اليوم الأخير",
+    "figures.period_too_long": "الفترة طويلة جدًا. يمكن طلب {months} شهرًا كحد أقصى في المرة الواحدة.",
+    "figures.unknown": "لا يوجد مؤشر باسم \"{figure}\".",
+    "figures.not_by": "لا يمكن طلب المؤشر \"{figure}\" حسب {by}.",
+    "figures.too_many": "الإجابة تتجاوز {rows} صفًا. اطلب مؤشرات أقل أو فترة أقصر."
 }

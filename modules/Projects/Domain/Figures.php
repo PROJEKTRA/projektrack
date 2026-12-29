@@ -14,6 +14,7 @@ use Brick\Math\BigRational;
 use Brick\Math\RoundingMode;
 use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BilledWork;
+use Modules\Projects\Contracts\PeopleMinutes;
 use Modules\Projects\Contracts\PurchasedCosts;
 use Modules\Projects\Contracts\RebilledExpenses;
 use Modules\Projects\Contracts\WorkValues;
@@ -31,6 +32,8 @@ use Modules\Projects\Contracts\WorkValues;
  * The project as a whole (S-1917) is the sum of these rows, never counted anew.
  *
  * @phpstan-type Sees array{sales: bool, cost: bool, invoices: bool}
+ * @phpstan-type Part array{sales_minor: int, cost_minor: int, without_sales: int, without_cost: int}
+ * @phpstan-type Read array{time: array<string, array{minutes: int, billable_minutes: int, contracts: array<string, array{minutes: int, billable_minutes: int}>}>, values: array<string, array{sales_minor: int, cost_minor: int, without_sales: int, without_cost: int, contracts: array<string, Part>}>, bought: array<string, int>, invoiced: array<string, array{contracts: array<string, int>, left_out: int}>, own: array<string, array{minor: int, counted: int, other: int}>, passed_on: array<string, array{count: int, minor: int, other: int}>}
  */
 final class Figures
 {
@@ -50,6 +53,7 @@ final class Figures
         private readonly MoneyBudget $money,
         private readonly RebilledExpenses $expenses,
         private readonly Settings $settings,
+        private readonly PeopleMinutes $people,
     ) {}
 
     /** Whether time is charged by the hour: by the contract it stands on, without one by the project. */
@@ -90,24 +94,115 @@ final class Figures
      */
     public function of(Project $project, iterable $packages, iterable $contracts, User $user): array
     {
+        $contracts = array_values([...$contracts]);
         $sees = $this->sees($user, $project->id);
-        $budget = $user->can('projects.budget.view', $project);
-        $time = $this->minutes->byWorkPackage($project->id);
-        $values = $sees['sales'] || $sees['cost'] ? $this->values->byWorkPackage($project->id, $project->currency) : [];
-        $billed = $sees['invoices'] ? $this->billed->byWorkPackage($project->id, $project->currency) : [];
+        $read = $this->read([$project->id => $project], [$project->id => $contracts], [$project->id => $sees], null, null);
 
-        $bought = $sees['cost'] ? $this->purchases->byWorkPackage($project->id, $project->currency) : [];
+        return $this->count($project, array_values([...$packages]), $contracts, $sees, $user->can('projects.budget.view', $project), $read, $sees['invoices'] ? $this->billed->byWorkPackage($project->id, $project->currency) : []);
+    }
+
+    /**
+     * The line of each of several projects (S-2044): the same count as of() for one, with as many questions to the
+     * database for many projects as for few of the same currencies. With a period only the time worked, the expenses
+     * spent and the invoices issued in it count; a plan and a budget are those of today.
+     *
+     * @param  list<Project>  $projects  that the user may open
+     * @param  string|null  $from  first and last day (Y-m-d), both included; null for all
+     * @return array<string, array<string, int|null>> by project; what the user may not see in one is left out there
+     */
+    public function lines(array $projects, User $user, ?string $from = null, ?string $to = null): array
+    {
+        $byId = $sees = $packages = $contracts = [];
+        foreach ($projects as $project) {
+            $byId[$project->id] = $project;
+            $sees[$project->id] = $this->sees($user, $project->id);
+        }
+        foreach (WorkPackage::query()->whereIn('project_id', array_keys($byId))->orderBy('path')->get() as $package) {
+            $packages[$package->project_id][] = $package;
+        }
+        foreach (Contract::query()->whereIn('project_id', array_keys($byId))->orderBy('number')->get() as $contract) {
+            $contracts[$contract->project_id][] = $contract;
+        }
+        $read = $this->read($byId, $contracts, $sees, $from, $to);
+        $booked = $from === null || $to === null ? null : $this->people->byPerson(array_keys($byId), $from, $to);
+        $lines = [];
+        foreach ($byId as $id => $project) {
+            $line = $this->count($project, $packages[$id] ?? [], $contracts[$id] ?? [], $sees[$id], $user->can('projects.budget.view', $project), $read, null)['project'];
+            $lines[$id] = $booked === null ? $line : [...$line, 'booked_minutes' => array_sum(array_column($booked[$id] ?? [], 'booked'))];
+        }
+
+        return $lines;
+    }
+
+    /**
+     * What the figures of projects are counted from: one question for each currency, never one for each project.
+     *
+     * @param  array<string, Project>  $projects  by id
+     * @param  array<string, list<Contract>>  $contracts  by project
+     * @param  array<string, Sees>  $sees  by project
+     * @return Read
+     */
+    private function read(array $projects, array $contracts, array $sees, ?string $from, ?string $to): array
+    {
+        $read = ['time' => $this->minutes->byWorkPackage(array_keys($projects), $from, $to), 'values' => [], 'bought' => [], 'invoiced' => [], 'own' => [], 'passed_on' => []];
+        $start = $this->settings->get('projects.expenses_in_cost_from');
+        $asked = [];
+        foreach ($projects as $id => $project) {
+            $asked[$project->currency] ??= ['valued' => [], 'cost' => [], 'budget' => [], 'agreed' => []];
+            if ($sees[$id]['sales'] || $sees[$id]['cost']) {
+                $asked[$project->currency]['valued'][] = $id;
+            }
+            if ($sees[$id]['cost']) {
+                $asked[$project->currency]['cost'][] = $id;
+            }
+            if ($sees[$id]['sales'] && $project->budget_minor !== null) {
+                $asked[$project->currency]['budget'][] = $id;
+            }
+            $numbers = [];
+            foreach ($contracts[$id] ?? [] as $contract) {
+                $numbers[$contract->id] = $contract->number;
+            }
+            // Invoices matter where a price is agreed, for who sees value, cost and invoices.
+            if ($sees[$id]['sales'] && $sees[$id]['cost'] && $sees[$id]['invoices'] && array_any($contracts[$id] ?? [], fn (Contract $c): bool => in_array($c->contract_type, self::AGREED, true))) {
+                $asked[$project->currency]['agreed'][$id] = ['contracts' => $numbers, 'company' => $project->company_id];
+            }
+        }
+        foreach ($asked as $currency => $of) {
+            $read['values'] += $of['valued'] === [] ? [] : $this->values->byWorkPackage($of['valued'], $currency, $from, $to);
+            $read['bought'] += $of['cost'] === [] ? [] : $this->purchases->byWorkPackage($of['cost'], $currency, $from, $to);
+            $read['own'] += $of['cost'] === [] ? [] : $this->expenses->own($of['cost'], $currency, is_string($start) && $start !== '' ? $start : null, $from, $to);
+            $read['passed_on'] += $of['budget'] === [] ? [] : $this->expenses->approvedOf($of['budget'], $currency);
+            $read['invoiced'] += $of['agreed'] === [] ? [] : $this->billed->invoiced($of['agreed'], $currency, $from, $to);
+        }
+
+        return $read;
+    }
+
+    /**
+     * @param  list<WorkPackage>  $packages  of the project
+     * @param  list<Contract>  $contracts  of the project
+     * @param  Sees  $sees
+     * @param  Read  $read
+     * @param  array<string, array{minutes: int, sales_minor: int, without_sales: int, contracts: array<string, array{minutes: int, sales_minor: int, without_sales: int}>}>|null  $billed  null when only the line of the project is asked
+     * @return array{packages: array<string, array<string, int|null>>, contracts: array<string, array<string, int|null>>, project: array<string, int|null>}
+     */
+    private function count(Project $project, array $packages, array $contracts, array $sees, bool $budget, array $read, ?array $billed): array
+    {
+        $own = [];
+        foreach ($packages as $package) {
+            $own[$package->id] = true;
+        }
+        $time = array_intersect_key($read['time'], $own);
+        $values = array_intersect_key($read['values'], $own);
+        $bought = array_intersect_key($read['bought'], $own);
 
         $types = [];
-        $numbers = [];
         foreach ($contracts as $contract) {
             $types[$contract->id] = $contract->contract_type;
-            $numbers[$contract->id] = $contract->number;
         }
         $margins = $sees['sales'] && $sees['cost'];
-        $invoiced = $margins && $sees['invoices'] && array_intersect($types, self::AGREED) !== [] ? $this->billed->invoiced($project->id, $project->currency, $numbers, $project->company_id) : null;
+        $invoiced = $read['invoiced'][$project->id] ?? null;
 
-        $packages = array_values([...$packages]);
         $percent = Progress::of($packages);
         $rows = [];
         $sums = [];
@@ -158,7 +253,7 @@ final class Figures
                 ];
             }
         }
-        foreach ($billed as $package) {
+        foreach ($billed ?? [] as $package) {
             foreach ($package['contracts'] as $contract => $part) {
                 $parts[$contract][] = ['invoiced_minutes' => $part['minutes'], 'invoiced_sales_minor' => $part['sales_minor'], 'invoiced_without_sales' => $part['without_sales']];
             }
@@ -181,7 +276,7 @@ final class Figures
             $billable = $sum['billable_minutes'] ?? 0;
             $sales = $sum['sales_minor'] ?? 0;
             $money = [];
-            if ($budget && $sees['sales'] && $contract->budget_minor !== null) {
+            if ($billed !== null && $budget && $sees['sales'] && $contract->budget_minor !== null) {
                 $expenses ??= $this->money->expenses($project->id, $project->currency);
                 $used = $sales + $expenses['expenses_minor'];
                 $money = ['budget_minor' => $contract->budget_minor, 'used_minor' => $used, 'left_minor' => $contract->budget_minor - $used, ...$expenses];
@@ -212,7 +307,7 @@ final class Figures
             ];
         }
 
-        return ['packages' => $rows, 'contracts' => $totals, 'project' => $this->whole($project, $packages, $rows, $totals, $types, $sees, $budget)];
+        return ['packages' => $rows, 'contracts' => $totals, 'project' => $this->whole($project, $packages, $rows, $totals, $types, $sees, $budget, $read)];
     }
 
     /**
@@ -224,9 +319,10 @@ final class Figures
      * @param  array<string, array<string, int|null>>  $totals  by contract
      * @param  array<string, string>  $types  by contract
      * @param  Sees  $sees
+     * @param  Read  $read
      * @return array<string, int|null>
      */
-    private function whole(Project $project, array $packages, array $rows, array $totals, array $types, array $sees, bool $budget): array
+    private function whole(Project $project, array $packages, array $rows, array $totals, array $types, array $sees, bool $budget, array $read): array
     {
         $sum = [];
         foreach ($packages as $package) {
@@ -241,8 +337,7 @@ final class Figures
             $line += ['sales_minor' => $sum['sales_minor'] ?? 0, 'without_sales' => $sum['without_sales'] ?? 0];
         }
         if ($sees['cost']) {
-            $from = $this->settings->get('projects.expenses_in_cost_from');
-            $own = $this->expenses->own([$project->id], $project->currency, is_string($from) && $from !== '' ? $from : null)[$project->id] ?? ['minor' => 0, 'counted' => 0, 'other' => 0];
+            $own = $read['own'][$project->id] ?? ['minor' => 0, 'counted' => 0, 'other' => 0];
             $line += [
                 'planned_cost_minor' => $sum['planned_cost_minor'] ?? null, 'without_planned_cost' => count(array_filter($packages, fn (WorkPackage $p): bool => $p->planned_cost_minor === null)),
                 'cost_minor' => $sum['cost_minor'] ?? 0, 'without_cost' => $sum['without_cost'] ?? 0, 'purchased_minor' => $sum['purchased_minor'] ?? 0,
@@ -271,13 +366,13 @@ final class Figures
             $unpriced = self::byTheHour($project, null) ? 0 : $loose;
             $known = $unpriced === 0 && $hourly['without_sales'] === 0;
             $line += [
-                'income_minor' => $known ? $income + $hourly['sales_minor'] : null, 'unpriced_minutes' => $unpriced,
+                'income_minor' => $known ? $income + $hourly['sales_minor'] : null, 'income_without_sales' => $hourly['without_sales'], 'unpriced_minutes' => $unpriced,
                 ...($agreed === [] ? [] : ['invoices_left_out' => max(0, ...array_map(fn (array $total): int => $total['invoices_left_out'] ?? 0, array_values($totals)))]),
                 ...self::margin($known && ($line['without_cost'] ?? 0) === 0 ? $income + $hourly['sales_minor'] : null, $line['cost_total_minor'] ?? 0),
             ];
         }
 
-        return [...$line, ...($budget && $sees['sales'] ? $this->money->ofProject($project, $line['sales_minor'] ?? 0) : [])];
+        return [...$line, ...($budget && $sees['sales'] ? $this->money->ofProject($project, $line['sales_minor'] ?? 0, $read['passed_on'][$project->id] ?? ['count' => 0, 'minor' => 0, 'other' => 0]) : [])];
     }
 
     /**

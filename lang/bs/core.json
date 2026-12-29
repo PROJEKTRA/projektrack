@@ -2444,5 +2444,9 @@
     "users.last_day": "Posljednji dan u firmi",
     "users.last_day_early": "Posljednji dan je prije prvog.",
     "validation.attributes.first_day": "prvi dan",
-    "validation.attributes.last_day": "posljednji dan"
+    "validation.attributes.last_day": "posljednji dan",
+    "figures.period_too_long": "Period je predug. Odjednom se može tražiti najviše {months} mjeseci.",
+    "figures.unknown": "Pokazatelj „{figure}“ ne postoji.",
+    "figures.not_by": "Pokazatelj „{figure}“ se ne može tražiti po: {by}.",
+    "figures.too_many": "Odgovor ima više od {rows} redova. Tražite manje pokazatelja ili kraći period."
 }

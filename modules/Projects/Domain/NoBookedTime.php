@@ -10,9 +10,15 @@ namespace Modules\Projects\Domain;
 use Carbon\CarbonImmutable;
 use Modules\Projects\Contracts\BookedTime;
 use Modules\Projects\Contracts\LateBookings;
+use Modules\Projects\Contracts\PeopleMinutes;
 
-final class NoBookedTime implements BookedTime, LateBookings
+final class NoBookedTime implements BookedTime, LateBookings, PeopleMinutes
 {
+    public function byPerson(array $projectIds, string $from, string $to): array
+    {
+        return [];
+    }
+
     public function minutesByProject(array $projectIds): array
     {
         return [];

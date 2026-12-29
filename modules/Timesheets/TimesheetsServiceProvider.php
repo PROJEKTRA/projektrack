@@ -25,6 +25,7 @@ use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BookedTime;
 use Modules\Projects\Contracts\LateBookings;
 use Modules\Projects\Contracts\PackageUse;
+use Modules\Projects\Contracts\PeopleMinutes;
 use Modules\Rates\Contracts\JobRoleUse;
 use Modules\Timesheets\Contracts\ApprovedTime;
 use Modules\Timesheets\Contracts\BookingRoleGiven;
@@ -70,6 +71,7 @@ class TimesheetsServiceProvider extends ServiceProvider
         $this->app->bind(LateBookings::class, EntryTotals::class);
         $this->app->bind(PackageUse::class, PackageUsage::class);
         $this->app->bind(ApprovedMinutes::class, EntryTotals::class);
+        $this->app->bind(PeopleMinutes::class, EntryTotals::class);
         $this->app->bind(WorkedTime::class, EntryTotals::class);
         $this->app->bind(ApprovedTime::class, ApprovedEntries::class);
         $this->app->bind(TimeEntryState::class, ApprovedEntries::class);

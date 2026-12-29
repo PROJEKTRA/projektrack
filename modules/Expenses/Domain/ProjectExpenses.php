@@ -56,10 +56,20 @@ final class ProjectExpenses implements BillableExpenses, RebilledExpenses
 
     public function approved(string $projectId, string $currency): array
     {
-        $all = $this->modules->isEnabled('expenses') ? $this->billable([$projectId])->limit(null)->get() : new Collection;
-        $own = $all->where('currency', $currency);
+        return $this->approvedOf([$projectId], $currency)[$projectId] ?? ['count' => 0, 'minor' => 0, 'other' => 0];
+    }
 
-        return ['count' => $own->count(), 'minor' => (int) $own->sum($this->net(...)), 'other' => $all->count() - $own->count()];
+    public function approvedOf(array $projectIds, string $currency): array
+    {
+        $sums = [];
+        foreach ($this->modules->isEnabled('expenses') ? $this->billable($projectIds)->limit(null)->get() : [] as $expense) {
+            $sum = $sums[$expense->project_id] ?? ['count' => 0, 'minor' => 0, 'other' => 0];
+            $sums[$expense->project_id] = $expense->currency === $currency
+                ? [...$sum, 'count' => $sum['count'] + 1, 'minor' => $sum['minor'] + $this->net($expense)]
+                : [...$sum, 'other' => $sum['other'] + 1];
+        }
+
+        return $sums;
     }
 
     public function own(array $projectIds, string $currency, ?string $countedFrom, ?string $from = null, ?string $to = null): array

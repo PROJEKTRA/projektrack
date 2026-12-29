@@ -72,8 +72,8 @@ final class WebsiteExample
         $this->design = $this->package('Design', 2_400, 160_000, '2027-03-01', '2027-03-12', 100);
         $this->build = $this->package('Build', 6_000, 400_000, '2027-03-15', '2027-04-09', 50);
         $this->launch = $this->package('Launch', 1_200, 80_000, '2027-04-12', '2027-04-14', 0);
-        app(Rates::class)->add('tenant', null, '100', 'BAM', '2027-01-01', $this->lejla);
-        app(Rates::class)->add('tenant', null, '40', 'BAM', '2027-01-01', $this->lejla, 'cost');
+        app(Rates::class)->add('tenant', null, '100', 'BAM', '2026-01-01', $this->lejla);
+        app(Rates::class)->add('tenant', null, '40', 'BAM', '2026-01-01', $this->lejla, 'cost');
         self::fresh();
     }
 
@@ -159,8 +159,12 @@ final class WebsiteExample
         return TimeEntry::query()->create(['user_id' => ($person ?? $this->emir)->id, 'project_id' => $package->project_id, 'work_package_id' => $package->id, 'contract_id' => $package->contract_id, 'work_date' => $date, 'duration_minutes' => $minutes, 'billable_minutes' => $minutes, 'status' => 'submitted', 'submitted_at' => now()]);
     }
 
-    /** An issued invoice over a flat price, on a contract of the project. */
-    public function invoice(string $price, ?Contract $contract, string $date = '2027-03-31'): Invoice
+    /**
+     * An issued invoice over a flat price, on a contract of the project.
+     *
+     * @param  array<string, string|null>  $values
+     */
+    public function invoice(string $price, ?Contract $contract, string $date = '2027-03-31', array $values = []): Invoice
     {
         if (app(Settings::class)->get('invoices.legal_name') !== 'Demo d.o.o. Prodavac') {
             app(Settings::class)->save('invoices', ['legal_name' => 'Demo d.o.o. Prodavac', 'street' => 'Ulica 1', 'postal_code' => '72270', 'city' => 'Travnik', 'tax_number' => '4200000000000', 'vat_id' => '200000000000', 'vat_status' => 'registered', 'bank' => 'Demo banka', 'iban' => 'BA391290079401028494', 'contact' => 'billing@example.test', 'legal_texts_confirmed' => true], self::person('admin', 'Amra'));
@@ -168,7 +172,7 @@ final class WebsiteExample
         }
         test()->travelTo("{$date} 09:00:00");
         $draft = app(Invoices::class)->draft($this->company->id, $date, $date, [['description' => 'Milestone', 'quantity' => '1', 'unit' => 'flat', 'unit_price' => $price, 'rate_class' => 'standard']], $this->lejla);
-        $draft->update(['project_id' => $this->project->id, 'contract_number' => $contract?->number, 'fiscal_reference' => 'FR-TEST-1']);
+        $draft->update(['project_id' => $this->project->id, 'contract_number' => $contract?->number, 'fiscal_reference' => 'FR-TEST-1', ...$values]);
         $issued = app(Invoices::class)->finalizeUnseen($draft, $this->lejla);
         test()->travelTo('2027-03-31 09:00:00');
 
@@ -183,9 +187,9 @@ final class WebsiteExample
             /** @param array<string, array<string, int>> $minor */
             public function __construct(private array $minor) {}
 
-            public function byWorkPackage(string $projectId, string $currency): array
+            public function byWorkPackage(string|array $projectIds, string $currency, ?string $from = null, ?string $to = null): array
             {
-                return array_map(array_sum(...), $this->minor);
+                return array_map(fn (array $days): int => array_sum(array_filter($days, fn (string $day): bool => $day >= ($from ?? '') && $day <= ($to ?? '9999'), ARRAY_FILTER_USE_KEY)), $this->minor);
             }
 
             public function exist(string $projectId): bool

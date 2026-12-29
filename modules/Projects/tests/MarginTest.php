@@ -89,7 +89,7 @@ function mgBought(array $minor): void
         /** @param array<string, int> $minor */
         public function __construct(private array $minor) {}
 
-        public function byWorkPackage(string $projectId, string $currency): array
+        public function byWorkPackage(string|array $projectIds, string $currency, ?string $from = null, ?string $to = null): array
         {
             return $this->minor;
         }

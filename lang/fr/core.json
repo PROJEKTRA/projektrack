@@ -2444,5 +2444,9 @@
     "users.last_day": "Dernier jour dans l'entreprise",
     "users.last_day_early": "Le dernier jour est avant le premier.",
     "validation.attributes.first_day": "premier jour",
-    "validation.attributes.last_day": "dernier jour"
+    "validation.attributes.last_day": "dernier jour",
+    "figures.period_too_long": "La période est trop longue. {months} mois au plus peuvent être demandés à la fois.",
+    "figures.unknown": "L'indicateur « {figure} » n'existe pas.",
+    "figures.not_by": "L'indicateur « {figure} » ne peut pas être demandé par {by}.",
+    "figures.too_many": "La réponse dépasse {rows} lignes. Demandez moins d'indicateurs ou une période plus courte."
 }

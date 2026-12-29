@@ -21,6 +21,14 @@ interface RebilledExpenses
     public function approved(string $projectId, string $currency): array;
 
     /**
+     * The same for several projects.
+     *
+     * @param  list<string>  $projectIds
+     * @return array<string, array{count: int, minor: int, other: int}> by project; one without any is missing
+     */
+    public function approvedOf(array $projectIds, string $currency): array;
+
+    /**
      * Approved expenses the customer does not pay (S-1917): what they cost the company, in minor units of the currency
      * given. "counted" is the part from a day on, "other" are those in another currency, counted only.
      *

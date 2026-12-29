@@ -18137,6 +18137,296 @@
                 ]
             }
         },
+        "/api/v1/figures": {
+            "get": {
+                "operationId": "api.v1.figures",
+                "tags": [
+                    "core"
+                ],
+                "summary": "The list of all figures the token user may read: key, unit, what each can be asked by (project, customer, person, month), its name and its formula in the language of the token user. A figure that needs a right or a scope the token lacks is not in it: values of time and cost need the scope rates:read, what was invoiced invoices:read.",
+                "x-scope": "projects:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "key",
+                                                    "unit",
+                                                    "by",
+                                                    "period",
+                                                    "name",
+                                                    "formula"
+                                                ],
+                                                "properties": {
+                                                    "key": {
+                                                        "type": "string"
+                                                    },
+                                                    "unit": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "minutes",
+                                                            "amount",
+                                                            "percent",
+                                                            "number"
+                                                        ],
+                                                        "description": "Amounts are minor units."
+                                                    },
+                                                    "by": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "project",
+                                                                "customer",
+                                                                "person",
+                                                                "month"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "period": {
+                                                        "type": "boolean",
+                                                        "description": "False when it says how things stand today, whatever the period."
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "formula": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/figures/values": {
+            "get": {
+                "operationId": "api.v1.figures.values",
+                "tags": [
+                    "core"
+                ],
+                "summary": "Values of figures (query): \"figures\" and \"by\" are lists with commas, \"by\" is project without anything else, \"from\" and \"to\" are days, both included. Only projects the token user may open count, and of these only those whose figure the user may see; by customer, month or person their values are added, each currency for itself. A value is \"not_known\" (null) when something in it is missing. By person needs the scope timesheets:read; it has the user and, in projects whose time the user approves, everybody. Ten years at most, by month or person two; not more than 10,000 rows.",
+                "x-scope": "projects:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "from",
+                                        "to",
+                                        "by",
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "from": {
+                                            "type": "string",
+                                            "format": "date"
+                                        },
+                                        "to": {
+                                            "type": "string",
+                                            "format": "date"
+                                        },
+                                        "by": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "figure",
+                                                    "unit",
+                                                    "state",
+                                                    "value",
+                                                    "missing"
+                                                ],
+                                                "properties": {
+                                                    "figure": {
+                                                        "type": "string"
+                                                    },
+                                                    "unit": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "minutes",
+                                                            "amount",
+                                                            "percent",
+                                                            "number"
+                                                        ],
+                                                        "description": "Amounts are minor units."
+                                                    },
+                                                    "project": {
+                                                        "type": "object",
+                                                        "required": [
+                                                            "id",
+                                                            "name"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            }
+                                                        }
+                                                    },
+                                                    "customer": {
+                                                        "type": "object",
+                                                        "required": [
+                                                            "id",
+                                                            "name"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            }
+                                                        }
+                                                    },
+                                                    "person": {
+                                                        "type": "object",
+                                                        "required": [
+                                                            "id",
+                                                            "name"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            }
+                                                        }
+                                                    },
+                                                    "month": {
+                                                        "type": "string",
+                                                        "description": "YYYY-MM"
+                                                    },
+                                                    "currency": {
+                                                        "type": "string",
+                                                        "description": "Of an amount; amounts in several currencies are never added."
+                                                    },
+                                                    "state": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "known",
+                                                            "not_known"
+                                                        ]
+                                                    },
+                                                    "value": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "missing": {
+                                                        "type": "integer",
+                                                        "description": "Entries that lack a value or a cost."
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/files": {
             "post": {
                 "operationId": "api.v1.files.store",
@@ -48076,6 +48366,9 @@
                                                         "null"
                                                     ]
                                                 },
+                                                "income_without_sales": {
+                                                    "type": "integer"
+                                                },
                                                 "unpriced_minutes": {
                                                     "type": "integer"
                                                 },
@@ -49559,6 +49852,9 @@
                                                         "integer",
                                                         "null"
                                                     ]
+                                                },
+                                                "income_without_sales": {
+                                                    "type": "integer"
                                                 },
                                                 "unpriced_minutes": {
                                                     "type": "integer"

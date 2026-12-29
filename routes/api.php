@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\CompanyBasicsController;
 use App\Http\Controllers\Api\V1\ContactDataController;
 use App\Http\Controllers\Api\V1\DepartmentController;
 use App\Http\Controllers\Api\V1\ExternalSharingController;
+use App\Http\Controllers\Api\V1\FigureController;
 use App\Http\Controllers\Api\V1\FileController;
 use App\Http\Controllers\Api\V1\GettingStartedController;
 use App\Http\Controllers\Api\V1\GlobalSearchController;
@@ -54,6 +55,10 @@ Route::prefix('v1')
 
         // PRD-CORE-08: every group needs the read scope of its module as well.
         Route::get('search', [GlobalSearchController::class, 'index'])->middleware('scope:core:read')->name('search');
+
+        // S-2044: every figure from one list; each asks for its own right and scope beside this one.
+        Route::get('figures', [FigureController::class, 'index'])->middleware('scope:projects:read')->name('figures');
+        Route::get('figures/values', [FigureController::class, 'values'])->middleware(['scope:projects:read', 'throttle:60,1,figures'])->name('figures.values');
 
         // S-1808, S-1809: each list needs the read scope of its module as well.
         Route::prefix('views')->name('views.')->controller(SavedViewController::class)->group(function () {

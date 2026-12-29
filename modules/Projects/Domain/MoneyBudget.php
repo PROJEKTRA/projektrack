@@ -40,14 +40,14 @@ final readonly class MoneyBudget
      * The budget of the project itself (S-1917): here every expense the customer pays counts, whatever its contract.
      *
      * @param  int  $sales  value of its approved time
+     * @param  array{count: int, minor: int, other: int}  $expenses  the approved expenses of the project that the customer pays
      * @return array{budget_minor: int, used_minor: int, left_minor: int, expenses_minor: int, expenses_not_counted: int}|array{} nothing without a budget
      */
-    public function ofProject(Project $project, int $sales): array
+    public function ofProject(Project $project, int $sales, array $expenses): array
     {
         if ($project->budget_minor === null) {
             return [];
         }
-        $expenses = $this->expenses->approved($project->id, $project->currency);
         $used = $sales + $expenses['minor'];
 
         return ['budget_minor' => $project->budget_minor, 'used_minor' => $used, 'left_minor' => $project->budget_minor - $used, 'expenses_minor' => $expenses['minor'], 'expenses_not_counted' => $expenses['other']];

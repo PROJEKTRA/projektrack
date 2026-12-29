@@ -2444,5 +2444,9 @@
     "users.last_day": "Letzter Tag in der Firma",
     "users.last_day_early": "Der letzte Tag liegt vor dem ersten.",
     "validation.attributes.first_day": "erster Tag",
-    "validation.attributes.last_day": "letzter Tag"
+    "validation.attributes.last_day": "letzter Tag",
+    "figures.period_too_long": "Der Zeitraum ist zu lang. Auf einmal sind höchstens {months} Monate möglich.",
+    "figures.unknown": "Es gibt keine Kennzahl \"{figure}\".",
+    "figures.not_by": "Die Kennzahl \"{figure}\" gibt es nicht nach {by}.",
+    "figures.too_many": "Die Antwort hat mehr als {rows} Zeilen. Fragen Sie weniger Kennzahlen oder einen kürzeren Zeitraum ab."
 }

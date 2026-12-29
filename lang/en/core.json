@@ -2444,5 +2444,9 @@
     "users.last_day": "Last day in the company",
     "users.last_day_early": "The last day is before the first one.",
     "validation.attributes.first_day": "first day",
-    "validation.attributes.last_day": "last day"
+    "validation.attributes.last_day": "last day",
+    "figures.period_too_long": "The period is too long. At most {months} months can be asked at once.",
+    "figures.unknown": "There is no figure \"{figure}\".",
+    "figures.not_by": "The figure \"{figure}\" cannot be asked by {by}.",
+    "figures.too_many": "The answer has more than {rows} rows. Ask for fewer figures or a shorter period."
 }

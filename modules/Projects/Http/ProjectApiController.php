@@ -78,7 +78,7 @@ class ProjectApiController extends Controller
     private const array WHOLE = ['type' => 'object', 'required' => ['planned_minutes', 'booked_minutes', 'approved_minutes', 'billable_minutes', 'percent_complete', 'deviation_minutes', 'deviation_percent', 'left_minutes'], 'properties' => [
         ...self::FIGURES, 'booked_minutes' => self::INT, 'without_planned_cost' => self::INT,
         'own_expenses_minor' => self::INT, 'own_expenses_counted_minor' => self::INT, 'own_expenses_other' => self::INT,
-        'income_minor' => self::INT_OR_NULL, 'unpriced_minutes' => self::INT, 'invoices_left_out' => self::INT,
+        'income_minor' => self::INT_OR_NULL, 'income_without_sales' => self::INT, 'unpriced_minutes' => self::INT, 'invoices_left_out' => self::INT,
         'budget_minor' => self::INT, 'used_minor' => self::INT, 'left_minor' => self::INT, 'expenses_minor' => self::INT, 'expenses_not_counted' => self::INT,
     ]];
 
