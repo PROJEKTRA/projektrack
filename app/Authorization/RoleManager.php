@@ -109,6 +109,8 @@ final class RoleManager
                     throw new InvalidRoleChange("Portal roles cannot hold [{$permission}].");
                 }
             }
+        } else {
+            $this->notOfPortal($permissions);
         }
 
         $granted = $this->insertGrants('role_permissions', 'role_id', $role->id, $permissions);
@@ -145,11 +147,13 @@ final class RoleManager
      * @param  list<string>  $permissions
      *
      * @throws UnknownPermission
+     * @throws InvalidRoleChange
      */
     public function grantInProject(ProjectRole $role, array $permissions, ?User $actor = null): void
     {
         $this->sameTenant($role->tenant_id, $this->tenant->id());
         $this->catalog->persist($permissions);
+        $this->notOfPortal($permissions);
 
         $granted = $this->insertGrants('project_role_permissions', 'project_role_id', $role->id, $permissions);
 
@@ -157,6 +161,20 @@ final class RoleManager
             $this->changed();
             $this->refreshAllUserTypes();
             event(new PermissionsChanged($this->tenant->id(), 'project_role', $role->id, $granted, [], $actor?->id));
+        }
+    }
+
+    /**
+     * The right of the portal is for accounts of customers alone (S-1990).
+     *
+     * @param  list<string>  $permissions
+     *
+     * @throws InvalidRoleChange
+     */
+    private function notOfPortal(array $permissions): void
+    {
+        if (array_intersect($permissions, UserType::portalPermissions()) !== []) {
+            throw new InvalidRoleChange('Only roles of customers can hold the right of the portal.');
         }
     }
 

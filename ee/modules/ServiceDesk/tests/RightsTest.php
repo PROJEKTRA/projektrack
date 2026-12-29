@@ -12,6 +12,7 @@ use App\Authorization\RoleManager;
 use App\Authorization\UserType;
 use App\Licensing\LicenseSeats;
 use App\Models\AuditEntry;
+use App\Models\ProjectRole;
 use App\Models\Role;
 use App\Models\User;
 use App\Modules\TenantModules;
@@ -74,6 +75,7 @@ it('refuses every other right for the role of customers, and the right of the po
 
     expect(fn () => app(RoleManager::class)->grant($customer, ['projects.view']))->toThrow(InvalidRoleChange::class)
         ->and(fn () => app(RoleManager::class)->grant(Role::query()->where('key', 'employee')->sole(), ['servicedesk.portal.use']))->toThrow(InvalidRoleChange::class)
+        ->and(fn () => app(RoleManager::class)->grantInProject(ProjectRole::query()->firstOrFail(), ['servicedesk.portal.use']))->toThrow(InvalidRoleChange::class)
         ->and($customer->permissionKeys())->toBe(['servicedesk.portal.use']);
 });
 
@@ -88,6 +90,7 @@ it('makes tasks by an account that cannot sign in, is not counted and is offered
 
     expect(Issue::query()->findOrFail($request->issue_id)->reporter_id)->toBe($robot->id)
         ->and($robot->user_type)->toBe(UserType::Service)
+        ->and($robot->name)->toBe('Servisni centar')
         ->and($robot->deactivated_at)->not->toBeNull()
         ->and(deskSeats())->toBe($used);
     $this->actingAs($this->amra)->get("/tasks/{$request->issue_id}")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p

@@ -8,6 +8,7 @@
 namespace Modules\ServiceDesk\Domain;
 
 use App\Authorization\UserType;
+use App\I18n\Strings;
 use App\Models\User;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
@@ -31,7 +32,8 @@ final readonly class Robot
             DB::table('tenants')->where('id', $this->tenant->id())->lockForUpdate()->first();
 
             return $find() ?? User::query()->forceCreate([
-                'name' => __('servicedesk:module_name'), 'email' => $email, 'password' => Str::random(64), 'user_type' => UserType::Service, 'deactivated_at' => now(),
+                // In the language of the company: the first request can come from a customer with another one.
+                'name' => app(Strings::class)->get('servicedesk:module_name', [], $this->tenant->current()->default_locale), 'email' => $email, 'password' => Str::random(64), 'user_type' => UserType::Service, 'deactivated_at' => now(),
             ]);
         });
     }
