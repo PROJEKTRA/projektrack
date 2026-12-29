@@ -277,6 +277,23 @@ Under **Tasks** > **Own fields** you add what your company wants to know of a ta
 
 Deleted tasks and comments are removed for good after 90 days. A task with booked time keeps its number and title, so the time still says what it was for.
 
+<!-- help: ServiceDesk::Settings ServiceDesk::Kinds -->
+## Service desk and customer portal
+
+With the **Service desk** module, contacts of your customers send requests in a portal of their own. Each request becomes a task, and your team answers it there. Accounts of customers cost nothing: they do not count as people of your license.
+
+1. Open the page of a customer under **Customers**. In **Customer portal** choose **Set project**: new requests of this customer become tasks there, in the work package you choose. The package decides which contract the time belongs to. Without a project, requests wait under **Service desk** until somebody chooses one.
+2. Next to a contact choose **Invite**. The person gets a mail with a link to set a password; it works for 7 days. **Send again** makes a new link and ends the old one. An address of your own staff cannot be used.
+3. A contact sees only the own requests. Tick **Sees all requests of the customer** for somebody who needs an overview.
+4. **Service desk** > **Kinds of requests**: for each kind, write its name and up to 20 questions in the languages of your customers. A question can fill an own field of the task. **As the customer sees it** shows the form before you save. Without kinds, the portal offers a general request.
+5. **Service desk** > **Portal settings**: the text that greets customers, whether they read only the team or also the name of who answers, whether they need a second step to sign in, and what they read for each status of your tasks.
+
+People of a customer reach only the portal. They never see notes, comments, estimates, prices, files of the task or other customers. To check it, open **Administration** > **Users** and look at the program as that person.
+
+**Close account** signs the person out at once. The requests stay with the customer; choose who gets the answers from now on. When you archive a customer, all its accounts close; the program asks before. A contact that gets another address keeps signing in with the old one until you invite the new one.
+
+A text that must not stand in a message, such as a password, is removed on the page of the request with **Remove text**. Both sides then read when it was removed. This needs the right **Set up the portal**.
+
 <!-- help: AutomationPro::Connections -->
 ## Connect other systems
 

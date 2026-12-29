@@ -177,6 +177,20 @@ Dobijate obavijesti o zadacima na kojima radite, koje ste kreirali ili komentari
 
 Ako vaša firma knjiži vrijeme, zadatak ima dio **Vrijeme**: unesite dan i sate i kliknite **Knjiži vrijeme**. Ako u projektu imate više radnih uloga, izaberite jednu pod **Radna uloga**; uobičajena je već izabrana. Vrijeme ide u vašu evidenciju, na radni paket zadatka. Tamo ga predajete s ostatkom sedmice. **Ukloni** ga vraća dok nije predato. Tada i naziv zadatka nestaje iz teksta u vašoj evidenciji, osim ako tamo još stoji drugo vrijeme istog zadatka. Ono što ste sami napisali ostaje.
 
+<!-- help: ServiceDesk::Requests ServiceDesk::Request -->
+## Odgovorite na zahtjeve klijenata
+
+Ako je modul **Servisni centar** uključen i smijete ga vidjeti, **Servisni centar** prikazuje zahtjeve klijenata u vašim projektima.
+
+1. Otvorite zahtjev. To je zadatak kao i svaki drugi: preuzmite ga, promijenite status, knjižite vrijeme.
+2. Dio **Zahtjev klijenta** pokazuje ko pita, odgovore iz obrasca i sve poruke.
+3. **Odgovor klijentu** klijent čita u portalu i e-mailom. Ne može se mijenjati ni povući; ispravku napišite kao novi odgovor. Označite **Čekamo odgovor klijenta** kada ste nešto pitali.
+4. Komentar zadatka je interna bilješka. Klijent je nikad ne vidi.
+
+Ako je neko drugi odgovorio dok ste pisali, prvo vidite taj odgovor, a zatim ponovo šaljete svoj. Datoteka klijenta ide među datoteke zadatka s **Dodaj uz zadatak**; datoteke zadatka nikad same ne idu klijentu.
+
+**Čeka projekat** prikazuje zahtjeve klijenata bez projekta. Otvorite zahtjev, izaberite projekat i radni paket, pa **Svrstaj u projekat**. **Historija** pokazuje ko je šta i kada uradio.
+
 <!-- help: Work::Tasks -->
 ## Pronađite zadatke
 
