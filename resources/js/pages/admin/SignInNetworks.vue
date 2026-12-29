@@ -20,6 +20,8 @@ const props = defineProps<{
     networks: Row[];
     /** The address this browser comes from, as the server sees it. */
     own: string;
+    /** What to enter for it: over IPv6 the network, as the address changes. */
+    suggested: string;
     /** A proxy stands between and hides the addresses. */
     hidden: boolean;
     /** The own address is one of an internal network. */
@@ -79,6 +81,13 @@ function save(): void {
             <p class="text-sm" data-test="own">
                 {{ $t('core:sign_in_networks.own') }}
                 <bdi dir="ltr" class="font-medium tabular-nums">{{ own }}</bdi>
+            </p>
+            <p
+                v-if="suggested !== own"
+                class="text-sm text-muted-foreground"
+                data-test="own-v6"
+            >
+                {{ $t('core:sign_in_networks.own_v6', { network: suggested }) }}
             </p>
 
             <p
@@ -159,7 +168,8 @@ function save(): void {
                     data-test="add"
                     @click="
                         form.networks.push({
-                            network: form.networks.length === 0 ? own : '',
+                            network:
+                                form.networks.length === 0 ? suggested : '',
                             name: '',
                         })
                     "

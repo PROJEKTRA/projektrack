@@ -24,6 +24,7 @@ class SignInNetworkController extends Controller
         return Inertia::render('admin/SignInNetworks', [
             'networks' => $networks->list(),
             'own' => AllowedNetworks::address($request),
+            'suggested' => AllowedNetworks::suggested($request),
             'hidden' => AllowedNetworks::hidden($request),
             'internal' => AllowedNetworks::internal($request),
             'off' => AllowedNetworks::switchedOff(),

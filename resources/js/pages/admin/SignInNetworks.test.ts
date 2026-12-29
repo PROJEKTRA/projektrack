@@ -23,6 +23,7 @@ const page = (props: object = {}) =>
         props: {
             networks: [],
             own: '203.0.113.7',
+            suggested: '203.0.113.7',
             hidden: false,
             internal: false,
             off: false,
@@ -50,6 +51,21 @@ describe('Networks for signing in', () => {
         ).toBe('');
         await shown.get('form').trigger('submit');
         expect(put).toHaveBeenCalledTimes(1);
+    });
+
+    it('suggests the network for an own address over IPv6, and says why', async () => {
+        expect(page().find('[data-test="own-v6"]').exists()).toBe(false);
+        const shown = page({
+            own: '2001:db8:10:5::a1b2',
+            suggested: '2001:db8:10:5::/64',
+        });
+        expect(shown.find('[data-test="own-v6"]').exists()).toBe(true);
+        await shown.get('[data-test="add"]').trigger('click');
+        await flushPromises();
+        expect(
+            shown.get<HTMLInputElement>('input[name="networks.0.network"]')
+                .element.value,
+        ).toBe('2001:db8:10:5::/64');
     });
 
     it('asks for a word about the server when the own address is an internal one', async () => {

@@ -27,6 +27,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 use Pdo\Mysql;
@@ -462,6 +463,38 @@ it('warns when mails go nowhere or the queue stands still', function () {
     expect($run())->toContain('queue');
     DB::table('failed_jobs')->update(['failed_at' => now()->subDays(2)]);
     expect($run())->not->toContain('queue');
+});
+
+it('warns before the cache is full, because a full one refuses to write (S-1949)', function () {
+    fakeInstance();
+    $check = fn (): ?Finding => collect(app(Doctor::class)->run(DOCTOR_BASE, false))->firstWhere('check', 'cache_memory');
+    expect($check())->toBeNull();
+    config(['queue.default' => 'redis']);
+    // Stands for the server; without a limit named it does not answer.
+    $says = fn (int $used, ?int $most) => Redis::swap(new class($used, $most)
+    {
+        public function __construct(private int $used, private ?int $most) {}
+
+        public function connection(): self
+        {
+            return $this;
+        }
+
+        /** @return array<string, int|string> */
+        public function command(string $name, array $about): array
+        {
+            return $this->most === null || [$name, $about] !== ['info', ['memory']] ? throw new RuntimeException('no answer') : ['used_memory' => $this->used << 20, 'maxmemory' => (string) ($this->most << 20)];
+        }
+    });
+    $says(204, 256);
+    expect($check())->ok->toBeTrue()->detail->toBe('204 / 256 MB');
+    $says(205, 256);
+    expect($check())->ok->toBeFalse()->severity->toBe(Finding::WARNING)->and(__($check()?->fix() ?? '', [], 'en'))->toContain('REDIS_MAXMEMORY');
+    // A server of the operator without a limit, and one that does not answer.
+    foreach ([0, null] as $most) {
+        $says(900, $most);
+        expect($check())->toBeNull();
+    }
 });
 
 it('sends a test mail to the administrator, for operator administrators only', function () {

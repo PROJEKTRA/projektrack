@@ -69,6 +69,15 @@ it('switches the list on and writes it down', function () {
     anAt('198.51.100.20')->get('/dashboard')->assertOk();
 });
 
+it('suggests the network instead of an own IPv6 address, which changes by itself (S-1950)', function () {
+    $this->actingAs($this->emir)->withSession(['auth.password_confirmed_at' => time()]);
+    $asked = fn (string $ip) => anAt($ip)->get('/admin/sign-in-networks')->assertOk()->inertiaProps('suggested');
+    expect($asked('2001:db8:10:5:a1b2:c3d4:e5f6:1'))->toBe('2001:db8:10:5::/64')->and($asked('203.0.113.7'))->toBe('203.0.113.7')->and($asked('::ffff:203.0.113.7'))->toBe('203.0.113.7');
+    anAt('2001:db8:10:5::1')->put('/admin/sign-in-networks', ['networks' => [['network' => '2001:db8:10:5::/64', 'name' => 'Office']]])->assertSessionHasNoErrors();
+    // The day after, with another address.
+    anAt('2001:db8:10:5:ffff::9')->get('/dashboard')->assertOk();
+});
+
 it('refuses a list without the own address, and what is no network', function () {
     $this->actingAs($this->emir)->withSession(['auth.password_confirmed_at' => time()]);
     $save = fn (string $network, string $name = 'Office') => anAt('203.0.113.7')->put('/admin/sign-in-networks', ['networks' => [['network' => $network, 'name' => $name]]]);
@@ -259,11 +268,14 @@ it('names the real address of a visitor over IPv6, whatever the visitor claims (
     expect(AuditEntry::query()->where('action', 'auth.login_failed')->sole()->ip_address)->toBe('2001:db8::25');
 });
 
-it('locks out the address with wrong passwords and no other one (S-1950)', function () {
-    anThrough('2001:db8::66');
+it('locks out the network of an address with wrong passwords and no other one (S-1950)', function () {
+    anThrough('2001:db8:0:66::66');
     for ($i = 0; $i < 25; $i++) {
         anSignIn("nobody{$i}@example.test", 'wrong');
     }
+    anSignIn('nobody@example.test', 'wrong')->assertTooManyRequests();
+    // The same subscriber with another address of the own network.
+    anThrough('2001:db8:0:66::67');
     anSignIn('nobody@example.test', 'wrong')->assertTooManyRequests();
     anThrough('2001:db8::25');
     anSignIn($this->emir->email)->assertRedirect(route('two-factor.login'));

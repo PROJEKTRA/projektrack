@@ -76,6 +76,14 @@ final readonly class AllowedNetworks
         return preg_match('/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i', $ip, $v4) === 1 ? $v4[1] : $ip;
     }
 
+    /** What to enter for who is here now: an address over IPv6 changes by itself, often daily, the /64 it is in stays. */
+    public static function suggested(Request $request): string
+    {
+        $ip = self::address($request);
+
+        return str_contains($ip, ':') ? (string) self::network("{$ip}/64") : $ip;
+    }
+
     /** Whether an address belongs to the networks of the proxies (PROXY_NETWORKS): that of a gateway, and of no visitor (S-1950). */
     public static function between(string $ip): bool
     {
