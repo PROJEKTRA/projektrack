@@ -22,9 +22,11 @@ use Modules\Projects\Contracts\JobRoleCatalog;
 use Modules\Projects\Contracts\PackageReferences;
 use Modules\Projects\Contracts\WorkValues;
 use Modules\Rates\Contracts\CurrencyRates;
+use Modules\Rates\Contracts\CurrencySums;
 use Modules\Rates\Contracts\RoleRates;
 use Modules\Rates\Contracts\TimeValues;
 use Modules\Rates\Domain\AgreedRates;
+use Modules\Rates\Domain\ConvertedSums;
 use Modules\Rates\Domain\EntryRate;
 use Modules\Rates\Domain\EntryRatesByHand;
 use Modules\Rates\Domain\ExchangeRates;
@@ -58,6 +60,7 @@ class RatesServiceProvider extends ServiceProvider
         $this->app->bind(ContractRates::class, RatesInForce::class);
         $this->app->bind(WorkValues::class, PackageValues::class);
         $this->app->bind(CurrencyRates::class, ExchangeRates::class);
+        $this->app->bind(CurrencySums::class, ConvertedSums::class);
         $this->app->bind(RoleRates::class, AgreedRates::class);
         $this->app->tag([PackageRules::class], PackageReferences::TAG);
     }
