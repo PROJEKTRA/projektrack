@@ -26,10 +26,10 @@ export type Progress = {
     done_count: number;
     /** Tasks without an estimate. */
     missing: number;
-    /** Work in projects the reader cannot open is counted too. */
     /** First and last day among its tasks. */
     first: string | null;
     last: string | null;
+    /** Work in projects the reader cannot open is counted too. */
     beyond: boolean;
 };
 
@@ -57,8 +57,23 @@ export type Release = {
     progress: Progress;
 };
 
+export type Goal = {
+    id: string;
+    parent_id: string | null;
+    title: string;
+    reason: string | null;
+    state: 'open' | 'reached' | 'not_reached' | 'dropped';
+    outcome: string | null;
+    starts_on: string | null;
+    ends_on: string | null;
+    responsible: Named | null;
+    initiatives: { id: string; title: string; state: string }[];
+    progress: Progress;
+};
+
 export type Initiative = {
     id: string;
+    goal: Named | null;
     title: string;
     description: string | null;
     state: 'planned' | 'in_progress' | 'done' | 'dropped';

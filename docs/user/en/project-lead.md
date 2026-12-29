@@ -214,6 +214,16 @@ Everybody with the right "View products" sees every product. Of its projects eac
 
 **What a product counts in**: under **Edit product** choose points, sizes XS to XL, hours or the number of tasks. All sums of the product use it. A change changes no task, and points never become hours. The company sets how many points a size counts, under Settings. Where a product counts in sizes, its tasks have a field **Size**. A sum says from how many tasks it comes; **Show those without an estimate** lists the others.
 
+<!-- help: Product::Goals -->
+## Write goals and see progress nobody types
+
+Open a product, then **Goals**. A goal says what the product is to reach.
+
+1. Choose **Write a goal**: title, why, period and the person who is responsible. A goal can stand below another one; there are two levels.
+2. In an initiative choose the **Goal** it serves.
+3. The progress is the work done of all work of these initiatives, and of the goals below. Nobody types it. "No work yet" means that there is nothing to count, not 0 percent. Dropped initiatives do not count.
+4. **Close goal** says how it ended: reached, not reached or dropped, with one sentence why. The progress of that day is kept, and later changes to tasks do not change it. **Open again** counts anew.
+
 <!-- help: Product::Initiatives Product::Initiative -->
 ## Gather epics of several teams under an initiative
 

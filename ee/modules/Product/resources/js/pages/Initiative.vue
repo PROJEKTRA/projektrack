@@ -3,8 +3,9 @@
     Proprietary. Not part of the Community Edition.
 -->
 <script setup lang="ts">
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import GoalController from '@/actions/Modules/Product/Http/GoalController';
 import InitiativeController from '@/actions/Modules/Product/Http/InitiativeController';
 import ProductController from '@/actions/Modules/Product/Http/ProductController';
 import FormDialog from '@/components/FormDialog.vue';
@@ -35,6 +36,7 @@ const props = defineProps<{
     history: Change[];
     may: { manage: boolean };
     people?: Named[];
+    goals?: Named[];
 }>();
 
 defineOptions({
@@ -189,6 +191,18 @@ function destroy(): void {
                 class="space-y-4 self-start rounded-card border bg-card p-5 text-sm"
             >
                 <dl class="space-y-3">
+                    <div v-if="initiative.goal">
+                        <dt class="text-muted-foreground">
+                            {{ $t('product:field.goal_id') }}
+                        </dt>
+                        <dd>
+                            <Link
+                                :href="GoalController.index.url(product.id)"
+                                class="underline underline-offset-4"
+                                ><bdi>{{ initiative.goal.name }}</bdi></Link
+                            >
+                        </dd>
+                    </div>
                     <div>
                         <dt class="text-muted-foreground">
                             {{ $t('product:initiative.planned_days') }}
@@ -289,6 +303,7 @@ function destroy(): void {
             :product-id="product.id"
             :initiative="initiative"
             :people="people ?? []"
+            :goals="goals ?? []"
         />
     </template>
 </template>

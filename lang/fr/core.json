@@ -2453,5 +2453,9 @@
     "audit.action.product.initiative_created": "Initiative d'un produit : créée",
     "audit.action.product.initiative_deleted": "Initiative d'un produit : supprimée",
     "audit.action.product.initiative_restored": "Initiative d'un produit : rétablie",
-    "audit.object.product_initiatives": "Initiative d'un produit"
+    "audit.object.product_initiatives": "Initiative d'un produit",
+    "audit.action.product.goal_changed": "Objectif d'un produit : conclu ou rouvert",
+    "audit.action.product.goal_created": "Objectif d'un produit : créé",
+    "audit.action.product.goal_deleted": "Objectif d'un produit : supprimé",
+    "audit.object.product_goals": "Objectif d'un produit"
 }

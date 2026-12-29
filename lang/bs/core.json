@@ -2453,5 +2453,9 @@
     "audit.action.product.initiative_created": "Inicijativa proizvoda: kreirana",
     "audit.action.product.initiative_deleted": "Inicijativa proizvoda: izbrisana",
     "audit.action.product.initiative_restored": "Inicijativa proizvoda: vraćena",
-    "audit.object.product_initiatives": "Inicijativa proizvoda"
+    "audit.object.product_initiatives": "Inicijativa proizvoda",
+    "audit.action.product.goal_changed": "Cilj proizvoda: zaključen ili ponovo otvoren",
+    "audit.action.product.goal_created": "Cilj proizvoda: kreiran",
+    "audit.action.product.goal_deleted": "Cilj proizvoda: izbrisan",
+    "audit.object.product_goals": "Cilj proizvoda"
 }

@@ -18,12 +18,14 @@ const props = defineProps<{
     productId: string;
     initiative: Initiative | null;
     people: Named[];
+    goals: Named[];
 }>();
 const open = defineModel<boolean>('open', { required: true });
 
 const form = useForm({
     title: '',
     description: '',
+    goal_id: '',
     responsible_id: '',
     state: 'planned',
     starts_on: '',
@@ -39,6 +41,7 @@ watch(
             form.clearErrors();
             form.title = i?.title ?? '';
             form.description = i?.description ?? '';
+            form.goal_id = i?.goal?.id ?? '';
             form.responsible_id = i?.responsible?.id ?? '';
             form.state = i?.state ?? 'planned';
             form.starts_on = i?.starts_on ?? '';
@@ -123,6 +126,16 @@ const people = computed(() => {
             :label="$t('product:field.responsible')"
             :errors="errors"
             :options="people"
+        />
+        <SelectField
+            v-model="form.goal_id"
+            name="goal_id"
+            :label="$t('product:field.goal_id')"
+            :errors="errors"
+            :options="[
+                { value: '', text: $t('product:goal.without') },
+                ...goals.map((g) => ({ value: g.id, text: g.name })),
+            ]"
         />
         <SelectField
             v-model="form.state"

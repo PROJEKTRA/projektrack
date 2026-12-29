@@ -2453,5 +2453,9 @@
     "audit.action.product.initiative_created": "ابتکار محصول: ساخته شد",
     "audit.action.product.initiative_deleted": "ابتکار محصول: حذف شد",
     "audit.action.product.initiative_restored": "ابتکار محصول: بازگردانده شد",
-    "audit.object.product_initiatives": "ابتکار محصول"
+    "audit.object.product_initiatives": "ابتکار محصول",
+    "audit.action.product.goal_changed": "هدف محصول: بسته یا دوباره باز شد",
+    "audit.action.product.goal_created": "هدف محصول: ساخته شد",
+    "audit.action.product.goal_deleted": "هدف محصول: حذف شد",
+    "audit.object.product_goals": "هدف محصول"
 }

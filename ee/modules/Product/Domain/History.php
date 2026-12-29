@@ -22,7 +22,7 @@ final class History
 {
     public function __construct(private readonly Access $access, private readonly ProductTasks $tasks) {}
 
-    public function note(string $kind, Release|Initiative $about, string $field, ?string $old, ?string $new, ?User $actor): void
+    public function note(string $kind, Release|Initiative|Goal $about, string $field, ?string $old, ?string $new, ?User $actor): void
     {
         ProductEvent::query()->create(['product_id' => $about->product_id, 'kind' => $kind, 'about_id' => $about->id, 'actor_id' => $actor?->id, 'field' => $field, 'old_value' => $old, 'new_value' => $new, 'occurred_at' => now()]);
     }
@@ -32,7 +32,7 @@ final class History
      *
      * @param  list<string>  $fields
      */
-    public function save(string $kind, Release|Initiative $about, array $fields, User $actor): void
+    public function save(string $kind, Release|Initiative|Goal $about, array $fields, User $actor): void
     {
         $new = ! $about->exists;
         $changes = $new ? [] : array_filter(array_combine($fields, array_map(fn (string $f): array => [self::text($about->getOriginal($f)), self::text($about->getAttribute($f))], $fields)), fn (array $c): bool => $c[0] !== $c[1]);
@@ -50,11 +50,14 @@ final class History
     {
         $events = ProductEvent::query()->where('about_id', $id)->orderByDesc('occurred_at')->orderByDesc('id')->limit(200)->get();
         $people = $this->access->names([...$events->pluck('actor_id'), ...self::ids($events, 'responsible_id')]);
+        /** @var array<string, string> $goals */
+        $goals = Goal::query()->whereIn('id', [...self::ids($events, 'goal_id'), ...self::ids($events, 'parent_id')])->pluck('title', 'id')->all();
         $keys = array_column($this->tasks->rows(self::ids($events, 'item'), $user), 'key', 'id');
         $events = $events->reject(fn (ProductEvent $e): bool => $e->field === 'item' && ! isset($keys[$e->new_value ?? $e->old_value ?? '']));
         $word = fn (string $field, ?string $value): ?string => match (true) {
             $value === null => null,
             $field === 'responsible_id' => $people[$value] ?? '',
+            in_array($field, ['goal_id', 'parent_id'], true) => $goals[$value] ?? '',
             $field === 'item' => $keys[$value] ?? '',
             default => $value,
         };

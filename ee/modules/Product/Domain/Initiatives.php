@@ -22,8 +22,8 @@ use Modules\Work\Contracts\ProductTasks;
  *
  * @phpstan-import-type Shown from Progress
  *
- * @phpstan-type Values array{title: string, description: string|null, responsible_id: string|null, state: string, starts_on: string|null, ends_on: string|null}
- * @phpstan-type Row array{id: string, title: string, description: string|null, state: string, starts_on: string|null, ends_on: string|null, responsible: array{id: string, name: string}|null, projects: list<array{id: string, name: string}>, progress: Shown, over: bool}
+ * @phpstan-type Values array{goal_id: string|null, title: string, description: string|null, responsible_id: string|null, state: string, starts_on: string|null, ends_on: string|null}
+ * @phpstan-type Row array{id: string, goal: array{id: string, name: string}|null, title: string, description: string|null, state: string, starts_on: string|null, ends_on: string|null, responsible: array{id: string, name: string}|null, projects: list<array{id: string, name: string}>, progress: Shown, over: bool}
  */
 final class Initiatives
 {
@@ -33,7 +33,7 @@ final class Initiatives
     /** What one initiative holds at most. */
     private const int MOST = 500;
 
-    private const array NOTED = ['title', 'description', 'responsible_id', 'state', 'starts_on', 'ends_on'];
+    private const array NOTED = ['title', 'goal_id', 'description', 'responsible_id', 'state', 'starts_on', 'ends_on'];
 
     public function __construct(private readonly Access $access, private readonly History $history, private readonly AuditLog $audit, private readonly ProductTasks $tasks, private readonly Figures $figures, private readonly Progress $progress) {}
 
@@ -46,6 +46,9 @@ final class Initiatives
     public function save(Product $product, ?Initiative $initiative, array $values, User $actor): Initiative
     {
         $this->access->mustBeActive($values['responsible_id'], $initiative?->responsible_id);
+        if ($values['goal_id'] !== null && Goal::query()->where('product_id', $product->id)->whereKey($values['goal_id'])->doesntExist()) {
+            $this->refuse('goal_id', 'goal');
+        }
 
         return DB::transaction(function () use ($product, $initiative, $values, $actor): Initiative {
             $made = $initiative === null;
@@ -207,13 +210,14 @@ final class Initiatives
             $sets[$i->id] = Lists::strings($i->items->pluck('issue_id'));
         }
         $figures = $this->figures->of($sets);
+        $goals = self::goals($product);
         $people = $this->access->names(array_map(fn (Initiative $i): ?string => $i->responsible_id, $initiatives));
 
-        return array_map(function (Initiative $i) use ($product, $figures, $people, $user): array {
+        return array_map(function (Initiative $i) use ($product, $figures, $goals, $people, $user): array {
             $progress = $this->progress->of($product, $figures[$i->id] ?? [], $user);
 
             return [
-                'id' => $i->id, 'title' => $i->title, 'description' => $i->description, 'state' => $i->state, 'starts_on' => $i->starts_on?->toDateString(), 'ends_on' => $i->ends_on?->toDateString(),
+                'id' => $i->id, 'goal' => isset($goals[(string) $i->goal_id]) ? ['id' => (string) $i->goal_id, 'name' => $goals[(string) $i->goal_id]] : null, 'title' => $i->title, 'description' => $i->description, 'state' => $i->state, 'starts_on' => $i->starts_on?->toDateString(), 'ends_on' => $i->ends_on?->toDateString(),
                 'responsible' => $i->responsible_id === null ? null : ['id' => $i->responsible_id, 'name' => $people[$i->responsible_id] ?? ''],
                 'projects' => $this->access->projects($i->items->pluck('project_id')->unique(), $user),
                 'progress' => $progress,
@@ -221,6 +225,15 @@ final class Initiatives
                 'over' => $i->ends_on !== null && $progress['last'] !== null && $progress['last'] > $i->ends_on->toDateString(),
             ];
         }, $initiatives);
+    }
+
+    /** @return array<string, string> id => title of the goals an initiative can serve */
+    public static function goals(Product $product): array
+    {
+        /** @var array<string, string> $goals */
+        $goals = Goal::query()->where('product_id', $product->id)->orderBy('title')->pluck('title', 'id')->all();
+
+        return $goals;
     }
 
     /** @param array<string, string|int> $with */

@@ -214,6 +214,16 @@ Ko ima pravo "Pregledati proizvode", vidi svaki proizvod. Od njegovih projekata 
 
 **U čemu proizvod broji**: pod **Uredi proizvod** izaberite bodove, veličine XS do XL, sate ili broj zadataka. Svi zbirovi proizvoda koriste tu mjeru. Promjena ne mijenja nijedan zadatak, a bodovi nikad ne postaju sati. Firma u Postavkama određuje koliko bodova vrijedi koja veličina. Gdje proizvod broji u veličinama, zadaci imaju polje **Veličina**. Zbir kaže iz koliko zadataka dolazi; **Prikaži one bez procjene** nabraja ostale.
 
+<!-- help: Product::Goals -->
+## Napišite ciljeve i pratite napredak koji niko ne upisuje
+
+Otvorite proizvod, zatim **Ciljevi**. Cilj kaže šta proizvod treba postići.
+
+1. Izaberite **Napiši cilj**: naslov, zašto, razdoblje i odgovorna osoba. Cilj može stajati ispod drugog; postoje dva nivoa.
+2. U inicijativi izaberite **Cilj** kojem služi.
+3. Napredak je završeni posao od cijelog posla tih inicijativa i ciljeva ispod. Niko ga ne upisuje. "Još nema posla" znači da se nema šta brojati, a ne 0 posto. Odbačene inicijative se ne broje.
+4. **Zaključi cilj** kaže kako je završio: postignut, nije postignut ili se odustalo, uz jednu rečenicu zašto. Napredak tog dana se čuva i kasnije promjene zadataka ga ne mijenjaju. **Ponovo otvori** broji iznova.
+
 <!-- help: Product::Initiatives Product::Initiative -->
 ## Okupite epike više timova u inicijativu
 

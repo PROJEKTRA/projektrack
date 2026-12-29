@@ -2453,5 +2453,9 @@
     "audit.action.product.initiative_created": "مبادرة منتج: أُنشئت",
     "audit.action.product.initiative_deleted": "مبادرة منتج: حُذفت",
     "audit.action.product.initiative_restored": "مبادرة منتج: استُعيدت",
-    "audit.object.product_initiatives": "مبادرة منتج"
+    "audit.object.product_initiatives": "مبادرة منتج",
+    "audit.action.product.goal_changed": "هدف منتج: أُنهي أو فُتح من جديد",
+    "audit.action.product.goal_created": "هدف منتج: أُنشئ",
+    "audit.action.product.goal_deleted": "هدف منتج: حُذف",
+    "audit.object.product_goals": "هدف منتج"
 }

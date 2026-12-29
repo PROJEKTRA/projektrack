@@ -47,6 +47,7 @@ defineProps<{ productId: string; initiative: Initiative }>();
                 <bdi v-if="initiative.projects.length">{{
                     initiative.projects.map((p) => p.name).join(', ')
                 }}</bdi>
+                <bdi v-if="initiative.goal">{{ initiative.goal.name }}</bdi>
                 <bdi v-if="initiative.responsible">{{
                     initiative.responsible.name
                 }}</bdi>

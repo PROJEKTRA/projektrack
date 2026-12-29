@@ -115,7 +115,7 @@ function pdDone(Issue $task): void
 /** @param array<string, mixed> $values */
 function pdInitiative(Product $product, string $title, array $values = []): Initiative
 {
-    return app(Initiatives::class)->save($product, null, ['title' => $title, 'description' => null, 'responsible_id' => null, 'state' => 'planned', 'starts_on' => null, 'ends_on' => null, ...$values], test()->selma);
+    return app(Initiatives::class)->save($product, null, ['title' => $title, 'description' => null, 'goal_id' => null, 'responsible_id' => null, 'state' => 'planned', 'starts_on' => null, 'ends_on' => null, ...$values], test()->selma);
 }
 
 /** @return array<string, mixed> an initiative as Selma reads it, or somebody else */

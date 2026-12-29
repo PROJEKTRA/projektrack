@@ -23,6 +23,7 @@ const props = defineProps<{
     deleted: { id: string; title: string; deleted_at: string }[];
     may: { manage: boolean };
     people?: Named[];
+    goals?: Named[];
 }>();
 
 defineOptions({
@@ -124,5 +125,6 @@ function restore(id: string): void {
         :product-id="product.id"
         :initiative="null"
         :people="people ?? []"
+        :goals="goals ?? []"
     />
 </template>

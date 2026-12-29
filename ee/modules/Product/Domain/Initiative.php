@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * @property string $id
  * @property string $product_id
+ * @property string|null $goal_id
  * @property string $title
  * @property string|null $description
  * @property string|null $responsible_id
@@ -30,7 +31,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property CarbonInterface|null $deleted_at
  * @property-read Collection<int, InitiativeItem> $items
  */
-#[Fillable(['product_id', 'title', 'description', 'responsible_id', 'state', 'starts_on', 'ends_on'])]
+#[Fillable(['product_id', 'goal_id', 'title', 'description', 'responsible_id', 'state', 'starts_on', 'ends_on'])]
 class Initiative extends Model
 {
     use BelongsToTenant, HasUlids, SoftDeletes;

@@ -8,6 +8,8 @@
 use App\Http\Middleware\GuardApiRequest;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
+use Modules\Product\Http\GoalApiController;
+use Modules\Product\Http\GoalController;
 use Modules\Product\Http\InitiativeApiController;
 use Modules\Product\Http\InitiativeController;
 use Modules\Product\Http\ProductApiController;
@@ -55,12 +57,22 @@ $initiatives = [
     ['delete', '{product}/initiatives/{initiative}/deleted', 'restore', 'initiatives.restore', $manage],
 ];
 
+$goals = [
+    ['get', '{product}/goals', 'index', 'goals.index', $view],
+    ['post', '{product}/goals', 'store', 'goals.store', $manage],
+    ['get', '{product}/goals/{goal}', 'goal', 'goals.show', $view],
+    ['put', '{product}/goals/{goal}', 'update', 'goals.update', $manage],
+    ['put', '{product}/goals/{goal}/closed', 'close', 'goals.close', $manage],
+    ['delete', '{product}/goals/{goal}', 'destroy', 'goals.destroy', $manage],
+];
+
 $pages = [
+    [GoalController::class, GoalApiController::class, $goals],
     [ProductController::class, ProductApiController::class, $products],
     [ReleaseController::class, ReleaseApiController::class, $releases],
     [InitiativeController::class, InitiativeApiController::class, $initiatives],
 ];
-$ids = ['product', 'release', 'initiative'];
+$ids = ['product', 'release', 'initiative', 'goal'];
 
 Route::middleware(['web', 'auth', 'verified', 'module:product'])->prefix('products')->name('product.')->group(function () use ($pages, $ids) {
     foreach ($pages as [$controller, , $routes]) {

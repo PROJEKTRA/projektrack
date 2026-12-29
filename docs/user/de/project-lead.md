@@ -215,6 +215,16 @@ Wer das Recht "Produkte ansehen" hat, sieht jedes Produkt. Von dessen Projekten 
 
 **Worin ein Produkt zählt**: Wählen Sie unter **Produkt bearbeiten** Punkte, Größen XS bis XL, Stunden oder die Anzahl der Vorgänge. Alle Summen des Produkts nutzen dieses Maß. Eine Änderung ändert keinen Vorgang, und aus Punkten werden nie Stunden. Wie viele Punkte eine Größe zählt, legt die Firma in den Einstellungen fest. Zählt ein Produkt in Größen, haben seine Vorgänge ein Feld **Größe**. Eine Summe sagt, aus wie vielen Vorgängen sie kommt; **Die ohne Schätzung zeigen** listet die anderen.
 
+<!-- help: Product::Goals -->
+## Ziele schreiben und den Fortschritt sehen, den niemand eintippt
+
+Öffnen Sie ein Produkt, dann **Ziele**. Ein Ziel sagt, was das Produkt erreichen soll.
+
+1. Wählen Sie **Ziel schreiben**: Titel, Warum, Zeitraum und verantwortliche Person. Ein Ziel kann unter einem anderen stehen; es gibt zwei Ebenen.
+2. Wählen Sie in einer Initiative das **Ziel**, dem sie dient.
+3. Der Fortschritt ist die erledigte von der gesamten Arbeit dieser Initiativen und der Ziele darunter. Niemand tippt ihn ein. "Noch keine Arbeit" heißt, dass es nichts zu zählen gibt, nicht 0 Prozent. Verworfene Initiativen zählen nicht.
+4. **Ziel abschließen** sagt, wie es ausging: erreicht, nicht erreicht oder verworfen, mit einem Satz warum. Der Fortschritt dieses Tages bleibt, spätere Änderungen an Vorgängen ändern ihn nicht. **Wieder öffnen** zählt neu.
+
 <!-- help: Product::Initiatives Product::Initiative -->
 ## Epics mehrerer Teams in einer Initiative bündeln
 
