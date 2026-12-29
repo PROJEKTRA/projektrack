@@ -92,6 +92,8 @@ Ein solcher Nachweis enthält nur Projekte, in denen Sie Nachweise erstellen dü
 1. Öffnen Sie **Projekte** und sehen Sie auf **Zustand**: **Gut**, **Budget fast verbraucht** oder **Über Budget**.
 2. Öffnen Sie ein Projekt, um die gebuchten Stunden je Arbeitspaket zu sehen.
 
+Der Kasten **Plan und Ist** oben im Projekt zählt die Arbeitspakete zusammen: genehmigte Stunden von den geplanten, Fertigstellung in Prozent und, was Sie davon sehen dürfen, Kosten, Ertrag und Marge. Ein Arbeitspaket zeigt **Abweichung vom Plan**, sobald es fertig oder über dem Plan ist, zum Beispiel +4:00 h (+10%); vorher zeigt es, was übrig ist. Das Stundenbudget des Projekts zählt gebuchte Stunden, das eines Vertrags genehmigte.
+
 <!-- help: Projects::Portfolio -->
 ## Alle Projekte im Portfolio sehen
 

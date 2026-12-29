@@ -47671,6 +47671,39 @@
                                                             "null"
                                                         ]
                                                     },
+                                                    "deviation_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "deviation_percent": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "left_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "cost_total_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "deviation_cost_minor": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "deviation_cost_percent": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
                                                     "including_children": {
                                                         "type": "object",
                                                         "properties": {
@@ -47717,6 +47750,39 @@
                                                                 ]
                                                             },
                                                             "margin_percent": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "deviation_minutes": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "deviation_percent": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "left_minutes": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "cost_total_minor": {
+                                                                "type": "integer"
+                                                            },
+                                                            "deviation_cost_minor": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "deviation_cost_percent": {
                                                                 "type": [
                                                                     "integer",
                                                                     "null"
@@ -47862,6 +47928,9 @@
                                                             "purchased_minor": {
                                                                 "type": "integer"
                                                             },
+                                                            "cost_total_minor": {
+                                                                "type": "integer"
+                                                            },
                                                             "margin_minor": {
                                                                 "type": [
                                                                     "integer",
@@ -47889,6 +47958,144 @@
                                                             }
                                                         }
                                                     }
+                                                }
+                                            }
+                                        },
+                                        "totals": {
+                                            "type": "object",
+                                            "required": [
+                                                "planned_minutes",
+                                                "booked_minutes",
+                                                "approved_minutes",
+                                                "billable_minutes",
+                                                "percent_complete",
+                                                "deviation_minutes",
+                                                "deviation_percent",
+                                                "left_minutes"
+                                            ],
+                                            "properties": {
+                                                "planned_minutes": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "approved_minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "billable_minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "sales_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "without_sales": {
+                                                    "type": "integer"
+                                                },
+                                                "planned_cost_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "cost_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "without_cost": {
+                                                    "type": "integer"
+                                                },
+                                                "purchased_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "percent_complete": {
+                                                    "type": "integer"
+                                                },
+                                                "margin_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "margin_percent": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "deviation_minutes": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "deviation_percent": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "left_minutes": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "cost_total_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "deviation_cost_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "deviation_cost_percent": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "booked_minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "without_planned_cost": {
+                                                    "type": "integer"
+                                                },
+                                                "own_expenses_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "own_expenses_counted_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "own_expenses_other": {
+                                                    "type": "integer"
+                                                },
+                                                "income_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "unpriced_minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "invoices_left_out": {
+                                                    "type": "integer"
+                                                },
+                                                "budget_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "used_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "left_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "expenses_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "expenses_not_counted": {
+                                                    "type": "integer"
                                                 }
                                             }
                                         },
@@ -49219,7 +49426,7 @@
                 "tags": [
                     "projects"
                 ],
-                "summary": "Only the figures of a project: percent complete, plan against approved time, values, cost and margin for each work package and contract, as in GET /projects/{project} and with the same rights and scopes. A margin needs both rates.view_sales and rates.view_cost and is null while time has no value or no cost. For a fixed price, a retainer, maintenance and an hour package it takes what was invoiced so far (margin_from_invoices 1, invoiced_net_minor; needs invoices.view and the scope invoices:read as well); invoices_left_out counts issued invoices of the project that name no contract of it.",
+                "summary": "Only the figures of a project: percent complete, plan against approved time, values, cost and margin for each work package and contract, as in GET /projects/{project} and with the same rights and scopes. A margin needs both rates.view_sales and rates.view_cost and is null while time has no value or no cost. For a fixed price, a retainer, maintenance and an hour package it takes what was invoiced so far (margin_from_invoices 1, invoiced_net_minor; needs invoices.view and the scope invoices:read as well); invoices_left_out counts issued invoices of the project that name no contract of it. \"project\" is the project as a whole: its work packages added up, cost_total_minor is the cost of the time and of what was bought, income_minor the value of time by the hour and what was invoiced of agreed prices, each once; it is left out where a price is agreed and the token user may not see invoices, and null while something is not known (unpriced_minutes are on no contract of a project with an agreed price). A deviation is null until the work is done or above its plan; left_minutes is what is left of the plan before that. own_expenses_minor are approved expenses nobody passes on; own_expenses_counted_minor is the part that counts as cost, from the day in the settings.",
                 "x-scope": "projects:read",
                 "responses": {
                     "200": {
@@ -49230,12 +49437,151 @@
                                     "type": "object",
                                     "required": [
                                         "currency",
+                                        "project",
                                         "work_packages",
                                         "contracts"
                                     ],
                                     "properties": {
                                         "currency": {
                                             "type": "string"
+                                        },
+                                        "project": {
+                                            "type": "object",
+                                            "required": [
+                                                "planned_minutes",
+                                                "booked_minutes",
+                                                "approved_minutes",
+                                                "billable_minutes",
+                                                "percent_complete",
+                                                "deviation_minutes",
+                                                "deviation_percent",
+                                                "left_minutes"
+                                            ],
+                                            "properties": {
+                                                "planned_minutes": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "approved_minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "billable_minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "sales_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "without_sales": {
+                                                    "type": "integer"
+                                                },
+                                                "planned_cost_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "cost_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "without_cost": {
+                                                    "type": "integer"
+                                                },
+                                                "purchased_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "percent_complete": {
+                                                    "type": "integer"
+                                                },
+                                                "margin_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "margin_percent": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "deviation_minutes": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "deviation_percent": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "left_minutes": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "cost_total_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "deviation_cost_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "deviation_cost_percent": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "booked_minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "without_planned_cost": {
+                                                    "type": "integer"
+                                                },
+                                                "own_expenses_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "own_expenses_counted_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "own_expenses_other": {
+                                                    "type": "integer"
+                                                },
+                                                "income_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "unpriced_minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "invoices_left_out": {
+                                                    "type": "integer"
+                                                },
+                                                "budget_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "used_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "left_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "expenses_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "expenses_not_counted": {
+                                                    "type": "integer"
+                                                }
+                                            }
                                         },
                                         "work_packages": {
                                             "type": "array",
@@ -49325,6 +49671,39 @@
                                                             "null"
                                                         ]
                                                     },
+                                                    "deviation_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "deviation_percent": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "left_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "cost_total_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "deviation_cost_minor": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "deviation_cost_percent": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
                                                     "including_children": {
                                                         "type": "object",
                                                         "properties": {
@@ -49371,6 +49750,39 @@
                                                                 ]
                                                             },
                                                             "margin_percent": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "deviation_minutes": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "deviation_percent": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "left_minutes": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "cost_total_minor": {
+                                                                "type": "integer"
+                                                            },
+                                                            "deviation_cost_minor": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "deviation_cost_percent": {
                                                                 "type": [
                                                                     "integer",
                                                                     "null"
@@ -49510,6 +49922,9 @@
                                                                 "type": "integer"
                                                             },
                                                             "purchased_minor": {
+                                                                "type": "integer"
+                                                            },
+                                                            "cost_total_minor": {
                                                                 "type": "integer"
                                                             },
                                                             "margin_minor": {

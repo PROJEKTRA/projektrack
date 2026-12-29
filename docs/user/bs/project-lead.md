@@ -91,6 +91,8 @@ Takav izvještaj sadrži samo projekte u kojima smijete praviti izvještaje. Ako
 1. Otvorite **Projekti** i pogledajte **Stanje**: **Dobro**, **Budžet skoro potrošen** ili **Preko budžeta**.
 2. Otvorite projekat da vidite knjižene sate po radnom paketu.
 
+Okvir **Plan i ostvarenje** na vrhu projekta sabira njegove radne pakete: odobrene sate od planiranih, procenat završenosti i ono što smijete vidjeti od troška, prihoda i marže. Radni paket pokazuje **Odstupanje od plana** tek kada je gotov ili iznad plana, na primjer +4:00 h (+10%); prije toga pokazuje koliko je preostalo. Budžet sati projekta računa unesene sate, a budžet ugovora odobrene.
+
 <!-- help: Projects::Portfolio -->
 ## Pregled svih projekata u portfoliju
 

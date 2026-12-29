@@ -37,9 +37,11 @@ import KeepDialog from '../components/KeepDialog.vue';
 import KickoffPoints from '../components/KickoffPoints.vue';
 import PackageBoard from '../components/PackageBoard.vue';
 import PackageDialog from '../components/PackageDialog.vue';
+import ProjectTotals from '../components/ProjectTotals.vue';
 import PasteRows from '../components/PasteRows.vue';
 import ProjectDialog from '../components/ProjectDialog.vue';
-import { invoiceBalance } from '../figures';
+import { againstPlan, costAgainstPlan, invoiceBalance } from '../figures';
+import type { Figure } from '../figures';
 import { fieldText } from '../customFields';
 import { ZONES, dropPlace, placeOf } from '../packageOrder';
 import type { Place, Zone } from '../packageOrder';
@@ -270,7 +272,6 @@ function depth(p: PackageData): number {
  * Plan against actual of a work package (S-0942) and totals of a contract
  * (S-0944, S-0945). The server sends values only to those who may see them.
  */
-type Figure = { key: string; label: string; value: string; alert?: boolean };
 
 const hours = (minutes: number): string =>
     t('projects:hours', { booked: formatHours(minutes) });
@@ -309,12 +310,21 @@ function purchased(list: Figure[], minor: number | undefined): void {
     }
 }
 
-/** The margin (S-1828), only where all of it is known and there is something to show. */
+/** The margin (S-1828); with a gap in it, it says that it is not known (S-1917). */
 function margin(
     list: Figure[],
     minor: number | null | undefined,
     percent: number | null | undefined,
+    gaps: number,
 ): void {
+    if (minor === null && gaps > 0) {
+        list.push({
+            key: 'margin',
+            label: t('projects:figures.margin'),
+            value: t('projects:figures.unknown'),
+        });
+    }
+
     if (minor != null) {
         list.push({
             key: 'margin',
@@ -343,6 +353,11 @@ function packageFigures(
         | 'without_cost'
         | 'margin_minor'
         | 'margin_percent'
+        | 'deviation_minutes'
+        | 'deviation_percent'
+        | 'left_minutes'
+        | 'deviation_cost_minor'
+        | 'deviation_cost_percent'
     >,
 ): Figure[] {
     const list: Figure[] = [];
@@ -353,6 +368,7 @@ function packageFigures(
             label: t('projects:figures.approved'),
             value: hours(p.approved_minutes),
         });
+        list.push(...againstPlan(p));
     }
 
     if (p.cost_minor !== undefined) {
@@ -373,6 +389,7 @@ function packageFigures(
                 p.cost_minor + (p.purchased_minor ?? 0) > p.planned_cost_minor,
         });
         purchased(list, p.purchased_minor);
+        list.push(...costAgainstPlan(p, props.project.currency));
     }
 
     if (p.sales_minor !== undefined) {
@@ -384,7 +401,12 @@ function packageFigures(
     }
 
     if (p.sales_minor || p.cost_minor || p.purchased_minor) {
-        margin(list, p.margin_minor, p.margin_percent);
+        margin(
+            list,
+            p.margin_minor,
+            p.margin_percent,
+            (p.without_sales ?? 0) + (p.without_cost ?? 0),
+        );
     }
 
     return missing(list, p.without_sales, p.without_cost);
@@ -577,7 +599,12 @@ function contractFigures(c: ContractData): Figure[] {
         });
     }
 
-    margin(list, s.margin_minor, s.margin_percent);
+    margin(
+        list,
+        s.margin_minor,
+        s.margin_percent,
+        (s.without_sales ?? 0) + (s.without_cost ?? 0),
+    );
 
     // Invoiced entries without a value in the project currency, and packages without a planned cost.
     for (const [key, count] of [
@@ -718,6 +745,12 @@ const contractValues = computed(() =>
                 >{{ $t('projects:rate_missing_add') }}</Link
             >
         </p>
+
+        <ProjectTotals
+            :project="project"
+            :can-plan="form.can.wbs"
+            @plan="((workPackage = null), (packageOpen = true))"
+        />
 
         <KickoffPoints
             :project-id="project.id"

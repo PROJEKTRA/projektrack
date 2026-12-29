@@ -9,11 +9,13 @@ namespace Modules\Projects\Domain;
 
 use App\Models\ApiToken;
 use App\Models\User;
+use App\Settings\Settings;
 use Brick\Math\BigRational;
 use Brick\Math\RoundingMode;
 use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BilledWork;
 use Modules\Projects\Contracts\PurchasedCosts;
+use Modules\Projects\Contracts\RebilledExpenses;
 use Modules\Projects\Contracts\WorkValues;
 
 /**
@@ -25,6 +27,8 @@ use Modules\Projects\Contracts\WorkValues;
  * project, time in whole minutes. What was bought (PRD-INV-14) belongs to a work
  * package, so it counts at the contract the package has now. Values only for those who may see them; a
  * figure the user may not see is left out, never blanked.
+ *
+ * The project as a whole (S-1917) is the sum of these rows, never counted anew.
  *
  * @phpstan-type Sees array{sales: bool, cost: bool, invoices: bool}
  */
@@ -44,6 +48,8 @@ final class Figures
         private readonly BilledWork $billed,
         private readonly PurchasedCosts $purchases,
         private readonly MoneyBudget $money,
+        private readonly RebilledExpenses $expenses,
+        private readonly Settings $settings,
     ) {}
 
     /** Whether time is charged by the hour: by the contract it stands on, without one by the project. */
@@ -80,7 +86,7 @@ final class Figures
     /**
      * @param  iterable<WorkPackage>  $packages  of the project
      * @param  iterable<Contract>  $contracts  of the project
-     * @return array{packages: array<string, array<string, int|null>>, contracts: array<string, array<string, int|null>>}
+     * @return array{packages: array<string, array<string, int|null>>, contracts: array<string, array<string, int|null>>, project: array<string, int|null>}
      */
     public function of(Project $project, iterable $packages, iterable $contracts, User $user): array
     {
@@ -101,6 +107,8 @@ final class Figures
         $margins = $sees['sales'] && $sees['cost'];
         $invoiced = $margins && $sees['invoices'] && array_intersect($types, self::AGREED) !== [] ? $this->billed->invoiced($project->id, $project->currency, $numbers, $project->company_id) : null;
 
+        $packages = array_values([...$packages]);
+        $percent = Progress::of($packages);
         $rows = [];
         $sums = [];
         foreach ($packages as $package) {
@@ -111,6 +119,7 @@ final class Figures
                 ...($sees['sales'] ? ['sales_minor' => $value['sales_minor'], 'without_sales' => $value['without_sales']] : []),
                 ...($sees['cost'] ? ['planned_cost_minor' => $package->planned_cost_minor, 'cost_minor' => $value['cost_minor'], 'without_cost' => $value['without_cost'], 'purchased_minor' => $bought[$package->id] ?? 0] : []),
             ];
+            $row += self::againstPlan(['planned_minutes' => $package->planned_minutes, ...$row], $percent[$package->id] === 100 || $package->status === 'closed');
             if ($margins) {
                 // An agreed price belongs to the contract as a whole, so its packages have no income of their own.
                 // Its time may also be booked on a contract it had before.
@@ -198,12 +207,100 @@ final class Figures
                 ...($sees['invoices'] ? ['invoiced_minutes' => $sum['invoiced_minutes'], 'not_invoiced_minutes' => $billable - $sum['invoiced_minutes']] : []),
                 ...($sees['sales'] ? ['sales_minor' => $sales, 'without_sales' => $sum['without_sales'] ?? 0] : []),
                 ...($sees['sales'] && $sees['invoices'] ? ['invoiced_sales_minor' => $sum['invoiced_sales_minor'], 'not_invoiced_sales_minor' => $sales - $sum['invoiced_sales_minor'], 'invoiced_without_sales' => $sum['invoiced_without_sales']] : []),
-                ...($sees['cost'] ? ['planned_cost_minor' => $sum['planned_cost_minor'], 'without_planned_cost' => $sum['without_planned_cost'], 'cost_minor' => $sum['cost_minor'] ?? 0, 'without_cost' => $sum['without_cost'] ?? 0, 'purchased_minor' => $sum['purchased_minor']] : []),
+                ...($sees['cost'] ? ['planned_cost_minor' => $sum['planned_cost_minor'], 'without_planned_cost' => $sum['without_planned_cost'], 'cost_minor' => $sum['cost_minor'] ?? 0, 'without_cost' => $sum['without_cost'] ?? 0, 'purchased_minor' => $sum['purchased_minor'], 'cost_total_minor' => ($sum['cost_minor'] ?? 0) + $sum['purchased_minor']] : []),
                 ...$margin,
             ];
         }
 
-        return ['packages' => $rows, 'contracts' => $totals];
+        return ['packages' => $rows, 'contracts' => $totals, 'project' => $this->whole($project, $packages, $rows, $totals, $types, $sees, $budget)];
+    }
+
+    /**
+     * The project as a whole (S-1917): its work packages added up, and the income of its contracts, each once. Without
+     * the right to see what was invoiced there is no income where a price was agreed: never a part of the sum.
+     *
+     * @param  list<WorkPackage>  $packages
+     * @param  array<string, array<string, int|null>>  $rows  by work package
+     * @param  array<string, array<string, int|null>>  $totals  by contract
+     * @param  array<string, string>  $types  by contract
+     * @param  Sees  $sees
+     * @return array<string, int|null>
+     */
+    private function whole(Project $project, array $packages, array $rows, array $totals, array $types, array $sees, bool $budget): array
+    {
+        $sum = [];
+        foreach ($packages as $package) {
+            foreach (['planned_minutes' => $package->planned_minutes, ...$rows[$package->id]] as $key => $value) {
+                if (in_array($key, self::ROLLED_UP, true)) {
+                    $sum[$key] = $value === null ? $sum[$key] ?? null : ($sum[$key] ?? 0) + $value;
+                }
+            }
+        }
+        $line = ['planned_minutes' => $sum['planned_minutes'] ?? null, 'approved_minutes' => $sum['approved_minutes'] ?? 0, 'billable_minutes' => $sum['billable_minutes'] ?? 0, 'percent_complete' => Progress::ofProject($packages)];
+        if ($sees['sales']) {
+            $line += ['sales_minor' => $sum['sales_minor'] ?? 0, 'without_sales' => $sum['without_sales'] ?? 0];
+        }
+        if ($sees['cost']) {
+            $from = $this->settings->get('projects.expenses_in_cost_from');
+            $own = $this->expenses->own([$project->id], $project->currency, is_string($from) && $from !== '' ? $from : null)[$project->id] ?? ['minor' => 0, 'counted' => 0, 'other' => 0];
+            $line += [
+                'planned_cost_minor' => $sum['planned_cost_minor'] ?? null, 'without_planned_cost' => count(array_filter($packages, fn (WorkPackage $p): bool => $p->planned_cost_minor === null)),
+                'cost_minor' => $sum['cost_minor'] ?? 0, 'without_cost' => $sum['without_cost'] ?? 0, 'purchased_minor' => $sum['purchased_minor'] ?? 0,
+                // What employees paid and nobody passes on stands beside the cost, and is part of it from the day the company says.
+                'own_expenses_minor' => $own['minor'], 'own_expenses_counted_minor' => $own['counted'], 'own_expenses_other' => $own['other'],
+            ];
+        }
+        $line = [...$line, ...self::againstPlan($line, $line['percent_complete'] === 100 || $project->status === 'closed')];
+
+        $agreed = array_intersect($types, self::AGREED);
+        if ($sees['sales'] && $sees['cost'] && ($agreed === [] || $sees['invoices'])) {
+            // By the hour is what is not booked on a contract with an agreed price.
+            $hourly = ['approved_minutes' => $line['approved_minutes'], 'sales_minor' => $line['sales_minor'] ?? 0, 'without_sales' => $line['without_sales'] ?? 0];
+            $loose = $line['approved_minutes'];
+            $income = 0;
+            foreach ($totals as $id => $total) {
+                $loose -= $total['approved_minutes'] ?? 0;
+                if (isset($agreed[$id])) {
+                    $income += $total['invoiced_net_minor'] ?? 0;
+                    foreach ($hourly as $key => $value) {
+                        $hourly[$key] = $value - ($total[$key] ?? 0);
+                    }
+                }
+            }
+            // Time on no contract of a project with an agreed price: nobody knows what it brings.
+            $unpriced = self::byTheHour($project, null) ? 0 : $loose;
+            $known = $unpriced === 0 && $hourly['without_sales'] === 0;
+            $line += [
+                'income_minor' => $known ? $income + $hourly['sales_minor'] : null, 'unpriced_minutes' => $unpriced,
+                ...($agreed === [] ? [] : ['invoices_left_out' => max(0, ...array_map(fn (array $total): int => $total['invoices_left_out'] ?? 0, array_values($totals)))]),
+                ...self::margin($known && ($line['without_cost'] ?? 0) === 0 ? $income + $hourly['sales_minor'] : null, $line['cost_total_minor'] ?? 0),
+            ];
+        }
+
+        return [...$line, ...($budget && $sees['sales'] ? $this->money->ofProject($project, $line['sales_minor'] ?? 0) : [])];
+    }
+
+    /**
+     * How far hours and cost are from the plan (S-1917): only once the work is done or above its plan, before that what
+     * is left. Cost is that of the time and of what was bought; with a gap in it its deviation is not known.
+     *
+     * @param  array<string, int|null>  $row  figures with planned_minutes and approved_minutes, and those of the cost where they may be seen
+     * @return array<string, int|null>
+     */
+    private static function againstPlan(array $row, bool $done): array
+    {
+        $away = fn (?int $planned, int $actual): ?int => $planned !== null && ($done || $actual > $planned) ? $actual - $planned : null;
+        $percent = fn (?int $planned, ?int $away): ?int => $away === null || $planned === null || $planned === 0 ? null : BigRational::of($away)->multipliedBy(100)->dividedBy($planned)->toScale(0, RoundingMode::HalfUp)->toInt();
+        [$planned, $approved] = [$row['planned_minutes'] ?? null, $row['approved_minutes'] ?? 0];
+        $hours = $away($planned, $approved);
+        $result = ['deviation_minutes' => $hours, 'deviation_percent' => $percent($planned, $hours), 'left_minutes' => $planned === null || $hours !== null ? null : $planned - $approved];
+        if (! array_key_exists('cost_minor', $row)) {
+            return $result;
+        }
+        $total = ($row['cost_minor'] ?? 0) + ($row['purchased_minor'] ?? 0) + ($row['own_expenses_counted_minor'] ?? 0);
+        $cost = ($row['without_cost'] ?? 0) === 0 ? $away($row['planned_cost_minor'] ?? null, $total) : null;
+
+        return [...$result, 'cost_total_minor' => $total, 'deviation_cost_minor' => $cost, 'deviation_cost_percent' => $percent($row['planned_cost_minor'] ?? null, $cost)];
     }
 
     /**
@@ -258,6 +355,7 @@ final class Figures
                     $sum['without_planned_cost'] = count($list) - count($known);
                 }
             }
+            $sum += self::againstPlan($sum, ($rows[$id]['percent_complete'] ?? null) === 100);
             // With one package whose margin is not known there is none for all of them.
             if (array_key_exists('margin_minor', $rows[$id])) {
                 $all = array_all($list, fn (array $row): bool => is_int($row['margin_minor'] ?? null));

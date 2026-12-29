@@ -91,6 +91,8 @@ Such a report holds only projects in which you may make reports. If others have 
 1. Open **Projects** and look at **Health**: **Good**, **Budget nearly used** or **Over budget**.
 2. Open a project to see the booked hours per work package.
 
+The box **Plan and actual** at the top of the project adds up its work packages: approved hours of the planned ones, percent complete, and what you may see of cost, income and margin. A work package shows **Against the plan** once it is done or above its plan, for example +4:00 h (+10%); before that it shows what is left. The hour budget of the project counts booked hours, that of a contract approved ones.
+
 <!-- help: Projects::Portfolio -->
 ## See all projects in the portfolio
 
