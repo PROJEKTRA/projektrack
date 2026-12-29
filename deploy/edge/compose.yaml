@@ -53,9 +53,9 @@ services:
 
 networks:
   edge:
+    # Never add or change a key here: Compose would take the network from under every application that uses it.
+    # IPv6 is in compose.ipv6.yaml.
     name: edge
-    # true on a server with IPv6: visitors keep their own address (docs/admin/docker.md, "Visitors over IPv6").
-    enable_ipv6: ${EDGE_IPV6:-false}
     ipam:
       config:
         - subnet: ${EDGE_SUBNET:-172.31.250.0/24}

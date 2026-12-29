@@ -424,10 +424,9 @@ services:
     logging: *logging
 
 networks:
+  # Never add or change a key of a network here: Compose would make it anew on every installation that runs.
+  # IPv6 is in compose.ipv6.yaml (S-1950).
   frontend:
-    # IPv6 lets a visitor over IPv6 keep the own address. It ends at the proxy: the application listens on IPv4
-    # only, so the proxy reaches it from PROXY_IP, the one address it trusts, however the visitor came (S-1950).
-    enable_ipv6: ${PROJEKTRACK_IPV6:-false}
     ipam:
       config:
         # Dynamic addresses come only from ip_range, so no container can take

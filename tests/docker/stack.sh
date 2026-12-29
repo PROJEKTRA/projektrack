@@ -81,6 +81,8 @@ sed -i -e 's/^MAIL_SCHEME=.*/MAIL_SCHEME=smtp/' -e 's/^MAIL_HOST=.*/MAIL_HOST=ma
     -e 's/^MAIL_REQUIRE_TLS=.*/MAIL_REQUIRE_TLS=false/' .env
 echo 'CADDY_GLOBAL_OPTIONS=local_certs' >> .env
 echo 'SECURITY_CONTACT=security@example.test' >> .env
+# IPv6 is switched on below, whatever the machine of the test has.
+sed -i 's/^COMPOSE_FILE=.*/COMPOSE_FILE=compose.yaml/' .env
 check '.env is readable by the owner only' test "$(stat -c %a .env)" = 600
 check 'backup key is readable by the owner only' test "$(stat -c %a backup-identity.txt)" = 600
 for key in DB_PASSWORD DB_MIGRATOR_PASSWORD REDIS_PASSWORD BACKUP_HMAC_KEY; do
@@ -304,13 +306,14 @@ check 'without IPv6: a sign-in over IPv4 works' test "$(sign_in 198.51.100.25 ad
 check 'without IPv6: the audit log names the visitor' test "$(last_sign_in)" = 198.51.100.25
 
 # As the guide says for an instance that runs already.
-sed -i 's/^PROJEKTRACK_IPV6=.*/PROJEKTRACK_IPV6=true/' .env
+sed -i 's/^COMPOSE_FILE=.*/COMPOSE_FILE=compose.yaml:compose.ipv6.yaml/' .env
 docker rm -f ci-mailpit >/dev/null
 second --profile restore down -v >/dev/null 2>&1
 compose down
 compose up -d
 wait_healthy compose app
 for _ in $(seq 1 30); do [[ "$(curl_https -o /dev/null -w '%{http_code}' "https://${DOMAIN}/login")" == 200 ]] && break; sleep 2; done
+check 'compose.ipv6.yaml gives the network IPv6' test "$(docker network inspect --format '{{.EnableIPv6}}' projektrack_frontend)" = true
 check 'over IPv6: a sign-in works' test "$(sign_in 2001:db8::25 admin@example.test "${password}")" = 200
 check 'over IPv6: the audit log names the visitor' test "$(last_sign_in)" = 2001:db8::25
 check 'with IPv6: a sign-in over IPv4 works' test "$(sign_in 198.51.100.25 admin@example.test "${password}")" = 200

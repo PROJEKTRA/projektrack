@@ -58,8 +58,13 @@ subnet="${prefix}.0/24"
 ip_range="${prefix}.128/25"
 proxy_ip="${prefix}.10"
 # With IPv6 on the server, visitors over IPv6 keep their own address (S-1950).
-ipv6=false
-if [[ -n "$(ip -6 route show default 2>/dev/null || true)" ]]; then ipv6=true; fi
+# In edge mode they arrive at the edge proxy, so that one has the choice (deploy/edge/compose.ipv6.yaml).
+files='compose.yaml'
+if [[ "${edge}" == 1 ]]; then
+    files+=':compose.edge.yaml'
+elif [[ -n "$(ip -6 route show default 2>/dev/null || true)" ]]; then
+    files+=':compose.ipv6.yaml'
+fi
 
 domain="${domain,,}"
 [[ "${domain}" =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$ ]] || fail 'Give the host name with --domain, for example app.example.com.'
@@ -135,8 +140,9 @@ BACKUP_HMAC_KEY=${backup_hmac_key}
 PROJEKTRACK_SUBNET=${subnet}
 PROJEKTRACK_IP_RANGE=${ip_range}
 PROXY_IP=${proxy_ip}
-# true when the server has IPv6: visitors keep their own address (docs/admin/docker.md, "Visitors over IPv6").
-PROJEKTRACK_IPV6=${ipv6}
+# The files every docker compose call here reads. compose.ipv6.yaml is among them when the server has IPv6: visitors
+# keep their own address (docs/admin/docker.md, "Visitors over IPv6").
+COMPOSE_FILE=${files}
 
 # Who may ask GET /health (addresses or CIDR ranges, comma-separated).
 HEALTH_ALLOWED_IPS=127.0.0.1
@@ -165,9 +171,8 @@ if [[ "${edge}" == 1 ]]; then
     cat >> .env <<EOF
 
 # Behind the shared edge proxy (deploy/edge): every docker compose call here
-# also reads compose.edge.yaml. The edge proxy address is trusted as a second
+# also reads compose.edge.yaml (COMPOSE_FILE). The edge proxy address is trusted as a second
 # proxy; EDGE_ALIAS is the name its site file forwards to (unique per instance).
-COMPOSE_FILE=compose.yaml:compose.edge.yaml
 EDGE_PROXY_IP=${edge_ip}
 EDGE_ALIAS=projektrack-proxy
 EOF

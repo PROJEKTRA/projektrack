@@ -88,6 +88,26 @@ it('runs database and cache without a right and with a file system that cannot b
     }
 });
 
+it('defines the networks and volumes of a running stack as every release before, so nothing makes them anew (S-1950)', function () {
+    // Compose keeps a hash of each: one key more, even with the value it has anyway, and an update takes the network away under the running parts.
+    $stack = Yaml::parseFile(base_path('deploy/docker/compose.yaml'));
+    expect($stack['networks'])->toBe([
+        'frontend' => ['ipam' => ['config' => [['subnet' => '${PROJEKTRACK_SUBNET:?PROJEKTRACK_SUBNET is not set}', 'ip_range' => '${PROJEKTRACK_IP_RANGE:?PROJEKTRACK_IP_RANGE is not set}']]]],
+        'backend' => ['internal' => true],
+        'scan' => null,
+    ])->and(array_filter($stack['volumes']))->toBe([])
+        ->and(array_diff(['storage', 'snapshot', 'db', 'redis', 'clamav', 'caddy_data', 'caddy_config'], array_keys($stack['volumes'])))->toBe([]);
+    $edge = Yaml::parseFile(base_path('deploy/edge/compose.yaml'));
+    expect($edge['networks'])->toBe(['edge' => ['name' => 'edge', 'ipam' => ['config' => [['subnet' => '${EDGE_SUBNET:-172.31.250.0/24}', 'ip_range' => '${EDGE_IP_RANGE:-172.31.250.128/25}']]]]])
+        ->and($edge['volumes'])->toBe(['data' => null, 'config' => null])
+        ->and(Yaml::parseFile(base_path('deploy/docker/compose.edge.yaml'), Yaml::PARSE_CUSTOM_TAGS)['networks'])->toBe(['edge' => ['external' => true]]);
+});
+
+it('has IPv6 in a file of its own, which only COMPOSE_FILE brings in (S-1950)', function () {
+    expect(Yaml::parseFile(base_path('deploy/docker/compose.ipv6.yaml')))->toBe(['networks' => ['frontend' => ['enable_ipv6' => true]]])
+        ->and(Yaml::parseFile(base_path('deploy/edge/compose.ipv6.yaml')))->toBe(['networks' => ['edge' => ['enable_ipv6' => true]]]);
+});
+
 it('needs nothing new in the .env of an installation from before (S-1949, S-1950)', function () {
     preg_match_all('/\$\{(\w+):\?/', (string) file_get_contents(base_path('deploy/docker/compose.yaml')), $needed);
     expect(array_values(array_unique($needed[1])))->toEqualCanonicalizing(['PROJEKTRACK_IMAGE', 'APP_KEY', 'PROJEKTRACK_DOMAIN', 'DB_PASSWORD', 'DB_MIGRATOR_PASSWORD', 'REDIS_PASSWORD', 'PROXY_IP', 'ACME_EMAIL', 'BACKUP_AGE_RECIPIENT', 'BACKUP_HMAC_KEY', 'PROJEKTRACK_SUBNET', 'PROJEKTRACK_IP_RANGE']);

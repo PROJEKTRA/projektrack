@@ -23,7 +23,12 @@ printf '%s\n' "$*" >> "${CALLS}"
 [[ "$*" == *age-keygen* ]] && echo '# public key: age1synthetic0key'
 exit 0
 SH
-chmod +x "${work}/bin/docker"
+# The way to the internet over IPv6, as the server of the test has it.
+cat > "${work}/bin/ip" <<'SH'
+#!/usr/bin/env bash
+[[ "$*" != '-6 route show default' || "${IPV6:-0}" == 0 ]] || echo 'default via fe80::1 dev eth0'
+SH
+chmod +x "${work}/bin/docker" "${work}/bin/ip"
 export PATH="${work}/bin:${PATH}" CALLS="${work}/calls"
 
 openssl genpkey -algorithm ed25519 -out "${work}/key.pem" 2>/dev/null
@@ -59,8 +64,17 @@ check 'by its tag: nothing is started' refused 'was not checked' --image ghcr.io
 check 'a folder that is none: nothing is started' refused 'Give --release' --release "${work}/none"
 check 'a signed release is taken' install --release "${work}/good"
 check 'with the image it names' grep -qx "PROJEKTRACK_IMAGE=${IMAGE}" "${work}/app/deploy/docker/.env"
-check '.env says whether the server has IPv6' grep -Eqx 'PROJEKTRACK_IPV6=(true|false)' "${work}/app/deploy/docker/.env"
-rm -rf "${work}/app/deploy/docker/.env" "${work}/app/deploy/docker/backup-identity.txt"
+fresh() { rm -rf "${work}/app/deploy/docker/.env" "${work}/app/deploy/docker/backup-identity.txt"; }
+# Once, whatever the choice: a second line would replace the first.
+files() { [[ "$(grep '^COMPOSE_FILE=' "${work}/app/deploy/docker/.env")" == "COMPOSE_FILE=$1" ]]; }
+check 'without IPv6 on the server only compose.yaml is read' files compose.yaml
+fresh
+IPV6=1 install --release "${work}/good"
+check 'with IPv6 on the server the network of the stack has it too' files compose.yaml:compose.ipv6.yaml
+fresh
+IPV6=1 install --release "${work}/good" --edge
+check 'behind the edge proxy the choice is with that one' files compose.yaml:compose.edge.yaml
+fresh
 check 'an own build is taken, and it says that nothing was checked' install --image projektrack:local
 check 'it says so' grep -q 'no signature was checked' "${work}/out"
 
