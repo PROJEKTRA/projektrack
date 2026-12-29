@@ -386,5 +386,7 @@
     "balance.day": "En este saldo un día son {hours}, la media de los días que trabaja. Las horas cuentan como la parte del día en que se tomaron.",
     "time.recounted": "{count, plural, one {# ausencia se cuenta de nuevo y se avisa a la persona.} many {# ausencias se cuentan de nuevo y se avisa a la persona.} other {# ausencias se cuentan de nuevo y se avisa a la persona.}}",
     "assistant.ask_absence": "Solicitar una ausencia",
-    "assistant.no_hours": "Su empresa no tiene ausencias por horas. Pida un día entero o medio en la página de ausencias."
+    "assistant.no_hours": "Su empresa no tiene ausencias por horas. Pida un día entero o medio en la página de ausencias.",
+    "team.hours_of": "{free} de {full} de trabajo",
+    "team.hours_assumed": "No hay jornada definida para esta persona: se suponen 8 horas de lunes a viernes"
 }

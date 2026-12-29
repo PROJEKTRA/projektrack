@@ -61,6 +61,18 @@ final class Memberships implements ProjectMemberships
             ->distinct()->pluck('user_id'));
     }
 
+    public function membersBetween(array $projectIds, string $from, string $to): array
+    {
+        $members = [];
+        foreach (ProjectMember::query()->whereIn('project_id', $projectIds)
+            ->where(fn ($q) => $q->whereNull('joined_on')->orWhereDate('joined_on', '<=', $to))
+            ->where(fn ($q) => $q->whereNull('left_on')->orWhereDate('left_on', '>=', $from))->orderBy('id')->get() as $member) {
+            $members[$member->user_id][] = [max($from, $member->joined_on?->toDateString() ?? $from), min($to, $member->left_on?->toDateString() ?? $to)];
+        }
+
+        return $members;
+    }
+
     public function projectIds(User $user): array
     {
         return Lists::strings($this->current($user)->distinct()->pluck('project_id'));

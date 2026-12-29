@@ -386,5 +386,7 @@
     "balance.day": "In this balance a day is {hours}, the average of the days you work. Hours count as the part of the day they were taken on.",
     "time.recounted": "{count, plural, one {# absence counts anew, and the person is told.} other {# absences count anew, and the person is told.}}",
     "assistant.ask_absence": "Ask for an absence",
-    "assistant.no_hours": "Your company has no leave by the hour. Ask for a whole or half day on the page of absences."
+    "assistant.no_hours": "Your company has no leave by the hour. Ask for a whole or half day on the page of absences.",
+    "team.hours_of": "{free} of {full} to work",
+    "team.hours_assumed": "No working time is set for this person: 8 hours from Monday to Friday are assumed"
 }

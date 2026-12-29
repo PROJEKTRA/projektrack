@@ -2436,5 +2436,13 @@
     "sign_in_networks.own_missing": "نشانی خودتان {address} در فهرست نیست. آن را بیفزایید، وگرنه خودتان بیرون می‌مانید.",
     "sign_in_networks.invalid": "یک نشانی مانند 203.0.113.7 یا بازه‌ای مانند 203.0.113.0/24 وارد کنید.",
     "doctor.sign_in_networks_off.title": "فهرست‌های شبکه‌های ورود برقرارند",
-    "doctor.sign_in_networks_off.fix": "SIGN_IN_ADDRESSES=off به همه اجازه ورود از هر جا می‌دهد. فهرست را در مدیریت > شبکه‌های ورود درست کنید و سپس این خط را از ‎.env بردارید."
+    "doctor.sign_in_networks_off.fix": "SIGN_IN_ADDRESSES=off به همه اجازه ورود از هر جا می‌دهد. فهرست را در مدیریت > شبکه‌های ورود درست کنید و سپس این خط را از ‎.env بردارید.",
+    "users.days": "روز اول و آخر",
+    "users.days_title": "روز اول و آخر {name}",
+    "users.days_description": "ساعت‌های کار از روز اول تا روز آخر شمرده می‌شوند، برای نمونه در بار یک اسپرینت. اگر روزی معلوم نیست آن را خالی بگذارید. حساب باز می‌ماند؛ وقتی شخص می‌رود آن را غیرفعال کنید. شخص هر دو روز را در خروجی داده‌های خود می‌بیند.",
+    "users.first_day": "روز اول در شرکت",
+    "users.last_day": "روز آخر در شرکت",
+    "users.last_day_early": "روز آخر پیش از روز اول است.",
+    "validation.attributes.first_day": "روز اول",
+    "validation.attributes.last_day": "روز آخر"
 }

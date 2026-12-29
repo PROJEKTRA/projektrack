@@ -2436,5 +2436,13 @@
     "sign_in_networks.own_missing": "Your own address {address} is not in the list. Add it, or you lock yourself out.",
     "sign_in_networks.invalid": "Enter an address such as 203.0.113.7 or a range such as 203.0.113.0/24.",
     "doctor.sign_in_networks_off.title": "The lists of sign-in networks count",
-    "doctor.sign_in_networks_off.fix": "SIGN_IN_ADDRESSES=off lets everybody sign in from everywhere. Correct the list under Admin > Sign-in networks, then take the line out of .env."
+    "doctor.sign_in_networks_off.fix": "SIGN_IN_ADDRESSES=off lets everybody sign in from everywhere. Correct the list under Admin > Sign-in networks, then take the line out of .env.",
+    "users.days": "First and last day",
+    "users.days_title": "First and last day of {name}",
+    "users.days_description": "Hours to work are counted from the first to the last day, for example in the load of a sprint. Leave a day empty when it is not known. The account stays open; deactivate it when the person leaves. The person finds both days in the export of their data.",
+    "users.first_day": "First day in the company",
+    "users.last_day": "Last day in the company",
+    "users.last_day_early": "The last day is before the first one.",
+    "validation.attributes.first_day": "first day",
+    "validation.attributes.last_day": "last day"
 }

@@ -44,6 +44,7 @@ final readonly class AccountRecords implements PersonalRecords
                 'leads_departments' => array_values(array_filter(Department::query()->where('lead_id', $person->id)->orderBy('name')->pluck('name')->all(), is_string(...))),
                 'roles' => array_values($person->roles()->get()->map(fn (Role $r): string => $r->label())->all()),
                 'two_factor_since' => $person->two_factor_confirmed_at?->toIso8601ZuluString(), 'created' => $person->created_at?->toIso8601ZuluString(), 'deactivated' => $person->deactivated_at?->toIso8601ZuluString(),
+                'first_day' => $person->first_day?->toDateString(), 'last_day' => $person->last_day?->toDateString(),
             ]],
             'sessions' => array_values(DB::table('sessions')->where('user_id', $person->id)->get(['ip_address', 'user_agent', 'last_activity'])
                 ->map(fn (object $s): array => ['address' => $s->ip_address ?? null, 'browser' => $s->user_agent ?? null, 'last_used' => is_numeric($s->last_activity ?? null) ? gmdate('Y-m-d\TH:i:s\Z', (int) $s->last_activity) : null])->all()),

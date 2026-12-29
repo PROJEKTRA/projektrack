@@ -1898,7 +1898,7 @@
                 "tags": [
                     "absences"
                 ],
-                "summary": "A month (\"month\", YYYY-MM, \"this\" or \"last\", default this one) of the people the token user may see; with \"view=quarter\" that month and the two after it, with \"view=year\" its year with the half days of each month in place of the single days; with \"project_id\" only the members of a project the token user may choose, with \"department_id\" only the people of a department. \"planned\" and \"there\" of a day are half days: who would work and who does. The type is \"absent\" unless the token user may know it, and then every absence counts as not there.",
+                "summary": "A month (\"month\", YYYY-MM, \"this\" or \"last\", default this one) of the people the token user may see; with \"view=quarter\" that month and the two after it, with \"view=year\" its year with the half days of each month in place of the single days; with \"project_id\" only those who were in a project the token user may choose, on their days in it, with \"department_id\" only the people of a department. \"planned\" and \"there\" of a day are half days: who would work and who does. The type is \"absent\" unless the token user may know it, and then every absence counts as not there.",
                 "x-scope": "absences:read",
                 "responses": {
                     "200": {
@@ -1957,6 +1957,26 @@
                                                     },
                                                     "name": {
                                                         "type": "string"
+                                                    },
+                                                    "hours": {
+                                                        "type": "object",
+                                                        "description": "Minutes to work in the period shown without (\"full\") and with (\"free\") approved absences, not in the view of a year; \"assumed\" when some of the days count with eight hours because no working time is set. Only of the token user and with the right to see the sort of an absence.",
+                                                        "required": [
+                                                            "full",
+                                                            "free",
+                                                            "assumed"
+                                                        ],
+                                                        "properties": {
+                                                            "full": {
+                                                                "type": "integer"
+                                                            },
+                                                            "free": {
+                                                                "type": "integer"
+                                                            },
+                                                            "assumed": {
+                                                                "type": "boolean"
+                                                            }
+                                                        }
                                                     },
                                                     "months": {
                                                         "type": "array",
@@ -79406,7 +79426,9 @@
                                                     "roles",
                                                     "skills",
                                                     "languages",
-                                                    "department_id"
+                                                    "department_id",
+                                                    "first_day",
+                                                    "last_day"
                                                 ],
                                                 "properties": {
                                                     "id": {
@@ -79463,6 +79485,22 @@
                                                             "null"
                                                         ],
                                                         "description": "As /api/v1/departments gives them."
+                                                    },
+                                                    "first_day": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date",
+                                                        "description": "First day in the company; no hours to work before it. Null when it is not known."
+                                                    },
+                                                    "last_day": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date",
+                                                        "description": "Last day in the company; no hours to work after it. It ends no account."
                                                     }
                                                 }
                                             }
@@ -79819,7 +79857,9 @@
                                         "roles",
                                         "skills",
                                         "languages",
-                                        "department_id"
+                                        "department_id",
+                                        "first_day",
+                                        "last_day"
                                     ],
                                     "properties": {
                                         "id": {
@@ -79876,6 +79916,22 @@
                                                 "null"
                                             ],
                                             "description": "As /api/v1/departments gives them."
+                                        },
+                                        "first_day": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date",
+                                            "description": "First day in the company; no hours to work before it. Null when it is not known."
+                                        },
+                                        "last_day": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date",
+                                            "description": "Last day in the company; no hours to work after it. It ends no account."
                                         }
                                     }
                                 }
@@ -79940,7 +79996,7 @@
                 "tags": [
                     "core"
                 ],
-                "summary": "Change name, roles, skills or languages; what is left out stays. Skills and languages can also be changed for the own account. The address only while the invitation is unused: afterwards it is the way to a new password, so only a person changes it (422). \"roles\" replaces all roles. Not the own account, nobody with more rights than the token user (403), and never the last administrator (422).",
+                "summary": "Change name, roles, skills, languages or the first and last day in the company; what is left out stays. Skills, languages and the two days can also be changed for the own account. The address only while the invitation is unused: afterwards it is the way to a new password, so only a person changes it (422). \"roles\" replaces all roles. Not the own account, nobody with more rights than the token user (403), and never the last administrator (422).",
                 "x-scope": "core:people",
                 "responses": {
                     "200": {
@@ -79960,7 +80016,9 @@
                                         "roles",
                                         "skills",
                                         "languages",
-                                        "department_id"
+                                        "department_id",
+                                        "first_day",
+                                        "last_day"
                                     ],
                                     "properties": {
                                         "id": {
@@ -80017,6 +80075,22 @@
                                                 "null"
                                             ],
                                             "description": "As /api/v1/departments gives them."
+                                        },
+                                        "first_day": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date",
+                                            "description": "First day in the company; no hours to work before it. Null when it is not known."
+                                        },
+                                        "last_day": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date",
+                                            "description": "Last day in the company; no hours to work after it. It ends no account."
                                         }
                                     }
                                 }
@@ -80123,6 +80197,20 @@
                                             "type": "string",
                                             "maxLength": 60
                                         }
+                                    },
+                                    "first_day": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date"
+                                    },
+                                    "last_day": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date"
                                     }
                                 }
                             }
@@ -80423,7 +80511,9 @@
                                         "roles",
                                         "skills",
                                         "languages",
-                                        "department_id"
+                                        "department_id",
+                                        "first_day",
+                                        "last_day"
                                     ],
                                     "properties": {
                                         "id": {
@@ -80480,6 +80570,22 @@
                                                 "null"
                                             ],
                                             "description": "As /api/v1/departments gives them."
+                                        },
+                                        "first_day": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date",
+                                            "description": "First day in the company; no hours to work before it. Null when it is not known."
+                                        },
+                                        "last_day": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date",
+                                            "description": "Last day in the company; no hours to work after it. It ends no account."
                                         }
                                     }
                                 }
@@ -80647,7 +80753,9 @@
                                         "roles",
                                         "skills",
                                         "languages",
-                                        "department_id"
+                                        "department_id",
+                                        "first_day",
+                                        "last_day"
                                     ],
                                     "properties": {
                                         "id": {
@@ -80704,6 +80812,22 @@
                                                 "null"
                                             ],
                                             "description": "As /api/v1/departments gives them."
+                                        },
+                                        "first_day": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date",
+                                            "description": "First day in the company; no hours to work before it. Null when it is not known."
+                                        },
+                                        "last_day": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date",
+                                            "description": "Last day in the company; no hours to work after it. It ends no account."
                                         }
                                     }
                                 }

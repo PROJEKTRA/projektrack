@@ -2436,5 +2436,13 @@
     "sign_in_networks.own_missing": "Su propia dirección {address} no está en la lista. Añádala, o se quedará fuera.",
     "sign_in_networks.invalid": "Introduzca una dirección como 203.0.113.7 o un rango como 203.0.113.0/24.",
     "doctor.sign_in_networks_off.title": "Las listas de redes de acceso cuentan",
-    "doctor.sign_in_networks_off.fix": "SIGN_IN_ADDRESSES=off permite a todos iniciar sesión desde cualquier lugar. Corrija la lista en Administración > Redes de acceso y quite después la línea de .env."
+    "doctor.sign_in_networks_off.fix": "SIGN_IN_ADDRESSES=off permite a todos iniciar sesión desde cualquier lugar. Corrija la lista en Administración > Redes de acceso y quite después la línea de .env.",
+    "users.days": "Primer y último día",
+    "users.days_title": "Primer y último día de {name}",
+    "users.days_description": "Las horas de trabajo cuentan del primer al último día, por ejemplo en la carga de un sprint. Deje un día vacío si no se conoce. La cuenta sigue abierta; desactívela cuando la persona se vaya. La persona encuentra ambos días en la exportación de sus datos.",
+    "users.first_day": "Primer día en la empresa",
+    "users.last_day": "Último día en la empresa",
+    "users.last_day_early": "El último día es anterior al primero.",
+    "validation.attributes.first_day": "primer día",
+    "validation.attributes.last_day": "último día"
 }

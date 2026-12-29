@@ -386,5 +386,7 @@
     "balance.day": "Dans ce solde, une journée vaut {hours}, la moyenne de vos jours de travail. Les heures comptent comme la part du jour où elles ont été prises.",
     "time.recounted": "{count, plural, one {# absence est recalculée, et la personne en est informée.} many {# absences sont recalculées, et la personne en est informée.} other {# absences sont recalculées, et la personne en est informée.}}",
     "assistant.ask_absence": "Demander une absence",
-    "assistant.no_hours": "Votre entreprise n’a pas de congé à l’heure. Demandez un jour ou une demi-journée sur la page des absences."
+    "assistant.no_hours": "Votre entreprise n’a pas de congé à l’heure. Demandez un jour ou une demi-journée sur la page des absences.",
+    "team.hours_of": "{free} sur {full} de travail",
+    "team.hours_assumed": "Aucun temps de travail n'est défini pour cette personne : 8 heures du lundi au vendredi sont supposées"
 }

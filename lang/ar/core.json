@@ -2436,5 +2436,13 @@
     "sign_in_networks.own_missing": "عنوانك {address} ليس في القائمة. أضفه وإلا منعت نفسك من الدخول.",
     "sign_in_networks.invalid": "أدخل عنوانًا مثل 203.0.113.7 أو نطاقًا مثل 203.0.113.0/24.",
     "doctor.sign_in_networks_off.title": "قوائم شبكات تسجيل الدخول سارية",
-    "doctor.sign_in_networks_off.fix": "يسمح SIGN_IN_ADDRESSES=off للجميع بتسجيل الدخول من أي مكان. صحّح القائمة في الإدارة > شبكات تسجيل الدخول، ثم أزل السطر من ‎.env."
+    "doctor.sign_in_networks_off.fix": "يسمح SIGN_IN_ADDRESSES=off للجميع بتسجيل الدخول من أي مكان. صحّح القائمة في الإدارة > شبكات تسجيل الدخول، ثم أزل السطر من ‎.env.",
+    "users.days": "اليوم الأول والأخير",
+    "users.days_title": "اليوم الأول والأخير: {name}",
+    "users.days_description": "تُحسب ساعات العمل من اليوم الأول إلى الأخير، مثلًا في حمل السبرنت. اترك اليوم فارغًا إن لم يكن معروفًا. يبقى الحساب مفتوحًا؛ عطّله عندما يغادر الشخص. يجد الشخص اليومين في تصدير بياناته.",
+    "users.first_day": "اليوم الأول في الشركة",
+    "users.last_day": "اليوم الأخير في الشركة",
+    "users.last_day_early": "اليوم الأخير يسبق اليوم الأول.",
+    "validation.attributes.first_day": "اليوم الأول",
+    "validation.attributes.last_day": "اليوم الأخير"
 }

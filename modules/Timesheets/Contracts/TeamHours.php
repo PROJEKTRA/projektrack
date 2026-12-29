@@ -15,7 +15,17 @@ interface TeamHours
 {
     /**
      * @param  list<string>  $userIds
+     * @param  array<string, list<array{0: string, 1: string}>>|null  $within  person => first and last days that count, such as those in a project; null for all
      * @return array{full: int, free: int}|null minutes with and without absences; null when nobody knows
      */
-    public function between(array $userIds, string $from, string $to): ?array;
+    public function between(array $userIds, string $from, string $to, ?array $within = null): ?array;
+
+    /**
+     * The same for each person and day (S-2034): the one place that knows the hours to work for load and
+     * utilization. Nobody has any before their first and after their last day in the company.
+     *
+     * @param  list<string>  $userIds
+     * @return array<string, array<string, array{full: int, free: int, assumed: bool}>>|null person => date => minutes; days without hours to work are missing, "assumed" is a day of eight hours because no working time is set
+     */
+    public function days(array $userIds, string $from, string $to): ?array;
 }

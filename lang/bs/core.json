@@ -2436,5 +2436,13 @@
     "sign_in_networks.own_missing": "Vaša adresa {address} nije na listi. Dodajte je, inače sami sebi zatvarate pristup.",
     "sign_in_networks.invalid": "Unesite adresu, na primjer 203.0.113.7, ili opseg, na primjer 203.0.113.0/24.",
     "doctor.sign_in_networks_off.title": "Liste mreža za prijavu važe",
-    "doctor.sign_in_networks_off.fix": "SIGN_IN_ADDRESSES=off dozvoljava svima prijavu odakle god. Ispravite listu pod Administracija > Mreže za prijavu, zatim uklonite taj red iz .env."
+    "doctor.sign_in_networks_off.fix": "SIGN_IN_ADDRESSES=off dozvoljava svima prijavu odakle god. Ispravite listu pod Administracija > Mreže za prijavu, zatim uklonite taj red iz .env.",
+    "users.days": "Prvi i posljednji dan",
+    "users.days_title": "Prvi i posljednji dan: {name}",
+    "users.days_description": "Radni sati se računaju od prvog do posljednjeg dana, na primjer u opterećenju sprinta. Ostavite dan praznim ako nije poznat. Račun ostaje otvoren; deaktivirajte ga kada osoba ode. Osoba oba dana nalazi u izvozu svojih podataka.",
+    "users.first_day": "Prvi dan u firmi",
+    "users.last_day": "Posljednji dan u firmi",
+    "users.last_day_early": "Posljednji dan je prije prvog.",
+    "validation.attributes.first_day": "prvi dan",
+    "validation.attributes.last_day": "posljednji dan"
 }

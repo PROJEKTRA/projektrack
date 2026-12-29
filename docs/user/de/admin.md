@@ -37,6 +37,8 @@ Fehlerhafte und schon vorhandene Zeilen bleiben aus. Korrigieren Sie sie und sen
 
 Sie suchen jemanden für ein Projekt? Wählen Sie unter **Mehr** **Fähigkeiten und Sprachen** und vermerken Sie, was jemand kann und welche Sprachen er oder sie spricht. Das Feld **Name, Adresse, Fähigkeit oder Sprache** über der Liste findet die Person dann danach. Sie sieht die Einträge in ihrem Profil, und sie gehören zum Export ihrer Daten. Vermerken Sie nur, was die Arbeit braucht.
 
+Unter **Mehr** > **Erster und letzter Tag** tragen Sie ein, von wann bis wann jemand in der Firma ist. Arbeitsstunden zählen nur zwischen diesen Tagen, zum Beispiel in den Stunden eines Sprints: Ist Mittwoch der erste Tag, hat die Woche drei Tage. Ein leerer Tag heißt, dass er nicht bekannt ist. Das Konto bleibt nach dem letzten Tag offen; deaktivieren Sie es ebenfalls. Beide Tage sieht nur, wer Benutzer verwaltet, und sie gehören zum Export der Daten der Person. Die Überstunden zählen wie bisher.
+
 Ist ein Gerät verloren, beendet **Passkeys entfernen** unter **Mehr** die Anmeldung mit allen Passkeys der Person. Das Zurücksetzen der Zwei-Faktor-Authentifizierung tut dasselbe.
 
 <!-- help: admin/Departments -->

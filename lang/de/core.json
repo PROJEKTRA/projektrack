@@ -2436,5 +2436,13 @@
     "sign_in_networks.own_missing": "Ihre eigene Adresse {address} steht nicht in der Liste. Fügen Sie sie hinzu, sonst sperren Sie sich aus.",
     "sign_in_networks.invalid": "Geben Sie eine Adresse wie 203.0.113.7 oder einen Bereich wie 203.0.113.0/24 ein.",
     "doctor.sign_in_networks_off.title": "Die Listen der Netze für die Anmeldung gelten",
-    "doctor.sign_in_networks_off.fix": "SIGN_IN_ADDRESSES=off lässt alle von überall anmelden. Berichtigen Sie die Liste unter Verwaltung > Netze für die Anmeldung und nehmen Sie die Zeile dann aus .env."
+    "doctor.sign_in_networks_off.fix": "SIGN_IN_ADDRESSES=off lässt alle von überall anmelden. Berichtigen Sie die Liste unter Verwaltung > Netze für die Anmeldung und nehmen Sie die Zeile dann aus .env.",
+    "users.days": "Erster und letzter Tag",
+    "users.days_title": "Erster und letzter Tag von {name}",
+    "users.days_description": "Die Arbeitsstunden zählen vom ersten bis zum letzten Tag, zum Beispiel in der Auslastung eines Sprints. Lassen Sie einen Tag leer, wenn er nicht bekannt ist. Das Konto bleibt offen; deaktivieren Sie es, wenn die Person geht. Die Person findet beide Tage im Export ihrer Daten.",
+    "users.first_day": "Erster Tag in der Firma",
+    "users.last_day": "Letzter Tag in der Firma",
+    "users.last_day_early": "Der letzte Tag liegt vor dem ersten.",
+    "validation.attributes.first_day": "erster Tag",
+    "validation.attributes.last_day": "letzter Tag"
 }

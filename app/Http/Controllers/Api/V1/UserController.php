@@ -33,7 +33,7 @@ class UserController extends Controller
 
     private const array USER = [
         'type' => 'object',
-        'required' => ['id', 'name', 'email', 'type', 'active', 'invitation_open', 'two_factor', 'roles', 'skills', 'languages', 'department_id'],
+        'required' => ['id', 'name', 'email', 'type', 'active', 'invitation_open', 'two_factor', 'roles', 'skills', 'languages', 'department_id', 'first_day', 'last_day'],
         'properties' => [
             'id' => ['type' => 'string'],
             'name' => ['type' => 'string'],
@@ -46,6 +46,8 @@ class UserController extends Controller
             'skills' => self::WORDS,
             'languages' => self::WORDS,
             'department_id' => ['type' => ['string', 'null'], 'description' => 'As /api/v1/departments gives them.'],
+            'first_day' => ['type' => ['string', 'null'], 'format' => 'date', 'description' => 'First day in the company; no hours to work before it. Null when it is not known.'],
+            'last_day' => ['type' => ['string', 'null'], 'format' => 'date', 'description' => 'Last day in the company; no hours to work after it. It ends no account.'],
         ],
     ];
 
@@ -92,13 +94,19 @@ class UserController extends Controller
         return response()->json(['sent' => $this->people->inviteAgain($this->currentUser($request), $user) === Password::RESET_LINK_SENT]);
     }
 
-    #[ApiOperation(summary: 'Change name, roles, skills or languages; what is left out stays. Skills and languages can also be changed for the own account. The address only while the invitation is unused: afterwards it is the way to a new password, so only a person changes it (422). "roles" replaces all roles. Not the own account, nobody with more rights than the token user (403), and never the last administrator (422).', scope: 'core:people', permission: 'core.users.manage', response: self::USER, request: ['type' => 'object', 'properties' => ['name' => ['type' => 'string', 'maxLength' => 200], 'email' => ['type' => 'string', 'format' => 'email', 'maxLength' => 254], 'roles' => self::ROLES, 'skills' => self::WORDS, 'languages' => self::WORDS]])]
+    #[ApiOperation(summary: 'Change name, roles, skills, languages or the first and last day in the company; what is left out stays. Skills, languages and the two days can also be changed for the own account. The address only while the invitation is unused: afterwards it is the way to a new password, so only a person changes it (422). "roles" replaces all roles. Not the own account, nobody with more rights than the token user (403), and never the last administrator (422).', scope: 'core:people', permission: 'core.users.manage', response: self::USER, request: ['type' => 'object', 'properties' => ['name' => ['type' => 'string', 'maxLength' => 200], 'email' => ['type' => 'string', 'format' => 'email', 'maxLength' => 254], 'roles' => self::ROLES, 'skills' => self::WORDS, 'languages' => self::WORDS, 'first_day' => ['type' => ['string', 'null'], 'format' => 'date'], 'last_day' => ['type' => ['string', 'null'], 'format' => 'date']]])]
     public function update(Request $request, string $user): JsonResponse
     {
-        $input = $request->except(['skills', 'languages']);
+        $input = $request->except(['skills', 'languages', 'first_day', 'last_day']);
         $words = $request->only(['skills', 'languages']);
-        if ($input === [] && $words !== []) {
-            return $this->one($this->people->describe($this->currentUser($request), $user, $words)->refresh());
+        $days = $request->only(['first_day', 'last_day']);
+        $describe = function () use ($request, $user, $words, $days): User {
+            $person = $this->people->describe($this->currentUser($request), $user, $words);
+
+            return $days === [] ? $person : $this->people->employ($this->currentUser($request), $user, $days);
+        };
+        if ($input === [] && [...$words, ...$days] !== []) {
+            return $this->one(DB::transaction($describe)->refresh());
         }
         // Whoever holds the address can set a password: a token must not become a way into an account.
         if (isset($input['email']) && $this->people->unusedInvitations([strtolower($user)]) === []) {
@@ -106,8 +114,8 @@ class UserController extends Controller
         }
         $input['roles'] ??= $this->permissions->roleIdsOf(User::query()->findOrFail($user));
 
-        $person = DB::transaction(function () use ($request, $user, $input, $words): User {
-            $this->people->describe($this->currentUser($request), $user, $words);
+        $person = DB::transaction(function () use ($request, $user, $input, $describe): User {
+            $describe();
 
             return $this->people->change($this->currentUser($request), $user, $input);
         });
@@ -155,6 +163,7 @@ class UserController extends Controller
             'id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'type' => $u->user_type->value, 'active' => $u->deactivated_at === null,
             'invitation_open' => isset($unused[$u->id]), 'two_factor' => $u->two_factor_confirmed_at !== null, 'roles' => $this->permissions->roleIdsOf($u),
             'skills' => $u->skills, 'languages' => $u->languages, 'department_id' => $u->department_id,
+            'first_day' => $u->first_day?->toDateString(), 'last_day' => $u->last_day?->toDateString(),
         ], $people));
     }
 }
