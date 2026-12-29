@@ -132,6 +132,8 @@ Make a backup, then run `php artisan projektrack:key:rotate` as the user the fil
 - With `--sign-out` everybody signs in again, and open invitations and links for a new password end. Use it when `.env` was in the wrong hands.
 - Leave the old key in `APP_PREVIOUS_KEYS`. The audit log and approved status reports of before are checked with it.
 - Put a copy of the new `.env` into the password vault, and keep the older copies as long as the backups of their days: each backup needs the `.env` of its day.
+- It counts failed jobs with texts that the old key still opens, for example an e-mail that could not be sent. Try them again with `php artisan queue:retry all`, or remove all failed jobs with `php artisan queue:flush`.
+- When it says that remembered payers stay as they are, an earlier key is missing in `APP_PREVIOUS_KEYS`. Add it and run the command once more with `--values-only`.
 - It names tables with values no key opens. Enter these again, for example the password of a mailbox.
 - A right to wipe the data of the company that was given with `projektrack:data-reset:grant` ends. Give it again if you need it.
 - The database and mail passwords in `.env` are not changed by this. Change them at your host when somebody else knew the file.

@@ -19,6 +19,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Modules\Bank\Domain\Accounts;
@@ -38,25 +39,29 @@ use Modules\Invoices\Domain\Invoices;
  * units, partial and over payments, several invoices for one payment, taking a match back. Synthetic data only.
  */
 
-beforeEach(function () {
-    $this->travelTo('2026-09-30 09:00:00');
+beforeEach(fn () => mtReady());
+
+/** The company of the moment with its modules, people, first customer and account. */
+function mtReady(): void
+{
+    test()->travelTo('2026-09-30 09:00:00');
     Storage::fake('local');
-    $this->tenant->update(['country_code' => 'DE', 'base_currency' => 'EUR', 'timezone' => 'Europe/Berlin']);
+    app(TenantContext::class)->current()->update(['country_code' => 'DE', 'base_currency' => 'EUR', 'timezone' => 'Europe/Berlin']);
     foreach (['bank', 'invoices'] as $module) {
         app(TenantModules::class)->enable($module);
     }
-    $this->admin = mtUser('admin');
-    $this->controller = mtUser('controller');
-    app(Settings::class)->save('invoices', ['legal_name' => 'Synthetic Seller GmbH', 'street' => 'Teststr. 1', 'postal_code' => '70173', 'city' => 'Stuttgart', 'tax_number' => '99/999/99999', 'vat_id' => 'DE999999999', 'vat_status' => 'registered', 'bank' => 'Test Bank', 'iban' => 'DE89 3704 0044 0532 0130 00', 'bic' => 'TESTDEXX', 'contact' => 'billing@example.test', 'contact_name' => 'Test Contact', 'contact_phone' => '+49 000 0000', 'contact_email' => 'billing@example.test', 'legal_texts_confirmed' => true], $this->admin);
+    test()->admin = mtUser('admin');
+    test()->controller = mtUser('controller');
+    app(Settings::class)->save('invoices', ['legal_name' => 'Synthetic Seller GmbH', 'street' => 'Teststr. 1', 'postal_code' => '70173', 'city' => 'Stuttgart', 'tax_number' => '99/999/99999', 'vat_id' => 'DE999999999', 'vat_status' => 'registered', 'bank' => 'Test Bank', 'iban' => 'DE89 3704 0044 0532 0130 00', 'bic' => 'TESTDEXX', 'contact' => 'billing@example.test', 'contact_name' => 'Test Contact', 'contact_phone' => '+49 000 0000', 'contact_email' => 'billing@example.test', 'legal_texts_confirmed' => true], test()->admin);
     app()->forgetScopedInstances();
-    $this->company = app(Companies::class)->create([
+    test()->company = app(Companies::class)->create([
         'company' => ['name' => 'Customer DE', 'kind' => 'customer', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf'],
         'tax' => ['tax_status' => 'domestic', 'country_code' => 'DE', 'vat_id' => null],
         'address' => ['line1' => 'Weg 2', 'city' => 'Ort', 'postal_code' => '1000', 'country_code' => 'DE'],
         'contacts' => [['last_name' => 'Accounts', 'email' => 'billing@customer.test', 'invoice_recipient' => true]],
-    ], $this->controller);
-    $this->account = app(Accounts::class)->create(['name' => 'Main', 'currency' => 'EUR', 'iban' => 'DE89 3704 0044 0532 0130 00'], $this->admin);
-});
+    ], test()->controller);
+    test()->account = app(Accounts::class)->create(['name' => 'Main', 'currency' => 'EUR', 'iban' => 'DE89 3704 0044 0532 0130 00'], test()->admin);
+}
 
 function mtUser(string $role): User
 {
@@ -680,11 +685,75 @@ it('keeps the newer rule and account when both were entered again under the new 
     app(Accounts::class)->create(['name' => 'Twice', 'currency' => 'EUR', 'iban' => 'DE89370400440532013000'], $this->admin);
     $newer = BankRule::query()->create([...$rule->only(['company_id', 'match_id', 'created_by']), 'iban_hash' => BankAccount::hash($this->tenant->id.'|'.MT_PAYER)]);
 
-    $this->artisan('projektrack:key:rotate --values-only')->expectsOutputToContain('forgotten: 1')->assertSuccessful();
+    $this->artisan('projektrack:key:rotate --values-only')->expectsOutputToContain('forgotten: 1')
+        // Two accounts with one number: a statement could go into either, so somebody has to look (review of 0.31).
+        ->expectsOutputToContain('entered twice: 1')->doesntExpectOutputToContain('DE89370400440532013000')->assertSuccessful();
     app(TenantContext::class)->set($this->tenant);
 
     expect(BankRule::query()->pluck('id')->all())->toBe([$newer->id])
         ->and(BankAccount::query()->where('iban_hash', BankAccount::hash('DE89370400440532013000'))->count())->toBe(1);
+});
+
+it('finds accounts and remembered payers of every company again after the command changed the key twice (S-1882)', function () {
+    $dir = sys_get_temp_dir().'/bank-key-'.bin2hex(random_bytes(6));
+    foreach (['app', 'framework', 'logs'] as $folder) {
+        mkdir("{$dir}/site/{$folder}", 0700, true);
+    }
+    app()->useStoragePath($dir.'/site');
+    app()->useEnvironmentPath($dir);
+    app()->loadEnvironmentFrom('.env');
+    file_put_contents($dir.'/.env', 'APP_KEY='.config()->string('app.key')."\n");
+    config(['app.previous_keys' => []]);
+
+    $companies = [];
+    foreach ([$this->tenant, Tenant::factory()->create()] as $tenant) {
+        if ($companies !== []) {
+            app(TenantContext::class)->set($this->tenant = $tenant);
+            mtReady();
+        }
+        mtTeach();
+        $companies[] = [$tenant, $this->account, $this->admin, mtTwins()[0]];
+    }
+    $first = config()->string('app.key');
+    foreach ([1, 2] as $turn) {
+        $this->artisan('projektrack:key:rotate')->doesntExpectOutputToContain('payers')->doesntExpectOutputToContain('twice')->assertSuccessful();
+    }
+    expect(config('app.previous_keys'))->toHaveCount(2)->and(config('app.key'))->not->toBe($first);
+
+    foreach ($companies as [$tenant, $account, $admin, $mine]) {
+        app(TenantContext::class)->set($tenant);
+        $this->account = $account->refresh();
+        $this->admin = $admin;
+        expect(fn () => app(Accounts::class)->create(['name' => 'Twice', 'currency' => 'EUR', 'iban' => 'DE89370400440532013000'], $admin))->toThrow(ValidationException::class);
+        $tx = mtPay('119.00', 'Thank you', iban: MT_PAYER);
+        $proposal = array_find(app(Matching::class)->proposals($this->account), fn (array $p): bool => $p['transaction_id'] === $tx->id);
+        expect($proposal['rank'] ?? null)->toBe('rule')->and($proposal['invoice_id'] ?? null)->toBe($mine->id);
+    }
+    File::deleteDirectory($dir);
+});
+
+it('forgets no payer of a company while the account of one of its payments cannot be read (review of 0.31)', function () {
+    $taught = mtTeach();
+    $right = config()->string('app.key');
+    $rule = BankRule::query()->sole();
+    // The key was changed by hand, and a wrong earlier one is named.
+    mtNewKey();
+    $new = config()->string('app.key');
+    config(['app.previous_keys' => ['base64:'.base64_encode(random_bytes(32))]]);
+    app()->forgetInstance('encrypter');
+    Crypt::clearResolvedInstance('encrypter');
+
+    $this->artisan('projektrack:key:rotate --values-only')->expectsOutputToContain('payers that stay as they are: 1')->doesntExpectOutputToContain('forgotten')->assertSuccessful();
+    app(TenantContext::class)->set($this->tenant);
+    expect(BankRule::query()->sole()->only(['id', 'iban_hash']))->toEqual($rule->only(['id', 'iban_hash']));
+
+    // With the right one the next run finds it.
+    config(['app.key' => $new, 'app.previous_keys' => [$right]]);
+    app()->forgetInstance('encrypter');
+    Crypt::clearResolvedInstance('encrypter');
+    $this->artisan('projektrack:key:rotate --values-only')->doesntExpectOutputToContain('payers')->assertSuccessful();
+    app(TenantContext::class)->set($this->tenant);
+    expect(BankRule::query()->sole()->iban_hash)->toBe(BankAccount::hash($this->tenant->id.'|'.MT_PAYER))->and($taught->fresh()?->counterpartyIban())->toBe(MT_PAYER);
 });
 
 // Splitting a payment by hand (S-1728): the same confirm routes, with the invoices and amounts the person chose.

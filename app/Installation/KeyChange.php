@@ -160,6 +160,24 @@ class KeyChange
         });
     }
 
+    /** Jobs that failed and are kept for another try, with texts and recipients only an earlier key opens. */
+    public function failedJobs(): int
+    {
+        $name = config('queue.failed.database');
+        $table = config('queue.failed.table');
+        $kept = DB::connection(is_string($name) ? $name : null);
+        if (! is_string($table) || ! $kept->getSchemaBuilder()->hasTable($table)) {
+            return 0;
+        }
+        $count = 0;
+        foreach ($kept->table($table)->where('payload', 'like', '%'.self::BEGINS.'%')->orderBy('id')->lazy(self::STEP) as $job) {
+            $payload = json_decode(is_string($job->payload ?? null) ? $job->payload : '', true);
+            $count += $this->anew(is_array($payload) && is_array($payload['data'] ?? null) ? ($payload['data']['command'] ?? null) : null) === null ? 0 : 1;
+        }
+
+        return $count;
+    }
+
     /** @param  list<string>  $columns */
     private function encrypted(string $table, array $columns): Builder
     {

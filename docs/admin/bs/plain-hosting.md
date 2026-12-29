@@ -132,6 +132,8 @@ Napravite backup, zatim pokrenite `php artisan projektrack:key:rotate` kao koris
 - Uz `--sign-out` svi se prijavljuju ponovo, a otvorene pozivnice i linkovi za novu lozinku prestaju važiti. Koristite to kada je `.env` bio u pogrešnim rukama.
 - Stari ključ ostavite u `APP_PREVIOUS_KEYS`. Njime se provjeravaju raniji revizijski zapisnik i odobreni izvještaji o stanju.
 - Kopiju nove datoteke `.env` stavite u trezor lozinki, a starije kopije čuvajte dok čuvate backupe iz tih dana: svaki backup traži `.env` svog dana.
+- Naredba broji neuspjele poslove s tekstovima koje stari ključ još otvara, na primjer e-poštu koja se nije mogla poslati. Pokušajte ih ponovo uz `php artisan queue:retry all` ili uklonite sve neuspjele poslove uz `php artisan queue:flush`.
+- Ako kaže da zapamćeni platioci ostaju kakvi jesu, u `APP_PREVIOUS_KEYS` nedostaje neki raniji ključ. Dodajte ga i pokrenite naredbu još jednom uz `--values-only`.
 - Naredba imenuje tabele s vrijednostima koje nijedan ključ ne otvara. Unesite ih ponovo, na primjer lozinku poštanskog sandučeta.
 - Pravo na brisanje podataka firme, dato naredbom `projektrack:data-reset:grant`, prestaje. Po potrebi ga dajte ponovo.
 - Lozinke baze i e-pošte u `.env` ovim se ne mijenjaju. Promijenite ih kod hostinga ako je neko drugi znao datoteku.

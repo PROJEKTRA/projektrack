@@ -36,6 +36,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
@@ -1633,6 +1634,29 @@ it('tells nothing when no report is approved, and states how many were checked a
     app(AuditLog::class)->record('projects.status_report.approved', $old, ['project_id' => $project->id], $admin);
 
     expect(psrFindings()->findings()[0]->detail)->toBe('checked 3/3, verified 2')->and(psrFindings()->findings()[0]->ok)->toBeTrue();
+});
+
+it('proves an approved report after the command changed the key (S-1881)', function () {
+    $dir = sys_get_temp_dir().'/seal-key-'.bin2hex(random_bytes(6));
+    foreach (['app', 'framework', 'logs'] as $folder) {
+        mkdir("{$dir}/site/{$folder}", 0700, true);
+    }
+    $project = psrProject();
+    $admin = psrUser('admin');
+    $this->actingAs($admin);
+    $report = psrSealed($project, $admin);
+    app()->useStoragePath($dir.'/site');
+    app()->useEnvironmentPath($dir);
+    app()->loadEnvironmentFrom('.env');
+    file_put_contents($dir.'/.env', 'APP_KEY='.($old = config()->string('app.key'))."\n");
+    config(['app.previous_keys' => []]);
+
+    $this->artisan('projektrack:key:rotate')->assertSuccessful();
+    app(TenantContext::class)->set($this->tenant);
+    expect(config('app.key'))->not->toBe($old)->and(app(StatusReports::class)->intact($report->refresh()))->toBeTrue();
+    DB::table('project_status_reports')->where('id', $report->id)->update(['health' => 'red']);
+    expect(app(StatusReports::class)->intact($report->refresh()))->toBeFalse();
+    File::deleteDirectory($dir);
 });
 
 it('names a report whose key is unknown with the word key, and a changed one without it', function () {
