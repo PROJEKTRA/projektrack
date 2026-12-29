@@ -154,7 +154,7 @@ Textverarbeitungen lassen manchmal Teile in einer Datei, auf die nichts im Dokum
 
 Eine Vorlage gilt nur für die DOCX-Datei. Das PDF behält das Aussehen des Programms, und per E-Mail geht das PDF hinaus. Ein Nachweis über eine Person nimmt nie eine Vorlage.
 
-Abgelehnt werden Dateien mit Makros, Kommentaren oder nachverfolgten Änderungen, mit Bildern oder Feldern von anderswo und Dateien über 5 MB. Die Meldung sagt, was zu ändern ist.
+Abgelehnt werden Dateien mit Makros, Kommentaren oder nachverfolgten Änderungen, mit verborgenem Text (auch in Fußnoten oder durch eine Formatvorlage verborgen), mit Text in einer abgeschalteten Kopf- oder Fußzeile, mit Bildern oder Feldern von anderswo und Dateien über 5 MB. Die Meldung sagt, was zu ändern ist.
 
 <!-- help: admin/License Licensing::Orders Licensing::Order -->
 ## Lizenz

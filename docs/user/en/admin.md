@@ -152,7 +152,7 @@ Office programs sometimes leave parts in a file that nothing in the document ref
 
 A template is only for the DOCX file. The PDF keeps the look of the program, and it is the PDF that goes out by e-mail. A report on a person never takes a template.
 
-Refused are files with macros, comments or tracked changes, with pictures or fields taken from elsewhere, and files over 5 MB. The message says what to change.
+Refused are files with macros, comments or tracked changes, with hidden text (also in footnotes, or hidden by a style), with text in a header or footer that is switched off, with pictures or fields taken from elsewhere, and files over 5 MB. The message says what to change.
 
 <!-- help: admin/License Licensing::Orders Licensing::Order -->
 ## License

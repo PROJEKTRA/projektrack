@@ -157,7 +157,12 @@ final readonly class ReportTemplates
     /** @throws ValidationException naming what is wrong with the file */
     private static function check(string $bytes): void
     {
-        $found = DocxTemplate::open($bytes)->placeholders();
+        $template = DocxTemplate::open($bytes);
+        // Named only here: of a template from before it is left out when it is filled, so no report has to wait for a new file (S-1947).
+        foreach ($template->unseen as [$why, $what]) {
+            throw ValidationException::withMessages(['file' => __("service_reports:template.refused_{$why}", ['what' => $what])]);
+        }
+        $found = $template->placeholders();
         if (array_sum(array_column($found, 'times')) > DocxTemplate::MAX_PLACEHOLDERS) {
             throw ValidationException::withMessages(['file' => __('service_reports:template.many', ['count' => DocxTemplate::MAX_PLACEHOLDERS])]);
         }

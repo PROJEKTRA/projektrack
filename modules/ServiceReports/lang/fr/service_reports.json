@@ -262,5 +262,6 @@
     "document.total_hours": "Total des heures",
     "template.unnamed": "Il ne nomme votre entreprise ni par une balise ni pour la signature : vérifiez que le nom figure dans l’en-tête.",
     "template.unused": "{count, plural, one {# partie du fichier à laquelle rien ne renvoie dans le document ne sera pas transmise.} many {# de parties du fichier auxquelles rien ne renvoie dans le document ne seront pas transmises.} other {# parties du fichier auxquelles rien ne renvoie dans le document ne seront pas transmises.}}",
+    "template.refused_header": "Le fichier contient un en-tête ou un pied de page désactivé qui a du texte ({what}). Aucune page ne le montre, par exemple parce que « Première page différente » est désactivé. Supprimez ce texte, ou activez-le.",
     "template.refused_hidden": "Le fichier contient du texte masqué ({what}) que ni l’exemple ni la page imprimée ne montrent, mais que le client peut trouver. Retirez-le d’abord."
 }

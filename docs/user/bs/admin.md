@@ -152,7 +152,7 @@ Programi za tekst ponekad ostave u datoteci dijelove na koje ništa u dokumentu 
 
 Obrazac važi samo za DOCX datoteku. PDF zadržava izgled programa, a e-mailom se šalje upravo PDF. Izvještaj o jednoj osobi nikad ne koristi obrazac.
 
-Odbijaju se datoteke s makroima, komentarima ili praćenim izmjenama, sa slikama ili poljima koja se uzimaju s drugog mjesta i datoteke veće od 5 MB. Poruka kaže šta treba izmijeniti.
+Odbijaju se datoteke s makroima, komentarima ili praćenim izmjenama, sa skrivenim tekstom (i u fusnotama ili skrivenim stilom), s tekstom u isključenom zaglavlju ili podnožju, sa slikama ili poljima koja se uzimaju s drugog mjesta i datoteke veće od 5 MB. Poruka kaže šta treba izmijeniti.
 
 <!-- help: admin/License Licensing::Orders Licensing::Order -->
 ## Licenca
