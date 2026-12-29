@@ -5,7 +5,12 @@
 
 import { t } from '@/i18n/strings';
 
-export type Option = { value: string; text: string };
+export type Option = {
+    value: string;
+    text: string;
+    /** Of a customer: what amounts beside it are in. */
+    currency?: string;
+};
 
 /** One input of a trigger or a step. */
 export type Setting = {
@@ -29,6 +34,8 @@ export type Setting = {
     words?: false;
     /** The name of a value for the steps after this one. */
     keeps?: true;
+    /** The setting whose choice says the currency of this amount. */
+    currency_of?: string;
 };
 
 /** What a condition can ask for where there is no query. */
@@ -68,6 +75,8 @@ export type Action = {
     label: string;
     items: string | null;
     settings: Setting[];
+    /** The rule has it, but this person may not use it. */
+    locked?: true;
 };
 
 export type Values = Record<string, unknown>;

@@ -109,7 +109,8 @@ it('fails and keeps nothing when the owner may no longer write quotes', function
 });
 
 it('fails and keeps nothing for an amount that is none', function () {
-    quarterly([quoteStep(['price' => 'much'])]);
+    // As text it is refused when the rule is saved; a word is filled in only when the rule runs.
+    quarterly([quoteStep(['price' => '{{rule}}'])]);
     expect(quarterBegins()->status)->toBe('failed')->and(Quote::query()->count())->toBe(0);
 });
 

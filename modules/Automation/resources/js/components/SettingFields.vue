@@ -46,6 +46,16 @@ function toggle(key: string, value: string, on: boolean): void {
         : list(key).filter((v) => v !== value);
 }
 
+/** The name of an amount, with the currency of the customer chosen beside it. */
+function amountLabel(s: Setting): string {
+    const label = s.name ?? t(s.label);
+    const currency = props.settings
+        .find((x) => x.key === s.currency_of)
+        ?.options?.find((o) => o.value === text(s.currency_of ?? ''))?.currency;
+
+    return currency ? `${label} (${currency})` : label;
+}
+
 function choices(s: Setting) {
     const given = text(s.key);
     const options = s.options ?? [];
@@ -168,7 +178,7 @@ function choices(s: Setting) {
                 grouped
                 :maxlength="255"
                 :name="`${path}.${s.key}`"
-                :label="s.name ?? $t(s.label)"
+                :label="amountLabel(s)"
                 :errors="errors"
                 @update:model-value="values[s.key] = String($event ?? '')"
             />

@@ -84,4 +84,51 @@ describe('the price in a rule (S-1944)', () => {
         await w.find('button').trigger('click');
         expect(values.price).toBe('{{hook.title}}');
     });
+
+    it('names the currency of the chosen customer beside the price', async () => {
+        const values = reactive<Record<string, unknown>>({
+            customer: 'a',
+            price: '',
+        });
+        const w = mount(SettingFields, {
+            props: {
+                settings: [
+                    {
+                        key: 'customer',
+                        label: 'c',
+                        kind: 'choice',
+                        required: true,
+                        options: [
+                            { value: 'a', text: 'A', currency: 'JPY' },
+                            { value: 'b', text: 'B', currency: 'KWD' },
+                        ],
+                    },
+                    {
+                        key: 'price',
+                        label: 'p',
+                        kind: 'amount',
+                        required: true,
+                        currency_of: 'customer',
+                    },
+                ],
+                path: 's',
+                errors: {},
+                trigger: {
+                    key: 'x',
+                    label: 'x',
+                    items: null,
+                    settings: [],
+                    fields: [],
+                    values: [],
+                    words: [],
+                },
+                actions: [],
+                modelValue: values,
+            },
+            global: { mocks: { $t: (key: string) => key } },
+        });
+        expect(w.text()).toContain('p (JPY)');
+        await w.find('select').setValue('b');
+        expect(w.text()).toContain('p (KWD)');
+    });
 });

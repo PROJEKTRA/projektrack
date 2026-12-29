@@ -20,8 +20,10 @@ use Illuminate\Validation\ValidationException;
  * Keys are kept in the rules of companies, so they never change. An "amount" is kept with a point, or holds words
  * that are filled in later; what can be read is up to wrong().
  *
- * @phpstan-type Option array{value: string, text: string, projects?: list<string>}
- * @phpstan-type Setting array{key: string, label: string, name?: string, kind: 'text'|'long'|'number'|'decimal'|'amount'|'choice'|'choices'|'query'|'steps', required: bool, options?: list<Option>, words?: false, keeps?: true, range?: array{min: string, max: string, digits: int, error: string}}
+ * An amount with "currency_of" is in the currency of the option chosen in that setting.
+ *
+ * @phpstan-type Option array{value: string, text: string, projects?: list<string>, currency?: string}
+ * @phpstan-type Setting array{key: string, label: string, name?: string, kind: 'text'|'long'|'number'|'decimal'|'amount'|'choice'|'choices'|'query'|'steps', required: bool, options?: list<Option>, words?: false, keeps?: true, currency_of?: string, range?: array{min: string, max: string, digits: int, error: string}}
  * @phpstan-type Trigger array{key: string, label: string, items: string|null, permission: string, also?: list<string>, settings: list<Setting>, values: list<string>, manual?: bool}
  * @phpstan-type Action array{key: string, label: string, items: string|null, settings: list<Setting>}
  * @phpstan-type Field array{key: string, label: string, kind: 'money'|'number'|'choices'|'window', unit?: int, options?: list<Option>}

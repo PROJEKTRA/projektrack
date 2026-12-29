@@ -59,9 +59,6 @@ final class ProSteps extends AutomationSource
     /** Characters an approval shows; what goes out after it has to fit in. */
     private const int MAX_SHOWN = 15000;
 
-    /** As kept: with a point, at most two digits after it. */
-    private const string PRICE = '/^\d{1,9}(?:\.\d{1,2})?\z/';
-
     public function __construct(
         private readonly Automations $automations,
         private readonly Clock $clock,
@@ -141,7 +138,8 @@ final class ProSteps extends AutomationSource
         }
         $people = array_values(User::query()->whereNull('deactivated_at')->whereNotIn('user_type', ['portal', 'service'])->orderBy('name')->get(['id', 'name'])->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all());
         $targets = $this->connections->choices('out');
-        $customers = $this->invoices($user) ? array_map(fn (array $c): array => ['value' => $c['id'], 'text' => $c['name']], app(CompanyDirectory::class)->choices()) : [];
+        $customers = $this->invoices($user) ? StepPrice::customers() : [];
+        $price = [...self::setting('price', 'amount', true), 'currency_of' => 'customer'];
 
         return [
             self::action('if', 'work', [self::setting('query', 'query', true), self::setting('then', 'steps', false), self::setting('else', 'steps', false)]),
@@ -158,8 +156,8 @@ final class ProSteps extends AutomationSource
             ])] : []),
             ...($this->sends($user, $projectId) ? [self::action('mail', null, [self::setting('to', 'text', true), self::setting('subject', 'text', true), self::setting('text', 'long', true)])] : []),
             ...($targets === [] || ! $this->sends($user, $projectId) ? [] : [self::action('webhook', null, [self::setting('target', 'choice', true, $targets), self::setting('text', 'long', false)])]),
-            ...($customers === [] ? [] : [self::action('invoice', null, [self::setting('customer', 'choice', true, $customers), self::setting('line', 'text', true), self::setting('quantity', 'number', true), self::setting('price', 'amount', true)])]),
-            ...(($clients = $this->quotes->customers($user)) === [] ? [] : [self::action('quote', null, [self::setting('customer', 'choice', true, $clients), self::setting('title', 'text', true), self::setting('line', 'text', true), self::setting('quantity', 'number', true), self::setting('price', 'amount', true)])]),
+            ...($customers === [] ? [] : [self::action('invoice', null, [self::setting('customer', 'choice', true, $customers), self::setting('line', 'text', true), self::setting('quantity', 'number', true), $price])]),
+            ...(($clients = $this->quotes->customers($user)) === [] ? [] : [self::action('quote', null, [self::setting('customer', 'choice', true, $clients), self::setting('title', 'text', true), self::setting('line', 'text', true), self::setting('quantity', 'number', true), $price])]),
             self::action('keep', null, [[...self::setting('name', 'text', true), 'words' => false, 'keeps' => true], self::setting('text', 'long', true)]),
             self::action('note', null, [self::setting('text', 'text', true)]),
         ];
@@ -208,9 +206,13 @@ final class ProSteps extends AutomationSource
             return preg_match('/^[a-z_]{1,30}\z/', (string) $this->keeps($action, $settings)) === 1 ? null : ['name', (string) __('automation_pro:errors.keep_name')];
         }
         $price = is_string($settings['price'] ?? null) ? str_replace(',', '.', trim($settings['price'])) : '';
-
         // What a word fills in is looked at when the rule runs.
-        return in_array($action, ['automation_pro.invoice', 'automation_pro.quote'], true) && preg_match('/\{\{\s*[a-z_.]+\s*\}\}/', $price) !== 1 && preg_match(self::PRICE, $price) !== 1 ? ['price', (string) __('automation_pro:errors.price_unread')] : null;
+        if (! in_array($action, ['automation_pro.invoice', 'automation_pro.quote'], true) || preg_match('/\{\{\s*[a-z_.]+\s*\}\}/', $price) === 1) {
+            return null;
+        }
+        $problem = StepPrice::problem(is_string($settings['customer'] ?? null) ? $settings['customer'] : '', $price);
+
+        return $problem === null ? null : ['price', $problem];
     }
 
     public function act(string $action, array $settings, Happened $happened, User $as, bool $trial): Done
@@ -388,8 +390,12 @@ final class ProSteps extends AutomationSource
     {
         abort_unless($this->invoices($as), 403);
         $name = app(CompanyDirectory::class)->names([$customer])[$customer] ?? throw ValidationException::withMessages(['customer' => __('automation:errors.choice')]);
-        if (preg_match('/^[1-9]\d{0,3}\z/', $quantity) !== 1 || preg_match(self::PRICE, $price) !== 1) {
+        if (preg_match('/^[1-9]\d{0,3}\z/', $quantity) !== 1) {
             throw ValidationException::withMessages(['price' => __('automation_pro:errors.price')]);
+        }
+        // The currency of the customer may be another one since the rule was saved.
+        if (($problem = StepPrice::problem($customer, $price)) !== null) {
+            throw ValidationException::withMessages(['price' => $problem]);
         }
         if (! $trial) {
             $today = CarbonImmutable::now($this->tenant->current()->timezone)->toDateString();

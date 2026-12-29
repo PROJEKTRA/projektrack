@@ -189,5 +189,6 @@
     "errors.many_accounts": "At most {limit} service accounts.",
     "rights.service_actor_manage": "Use and manage service accounts",
     "rights.service_actor_manage_help": "Make accounts that belong to nobody, and let rules of the company run as them. Only for accounts that may do no more than you. Also needs \"Create and change rules\".",
-    "errors.price_unread": "The price cannot be read. An amount has at most two digits after the point, for example 450.00."
+    "errors.price_unread": "The price cannot be read. An amount has at most two digits after the point, for example 450.00.",
+    "errors.price_currency": "The price cannot be read. The customer has the currency {currency}: {digits, select, 0 {an amount has no digits after the point, for example 450} other {an amount has at most {digits} digits after the point, for example 450.000}}."
 }

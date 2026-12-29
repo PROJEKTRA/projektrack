@@ -44,6 +44,7 @@ use Modules\AutomationPro\Domain\Approvals;
 use Modules\AutomationPro\Domain\Clock;
 use Modules\AutomationPro\Domain\Connection;
 use Modules\AutomationPro\Domain\Connections;
+use Modules\AutomationPro\Domain\ProSteps;
 use Modules\AutomationPro\Domain\StepMail;
 use Modules\Crm\Domain\Company;
 use Modules\Invoices\Domain\Invoice;
@@ -959,6 +960,38 @@ it('refuses such a price in a step that drafts a quote too, and keeps one it can
     $this->actingAs($this->admin)->post('/automation', $rule('1.500,00'))->assertSessionHasErrors('steps.0.settings.price');
     $this->post('/automation', $rule('1500,00'))->assertSessionHasNoErrors();
     expect(RuleVersion::query()->sole()->content['steps'][0]['settings']['price'])->toBe('1500.00');
+});
+
+it('reads a price in the currency of the chosen customer and refuses digits it does not have (S-1944)', function (string $do, string $currency, string $price, ?string $said) {
+    foreach (['invoices', 'quotes'] as $module) {
+        app(TenantModules::class)->enable($module);
+    }
+    app()->forgetScopedInstances();
+    $step = invoiceStep($price);
+    Company::query()->firstOrFail()->update(['currency' => $currency]);
+    $step = ['do' => "automation_pro.{$do}", 'settings' => [...$step['settings'], 'title' => 'T']];
+    $sent = $this->actingAs($this->admin)->post('/automation', ['name' => 'R', 'project_id' => null, 'trigger' => 'work.created', 'on' => [], 'query' => '', 'steps' => [$step]]);
+    $said === null ? $sent->assertSessionHasNoErrors() : $sent->assertSessionHasErrors(['steps.0.settings.price' => $said]);
+    expect(Rule::query()->count())->toBe($said === null ? 1 : 0);
+})->with(['invoice', 'quote'])->with([
+    ['JPY', '1500', null],
+    ['JPY', '1500.50', 'The price cannot be read. The customer has the currency JPY: an amount has no digits after the point, for example 450.'],
+    ['KWD', '1.500', null],
+    ['KWD', '1.5000', 'The price cannot be read. The customer has the currency KWD: an amount has at most 3 digits after the point, for example 450.000.'],
+]);
+
+it('shows the currency beside the price, and drafts nothing when the customer has another one since (S-1944)', function () {
+    app(TenantModules::class)->enable('invoices');
+    app()->forgetScopedInstances();
+    proRule('work.created', [invoiceStep('12.50')]);
+    $settings = collect(app(ProSteps::class)->actions($this->admin, null))->firstWhere('key', 'automation_pro.invoice')['settings'];
+    expect($settings[0]['options'][0]['currency'])->toBe('BAM')->and($settings[3]['currency_of'])->toBe('customer');
+
+    Company::query()->firstOrFail()->update(['currency' => 'JPY']);
+    proIssue('One');
+    proWork();
+    $run = Run::query()->sole();
+    expect($run->status)->toBe('failed')->and(array_last($run->log)['what'])->toContain('JPY')->and(Invoice::query()->count())->toBe(0);
 });
 
 /*

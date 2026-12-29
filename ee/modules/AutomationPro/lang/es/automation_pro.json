@@ -189,5 +189,6 @@
     "errors.many_accounts": "Como máximo {limit} cuentas de servicio.",
     "rights.service_actor_manage": "Usar y administrar cuentas de servicio",
     "rights.service_actor_manage_help": "Crear cuentas que no son de nadie y dejar que las reglas de la empresa se ejecuten con ellas. Solo para cuentas que no pueden más que usted. También necesita «Crear y modificar reglas».",
-    "errors.price_unread": "El precio no se puede leer. Un importe tiene como máximo dos cifras decimales, por ejemplo 450.00."
+    "errors.price_unread": "El precio no se puede leer. Un importe tiene como máximo dos cifras decimales, por ejemplo 450.00.",
+    "errors.price_currency": "El precio no se puede leer. El cliente tiene la moneda {currency}: {digits, select, 0 {un importe no tiene cifras decimales, por ejemplo 450} other {un importe tiene como máximo {digits} cifras decimales, por ejemplo 450.000}}."
 }
