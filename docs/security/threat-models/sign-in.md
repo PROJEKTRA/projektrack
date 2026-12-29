@@ -77,3 +77,4 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I.
 |---|---|---|---|
 | 1 | 25.12.2026 | Initial model from the code and the review of S-1802 | Open |
 | 2 | 26.12.2026 | Findings of the second review: a passkey that can be copied is one factor once the app is set up (S-06), removal of all passkeys is written down and told, risks rated with L x I, PK-4 to PK-6 added | Open |
+| 3 | 29.12.2026 | Accounts of customers sign in on the same page and reach only the portal; they get no passkeys, because every page of them is closed to the portal. Accounts of the type Service are refused by every way to sign in. Both in `service-desk.md` (S-03, E-01, E-02) | Open |
