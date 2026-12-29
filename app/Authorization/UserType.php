@@ -48,14 +48,14 @@ enum UserType: string
     }
 
     /**
-     * Portal accounts (customer contacts) never hold internal permissions. Portal
-     * features arrive with their modules (sign-off, service desk) and extend this.
+     * Portal accounts (customer contacts) never hold internal permissions: only that of the
+     * portal (S-1990), which nobody inside the company can hold.
      *
      * @return list<string>
      */
     public static function portalPermissions(): array
     {
-        return [];
+        return ['servicedesk.portal.use'];
     }
 
     /**
@@ -64,7 +64,7 @@ enum UserType: string
     public function allows(string $permission): bool
     {
         return match ($this) {
-            self::Full, self::Service => true,
+            self::Full, self::Service => ! in_array($permission, self::portalPermissions(), true),
             self::Light => self::isLight($permission),
             self::Portal => in_array($permission, self::portalPermissions(), true),
         };

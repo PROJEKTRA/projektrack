@@ -511,7 +511,10 @@ function submit(): void {
                                 v-for="r in u.roles"
                                 :key="r"
                                 variant="secondary"
-                                >{{ roleName.get(r) ?? '' }}</Badge
+                                >{{
+                                    roleName.get(r) ??
+                                    (u.portal ? $t('core:roles.customer') : '')
+                                }}</Badge
                             >
                         </td>
                         <td class="px-4 py-2">

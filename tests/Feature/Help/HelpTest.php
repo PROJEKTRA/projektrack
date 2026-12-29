@@ -18,8 +18,8 @@ it('explains every page in every language of the guides', function () {
 
             return $found[1];
         })
-        // Before sign-in and behind a link of a customer there is no help beside the page.
-        ->reject(fn (string $page): bool => str_starts_with($page, 'auth/') || str_starts_with($page, 'shared/') || str_ends_with($page, '::Shared'))
+        // Before sign-in, behind a link of a customer and in the portal of customers there is no help beside the page.
+        ->reject(fn (string $page): bool => str_starts_with($page, 'auth/') || str_starts_with($page, 'shared/') || str_ends_with($page, '::Shared') || str_contains($page, '::portal/'))
         ->unique()->values()->all();
     expect(count($pages))->toBeGreaterThan(40);
 

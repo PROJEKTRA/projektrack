@@ -1,0 +1,114 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace Modules\Work\Domain;
+
+use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\ValidationException;
+use Modules\Work\Contracts\TaskChoices;
+use Modules\Work\Contracts\Tasks;
+use Modules\Workflow\Contracts\Workflows;
+
+/** Tasks for a module with a record of its own beside them. */
+final readonly class TasksForModules implements Tasks
+{
+    public function __construct(private Issues $issues, private IssueReader $reader, private IssueTypes $types, private Fields $fields, private Access $access, private Workflows $workflows, private TaskChoices $choices) {}
+
+    public function create(string $projectId, array $task, User $author): string
+    {
+        $type = $task['issue_type_id'] !== null && in_array($task['issue_type_id'], array_column($this->types->offered($projectId), 'id'), true) ? $task['issue_type_id'] : $this->choices->type($projectId);
+        $id = $this->issues->create($projectId, [
+            'title' => $task['title'], ...($type === null ? [] : ['issue_type_id' => $type]), 'priority' => $task['priority'], 'work_package_id' => $task['work_package_id'],
+        ], [], $author)->id;
+        foreach ($task['fields'] as $field => $value) {
+            try {
+                $this->issues->change($id, [], null, null, $author, [$field => $value]);
+            } catch (ValidationException) {
+                // The task is worth more than one of its fields.
+            }
+        }
+
+        return $id;
+    }
+
+    public function facts(array $ids): array
+    {
+        $issues = Issue::query()->whereIn('id', $ids)->get();
+        /** @var array<string, string> $names */
+        $names = User::query()->whereIn('id', $issues->pluck('assignee_id')->filter()->unique()->values())->pluck('name', 'id')->all();
+        $facts = [];
+        foreach ($issues as $issue) {
+            $facts[$issue->id] = [
+                'id' => $issue->id, 'key' => $this->reader->key($issue), 'title' => $issue->title, 'project_id' => $issue->project_id,
+                'workflow_id' => $issue->workflow_id, 'status' => $issue->status,
+                'status_name' => $this->workflows->find($issue->workflow_id)?->status($issue->status)['name'] ?? $issue->status,
+                'category' => $issue->status_category, 'priority' => $issue->priority,
+                'assignee_id' => $issue->assignee_id, 'assignee' => $names[(string) $issue->assignee_id] ?? null, 'work_package_id' => $issue->work_package_id,
+            ];
+        }
+
+        return $facts;
+    }
+
+    public function projectIds(User $user): ?array
+    {
+        return $this->access->projectIds($user);
+    }
+
+    public function may(User $user, string $permission, string $projectId): bool
+    {
+        return $this->access->may($user, $permission, $projectId);
+    }
+
+    public function move(string $id, string $status, User $actor): bool
+    {
+        try {
+            $this->issues->move($id, $status, true, null, $actor);
+
+            return true;
+        } catch (ValidationException) {
+            return false;
+        }
+    }
+
+    public function attach(string $id, UploadedFile $file, User $actor): void
+    {
+        $this->issues->attach(Issue::query()->findOrFail($id), $file, $actor);
+    }
+
+    public function types(): array
+    {
+        return array_map(fn (IssueType $t): array => ['id' => $t->id, 'name' => $this->types->name($t)], $this->plain());
+    }
+
+    public function fields(): array
+    {
+        return array_values(array_map(fn (CustomField $f): array => ['id' => $f->id, 'name' => $f->name, 'kind' => $f->kind, 'options' => array_values(array_map(fn (array $o): array => ['id' => $o['id'], 'name' => $o['name']], array_filter($f->options ?? [], fn (array $o): bool => $o['active'])))], array_filter($this->fields->all(), fn (CustomField $f): bool => $f->active)));
+    }
+
+    public function workflows(): array
+    {
+        // Also those a project uses instead.
+        $ids = array_unique([...array_map(fn (IssueType $t): string => (string) $t->workflow_id, $this->plain()), ...IssueTypeProject::query()->whereNotNull('workflow_id')->get()->map(fn (IssueTypeProject $t): string => (string) $t->workflow_id)->all()]);
+        $found = [];
+        foreach ($ids as $id) {
+            $workflow = $this->workflows->find($id);
+            if ($workflow !== null) {
+                $found[] = ['id' => $workflow->id, 'name' => $workflow->name, 'statuses' => array_map(fn (array $s): array => ['key' => $s['key'], 'name' => $s['name'], 'category' => $s['category']], $workflow->statuses)];
+            }
+        }
+
+        return $found;
+    }
+
+    /** @return list<IssueType> */
+    private function plain(): array
+    {
+        return array_values(array_filter($this->types->all(), fn (IssueType $t): bool => $t->active && $t->level === 0));
+    }
+}

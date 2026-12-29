@@ -1,0 +1,42 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * Proprietary. Not part of the Community Edition.
+ */
+
+namespace Modules\ServiceDesk\Domain;
+
+use App\Notifications\AppNotice;
+
+/** Tells somebody of the company about a request, without its texts. */
+class StaffNotice extends AppNotice
+{
+    /** @param array<string, scalar> $arguments */
+    public function __construct(private readonly string $kind, private readonly string $requestId, private readonly array $arguments) {}
+
+    public function type(): string
+    {
+        return "servicedesk.{$this->kind}";
+    }
+
+    public function message(): string
+    {
+        return "servicedesk:notice.{$this->kind}";
+    }
+
+    public function arguments(): array
+    {
+        return $this->arguments;
+    }
+
+    public function url(): string
+    {
+        return "/service-desk/requests/{$this->requestId}";
+    }
+
+    public function subject(): array
+    {
+        return ['service_requests', $this->requestId];
+    }
+}

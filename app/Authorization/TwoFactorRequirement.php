@@ -39,7 +39,8 @@ final class TwoFactorRequirement
      */
     public function reason(User $user): ?string
     {
-        if (! $user->user_type->isDerived()) {
+        // A company can ask for it from its customers too (E16, decision 7): their role says so.
+        if ($user->user_type === UserType::Service) {
             return null;
         }
 

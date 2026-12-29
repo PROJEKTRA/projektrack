@@ -25,8 +25,8 @@ final readonly class ChangeableUsers
     public function find(User $actor, string $id): User
     {
         $person = User::query()->findOrFail($id);
-        // Nobody comes back from being anonymous (S-1766).
-        abort_if($person->id === $actor->id || $person->anonymized_at !== null, 403);
+        // Nobody comes back from being anonymous (S-1766), and a technical account is changed by no one (S-1990).
+        abort_if($person->id === $actor->id || $person->anonymized_at !== null || $person->user_type === UserType::Service, 403);
         // The administrator role reaches everybody: it can lack a right of a module that is gone (S-1785).
         if ($this->permissions->isAdministrator($actor)) {
             return $person;

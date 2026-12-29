@@ -11,6 +11,7 @@ use App\Auth\AllowedNetworks;
 use App\Auth\Confirmation;
 use App\Authorization\Permissions;
 use App\Authorization\TwoFactorRequirement;
+use App\Authorization\UserType;
 use App\Models\ApiToken;
 use App\Models\User;
 use Closure;
@@ -43,6 +44,8 @@ final class GuardApiRequest
 
         abort_unless($route instanceof Route && self::declaresScope($route), 403);
         abort_unless($user instanceof User, 403);
+        // For an account of a customer there is no API (S-1970).
+        abort_if($user->user_type === UserType::Portal, 404);
         abort_unless($this->networks->admits($user, $request), 403);
         $token = $user->currentAccessToken();
         // An administrator chose the app and what it may do; own tokens need the permission.

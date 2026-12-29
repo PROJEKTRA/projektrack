@@ -2767,6 +2767,24 @@ erDiagram
 
 ## 16. Service desk
 
+Built in 0.32 (S-1893 to S-1896, S-1970 to S-1994, ADR-0012), smaller than the target model below. A request is a task: status, assignee, notes and time stay in the tables of Tasks, which are reached through `Modules\Work\Contracts\Tasks` only. Every table carries the tenant in its foreign keys:
+
+| Table | What it holds |
+|---|---|
+| service_desk_settings | One row for each tenant: next number of a request, how staff are named to customers, the greeting in each language. |
+| portal_accounts | Ties an account of the type portal to one customer and one contact: invited, confirmed, closed, and whether it sees all requests. Unique `(tenant_id, user_id, company_id)`. Takes the place of `contacts.portal_user_id`. |
+| request_types | A kind of request: texts by language and up to 20 questions as JSON, type and priority of the task. |
+| service_places | Project and work package for the requests of a customer, for all kinds or for one. |
+| service_public_statuses | What customers read for a status of a workflow; no row for the usual word. |
+| service_requests | Number, customer, contact, requester, subject, answers with the question as it was worded, channel, public status, and the task (`issue_id`, null while it waits for a project). Unique `(tenant_id, number)` and `(tenant_id, sent_key)`. |
+| service_messages | What both sides wrote. Append-only: only the text can be removed, with who and when. Notes of staff are comments of the task and never here. |
+| service_message_files | Files of a message; the file itself is in `files`. |
+| service_events | History of a request for staff. Append-only, without texts of customers. |
+| service_mails | One mail to one address: kind, language, queued, sent or failed. |
+| service_mail_stops | Which mails an address does not want: of one request, of one kind, or all. |
+
+Target model:
+
 ```mermaid
 erDiagram
     service_desks {

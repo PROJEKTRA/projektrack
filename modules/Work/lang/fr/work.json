@@ -162,6 +162,7 @@
     "choose": "Choisir un projet",
     "comment": "Commentaire",
     "comment_hint": "Commentaire (tapez @ pour avertir un membre du projet)",
+    "comment_internal": "Note interne, le client ne la voit pas (tapez @ pour avertir un membre du projet)",
     "mention": "Personnes à mentionner",
     "comment_send": "Ajouter un commentaire",
     "panel.move": "Changer le statut en :",

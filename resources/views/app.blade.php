@@ -13,7 +13,7 @@
             {{-- String bundle of the user's language chain (S-0916), fetched in parallel with the scripts --}}
             <meta name="strings-bundle" content="{{ $strings['url'] }}" data-version="{{ $strings['version'] }}" data-locale="{{ $strings['locale'] }}" data-dir="{{ $strings['dir'] }}">
             {{-- Only the public bundle: a preload of the bundle after sign-in is a plain page request to the session, which would become the page a form with errors returns to (BL-033) --}}
-            @unless (str_starts_with($strings['url'], '/strings/signed-in/'))
+            @unless (str_starts_with($strings['url'], '/strings/signed-in/') || str_starts_with($strings['url'], '/strings/portal/'))
                 <link rel="preload" href="{{ $strings['url'] }}" as="fetch" crossorigin="anonymous">
             @endunless
         @endif
@@ -58,7 +58,7 @@
 
         @vite(['resources/css/app.css', 'resources/js/app.ts', str_contains($page['component'], '::') ? (is_dir(base_path('modules/'.explode('::', $page['component'])[0])) ? '' : 'ee/').'modules/'.str_replace('::', '/resources/js/pages/', $page['component']).'.vue' : "resources/js/pages/{$page['component']}.vue"])
         <x-inertia::head>
-            <title>{{ app(\App\Branding\Brand::class)->nameForRequest() ?: __('core:auth.login.page_title') }}</title>
+            <title>{{ ($page['props']['name'] ?? '') ?: __('core:auth.login.page_title') }}</title>
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">

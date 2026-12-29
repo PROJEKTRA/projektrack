@@ -28,6 +28,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Crm\Contracts\CompanyDirectory;
+use Modules\Work\Contracts\TaskPanel;
 use Modules\Work\Domain\Access;
 use Modules\Work\Domain\Boards;
 use Modules\Work\Domain\Checks;
@@ -132,12 +133,12 @@ class IssueController extends Controller
         return response()->json($reader->options($project));
     }
 
-    public function show(Request $request, string $issue, Access $access, IssueReader $reader, Automations $automations): Response
+    public function show(Request $request, string $issue, Access $access, IssueReader $reader, Automations $automations, TaskPanel $panel): Response
     {
         $user = $this->currentUser($request);
         $model = $access->issue($issue, $user);
 
-        return Inertia::render('Work::Task', ['issue' => $reader->details($model, $user), 'options' => $reader->options($model->project_id), 'rules' => $automations->buttons('work', $model->id, $model->project_id, $user)]);
+        return Inertia::render('Work::Task', ['issue' => $reader->details($model, $user), 'options' => $reader->options($model->project_id), 'rules' => $automations->buttons('work', $model->id, $model->project_id, $user), 'panel' => $panel->of($model->id, $user)]);
     }
 
     public function store(Request $request, string $project, Access $access, Issues $issues, IssueReader $reader): RedirectResponse

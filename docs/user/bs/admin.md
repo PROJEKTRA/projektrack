@@ -279,6 +279,23 @@ Pod **Zadaci** > **Vlastita polja** dodajete ono što vaša firma želi znati o 
 
 Obrisani zadaci i komentari trajno se uklanjaju nakon 90 dana. Zadatak s knjiženim vremenom zadržava broj i naslov, pa se i dalje vidi za šta je vrijeme bilo.
 
+<!-- help: ServiceDesk::Settings ServiceDesk::Kinds -->
+## Servisni centar i portal za klijente
+
+Uz modul **Servisni centar** kontakti vaših klijenata šalju zahtjeve u vlastitom portalu. Svaki zahtjev postaje zadatak, a vaš tim na njega odgovara u tom zadatku. Nalozi klijenata ne koštaju ništa: ne računaju se u osobe vaše licence.
+
+1. Otvorite stranicu klijenta pod **Klijenti**. U dijelu **Portal za klijente** izaberite **Odredi projekat**: novi zahtjevi tog klijenta postaju zadaci u njemu, u radnom paketu koji izaberete. Paket određuje kojem ugovoru pripada vrijeme. Bez projekta zahtjevi čekaju pod **Servisni centar** dok ga neko ne izabere.
+2. Pored kontakta izaberite **Pozovi**. Osoba dobija e-mail s linkom za postavljanje lozinke; važi 7 dana. **Pošalji ponovo** pravi novi link, a stari prestaje važiti. Adresa vaših zaposlenih ne može se koristiti.
+3. Kontakt vidi samo svoje zahtjeve. Za nekoga kome treba pregled označite **Vidi sve zahtjeve klijenta**.
+4. **Servisni centar** > **Vrste zahtjeva**: za svaku vrstu napišite naziv i do 20 pitanja na jezicima svojih klijenata. Pitanje može popuniti vlastito polje zadatka. **Kako klijent vidi** pokazuje obrazac prije nego što ga sačuvate. Bez vrsta portal nudi opći zahtjev.
+5. **Servisni centar** > **Postavke portala**: tekst koji dočekuje klijente, da li čitaju samo tim ili i ime onoga ko odgovara, da li im za prijavu treba drugi korak i šta čitaju za svaki status vaših zadataka.
+
+Osobe klijenta mogu otvoriti samo portal. Nikad ne vide bilješke, komentare, procjene, cijene, datoteke zadatka ni druge klijente. Da to provjerite, otvorite **Administracija** > **Korisnici** i pogledajte program očima te osobe.
+
+**Zatvori nalog** odmah odjavljuje osobu. Zahtjevi ostaju kod klijenta; izaberite ko od sada dobija odgovore. Kada arhivirate klijenta, zatvaraju se svi njegovi nalozi; program prije toga pita. Kontakt koji dobije drugu adresu i dalje se prijavljuje starom dok ne pozovete novu.
+
+Tekst koji ne smije stajati u poruci, npr. lozinka, uklanja se na stranici zahtjeva s **Ukloni tekst**. Obje strane tada čitaju kada je uklonjen. Za to je potrebno pravo **Postavljanje portala**.
+
 <!-- help: AutomationPro::Connections -->
 ## Povežite druge sisteme
 
