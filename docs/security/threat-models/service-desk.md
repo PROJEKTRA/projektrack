@@ -96,7 +96,7 @@ Trust boundaries:
 |---|---|---|---|---|---|---|---|---|---|
 | S-01 | Spoofing | An invitation is passed on, and somebody else gets the account. | 2 | 2 | 4 | One use, 7 days, a new link ends the old one, the invitation can be closed; staff see when it was accepted. | InvitationTest | backend-engineer | Mitigated, rest accepted (SD-1) |
 | S-02 | Spoofing | A mail with a forged sender writes in the name of a contact. | 3 | 2 | 6 | Marked "by mail", the receipt goes to the real contact, no other effect. | With S-1901 | backend-engineer | Planned, before the first mailbox |
-| S-03 | Spoofing | Somebody signs in with the technical account. | 1 | 3 | 3 | Accounts of the type Service are refused by every way to sign in; no password, an address nobody can have. | `ServiceAccountTest` | backend-engineer | Mitigated |
+| S-03 | Spoofing | Somebody signs in with the technical account. | 1 | 3 | 3 | Accounts of the type Service are refused by every way to sign in; no password, an address nobody can have. | RightsTest | backend-engineer | Mitigated |
 | S-04 | Spoofing | The address of a contact is changed and the new address takes over the account. | 2 | 3 | 6 | The account keeps its own address; another one is a new invitation. | InvitationTest | backend-engineer | Mitigated |
 | T-01 | Tampering | A message is changed after it was sent. | 1 | 2 | 2 | No route changes one; the text can only be removed, for both sides to see. | RequestTest | backend-engineer | Mitigated |
 | T-02 | Tampering | A request lands in the project of another customer, and its time on their invoice. | 2 | 3 | 6 | Project, package and contract must be of the customer of the request, asked when it is set and again when the task is made. | PlacingTest | backend-engineer | Mitigated |

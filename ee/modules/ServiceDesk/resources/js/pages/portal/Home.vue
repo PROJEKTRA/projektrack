@@ -1,0 +1,149 @@
+<!--
+    Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+    Proprietary. Not part of the Community Edition.
+-->
+<script setup lang="ts">
+import { Head, Link } from '@inertiajs/vue3';
+import PortalController from '@/actions/Modules/ServiceDesk/Http/PortalController';
+import { Button } from '@/components/ui/button';
+import { formatDateTime } from '@/i18n/formats';
+import PublicBadge from '../../components/PublicBadge.vue';
+
+/** What a customer asked, the open requests first (S-1895). */
+defineProps<{
+    welcome: string;
+    /** Null for who sees only the own requests: there is nothing to choose. */
+    show: 'all' | 'mine' | null;
+    severalCompanies: boolean;
+    hasCompany: boolean;
+    requests: {
+        number: number;
+        label: string;
+        subject: string;
+        status: string;
+        arrived_at: string;
+        company: string;
+        kind: string | null;
+        requester: string;
+    }[];
+    page: number;
+    pages: number;
+    news: { id: string; text: string; url: string | null; at: string }[];
+}>();
+
+const to = (show: string | null, page: number) =>
+    PortalController.index.url({
+        query: { ...(show ? { show } : {}), page },
+    });
+</script>
+
+<template>
+    <Head :title="$t('servicedesk:portal.nav.requests')" />
+
+    <p class="break-words whitespace-pre-wrap" dir="auto" data-test="welcome">
+        {{ welcome || $t('servicedesk:portal.welcome') }}
+    </p>
+
+    <section
+        v-if="news.length > 0"
+        class="space-y-2 rounded-lg border border-primary/40 p-4 text-sm"
+        :aria-label="$t('servicedesk:portal.news.title')"
+        data-test="news"
+    >
+        <h2 class="font-medium">{{ $t('servicedesk:portal.news.title') }}</h2>
+        <ul class="space-y-1">
+            <li v-for="n in news" :key="n.id">
+                <Link
+                    v-if="n.url"
+                    :href="n.url"
+                    class="text-link underline-offset-4 hover:underline"
+                    >{{ n.text }}</Link
+                >
+                <span class="text-muted-foreground">
+                    · <bdi>{{ formatDateTime(n.at) }}</bdi></span
+                >
+            </li>
+        </ul>
+    </section>
+
+    <section class="space-y-4">
+        <div class="flex flex-wrap items-center gap-3">
+            <h1 class="text-xl font-semibold">
+                {{ $t('servicedesk:portal.nav.requests') }}
+            </h1>
+            <template v-if="show">
+                <Button
+                    v-for="s in ['all', 'mine']"
+                    :key="s"
+                    as-child
+                    size="sm"
+                    :variant="s === show ? 'secondary' : 'outline'"
+                    ><Link
+                        :href="to(s, 1)"
+                        :aria-current="s === show ? 'true' : undefined"
+                        >{{ $t(`servicedesk:portal.show.${s}`) }}</Link
+                    ></Button
+                >
+            </template>
+            <Button v-if="hasCompany" as-child class="ms-auto"
+                ><Link
+                    :href="PortalController.create.url()"
+                    data-test="new-request"
+                    >{{ $t('servicedesk:portal.nav.new') }}</Link
+                ></Button
+            >
+        </div>
+        <p v-if="requests.length === 0" data-test="empty">
+            {{
+                hasCompany
+                    ? $t('servicedesk:portal.empty')
+                    : $t('servicedesk:portal.no_company')
+            }}
+        </p>
+        <ul v-else class="divide-y rounded-lg border">
+            <li v-for="r in requests" :key="r.number">
+                <Link
+                    class="flex flex-wrap items-center gap-x-4 gap-y-1 p-4 hover:bg-muted/50"
+                    :href="PortalController.show.url(r.number)"
+                    data-test="request"
+                >
+                    <bdi class="text-sm text-muted-foreground">{{
+                        r.label
+                    }}</bdi>
+                    <span class="min-w-0 flex-1 basis-60 space-y-1">
+                        <bdi class="block font-medium break-words">{{
+                            r.subject
+                        }}</bdi>
+                        <span class="block text-sm text-muted-foreground">
+                            <template v-if="severalCompanies"
+                                ><bdi>{{ r.company }}</bdi> ·
+                            </template>
+                            <template v-if="show"
+                                ><bdi>{{ r.requester }}</bdi> ·
+                            </template>
+                            <bdi>{{ formatDateTime(r.arrived_at) }}</bdi>
+                        </span>
+                    </span>
+                    <PublicBadge :status="r.status" />
+                </Link>
+            </li>
+        </ul>
+        <nav
+            v-if="pages > 1"
+            class="flex items-center gap-2 text-sm"
+            :aria-label="$t('servicedesk:portal.pages')"
+        >
+            <Button v-if="page > 1" as-child size="sm" variant="outline"
+                ><Link :href="to(show, page - 1)">{{
+                    $t('servicedesk:portal.back')
+                }}</Link></Button
+            >
+            <span>{{ page }} / {{ pages }}</span>
+            <Button v-if="page < pages" as-child size="sm" variant="outline"
+                ><Link :href="to(show, page + 1)">{{
+                    $t('servicedesk:portal.next')
+                }}</Link></Button
+            >
+        </nav>
+    </section>
+</template>

@@ -23,6 +23,7 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Crm\Contracts\ClientLooks;
+use Modules\Crm\Contracts\ClientPanel;
 use Modules\Crm\Contracts\ClientRates;
 use Modules\Crm\Contracts\ClientRoundings;
 use Modules\Crm\Contracts\ClientTax;
@@ -87,6 +88,7 @@ class CompanyController extends Controller
             'rates' => app(ClientRates::class)->of($model->id, $this->currentUser($request)),
             'rounding' => app(ClientRoundings::class)->of($model->id, $this->currentUser($request)),
             'look' => app(ClientLooks::class)->of($model->id, $this->currentUser($request)),
+            'panel' => app(ClientPanel::class)->of($model->id, $this->currentUser($request)),
             'logoUrl' => CompanyLogoController::url($model),
             // The day the data of an unused prospect goes.
             'prospectEndsOn' => $prospects->erasedOn($model)?->toDateString(),

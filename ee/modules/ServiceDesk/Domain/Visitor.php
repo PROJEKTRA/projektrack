@@ -1,0 +1,113 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * Proprietary. Not part of the Community Edition.
+ */
+
+namespace Modules\ServiceDesk\Domain;
+
+use App\Authorization\Permissions;
+use App\Authorization\PortalGate;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
+use Modules\Crm\Contracts\CompanyDirectory;
+use Modules\Crm\Contracts\ContactDirectory;
+
+/**
+ * Who stands in the portal, and what this person may see there (S-1971). Every query of the portal starts here, and
+ * the ties are read again on each request, so what was taken away is gone with the next page.
+ */
+final class Visitor
+{
+    public const string PERMISSION = 'servicedesk.portal.use';
+
+    private ?User $user = null;
+
+    /** @var array<string, PortalAccount>|null open and confirmed ties by customer */
+    private ?array $ties = null;
+
+    /** @var array<string, string> */
+    private array $names = [];
+
+    public function __construct(private readonly Request $request, private readonly PortalGate $gate, private readonly Permissions $permissions, private readonly ContactDirectory $contacts, private readonly CompanyDirectory $companies) {}
+
+    public function user(): User
+    {
+        // Somebody who looks as a contact sees what this contact may, not what they may themselves.
+        $this->user ??= $this->gate->visitor($this->request);
+        abort_if($this->user === null || ! $this->permissions->allows($this->user, self::PERMISSION), 404);
+
+        return $this->user;
+    }
+
+    /** @return array<string, PortalAccount> by customer */
+    public function ties(): array
+    {
+        if ($this->ties === null) {
+            $this->ties = [];
+            foreach (PortalAccount::query()->where('user_id', $this->user()->id)->whereNull('closed_at')->whereNotNull('confirmed_at')->orderBy('id')->get() as $tie) {
+                // A contact that was removed and a customer that was archived open nothing.
+                if (($this->contacts->find($tie->contact_id)['company_id'] ?? null) === $tie->company_id && $this->companies->isActive($tie->company_id)) {
+                    $this->ties[$tie->company_id] = $tie;
+                }
+            }
+            $this->names = $this->companies->names(array_keys($this->ties));
+        }
+
+        return $this->ties;
+    }
+
+    /** @return array<string, string> names of the own customers */
+    public function companies(): array
+    {
+        $this->ties();
+
+        return $this->names;
+    }
+
+    /** @return Builder<ServiceRequest> */
+    public function requests(): Builder
+    {
+        $ties = $this->ties();
+        if ($ties === []) {
+            return ServiceRequest::query()->whereKey([]);
+        }
+
+        return ServiceRequest::query()->where(function (Builder $any) use ($ties): void {
+            foreach ($ties as $tie) {
+                $any->orWhere(function (Builder $one) use ($tie): void {
+                    $one->where('company_id', $tie->company_id)->where(function (Builder $seen) use ($tie): void {
+                        $this->own($seen, $tie);
+                        if ($tie->sees_all) {
+                            $seen->orWhere('only_requester', false);
+                        }
+                    });
+                });
+            }
+        });
+    }
+
+    /** @return Builder<ServiceRequest> only what the person wrote or took over */
+    public function mine(): Builder
+    {
+        return $this->requests()->where(function (Builder $any): void {
+            foreach ($this->ties() as $tie) {
+                $any->orWhere(fn (Builder $one) => $this->own($one, $tie));
+            }
+        });
+    }
+
+    /** By the number the customer knows; what is not theirs does not exist. */
+    public function request(int $number): ServiceRequest
+    {
+        return $this->requests()->where('number', $number)->first() ?? abort(404);
+    }
+
+    /** @param Builder<ServiceRequest> $query */
+    private function own(Builder $query, PortalAccount $tie): void
+    {
+        $query->where(fn (Builder $q) => $q->where('contact_id', $tie->contact_id)->orWhere('requester_id', $tie->user_id));
+    }
+}

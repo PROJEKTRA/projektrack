@@ -162,6 +162,7 @@
     "choose": "Projekt auswählen",
     "comment": "Kommentar",
     "comment_hint": "Kommentar (mit @ benachrichtigen Sie ein Projektmitglied)",
+    "comment_internal": "Interne Notiz, der Kunde sieht sie nicht (mit @ benachrichtigen Sie ein Projektmitglied)",
     "mention": "Personen, die Sie nennen können",
     "comment_send": "Kommentar hinzufügen",
     "panel.move": "Status ändern zu:",

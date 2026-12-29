@@ -1,0 +1,31 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * Proprietary. Not part of the Community Edition.
+ */
+
+namespace Modules\ServiceDesk\Domain;
+
+use App\Models\User;
+
+/** The history of a request for staff (S-1993). Texts of messages are never in it. */
+final readonly class History
+{
+    /** @param array<string, string|int|bool|null> $data */
+    public function add(ServiceRequest $request, string $kind, ?User $actor = null, array $data = []): void
+    {
+        ServiceEvent::query()->create(['service_request_id' => $request->id, 'kind' => $kind, 'actor_id' => $actor?->id, 'data' => $data === [] ? null : $data, 'happened_at' => now()]);
+    }
+
+    /** @return list<array{id: string, kind: string, at: string, by: string|null, data: array<string, string|int|bool|null>}> */
+    public function of(ServiceRequest $request): array
+    {
+        $events = ServiceEvent::query()->where('service_request_id', $request->id)->orderBy('happened_at')->orderBy('id')->get();
+        $names = People::names([...$events->pluck('actor_id'), ...$events->map(fn (ServiceEvent $e): mixed => $e->data['who'] ?? null)]);
+
+        return array_values($events->map(fn (ServiceEvent $e): array => [
+            'id' => $e->id, 'kind' => $e->kind, 'at' => $e->happened_at->toIso8601String(), 'by' => $names[(string) $e->actor_id] ?? null, 'data' => array_key_exists('who', $e->data ?? []) ? ['who' => $names[(string) $e->data['who']] ?? null] : $e->data ?? [],
+        ])->all());
+    }
+}

@@ -162,6 +162,7 @@
     "choose": "Choose a project",
     "comment": "Comment",
     "comment_hint": "Comment (type @ to tell a member of the project)",
+    "comment_internal": "Internal note, the customer does not see it (type @ to tell a member of the project)",
     "mention": "People to name",
     "comment_send": "Add comment",
     "panel.move": "Change status to:",
