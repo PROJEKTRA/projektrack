@@ -14,6 +14,7 @@ use App\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BilledWork;
@@ -86,6 +87,14 @@ final class ProjectInput
         ])->validate();
 
         return $values;
+    }
+
+    /** The currency is still free to change, asked again while nobody can enter an amount (Projects::update()). */
+    public function currencyFree(Project $locked): void
+    {
+        if ($this->holdsMoney($locked)) {
+            throw ValidationException::withMessages(['currency' => __('projects:errors.currency_held')]);
+        }
     }
 
     /** Approved time, a planned cost, a budget amount, an invoice or a cost of a supplier in the currency of the project. */

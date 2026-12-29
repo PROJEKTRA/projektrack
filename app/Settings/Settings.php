@@ -11,6 +11,7 @@ use App\Audit\AuditLog;
 use App\I18n\Formats;
 use App\I18n\TenantLanguages;
 use App\Models\Setting;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\ModuleRegistry;
 use App\Modules\TenantModules;
@@ -153,13 +154,17 @@ final class Settings
         }
 
         $valid = Validator::make($input, $rules)->validate();
-        // What the group will hold after this save: a field left out is cleared, as below. Secrets are not passed on.
-        event(new SettingsSaving($component, array_map(fn (SettingDefinition $definition): mixed => in_array($definition, $definitions, true) ? $definition->cast($valid[$definition->name] ?? null) : $this->get($definition->key()), array_column(array_filter($all, fn (SettingDefinition $definition): bool => ! $definition->secret), null, 'name')), $actor, $from, $confirmed));
         $changed = [];
 
         $changes = [];
 
-        DB::transaction(function () use ($component, $definitions, $valid, $actor, &$changed, &$changes): void {
+        DB::transaction(function () use ($component, $all, $definitions, $valid, $actor, $from, $confirmed, &$changed, &$changes): void {
+            // Checked and stored one after the other: another request may have changed what this one is checked against.
+            Tenant::query()->whereKey($this->tenants->id())->lockForUpdate()->first();
+            $this->forget();
+            // What the group will hold after this save: a field left out is cleared, as below. Secrets are not passed on.
+            event(new SettingsSaving($component, array_map(fn (SettingDefinition $definition): mixed => in_array($definition, $definitions, true) ? $definition->cast($valid[$definition->name] ?? null) : $this->get($definition->key()), array_column(array_filter($all, fn (SettingDefinition $definition): bool => ! $definition->secret), null, 'name')), $actor, $from, $confirmed));
+
             foreach ($definitions as $definition) {
                 // An empty secret field keeps the stored secret; it is never shown again.
                 if ($definition->secret && ($valid[$definition->name] ?? '') === '') {

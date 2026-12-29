@@ -13,6 +13,10 @@ use App\Models\ProjectRole;
 use App\Models\Role;
 use App\Models\User;
 use App\Modules\TenantModules;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Database\Events\TransactionBeginning;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Modules\Crm\Domain\Company;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Milestone;
@@ -139,6 +143,54 @@ it('forgets the day when a closed project is opened again by API (S-1867)', func
     expect($project->refresh()->closed_at)->not->toBeNull();
     $this->putJson("/api/v1/projects/{$project->id}", ['status' => 'active'], $token)->assertOk();
     expect($project->refresh()->closed_at)->toBeNull();
+});
+
+it('keeps the currency when a budget is entered at the same moment (finance review of 0.31, F2)', function () {
+    $project = paProject();
+    $token = paToken($this->selma);
+    $checked = $entered = false;
+    // The budgets were looked at and the change was allowed; before it is written, somebody else is faster.
+    DB::listen(function (QueryExecuted $query) use (&$checked): void {
+        $checked = $checked || str_contains($query->sql, 'budget_minor');
+    });
+    Event::listen(TransactionBeginning::class, function () use ($project, &$checked, &$entered): void {
+        if ($checked && ! $entered) {
+            $entered = true;
+            Contract::query()->create(['project_id' => $project->id, 'number' => 'SOW-1', 'contract_type' => 'time_and_material', 'status' => 'active', 'budget_minor' => 500000, 'rounding_minutes' => 1, 'minimum_minutes' => 0]);
+        }
+    });
+    $this->putJson("/api/v1/projects/{$project->id}", ['currency' => 'USD'], $token)->assertUnprocessable()->assertJsonValidationErrors(['currency' => __('projects:errors.currency_held', [], 'en')]);
+    expect($entered)->toBeTrue()->and($project->refresh()->currency)->toBe('EUR');
+});
+
+it('enters no amount in the currency of a project while that is being changed (finance review of 0.31, F2)', function () {
+    $project = paProject();
+    app(TenantModules::class)->enable('rates');
+    app()->forgetScopedInstances();
+    $token = paToken($this->selma, ['projects:read', 'projects:write', 'rates:read', 'rates:write']);
+    $base = "/api/v1/projects/{$project->id}";
+    $contract = $this->postJson("{$base}/contracts", ['number' => 'SOW-1', 'contract_type' => 'time_and_material', 'status' => 'active'], $token)->assertCreated()->json('id');
+    $package = $this->postJson("{$base}/work-packages", ['name' => 'Build', 'billable' => true], $token)->assertCreated()->json('id');
+    // The transaction that writes the amount begins with waiting for the project.
+    $first = '';
+    $written = false;
+    Event::listen(TransactionBeginning::class, function () use (&$first, &$written): void {
+        $first = $written ? $first : '';
+    });
+    DB::listen(function (QueryExecuted $query) use (&$first, &$written): void {
+        $first = $first === '' ? $query->sql : $first;
+        $written = $written || preg_match('/^(insert|update) .*(budget_minor|planned_cost_minor)/', $query->sql) === 1;
+    });
+    foreach ([
+        ['POST', 'contracts', ['number' => 'SOW-2', 'contract_type' => 'time_and_material', 'status' => 'active', 'budget_minor' => 500000]],
+        ['PUT', "contracts/{$contract}", ['number' => 'SOW-1', 'contract_type' => 'time_and_material', 'status' => 'active', 'budget_minor' => 500000]],
+        ['PUT', "work-packages/{$package}", ['name' => 'Build', 'billable' => true, 'planned_cost_minor' => 100]],
+        ['PUT', "work-packages/{$package}/plan", ['planned_cost_minor' => 200]],
+    ] as [$method, $path, $data]) {
+        [$first, $written] = ['', false];
+        $this->json($method, "{$base}/{$path}", $data, $token)->assertSuccessful();
+        expect(preg_replace('/[`"]/', '', $first))->toStartWith('select * from projects', "{$method} {$path}");
+    }
 });
 
 it('adds people to a project by API and takes them out (S-1867)', function () {

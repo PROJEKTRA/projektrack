@@ -109,6 +109,9 @@ class WorkPackageController extends Controller
         $own = $fields->of('work_package')->read($request->input('fields'), $this->currentUser($request), $model, $row->id);
         DB::transaction(function () use ($request, $row, $people, $wbs, $audit, $fields, $own): void {
             $changed = array_keys($row->getDirty());
+            if (in_array('planned_cost_minor', $changed, true)) {
+                Project::holdCurrency($row->project_id);
+            }
             $row->save();
             // Owner and assignees stay as they are when the form does not send them.
             $changed = [...$changed, ...($people === null ? [] : $wbs->people($row, $people['owner'], $people['assignees'], $people['roles']))];
