@@ -4,6 +4,7 @@
  */
 import { mount } from '@vue/test-utils';
 import { expect, it, vi } from 'vitest';
+import UserMenuContent from '@/components/UserMenuContent.vue';
 import SharedLayout from '@/layouts/SharedLayout.vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
 
@@ -16,6 +17,7 @@ vi.mock('@inertiajs/vue3', async () => {
     return {
         usePage: () => page,
         Link: { render: () => h('a') },
+        router: { flushAll: () => undefined },
     };
 });
 
@@ -53,3 +55,30 @@ it.each([SharedLayout, AuthLayout])(
         );
     },
 );
+
+it('S-1884 has them in the menu of the person, too', () => {
+    page.props.brand.links = {
+        help: 'help@example.com',
+        legalNotice: null,
+        privacy: 'https://example.com/privacy',
+        terms: null,
+    };
+    const part = { template: '<div><slot /></div>' };
+    const menu = mount(UserMenuContent, {
+        props: { user: { id: 'u', name: 'Lena', email: 'lena@example.com' } },
+        global: {
+            mocks: { $t: (key: string) => key, $page: page },
+            stubs: {
+                DropdownMenuGroup: part,
+                DropdownMenuItem: part,
+                DropdownMenuLabel: part,
+                DropdownMenuSeparator: part,
+                UserInfo: true,
+            },
+        },
+    } as never);
+    const links = menu.findAll('a[target="_blank"]');
+    expect(
+        links.map((a) => [a.attributes('href'), a.attributes('rel')]),
+    ).toEqual([['https://example.com/privacy', 'noopener noreferrer']]);
+});
