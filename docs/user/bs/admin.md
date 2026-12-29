@@ -75,7 +75,7 @@ To se ne može poništiti. Izdate fakture, odobreni servisni izvještaji i potpi
 <!-- help: admin/ContactData -->
 ## Podaci vanjske osobe
 
-Kontakt klijenta pita šta o njemu čuvate ili želi da ga uklonite? Takva osoba nema račun, zato je tražite po adresi e-pošte. Otvorite **Korisnici** i izaberite **Podaci vanjske osobe**. Za to trebate pravo za zahtjeve o zaštiti podataka (`core.data_requests.manage`) i potvrdu identiteta.
+Kontakt klijenta pita šta o njemu čuvate ili želi da ga uklonite? Tražite po adresi e-pošte; svejedno je ima li kontakt nalog u portalu za klijente. Otvorite **Korisnici** i izaberite **Podaci vanjske osobe**. Za to trebate pravo za zahtjeve o zaštiti podataka (`core.data_requests.manage`) i potvrdu identiteta.
 
 1. Popunite polje **Adresa e-pošte osobe** i izaberite **Traži**. Stranica po područjima pokazuje šta je sačuvano pod tom adresom.
 2. Izaberite **Preuzmi datoteku** za ZIP s po jednom čitljivom datotekom za svako područje. Dajte ga samo toj osobi.
@@ -83,7 +83,8 @@ Kontakt klijenta pita šta o njemu čuvate ili želi da ga uklonite? Takva osoba
 
 - Šta se uklanja: kontakt kod klijenata, te adresa na linkovima, izvještajima o statusu i ponudama iz kojih nije bilo ništa. Iz ponude nije bilo ništa kad nijedna verzija nije prihvaćena, a sve su odbijene ili istekle prije više od 90 dana. Otvoreni linkovi za tu adresu prestaju važiti.
 - Šta ostaje kao dokaz: kome su poslane fakture, opomene i otvorene ili prihvaćene ponude, s njihovim linkovima, od koga je traženo odobrenje i šta je potpisano.
-- Prije uklanjanja stranica vas upozori kad bi klijent ostao bez ikoga ko prima fakture, kad je privatna osoba i sama klijent i kad adresu koristi neki korisnički račun. Korisnički račun se ne dira.
+- Iz portala za klijente uklanjaju se i nalog, poruke, odgovori i datoteke te osobe, te adresa na e-mailovima. Zahtjevi ostaju pod svojim brojem, s oznakom "Bivši kontakt" i evidentiranim vremenom. Odgovori vašeg tima, bilješke i tekstovi uz evidentirano vrijeme ostaju, kao i datoteke koje je neko kopirao u zadatak.
+- Prije uklanjanja stranica vas upozori kad bi klijent ostao bez ikoga ko prima fakture, kad je privatna osoba i sama klijent i kad adresu koristi neko iz vaše firme. Korisnički račun osobe iz vaše firme se ne dira. Za portal navodi zahtjeve koji su još otvoreni i odgovore u kojima stoji ime: pročitajte ih i po potrebi uklonite tekst.
 
 Uklanjanje se ne može poništiti. Ime i dalje može stajati na dokumentima, u tekstovima i u sigurnosnim kopijama. Ako osoba koristi više adresa, potražite svaku. Adresa ne stoji ni u adresi stranice ni u revizijskom zapisniku; zapisnik čuva ko je to uradio, kada, koliko je zapisa bilo u kojem području i brojeve klijenata.
 
@@ -284,7 +285,7 @@ Obrisani zadaci i komentari trajno se uklanjaju nakon 90 dana. Zadatak s knjiže
 
 Uz modul **Servisni centar** kontakti vaših klijenata šalju zahtjeve u vlastitom portalu. Svaki zahtjev postaje zadatak, a vaš tim na njega odgovara u tom zadatku. Nalozi klijenata ne koštaju ništa: ne računaju se u osobe vaše licence.
 
-1. Otvorite stranicu klijenta pod **Klijenti**. U dijelu **Portal za klijente** izaberite **Odredi projekat**: novi zahtjevi tog klijenta postaju zadaci u njemu, u radnom paketu koji izaberete. Paket određuje kojem ugovoru pripada vrijeme. Bez projekta zahtjevi čekaju pod **Servisni centar** dok ga neko ne izabere.
+1. Otvorite stranicu klijenta pod **Klijenti**. U dijelu **Portal za klijente** izaberite **Odredi projekat**: novi zahtjevi tog klijenta postaju zadaci u njemu, u radnom paketu koji izaberete. Paket određuje kojem ugovoru pripada vrijeme. Naslove zadataka čitaju svi koji vide projekat, zato je najbolje imati zaseban projekat za zahtjeve. Bez projekta zahtjevi čekaju pod **Servisni centar** dok ga neko ne izabere.
 2. Pored kontakta izaberite **Pozovi**. Osoba dobija e-mail s linkom za postavljanje lozinke; važi 7 dana. **Pošalji ponovo** pravi novi link, a stari prestaje važiti. Adresa vaših zaposlenih ne može se koristiti.
 3. Kontakt vidi samo svoje zahtjeve. Za nekoga kome treba pregled označite **Vidi sve zahtjeve klijenta**.
 4. **Servisni centar** > **Vrste zahtjeva**: za svaku vrstu napišite naziv i do 20 pitanja na jezicima svojih klijenata. Pitanje može popuniti vlastito polje zadatka. **Kako klijent vidi** pokazuje obrazac prije nego što ga sačuvate. Bez vrsta portal nudi opći zahtjev.
@@ -292,7 +293,11 @@ Uz modul **Servisni centar** kontakti vaših klijenata šalju zahtjeve u vlastit
 
 Osobe klijenta mogu otvoriti samo portal. Nikad ne vide bilješke, komentare, procjene, cijene, datoteke zadatka ni druge klijente. Da to provjerite, otvorite **Administracija** > **Korisnici** i pogledajte program očima te osobe.
 
-**Zatvori nalog** odmah odjavljuje osobu. Zahtjevi ostaju kod klijenta; izaberite ko od sada dobija odgovore. Kada arhivirate klijenta, zatvaraju se svi njegovi nalozi; program prije toga pita. Kontakt koji dobije drugu adresu i dalje se prijavljuje starom dok ne pozovete novu.
+Ko je poslao pozivnicu, dobija obavijest kad je prihvaćena. Kontaktima se na prvoj stranici nudi drugi korak za prijavu; mogu izabrati **Ne sada**.
+
+**Zatvori nalog** odmah odjavljuje osobu i zaustavlja sve e-mailove. Zahtjevi ostaju kod klijenta; izaberite ko od sada dobija odgovore. Zahtjevi koje smije vidjeti samo podnosilac ne predaju se; program kaže koliko ih je. Ako uklonite kontakt ili deaktivirate nalog pod **Korisnici**, pristup i e-mailovi također prestaju. Nalog deaktiviran pod **Korisnici** može ponovo pozvati samo onaj ko smije upravljati korisnicima.
+
+Ako projekat klijenta pređe drugom klijentu, novi zahtjevi čekaju pod **Servisni centar** dok ne izaberete projekat. Zadatak zahtjeva koji smije vidjeti samo podnosilac zove se "Zahtjev" i broj, jer naslov čitaju svi u projektu. Kada arhivirate klijenta, zatvaraju se svi njegovi nalozi; program prije toga pita. Kontakt koji dobije drugu adresu i dalje se prijavljuje starom dok ne pozovete novu.
 
 Tekst koji ne smije stajati u poruci, npr. lozinka, uklanja se na stranici zahtjeva s **Ukloni tekst**. Obje strane tada čitaju kada je uklonjen. Za to je potrebno pravo **Postavljanje portala**.
 

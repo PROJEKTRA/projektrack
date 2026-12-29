@@ -75,7 +75,7 @@ This cannot be undone. Issued invoices, approved service reports and signatures 
 <!-- help: admin/ContactData -->
 ## Data of an outside person
 
-A contact of a customer asks what you store about them, or wants to be removed? Such a person has no account, so you search by e-mail address. Open **Users** and choose **Data of an outside person**. This takes the right for data requests (`core.data_requests.manage`) and a confirmation of who you are.
+A contact of a customer asks what you store about them, or wants to be removed? Search by e-mail address; it does not matter whether the contact has an account of the customer portal. Open **Users** and choose **Data of an outside person**. This takes the right for data requests (`core.data_requests.manage`) and a confirmation of who you are.
 
 1. Enter the **E-mail address of the person** and choose **Search**. The page shows what is stored under this address, by area.
 2. Choose **Download the file** for a ZIP with one readable file for each area. Give it to that person only.
@@ -83,7 +83,8 @@ A contact of a customer asks what you store about them, or wants to be removed? 
 
 - What goes: the contact at customers, and the address on links, status reports and quotes that led to nothing. A quote led to nothing when no version was accepted and all were declined or ended more than 90 days ago. Open links for the address end.
 - What stays as proof: to whom invoices, reminders and open or accepted quotes went, with their links, who was asked for an approval, and what was signed.
-- Before you remove, the page warns you when a customer would be left without anybody who gets the invoices, when a private person is a customer themselves, and when an account uses the address. The account is not touched.
+- From the customer portal also go the account, the messages, answers and files of the person, and the address on mails. The requests stay under their number, with "Former contact" and the booked time. Replies of your team, notes and texts of booked time stay, and so do files somebody copied to the task.
+- Before you remove, the page warns you when a customer would be left without anybody who gets the invoices, when a private person is a customer themselves, and when somebody of your company uses the address. The account of a person of your company is not touched. For the portal it lists requests that are still open and replies in which the name stands: read those and remove the text if needed.
 
 Removing cannot be undone. The name can still stand on documents, in texts and in backups. If the person uses several addresses, search for each. The address appears neither in the address of a page nor in the audit log; the log keeps who did it, when, how many entries there were in each area, and the numbers of the customers.
 
@@ -284,7 +285,7 @@ Deleted tasks and comments are removed for good after 90 days. A task with booke
 
 With the **Service desk** module, contacts of your customers send requests in a portal of their own. Each request becomes a task, and your team answers it there. Accounts of customers cost nothing: they do not count as people of your license.
 
-1. Open the page of a customer under **Customers**. In **Customer portal** choose **Set project**: new requests of this customer become tasks there, in the work package you choose. The package decides which contract the time belongs to. Without a project, requests wait under **Service desk** until somebody chooses one.
+1. Open the page of a customer under **Customers**. In **Customer portal** choose **Set project**: new requests of this customer become tasks there, in the work package you choose. The package decides which contract the time belongs to. Everybody who sees the project reads the titles of its tasks, so a project of its own for requests is best. Without a project, requests wait under **Service desk** until somebody chooses one.
 2. Next to a contact choose **Invite**. The person gets a mail with a link to set a password; it works for 7 days. **Send again** makes a new link and ends the old one. An address of your own staff cannot be used.
 3. A contact sees only the own requests. Tick **Sees all requests of the customer** for somebody who needs an overview.
 4. **Service desk** > **Kinds of requests**: for each kind, write its name and up to 20 questions in the languages of your customers. A question can fill an own field of the task. **As the customer sees it** shows the form before you save. Without kinds, the portal offers a general request.
@@ -292,7 +293,11 @@ With the **Service desk** module, contacts of your customers send requests in a 
 
 People of a customer reach only the portal. They never see notes, comments, estimates, prices, files of the task or other customers. To check it, open **Administration** > **Users** and look at the program as that person.
 
-**Close account** signs the person out at once. The requests stay with the customer; choose who gets the answers from now on. When you archive a customer, all its accounts close; the program asks before. A contact that gets another address keeps signing in with the old one until you invite the new one.
+Whoever sent an invitation is told when it is accepted. On their first page, contacts are offered a second step to sign in; they can say **Not now**.
+
+**Close account** signs the person out at once and stops all mails. The requests stay with the customer; choose who gets the answers from now on. Requests only the requester may see are not handed over; the program says how many. If you remove a contact or deactivate the account under **Users**, access and mails end as well. An account deactivated under **Users** can only be invited again by somebody who may manage people.
+
+If the project of a customer changes to another customer, new requests wait under **Service desk** until you choose a project. The task of a request only the requester may see is called "Request" with its number, because everybody in the project reads the title. When you archive a customer, all its accounts close; the program asks before. A contact that gets another address keeps signing in with the old one until you invite the new one.
 
 A text that must not stand in a message, such as a password, is removed on the page of the request with **Remove text**. Both sides then read when it was removed. This needs the right **Set up the portal**.
 

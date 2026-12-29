@@ -4,10 +4,10 @@
 |---|---|
 | Module key | `servicedesk` (the gate of the portal is in the core) |
 | Edition | Business |
-| Version of this model | 1 |
+| Version of this model | 2 |
 | Last updated | 29.12.2026 |
 | Authors | backend-engineer |
-| Independent reviewer | security-engineer (open) |
+| Independent reviewer | security-engineer (29.12.2026, ground and portal; the repairs are not reviewed yet) |
 | Status | Draft: ground and portal are built, mail follows with S-1901, S-1977 and S-1999 |
 | Related ADRs and stories | ADR-0012, ADR-0002, ADR-0003, `docs/stories/next/E16-service-desk-0.32.md` |
 
@@ -69,7 +69,7 @@ Trust boundaries:
 ## 4. The questions this model had to answer
 
 1. **What can a session of the portal reach?** Only routes with the marker `access:portal`, sign-out, the own password and second factor, the language, and what everybody reaches without signing in. Everything else is 404: pages, files, search, help, notices, consent for apps, and the whole API, also with a token that was made for the account in the database. The test takes the list of routes from the program itself, so a route that is added later is part of it.
-2. **What can a person do with an invitation that was passed on, and does sign-in tell whether an account exists?** Whoever opens the link first sets the password and is in the portal of this contact; the invitation is as strong as the mailbox it was sent to, works once and for 7 days, and a new one ends the old one. After that the page names nobody. Sign-in and reset answer the same with and without an account, also in time (`sign-in.md`). For a second customer the link opens nothing by itself: the person must be signed in with the account that was invited.
+2. **What can a person do with an invitation that was passed on, and does sign-in tell whether an account exists?** Whoever opens the link first sets the password and is in the portal of this contact; the invitation is as strong as the mailbox it was sent to, works once and for 7 days, and a new one ends the old one. Who sent the invitation is told when it was accepted. After that the page names nobody. Sign-in and reset answer the same with and without an account, also in time (`sign-in.md`). For a second customer the link opens nothing by itself: the person must be signed in with the account that was invited, and it ends after 7 days as well.
 3. **What can a forged mail do?** With the address of a known contact it can open a request marked "by mail", and the receipt goes to the real contact, who then knows of it. With the key of a request as well it can add a text and so end "Waiting for you". Nothing else: it never reads, approves, closes, or changes who is in copy.
 4. **Can the key of a mail be guessed?** It is 256 random bits, belongs to one request, and only its hash is stored. The number R-1042 alone never finds a request.
 5. **Does an unknown sender get an answer?** No, never, also none that says so. The mail waits for a person.
@@ -77,6 +77,9 @@ Trust boundaries:
 7. **Files:** the type is read from the bytes, limits hold for each message, account and day, a scanner is asked when there is one, and a file without a scan says so to staff. A download needs an address that is signed for five minutes and for one person.
 8. **Connections:** IMAP only to public addresses, the password is encrypted, a webhook counts only with its signature (S-1976).
 9. **What goes out?** The public message and the subject of the customer. Never an internal note, the name of another customer, the address of another recipient, or the text of an older mail that is quoted.
+
+10. **When does access end, and for what?** One place decides it (`PortalAccounts::opens`): the tie is open and confirmed, the account is not deactivated, the contact still exists at this customer, and the customer is active. The portal, a mail when it is made, a mail that waited in the queue, and news all ask it. Who had an account and lost it gets no mail as a plain contact either.
+11. **Who brings an account back?** One that was closed on the page of the customer: whoever invites. One that was deactivated under Users: only somebody who also has `core.users.manage`. In both cases it comes back for the customer of the new invitation only, and the audit log says so (`users.reactivated`).
 
 ## 5. Permissions and tenant scope
 
@@ -87,26 +90,31 @@ Trust boundaries:
 | Answer the customer | `servicedesk.reply_public` | As above | Global scope | the same |
 | Place a request | `servicedesk.agent` | A project of the same customer in which the person may create tasks | Global scope | `ee/modules/ServiceDesk/tests/PlacingTest.php` |
 | Remove the text of a message | `servicedesk.portal.manage` | As reading | Global scope | `ee/modules/ServiceDesk/tests/RequestTest.php` |
-| Invite, close, change what a contact sees | `servicedesk.portal.invite` | Allowed domains of the company | Global scope | `ee/modules/ServiceDesk/tests/InvitationTest.php` |
+| Invite, close, change what a contact sees | `servicedesk.portal.invite` | Allowed domains of the company; an account deactivated under Users also needs `core.users.manage`; requests only the requester may see are never handed over | Global scope | `ee/modules/ServiceDesk/tests/InvitationTest.php`, `AccessEndTest.php` |
+| Look at the portal as a contact | `core.roles.manage` and `servicedesk.view_queues` | Of the own roles, asked on every request | Global scope | `ee/modules/ServiceDesk/tests/AccessEndTest.php` |
+| Hand out and erase the data of a contact | `core.data_requests.manage`, password confirmed anew | By address, or by the account | Global scope | `ee/modules/ServiceDesk/tests/PrivacyTest.php` |
 | Kinds of requests | `servicedesk.request_types.manage` | | Global scope | `ee/modules/ServiceDesk/tests/RequestTypeTest.php` |
 
 ## 6. STRIDE analysis
 
 | ID | Category | Threat | L | I | Risk | Mitigation | Verification | Owner | Status |
 |---|---|---|---|---|---|---|---|---|---|
-| S-01 | Spoofing | An invitation is passed on, and somebody else gets the account. | 2 | 2 | 4 | One use, 7 days, a new link ends the old one, the invitation can be closed; staff see when it was accepted. | InvitationTest | backend-engineer | Mitigated, rest accepted (SD-1) |
+| S-01 | Spoofing | An invitation is passed on, and somebody else gets the account. | 2 | 2 | 4 | One use, 7 days, a new link ends the old one, the invitation can be closed; who invited is told when it is accepted. | InvitationTest, AccessEndTest | backend-engineer | Mitigated, rest accepted (SD-1) |
 | S-02 | Spoofing | A mail with a forged sender writes in the name of a contact. | 3 | 2 | 6 | Marked "by mail", the receipt goes to the real contact, no other effect. | With S-1901 | backend-engineer | Planned, before the first mailbox |
 | S-03 | Spoofing | Somebody signs in with the technical account. | 1 | 3 | 3 | Accounts of the type Service are refused by every way to sign in; no password, an address nobody can have. | RightsTest | backend-engineer | Mitigated |
-| S-04 | Spoofing | The address of a contact is changed and the new address takes over the account. | 2 | 3 | 6 | The account keeps its own address; another one is a new invitation. | InvitationTest | backend-engineer | Mitigated |
+| S-04 | Spoofing | The address of a contact is changed and the new address takes over the account. | 2 | 3 | 6 | The account keeps its own address; another one is a new invitation. An address that only looks alike (é and e are the same to some databases) is refused. | InvitationTest, AccessEndTest | backend-engineer | Mitigated |
 | T-01 | Tampering | A message is changed after it was sent. | 1 | 2 | 2 | No route changes one; the text can only be removed, for both sides to see. | RequestTest | backend-engineer | Mitigated |
-| T-02 | Tampering | A request lands in the project of another customer, and its time on their invoice. | 2 | 3 | 6 | Project, package and contract must be of the customer of the request, asked when it is set and again when the task is made. | PlacingTest | backend-engineer | Mitigated |
+| T-02 | Tampering | A request lands in the project of another customer, and its time on their invoice. | 2 | 3 | 6 | Project, package and contract must be of the customer of the request, asked when it is set and again when the task is made, by hand or by itself. Until version 2 the second question was missing for tasks that are made by themselves: a project that had changed its customer took the request. Now such a request waits to be placed. | PlacingTest | backend-engineer | Mitigated with version 2; tasks made before the project changed hands stay where they are |
 | R-01 | Repudiation | Nobody knows who opened the requests of a customer to a contact. | 2 | 2 | 4 | Invitations, what a contact may see, closed accounts and removed texts are in the audit log, from what to what, without the text. | InvitationTest, RequestTest | backend-engineer | Mitigated |
+| R-02 | Repudiation | A customer sends malware, and nobody learns of it. | 2 | 2 | 4 | A refused file is in the audit log (`files.refused`), also when the message is taken back with it. | PortalTest, WorkTest | backend-engineer | Mitigated with version 2 |
 | I-01 | Information disclosure | An internal note, file, estimate or name reaches a customer. | 2 | 3 | 6 | Two places instead of a flag; the portal has no access to Work; pages and endpoints of the portal list their fields. | PortalTest | backend-engineer | Mitigated |
 | I-02 | Information disclosure | A contact reads requests of another customer, or of a colleague. | 2 | 3 | 6 | Every query starts from the ties; 404 for all that is not theirs, the same as for a number that does not exist. | PortalTest | backend-engineer | Mitigated |
 | I-03 | Information disclosure | Page data, texts or errors tell the version, modules or rights. | 2 | 2 | 4 | Own list of shared data and own bundle of texts for the portal. | `PortalGateTest` | backend-engineer | Mitigated |
 | I-04 | Information disclosure | Sign-in, reset or invitation tell who has an account. | 2 | 2 | 4 | Same answers and same time as before; staff who invite are told only that an address is in use inside the company. | InvitationTest, tests of sign-in | backend-engineer | Mitigated |
 | I-05 | Information disclosure | A link to a file is passed on. | 2 | 2 | 4 | Signed for five minutes and for one person, and the right is asked again. | PortalTest | backend-engineer | Mitigated |
 | I-06 | Information disclosure | A mail to a contact carries what is not for them. | 2 | 3 | 6 | Mails are made from the tables of the service desk only; one recipient for each mail. | NoticeTest | backend-engineer | Mitigated |
+| I-07 | Information disclosure | Mails and news go on after the access of a person ended. | 3 | 3 | 9 | One place decides whether a person has access, asked when a mail is made and again when it leaves. | AccessEndTest | backend-engineer | Mitigated with version 2 |
+| I-08 | Information disclosure | Address and words of a contact stay after an erasure. | 3 | 2 | 6 | Subject, answers, messages, files, addresses of mails and stops go, with their copies in the task; what stays is named below. | PrivacyTest | backend-engineer | Mitigated for the portal with version 2; mails that come in follow with S-1901 |
 | D-01 | Denial of service | A contact floods the company with requests or files. | 2 | 2 | 4 | Limits by the minute, 10 files for each message, 100 MB a day for each account. More with S-1992. | PortalTest | backend-engineer | Partly, rest with S-1992 |
 | D-02 | Denial of service | A mail program that opens links stops mails somebody wants. | 3 | 1 | 3 | Opening shows a page; only its button stops. | NoticeTest | backend-engineer | Mitigated |
 | E-01 | Elevation of privilege | An account of the portal gets a right of staff, by a role or in the database. | 2 | 3 | 6 | The type limits before the roles are read; the gate is before both; portal roles take only the right of the portal. | `PortalGateTest` | backend-engineer | Mitigated |
@@ -124,14 +132,20 @@ Trust boundaries:
 
 | Risk | Why accepted | Accepted by | Review date |
 |---|---|---|---|
-| SD-1. Whoever reads the mailbox of a contact can take the invitation, and later the account by "Forgot password". | The same holds for every account of the program. A company can ask for the second factor. | Open: product-owner | 31.01.2027 |
+| SD-1. Whoever reads the mailbox of a contact can take the invitation, and later the account by "Forgot password". | The same holds for every account of the program. Conditions, both built: one use and 7 days, the person who invited is told when an invitation is accepted, and the second factor is offered on the first page. A company can ask for it. | Security review 29.12.2026, confirmation of the product owner open | 31.01.2027 |
 | SD-2. The second factor is offered to contacts, not required. | Decision of the owner; a company can require it. | Product owner, 29.12.2026 | 31.01.2027 |
-| SD-3. Who may see the project of the requests sees the tasks with their titles, without a right of the service desk. | That is what a project is; the page says so where the project is chosen. | Open: product-owner | 31.01.2027 |
-| SD-4. Without a scanner nobody looks into a file. | A scanner cannot be part of plain hosting. Staff read "not scanned" before they open it. | Open: product-owner | 31.01.2027 |
-| SD-5. Texts of messages are stored readable in the database. | As notes of tasks today; the search needs them (S-1979). | Open: product-owner | 31.01.2027 |
+| SD-3. Who may see the project of the requests sees the tasks with their titles, without a right of the service desk. | That is what a project is; the page says so where the project is chosen, and the guide recommends a project of its own for requests. The task of a request only the requester may see is called "Request R-1042". Who opens the request with the rights of the service desk reads the subject there. | Security review 29.12.2026, confirmation of the product owner open | 31.01.2027 |
+| SD-4. Without a scanner nobody looks into a file. | A scanner cannot be part of plain hosting. Staff read "not scanned" before they open it, few types of files are taken, and a download is always an attachment. | Security review 29.12.2026, confirmation of the product owner open | 31.01.2027 |
+| SD-5. Texts of messages are stored readable in the database. | As notes of tasks today; the search needs them (S-1979). For 1.0, with encrypted disks and backups as a condition of the installation, removal of single texts, and S-1982. | Security review 29.12.2026, confirmation of the product owner open | 31.01.2027 |
+| SD-6. The number of a request tells a customer how many requests the company gets. | A number of its own for each customer would be mistaken on the phone. | Open: product-owner | 31.01.2027 |
+| SD-7. A rule that uses the title of a task (`task.title`) sends the subject of a customer out, by mail or webhook. | Who writes rules decides what they send. | Open: product-owner | 31.01.2027 |
+| SD-8. Answers of a kind of request that fill an own field of the task are read by everybody in the project, also for a request only the requester may see. | The company chooses the field for each question. | Open: product-owner | 31.01.2027 |
+| SD-9. After an erasure these stay: replies of staff, notes, comments and texts of booked time, files somebody copied to the task, and backups. The page lists the replies in which the name stands. | They are words and records of the company; a program cannot say whom a text means. | Open: product-owner | 31.01.2027 |
+| SD-10. When nobody has access to a request any more, a reply of staff reaches nobody, and the page does not say so. | Nothing leaves the company. A hint on the page belongs to the work on queues. | Open: product-owner | 31.01.2027 |
 
 ## 9. Change log
 
 | Version | Date | Change | Reviewer |
 |---|---|---|---|
-| 1 | 29.12.2026 | Initial model, before the code: the questions of E16 and their answers | Open |
+| 1 | 29.12.2026 | Initial model, before the code: the questions of E16 and their answers | security-engineer, 29.12.2026: one high, five medium, ten low findings |
+| 2 | 29.12.2026 | Repairs of the review: end of access (I-07), accounts that come back, private requests, T-02, R-02, erasure and export (I-08, S-1982), SD-1 and SD-3 to SD-10 | Open |
