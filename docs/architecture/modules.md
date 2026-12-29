@@ -48,7 +48,7 @@ Editions: **C** = Community (AGPL-3.0), **B** = Business, **E** = Enterprise, **
 | payment_links | Online payment links for tenant invoices | B | core, invoices | (none) | 1.1 | `payment_links.manage`, `payment_links.providers.manage` |
 | gantt_pro | Advanced Gantt (critical path, baselines, auto-scheduling, portfolio) | B | core, projects, gantt | absences | 1.2 | `gantt_pro.baselines.manage`, `gantt_pro.portfolio.view` |
 | planning | Resource planning | B | core, projects | absences, timesheets | 1.2 | `planning.view`, `planning.manage` |
-| product | Product roadmaps, ideas and prioritization | B | core, work | absences | 1.2 | `product.view`, `product.manage`, `product.ideas.manage`, `product.roadmaps.share` |
+| product | Product roadmaps, ideas and prioritization (ADR-0014) | B | core, projects, work | crm, service desk | 0.35 | `product.view`, `product.manage`, `product.ideas.submit`, `product.ideas.manage`, `product.roadmaps.share` |
 | controlling_pro | Advanced controlling, dashboards and report builder | B | core, projects, timesheets | invoices, einvoice_inbound | 1.2 | `controlling_pro.view_margin`, `controlling_pro.reports.manage`, `controlling_pro.dashboards.share` |
 | multi_company | Multi-company console | E | core | (none) | 1.2 | `multi_company.view`, `multi_company.manage` |
 | wiki | Knowledge base | C | core | projects, work, servicedesk | 1.3 | `wiki.view`, `wiki.edit`, `wiki.spaces.manage`, `wiki.templates.manage`, `wiki.import` |
