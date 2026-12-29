@@ -647,5 +647,6 @@
     "figure.budget_left": "Budget restant",
     "figure.budget_left_formula": "Budget en argent moins budget utilisé.",
     "figure.expenses_passed_on": "Frais dans le budget",
-    "figure.expenses_passed_on_formula": "Frais approuvés que le client paie, dans la monnaie du projet."
+    "figure.expenses_passed_on_formula": "Frais approuvés que le client paie, dans la monnaie du projet.",
+    "validation.attributes.expenses_in_cost_from": "jour à partir duquel les frais comptent dans le coût"
 }

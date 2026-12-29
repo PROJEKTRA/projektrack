@@ -20,7 +20,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Departments (S-1855): people grouped to look at them together. They give no rights, neither to who is in one nor
- * to who leads it.
+ * to who leads it: only the utilization of the whole department is open to its lead (S-2036).
  */
 final readonly class Departments
 {

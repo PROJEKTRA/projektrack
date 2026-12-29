@@ -647,5 +647,6 @@
     "figure.budget_left": "Übriges Budget",
     "figure.budget_left_formula": "Geldbudget minus verbrauchtes Budget.",
     "figure.expenses_passed_on": "Auslagen im Budget",
-    "figure.expenses_passed_on_formula": "Genehmigte Auslagen, die der Kunde zahlt, in der Währung des Projekts."
+    "figure.expenses_passed_on_formula": "Genehmigte Auslagen, die der Kunde zahlt, in der Währung des Projekts.",
+    "validation.attributes.expenses_in_cost_from": "Tag, ab dem Auslagen als Kosten zählen"
 }

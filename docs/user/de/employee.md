@@ -202,6 +202,18 @@ Tasten: **/** führt zur Suche, **c** legt einen Vorgang an, **j** und **k** geh
 
 Öffnen Sie **Stundenzettel** > **Kalender**. Jeder Tag zeigt seine Stunden und Einträge, jede Zeile die Summe der Woche. Klicken Sie auf einen Tag, um ihn zu ändern. **Monat einreichen** gibt alle Einträge dieses Monats auf einmal zur Freigabe.
 
+<!-- help: Timesheets::Utilization -->
+## Die eigene Auslastung ansehen
+
+Öffnen Sie **Stundenzettel** > **Auslastung** und wählen Sie einen Monat, ein Quartal oder eigene Tage. **Verfügbare Stunden** sind Ihre Arbeitsstunden ohne Feiertage, Firmentage und genehmigte Abwesenheiten. **Gebuchter Anteil** ist, was Sie davon gebucht haben, **Auslastung**, was davon Kunden galt. Stunden zählen, wie sie geleistet wurden, nicht wie eine Rechnung sie rundet, und eine Korrektur zählt in der Woche der Arbeit.
+
+Wo keine Stunden verfügbar waren, steht **nicht bekannt** und nicht 0 Prozent. Mehr als 100 Prozent heißt, dass Sie länger als Ihre Arbeitszeit gearbeitet haben. Steht dort, dass 8 Stunden von Montag bis Freitag angenommen wurden, ist für Sie keine Arbeitszeit eingetragen: Fragen Sie, wer die Abwesenheiten verwaltet. Niemand sonst sieht diese Seite über Sie.
+
+<!-- help: Timesheets::Privacy -->
+## Sehen, wer Zahlen über Sie sieht
+
+Öffnen Sie **Stundenzettel** > **Auslastung** > **Wer Zahlen von Personen sieht**. Die Seite sagt in einfachen Worten, was Ihre Firma über die Arbeit von Personen zeigt. Am Anfang sehen andere die Auslastung von Teams mit mindestens 3 Personen, ohne Namen, und niemand die einer anderen Person. Wird das geändert, erhalten alle eine Nachricht. Zeigt Ihre Firma einzelne Personen, steht auf Ihrer eigenen Seite zur Auslastung, wer Ihre angesehen hat und wann.
+
 <!-- help: Timesheets::Offline -->
 ## Ohne Netz buchen
 

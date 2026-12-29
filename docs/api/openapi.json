@@ -79239,6 +79239,187 @@
                 }
             }
         },
+        "/api/v1/timesheets/privacy": {
+            "get": {
+                "operationId": "api.v1.timesheets.privacy",
+                "tags": [
+                    "timesheets"
+                ],
+                "summary": "Who sees figures of single people in this company, and how many people a figure of a group needs.",
+                "x-scope": "timesheets:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "step",
+                                        "least"
+                                    ],
+                                    "properties": {
+                                        "step": {
+                                            "type": "string",
+                                            "enum": [
+                                                "own",
+                                                "teams",
+                                                "people"
+                                            ],
+                                            "description": "own: everybody sees only the own figures; teams: also groups of enough people, without names; people: single people for those with the right."
+                                        },
+                                        "least": {
+                                            "type": "integer",
+                                            "description": "The least number of people behind a figure of a group."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "timesheets.view"
+            },
+            "put": {
+                "operationId": "api.v1.timesheets.privacy.update",
+                "tags": [
+                    "timesheets"
+                ],
+                "summary": "Changes who sees figures of single people; when \"step\" changes, all people of the company are told once. \"least\" cannot be lower than 3.",
+                "x-scope": "core:admin",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "step",
+                                        "least"
+                                    ],
+                                    "properties": {
+                                        "step": {
+                                            "type": "string",
+                                            "enum": [
+                                                "own",
+                                                "teams",
+                                                "people"
+                                            ],
+                                            "description": "own: everybody sees only the own figures; teams: also groups of enough people, without names; people: single people for those with the right."
+                                        },
+                                        "least": {
+                                            "type": "integer",
+                                            "description": "The least number of people behind a figure of a group."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.settings.manage",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "step",
+                                    "least"
+                                ],
+                                "properties": {
+                                    "step": {
+                                        "type": "string",
+                                        "enum": [
+                                            "own",
+                                            "teams",
+                                            "people"
+                                        ],
+                                        "description": "own: everybody sees only the own figures; teams: also groups of enough people, without names; people: single people for those with the right."
+                                    },
+                                    "least": {
+                                        "type": "integer",
+                                        "description": "The least number of people behind a figure of a group."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/timesheets/recurring": {
             "get": {
                 "operationId": "api.v1.timesheets.recurring.index",
@@ -80098,6 +80279,460 @@
                         }
                     }
                 }
+            }
+        },
+        "/api/v1/timesheets/utilization": {
+            "get": {
+                "operationId": "api.v1.timesheets.utilization",
+                "tags": [
+                    "timesheets"
+                ],
+                "summary": "The utilization of the token user between two dates (query: \"from\" and \"to\", at most a year; without them this month): available time, what was booked, of it for customers and not approved yet, and both as a share of the available time. With \"user_id\" that of another person, only where the company shows single people and you have the right to see it or lead their department; each look is written down and shown to them. In every other case the answer is 404.",
+                "x-scope": "timesheets:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "from",
+                                        "to",
+                                        "available_minutes",
+                                        "assumed",
+                                        "booked_minutes",
+                                        "customer_minutes",
+                                        "customer_open_minutes",
+                                        "open_minutes",
+                                        "booked_percent",
+                                        "utilization_percent"
+                                    ],
+                                    "properties": {
+                                        "from": {
+                                            "type": "string",
+                                            "format": "date"
+                                        },
+                                        "to": {
+                                            "type": "string",
+                                            "format": "date"
+                                        },
+                                        "available_minutes": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ],
+                                            "description": "Hours to work without public holidays, company days and approved absences; null when the module of absences is off."
+                                        },
+                                        "assumed": {
+                                            "type": "boolean",
+                                            "description": "No working time is set, so eight hours from Monday to Friday were taken."
+                                        },
+                                        "booked_minutes": {
+                                            "type": "integer"
+                                        },
+                                        "customer_minutes": {
+                                            "type": "integer",
+                                            "description": "Of the booked ones for customers, as worked and not as billed."
+                                        },
+                                        "customer_open_minutes": {
+                                            "type": "integer",
+                                            "description": "Of those for customers not approved yet."
+                                        },
+                                        "open_minutes": {
+                                            "type": "integer",
+                                            "description": "Of the booked ones not approved yet."
+                                        },
+                                        "booked_percent": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ],
+                                            "description": "Whole percent, half up; null when nothing was available."
+                                        },
+                                        "utilization_percent": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ],
+                                            "description": "Whole percent, half up; null when nothing was available."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "timesheets.view"
+            }
+        },
+        "/api/v1/timesheets/utilization/targets": {
+            "put": {
+                "operationId": "api.v1.timesheets.utilization.aim",
+                "tags": [
+                    "timesheets"
+                ],
+                "summary": "Sets the utilization a department, or without \"department_id\" the company, wants to reach; null takes it back. A department without one of its own has that of the company.",
+                "x-scope": "core:admin",
+                "responses": {
+                    "204": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.settings.manage",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "percent"
+                                ],
+                                "properties": {
+                                    "department_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "percent": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 1,
+                                        "maximum": 100
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/timesheets/utilization/teams": {
+            "get": {
+                "operationId": "api.v1.timesheets.utilization.teams",
+                "tags": [
+                    "timesheets"
+                ],
+                "summary": "The utilization of each department and of the company in the last twelve months, for people with the right to see it; who leads a department sees this one. The share of a group is the sum of its hours divided by the sum of its available hours. A group of too few people is \"few\" for everybody, and so are as many others as it takes that it cannot be worked out. People count where they are today.",
+                "x-scope": "timesheets:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "step",
+                                        "least",
+                                        "months",
+                                        "rows"
+                                    ],
+                                    "properties": {
+                                        "step": {
+                                            "type": "string",
+                                            "enum": [
+                                                "own",
+                                                "teams",
+                                                "people"
+                                            ]
+                                        },
+                                        "least": {
+                                            "type": "integer"
+                                        },
+                                        "months": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "month",
+                                                    "open",
+                                                    "locked"
+                                                ],
+                                                "properties": {
+                                                    "month": {
+                                                        "type": "string"
+                                                    },
+                                                    "open": {
+                                                        "type": "boolean",
+                                                        "description": "The month is not over: it counts up to today."
+                                                    },
+                                                    "locked": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "rows": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "department",
+                                                    "target_percent",
+                                                    "people",
+                                                    "months"
+                                                ],
+                                                "properties": {
+                                                    "department": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "description": "Null for the whole company.",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            }
+                                                        }
+                                                    },
+                                                    "target_percent": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "people": {
+                                                        "type": "array",
+                                                        "description": "Who is in it today, only when figures of single people are shown.",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "required": [
+                                                                "id",
+                                                                "name"
+                                                            ],
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "string"
+                                                                },
+                                                                "name": {
+                                                                    "type": "string"
+                                                                }
+                                                            }
+                                                        }
+                                                    },
+                                                    "months": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "required": [
+                                                                "month",
+                                                                "state"
+                                                            ],
+                                                            "properties": {
+                                                                "month": {
+                                                                    "type": "string",
+                                                                    "description": "YYYY-MM"
+                                                                },
+                                                                "state": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "known",
+                                                                        "few",
+                                                                        "nothing"
+                                                                    ],
+                                                                    "description": "few: too few people, so nothing is said; nothing: nobody had hours."
+                                                                },
+                                                                "people": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "available_minutes": {
+                                                                    "type": [
+                                                                        "integer",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "booked_minutes": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "customer_minutes": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "customer_open_minutes": {
+                                                                    "type": "integer",
+                                                                    "description": "Of those for customers not approved yet."
+                                                                },
+                                                                "open_minutes": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "booked_percent": {
+                                                                    "type": [
+                                                                        "integer",
+                                                                        "null"
+                                                                    ],
+                                                                    "description": "Whole percent, half up; null when nothing was available."
+                                                                },
+                                                                "utilization_percent": {
+                                                                    "type": [
+                                                                        "integer",
+                                                                        "null"
+                                                                    ],
+                                                                    "description": "Whole percent, half up; null when nothing was available."
+                                                                },
+                                                                "points": {
+                                                                    "type": [
+                                                                        "integer",
+                                                                        "null"
+                                                                    ],
+                                                                    "description": "Points above the target, below it with a minus."
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "timesheets.view"
             }
         },
         "/api/v1/users": {

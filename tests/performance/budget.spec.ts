@@ -29,6 +29,8 @@ const PAGES = [
     '/projects',
     '/projects/portfolio',
     '/timesheets',
+    '/timesheets/utilization',
+    '/timesheets/utilization/teams',
     '/timesheets/approvals',
     '/timesheets/periods',
     '/rates',

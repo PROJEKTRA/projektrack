@@ -201,6 +201,18 @@ Keys: **/** goes to the search, **c** creates a task, **j** and **k** move throu
 
 Open **Timesheet** > **Calendar**. Every day shows its hours and entries, every row the total of the week. Click a day to change it. **Submit month** sends all entries of that month for approval at once.
 
+<!-- help: Timesheets::Utilization -->
+## See how busy you were
+
+Open **Timesheet** > **Utilization** and choose a month, a quarter or days of your own. **Available hours** are your hours to work without public holidays, company days and approved absences. **Booked share** is what you booked of them, **Utilization** what of them went to customers. Hours count as you worked them, not as an invoice rounds them, and a correction counts in the week of the work.
+
+Where no hours were available, the page says **not known** and not 0 percent. More than 100 percent means that you worked longer than your working time. If the page says that 8 hours from Monday to Friday were taken, no working time is entered for you: ask the person who looks after absences. Nobody else sees this page about you.
+
+<!-- help: Timesheets::Privacy -->
+## See who sees figures about you
+
+Open **Timesheet** > **Utilization** > **Who sees figures of people**. The page says in plain words what your company shows about the work of people. At the start others see the utilization of teams of at least 3 people, without names, and nobody sees that of another person. When this is changed, everybody gets a notice. If your company shows single people, your own page of utilization lists who looked at yours and when.
+
 <!-- help: Timesheets::Offline -->
 ## Book without a network
 

@@ -359,3 +359,10 @@ Auf der Seite des Katalogs liefert **CSV exportieren** alle Einträge als Datei 
 Lagerbestand: Haken Sie im Dialog eines Eintrags **Bestand dieses Eintrags führen** an. Der Bestand steht in der Liste; wählen Sie die Zahl, um die Bewegungen zu sehen und **Wareneingang** oder **Korrektur** zu buchen (eine Korrektur darf negativ sein und braucht einen Grund). Eine Bewegung wird nie geändert oder gelöscht: Einen Fehler nehmen Sie mit einer Korrektur zurück.
 
 Ein Lieferschein senkt den Bestand seiner Positionen, die aus einem solchen Eintrag übernommen wurden, und das Zurücknehmen des Lieferscheins bucht die Ware zurück. Ein Lieferschein oder eine Korrektur, die den Bestand unter null bringen würde, wird abgelehnt, außer beim Eintrag ist **Der Bestand darf unter null gehen** angehakt (standardmäßig aus). Die Menge einer Position wird so gebucht, wie sie dasteht; behalten Sie dort deshalb die Einheit des Eintrags. Ein Eintrag mit Bewegungen kann nicht entfernt werden; schalten Sie seinen Bestand aus, wenn Sie ihn nicht mehr zählen.
+
+<!-- help: Timesheets::TeamUtilization -->
+## Die Auslastung der Teams ansehen
+
+Öffnen Sie **Stundenzettel** > **Auslastung** > **Auslastung der Teams**. Jede Zeile ist eine Abteilung oder die ganze Firma, jede Spalte einer der letzten zwölf Monate. Der Anteil ist die Summe der Stunden für Kunden geteilt durch die Summe der verfügbaren Stunden, nicht der Durchschnitt der Personen. Noch nicht freigegebene Stunden sind getrennt gezeichnet, und der offene Monat zählt bis heute.
+
+Sie brauchen das Recht **Auslastung anderer sehen**, das am Anfang keine Rolle hat. Wer eine Abteilung leitet, sieht diese auch ohne es. Wo weniger als 3 Personen Stunden haben, steht **zu wenige Personen**, ebenso bei einer anderen Abteilung, wenn sich die verborgene daraus berechnen ließe. Wer die Einstellungen verwaltet, trägt hier ein **Ziel in Prozent** für die Firma oder eine Abteilung ein und legt unter **Wer Zahlen von Personen sieht** fest, ob einzelne Personen gezeigt werden.

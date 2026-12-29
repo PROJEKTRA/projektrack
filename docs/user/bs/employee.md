@@ -201,6 +201,18 @@ Tipke: **/** vodi na pretragu, **c** pravi zadatak, **j** i **k** idu kroz listu
 
 Otvorite **Radno vrijeme** > **Kalendar**. Svaki dan pokazuje svoje sate i unose, a svaki red zbir sedmice. Kliknite na dan da ga izmijenite. **Pošalji mjesec** odjednom šalje na odobrenje sve unose tog mjeseca.
 
+<!-- help: Timesheets::Utilization -->
+## Pogledajte svoju iskorištenost
+
+Otvorite **Radno vrijeme** > **Iskorištenost** i izaberite mjesec, kvartal ili svoje dane. **Raspoloživi sati** su vaši radni sati bez praznika, dana firme i odobrenih odsustava. **Udio unesenog** pokazuje koliko ste od njih unijeli, a **Iskorištenost** koliko je od njih otišlo za klijente. Sati se računaju kako ste ih radili, a ne kako ih faktura zaokružuje, a ispravka se računa u sedmici rada.
+
+Gdje nije bilo raspoloživih sati, stranica kaže **nije poznato**, a ne 0 posto. Više od 100 posto znači da ste radili duže od svog radnog vremena. Ako stranica kaže da je uzeto 8 sati od ponedjeljka do petka, za vas nije uneseno radno vrijeme: obratite se osobi koja vodi odsustva. Ovu stranicu o vama ne vidi niko drugi.
+
+<!-- help: Timesheets::Privacy -->
+## Pogledajte ko vidi podatke o vama
+
+Otvorite **Radno vrijeme** > **Iskorištenost** > **Ko vidi podatke o osobama**. Stranica jednostavnim riječima kaže šta vaša firma pokazuje o radu osoba. Na početku drugi vide iskorištenost timova od najmanje 3 osobe, bez imena, a iskorištenost druge osobe ne vidi niko. Kada se to promijeni, svi dobijaju obavještenje. Ako vaša firma pokazuje pojedinačne osobe, na vašoj stranici iskorištenosti piše ko je gledao vašu i kada.
+
 <!-- help: Timesheets::Offline -->
 ## Knjižite bez mreže
 

@@ -357,3 +357,10 @@ Na stranici kataloga **Izvezi CSV** daje sve stavke kao datoteku (UTF-8, tačka-
 Zaliha: u prozoru stavke označite **Vodi zalihu ove stavke**. Zaliha se vidi na popisu; izaberite broj da vidite kretanja i da zabilježite **Prijem robe** ili **Ispravku** (smije biti negativna i traži razlog). Kretanje se nikad ne mijenja i ne briše: grešku poništite ispravkom.
 
 Otpremnica umanjuje zalihu za svoje linije koje su uzete iz takve stavke, a poništavanje otpremnice vraća robu. Otpremnica ili ispravka koja bi zalihu spustila ispod nule se odbija, osim ako je kod stavke označeno **Zaliha smije biti ispod nule** (po pravilu isključeno). Količina linije se knjiži onako kako stoji, zato na toj liniji zadržite jedinicu stavke. Stavka s kretanjima se ne može ukloniti; isključite joj zalihu ako je više ne brojite.
+
+<!-- help: Timesheets::TeamUtilization -->
+## Pogledajte iskorištenost timova
+
+Otvorite **Radno vrijeme** > **Iskorištenost** > **Iskorištenost timova**. Svaki red je odjel ili cijela firma, a svaka kolona jedan od posljednjih dvanaest mjeseci. Udio je zbir sati za klijente podijeljen zbirom raspoloživih sati, a ne prosjek osoba. Sati koji još nisu odobreni prikazani su odvojeno, a otvoren mjesec se računa do danas.
+
+Potrebno je pravo **Vidjeti iskorištenost drugih**, koje na početku nema nijedna uloga. Ko vodi odjel, taj odjel vidi i bez njega. Gdje manje od 3 osobe imaju sate, piše **premalo osoba**, a isto piše i kod drugog odjela ako bi se iz njega mogao izračunati skriveni. Ko upravlja postavkama ovdje unosi **cilj u postocima** za firmu ili odjel, a na stranici **Ko vidi podatke o osobama** mijenja da li se prikazuju pojedinačne osobe.

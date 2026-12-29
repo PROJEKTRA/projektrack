@@ -357,3 +357,10 @@ On the page of the catalogue, **Export CSV** gives all items as a file (UTF-8, s
 Stock: tick **Keep stock of this item** in the dialog of an item. The stock is shown in the list; select the number to see the movements and to record **Goods received** or a **Correction** (which may be negative and needs a reason). A movement is never changed or deleted: take a mistake back with a correction.
 
 A delivery note lowers the stock of its lines that were taken from such an item, and taking the note back puts the goods back. A note, or a correction, that would take the stock below zero is refused, unless the item has **The stock may go below zero** ticked (off by default). The quantity of a line moves as it stands, so keep the unit of the item on that line. An item with movements cannot be removed; untick its stock if you no longer count it.
+
+<!-- help: Timesheets::TeamUtilization -->
+## See the utilization of teams
+
+Open **Timesheet** > **Utilization** > **Utilization of teams**. Each row is a department or the whole company, each column one of the last twelve months. The share is the sum of the hours for customers divided by the sum of the available hours, not the average of the people. Hours not approved yet are drawn apart, and the open month counts up to today.
+
+You need the right **See the utilization of others**, which no role has at the start. Who leads a department sees this one without it. Where fewer than 3 people have hours the cell says **too few people**, and so does another department when the hidden one could be worked out from it. Who manages the settings enters a **target in percent** for the company or a department here, and changes on **Who sees figures of people** whether single people are shown.

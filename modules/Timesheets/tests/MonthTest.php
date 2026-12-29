@@ -117,7 +117,7 @@ it('hands in nothing while an entry has no text the company asks for, and names 
     monthBook('2026-06-02', 480);
     monthBook('2026-06-03', 15);
     monthBook('2026-06-04', 30);
-    app(Settings::class)->save('timesheets', ['description_from_minutes' => 30, 'day_warning_minutes' => 600], monthUser('admin'));
+    app(Settings::class)->save('timesheets', ['description_from_minutes' => 30, 'day_warning_minutes' => 600], monthUser('admin'), only: true);
     app()->forgetScopedInstances();
 
     $message = fn (array $data): string => $this->actingAs($this->employee)->post('/timesheets/submit', $data)->assertSessionHasErrors('description')->getSession()->get('errors')->first('description');
