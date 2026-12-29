@@ -230,6 +230,7 @@ Companies in the United States also have **Absences > Overtime for payroll**: bo
 
 1. Switch **Quotes** on in **Admin > Modules**. The data of your company comes from the settings of the invoices.
 2. In **Admin > Settings** set how many days a new quote is valid and its closing text, for example the terms of payment.
+3. If a second person has to approve large quotes, set the amount under **Quotes need a second person from this amount on**, and the same for invoices in their settings. It is off until you enter an amount. At least two people need the right **Approve quotes of others** or **Approve invoices of others**; administrators and controllers have it. Changing the amount later or taking it away asks who you are and is written into the audit log. Each document is measured alone: several small ones for one job are not added up.
 
 Costs, margin and the costing (XLSX) are only for people with the permission `rates.view_cost`. By default administrators, controllers and project leads see all quotes.
 
@@ -314,6 +315,20 @@ Without a signature, whoever has the address can start the rule. Does the rule w
 The address of an outgoing connection is kept encrypted; the page shows only its host. The receiver may answer with up to 1 MB. A longer answer ends the call, and the step counts as failed.
 
 Who may let rules send to the outside holds the right `automation_pro.send`. It covers the steps **Send an e-mail** and **Send to another system**. Without it a person can still make rules, but not with these two steps. New companies give it to administrators and project leads. With the update to 0.24, every role that could manage rules got it once. A role it is taken from later does not get it back.
+
+<!-- help: AutomationPro::Accounts -->
+## Let rules run as an account that belongs to nobody
+
+A rule does what its owner may do. When that person leaves, the rule stops. With the module Advanced automation, a rule of the whole company can run as a **service account** instead.
+
+1. Open **Service accounts**, give the account a name and choose its roles. You can give only roles whose rights you have yourself, and never the one of the administrator. Give as few as the rules need: a role of your own for it is best.
+2. Open the rule. Under **Runs as**, choose the account and press **Set who it runs as**.
+
+Nobody can sign in with such an account. It has no password, no address and no token, needs no license and appears in no list of people. It is never asked for an approval. A message to **The owner of the rule** reaches nobody then, and the step fails: choose people instead. The history of a task names the account and the rule.
+
+Whoever changes such a rule or switches it on needs the right **Use and manage service accounts** and every right the account has. Anybody who manages rules of the company can switch it off. When a step fails, or the account cannot be used any more, all administrators get a notice, because there is no owner to tell. A rule without a usable account stands still until you let it run as a person or another account.
+
+A company can have five accounts. Making, changing and deleting one, and letting a rule run as one, asks for your password each time and is in the audit log. Connected apps cannot do it. With the update to 0.33 administrators get the new right once.
 
 <!-- help: Ai::Ai -->
 ## AI

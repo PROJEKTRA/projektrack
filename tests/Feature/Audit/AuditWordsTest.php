@@ -18,6 +18,9 @@ const AUDIT_PUT_TOGETHER = [
     'projects.status_report.{$what}' => ['projects.status_report.created', 'projects.status_report.updated', 'projects.status_report.deleted', 'projects.status_report.approved', 'projects.status_report.version_created'],
     'projects.{$this->object}.fields_changed' => ['projects.project.fields_changed', 'projects.work_package.fields_changed', 'projects.contract.fields_changed'],
     'automation_pro.hook_{$what}' => ['automation_pro.hook_called', 'automation_pro.hook_refused'],
+    '{$module}.second_look_given' => ['quotes.second_look_given', 'invoices.second_look_given'],
+    '{$module}.second_look_refused' => ['quotes.second_look_refused', 'invoices.second_look_refused'],
+    '{$subject->module}.second_look_asked' => ['quotes.second_look_asked', 'invoices.second_look_asked'],
     // Its events have texts in the module; the keys come from there.
     'licensing.order.{$event}' => [],
 ];
@@ -36,7 +39,7 @@ function auditKeys(): array
         preg_match_all('/->forUser\(\$event->user,\s*'.$argument.'/', $code, $events);
         foreach ([...$direct[1], ...$events[1]] as $written) {
             // The argument of a call inside is no key.
-            preg_match_all('/([\'"])([a-z0-9_]+\.[^\'"\s]+)\1/', (string) preg_replace('/\w\([^()]*\)/', '', $written), $found);
+            preg_match_all('/([\'"])((?:\{\$[^}]+\}|[a-z0-9_]+)\.[^\'"\s]+)\1/', (string) preg_replace('/\w\([^()]*\)/', '', $written), $found);
             foreach ($found[2] as $key) {
                 $keys[$key] = str_replace(base_path().DIRECTORY_SEPARATOR, '', $file->getPathname());
             }

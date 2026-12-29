@@ -42,7 +42,7 @@ class TellPeople implements ShouldBeEncrypted, ShouldQueue
             }
             $key = WorkProject::query()->where('project_id', $issue->project_id)->value('key');
             $access = app(Access::class);
-            foreach (User::query()->whereIn('id', $this->userIds)->whereNull('deactivated_at')->get() as $user) {
+            foreach (User::query()->whereIn('id', $this->userIds)->whereNull('deactivated_at')->where('user_type', '!=', 'service')->get() as $user) {
                 // Membership may have ended since the person began to watch.
                 if (! $access->may($user, 'work.view', $issue->project_id)) {
                     continue;

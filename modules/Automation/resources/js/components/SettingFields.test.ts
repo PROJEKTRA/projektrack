@@ -30,6 +30,7 @@ function price(kept: string, locale: string, error?: string) {
                 items: null,
                 settings: [],
                 fields: [],
+                values: [],
                 words: [{ value: 'hook.title', text: 'Title' }],
             },
             actions: [],

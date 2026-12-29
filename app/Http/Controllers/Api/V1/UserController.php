@@ -65,7 +65,7 @@ class UserController extends Controller
     #[ApiOperation(summary: 'One person.', scope: 'core:people', permission: 'core.users.manage', response: self::USER)]
     public function show(string $user): JsonResponse
     {
-        return $this->one(User::query()->findOrFail($user));
+        return $this->one($this->people->known()->findOrFail($user));
     }
 
     #[ApiOperation(summary: 'Invite a person by mail with roles, and with "projects" where that module is on. The link is valid for 7 days. Refused (403) when a role holds a right the token user does not have, and (422) when the plan has no free place; then nobody is created. "sent" says whether the mail went out.', scope: 'core:people', permission: 'core.users.manage', status: 201, response: ['type' => 'object', 'required' => ['id', 'sent'], 'properties' => ['id' => ['type' => 'string'], 'sent' => ['type' => 'boolean']]], request: ['type' => 'object', 'required' => ['name', 'email', 'roles'], 'properties' => ['name' => ['type' => 'string', 'maxLength' => 200], 'email' => ['type' => 'string', 'format' => 'email', 'maxLength' => 254], 'roles' => self::ROLES, 'projects' => ['type' => 'array', 'maxItems' => 50, 'items' => ['type' => 'object', 'required' => ['id', 'role'], 'properties' => ['id' => ['type' => 'string'], 'role' => ['type' => 'string', 'description' => 'A role in projects, as /api/v1/roles gives them.']]]]]])]
@@ -104,7 +104,7 @@ class UserController extends Controller
         if (isset($input['email']) && $this->people->unusedInvitations([strtolower($user)]) === []) {
             throw ValidationException::withMessages(['email' => __('core:users.email_page')]);
         }
-        $input['roles'] ??= $this->permissions->roleIdsOf(User::query()->findOrFail($user));
+        $input['roles'] ??= $this->permissions->roleIdsOf($this->people->known()->findOrFail($user));
 
         $person = DB::transaction(function () use ($request, $user, $input, $words): User {
             $this->people->describe($this->currentUser($request), $user, $words);

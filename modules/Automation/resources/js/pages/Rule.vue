@@ -15,22 +15,14 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
-import { requestJson } from '@/lib/requestJson';
 import ConditionList from '../components/ConditionList.vue';
 import QueryField from '../components/QueryField.vue';
 import RunLog from '../components/RunLog.vue';
 import SettingFields from '../components/SettingFields.vue';
 import StepList from '../components/StepList.vue';
-import { blank } from '../types';
-import type {
-    Choices,
-    Condition,
-    Entry,
-    Rule,
-    Run,
-    Step,
-    Values,
-} from '../types';
+import TryRule from '../components/TryRule.vue';
+import { blank, withKept } from '../types';
+import type { Choices, Condition, Rule, Run, Step, Values } from '../types';
 
 const props = defineProps<{
     rule: Rule | null;
@@ -39,6 +31,12 @@ const props = defineProps<{
     everywhere: boolean;
     choices: Choices;
     canManage: boolean;
+    /** False while the rule runs as an account that may do more than this person. */
+    canWrite: boolean;
+    /** Its account cannot be used any more: the rule can be given to this person. */
+    canTakeBack?: boolean;
+    /** Service accounts this person may let the rule run as. */
+    accounts?: { id: string; name: string }[];
     /** Rules to start from, on the page of a new one. */
     templates?: {
         name: string;
@@ -48,7 +46,9 @@ const props = defineProps<{
 }>();
 
 /** Saving without the conditions a person may not know would lose them. */
-const canChange = computed(() => props.canManage && !props.rule?.hidden);
+const canChange = computed(
+    () => props.canManage && props.canWrite && !props.rule?.hidden,
+);
 
 defineOptions({
     layout: (page: { rule: Rule | null }) => ({
@@ -86,6 +86,11 @@ const trigger = computed(() =>
     offered.value.triggers.find((x) => x.key === form.trigger),
 );
 
+const fields = computed(() => [
+    ...(trigger.value?.fields ?? []),
+    ...offered.value.common,
+]);
+
 // Each project has its own people; what somebody may do can differ too.
 watch(
     () => form.project_id,
@@ -106,7 +111,7 @@ function start(key: string): void {
     form.trigger = key;
     form.on = blank(trigger.value?.settings ?? []);
     form.conditions = form.conditions.filter((c) =>
-        trigger.value?.fields.some((f) => f.key === c.field),
+        fields.value.some((f) => f.key === c.field),
     );
 
     // Steps on an item need one.
@@ -172,36 +177,21 @@ function turn(enabled: boolean): void {
     }
 }
 
-function remove(): void {
-    if (props.rule && window.confirm(t('automation:confirm_delete'))) {
-        router.delete(RuleController.destroy.url(props.rule.id), stay);
+const runsAs = ref(props.rule?.runs_as?.id ?? '');
+
+function lend(): void {
+    if (props.rule) {
+        router.put(
+            RuleController.runAs.url(props.rule.id),
+            { runs_as: runsAs.value || null, version: props.rule.version },
+            stay,
+        );
     }
 }
 
-const item = ref('');
-const trying = ref(false);
-const trial = ref<{
-    item: string | null;
-    holds: boolean;
-    log: Entry[];
-} | null>(null);
-const wrong = ref<string>();
-
-async function tryIt(): Promise<void> {
-    trying.value = true;
-    trial.value = null;
-    wrong.value = undefined;
-    const result = await requestJson<{
-        item: string | null;
-        holds: boolean;
-        log: Entry[];
-    }>('POST', RuleController.try.url(), { ...form, item: item.value });
-    trying.value = false;
-
-    if (result.ok) {
-        trial.value = result.data;
-    } else {
-        wrong.value = result.message ?? t('automation:run.error');
+function remove(): void {
+    if (props.rule && window.confirm(t('automation:confirm_delete'))) {
+        router.delete(RuleController.destroy.url(props.rule.id), stay);
     }
 }
 </script>
@@ -215,7 +205,11 @@ async function tryIt(): Promise<void> {
                 :title="rule?.name ?? $t('automation:new')"
                 :description="
                     rule
-                        ? $t('automation:owner_hint', { name: rule.owner })
+                        ? rule.runs_as
+                            ? $t('automation:account_hint', {
+                                  name: rule.runs_as.name,
+                              })
+                            : $t('automation:owner_hint', { name: rule.owner })
                         : $t('automation:new_hint')
                 "
             />
@@ -232,6 +226,7 @@ async function tryIt(): Promise<void> {
                 </Badge>
                 <template v-if="canManage">
                     <Button
+                        v-if="canWrite || (rule.enabled && !rule.paused)"
                         variant="outline"
                         data-test="switch"
                         @click="turn(!rule.enabled || rule.paused !== null)"
@@ -241,9 +236,12 @@ async function tryIt(): Promise<void> {
                                 : $t('automation:turn_on')
                         }}</Button
                     >
-                    <Button variant="ghost" @click="remove">{{
-                        $t('automation:delete')
-                    }}</Button>
+                    <Button
+                        v-if="canWrite || canTakeBack"
+                        variant="ghost"
+                        @click="remove"
+                        >{{ $t('automation:delete') }}</Button
+                    >
                 </template>
             </div>
         </div>
@@ -275,6 +273,64 @@ async function tryIt(): Promise<void> {
                 </li>
             </ul>
         </section>
+
+        <section
+            v-if="
+                rule &&
+                canManage &&
+                (rule.runs_as ? canWrite || canTakeBack : canChange) &&
+                (rule.runs_as || (accounts && accounts.length > 0))
+            "
+            class="space-y-3 rounded-lg border p-4"
+            aria-labelledby="runs-as"
+        >
+            <h2 id="runs-as" class="text-lg font-medium">
+                {{ $t('automation:runs_as') }}
+            </h2>
+            <p class="text-sm text-muted-foreground">
+                {{ $t('automation:runs_as_hint') }}
+            </p>
+            <form
+                class="grid items-end gap-4 sm:grid-cols-2"
+                @submit.prevent="lend"
+            >
+                <SelectField
+                    v-model="runsAs"
+                    name="runs_as"
+                    :label="$t('automation:runs_as')"
+                    :errors="{}"
+                    :options="[
+                        { value: '', text: $t('automation:runs_as_me') },
+                        ...(rule.runs_as &&
+                        !accounts?.some((a) => a.id === rule?.runs_as?.id)
+                            ? [
+                                  {
+                                      value: rule.runs_as.id,
+                                      text: rule.runs_as.name,
+                                  },
+                              ]
+                            : []),
+                        ...(accounts ?? []).map((a) => ({
+                            value: a.id,
+                            text: a.name,
+                        })),
+                    ]"
+                />
+                <Button
+                    type="submit"
+                    variant="outline"
+                    class="justify-self-start"
+                    data-test="runs-as"
+                    >{{ $t('automation:runs_as_apply') }}</Button
+                >
+            </form>
+        </section>
+        <p
+            v-else-if="rule?.runs_as && canManage && !canWrite"
+            class="text-sm text-muted-foreground"
+        >
+            {{ $t('automation:account_closed') }}
+        </p>
 
         <p v-if="rule?.hidden" class="text-sm text-muted-foreground">
             {{ $t('automation:hidden_conditions') }}
@@ -355,7 +411,7 @@ async function tryIt(): Promise<void> {
                 </section>
 
                 <section
-                    v-if="trigger?.items"
+                    v-if="trigger"
                     class="space-y-4"
                     aria-labelledby="only"
                 >
@@ -363,32 +419,18 @@ async function tryIt(): Promise<void> {
                         {{ $t('automation:only') }}
                     </h2>
                     <QueryField
+                        v-if="trigger.items"
                         v-model="form.query"
                         :items="trigger.items"
                         :label="$t('automation:query')"
                         :error="errors.query"
                     />
-                </section>
-                <section
-                    v-else-if="
-                        trigger &&
-                        (trigger.fields.length > 0 ||
-                            form.conditions.length > 0)
-                    "
-                    class="space-y-4"
-                    aria-labelledby="only"
-                >
-                    <div>
-                        <h2 id="only" class="text-lg font-medium">
-                            {{ $t('automation:only') }}
-                        </h2>
-                        <p class="text-sm text-muted-foreground">
-                            {{ $t('automation:conditions_hint') }}
-                        </p>
-                    </div>
+                    <p class="text-sm text-muted-foreground">
+                        {{ $t('automation:conditions_hint') }}
+                    </p>
                     <ConditionList
                         v-model="form.conditions"
-                        :fields="trigger.fields"
+                        :fields="fields"
                         :errors="errors"
                         :disabled="!canChange"
                     />
@@ -406,7 +448,9 @@ async function tryIt(): Promise<void> {
                         v-model="form.steps"
                         path="steps"
                         :errors="errors"
-                        :trigger="trigger"
+                        :trigger="
+                            withKept(trigger, form.steps, offered.actions)
+                        "
                         :actions="offered.actions"
                         :disabled="!canChange"
                     />
@@ -422,53 +466,7 @@ async function tryIt(): Promise<void> {
             >
         </form>
 
-        <section
-            v-if="canChange && trigger"
-            class="space-y-4 rounded-lg border p-4"
-            aria-labelledby="try"
-        >
-            <div>
-                <h2 id="try" class="text-lg font-medium">
-                    {{ $t('automation:try') }}
-                </h2>
-                <p class="text-sm text-muted-foreground">
-                    {{ $t('automation:try_hint') }}
-                    <template v-if="form.conditions.length > 0">{{
-                        $t('automation:try_conditions')
-                    }}</template>
-                </p>
-            </div>
-            <form
-                class="flex flex-wrap items-end gap-3"
-                @submit.prevent="tryIt"
-            >
-                <TextField
-                    v-if="trigger.items"
-                    v-model="item"
-                    name="item"
-                    :label="$t('automation:item')"
-                    :errors="{}"
-                    :maxlength="40"
-                    required
-                />
-                <Button
-                    type="submit"
-                    variant="outline"
-                    :disabled="trying"
-                    data-test="try-rule"
-                    >{{ $t('automation:try_now') }}</Button
-                >
-            </form>
-            <div aria-live="polite">
-                <InputError :message="wrong" />
-                <template v-if="trial">
-                    <p v-if="!trial.holds" class="text-sm">
-                        {{ $t('automation:try_not') }}
-                    </p>
-                    <RunLog v-else :log="trial.log" />
-                </template>
-            </div>
-        </section>
+        <TryRule v-if="canChange && trigger" :trigger="trigger" :form="form" />
 
         <section v-if="rule && runs" class="space-y-4" aria-labelledby="runs">
             <h2 id="runs" class="text-lg font-medium">
@@ -505,7 +503,13 @@ async function tryIt(): Promise<void> {
                             }}</span
                         >
                     </p>
-                    <RunLog v-if="r.log.length > 0" :log="r.log" />
+                    <p
+                        v-if="r.status === 'skipped' && r.log.length > 0"
+                        class="text-sm text-muted-foreground"
+                    >
+                        <bdi>{{ r.log[0]?.what }}</bdi>
+                    </p>
+                    <RunLog v-else-if="r.log.length > 0" :log="r.log" />
                 </li>
             </ul>
         </section>

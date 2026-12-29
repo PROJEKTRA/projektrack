@@ -1,0 +1,198 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+use App\Authorization\RoleManager;
+use App\Automation\Happened;
+use App\Models\ProjectRole;
+use App\Models\Role;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Modules\TenantModules;
+use App\Tenancy\TenantContext;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
+use Laravel\Sanctum\Sanctum;
+use Modules\Automation\Domain\Engine;
+use Modules\Automation\Domain\Heard;
+use Modules\Automation\Domain\PersonalRules;
+use Modules\Automation\Domain\Run;
+use Modules\Crm\Domain\Company;
+use Modules\Projects\Domain\Project;
+use Modules\Projects\Domain\ProjectMember;
+use Modules\Work\Domain\Issue;
+use Modules\Work\Domain\IssueComment;
+use Modules\Work\Domain\Issues;
+use Modules\Work\Domain\IssueTypes;
+
+/*
+ * S-2015: a rule is tried on what happened before it is on.
+ */
+
+beforeEach(function () {
+    foreach (['work', 'invoices', 'automation'] as $module) {
+        app(TenantModules::class)->enable($module);
+    }
+    app()->forgetScopedInstances();
+    config(['queue.default' => 'database']);
+    Notification::fake();
+    Http::fake();
+    $this->travelTo('2027-03-16 09:00:00');
+    $company = Company::query()->create(['number' => 'C-00001', 'name' => 'Demo d.o.o.', 'kind' => 'customer', 'status' => 'active', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']);
+    $project = fn (string $number, string $name): Project => Project::query()->create(['number' => $number, 'name' => $name, 'company_id' => $company->id, 'status' => 'active', 'billing_model' => 'time_and_material', 'currency' => 'EUR']);
+    $this->project = $project('P-00001', 'Portal');
+    $this->other = $project('P-00002', 'Secret');
+    $this->selma = trialPerson('admin', 'Selma');
+    $this->lena = trialPerson('project_lead', 'Lena', 'project_lead');
+    $this->tarik = trialPerson('employee', 'Tarik', 'project_member');
+});
+
+function trialPerson(string $role, string $name, ?string $in = null): User
+{
+    $user = User::factory()->withTwoFactor()->create(['locale' => 'en', 'name' => $name]);
+    app(RoleManager::class)->assign($user, Role::query()->where('key', $role)->firstOrFail());
+    if ($in !== null) {
+        ProjectMember::query()->create(['project_id' => test()->project->id, 'user_id' => $user->id, 'project_role_id' => ProjectRole::query()->where('key', $in)->firstOrFail()->id]);
+    }
+    app()->forgetScopedInstances();
+
+    return $user;
+}
+
+function trialIssue(string $title, ?Project $project = null): Issue
+{
+    $type = array_find(app(IssueTypes::class)->all(), fn ($t) => $t->standard === 'task')->id;
+
+    return app(Issues::class)->create(($project ?? test()->project)->id, ['title' => $title, 'issue_type_id' => $type], [], test()->selma);
+}
+
+/** @return array<string, mixed> */
+function trialRule(array $more = []): array
+{
+    return ['name' => 'Moved', 'project_id' => null, 'trigger' => 'work.created', 'on' => [], 'query' => '', 'steps' => [['do' => 'work.comment', 'settings' => ['text' => 'Thanks for {{task.title}}']]], ...$more];
+}
+
+/** @return list<array<string, mixed>> */
+function trialEvents(User $user, string $trigger, string $project = ''): array
+{
+    app()->forgetScopedInstances();
+
+    return test()->actingAs($user)->getJson("/automation/events?trigger={$trigger}&project_id={$project}")->assertOk()->json('data');
+}
+
+function trialInvoice(int $minor, ?string $by = null): void
+{
+    event(new Happened('invoices.finalized', null, null, $by, values: ['invoice.number' => '2027-0001'], data: ['amount' => ['minor' => $minor, 'currency' => 'EUR']]));
+}
+
+it('says for every condition of something that happened whether it holds, and does nothing', function () {
+    $issue = trialIssue('Printer');
+    app(Issues::class)->move($issue->id, 'doing', true, null, test()->selma);
+    $this->travel(1)->days();
+    $event = trialEvents($this->selma, 'work.moved')[0];
+    expect($event)->toMatchArray(['person' => 'Selma'])->and($event['item'])->toContain('Printer')->and(implode(' ', $event['told']))->toContain('In progress');
+    $before = [IssueComment::query()->count(), Heard::query()->count(), DB::table('jobs')->count()];
+
+    $yes = $this->postJson('/automation/try', trialRule(['trigger' => 'work.moved', 'on' => ['to' => 'doing'], 'event' => $event['id']]))->assertOk()->json();
+    expect($yes['holds'])->toBeTrue()->and($yes['conditions'][0])->toMatchArray(['value' => 'In progress', 'holds' => true])->and($yes['conditions'][0]['asked'])->toContain('In progress')->and($yes['today'])->toBeTrue()->and($yes['log'][0]['what'])->toContain('Thanks for Printer');
+
+    // The steps are still told, for the page to show them in grey.
+    $no = $this->postJson('/automation/try', trialRule(['trigger' => 'work.moved', 'on' => ['to' => 'done'], 'query' => 'title ~ Printer', 'event' => $event['id']]))->assertOk()->json();
+    expect($no['holds'])->toBeFalse()->and(array_column($no['conditions'], 'holds'))->toBe([false, true])->and($no['log'])->toHaveCount(1);
+    expect([IssueComment::query()->count(), Heard::query()->count(), DB::table('jobs')->count()])->toBe($before)->and(Run::query()->count())->toBe(0);
+    Notification::assertNothingSent();
+    Http::assertNothingSent();
+});
+
+it('tries the conditions on the values of the event, not on those of today', function () {
+    trialInvoice(499_900);
+    $event = trialEvents($this->selma, 'invoices.finalized')[0]['id'];
+    $rule = trialRule(['trigger' => 'invoices.finalized', 'conditions' => [['field' => 'amount', 'op' => 'min', 'value' => '5000', 'currency' => 'EUR']], 'steps' => [['do' => 'automation.notify', 'settings' => ['to' => ['owner'], 'text' => 'Large']]]]);
+    $said = $this->postJson('/automation/try', [...$rule, 'event' => $event])->assertOk()->json();
+    expect($said['holds'])->toBeFalse()->and($said['conditions'][0]['value'])->toContain('4.999,00')->and($said['today'])->toBeFalse();
+    // Typed, when nothing of this kind has happened yet.
+    $typed = fn (string $value): array => ['given' => ['data' => [['field' => 'amount', 'value' => $value, 'currency' => 'EUR']], 'values' => ['invoice.number' => 'X-1']]];
+    $this->postJson('/automation/try', [...$rule, ...$typed('5000,00')])->assertOk()->assertJsonPath('holds', true);
+    $this->postJson('/automation/try', [...$rule, ...$typed('4999.99')])->assertOk()->assertJsonPath('holds', false);
+    $this->postJson('/automation/try', [...$rule, ...$typed('much')])->assertUnprocessable();
+    expect(Heard::query()->count())->toBe(1);
+});
+
+it('offers and counts only what the person may see', function () {
+    trialIssue('Printer');
+    trialIssue('Vault', $this->other);
+    trialInvoice(1_000);
+    expect(trialEvents($this->selma, 'work.created'))->toHaveCount(2)->and(trialEvents($this->selma, 'invoices.finalized'))->toHaveCount(1);
+    $seen = trialEvents($this->lena, 'work.created', $this->project->id);
+    expect($seen)->toHaveCount(1)->and(json_encode($seen))->not->toContain('Vault')->and(trialEvents($this->lena, 'invoices.finalized', $this->project->id))->toBe([]);
+    // Neither by its id.
+    $far = array_find(trialEvents($this->selma, 'work.created'), fn (array $e): bool => str_contains($e['item'], 'Vault'))['id'];
+    app()->forgetScopedInstances();
+    $rule = trialRule(['project_id' => $this->project->id]);
+    $this->actingAs($this->lena)->postJson('/automation/try', [...$rule, 'event' => $far])->assertUnprocessable()->assertJsonValidationErrors('event');
+    $this->postJson('/automation/try/count', $rule)->assertOk()->assertJson(['ran' => 1, 'looked_at' => 1]);
+    app()->forgetScopedInstances();
+    $this->getJson('/automation/events?trigger=work.created&project_id=')->assertForbidden();
+    $this->actingAs($this->tarik)->getJson("/automation/events?trigger=work.created&project_id={$this->project->id}")->assertForbidden();
+    // A deleted task is not offered any more.
+    Issue::query()->where('title', 'Printer')->sole()->delete();
+    expect(trialEvents($this->lena, 'work.created', $this->project->id))->toBe([]);
+});
+
+it('says how often a rule would have run in 30 days, and when the limit would have stopped it', function () {
+    $rule = trialRule(['trigger' => 'invoices.finalized', 'conditions' => [['field' => 'amount', 'op' => 'min', 'value' => '100', 'currency' => 'EUR']], 'steps' => [['do' => 'automation.notify', 'settings' => ['to' => ['owner'], 'text' => 'Large']]]]);
+    trialInvoice(20_000);
+    $this->travel(31)->days();
+    foreach ([10_000, 9_999, 30_000] as $minor) {
+        trialInvoice($minor);
+    }
+    $this->actingAs($this->selma)->postJson('/automation/try/count', $rule)->assertOk()->assertJson(['ran' => 2, 'mails' => 0, 'contacts' => 0, 'looked_at' => 3, 'too_often' => false]);
+    $row = Heard::query()->latest('id')->firstOrFail();
+    for ($i = 0; $i < Engine::RULE_PER_HOUR; $i++) {
+        $copy = $row->replicate();
+        $copy->save();
+    }
+    $this->postJson('/automation/try/count', $rule)->assertOk()->assertJson(['too_often' => true]);
+    expect(Run::query()->count())->toBe(0);
+});
+
+it('keeps what happened encrypted, for 30 days and for this company only', function () {
+    trialInvoice(123_456);
+    expect(DB::table('automation_heard')->value('happened'))->not->toContain('2027-0001');
+    $other = Tenant::factory()->create();
+    app(TenantContext::class)->run($other, fn () => expect(Heard::query()->count())->toBe(0));
+    $this->travel(29)->days();
+    app(Engine::class)->prune();
+    expect(Heard::query()->count())->toBe(1);
+    $this->travel(2)->days();
+    app(Engine::class)->prune();
+    expect(Heard::query()->count())->toBe(0);
+});
+
+it('hears nothing while the module is off', function () {
+    app(TenantModules::class)->disable('automation');
+    app()->forgetScopedInstances();
+    trialInvoice(1_000);
+    expect(Heard::query()->count())->toBe(0);
+});
+
+it('forgets what happened with a person who is taken out of the books', function () {
+    trialInvoice(1_000);
+    event(new Happened('invoices.finalized', null, null, null, values: ['invoice.number' => 'Letter to Tarik']));
+    app(PersonalRules::class)->forget($this->tarik, 'Former person');
+    expect(Heard::query()->count())->toBe(1);
+});
+
+it('gives the same over the API', function () {
+    trialInvoice(1_000);
+    app()->forgetScopedInstances();
+    Sanctum::actingAs($this->selma, ['automation:read', 'automation:write']);
+    $id = $this->getJson('/api/v1/automation/events?trigger=invoices.finalized')->assertOk()->assertJsonCount(1, 'data')->json('data.0.id');
+    $rule = trialRule(['trigger' => 'invoices.finalized', 'steps' => [['do' => 'automation.notify', 'settings' => ['to' => ['owner'], 'text' => 'Hello']]]]);
+    $this->postJson('/api/v1/automation/try', [...$rule, 'event' => $id])->assertOk()->assertJsonPath('holds', true);
+    $this->postJson('/api/v1/automation/try/count', $rule)->assertOk()->assertJsonPath('ran', 1);
+});

@@ -56,6 +56,7 @@ final class Projects
             $this->audit->record('projects.project.created', $project, ['number' => $project->number], $actor);
             $this->fields->put($project, $custom, $actor);
             $this->kickoff->begin($project, $kickoff);
+            app(ProjectAutomation::class)->raise('created', $project, $actor->id);
 
             return $project;
         }, 3);
@@ -83,6 +84,11 @@ final class Projects
                 $this->audit->record('projects.project.updated', $project, ['fields' => $fields], $actor);
             }
             $this->fields->put($project, $custom, $actor);
+            if (in_array('status', $fields, true)) {
+                app(ProjectAutomation::class)->raise(match ($project->status) {
+                    'on_hold' => 'held', 'closed' => 'closed', default => 'resumed'
+                }, $project, $actor->id);
+            }
         });
     }
 }

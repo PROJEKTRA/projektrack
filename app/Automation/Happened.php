@@ -18,6 +18,9 @@ use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
  */
 final readonly class Happened implements ShouldDispatchAfterCommit
 {
+    /** When it happened, in UTC: a rule may start later, but asks about this time (S-1888). */
+    public string $at;
+
     /**
      * @param  string  $trigger  key as the source declares it, for example "work.created"
      * @param  Facts  $facts  what the settings of a trigger are compared with
@@ -34,20 +37,23 @@ final readonly class Happened implements ShouldDispatchAfterCommit
         public array $values = [],
         public array $data = [],
         public array $parts = [],
-    ) {}
+        ?string $at = null,
+    ) {
+        $this->at = $at ?? now()->utc()->toIso8601String();
+    }
 
     /** The same as the rules of a project are told. */
     public function in(?string $projectId): self
     {
         $part = $projectId === null ? null : $this->parts[$projectId] ?? null;
 
-        return $part === null ? $this : new self($this->trigger, $this->itemId, $projectId, $this->actorId, $this->facts, [...$this->values, ...$part['values']], [...$this->data, ...$part['data']]);
+        return $part === null ? $this : new self($this->trigger, $this->itemId, $projectId, $this->actorId, $this->facts, [...$this->values, ...$part['values']], [...$this->data, ...$part['data']], at: $this->at);
     }
 
     /**
      * What was queued before an update may lack what came with it.
      *
-     * @param  array{trigger: string, itemId: string|null, projectId: string|null, actorId: string|null, facts: Facts, values: array<string, string>, data?: Data, parts?: array<string, array{data: Data, values: array<string, string>}>}  $kept
+     * @param  array{trigger: string, itemId: string|null, projectId: string|null, actorId: string|null, facts: Facts, values: array<string, string>, data?: Data, parts?: array<string, array{data: Data, values: array<string, string>}>, at?: string}  $kept
      */
     public function __unserialize(array $kept): void
     {

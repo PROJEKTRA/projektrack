@@ -22,6 +22,8 @@ final class Causation
 
     private ?string $starter = null;
 
+    private ?string $run = null;
+
     private bool $unread = false;
 
     /** @return list<string> ids, the first one first */
@@ -42,6 +44,12 @@ final class Causation
         return $this->starter;
     }
 
+    /** The run whose step is taken now. */
+    public function run(): ?string
+    {
+        return $this->run;
+    }
+
     /** Whether the step writes a title of AI that no person has read (AUT-3). */
     public function unread(): bool
     {
@@ -55,14 +63,14 @@ final class Causation
      * @param  Closure(): T  $callback
      * @return T
      */
-    public function within(array $rules, Closure $callback, ?string $rule = null, ?string $starter = null, bool $unread = false): mixed
+    public function within(array $rules, Closure $callback, ?string $rule = null, ?string $starter = null, bool $unread = false, ?string $run = null): mixed
     {
-        [$before, $named, $by, $free] = [$this->rules, $this->rule, $this->starter, $this->unread];
-        [$this->rules, $this->rule, $this->starter, $this->unread] = [$rules, $rule, $starter, $unread];
+        [$before, $named, $by, $free, $of] = [$this->rules, $this->rule, $this->starter, $this->unread, $this->run];
+        [$this->rules, $this->rule, $this->starter, $this->unread, $this->run] = [$rules, $rule, $starter, $unread, $run];
         try {
             return $callback();
         } finally {
-            [$this->rules, $this->rule, $this->starter, $this->unread] = [$before, $named, $by, $free];
+            [$this->rules, $this->rule, $this->starter, $this->unread, $this->run] = [$before, $named, $by, $free, $of];
         }
     }
 }

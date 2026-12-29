@@ -8,6 +8,7 @@
 namespace Modules\Quotes;
 
 use App\Assistant\Actions;
+use App\Automation\Automations;
 use App\Backup\QueuedMails;
 use App\Dashboard\Dashboard;
 use App\DataReset\DataAreas;
@@ -17,6 +18,7 @@ use App\Modules\TenantModules;
 use App\Privacy\ContactRecords;
 use App\SavedViews\ListSource;
 use App\Search\SearchSource;
+use App\SecondLook\SecondLooks;
 use App\Settings\CompanyBasics;
 use App\Settings\CountryChanging;
 use App\Settings\SettingsSaving;
@@ -32,6 +34,7 @@ use Modules\Crm\Contracts\ProspectErased;
 use Modules\Crm\Contracts\ProspectHold;
 use Modules\Invoices\Contracts\BillableQuotes;
 use Modules\Projects\Contracts\ProjectOrigin;
+use Modules\Quotes\Contracts\DraftsQuotes;
 use Modules\Quotes\Contracts\QuoteMaterial;
 use Modules\Quotes\Domain\CheckCountry;
 use Modules\Quotes\Domain\CheckNumbering;
@@ -43,6 +46,7 @@ use Modules\Quotes\Domain\PastQuotes;
 use Modules\Quotes\Domain\ProspectQuotes;
 use Modules\Quotes\Domain\QueuedQuotes;
 use Modules\Quotes\Domain\Quote;
+use Modules\Quotes\Domain\QuoteAutomation;
 use Modules\Quotes\Domain\QuoteEvents;
 use Modules\Quotes\Domain\QuoteLink;
 use Modules\Quotes\Domain\QuoteOrigin;
@@ -65,6 +69,7 @@ class QuotesServiceProvider extends ServiceProvider
     {
         $this->app->bind(ProjectOrigin::class, QuoteOrigin::class);
         $this->app->bind(QuoteMaterial::class, PastQuotes::class);
+        $this->app->bind(DraftsQuotes::class, Quotes::class);
         $this->app->bind(BillableQuotes::class, WaitingQuotes::class);
         $this->app->tag([QueuedQuotes::class], QueuedMails::TAG);
         $this->app->tag([QuoteSearchSource::class], SearchSource::TAG);
@@ -87,6 +92,7 @@ class QuotesServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         $this->app->make(Actions::class)->add(DraftQuote::class, InvoiceQuote::class);
+        $this->app->make(Automations::class)->add('quotes', QuoteAutomation::class);
         $this->loadViewsFrom(__DIR__.'/resources/views', 'quotes');
         Artisan::command('projektrack:quotes:reminders', function (): int {
             foreach (Tenant::query()->orderBy('id')->get() as $tenant) {
@@ -95,6 +101,7 @@ class QuotesServiceProvider extends ServiceProvider
                         // A switched-off module rests.
                         if (app(TenantModules::class)->isEnabled('quotes')) {
                             app(Quotes::class)->remind();
+                            app(QuoteAutomation::class)->ending();
                         }
                     });
                 } catch (\Throwable $e) {
@@ -117,5 +124,6 @@ class QuotesServiceProvider extends ServiceProvider
                 ->whereNotExists(fn (Builder $q) => $q->from('quote_versions as newer')->whereColumn('newer.quote_id', 'quote_versions.quote_id')->whereColumn('newer.version', '>', 'quote_versions.version')->where('newer.status', '!=', 'draft'))->count(),
             'href' => route('quotes.index', absolute: false),
         ]] : []);
+        $this->app->make(Dashboard::class)->add('quotes', fn (User $user): array => $this->app->make(SecondLooks::class)->card('quotes', 'quotes', $user));
     }
 }

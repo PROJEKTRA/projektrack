@@ -8,6 +8,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Authorization\ChangeableUsers;
+use App\Authorization\UserType;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Privacy\PeopleData;
@@ -22,7 +23,7 @@ class PersonDataController extends Controller
 {
     public function show(string $user, PeopleData $data): Response
     {
-        $person = User::query()->findOrFail($user);
+        $person = User::query()->where('user_type', '!=', UserType::Service)->findOrFail($user);
 
         $open = $person->anonymized_at === null && $person->deactivated_at !== null ? $data->open($person) : [];
         $texts = fn (bool $waits): array => array_column(array_filter($open, fn (array $o): bool => $o['waits'] === $waits), 'text');
@@ -32,7 +33,7 @@ class PersonDataController extends Controller
 
     public function export(Request $request, string $user, PeopleData $data): HttpResponse
     {
-        $person = User::query()->findOrFail($user);
+        $person = User::query()->where('user_type', '!=', UserType::Service)->findOrFail($user);
 
         return response($data->export($person, $this->currentUser($request)), 200, ['Content-Type' => 'application/zip', 'Content-Disposition' => 'attachment; filename="person.zip"', 'Cache-Control' => 'no-store']);
     }

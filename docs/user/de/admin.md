@@ -232,6 +232,7 @@ Firmen in den USA haben außerdem **Abwesenheiten > Überstunden für die Lohnab
 
 1. Schalten Sie **Angebote** unter **Admin > Module** ein. Die Daten Ihrer Firma kommen aus den Einstellungen der Rechnungen.
 2. Legen Sie unter **Admin > Einstellungen** fest, wie viele Tage ein neues Angebot gilt, und den Schlusstext, zum Beispiel die Zahlungsbedingungen.
+3. Soll eine zweite Person große Angebote freigeben, tragen Sie den Betrag unter **Angebote brauchen ab diesem Betrag eine zweite Person** ein, und für Rechnungen dasselbe in deren Einstellungen. Ohne Betrag ist es aus. Mindestens zwei Personen brauchen das Recht **Angebote anderer freigeben** oder **Rechnungen anderer freigeben**; Administratoren und Controller haben es. Wer den Betrag später ändert oder entfernt, bestätigt seine Identität, und es steht im Prüfprotokoll. Jedes Dokument wird für sich gemessen: mehrere kleine für einen Auftrag werden nicht zusammengezählt.
 
 Kosten, Marge und die Kalkulation (XLSX) sind nur für Personen mit dem Recht `rates.view_cost`. Administratoren, Controller und Projektleiter sehen in der Voreinstellung alle Angebote.
 
@@ -316,6 +317,20 @@ Ohne Signatur kann jeder, der die Adresse hat, die Regel auslösen. Schreibt die
 Die Adresse einer ausgehenden Verbindung wird verschlüsselt gespeichert; die Seite zeigt nur ihren Host. Der Empfänger darf mit bis zu 1 MB antworten. Eine längere Antwort beendet den Aufruf, und der Schritt gilt als fehlgeschlagen.
 
 Wer Regeln nach außen senden lassen darf, hat das Recht `automation_pro.send`. Es gilt für die Schritte **E-Mail senden** und **An ein anderes System senden**. Ohne dieses Recht kann eine Person weiter Regeln anlegen, aber nicht mit diesen zwei Schritten. In neuen Firmen haben es Administratoren und Projektleitungen. Mit der Aktualisierung auf 0.24 bekam es jede Rolle, die Regeln verwalten durfte, einmal. Eine Rolle, der es später entzogen wird, bekommt es nicht zurück.
+
+<!-- help: AutomationPro::Accounts -->
+## Regeln als ein Konto laufen lassen, das niemandem gehört
+
+Eine Regel darf, was ihr Besitzer darf. Geht diese Person, steht die Regel still. Mit dem Modul Erweiterte Automatisierung kann eine Regel für die ganze Firma stattdessen als **Dienstkonto** laufen.
+
+1. Öffnen Sie **Dienstkonten**, geben Sie dem Konto einen Namen und wählen Sie seine Rollen. Sie können nur Rollen geben, deren Rechte Sie selbst haben, und nie die der Administration. Geben Sie so wenige, wie die Regeln brauchen: Am besten ist eine eigene Rolle dafür.
+2. Öffnen Sie die Regel. Wählen Sie unter **Läuft als** das Konto und dann **Festlegen, als wer sie läuft**.
+
+Niemand kann sich mit einem solchen Konto anmelden. Es hat kein Passwort, keine Adresse und kein Token, braucht keine Lizenz und steht in keiner Liste von Personen. Es wird nie um eine Genehmigung gebeten. Eine Nachricht an **Besitzer der Regel** erreicht dann niemanden, und der Schritt scheitert: Wählen Sie stattdessen Personen. Der Verlauf eines Vorgangs nennt das Konto und die Regel.
+
+Wer eine solche Regel ändert oder einschaltet, braucht das Recht **Dienstkonten verwenden und verwalten** und jedes Recht, das das Konto hat. Ausschalten kann sie jeder, der Regeln der Firma verwaltet. Scheitert ein Schritt oder kann das Konto nicht mehr verwendet werden, bekommen alle Administratoren eine Nachricht, weil es keinen Besitzer gibt. Eine Regel ohne verwendbares Konto steht still, bis Sie sie als Person oder als anderes Konto laufen lassen.
+
+Eine Firma kann fünf Konten haben. Anlegen, Ändern und Löschen und das Festlegen bei einer Regel fragen jedes Mal nach Ihrem Passwort und stehen im Prüfprotokoll. Verbundene Apps können das nicht. Mit dem Update auf 0.33 bekommen Administratoren das neue Recht einmal.
 
 <!-- help: Ai::Ai -->
 ## KI

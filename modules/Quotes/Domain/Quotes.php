@@ -16,6 +16,9 @@ use App\Domain\Tax\TaxEngine;
 use App\I18n\TenantLanguages;
 use App\Models\SharedLink;
 use App\Models\User;
+use App\SecondLook\SecondLook;
+use App\SecondLook\SecondLooks;
+use App\SecondLook\Subject;
 use App\Settings\Settings;
 use App\SharedLinks\SharedLinks;
 use App\Tenancy\TenantContext;
@@ -33,6 +36,8 @@ use Modules\Invoices\Contracts\CatalogItems;
 use Modules\Invoices\Contracts\DocumentBasis;
 use Modules\Invoices\Contracts\InvoiceDrafts;
 use Modules\Projects\Contracts\ProjectStarter;
+use Modules\Quotes\Contracts\DraftsQuotes;
+use Modules\Rates\Contracts\CurrencyRates;
 use Modules\Rates\Contracts\RoleRates;
 
 /**
@@ -43,7 +48,7 @@ use Modules\Rates\Contracts\RoleRates;
  * @phpstan-type LineData array{id: string|null, kind: string, job_role_id: string|null, catalog_item_id?: string|null, description: string, quantity: string, unit: string, unit_price: string, unit_cost: string|null, discount_ppm: int, rate_class: string, choice: string}
  * @phpstan-type QuoteData array{title: string, valid_until: string, discount_ppm: int, intro: string|null, closing: string|null, lines: list<LineData>}
  */
-final class Quotes
+final class Quotes implements DraftsQuotes
 {
     /** Texts sealed with a sent quote. */
     private const array LABELS = ['quotes:document.', 'invoices:unit.', 'invoices:legal_notice.'];
@@ -62,6 +67,8 @@ final class Quotes
         private readonly InvoiceDrafts $invoices,
         private readonly CatalogItems $catalog,
         private readonly QuoteFiles $files,
+        private readonly CurrencyRates $exchange,
+        private readonly SecondLooks $looks,
     ) {}
 
     /**
@@ -87,11 +94,7 @@ final class Quotes
     {
         $today = $this->today();
         $until = CarbonImmutable::parse($today, 'UTC')->addDays(self::REMIND_DAYS)->toDateString();
-        $due = QuoteVersion::query()->where('status', 'sent')->whereNull('reminded_on')
-            ->whereDate('valid_until', '>=', $today)->whereDate('valid_until', '<=', $until)
-            // Not one that a newer version has replaced.
-            ->whereNotExists(fn (Builder $query) => $query->from('quote_versions as newer')->whereColumn('newer.quote_id', 'quote_versions.quote_id')->whereColumn('newer.version', '>', 'quote_versions.version')->where('newer.status', '!=', 'draft'))
-            ->with('quote')->orderBy('id')->get();
+        $due = self::unanswered($today, $until)->whereNull('reminded_on')->get();
         $told = 0;
         foreach ($due as $version) {
             // Marked first: a reminder that cannot be marked would go out every day.
@@ -109,6 +112,18 @@ final class Quotes
         }
 
         return $told;
+    }
+
+    /**
+     * Sent versions nobody has decided on that end between two days, without those a newer version has replaced.
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<QuoteVersion>
+     */
+    public static function unanswered(string $from, string $to): \Illuminate\Database\Eloquent\Builder
+    {
+        return QuoteVersion::query()->where('status', 'sent')->whereDate('valid_until', '>=', $from)->whereDate('valid_until', '<=', $to)
+            ->whereNotExists(fn (Builder $query) => $query->from('quote_versions as newer')->whereColumn('newer.quote_id', 'quote_versions.quote_id')->whereColumn('newer.version', '>', 'quote_versions.version')->where('newer.status', '!=', 'draft'))
+            ->with('quote')->orderBy('id');
     }
 
     /** The next quote number in the format of the settings (S-1711). */
@@ -132,6 +147,19 @@ final class Quotes
             $this->audit->record('quotes.created', $quote, ['number' => $quote->number], $actor);
 
             return $quote;
+        }, 3);
+    }
+
+    public function draft(string $companyId, string $title, array $lines, User $actor): string
+    {
+        return DB::transaction(function () use ($companyId, $title, $lines, $actor): string {
+            $quote = $this->create($companyId, $title, $actor);
+            $version = $quote->latest();
+            $this->save($quote, ['title' => $title, 'valid_until' => $version->valid_until->toDateString(), 'discount_ppm' => 0, 'intro' => $version->intro, 'closing' => $version->closing, 'lines' => array_map(fn (array $l): array => [
+                'id' => null, 'kind' => 'fixed', 'job_role_id' => null, 'description' => $l['description'], 'quantity' => $l['quantity'], 'unit' => $l['unit'], 'unit_price' => $l['unit_price'], 'unit_cost' => null, 'discount_ppm' => 0, 'rate_class' => 'standard', 'choice' => 'included',
+            ], $lines)], $actor, false);
+
+            return $quote->id;
         }, 3);
     }
 
@@ -251,6 +279,7 @@ final class Quotes
             }
             $this->audit->record('quotes.discarded', $locked, ['number' => $locked->number, 'version' => $latest->version], $actor);
             $this->files->clear($latest, $actor);
+            $this->looks->forget($locked);
             if ($latest->version === 1) {
                 $locked->delete();
 
@@ -437,6 +466,7 @@ final class Quotes
                 if ($preview['problems'] !== [] || $preview['content'] === null) {
                     throw ValidationException::withMessages(['quote' => array_map(fn (string $p): string => __("quotes:problem.{$p}"), $preview['problems'])]);
                 }
+                $this->secondLook($locked, $version);
                 $snapshot = CanonicalJson::encode($preview['content']);
                 $version->update(['status' => 'sent', 'snapshot' => $snapshot, 'content_hash' => hash('sha256', $snapshot), 'sent_at' => now(), 'sent_by' => $actor->id]);
                 foreach ($locked->versions()->whereKeyNot($version->id)->get() as $old) {
@@ -444,6 +474,7 @@ final class Quotes
                 }
                 $this->audit->record('quotes.sent', $locked, ['number' => $locked->number, 'version' => $version->version, 'net_minor' => $version->net_minor], $actor);
                 $this->companies->touchProspect($locked->company_id);
+                app(QuoteAutomation::class)->raise('sent', $locked, $version, $actor->id);
             } elseif ($version->shownStatus($this->today()) !== 'sent') {
                 throw ValidationException::withMessages(['quote' => __('quotes:errors.not_open')]);
             }
@@ -460,6 +491,59 @@ final class Quotes
 
             return $version;
         }, 3);
+    }
+
+    /** From the amount of the company on, somebody else says yes before a quote goes out (S-1890). */
+    private function secondLook(Quote $quote, QuoteVersion $version): void
+    {
+        if (! $this->looks->on('quotes')) {
+            return;
+        }
+        $this->looks->ensure(new Subject('quotes', $quote, 'send', $this->seen($quote, $version), self::most($version), $quote->currency, $quote->number, "/quotes/{$quote->id}", $this->authors($quote)), $this->rate(...));
+    }
+
+    /** Whether the draft goes out only with the yes of somebody else. */
+    public function needsLook(Quote $quote, QuoteVersion $version): bool
+    {
+        return $version->isDraft() && $this->looks->needs('quotes', self::most($version), $quote->currency, $this->rate(...));
+    }
+
+    public function askLook(Quote $quote, User $actor, string $seen): SecondLook
+    {
+        return $this->looks->ask('quotes', fn (): QuoteVersion => $this->send($quote, [], $actor, $seen), $actor);
+    }
+
+    public function decideLook(Quote $quote, string $id, bool $yes, ?string $reason, User $actor): SecondLook
+    {
+        return $this->looks->decide('quotes', $quote, $id, $yes, $reason, $actor, ['name' => $quote->number, 'url' => "/quotes/{$quote->id}", 'authors' => $this->authors($quote)], fn (): QuoteVersion => $this->send($quote, [], $actor));
+    }
+
+    /** @return list<string> who wrote the quote and who changed it last */
+    public function authors(Quote $quote): array
+    {
+        return array_values(array_unique([$quote->created_by, ...$this->looks->authors('quotes', $quote, ['quotes.downloaded', 'quotes.mailed', 'quotes.sent', 'quotes.accepted', 'quotes.declined'])]));
+    }
+
+    /** The most the customer could take: every optional line, and an alternative where it costs more. In minor units, without tax. */
+    private static function most(QuoteVersion $version): int
+    {
+        $lines = $version->lines()->get();
+        $replaces = self::replaces($lines);
+        $net = $lines->pluck('net_minor', 'position');
+        $taken = array_values($lines->where('choice', 'optional')->map(fn (QuoteLine $l): int => $l->position)->all());
+        foreach ($lines->where('choice', 'alternative')->groupBy(fn (QuoteLine $l): int => $replaces[$l->position] ?? 0) as $above => $others) {
+            $dearest = $others->sortByDesc('net_minor')->first();
+            if ($dearest !== null && ($above === 0 || $dearest->net_minor > $net[$above])) {
+                $taken[] = $dearest->position;
+            }
+        }
+
+        return self::sums(self::counting($lines, $taken), $version->discount_ppm)['net'];
+    }
+
+    private function rate(string $from, string $to): ?BigRational
+    {
+        return $this->exchange->on($from, $to, $this->today());
     }
 
     /**
@@ -511,6 +595,7 @@ final class Quotes
             } else {
                 $this->companies->touchProspect($quote->company_id);
             }
+            app(QuoteAutomation::class)->raise($accept ? 'accepted' : 'declined', $quote, $sent, $actor?->id);
 
             return $sent;
         }, 3);

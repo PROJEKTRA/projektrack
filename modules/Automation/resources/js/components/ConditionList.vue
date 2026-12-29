@@ -24,6 +24,17 @@ const fieldOf = (c: Condition) => props.fields.find((f) => f.key === c.field);
 const listOf = (c: Condition) => (Array.isArray(c.value) ? c.value : []);
 
 function fresh(field: Field | undefined): Condition {
+    if (field?.kind === 'window') {
+        return {
+            field: field.key,
+            op: 'is',
+            value: ['1', '2', '3', '4', '5'],
+            from: '08:00',
+            to: '16:00',
+            holidays: false,
+        };
+    }
+
     return {
         field: field?.key ?? '',
         op: field?.kind === 'choices' ? 'is' : 'min',
@@ -57,7 +68,11 @@ function offered(c: Condition) {
 const comparisons = (c: Condition) =>
     (Array.isArray(c.value) ? ['is', 'not'] : ['min', 'below']).map((op) => ({
         value: op,
-        text: t(`automation:op.${op}`),
+        text: t(
+            c.from === undefined
+                ? `automation:op.${op}`
+                : `automation:op.${op === 'is' ? 'inside' : 'outside'}`,
+        ),
     }));
 </script>
 
@@ -148,6 +163,44 @@ const comparisons = (c: Condition) =>
                     </div>
                     <InputError :message="errors[`conditions.${i}.value`]" />
                 </fieldset>
+                <template v-if="c.from !== undefined">
+                    <TextField
+                        v-for="end in ['from', 'to'] as const"
+                        :key="end"
+                        type="time"
+                        :model-value="
+                            c[end] === '24:00' ? '00:00' : (c[end] ?? '')
+                        "
+                        :name="`conditions.${i}.${end}`"
+                        :label="$t(`automation:window_${end}`)"
+                        :errors="errors"
+                        @update:model-value="
+                            change(i, { [end]: String($event ?? '') })
+                        "
+                    />
+                    <label
+                        class="flex items-center gap-2 text-sm sm:col-span-2 pointer-coarse:min-h-10"
+                    >
+                        <input
+                            type="checkbox"
+                            class="size-4"
+                            :checked="c.holidays === true"
+                            @change="
+                                change(i, {
+                                    holidays: (
+                                        $event.target as HTMLInputElement
+                                    ).checked,
+                                })
+                            "
+                        />
+                        {{ $t('automation:window_on_holidays') }}
+                    </label>
+                    <p
+                        class="text-sm text-muted-foreground sm:col-span-2 lg:col-span-4"
+                    >
+                        {{ $t('automation:window_hint') }}
+                    </p>
+                </template>
                 <div
                     v-if="!disabled"
                     class="flex items-end justify-end sm:col-span-2 lg:col-span-4"

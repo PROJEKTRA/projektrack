@@ -1033,7 +1033,15 @@ function value(field: string, text: string | null): string {
                                 h.by || $t('work:system')
                             }}</bdi
                             ><template v-if="h.rule"
-                                >&ensp;<bdi>{{
+                                >&ensp;<Link
+                                    v-if="h.run"
+                                    :href="h.run"
+                                    class="text-link underline-offset-4 hover:underline"
+                                    data-test="run-of-rule"
+                                    ><bdi>{{
+                                        $t('work:by_rule', { rule: h.rule })
+                                    }}</bdi></Link
+                                ><bdi v-else>{{
                                     $t('work:by_rule', { rule: h.rule })
                                 }}</bdi></template
                             >&ensp;<span class="text-muted-foreground">{{

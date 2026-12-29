@@ -22,7 +22,8 @@
         "invoices.tax_override",
         "invoices.payments.record",
         "tax.legal_notice.override",
-        "invoices.sales_tax.manage"
+        "invoices.sales_tax.manage",
+        "invoices.approve"
     ],
     "permission_info": {
         "invoices.view": {
@@ -70,6 +71,12 @@
             "needs": [
                 "invoices.view"
             ]
+        },
+        "invoices.approve": {
+            "risk": "money",
+            "needs": [
+                "invoices.view"
+            ]
         }
     },
     "role_defaults": {
@@ -81,7 +88,8 @@
             "invoices.tax_override",
             "invoices.payments.record",
             "tax.legal_notice.override",
-            "invoices.sales_tax.manage"
+            "invoices.sales_tax.manage",
+            "invoices.approve"
         ],
         "controller": [
             "invoices.view",
@@ -91,7 +99,8 @@
             "invoices.tax_override",
             "invoices.payments.record",
             "tax.legal_notice.override",
-            "invoices.sales_tax.manage"
+            "invoices.sales_tax.manage",
+            "invoices.approve"
         ],
         "tax_adviser": ["invoices.view"]
     },
@@ -114,6 +123,10 @@
         {
             "type": "invoices.recurring",
             "label_string": "invoices:recurring.notice_label"
+        },
+        {
+            "type": "invoices.second_look",
+            "label_string": "core:second_look.notice.label.invoices"
         }
     ]
 }

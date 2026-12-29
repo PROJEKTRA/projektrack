@@ -23,13 +23,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $detail what AI wrote and what is sent after a yes, to be read before
  * @property string|null $link where the thing it is about is shown
  * @property string $asked_by owner of the rule
+ * @property string|null $project_id project of the rule that asked
+ * @property bool $by_ai the subject may hold words AI wrote
  * @property bool $everybody every person has to say yes, not just one
  * @property 'open'|'approved'|'refused'|'expired' $status
  * @property CarbonInterface $due_at
  * @property CarbonInterface $created_at
  * @property-read Collection<int, Vote> $votes
  */
-#[Fillable(['subject', 'detail', 'link', 'asked_by', 'everybody', 'status', 'due_at'])]
+#[Fillable(['subject', 'detail', 'link', 'asked_by', 'project_id', 'by_ai', 'everybody', 'status', 'due_at'])]
 class Approval extends Model
 {
     use BelongsToTenant, HasUlids;
@@ -44,6 +46,6 @@ class Approval extends Model
 
     protected function casts(): array
     {
-        return ['everybody' => 'boolean', 'due_at' => 'datetime'];
+        return ['everybody' => 'boolean', 'by_ai' => 'boolean', 'due_at' => 'datetime'];
     }
 }

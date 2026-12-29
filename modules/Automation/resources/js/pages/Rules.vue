@@ -30,6 +30,7 @@ defineProps<{
         wrong: Record<string, string>;
     }[];
     canManage: boolean;
+    canLog: boolean;
 }>();
 
 defineOptions({
@@ -61,13 +62,22 @@ function turn(id: string, enabled: boolean): void {
                 :title="$t('automation:title')"
                 :description="$t('automation:description')"
             />
-            <Button v-if="canManage" as-child>
-                <Link
-                    :href="RuleController.create.url()"
-                    data-test="new-rule"
-                    >{{ $t('automation:new') }}</Link
-                >
-            </Button>
+            <div class="flex flex-wrap gap-2">
+                <Button v-if="canLog" as-child variant="outline">
+                    <Link
+                        :href="RuleController.runs.url()"
+                        data-test="what-rules-did"
+                        >{{ $t('automation:log.title') }}</Link
+                    >
+                </Button>
+                <Button v-if="canManage" as-child>
+                    <Link
+                        :href="RuleController.create.url()"
+                        data-test="new-rule"
+                        >{{ $t('automation:new') }}</Link
+                    >
+                </Button>
+            </div>
         </div>
         <EmptyState
             v-if="rules.length === 0"

@@ -10,6 +10,7 @@ import {
     BadgeCheck,
     BellRing,
     Blocks,
+    Bot,
     BriefcaseBusiness,
     Building2,
     CalendarCheck,
@@ -335,6 +336,16 @@ export function useMainNav() {
                           group: 'automation' as const,
                           href: '/automation/connections',
                           icon: Webhook,
+                      },
+                  ]
+                : []),
+            ...(permissions.includes('automation_pro.service_actor.manage')
+                ? [
+                      {
+                          title: t('automation_pro:accounts.title'),
+                          group: 'automation' as const,
+                          href: '/automation/accounts',
+                          icon: Bot,
                       },
                   ]
                 : []),

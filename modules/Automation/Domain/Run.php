@@ -25,6 +25,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $version_no
  * @property string $status
  * @property string|null $item
+ * @property string|null $item_id
  * @property string|null $actor_id
  * @property list<Entry> $log
  * @property array<string, mixed>|null $state
@@ -33,7 +34,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonInterface|null $finished_at
  * @property CarbonInterface $created_at
  */
-#[Fillable(['automation_rule_id', 'version_no', 'status', 'item', 'actor_id', 'log', 'state', 'resume_at', 'wake', 'finished_at'])]
+#[Fillable(['automation_rule_id', 'version_no', 'status', 'item', 'item_id', 'actor_id', 'log', 'state', 'resume_at', 'wake', 'finished_at'])]
 class Run extends Model
 {
     use BelongsToTenant, HasUlids;

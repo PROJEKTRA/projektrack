@@ -61,6 +61,11 @@ final class WorkAutomation extends AutomationSource
         foreach (self::FIELDS as $field => $label) {
             $fields[] = ['value' => $field, 'text' => (string) __("work:field.{$label}")];
         }
+        foreach ($this->fields->all() as $own) {
+            if ($own->active) {
+                $fields[] = ['value' => "field:{$own->id}", 'text' => $own->name, ...($own->project_ids === null ? [] : ['projects' => $own->project_ids])];
+            }
+        }
 
         return [
             self::trigger('created'),
@@ -89,7 +94,7 @@ final class WorkAutomation extends AutomationSource
             self::action('comment', true, [self::setting('text', 'long', true)]),
             self::action('subtask', true, [self::setting('title', 'text', true)]),
             self::action('watch', true, [self::setting('person', 'choice', true, $people)]),
-            self::action('create', false, [self::setting('project', 'choice', true, array_map(fn (array $p): array => ['value' => $p['id'], 'text' => $p['name']], $projects)), self::setting('title', 'text', true), self::setting('description', 'long', false), self::setting('link', 'choice', false, self::kinds())]),
+            self::action('create', false, [self::setting('project', 'choice', true, [['value' => 'event', 'text' => (string) __('work:auto.project_event')], ...array_map(fn (array $p): array => ['value' => $p['id'], 'text' => $p['name']], $projects)]), self::setting('title', 'text', true), self::setting('description', 'long', false), self::setting('link', 'choice', false, self::kinds())]),
             self::action('clone', true, [self::setting('link', 'choice', false, self::kinds())]),
         ];
     }
@@ -105,6 +110,10 @@ final class WorkAutomation extends AutomationSource
             ['name' => 'work:auto.template.assign', 'hint' => 'work:auto.template.assign_hint', 'content' => ['trigger' => 'work.created', 'on' => [], 'query' => 'assignee IS EMPTY', 'steps' => [
                 ['do' => 'work.assign', 'settings' => ['who' => '']],
             ]]],
+            ['name' => 'work:auto.template.start', 'hint' => 'work:auto.template.start_hint', 'content' => ['trigger' => 'projects.created', 'on' => [], 'query' => '', 'steps' => array_map(
+                fn (string $task): array => ['do' => 'work.create', 'settings' => ['project' => 'event', 'title' => $say("start_{$task}")]],
+                ['kickoff', 'contacts', 'plan'],
+            )]],
         ];
     }
 
@@ -193,6 +202,11 @@ final class WorkAutomation extends AutomationSource
         return "/tasks/{$itemId}";
     }
 
+    public function reads(string $action): array
+    {
+        return ['right' => 'work.view', 'label' => str_replace('work.', 'work:auto.do.', $action)];
+    }
+
     public function wrong(string $action, array $settings): ?array
     {
         $day = fn (string $key): ?int => is_string($settings[$key] ?? null) && $settings[$key] !== '' ? (int) $settings[$key] : null;
@@ -222,6 +236,11 @@ final class WorkAutomation extends AutomationSource
 
     private function create(string $projectId, string $title, string $description, string $link, Happened $happened, User $as, bool $trial): Done
     {
+        // A trial on nothing in particular has no project yet.
+        if ($projectId === 'event' && $trial && $happened->projectId === null) {
+            return new Done((string) __('work:auto.did.create', ['title' => self::title($title), 'project' => __('work:auto.project_event')]));
+        }
+        $projectId = $projectId === 'event' ? $happened->projectId ?? throw ValidationException::withMessages(['project' => __('work:errors.no_event_project')]) : $projectId;
         $project = $this->access->project($projectId, $as, 'work.create');
         $type = array_find($this->types->offered($projectId), fn (IssueType $t): bool => $t->level === 0) ?? throw ValidationException::withMessages(['type' => __('work:errors.type')]);
         $title = self::title($title);

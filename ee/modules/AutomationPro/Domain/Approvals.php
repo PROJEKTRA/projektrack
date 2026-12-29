@@ -8,7 +8,9 @@
 namespace Modules\AutomationPro\Domain;
 
 use App\Audit\AuditLog;
+use App\Automation\Happened;
 use App\Automation\Woken;
+use App\I18n\TenantLanguages;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -23,17 +25,17 @@ final class Approvals
 {
     private const int MAX_PEOPLE = 20;
 
-    public function __construct(private readonly AuditLog $audit) {}
+    public function __construct(private readonly AuditLog $audit, private readonly TenantLanguages $languages) {}
 
     /** @param list<string> $people */
-    public function ask(string $subject, ?string $link, array $people, bool $everybody, CarbonImmutable $due, User $as, ?string $detail = null): Approval
+    public function ask(string $subject, ?string $link, array $people, bool $everybody, CarbonImmutable $due, User $as, ?string $detail = null, ?string $projectId = null, bool $byAi = false): Approval
     {
-        $users = User::query()->whereIn('id', $people)->whereNull('deactivated_at')->where('user_type', '!=', 'portal')->orderBy('id')->limit(self::MAX_PEOPLE)->get();
+        $users = User::query()->whereIn('id', $people)->whereNull('deactivated_at')->whereNotIn('user_type', ['portal', 'service'])->orderBy('id')->limit(self::MAX_PEOPLE)->get();
         if ($users->isEmpty()) {
             throw ValidationException::withMessages(['who' => __('automation:run.nobody')]);
         }
-        $approval = DB::transaction(function () use ($subject, $link, $users, $everybody, $due, $as, $detail): Approval {
-            $approval = Approval::query()->create(['subject' => mb_substr($subject, 0, 255), 'detail' => $detail === '' ? null : $detail, 'link' => $link, 'asked_by' => $as->id, 'everybody' => $everybody, 'status' => 'open', 'due_at' => $due]);
+        $approval = DB::transaction(function () use ($subject, $link, $users, $everybody, $due, $as, $detail, $projectId, $byAi): Approval {
+            $approval = Approval::query()->create(['subject' => mb_substr($subject, 0, 255), 'detail' => $detail === '' ? null : $detail, 'link' => $link, 'asked_by' => $as->id, 'project_id' => $projectId, 'by_ai' => $byAi, 'everybody' => $everybody, 'status' => 'open', 'due_at' => $due]);
             foreach ($users as $user) {
                 Vote::query()->create(['approval_id' => $approval->id, 'user_id' => $user->id]);
             }
@@ -68,15 +70,30 @@ final class Approvals
         }, 3);
         if ($approval->status !== 'open') {
             event(new Woken("approval:{$approval->id}"));
+            $this->raise($approval, $user->id);
         }
+    }
+
+    /** For other rules (S-1889). What people wrote with their answer is no word: only who was asked reads it. */
+    private function raise(Approval $approval, ?string $actorId): void
+    {
+        event(new Happened('automation_pro.approval', null, $approval->project_id, $actorId, ['outcome' => $approval->status], [
+            'approval.subject' => $approval->subject, 'approval.outcome' => (string) __("automation_pro:status.{$approval->status}", [], $this->languages->official()),
+            // Nobody said yes to these words of AI, so they do not leave the company with another rule.
+            ...($approval->by_ai && $approval->status !== 'approved' ? ['ai.unread' => 'approval.subject'] : []),
+        ]));
     }
 
     /** The outcome for the rule that asked; whoever did not answer in time said no. */
     public function close(string $id): Approval
     {
-        Approval::query()->whereKey($id)->where('status', 'open')->update(['status' => 'expired']);
+        $late = Approval::query()->whereKey($id)->where('status', 'open')->update(['status' => 'expired']) === 1;
+        $approval = Approval::query()->findOrFail($id);
+        if ($late) {
+            $this->raise($approval, null);
+        }
 
-        return Approval::query()->findOrFail($id);
+        return $approval;
     }
 
     /** @return Builder<Approval> asked of a person */

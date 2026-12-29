@@ -463,7 +463,9 @@ it('knows every table that names a person (S-1765)', function () {
         // Who did a step of a request; the message itself is exported.
         'service_events',
         // Who did a step of an order; the audit log of the person has it.
-        'license_order_events'];
+        'license_order_events',
+        // Accounts that rules run as: nobody is behind them (S-2006).
+        'automation_accounts'];
 
     $unknown = [];
     foreach (Schema::getTables() as $table) {

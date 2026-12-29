@@ -19,7 +19,8 @@
         "quotes.view",
         "quotes.create",
         "quotes.send",
-        "quotes.convert"
+        "quotes.convert",
+        "quotes.approve"
     ],
     "permission_info": {
         "quotes.view": {
@@ -43,6 +44,12 @@
             "needs": [
                 "quotes.view"
             ]
+        },
+        "quotes.approve": {
+            "risk": "money",
+            "needs": [
+                "quotes.view"
+            ]
         }
     },
     "role_defaults": {
@@ -50,13 +57,15 @@
             "quotes.view",
             "quotes.create",
             "quotes.send",
-            "quotes.convert"
+            "quotes.convert",
+            "quotes.approve"
         ],
         "controller": [
             "quotes.view",
             "quotes.create",
             "quotes.send",
-            "quotes.convert"
+            "quotes.convert",
+            "quotes.approve"
         ],
         "project_lead": [
             "quotes.view",
@@ -73,6 +82,10 @@
         {
             "type": "quotes.expiring",
             "label_string": "quotes:notice.expiring_label"
+        },
+        {
+            "type": "quotes.second_look",
+            "label_string": "core:second_look.notice.label.quotes"
         }
     ],
     "settings_schema": "settings.schema.json",

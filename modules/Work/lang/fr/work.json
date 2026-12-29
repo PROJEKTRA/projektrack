@@ -642,5 +642,12 @@
     "assistant.no_project": "Aucun projet de ce nom ou de ce numéro que vous puissiez utiliser.",
     "assistant.no_task": "Aucune tâche ne correspond. Indiquez sa clé, par exemple PORT-12.",
     "assistant.no_person": "Aucune personne de ce nom ne peut recevoir cette tâche.",
-    "assistant.no_status": "Cette tâche ne peut pas recevoir ce statut maintenant, ou il faut pour cela compléter sa page."
+    "assistant.no_status": "Cette tâche ne peut pas recevoir ce statut maintenant, ou il faut pour cela compléter sa page.",
+    "auto.project_event": "Le projet concerné",
+    "errors.no_event_project": "Ce qui a lancé la règle n’appartient à aucun projet. Choisissez un projet dans l’étape.",
+    "auto.template.start": "Créer les premières tâches d’un nouveau projet",
+    "auto.template.start_hint": "Trois tâches pour commencer. Changez leurs titres selon ce que vous faites toujours en premier.",
+    "auto.template.start_kickoff": "Tenir la réunion de lancement",
+    "auto.template.start_contacts": "Réunir les contacts et les accès",
+    "auto.template.start_plan": "Convenir du plan et des dates"
 }
