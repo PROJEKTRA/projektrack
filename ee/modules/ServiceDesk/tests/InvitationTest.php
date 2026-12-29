@@ -5,6 +5,7 @@
  * Proprietary. Not part of the Community Edition.
  */
 
+use App\Models\AppNotification;
 use App\Models\AuditEntry;
 use App\Models\Tenant;
 use App\Models\User;
@@ -220,4 +221,29 @@ it('closes the accounts when the customer is archived, and says before how many'
 
     expect($company->refresh()->status)->toBe('archived')->and(deskTie($lena)->closed_at)->not->toBeNull()->and($lena->refresh()->deactivated_at)->not->toBeNull();
     ($this->invite)($this->demo, $this->contact->id)->assertSessionHasErrors('contact');
+});
+
+it('tells who invited that the invitation was accepted, once for each customer', function () {
+    ($this->invite)($this->demo, $this->contact->id);
+    $lena = User::query()->where('email', 'lena@example.com')->sole();
+    deskRealNotices();
+    app(PortalAccounts::class)->accepted($lena);
+    app(PortalAccounts::class)->accepted($lena);
+
+    $notice = AppNotification::query()->where('user_id', $this->amra->id)->sole();
+    expect($notice->type)->toBe('servicedesk.accepted')
+        ->and($notice->data['url'])->toBe("/crm/companies/{$this->demo}")
+        ->and($notice->data['args'])->toEqual(['name' => $lena->name, 'company' => 'Demo d.o.o.']);
+});
+
+it('offers a second step after the first sign-in, until the person sets one up or says no', function () {
+    $lena = deskPerson($this->contact);
+    $offered = fn (User $who): bool => (bool) $this->actingAs($who)->get('/portal')->assertOk()->viewData('page')['props']['offerSecondStep'];
+    expect($offered($lena))->toBeTrue();
+    $this->post('/portal/second-step/later')->assertRedirect('/portal');
+    expect($offered($lena))->toBeFalse();
+
+    $mia = deskPerson(deskContact($this->demo, 'Mia'));
+    $mia->forceFill(['two_factor_secret' => encrypt('secret'), 'two_factor_confirmed_at' => now()])->save();
+    expect($offered($mia))->toBeFalse();
 });

@@ -40,6 +40,9 @@ class ConfirmController extends Controller
 
     private function tie(string $id): PortalAccount
     {
-        return PortalAccount::query()->where('user_id', $this->visitor->user()->id)->whereNull('closed_at')->findOrFail($id);
+        $tie = PortalAccount::query()->where('user_id', $this->visitor->user()->id)->whereNull('closed_at')->findOrFail($id);
+        abort_if($tie->expired(), 404);
+
+        return $tie;
     }
 }

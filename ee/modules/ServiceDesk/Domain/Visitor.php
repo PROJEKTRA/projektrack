@@ -13,7 +13,6 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Modules\Crm\Contracts\CompanyDirectory;
-use Modules\Crm\Contracts\ContactDirectory;
 
 /**
  * Who stands in the portal, and what this person may see there (S-1971). Every query of the portal starts here, and
@@ -31,7 +30,7 @@ final class Visitor
     /** @var array<string, string> */
     private array $names = [];
 
-    public function __construct(private readonly Request $request, private readonly PortalGate $gate, private readonly Permissions $permissions, private readonly ContactDirectory $contacts, private readonly CompanyDirectory $companies) {}
+    public function __construct(private readonly Request $request, private readonly PortalGate $gate, private readonly Permissions $permissions, private readonly PortalAccounts $accounts, private readonly CompanyDirectory $companies) {}
 
     public function user(): User
     {
@@ -47,9 +46,8 @@ final class Visitor
     {
         if ($this->ties === null) {
             $this->ties = [];
-            foreach (PortalAccount::query()->where('user_id', $this->user()->id)->whereNull('closed_at')->whereNotNull('confirmed_at')->orderBy('id')->get() as $tie) {
-                // A contact that was removed and a customer that was archived open nothing.
-                if (($this->contacts->find($tie->contact_id)['company_id'] ?? null) === $tie->company_id && $this->companies->isActive($tie->company_id)) {
+            foreach (PortalAccount::query()->where('user_id', $this->user()->id)->whereNull('closed_at')->whereNotNull('confirmed_at')->with('user')->orderBy('id')->get() as $tie) {
+                if ($this->accounts->opens($tie)) {
                     $this->ties[$tie->company_id] = $tie;
                 }
             }
