@@ -381,7 +381,7 @@ class QuoteController extends Controller
             'positions' => ['sometimes', 'list', 'max:200'], 'positions.*' => ['integer', 'between:1,200', 'distinct'],
             'service_from' => ['nullable', 'required_with:service_to', 'date_format:Y-m-d'], 'service_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:service_from'],
         ]);
-        $sent = $quote->lastSent() ?? throw ValidationException::withMessages(['quote' => __('quotes:errors.not_open')]);
+        $sent = self::decidedVersion($request, $quote);
         $text = fn (string $key): ?string => $request->filled($key) ? $request->string($key)->toString() : null;
 
         return $quotes->acceptAndInvoice($sent, array_values(array_map(fn (mixed $p): int => is_numeric($p) ? (int) $p : 0, $request->array('positions'))), $request->string('name')->toString(), $text('note'), $request->string('decided_on')->toString(), $user, $text('service_from'), $text('service_to'));
@@ -599,10 +599,19 @@ class QuoteController extends Controller
             'positions' => ['sometimes', 'list', 'max:200'], 'positions.*' => ['integer', 'between:1,200', 'distinct'],
         ]);
         $accept = $request->string('decision')->toString() === 'accept';
-        $sent = $quote->lastSent() ?? throw ValidationException::withMessages(['quote' => __('quotes:errors.not_open')]);
+        $sent = self::decidedVersion($request, $quote);
         $text = fn (string $key): ?string => $request->filled($key) ? $request->string($key)->toString() : null;
 
         return $quotes->decide($sent, $accept, $accept ? array_values(array_map(fn (mixed $p): int => is_numeric($p) ? (int) $p : 0, $request->array('positions'))) : [], $text('name'), $text('note'), $request->string('decided_on')->toString(), $user);
+    }
+
+    /** The version the customer has; refused when the person looked at another one (S-1946). */
+    private static function decidedVersion(Request $request, Quote $quote): QuoteVersion
+    {
+        $request->validate(['version' => ['sometimes', 'integer']]);
+        $sent = $quote->lastSent();
+
+        return $sent !== null && (! $request->has('version') || $request->integer('version') === $sent->version) ? $sent : throw ValidationException::withMessages(['quote' => __('quotes:errors.not_open')]);
     }
 
     public static function newProject(Request $request, Quote $quote, Quotes $quotes, User $user): Quote
@@ -781,16 +790,18 @@ class QuoteController extends Controller
     /** @return array<string, mixed> a version with its figures; costs only for who may see them */
     public static function details(Quote $quote, QuoteVersion $version, Quotes $quotes, bool $costs): array
     {
+        $preview = $version->isDraft() ? $quotes->preview($quote, $version) : null;
+        $content = $preview === null ? $version->content() : $preview['content'];
+        // Before the lines are read: what a colleague saves in between is refused, never sent unseen (S-1946).
+        $seen = $quotes->seen($quote, $version, $content);
         $lines = $version->lines()->get();
         $counting = Quotes::counting($lines);
         $replaces = Quotes::replaces($lines);
         $sums = Quotes::sums($counting, $version->discount_ppm);
-        $preview = $version->isDraft() ? $quotes->preview($quote, $version) : null;
-        $content = $preview === null ? $version->content() : $preview['content'];
         $percent = fn (int $ppm): string => (string) BigDecimal::ofUnscaledValue($ppm, 4)->strippedOfTrailingZeros();
 
         return [
-            'version' => $version->version, 'seen' => $quotes->seen($quote, $version, $content), 'status' => $version->shownStatus($quotes->today()), 'valid_until' => $version->valid_until->toDateString(), 'intro' => $version->intro, 'closing' => $version->closing,
+            'version' => $version->version, 'seen' => $seen, 'status' => $version->shownStatus($quotes->today()), 'valid_until' => $version->valid_until->toDateString(), 'intro' => $version->intro, 'closing' => $version->closing,
             'discount' => $percent($version->discount_ppm), 'subtotal_minor' => $sums['subtotal'], 'discount_minor' => $sums['discount'], 'net_minor' => $sums['net'],
             // With the lines the customer chose the tax is the matter of the invoice.
             'gross_minor' => $version->status === 'accepted' ? null : ($content['gross_minor'] ?? null),

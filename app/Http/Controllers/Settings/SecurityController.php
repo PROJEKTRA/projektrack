@@ -12,6 +12,7 @@ use App\Auth\Passkeys\Passkeys;
 use App\Auth\Passkeys\UserPasskey;
 use App\Auth\Sessions;
 use App\Authorization\TwoFactorRequirement;
+use App\Authorization\UserType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\PasswordUpdateRequest;
 use App\Http\Requests\Settings\TwoFactorAuthenticationRequest;
@@ -35,15 +36,17 @@ class SecurityController extends Controller
      */
     public function edit(TwoFactorAuthenticationRequest $request): Response
     {
+        // An account of a customer has the password and the second factor only (S-1970).
+        $portal = $this->currentUser($request)->user_type === UserType::Portal;
         $props = [
             'canManageTwoFactor' => Features::canManageTwoFactorAuthentication(),
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
             // A temporary password an administrator set (QA-62).
             'passwordChangeRequired' => $this->currentUser($request)->must_change_password ? __('core:settings.security.password.change_required') : null,
             // Null when the session driver cannot count them (S-0903).
-            'otherSessions' => $this->sessions->countOthers($this->currentUser($request), $request->session()),
+            'otherSessions' => $portal ? null : $this->sessions->countOthers($this->currentUser($request), $request->session()),
             // Each session with device and last activity, null as above (BL-006).
-            'sessions' => $this->sessions->list($this->currentUser($request), $request->session(), $request->userAgent(), $request->ip()),
+            'sessions' => $portal ? null : $this->sessions->list($this->currentUser($request), $request->session(), $request->userAgent(), $request->ip()),
             // Only what tells them apart (S-1802).
             'passkeys' => array_values(UserPasskey::query()->where('user_id', $this->currentUser($request)->id)->oldest()->get()
                 ->map(fn (UserPasskey $p): array => ['id' => $p->id, 'name' => $p->name, 'address' => $p->address, 'copied' => $p->copied(), 'last_used_at' => $p->last_used_at?->toIso8601ZuluString()])->all()),

@@ -1,0 +1,43 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * Proprietary. Not part of the Community Edition.
+ */
+
+namespace Modules\ServiceDesk\Domain;
+
+use App\Tenancy\BelongsToTenant;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * What a company set for its service desk, and the number of its next request.
+ *
+ * @property string $id
+ * @property string $tenant_id
+ * @property int $next_number
+ * @property string $staff_names team, first or full: what customers read as the name of who answers
+ * @property array<string, string>|null $welcome text by language
+ */
+#[Fillable(['next_number', 'staff_names', 'welcome'])]
+class DeskSettings extends Model
+{
+    use BelongsToTenant, HasUlids;
+
+    protected $table = 'service_desk_settings';
+
+    public const array STAFF_NAMES = ['team', 'first', 'full'];
+
+    /** Requests of customers start here: a small number would tell how many there were. */
+    public const int FIRST_NUMBER = 1001;
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['next_number' => self::FIRST_NUMBER, 'staff_names' => 'team'];
+
+    protected function casts(): array
+    {
+        return ['next_number' => 'integer', 'welcome' => 'array'];
+    }
+}

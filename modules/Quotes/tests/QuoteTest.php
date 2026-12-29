@@ -1580,6 +1580,76 @@ it('tells the team on the draft when the tax case differs from the quote (GS-06)
     expect(Invoice::query()->sole()->internal_note)->toContain($quote->number);
 });
 
+it('tells the team when only the rate of the tax differs from the quote (S-1946, finance review)', function () {
+    $quote = quoteSent();
+    quoteDecision($quote)->assertSessionHasNoErrors();
+    // Sealed at another rate than that of the day of the invoice.
+    $version = $quote->latest();
+    $content = $version->content();
+    $content['groups'][0]['rate_ppm'] = 160_000;
+    DB::table('quote_versions')->where('id', $version->id)->update(['snapshot' => $json = json_encode($content), 'content_hash' => hash('sha256', $json)]);
+    $this->post("/quotes/{$quote->id}/invoice")->assertSessionHasNoErrors();
+    expect(Invoice::query()->sole()->internal_note)->toContain($quote->number);
+});
+
+it('says nothing about the tax when it is that of the quote (S-1946)', function () {
+    $quote = quoteSent();
+    quoteDecision($quote)->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/invoice")->assertSessionHasNoErrors();
+    expect((string) Invoice::query()->sole()->internal_note)->toBe('');
+});
+
+it('writes a decision only to the version that was looked at, on the page and over the API (S-1946, finance review)', function () {
+    $quote = quoteSent();
+    // A colleague sends version 2 while the page still shows version 1.
+    $this->put("/quotes/{$quote->id}", quoteData([quoteLine(['unit_price' => '150'])]))->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/send", quoteSeen($quote))->assertSessionHasNoErrors();
+
+    quoteDecision($quote, ['version' => 1])->assertSessionHasErrors('quote');
+    quoteDecision($quote, ['version' => 1, 'decision' => 'decline'])->assertSessionHasErrors('quote');
+    quoteAcceptInvoice($quote, ['version' => 1])->assertSessionHasErrors('quote');
+    Sanctum::actingAs($this->admin, ['*']);
+    $body = ['decided_on' => '2026-11-05', 'name' => 'Buyer', 'version' => 1];
+    $this->postJson("/api/v1/quotes/{$quote->id}/decision", [...$body, 'decision' => 'accept'])->assertUnprocessable()->assertJsonValidationErrors('quote');
+    $this->postJson("/api/v1/quotes/{$quote->id}/accept-invoice", $body)->assertUnprocessable()->assertJsonValidationErrors('quote');
+    expect($quote->versions()->where('status', 'accepted')->count())->toBe(0)->and(Invoice::query()->count())->toBe(0);
+
+    $this->actingAs($this->admin);
+    quoteDecision($quote, ['version' => 2])->assertSessionHasNoErrors();
+    expect($quote->latest()->status)->toBe('accepted');
+});
+
+it('takes the mark of a quote before it reads the lines, so a change in between is refused (S-1946, finance review)', function () {
+    $quote = quoteDraft();
+    $reads = 0;
+    DB::listen(function ($query) use (&$reads): void {
+        $reads += (int) (str_starts_with($query->sql, 'select') && str_contains($query->sql, 'quote_lines'));
+    });
+    $before = quoteProps($quote)['version'];
+    [$total, $reads, $changed] = [$reads, 0, false];
+    // Just before the last reading of the lines a colleague saves another text.
+    DB::connection()->beforeExecuting(function (string $sql) use (&$reads, &$changed, $total): void {
+        if (! $changed && str_starts_with($sql, 'select') && str_contains($sql, 'quote_lines') && $reads === $total - 1) {
+            $changed = true;
+            // As every save does, the lines get new ids.
+            DB::table('quote_lines')->update(['id' => (string) Str::ulid(), 'description' => 'Changed meanwhile']);
+        }
+    });
+    $page = quoteProps($quote)['version'];
+    expect($changed)->toBeTrue()->and($page['seen'])->toBe($before['seen']);
+    $this->post("/quotes/{$quote->id}/send", ['seen' => $page['seen']])->assertSessionHasErrors('quote');
+    expect($quote->latest()->status)->toBe('draft');
+});
+
+it('names in the mail the title the customer has, not that of a draft thrown away (S-1946, finance review)', function () {
+    $quote = quoteSent();
+    $this->put("/quotes/{$quote->id}", quoteData(null, ['title' => 'Rollout phase 2']))->assertSessionHasNoErrors();
+    $this->delete("/quotes/{$quote->id}")->assertSessionHasNoErrors();
+    Notification::fake();
+    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['buyer@customer.test'], 'subject' => '{title}'])->assertSessionHasNoErrors();
+    Notification::assertSentOnDemand(QuoteMail::class, fn (QuoteMail $mail, array $channels, object $to): bool => $mail->toMail($to)->subject === 'Rollout');
+});
+
 it('quotes only the tax classes of the seller\'s country, which the invoice accepts (QA review)', function () {
     $quote = quoteDraft();
     $this->put("/quotes/{$quote->id}", quoteData([quoteLine(['kind' => 'material', 'job_role_id' => null, 'rate_class' => 'goods'])]))->assertSessionHasErrors('lines.0.rate_class');

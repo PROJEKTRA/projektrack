@@ -14,6 +14,7 @@ use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Modules\Crm\Contracts\ClientArchived;
 
 /**
  * Saves a customer with everything that belongs to it, together or not at all
@@ -66,6 +67,9 @@ final class Companies
                 $locked->forceFill(['prospect_activity_on' => null, 'prospect_keep_until' => null, 'prospect_notified_on' => null]);
             }
             $locked->save();
+            if (in_array('status', $fields, true) && $locked->status === 'archived') {
+                event(new ClientArchived($locked->id, $actor));
+            }
             $parts = $this->saveParts($locked, $data);
             if ($fields !== [] || $parts !== []) {
                 // Names of fields only: the audit log holds no personal data of contacts.

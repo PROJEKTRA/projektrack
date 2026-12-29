@@ -281,6 +281,23 @@ Unter **Vorgänge** > **Eigene Felder** legen Sie an, was Ihre Firma von einem V
 
 Gelöschte Vorgänge und Kommentare werden nach 90 Tagen endgültig entfernt. Ein Vorgang mit gebuchter Zeit behält Nummer und Titel, damit die Zeit weiter zeigt, wofür sie war.
 
+<!-- help: ServiceDesk::Settings ServiceDesk::Kinds -->
+## Service-Desk und Kundenportal
+
+Mit dem Modul **Service-Desk** stellen Kontakte Ihrer Kunden Anfragen in einem eigenen Portal. Jede Anfrage wird ein Vorgang, und Ihr Team beantwortet sie dort. Konten von Kunden kosten nichts: Sie zählen nicht als Personen Ihrer Lizenz.
+
+1. Öffnen Sie die Seite eines Kunden unter **Kunden**. Wählen Sie bei **Kundenportal** **Projekt festlegen**: Neue Anfragen dieses Kunden werden dort Vorgänge, im gewählten Arbeitspaket. Das Paket entscheidet, zu welchem Vertrag die Zeit gehört. Ohne Projekt warten Anfragen unter **Service-Desk**, bis jemand eines wählt.
+2. Wählen Sie neben einem Kontakt **Einladen**. Die Person bekommt eine E-Mail mit einem Link zum Festlegen des Passworts; er gilt 7 Tage. **Erneut senden** macht einen neuen Link und beendet den alten. Eine Adresse Ihrer Mitarbeitenden geht nicht.
+3. Ein Kontakt sieht nur die eigenen Anfragen. Setzen Sie **Sieht alle Anfragen des Kunden** für jemanden, der den Überblick braucht.
+4. **Service-Desk** > **Anfragearten**: Schreiben Sie für jede Art den Namen und bis zu 20 Fragen in den Sprachen Ihrer Kunden. Eine Frage kann ein eigenes Feld des Vorgangs füllen. **Wie der Kunde es sieht** zeigt das Formular vor dem Speichern. Ohne Arten bietet das Portal eine allgemeine Anfrage an.
+5. **Service-Desk** > **Portal-Einstellungen**: der Text zur Begrüßung, ob Kunden nur das Team oder auch den Namen der antwortenden Person lesen, ob sie zum Anmelden einen zweiten Schritt brauchen und was sie bei jedem Status Ihrer Vorgänge lesen.
+
+Personen eines Kunden erreichen nur das Portal. Sie sehen nie Notizen, Kommentare, Schätzungen, Preise, Dateien des Vorgangs oder andere Kunden. Zum Prüfen öffnen Sie **Administration** > **Benutzer** und sehen das Programm mit den Augen dieser Person.
+
+**Konto schließen** meldet die Person sofort ab. Die Anfragen bleiben beim Kunden; wählen Sie, wer ab jetzt die Antworten bekommt. Wenn Sie einen Kunden archivieren, schließen sich alle seine Konten; das Programm fragt vorher. Ein Kontakt mit einer neuen Adresse meldet sich mit der alten an, bis Sie die neue einladen.
+
+Ein Text, der nicht in einer Nachricht stehen darf, zum Beispiel ein Passwort, wird auf der Seite der Anfrage mit **Text entfernen** gelöscht. Beide Seiten lesen dann, wann er entfernt wurde. Dafür braucht es das Recht **Portal einrichten**.
+
 <!-- help: AutomationPro::Connections -->
 ## Andere Systeme verbinden
 

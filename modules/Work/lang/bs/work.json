@@ -162,6 +162,7 @@
     "choose": "Izaberite projekat",
     "comment": "Komentar",
     "comment_hint": "Komentar (upišite @ da obavijestite člana projekta)",
+    "comment_internal": "Interna bilješka, klijent je ne vidi (upišite @ da obavijestite člana projekta)",
     "mention": "Osobe koje možete navesti",
     "comment_send": "Dodaj komentar",
     "panel.move": "Promijeni status u:",

@@ -89,3 +89,4 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I.
 | 2 | 26.12.2026 | Findings of the second review: a passkey that can be copied is one factor once the app is set up (S-06), removal of all passkeys is written down and told, risks rated with L x I, PK-4 to PK-6 added | Open |
 | 3 | 29.12.2026 | Sign-in networks (S-1883), other providers, findings F1, F2 and F4 of the review of 0.31 | Open |
 | 4 | 29.12.2026 | Limits by /64 (S-13), gateways of Docker over IPv6 and at the edge proxy (S-14), own IPv6 address and AAAA record (D-11), full cache (D-12): findings M1, M2, M3, M7 and M8 of the review of S-1949 and S-1950 | Open |
+| 5 | 29.12.2026 | Accounts of customers sign in on the same page and reach only the portal; they get no passkeys, because every page of them is closed to the portal. Accounts of the type Service are refused by every way to sign in. Both in `service-desk.md` (S-03, E-01, E-02) | Open |

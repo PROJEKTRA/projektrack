@@ -5,7 +5,7 @@
     "invoice.open": "Otvori fakturu",
     "invoice.confirm": "Nacrt fakture s prihvaćenim stavkama i popustima. Vi ga provjeravate i izdajete.",
     "invoice.confirm_project": "Nacrt fakture s prihvaćenim stavkama. Sati se fakturišu iz unesenog vremena na projektu i ne ulaze.",
-    "invoice.tax_differs": "Provjerite porez: porezni slučaj se razlikuje od onog na ponudi {number}.",
+    "invoice.tax_differs": "Provjerite porez: razlikuje se od onog na ponudi {number}.",
     "errors.has_invoice": "Za ovu ponudu već postoji faktura.",
     "errors.still_prospect": "Prvo pretvorite potencijalnog klijenta u klijenta.",
     "errors.company_inactive": "Firma nije aktivna.",

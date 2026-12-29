@@ -162,6 +162,7 @@
     "choose": "Elija un proyecto",
     "comment": "Comentario",
     "comment_hint": "Comentario (escriba @ para avisar a un miembro del proyecto)",
+    "comment_internal": "Nota interna, el cliente no la ve (escriba @ para avisar a un miembro del proyecto)",
     "mention": "Personas que se pueden mencionar",
     "comment_send": "Añadir comentario",
     "panel.move": "Cambiar estado a:",

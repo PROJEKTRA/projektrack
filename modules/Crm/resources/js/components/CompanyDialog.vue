@@ -33,7 +33,12 @@ import type {
     SiteData,
 } from '../types';
 
-const props = defineProps<{ meta: CompanyFormMeta; company?: CompanyData }>();
+const props = defineProps<{
+    meta: CompanyFormMeta;
+    company?: CompanyData;
+    /** What else archiving the customer does; asked before it is saved. */
+    archiveWarning?: string | null;
+}>();
 const { locale } = useStrings();
 const open = defineModel<boolean>('open', { required: true });
 
@@ -114,6 +119,14 @@ function options(prefix: string, list: string[]) {
 }
 
 function submit(): void {
+    if (
+        props.archiveWarning &&
+        form.status === 'archived' &&
+        props.company?.status !== 'archived' &&
+        !window.confirm(props.archiveWarning)
+    ) {
+        return;
+    }
     const request = form.transform(({ tax, contacts, ...rest }) => ({
         ...rest,
         // Parts the user may not change are not sent at all.

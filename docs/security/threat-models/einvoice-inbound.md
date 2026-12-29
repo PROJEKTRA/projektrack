@@ -84,6 +84,7 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I.
 
 | Version | Date | Change | Reviewer |
 |---|---|---|---|
+| 7 | 29.12.2026 | The mailbox of the service desk is another mailbox with its own password and right. A mail for one never becomes something of the other; the rules for connections are the same (`service-desk.md`, question 8) | Open |
 | 6 | 28.12.2026 | A limit of memory for each company, and no file left behind by one that ends the process (D-01, D-03) | security-engineer (retest of 28.12.2026, 2 medium repaired) |
 | 5 | 26.12.2026 | A PDF of a few hundred bytes that keeps the reader busy (D-01) | security-engineer (review of 26.12.2026, 1 high repaired, retest open) |
 | 4 | 26.12.2026 | The same cost as an expense (S-1833) | security-engineer (review of 26.12.2026, 2 low repaired) |

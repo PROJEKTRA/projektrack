@@ -53,6 +53,16 @@ describe('the price in a rule (S-1944)', () => {
         expect(price('1500.00', 'en').input.element.value).toBe('1,500.00');
     });
 
+    it('stays as it was read when its step moves and the field is made anew', async () => {
+        const { values, input } = price('', 'bs');
+        await input.setValue('1,500');
+        await input.trigger('change');
+        expect(values.price).toBe('1.500');
+        const again = price(String(values.price), 'bs');
+        expect(again.values.price).toBe('1.500');
+        expect(again.input.element.value).toBe('1,500');
+    });
+
     it('keeps three digits after the point in English formats, so that the server refuses them', async () => {
         const { values, input } = price('', 'en');
         await input.setValue('1.500');

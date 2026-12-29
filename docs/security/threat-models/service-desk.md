@@ -1,0 +1,137 @@
+# Threat model: Service desk and portal
+
+| Field | Value |
+|---|---|
+| Module key | `servicedesk` (the gate of the portal is in the core) |
+| Edition | Business |
+| Version of this model | 1 |
+| Last updated | 29.12.2026 |
+| Authors | backend-engineer |
+| Independent reviewer | security-engineer (open) |
+| Status | Draft: ground and portal are built, mail follows with S-1901, S-1977 and S-1999 |
+| Related ADRs and stories | ADR-0012, ADR-0002, ADR-0003, `docs/stories/next/E16-service-desk-0.32.md` |
+
+Rules: synthetic examples only; every threat has an owner, a mitigation and a test or review gate that verifies it. Open high risks block the milestone.
+
+---
+
+## 1. Scope and assets
+
+- What the module does: contacts of a customer sign in to a portal, write requests, read answers, add files. The company works on the requests as tasks. For the first time people from outside hold an account of the program.
+- In scope: the gate for accounts of the type Portal in the core, `ee/modules/ServiceDesk`, the contract `Tasks` of Work, the invitation of contacts, mails to contacts, the link that stops them, and what a mail that comes in may do.
+- Out of scope: tasks in general (`work.md`), signing in in general (`sign-in.md`), shared links for documents (`signoff.md`, Quotes model), the reading of mailboxes for invoices (`einvoice-inbound.md`).
+
+| Asset | Classification | Why it matters |
+|---|---|---|
+| Requests, messages and files of a customer | confidential, personal | They can hold anything a customer writes, also passwords and health data by mistake. |
+| Internal notes, files, title, estimate and time of the task | confidential | They say what the company thinks of the customer and what the work costs. |
+| Who the customers of the company are | confidential | One customer must not learn of another. |
+| Names of the staff | personal | They leave the company only if it wants that. |
+| Contracts, prices, hours left | finance | Never part of the portal (ADR-0010). |
+| An account of the portal, its invitation and its session | secret | They open the conversation of a customer. |
+| What is installed: version, modules, rights | internal | It helps an attacker to choose. |
+
+## 2. Actors and entry points
+
+| Actor | Trust level | Entry points |
+|---|---|---|
+| Anonymous visitor | Untrusted | Sign-in, reset of the password, the link that stops mails |
+| Whoever holds a passed-on invitation | Untrusted, token-bound | The page to set a password |
+| Contact with an account of the portal | Low | The routes marked `access:portal`, sign-out, own password, own second factor, own language |
+| Sender of a mail | Untrusted, whatever address the mail names | The mailbox of the service desk (S-1901) |
+| Staff with `servicedesk.view_queues` | Medium | Requests with a task in a project they see |
+| Staff with `servicedesk.agent`, `servicedesk.reply_public` | Medium | Requests without a task, public answers |
+| `servicedesk.portal.invite`, `servicedesk.portal.manage`, `servicedesk.request_types.manage` | High in the module | Accounts of contacts, removal of texts, forms |
+| App or token of the API | Medium, bound to scopes | `/api/v1/service-desk/...`; never with an account of the portal |
+
+## 3. Data flow diagram
+
+```mermaid
+flowchart LR
+  C[Contact, browser] -- HTTPS --> G{Gate of the portal}
+  G -- marked for the portal --> P[Portal pages]
+  G -- everything else --> N[404]
+  P --> T[(Tables of the service desk)]
+  S[Staff, browser or API] -- right and project --> D[Service desk]
+  D --> T
+  D -- contract Tasks --> W[Work]
+  W --> I[(Tasks, notes, files)]
+  M[Mail from outside] -.-> D
+  D --> O[[Queue]] --> E[Mail to a contact]
+```
+
+Trust boundaries:
+1. Contact to portal: the gate decides by the type of the account, before any right is asked.
+2. Portal to data: the portal reads the tables of the service desk only, and each query starts from the ties of the account. There is no way from a page of the portal to Work.
+3. Service desk to Work: the contract; the rights of the person in the project are asked inside Work.
+4. Mail to service desk: the sender is no proof of anything.
+
+## 4. The questions this model had to answer
+
+1. **What can a session of the portal reach?** Only routes with the marker `access:portal`, sign-out, the own password and second factor, the language, and what everybody reaches without signing in. Everything else is 404: pages, files, search, help, notices, consent for apps, and the whole API, also with a token that was made for the account in the database. The test takes the list of routes from the program itself, so a route that is added later is part of it.
+2. **What can a person do with an invitation that was passed on, and does sign-in tell whether an account exists?** Whoever opens the link first sets the password and is in the portal of this contact; the invitation is as strong as the mailbox it was sent to, works once and for 7 days, and a new one ends the old one. After that the page names nobody. Sign-in and reset answer the same with and without an account, also in time (`sign-in.md`). For a second customer the link opens nothing by itself: the person must be signed in with the account that was invited.
+3. **What can a forged mail do?** With the address of a known contact it can open a request marked "by mail", and the receipt goes to the real contact, who then knows of it. With the key of a request as well it can add a text and so end "Waiting for you". Nothing else: it never reads, approves, closes, or changes who is in copy.
+4. **Can the key of a mail be guessed?** It is 256 random bits, belongs to one request, and only its hash is stored. The number R-1042 alone never finds a request.
+5. **Does an unknown sender get an answer?** No, never, also none that says so. The mail waits for a person.
+6. **What of a mail is shown?** Its plain text. HTML is not shown and pictures from outside are not loaded.
+7. **Files:** the type is read from the bytes, limits hold for each message, account and day, a scanner is asked when there is one, and a file without a scan says so to staff. A download needs an address that is signed for five minutes and for one person.
+8. **Connections:** IMAP only to public addresses, the password is encrypted, a webhook counts only with its signature (S-1976).
+9. **What goes out?** The public message and the subject of the customer. Never an internal note, the name of another customer, the address of another recipient, or the text of an older mail that is quoted.
+
+## 5. Permissions and tenant scope
+
+| Action | Permission | Restrictions | Tenant scope | Negative test |
+|---|---|---|---|---|
+| Read a request in the portal | `servicedesk.portal.use` (accounts of the type Portal only) | Open and confirmed tie to the customer; own requests or all; "only the requester" beats all | Global scope and tie | `ee/modules/ServiceDesk/tests/PortalTest.php` |
+| Read a request as staff | `servicedesk.view_queues` | With a task: `work.view` in its project; without one: `servicedesk.agent` | Global scope | `ee/modules/ServiceDesk/tests/RequestTest.php` |
+| Answer the customer | `servicedesk.reply_public` | As above | Global scope | the same |
+| Place a request | `servicedesk.agent` | A project of the same customer in which the person may create tasks | Global scope | `ee/modules/ServiceDesk/tests/PlacingTest.php` |
+| Remove the text of a message | `servicedesk.portal.manage` | As reading | Global scope | `ee/modules/ServiceDesk/tests/RequestTest.php` |
+| Invite, close, change what a contact sees | `servicedesk.portal.invite` | Allowed domains of the company | Global scope | `ee/modules/ServiceDesk/tests/InvitationTest.php` |
+| Kinds of requests | `servicedesk.request_types.manage` | | Global scope | `ee/modules/ServiceDesk/tests/RequestTypeTest.php` |
+
+## 6. STRIDE analysis
+
+| ID | Category | Threat | L | I | Risk | Mitigation | Verification | Owner | Status |
+|---|---|---|---|---|---|---|---|---|---|
+| S-01 | Spoofing | An invitation is passed on, and somebody else gets the account. | 2 | 2 | 4 | One use, 7 days, a new link ends the old one, the invitation can be closed; staff see when it was accepted. | InvitationTest | backend-engineer | Mitigated, rest accepted (SD-1) |
+| S-02 | Spoofing | A mail with a forged sender writes in the name of a contact. | 3 | 2 | 6 | Marked "by mail", the receipt goes to the real contact, no other effect. | With S-1901 | backend-engineer | Planned, before the first mailbox |
+| S-03 | Spoofing | Somebody signs in with the technical account. | 1 | 3 | 3 | Accounts of the type Service are refused by every way to sign in; no password, an address nobody can have. | RightsTest | backend-engineer | Mitigated |
+| S-04 | Spoofing | The address of a contact is changed and the new address takes over the account. | 2 | 3 | 6 | The account keeps its own address; another one is a new invitation. | InvitationTest | backend-engineer | Mitigated |
+| T-01 | Tampering | A message is changed after it was sent. | 1 | 2 | 2 | No route changes one; the text can only be removed, for both sides to see. | RequestTest | backend-engineer | Mitigated |
+| T-02 | Tampering | A request lands in the project of another customer, and its time on their invoice. | 2 | 3 | 6 | Project, package and contract must be of the customer of the request, asked when it is set and again when the task is made. | PlacingTest | backend-engineer | Mitigated |
+| R-01 | Repudiation | Nobody knows who opened the requests of a customer to a contact. | 2 | 2 | 4 | Invitations, what a contact may see, closed accounts and removed texts are in the audit log, from what to what, without the text. | InvitationTest, RequestTest | backend-engineer | Mitigated |
+| I-01 | Information disclosure | An internal note, file, estimate or name reaches a customer. | 2 | 3 | 6 | Two places instead of a flag; the portal has no access to Work; pages and endpoints of the portal list their fields. | PortalTest | backend-engineer | Mitigated |
+| I-02 | Information disclosure | A contact reads requests of another customer, or of a colleague. | 2 | 3 | 6 | Every query starts from the ties; 404 for all that is not theirs, the same as for a number that does not exist. | PortalTest | backend-engineer | Mitigated |
+| I-03 | Information disclosure | Page data, texts or errors tell the version, modules or rights. | 2 | 2 | 4 | Own list of shared data and own bundle of texts for the portal. | `PortalGateTest` | backend-engineer | Mitigated |
+| I-04 | Information disclosure | Sign-in, reset or invitation tell who has an account. | 2 | 2 | 4 | Same answers and same time as before; staff who invite are told only that an address is in use inside the company. | InvitationTest, tests of sign-in | backend-engineer | Mitigated |
+| I-05 | Information disclosure | A link to a file is passed on. | 2 | 2 | 4 | Signed for five minutes and for one person, and the right is asked again. | PortalTest | backend-engineer | Mitigated |
+| I-06 | Information disclosure | A mail to a contact carries what is not for them. | 2 | 3 | 6 | Mails are made from the tables of the service desk only; one recipient for each mail. | NoticeTest | backend-engineer | Mitigated |
+| D-01 | Denial of service | A contact floods the company with requests or files. | 2 | 2 | 4 | Limits by the minute, 10 files for each message, 100 MB a day for each account. More with S-1992. | PortalTest | backend-engineer | Partly, rest with S-1992 |
+| D-02 | Denial of service | A mail program that opens links stops mails somebody wants. | 3 | 1 | 3 | Opening shows a page; only its button stops. | NoticeTest | backend-engineer | Mitigated |
+| E-01 | Elevation of privilege | An account of the portal gets a right of staff, by a role or in the database. | 2 | 3 | 6 | The type limits before the roles are read; the gate is before both; portal roles take only the right of the portal. | `PortalGateTest` | backend-engineer | Mitigated |
+| E-02 | Elevation of privilege | A page that is added later is open to everybody who is signed in, and so to customers. | 3 | 3 | 9 | Closed by default: only the marker opens. The test goes over all routes of the program. | `PortalGateTest` | backend-engineer | Mitigated |
+| E-03 | Elevation of privilege | Staff see requests of a project that is closed to them. | 2 | 2 | 4 | The project decides; without a task only `servicedesk.agent`. | RequestTest, PlacingTest | backend-engineer | Mitigated |
+
+## 7. Invisible by default checklist
+
+- [x] New routes, downloads and links carry no-index headers (set for every answer).
+- [x] No third-party requests, no external fonts, scripts or embeds.
+- [x] No product name, version or framework exposed before login, and none to accounts of the portal.
+- [x] Tokens never logged, never in referrer, never in outbound URLs.
+
+## 8. Residual risks and decisions
+
+| Risk | Why accepted | Accepted by | Review date |
+|---|---|---|---|
+| SD-1. Whoever reads the mailbox of a contact can take the invitation, and later the account by "Forgot password". | The same holds for every account of the program. A company can ask for the second factor. | Open: product-owner | 31.01.2027 |
+| SD-2. The second factor is offered to contacts, not required. | Decision of the owner; a company can require it. | Product owner, 29.12.2026 | 31.01.2027 |
+| SD-3. Who may see the project of the requests sees the tasks with their titles, without a right of the service desk. | That is what a project is; the page says so where the project is chosen. | Open: product-owner | 31.01.2027 |
+| SD-4. Without a scanner nobody looks into a file. | A scanner cannot be part of plain hosting. Staff read "not scanned" before they open it. | Open: product-owner | 31.01.2027 |
+| SD-5. Texts of messages are stored readable in the database. | As notes of tasks today; the search needs them (S-1979). | Open: product-owner | 31.01.2027 |
+
+## 9. Change log
+
+| Version | Date | Change | Reviewer |
+|---|---|---|---|
+| 1 | 29.12.2026 | Initial model, before the code: the questions of E16 and their answers | Open |

@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Projects\Contracts\ProjectDirectory;
+use Modules\Work\Contracts\TaskGone;
 use Modules\Workflow\Contracts\Workflow;
 use Modules\Workflow\Contracts\Workflows;
 
@@ -337,6 +338,7 @@ final class Issues
             $this->note($issue, 'deleted', null, null, $actor);
             $this->audit->record('work.issue_deleted', $issue, ['no' => $issue->no, 'project' => $issue->project_id], $actor);
             $issue->delete();
+            event(new TaskGone($issue->id));
             DB::afterCommit(fn () => Cache::forget(IssueReader::labelsKey($issue->project_id)));
         }, 3);
     }
@@ -364,6 +366,7 @@ final class Issues
             }
             $issue->lock_version++;
             $issue->restore();
+            event(new TaskGone($issue->id, back: true));
             $this->note($issue, 'restored', null, null, $actor);
             $this->audit->record('work.issue_restored', $issue, ['no' => $issue->no, 'project' => $issue->project_id], $actor);
             DB::afterCommit(fn () => Cache::forget(IssueReader::labelsKey($issue->project_id)));

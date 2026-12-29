@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Authorization\PortalGate;
 use App\Http\Controllers\AboutController;
 use App\Http\Controllers\Admin\AddressController;
 use App\Http\Controllers\Admin\AuditController;
@@ -53,6 +54,7 @@ use App\Http\Middleware\SignUpHost;
 use App\SharedLinks\SharedLinks;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -76,8 +78,16 @@ Route::get('strings/signed-in/{chain}/{version}.json', StringBundleController::c
     ->middleware(['auth', 'access:self', KeepFlash::class])
     ->name('strings.signed_in');
 
+// The texts of the portal, for accounts of customers (S-1970).
+Route::get('strings/portal/{chain}/{version}.json', StringBundleController::class)
+    ->where(['chain' => '[A-Za-z.-]+', 'version' => '[a-f0-9]{16}'])
+    ->defaults('modules', false)
+    ->defaults('portal', true)
+    ->middleware(['auth', 'access:portal', KeepFlash::class])
+    ->name('strings.portal');
+
 // No public landing page: the root sends visitors straight to sign-in or the dashboard.
-Route::get('/', fn (): RedirectResponse => to_route('dashboard'))->middleware('access:public')->name('home');
+Route::get('/', fn (Request $request): RedirectResponse => app(PortalGate::class)->visitor($request) === null ? to_route('dashboard') : redirect(PortalGate::start()))->middleware('access:public')->name('home');
 
 Route::middleware(['auth', 'verified', 'access:self'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');

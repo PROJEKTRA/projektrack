@@ -7,7 +7,9 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Authorization\PortalGate;
 use App\Authorization\Preview;
+use App\Authorization\UserType;
 use App\Http\Controllers\Controller;
 use App\Models\Role;
 use Illuminate\Http\RedirectResponse;
@@ -27,9 +29,10 @@ class PreviewController extends Controller
 
     public function person(Request $request, string $user): RedirectResponse
     {
-        $this->preview->start($request->session(), $this->currentUser($request), Preview::person($user) ?? abort(404));
+        $person = Preview::person($user) ?? abort(404);
+        $this->preview->start($request->session(), $this->currentUser($request), $person);
 
-        return to_route('dashboard');
+        return $person->user_type === UserType::Portal ? redirect(PortalGate::start()) : to_route('dashboard');
     }
 
     public function destroy(Request $request): RedirectResponse

@@ -5,7 +5,7 @@
     "invoice.open": "Abrir factura",
     "invoice.confirm": "Un borrador de factura con las líneas y los descuentos aceptados. Usted lo revisa y lo emite.",
     "invoice.confirm_project": "Un borrador de factura con las posiciones aceptadas. Las horas se facturan a partir de las registradas en el proyecto y no se incluyen.",
-    "invoice.tax_differs": "Compruebe el impuesto: el caso difiere del que figura en el presupuesto {number}.",
+    "invoice.tax_differs": "Compruebe el impuesto: difiere del que figura en el presupuesto {number}.",
     "errors.has_invoice": "Ya existe una factura para este presupuesto.",
     "errors.still_prospect": "Convierta primero el cliente potencial en cliente.",
     "errors.company_inactive": "La empresa no está activa.",

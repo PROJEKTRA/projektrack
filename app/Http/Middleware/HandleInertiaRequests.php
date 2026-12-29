@@ -10,6 +10,7 @@ namespace App\Http\Middleware;
 use App\Ai\Gateway;
 use App\Authorization\OnBehalf;
 use App\Authorization\Permissions;
+use App\Authorization\PortalGate;
 use App\Authorization\Preview;
 use App\Branding\Brand;
 use App\Doctor\Doctor;
@@ -57,6 +58,9 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user();
+        if (($visitor = app(PortalGate::class)->visitor($request)) !== null) {
+            return $this->portal($request, $visitor);
+        }
 
         return [
             ...parent::share($request),
@@ -73,7 +77,7 @@ class HandleInertiaRequests extends Middleware
             // An administrator looks as a role or a person (S-1786).
             'preview' => fn (): ?array => $user instanceof User && $request->hasSession() ? app(Preview::class)->shown($request->session()) : null,
             // Which string bundle the page needs (S-0916).
-            'strings' => $this->strings($user instanceof User),
+            'strings' => $this->strings($user instanceof User ? 'strings.signed_in' : 'strings.bundle'),
             // Regional format and time zone for dates and amounts (S-0919).
             'formats' => app(Formats::class)->current()->toArray(),
             // Country of the company: some forms ask other things there (PRD-US-02).
@@ -100,21 +104,46 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
+     * All that an account of a customer gets with each page: no rights, no modules, no version, no counts (S-1970).
+     *
+     * @return array<string, mixed>
+     */
+    private function portal(Request $request, User $visitor): array
+    {
+        $brand = app(Brand::class)->forCustomers();
+
+        return [
+            ...parent::share($request),
+            'portal' => true,
+            'name' => $brand['name'],
+            'brand' => $brand,
+            'auth' => [
+                'user' => ['name' => $visitor->name, 'email' => $visitor->email, 'compact' => $visitor->compact],
+                'permissions' => [],
+                'permissionsAnywhere' => [],
+            ],
+            'preview' => $visitor->is($request->user()) ? null : app(Preview::class)->shown($request->session()),
+            'strings' => $this->strings('strings.portal'),
+            'formats' => app(Formats::class)->current()->toArray(),
+        ];
+    }
+
+    /**
      * Signed-in people get the bundle with the texts of the modules (BL-033).
      *
      * @return array{locale: string, dir: string, version: string, url: string}
      */
-    private function strings(bool $signedIn): array
+    private function strings(string $route): array
     {
         $strings = app(Strings::class);
         $chain = $strings->chain();
-        $version = $strings->bundleVersion($chain, $signedIn);
+        $version = $strings->bundleVersion($chain, $route === 'strings.signed_in', $route === 'strings.portal');
 
         return [
             'locale' => $chain[0],
             'dir' => $strings->direction($chain[0]),
             'version' => $version,
-            'url' => route($signedIn ? 'strings.signed_in' : 'strings.bundle', ['chain' => implode('.', $chain), 'version' => $version], false),
+            'url' => route($route, ['chain' => implode('.', $chain), 'version' => $version], false),
         ];
     }
 

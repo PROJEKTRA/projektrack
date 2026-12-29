@@ -177,6 +177,20 @@ You hear of changes to tasks you work on, created or commented. **Stop watching*
 
 If your company books time, the task has a section **Time**: enter the day and the hours and click **Book time**. If you have several job roles in the project, choose one under **Job role**; the usual one is already chosen. The time goes into your timesheet, on the work package of the task. You submit it there with the rest of the week. **Remove** takes it back as long as it was not submitted. The name of the task then leaves the text in your timesheet too, unless other time of the same task still stands there. What you wrote yourself stays.
 
+<!-- help: ServiceDesk::Requests ServiceDesk::Request -->
+## Answer requests of customers
+
+If the module **Service desk** is on and you may see it, **Service desk** lists the requests of customers in your projects.
+
+1. Open a request. It is a task like any other: take it over, change its status, book time.
+2. The part **Request of the customer** shows who asked, the answers of the form and all messages.
+3. **Reply to the customer** is read by the customer, in the portal and by mail. It cannot be changed or taken back; write a second reply to correct something. Tick **We wait for an answer of the customer** when you asked something.
+4. A comment of the task is an internal note. The customer never sees it.
+
+If somebody else has answered while you were writing, you see that answer first and then send yours again. A file of the customer goes to the files of the task with **Add to the task**; files of the task never go to the customer by themselves.
+
+**Waits for a project** lists requests of customers without a project. Open one, choose project and work package, and **Put into a project**. **History** shows who did what and when.
+
 <!-- help: Work::Tasks -->
 ## Find tasks
 

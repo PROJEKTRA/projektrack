@@ -5,7 +5,7 @@
     "invoice.open": "Ouvrir la facture",
     "invoice.confirm": "Un brouillon de facture avec les lignes et les remises acceptées. Vous le vérifiez et l’émettez.",
     "invoice.confirm_project": "Un brouillon de facture avec les postes acceptés. Les heures sont facturées à partir du temps saisi sur le projet et n’y figurent pas.",
-    "invoice.tax_differs": "Vérifiez la taxe : le cas diffère de celui indiqué sur le devis {number}.",
+    "invoice.tax_differs": "Vérifiez la taxe : elle diffère de celle indiquée sur le devis {number}.",
     "errors.has_invoice": "Il existe déjà une facture pour ce devis.",
     "errors.still_prospect": "Convertissez d’abord le prospect en client.",
     "errors.company_inactive": "L’entreprise n’est pas active.",

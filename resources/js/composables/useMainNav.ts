@@ -21,6 +21,7 @@ import {
     FolderKanban,
     Globe,
     Handshake,
+    Headset,
     Inbox,
     Landmark,
     KeyRound,
@@ -126,6 +127,16 @@ export function useMainNav() {
                           group: 'work' as const,
                           href: IssueController.index(),
                           icon: ListTodo,
+                      },
+                  ]
+                : []),
+            ...(permissions.includes('servicedesk.view_queues')
+                ? [
+                      {
+                          title: t('servicedesk:module_name'),
+                          group: 'work' as const,
+                          href: '/service-desk',
+                          icon: Headset,
                       },
                   ]
                 : []),

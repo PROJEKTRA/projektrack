@@ -170,6 +170,11 @@ export const USERS = {
         secret: 'PAGESFROMTHERIGH',
         locale: 'ar',
     },
+    desk: {
+        email: 'e2e-desk@example.test',
+        secret: 'REQUESTSOFCLIENT',
+        locale: 'bs',
+    },
     p29: {
         email: 'e2e-p29@example.test',
         secret: 'LEAVEBYTHEHOURAA',
