@@ -58,7 +58,7 @@
     "run.nobody": "Niemand zu benachrichtigen.",
     "run.off": "Die Regel wurde ausgeschaltet, während sie wartete.",
     "run.owner": "Angehalten: Der Besitzer der Regel hat kein Konto mehr. Schalten Sie sie ein, um sie zu übernehmen.",
-    "run.right": "Der Besitzer der Regel darf das nicht.",
+    "run.right": "Fehlendes Recht: Als wer die Regel läuft, darf das nicht.",
     "runs": "Protokoll",
     "scope": "Gilt für",
     "scopes.read": "Automatisierungsregeln und ihr Protokoll lesen",
@@ -244,5 +244,13 @@
     "try_query": "Suche",
     "try_condition": "{field}: {value}, gefragt: {asked},",
     "try_holds": "erfüllt",
-    "try_fails": "nicht erfüllt"
+    "try_fails": "nicht erfüllt",
+    "runs_as": "Läuft als",
+    "runs_as_hint": "Als Dienstkonto läuft die Regel weiter, wenn Personen gehen, und darf, was das Konto darf. Zum Ändern brauchen Sie dann alle Rechte des Kontos.",
+    "runs_as_me": "Wer das einstellt",
+    "runs_as_apply": "Festlegen, als wer sie läuft",
+    "account_hint": "Die Regel läuft als Dienstkonto {name} und darf nur, was es darf.",
+    "account_closed": "Um diese Regel zu ändern oder einzuschalten, brauchen Sie das Recht für Dienstkonten und alle Rechte dieses Kontos.",
+    "run.account": "Angehalten: Das Dienstkonto, als das sie läuft, kann nicht mehr verwendet werden. Lassen Sie die Regel als Sie selbst oder als ein anderes Konto laufen.",
+    "errors.runs_as_company": "Nur eine Regel für die ganze Firma kann als Dienstkonto laufen. Lassen Sie sie zuerst als Sie selbst laufen."
 }

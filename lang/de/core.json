@@ -2472,5 +2472,7 @@
     "second_look.dashboard.invoices": "Rechnungen, die auf Ihre Freigabe warten",
     "audit.did.second_look_asked": "Freigabe einer zweiten Person angefragt",
     "audit.did.second_look_given": "von einer zweiten Person freigegeben",
-    "audit.did.second_look_refused": "von einer zweiten Person abgelehnt"
+    "audit.did.second_look_refused": "von einer zweiten Person abgelehnt",
+    "audit.area.automation_pro.account": "Dienstkonto",
+    "audit.did.runs_as": "läuft als anderes Konto"
 }

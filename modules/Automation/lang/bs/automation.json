@@ -58,7 +58,7 @@
     "run.nobody": "Nema koga obavijestiti.",
     "run.off": "Pravilo je isključeno dok je čekalo.",
     "run.owner": "Zaustavljeno: vlasnik pravila više nema nalog. Uključite ga da ga preuzmete.",
-    "run.right": "Vlasnik pravila to ne smije.",
+    "run.right": "Nedostaje pravo: onaj kao koga pravilo radi ovo ne smije.",
     "runs": "Dnevnik",
     "scope": "Važi za",
     "scopes.read": "Čitanje pravila i njihovog dnevnika",
@@ -244,5 +244,13 @@
     "try_query": "Pretraga",
     "try_condition": "{field}: {value}, traži se: {asked},",
     "try_holds": "ispunjeno",
-    "try_fails": "nije ispunjeno"
+    "try_fails": "nije ispunjeno",
+    "runs_as": "Radi kao",
+    "runs_as_hint": "Kao servisni račun pravilo radi i kad ljudi odu, a smije ono što smije račun. Za izmjene su vam tada potrebna sva prava tog računa.",
+    "runs_as_me": "Osoba koja ovo postavi",
+    "runs_as_apply": "Postavi kao ko radi",
+    "account_hint": "Pravilo radi kao servisni račun {name} i smije samo ono što on smije.",
+    "account_closed": "Za izmjenu ili uključivanje ovog pravila potrebni su vam pravo na servisne račune i sva prava ovog računa.",
+    "run.account": "Zaustavljeno: servisni račun kao koji radi više se ne može koristiti. Neka pravilo radi kao vi ili kao drugi račun.",
+    "errors.runs_as_company": "Samo pravilo za cijelu firmu može raditi kao servisni račun. Prvo postavite da radi kao vi."
 }

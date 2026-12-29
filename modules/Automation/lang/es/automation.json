@@ -58,7 +58,7 @@
     "run.nobody": "Nadie a quien informar.",
     "run.off": "La regla se desactivó mientras esperaba.",
     "run.owner": "En pausa: el propietario de la regla ya no tiene cuenta. Actívela para asumirla.",
-    "run.right": "El propietario de la regla no tiene permiso para hacer esto.",
+    "run.right": "Falta un derecho: quien ejecuta la regla no puede hacer esto.",
     "runs": "Registro",
     "scope": "Se aplica a",
     "scopes.read": "Leer reglas de automatización y su registro",
@@ -244,5 +244,13 @@
     "try_query": "Búsqueda",
     "try_condition": "{field}: {value}, se pide: {asked},",
     "try_holds": "se cumple",
-    "try_fails": "no se cumple"
+    "try_fails": "no se cumple",
+    "runs_as": "Se ejecuta como",
+    "runs_as_hint": "Con una cuenta de servicio, la regla sigue cuando alguien se va y hace lo que la cuenta puede hacer. Para cambiarla necesita entonces todos los derechos de la cuenta.",
+    "runs_as_me": "La persona que lo configura",
+    "runs_as_apply": "Definir como quién se ejecuta",
+    "account_hint": "La regla se ejecuta con la cuenta de servicio {name} y solo hace lo que esta puede hacer.",
+    "account_closed": "Para cambiar o activar esta regla necesita el derecho a usar cuentas de servicio y todos los derechos de esta cuenta.",
+    "run.account": "En pausa: la cuenta de servicio con la que se ejecuta ya no se puede usar. Haga que la regla se ejecute como usted o con otra cuenta.",
+    "errors.runs_as_company": "Solo una regla de toda la empresa puede ejecutarse con una cuenta de servicio. Haga primero que se ejecute como usted."
 }

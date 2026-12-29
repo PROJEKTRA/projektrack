@@ -24,6 +24,8 @@ Route::middleware(['web', 'auth', 'verified', 'module:automation', 'access:self'
     Route::get('{rule}', 'show')->whereUlid('rule')->name('show');
     Route::put('{rule}', 'update')->whereUlid('rule')->name('update');
     Route::put('{rule}/switch', 'switch')->whereUlid('rule')->name('switch');
+    // Lending the rights of an account asks each time (S-2006); the API is closed to connected apps for it.
+    Route::put('{rule}/runs-as', 'runAs')->whereUlid('rule')->middleware('sensitive:automation_accounts')->name('runs_as');
     Route::delete('{rule}', 'destroy')->whereUlid('rule')->name('destroy');
     Route::post('{rule}/start', 'start')->whereUlid('rule')->middleware('throttle:60,1')->name('start');
 });
@@ -46,6 +48,7 @@ Route::prefix('api/v1/automation')->name('api.v1.automation.')
             Route::post('try/count', 'count')->middleware(['permission:automation.manage,anywhere', 'throttle:6,1,automation-count'])->name('count');
             Route::put('{rule}', 'update')->whereUlid('rule')->name('update');
             Route::put('{rule}/switch', 'switch')->whereUlid('rule')->name('switch');
+            Route::put('{rule}/runs-as', 'runAs')->whereUlid('rule')->name('runs_as');
             Route::delete('{rule}', 'destroy')->whereUlid('rule')->name('destroy');
             Route::post('{rule}/start', 'start')->whereUlid('rule')->middleware('throttle:60,1')->name('start');
         });

@@ -9,6 +9,7 @@ namespace Modules\Automation\Domain;
 
 use App\Audit\AuditLog;
 use App\Authorization\Permissions;
+use App\Authorization\UserType;
 use App\Automation\Automations;
 use App\Automation\AutomationSource;
 use App\Automation\Causation;
@@ -111,14 +112,10 @@ final class Engine
             return null;
         }
         $happened = $happened->in($rule->project_id);
-        $owner = User::query()->whereNull('deactivated_at')->find($rule->owner_id);
+        $owner = $this->runner($rule, $rule->runs_as_id ?? $rule->owner_id);
         $run = new Run(['automation_rule_id' => $rule->id, 'version_no' => $version->version_no, 'item_id' => $happened->itemId, 'actor_id' => $happened->actorId, 'log' => [], 'status' => 'stopped', 'finished_at' => now()]);
-        if ($owner === null) {
-            return $this->pause($rule, $run, 'owner');
-        }
-        if (! $this->permissions->allows($owner, 'automation.manage', $rule->project_id)) {
-            // Whoever lost the right to make rules does not act through an old one (AUT-13).
-            return $this->pause($rule, $run, 'manage');
+        if (is_string($owner)) {
+            return $this->pause($rule, $run, $owner);
         }
 
         // What a rule writes can leave the organization: no text nobody has read, no calendar of a person (S-1773).
@@ -170,9 +167,9 @@ final class Engine
         $rule = Rule::query()->findOrFail($run->automation_rule_id);
         $state = $run->state ?? [];
         // The steps are those of who owned the rule when it began: nobody lends them their rights by taking the rule over.
-        $owner = User::query()->whereNull('deactivated_at')->find(is_string($state['owner'] ?? null) ? $state['owner'] : $rule->owner_id);
+        $owner = $this->runner($rule, is_string($state['owner'] ?? null) ? $state['owner'] : $rule->owner_id);
         $happened = isset($state['happened']) && is_string($state['happened']) ? unserialize($state['happened'], ['allowed_classes' => [Happened::class]]) : null;
-        if (! $rule->enabled || $rule->paused !== null || $owner === null || ! $happened instanceof Happened || ! $this->permissions->allows($owner, 'automation.manage', $rule->project_id)) {
+        if (! $rule->enabled || $rule->paused !== null || is_string($owner) || ! $happened instanceof Happened) {
             $this->close($run, 'stopped', [...$run->log, self::entry('', (string) __('automation:run.off'), false)]);
 
             return;
@@ -245,8 +242,13 @@ final class Engine
             // Moved on first, so that a rule that fails here is not tried every minute.
             $rule->update(['next_run_at' => $this->rules->next($rule->trigger, $content['on'])]);
             $trigger = $this->definition->trigger($rule->trigger);
-            $owner = User::query()->whereNull('deactivated_at')->find($rule->owner_id);
-            if ($trigger === null || $owner === null) {
+            $owner = $this->runner($rule, $rule->runs_as_id ?? $rule->owner_id);
+            if ($trigger === null) {
+                continue;
+            }
+            if (is_string($owner)) {
+                $this->pause($rule, new Run(['automation_rule_id' => $rule->id, 'version_no' => $this->rules->version($rule)->version_no, 'log' => []]), $owner);
+
                 continue;
             }
             if ($trigger['items'] === null) {
@@ -583,6 +585,22 @@ final class Engine
         return $found;
     }
 
+    /** Whose rights a run has: a person, or a service account of the company. A text says why there is nobody. */
+    private function runner(Rule $rule, string $id): User|string
+    {
+        $user = User::query()->whereNull('deactivated_at')->find($id);
+        if ($id === $rule->runs_as_id || $user?->user_type === UserType::Service) {
+            // Who may use the account wrote the steps, so it needs no right to make rules itself (S-2006).
+            return $this->automations->accounts()?->usable($id) ?? 'account';
+        }
+        if ($user === null) {
+            return 'owner';
+        }
+
+        // Whoever lost the right to make rules does not act through an old one (AUT-13).
+        return $this->permissions->allows($user, 'automation.manage', $rule->project_id) ? $user : 'manage';
+    }
+
     private function pause(Rule $rule, Run $run, string $why): Run
     {
         $rule->update(['paused' => $why]);
@@ -627,10 +645,13 @@ final class Engine
 
     private function tell(Rule $rule, string $what): void
     {
-        try {
-            User::query()->whereNull('deactivated_at')->find($rule->owner_id)?->notify(new RuleNotice('automation.trouble', "automation:notice.{$what}", ['name' => $rule->name], "/automation/{$rule->id}"));
-        } catch (Throwable $e) {
-            report($e);
+        // Nobody owns what runs as a service account: the administrators hear of it.
+        foreach (User::query()->whereNull('deactivated_at')->whereIn('id', $rule->runs_as_id === null ? [$rule->owner_id] : DataAreas::administrators())->get() as $user) {
+            try {
+                $user->notify(new RuleNotice('automation.trouble', "automation:notice.{$what}", ['name' => $rule->name], "/automation/{$rule->id}"));
+            } catch (Throwable $e) {
+                report($e);
+            }
         }
     }
 

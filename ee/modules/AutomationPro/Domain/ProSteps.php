@@ -141,7 +141,7 @@ final class ProSteps extends AutomationSource
             array_push($roles, ...$source->roles());
             array_push($relations, ...$source->relations());
         }
-        $people = array_values(User::query()->whereNull('deactivated_at')->where('user_type', '!=', 'portal')->orderBy('name')->get(['id', 'name'])->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all());
+        $people = array_values(User::query()->whereNull('deactivated_at')->whereNotIn('user_type', ['portal', 'service'])->orderBy('name')->get(['id', 'name'])->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all());
         $targets = $this->connections->choices('out');
         $customers = $this->invoices($user) ? array_map(fn (array $c): array => ['value' => $c['id'], 'text' => $c['name']], app(CompanyDirectory::class)->choices()) : [];
 
@@ -269,7 +269,7 @@ final class ProSteps extends AutomationSource
             }
         }
         // Who can answer at all: somebody who left does not count as another one.
-        $ids = Lists::strings(User::query()->whereIn('id', array_unique($ids))->whereNull('deactivated_at')->where('user_type', '!=', 'portal')->pluck('id'));
+        $ids = Lists::strings(User::query()->whereIn('id', array_unique($ids))->whereNull('deactivated_at')->whereNotIn('user_type', ['portal', 'service'])->pluck('id'));
         if (($happened->values['ai.answer'] ?? '') !== '' && count($ids) > 1) {
             // The author of the rule does not wave the words of AI through where others are asked (WFL-3).
             $ids = array_values(array_diff($ids, [$as->id]));

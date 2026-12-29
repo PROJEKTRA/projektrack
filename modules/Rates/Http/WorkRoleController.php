@@ -25,7 +25,7 @@ class WorkRoleController extends Controller
         return Inertia::render('Rates::WorkRoles', [
             'roles' => $roles->overview($projects, $this->currentUser($request)),
             'choices' => [
-                'user' => User::query()->orderBy('name')->get()->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all(),
+                'user' => User::query()->where('user_type', '!=', 'service')->orderBy('name')->get()->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all(),
                 'project' => array_map(fn (array $p): array => ['value' => $p['id'], 'text' => $p['name']], $projects->active()),
             ],
             'today' => now($tenant->current()->timezone)->toDateString(),

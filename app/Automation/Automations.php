@@ -26,6 +26,9 @@ final class Automations
     /** @var Closure(list<string>, User): array<string, string>|null */
     private ?Closure $runs = null;
 
+    /** @var Closure(): ServiceAccounts|null */
+    private ?Closure $accounts = null;
+
     /** @param class-string<AutomationSource> $source */
     public function add(string $module, string $source): void
     {
@@ -63,6 +66,18 @@ final class Automations
     public function answerButtons(Closure $buttons): void
     {
         $this->buttons = $buttons;
+    }
+
+    /** @param Closure(): ServiceAccounts $accounts */
+    public function serveAccounts(Closure $accounts): void
+    {
+        $this->accounts = $accounts;
+    }
+
+    /** The accounts rules can run as (S-2006); null where no module brings any. */
+    public function accounts(): ?ServiceAccounts
+    {
+        return $this->accounts === null ? null : ($this->accounts)();
     }
 
     /** @param Closure(list<string>, User): array<string, string> $runs */

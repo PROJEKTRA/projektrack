@@ -44,7 +44,7 @@ final class AuthenticateUser
         $valid = Hash::check($password, $user !== null ? $user->password : $this->dummyHash());
 
         // A deactivated user (BL-033) gets the same answer as a wrong password.
-        if (! $valid || $user === null || $user->deactivated_at !== null) {
+        if (! $valid || $user === null || ! $user->canSignIn()) {
             return null;
         }
 

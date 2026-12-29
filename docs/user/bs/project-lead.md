@@ -202,7 +202,7 @@ Pravila se pokreću i kada se napravi nacrt fakture ili faktura stornira, kada s
 
 Tri uslova važe za svako pravilo: **Kada se dogodilo** (dani, sati, praznici), **Uloga onoga ko je to uradio** i **Ugovor projekta**. Računaju se vrijeme i praznici firme, i to kada se dogodilo, a ne kada se pravilo pokreće. Za noć izaberite **je izvan vremena** sati tokom dana.
 
-**Šta su pravila uradila**, dugme na stranici pravila, pokazuje pokretanja svih pravila čiji dnevnik smijete čitati, najnovija prva. Filtrirajte po rezultatu, danima, pravilu ili zapisu, na primjer `PORT-12`. Istorija zadatka vodi do pokretanja koje ga je promijenilo. Gdje je korak bio o nečemu što ne smijete vidjeti ili čega više nema, piše samo da je korak izvršen. Pokretanja se čuvaju 90 dana, preskočena 7. Pokretanja od prije nadogradnje ne nalaze se po zapisu.
+**Šta su pravila uradila**, dugme na stranici pravila, pokazuje pokretanja svih pravila čiji dnevnik smijete čitati, najnovija prva. Filtrirajte po rezultatu, danima, pravilu ili zapisu, na primjer `PORT-12`. Historija zadatka vodi do pokretanja koje ga je promijenilo. Gdje je korak bio o nečemu što ne smijete vidjeti ili čega više nema, piše samo da je korak izvršen. Pokretanja se čuvaju 90 dana, preskočena 7. Pokretanja od prije nadogradnje ne nalaze se po zapisu.
 
 Pravila koja se pokreću "Ručno" vide se kao dugme u zadatku.
 

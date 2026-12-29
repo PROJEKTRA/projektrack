@@ -31,6 +31,12 @@ const props = defineProps<{
     everywhere: boolean;
     choices: Choices;
     canManage: boolean;
+    /** False while the rule runs as an account that may do more than this person. */
+    canWrite?: boolean;
+    /** Its account cannot be used any more: the rule can be given to this person. */
+    canTakeBack?: boolean;
+    /** Service accounts this person may let the rule run as. */
+    accounts?: { id: string; name: string }[];
     /** Rules to start from, on the page of a new one. */
     templates?: {
         name: string;
@@ -40,7 +46,9 @@ const props = defineProps<{
 }>();
 
 /** Saving without the conditions a person may not know would lose them. */
-const canChange = computed(() => props.canManage && !props.rule?.hidden);
+const canChange = computed(
+    () => props.canManage && props.canWrite !== false && !props.rule?.hidden,
+);
 
 defineOptions({
     layout: (page: { rule: Rule | null }) => ({
@@ -167,6 +175,18 @@ function turn(enabled: boolean): void {
     }
 }
 
+const runsAs = ref(props.rule?.runs_as?.id ?? '');
+
+function lend(): void {
+    if (props.rule) {
+        router.put(
+            RuleController.runAs.url(props.rule.id),
+            { runs_as: runsAs.value || null, version: props.rule.version },
+            stay,
+        );
+    }
+}
+
 function remove(): void {
     if (props.rule && window.confirm(t('automation:confirm_delete'))) {
         router.delete(RuleController.destroy.url(props.rule.id), stay);
@@ -183,7 +203,11 @@ function remove(): void {
                 :title="rule?.name ?? $t('automation:new')"
                 :description="
                     rule
-                        ? $t('automation:owner_hint', { name: rule.owner })
+                        ? rule.runs_as
+                            ? $t('automation:account_hint', {
+                                  name: rule.runs_as.name,
+                              })
+                            : $t('automation:owner_hint', { name: rule.owner })
                         : $t('automation:new_hint')
                 "
             />
@@ -200,6 +224,9 @@ function remove(): void {
                 </Badge>
                 <template v-if="canManage">
                     <Button
+                        v-if="
+                            canWrite !== false || (rule.enabled && !rule.paused)
+                        "
                         variant="outline"
                         data-test="switch"
                         @click="turn(!rule.enabled || rule.paused !== null)"
@@ -209,9 +236,12 @@ function remove(): void {
                                 : $t('automation:turn_on')
                         }}</Button
                     >
-                    <Button variant="ghost" @click="remove">{{
-                        $t('automation:delete')
-                    }}</Button>
+                    <Button
+                        v-if="canWrite !== false || canTakeBack"
+                        variant="ghost"
+                        @click="remove"
+                        >{{ $t('automation:delete') }}</Button
+                    >
                 </template>
             </div>
         </div>
@@ -243,6 +273,64 @@ function remove(): void {
                 </li>
             </ul>
         </section>
+
+        <section
+            v-if="
+                rule &&
+                canManage &&
+                (rule.runs_as ? canWrite || canTakeBack : canChange) &&
+                (rule.runs_as || (accounts && accounts.length > 0))
+            "
+            class="space-y-3 rounded-lg border p-4"
+            aria-labelledby="runs-as"
+        >
+            <h2 id="runs-as" class="text-lg font-medium">
+                {{ $t('automation:runs_as') }}
+            </h2>
+            <p class="text-sm text-muted-foreground">
+                {{ $t('automation:runs_as_hint') }}
+            </p>
+            <form
+                class="grid items-end gap-4 sm:grid-cols-2"
+                @submit.prevent="lend"
+            >
+                <SelectField
+                    v-model="runsAs"
+                    name="runs_as"
+                    :label="$t('automation:runs_as')"
+                    :errors="{}"
+                    :options="[
+                        { value: '', text: $t('automation:runs_as_me') },
+                        ...(rule.runs_as &&
+                        !accounts?.some((a) => a.id === rule?.runs_as?.id)
+                            ? [
+                                  {
+                                      value: rule.runs_as.id,
+                                      text: rule.runs_as.name,
+                                  },
+                              ]
+                            : []),
+                        ...(accounts ?? []).map((a) => ({
+                            value: a.id,
+                            text: a.name,
+                        })),
+                    ]"
+                />
+                <Button
+                    type="submit"
+                    variant="outline"
+                    class="justify-self-start"
+                    data-test="runs-as"
+                    >{{ $t('automation:runs_as_apply') }}</Button
+                >
+            </form>
+        </section>
+        <p
+            v-else-if="rule?.runs_as && canManage && canWrite === false"
+            class="text-sm text-muted-foreground"
+        >
+            {{ $t('automation:account_closed') }}
+        </p>
 
         <p v-if="rule?.hidden" class="text-sm text-muted-foreground">
             {{ $t('automation:hidden_conditions') }}

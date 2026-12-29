@@ -294,6 +294,20 @@ Die Adresse einer ausgehenden Verbindung wird verschlüsselt gespeichert; die Se
 
 Wer Regeln nach außen senden lassen darf, hat das Recht `automation_pro.send`. Es gilt für die Schritte **E-Mail senden** und **An ein anderes System senden**. Ohne dieses Recht kann eine Person weiter Regeln anlegen, aber nicht mit diesen zwei Schritten. In neuen Firmen haben es Administratoren und Projektleitungen. Mit der Aktualisierung auf 0.24 bekam es jede Rolle, die Regeln verwalten durfte, einmal. Eine Rolle, der es später entzogen wird, bekommt es nicht zurück.
 
+<!-- help: AutomationPro::Accounts -->
+## Regeln als ein Konto laufen lassen, das niemandem gehört
+
+Eine Regel darf, was ihr Besitzer darf. Geht diese Person, steht die Regel still. Mit dem Modul Erweiterte Automatisierung kann eine Regel für die ganze Firma stattdessen als **Dienstkonto** laufen.
+
+1. Öffnen Sie **Dienstkonten**, geben Sie dem Konto einen Namen und wählen Sie seine Rollen. Sie können nur Rollen geben, deren Rechte Sie selbst haben, und nie die der Administration. Geben Sie so wenige, wie die Regeln brauchen: Am besten ist eine eigene Rolle dafür.
+2. Öffnen Sie die Regel. Wählen Sie unter **Läuft als** das Konto und dann **Festlegen, als wer sie läuft**.
+
+Niemand kann sich mit einem solchen Konto anmelden. Es hat kein Passwort, keine Adresse und kein Token, braucht keine Lizenz und steht in keiner Liste von Personen. Es wird nie um eine Genehmigung gebeten. Der Verlauf eines Vorgangs nennt das Konto und die Regel.
+
+Wer eine solche Regel ändert oder einschaltet, braucht das Recht **Dienstkonten verwenden und verwalten** und jedes Recht, das das Konto hat. Ausschalten kann sie jeder, der Regeln der Firma verwaltet. Scheitert ein Schritt oder kann das Konto nicht mehr verwendet werden, bekommen alle Administratoren eine Nachricht, weil es keinen Besitzer gibt. Eine Regel ohne verwendbares Konto steht still, bis Sie sie als Person oder als anderes Konto laufen lassen.
+
+Eine Firma kann fünf Konten haben. Anlegen, Ändern und Löschen und das Festlegen bei einer Regel fragen jedes Mal nach Ihrem Passwort und stehen im Prüfprotokoll. Verbundene Apps können das nicht. Mit dem Update auf 0.33 bekommen Administratoren das neue Recht einmal.
+
 <!-- help: Ai::Ai -->
 ## KI
 

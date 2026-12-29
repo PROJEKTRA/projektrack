@@ -8,6 +8,7 @@
 namespace Modules\Automation\Domain;
 
 use App\Authorization\Permissions;
+use App\Authorization\UserType;
 use App\Automation\Automations;
 use App\Automation\AutomationSource;
 use App\Models\User;
@@ -74,7 +75,7 @@ final class Definition
      */
     public function sees(array $trigger, User $user, ?string $projectId): bool
     {
-        return array_all([$trigger['permission'], ...($trigger['also'] ?? [])], fn (string $right): bool => $this->permissions->allows($user, $right, $projectId));
+        return array_all([$trigger['permission'], ...($trigger['also'] ?? [])], fn (string $right): bool => ($right === 'automation.manage' && $user->user_type === UserType::Service) || $this->permissions->allows($user, $right, $projectId));
     }
 
     /**

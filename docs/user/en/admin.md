@@ -292,6 +292,20 @@ The address of an outgoing connection is kept encrypted; the page shows only its
 
 Who may let rules send to the outside holds the right `automation_pro.send`. It covers the steps **Send an e-mail** and **Send to another system**. Without it a person can still make rules, but not with these two steps. New companies give it to administrators and project leads. With the update to 0.24, every role that could manage rules got it once. A role it is taken from later does not get it back.
 
+<!-- help: AutomationPro::Accounts -->
+## Let rules run as an account that belongs to nobody
+
+A rule does what its owner may do. When that person leaves, the rule stops. With the module Advanced automation, a rule of the whole company can run as a **service account** instead.
+
+1. Open **Service accounts**, give the account a name and choose its roles. You can give only roles whose rights you have yourself, and never the one of the administrator. Give as few as the rules need: a role of your own for it is best.
+2. Open the rule. Under **Runs as**, choose the account and press **Set who it runs as**.
+
+Nobody can sign in with such an account. It has no password, no address and no token, needs no license and appears in no list of people. It is never asked for an approval. The history of a task names the account and the rule.
+
+Whoever changes such a rule or switches it on needs the right **Use and manage service accounts** and every right the account has. Anybody who manages rules of the company can switch it off. When a step fails, or the account cannot be used any more, all administrators get a notice, because there is no owner to tell. A rule without a usable account stands still until you let it run as a person or another account.
+
+A company can have five accounts. Making, changing and deleting one, and letting a rule run as one, asks for your password each time and is in the audit log. Connected apps cannot do it. With the update to 0.33 administrators get the new right once.
+
 <!-- help: Ai::Ai -->
 ## AI
 

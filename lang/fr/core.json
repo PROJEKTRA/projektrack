@@ -2472,5 +2472,7 @@
     "second_look.dashboard.invoices": "Factures en attente de votre approbation",
     "audit.did.second_look_asked": "accord d’une deuxième personne demandé",
     "audit.did.second_look_given": "approuvé par une deuxième personne",
-    "audit.did.second_look_refused": "refusé par une deuxième personne"
+    "audit.did.second_look_refused": "refusé par une deuxième personne",
+    "audit.area.automation_pro.account": "Compte de service",
+    "audit.did.runs_as": "s’exécute sous un autre compte"
 }

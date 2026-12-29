@@ -98,6 +98,8 @@ export type Rule = {
     name: string;
     project_id: string | null;
     owner: string;
+    /** A service account in place of the owner. */
+    runs_as: { id: string; name: string } | null;
     enabled: boolean;
     paused: string | null;
     version: number;

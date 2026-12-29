@@ -174,5 +174,19 @@
     "do.quote": "Einen Angebotsentwurf machen",
     "did.quote": "Angebotsentwurf für {name}: {title}",
     "set.title": "Titel",
-    "errors.quotes_off": "Angebote sind ausgeschaltet, deshalb entsteht kein Entwurf."
+    "errors.quotes_off": "Angebote sind ausgeschaltet, deshalb entsteht kein Entwurf.",
+    "accounts.title": "Dienstkonten",
+    "accounts.description": "Konten, die niemandem gehören. Eine Regel der Firma, die als eines läuft, arbeitet weiter, wenn Personen gehen. Niemand kann sich damit anmelden, und sie brauchen keine Lizenz.",
+    "accounts.new": "Neues Dienstkonto",
+    "accounts.edit": "{name} ändern",
+    "accounts.change": "Ändern",
+    "accounts.name": "Name",
+    "accounts.roles_hint": "Nur Rollen, deren Rechte Sie selbst haben. Geben Sie so wenige, wie die Regeln brauchen.",
+    "accounts.more_rights": "Dieses Konto darf mehr als Sie, deshalb können Sie es nicht ändern.",
+    "accounts.confirm": "\"{name}\" löschen? Regeln, die als dieses Konto laufen, stehen still, bis Sie sie einer Person geben. Der Name bleibt im Verlauf.",
+    "accounts.empty": "Noch keine Dienstkonten",
+    "accounts.empty_hint": "Legen Sie oben eines an und wählen Sie es bei einer Regel für die ganze Firma unter \"Läuft als\".",
+    "errors.many_accounts": "Höchstens {limit} Dienstkonten.",
+    "rights.service_actor_manage": "Dienstkonten verwenden und verwalten",
+    "rights.service_actor_manage_help": "Konten anlegen, die niemandem gehören, und Regeln der Firma als diese laufen lassen. Nur für Konten, die nicht mehr dürfen als Sie. Braucht auch „Regeln erstellen und ändern“."
 }

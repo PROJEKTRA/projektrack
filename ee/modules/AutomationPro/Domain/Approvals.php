@@ -30,7 +30,7 @@ final class Approvals
     /** @param list<string> $people */
     public function ask(string $subject, ?string $link, array $people, bool $everybody, CarbonImmutable $due, User $as, ?string $detail = null, ?string $projectId = null, bool $byAi = false): Approval
     {
-        $users = User::query()->whereIn('id', $people)->whereNull('deactivated_at')->where('user_type', '!=', 'portal')->orderBy('id')->limit(self::MAX_PEOPLE)->get();
+        $users = User::query()->whereIn('id', $people)->whereNull('deactivated_at')->whereNotIn('user_type', ['portal', 'service'])->orderBy('id')->limit(self::MAX_PEOPLE)->get();
         if ($users->isEmpty()) {
             throw ValidationException::withMessages(['who' => __('automation:run.nobody')]);
         }

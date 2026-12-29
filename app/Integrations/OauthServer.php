@@ -182,7 +182,7 @@ final class OauthServer
             $grant = $find->lockForUpdate()->first();
             $user = $grant === null ? null : User::query()->find($grant->user_id);
 
-            return $grant === null || $user === null || $user->deactivated_at !== null ? null : $then($grant);
+            return $grant === null || $user === null || ! $user->canSignIn() ? null : $then($grant);
         });
 
         return $tokens ?? throw new OauthError('invalid_grant');

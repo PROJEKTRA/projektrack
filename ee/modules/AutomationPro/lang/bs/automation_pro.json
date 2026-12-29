@@ -174,5 +174,19 @@
     "do.quote": "Napravi nacrt ponude",
     "did.quote": "Nacrt ponude za: {name}, {title}",
     "set.title": "Naslov",
-    "errors.quotes_off": "Ponude su isključene, pa se nacrt ponude ne može napraviti."
+    "errors.quotes_off": "Ponude su isključene, pa se nacrt ponude ne može napraviti.",
+    "accounts.title": "Servisni računi",
+    "accounts.description": "Računi koji nisu ničiji. Pravilo firme koje radi kao takav račun radi i kad ljudi odu. Niko se njima ne može prijaviti i ne trebaju licencu.",
+    "accounts.new": "Novi servisni račun",
+    "accounts.edit": "Izmijeni {name}",
+    "accounts.change": "Izmijeni",
+    "accounts.name": "Naziv",
+    "accounts.roles_hint": "Samo uloge čija prava i sami imate. Dajte ih samo onoliko koliko pravila trebaju.",
+    "accounts.more_rights": "Ovaj račun smije više od vas, zato ga ne možete mijenjati.",
+    "accounts.confirm": "Obrisati „{name}“? Pravila koja rade kao ovaj račun stoje dok ih ne date osobi. Naziv ostaje u historiji.",
+    "accounts.empty": "Još nema servisnih računa",
+    "accounts.empty_hint": "Napravite ga iznad, pa ga izaberite pod „Radi kao“ na pravilu za cijelu firmu.",
+    "errors.many_accounts": "Najviše {limit} servisnih računa.",
+    "rights.service_actor_manage": "Koristiti i uređivati servisne račune",
+    "rights.service_actor_manage_help": "Praviti račune koji nisu ničiji i pustiti da pravila firme rade kao oni. Samo za račune koji ne smiju više od vas. Potrebno je i pravo „Kreiranje i izmjena pravila“."
 }

@@ -81,7 +81,7 @@ class RateController extends Controller
             'choices' => [
                 'tenant' => [],
                 'job_role' => JobRole::query()->whereNull('retired_at')->orderBy('name')->get()->map(fn (JobRole $r): array => ['value' => $r->id, 'text' => $r->name])->all(),
-                'user' => User::query()->orderBy('name')->get()->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all(),
+                'user' => User::query()->where('user_type', '!=', 'service')->orderBy('name')->get()->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all(),
                 'company' => array_map(fn (array $c): array => ['value' => $c['id'], 'text' => $c['name']], $companies->choices()),
                 'project' => array_map(fn (array $p): array => ['value' => $p['id'], 'text' => $p['name']], $projects->active()),
                 'contract' => self::contracts($projects),

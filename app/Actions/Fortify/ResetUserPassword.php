@@ -26,7 +26,7 @@ class ResetUserPassword implements ResetsUserPasswords
     public function reset(User $user, array $input): void
     {
         // A deactivated account sets no password, with the answer of a wrong link (SEC-41).
-        if ($user->deactivated_at !== null) {
+        if (! $user->canSignIn()) {
             throw ValidationException::withMessages(['email' => __('passwords.token')]);
         }
         Validator::make($input, [

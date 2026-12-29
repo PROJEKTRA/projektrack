@@ -132,7 +132,7 @@ function given() {
 }
 
 function type(key: string, change: { value?: string; currency?: string }) {
-    data[key] = { value: '', currency: '', ...data[key], ...change };
+    data[key] = { ...(data[key] ?? { value: '', currency: '' }), ...change };
 }
 
 async function ask<T>(

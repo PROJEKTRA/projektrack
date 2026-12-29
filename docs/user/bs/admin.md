@@ -292,6 +292,20 @@ Adresa odlazne veze čuva se šifrirana; stranica pokazuje samo njen host. Prima
 
 Ko smije dopustiti pravilima da šalju prema van, ima pravo `automation_pro.send`. Ono važi za korake **Pošalji e-poštu** i **Pošalji drugom sistemu**. Bez tog prava osoba i dalje može praviti pravila, ali ne s ova dva koraka. U novim firmama imaju ga administratori i voditelji projekata. Ažuriranjem na 0.24 jednom ga je dobila svaka uloga koja je smjela upravljati pravilima. Uloga kojoj se kasnije oduzme ne dobija ga ponovo.
 
+<!-- help: AutomationPro::Accounts -->
+## Neka pravila rade kao račun koji nije ničiji
+
+Pravilo smije ono što smije njegov vlasnik. Kad ta osoba ode, pravilo stane. Uz modul Napredna automatizacija pravilo za cijelu firmu može umjesto toga raditi kao **servisni račun**.
+
+1. Otvorite **Servisni računi**, dajte računu naziv i izaberite uloge. Možete dati samo uloge čija prava i sami imate, a nikad ulogu administratora. Dajte ih samo onoliko koliko pravila trebaju: najbolja je posebna uloga za to.
+2. Otvorite pravilo. Pod **Radi kao** izaberite račun i pritisnite **Postavi kao ko radi**.
+
+Takvim računom se niko ne može prijaviti. Nema lozinku, adresu ni token, ne treba licencu i nema ga ni na jednom spisku ljudi. Nikad ga niko ne pita za odobrenje. Historija zadatka navodi račun i pravilo.
+
+Ko takvo pravilo mijenja ili uključuje, treba pravo **Koristiti i uređivati servisne račune** i sva prava koja račun ima. Isključiti ga može svako ko uređuje pravila firme. Kad korak ne uspije ili se račun više ne može koristiti, obavijest dobijaju svi administratori, jer nema vlasnika. Pravilo bez upotrebljivog računa miruje dok ne postavite da radi kao osoba ili kao drugi račun.
+
+Firma može imati pet računa. Pravljenje, izmjena i brisanje, kao i postavljanje pravila da radi kao račun, svaki put traže vašu lozinku i upisuju se u revizijski zapisnik. Povezane aplikacije to ne mogu. S nadogradnjom na 0.33 administratori jednom dobijaju novo pravo.
+
 <!-- help: Ai::Ai -->
 ## AI
 

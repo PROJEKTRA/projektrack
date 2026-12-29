@@ -4827,6 +4827,318 @@
                 }
             }
         },
+        "/api/v1/automation-accounts": {
+            "get": {
+                "operationId": "api.v1.automation_pro.accounts.index",
+                "tags": [
+                    "Automation"
+                ],
+                "summary": "Service accounts that rules of the company can run as, and the roles the user may give them",
+                "x-scope": "automation_pro:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "data": [
+                                        {
+                                            "id": "string",
+                                            "name": "string",
+                                            "roles": [
+                                                {
+                                                    "id": "string",
+                                                    "name": "string"
+                                                }
+                                            ],
+                                            "may_change": "boolean"
+                                        }
+                                    ],
+                                    "roles": [
+                                        {
+                                            "id": "string",
+                                            "name": "string"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "automation_pro.service_actor.manage"
+            },
+            "post": {
+                "operationId": "api.v1.automation_pro.accounts.store",
+                "tags": [
+                    "Automation"
+                ],
+                "summary": "Make a service account, at most five. It cannot sign in. The user needs every right of the roles, and the administrator role cannot be given",
+                "x-scope": "automation_pro:write",
+                "responses": {
+                    "201": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "id": "string"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "automation_pro.service_actor.manage",
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "name": "string",
+                                "roles": [
+                                    "string"
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/automation-accounts/{account}": {
+            "put": {
+                "operationId": "api.v1.automation_pro.accounts.update",
+                "tags": [
+                    "Automation"
+                ],
+                "summary": "Change the name and roles of a service account. The user needs every right it has",
+                "x-scope": "automation_pro:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "id": "string"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "automation_pro.service_actor.manage",
+                "parameters": [
+                    {
+                        "name": "account",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "name": "string",
+                                "roles": [
+                                    "string"
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "api.v1.automation_pro.accounts.destroy",
+                "tags": [
+                    "Automation"
+                ],
+                "summary": "Remove a service account. Rules that run as it stand still until they are given to a person",
+                "x-scope": "automation_pro:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "deleted": "boolean"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "automation_pro.service_actor.manage",
+                "parameters": [
+                    {
+                        "name": "account",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
         "/api/v1/automation-connections": {
             "get": {
                 "operationId": "api.v1.automation_pro.connections.index",
@@ -5950,6 +6262,21 @@
                                         "owner": {
                                             "type": "string"
                                         },
+                                        "runs_as": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The service account the rule runs as in place of its owner.",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
                                         "enabled": {
                                             "type": "boolean"
                                         },
@@ -6147,6 +6474,21 @@
                                         },
                                         "owner": {
                                             "type": "string"
+                                        },
+                                        "runs_as": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The service account the rule runs as in place of its owner.",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                }
+                                            }
                                         },
                                         "enabled": {
                                             "type": "boolean"
@@ -6564,6 +6906,256 @@
                         }
                     }
                 ]
+            }
+        },
+        "/api/v1/automation/{rule}/runs-as": {
+            "put": {
+                "operationId": "api.v1.automation.runs_as",
+                "tags": [
+                    "automation"
+                ],
+                "summary": "Let a rule of the whole company run as a service account (\"runs_as\"), or as the user again (null). Needs the right to use service accounts and every right the account has; a rule whose account cannot be used any more can always be taken over. Closed to connected apps.",
+                "x-scope": "automation:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "name",
+                                        "enabled",
+                                        "version",
+                                        "trigger",
+                                        "steps"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "project_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "trigger": {
+                                            "type": "string"
+                                        },
+                                        "on": {
+                                            "type": "object",
+                                            "additionalProperties": true
+                                        },
+                                        "query": {
+                                            "type": "string"
+                                        },
+                                        "conditions": {
+                                            "type": "array",
+                                            "description": "All must hold. \"op\" is min or below for amounts and numbers, is or not for lists. An amount needs its currency. The field \"time\" takes days of the week (1 is Monday) as its value, \"from\" and \"to\" as HH:MM in the time of the company, and \"holidays\" when public holidays count as well.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "field",
+                                                    "op",
+                                                    "value"
+                                                ],
+                                                "properties": {
+                                                    "field": {
+                                                        "type": "string"
+                                                    },
+                                                    "op": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "min",
+                                                            "below",
+                                                            "is",
+                                                            "not"
+                                                        ]
+                                                    },
+                                                    "value": {
+                                                        "oneOf": [
+                                                            {
+                                                                "type": "string"
+                                                            },
+                                                            {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "string"
+                                                                }
+                                                            }
+                                                        ]
+                                                    },
+                                                    "currency": {
+                                                        "type": "string"
+                                                    },
+                                                    "from": {
+                                                        "type": "string"
+                                                    },
+                                                    "to": {
+                                                        "type": "string"
+                                                    },
+                                                    "holidays": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "steps": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "do",
+                                                    "settings"
+                                                ],
+                                                "properties": {
+                                                    "do": {
+                                                        "type": "string"
+                                                    },
+                                                    "settings": {
+                                                        "type": "object",
+                                                        "additionalProperties": true
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "owner": {
+                                            "type": "string"
+                                        },
+                                        "runs_as": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The service account the rule runs as in place of its owner.",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
+                                        "enabled": {
+                                            "type": "boolean"
+                                        },
+                                        "paused": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "version": {
+                                            "type": "integer"
+                                        },
+                                        "next_run": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "hidden": {
+                                            "type": "boolean",
+                                            "description": "The conditions ask for what the user may not know: they are left out, and so are the runs."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "automation.manage",
+                "parameters": [
+                    {
+                        "name": "rule",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "runs_as",
+                                    "version"
+                                ],
+                                "properties": {
+                                    "runs_as": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "version": {
+                                        "type": "integer"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/automation/{rule}/start": {

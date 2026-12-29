@@ -33,7 +33,7 @@ class RuleApiController extends Controller
 
     private const array CONTENT = ['name' => self::TEXT, 'project_id' => self::NULLABLE, 'trigger' => self::TEXT, 'on' => self::FREE, 'query' => self::TEXT, 'conditions' => self::CONDITIONS, 'steps' => self::STEPS];
 
-    private const array RULE = ['type' => 'object', 'required' => ['id', 'name', 'enabled', 'version', 'trigger', 'steps'], 'properties' => ['id' => self::TEXT, ...self::CONTENT, 'owner' => self::TEXT, 'enabled' => ['type' => 'boolean'], 'paused' => self::NULLABLE, 'version' => ['type' => 'integer'], 'next_run' => self::NULLABLE, 'hidden' => ['type' => 'boolean', 'description' => 'The conditions ask for what the user may not know: they are left out, and so are the runs.']]];
+    private const array RULE = ['type' => 'object', 'required' => ['id', 'name', 'enabled', 'version', 'trigger', 'steps'], 'properties' => ['id' => self::TEXT, ...self::CONTENT, 'owner' => self::TEXT, 'runs_as' => ['type' => ['object', 'null'], 'description' => 'The service account the rule runs as in place of its owner.', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT]], 'enabled' => ['type' => 'boolean'], 'paused' => self::NULLABLE, 'version' => ['type' => 'integer'], 'next_run' => self::NULLABLE, 'hidden' => ['type' => 'boolean', 'description' => 'The conditions ask for what the user may not know: they are left out, and so are the runs.']]];
 
     private const array ID = ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => self::TEXT]];
 
@@ -97,6 +97,15 @@ class RuleApiController extends Controller
         RuleController::turn($request, $rule, $rules, $this->currentUser($request));
 
         return response()->json(['id' => $rule]);
+    }
+
+    #[ApiOperation(summary: 'Let a rule of the whole company run as a service account ("runs_as"), or as the user again (null). Needs the right to use service accounts and every right the account has; a rule whose account cannot be used any more can always be taken over. Closed to connected apps.', scope: 'automation:write', permission: 'automation.manage', response: self::RULE, request: ['type' => 'object', 'required' => ['runs_as', 'version'], 'properties' => ['runs_as' => self::NULLABLE, 'version' => ['type' => 'integer']]], tag: 'automation')]
+    public function runAs(Request $request, string $rule, Rules $rules): JsonResponse
+    {
+        $user = $this->currentUser($request);
+        RuleController::lend($request, $rule, $rules, $user);
+
+        return response()->json(RuleController::details($rules->find($rule, $user), $rules, $user));
     }
 
     #[ApiOperation(summary: 'Delete a rule with its runs.', scope: 'automation:write', permission: 'automation.manage', response: ['type' => 'object', 'properties' => ['deleted' => ['type' => 'boolean']]], tag: 'automation')]

@@ -2472,5 +2472,7 @@
     "second_look.dashboard.invoices": "Fakture koje čekaju vaše odobrenje",
     "audit.did.second_look_asked": "zatraženo odobrenje druge osobe",
     "audit.did.second_look_given": "odobrila druga osoba",
-    "audit.did.second_look_refused": "odbila druga osoba"
+    "audit.did.second_look_refused": "odbila druga osoba",
+    "audit.area.automation_pro.account": "Servisni račun",
+    "audit.did.runs_as": "radi kao drugi račun"
 }

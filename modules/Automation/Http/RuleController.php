@@ -85,7 +85,8 @@ class RuleController extends Controller
 
         return Inertia::render('Automation::Rule', [
             'rule' => self::details($model, $rules, $user), 'runs' => self::log($model, $user), 'projects' => self::projects($rules, $user, $model), 'everywhere' => $rules->projects($user, 'automation.manage') === null,
-            'choices' => self::offered($definition, $user, $model->project_id), 'canManage' => self::manages($rules, $user, $model),
+            'choices' => self::offered($definition, $user, $model->project_id), 'canManage' => self::manages($rules, $user, $model), 'canWrite' => $rules->lends($model, $user), 'canTakeBack' => $rules->stands($model),
+            'accounts' => $model->project_id === null && self::manages($rules, $user, $model) ? app(Automations::class)->accounts()?->for($user) ?? [] : [],
         ]);
     }
 
@@ -108,6 +109,14 @@ class RuleController extends Controller
     public function switch(Request $request, string $rule, Rules $rules): RedirectResponse
     {
         self::turn($request, $rule, $rules, $this->currentUser($request));
+
+        return back();
+    }
+
+    public function runAs(Request $request, string $rule, Rules $rules): RedirectResponse
+    {
+        self::lend($request, $rule, $rules, $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('automation:toast.saved')]);
 
         return back();
     }
@@ -267,13 +276,21 @@ class RuleController extends Controller
         })->all());
     }
 
+    /** Let the rule run as a service account, or as the person who asks (S-2006). */
+    public static function lend(Request $request, string $rule, Rules $rules, User $user): void
+    {
+        $request->validate(['runs_as' => ['present', 'nullable', 'ulid'], 'version' => ['required', 'integer']]);
+        $account = $request->string('runs_as')->toString();
+        $rules->runAs($rules->find($rule, $user, 'automation.manage'), $account === '' ? null : strtolower($account), $request->integer('version'), $user);
+    }
+
     /** @return array<string, mixed> */
     public static function details(Rule $rule, Rules $rules, User $user): array
     {
         $version = $rules->version($rule);
         $hidden = ! app(Definition::class)->knows($version->content, $user, $rule->project_id);
 
-        return ['id' => $rule->id, 'name' => $rule->name, 'project_id' => $rule->project_id, 'owner' => User::query()->find($rule->owner_id)->name ?? '', 'enabled' => $rule->enabled, 'paused' => $rule->paused, 'version' => $version->version_no, 'next_run' => $rule->enabled ? $rule->next_run_at?->toIso8601String() : null, 'conditions' => [], ...$version->content, ...($hidden ? ['conditions' => []] : []), 'hidden' => $hidden];
+        return ['id' => $rule->id, 'name' => $rule->name, 'project_id' => $rule->project_id, 'owner' => User::query()->find($rule->owner_id)->name ?? '', 'runs_as' => $rule->runs_as_id === null ? null : ['id' => $rule->runs_as_id, 'name' => User::query()->find($rule->runs_as_id)->name ?? ''], 'enabled' => $rule->enabled, 'paused' => $rule->paused, 'version' => $version->version_no, 'next_run' => $rule->enabled ? $rule->next_run_at?->toIso8601String() : null, 'conditions' => [], ...$version->content, ...($hidden ? ['conditions' => []] : []), 'hidden' => $hidden];
     }
 
     /**

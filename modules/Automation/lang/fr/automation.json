@@ -58,7 +58,7 @@
     "run.nobody": "Personne à informer.",
     "run.off": "La règle a été désactivée pendant qu’elle attendait.",
     "run.owner": "En pause : le propriétaire de la règle n’a plus de compte. Activez-la pour la reprendre à votre nom.",
-    "run.right": "Le propriétaire de la règle n’y est pas autorisé.",
+    "run.right": "Droit manquant : l’identité sous laquelle la règle s’exécute ne peut pas faire cela.",
     "runs": "Journal",
     "scope": "S’applique à",
     "scopes.read": "Lire les règles d’automatisation et leur journal",
@@ -244,5 +244,13 @@
     "try_query": "Recherche",
     "try_condition": "{field} : {value}, demandé : {asked},",
     "try_holds": "rempli",
-    "try_fails": "non rempli"
+    "try_fails": "non rempli",
+    "runs_as": "S’exécute en tant que",
+    "runs_as_hint": "Avec un compte de service, la règle continue quand des personnes partent et fait ce que le compte peut faire. Pour la modifier, il faut alors tous les droits du compte.",
+    "runs_as_me": "La personne qui règle ceci",
+    "runs_as_apply": "Définir qui l’exécute",
+    "account_hint": "La règle s’exécute avec le compte de service {name} et ne fait que ce qu’il peut faire.",
+    "account_closed": "Pour modifier ou activer cette règle, il faut le droit d’utiliser les comptes de service et tous les droits de ce compte.",
+    "run.account": "En pause : le compte de service utilisé n’est plus disponible. Faites exécuter la règle en votre nom ou avec un autre compte.",
+    "errors.runs_as_company": "Seule une règle de toute l’entreprise peut s’exécuter avec un compte de service. Faites-la d’abord exécuter en votre nom."
 }

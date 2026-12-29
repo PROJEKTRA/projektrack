@@ -2472,5 +2472,7 @@
     "second_look.dashboard.invoices": "فاکتورهای منتظر تأیید شما",
     "audit.did.second_look_asked": "تأیید نفر دوم درخواست شد",
     "audit.did.second_look_given": "توسط نفر دوم تأیید شد",
-    "audit.did.second_look_refused": "توسط نفر دوم رد شد"
+    "audit.did.second_look_refused": "توسط نفر دوم رد شد",
+    "audit.area.automation_pro.account": "حساب سرویس",
+    "audit.did.runs_as": "با حساب دیگری اجرا می‌شود"
 }

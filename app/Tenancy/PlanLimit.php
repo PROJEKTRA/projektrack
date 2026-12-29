@@ -70,6 +70,6 @@ final class PlanLimit
         $limit ??= $this->tenants->current()->max_users;
 
         // Clients who only see a shared project are not counted.
-        return $limit === null ? 0 : max(0, $count + User::query()->whereNull('deactivated_at')->where('user_type', '!=', UserType::Portal)->count() - $limit);
+        return $limit === null ? 0 : max(0, $count + User::query()->whereNull('deactivated_at')->whereNotIn('user_type', [UserType::Portal, UserType::Service])->count() - $limit);
     }
 }

@@ -2472,5 +2472,7 @@
     "second_look.dashboard.invoices": "فواتير بانتظار موافقتك",
     "audit.did.second_look_asked": "طُلبت موافقة شخص ثانٍ",
     "audit.did.second_look_given": "وافق عليه شخص ثانٍ",
-    "audit.did.second_look_refused": "رفضه شخص ثانٍ"
+    "audit.did.second_look_refused": "رفضه شخص ثانٍ",
+    "audit.area.automation_pro.account": "حساب خدمة",
+    "audit.did.runs_as": "تعمل بحساب آخر"
 }

@@ -20,7 +20,8 @@
   ],
   "permissions": [
     "automation_pro.connections.manage",
-    "automation_pro.send"
+    "automation_pro.send",
+    "automation_pro.service_actor.manage"
   ],
   "permission_info": {
     "automation_pro.connections.manage": {
@@ -32,12 +33,19 @@
         "automation.manage"
       ],
       "project": true
+    },
+    "automation_pro.service_actor.manage": {
+      "risk": "security",
+      "needs": [
+        "automation.manage"
+      ]
     }
   },
   "role_defaults": {
     "admin": [
       "automation_pro.connections.manage",
-      "automation_pro.send"
+      "automation_pro.send",
+      "automation_pro.service_actor.manage"
     ]
   },
   "project_role_defaults": {
