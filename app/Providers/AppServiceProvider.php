@@ -117,12 +117,12 @@ class AppServiceProvider extends ServiceProvider
 
             return [
                 ...($app === null ? [] : [Limit::perMinute($app)->by('app:'.$token->app_id)]),
-                Limit::perMinute(60)->by($token instanceof ApiToken ? 'token:'.$token->id : 'ip:'.$request->ip()),
+                Limit::perMinute(60)->by($token instanceof ApiToken ? 'token:'.$token->id : 'ip:'.SharedLinks::limitKey($request->ip())),
                 // More tokens do not mean more requests.
-                Limit::perMinute(120)->by($user instanceof User ? 'user:'.$user->id : 'ip:'.$request->ip()),
+                Limit::perMinute(120)->by($user instanceof User ? 'user:'.$user->id : 'ip:'.SharedLinks::limitKey($request->ip())),
             ];
         });
-        RateLimiter::for('api-ip', fn (Request $request): Limit => Limit::perMinute(120)->by('ip:'.$request->ip()));
+        RateLimiter::for('api-ip', fn (Request $request): Limit => Limit::perMinute(120)->by('ip:'.SharedLinks::limitKey($request->ip())));
 
         // S-1822: only a company of one person approves its own time.
         Event::listen(SettingsSaving::class, function (SettingsSaving $saving): void {
@@ -168,7 +168,7 @@ class AppServiceProvider extends ServiceProvider
             RateLimiter::for($name, function (Request $request) use ($name, $perMinute): Limit {
                 $user = $request->user();
 
-                return Limit::perMinute($perMinute)->by($name.':'.($user instanceof User ? $user->tenant_id.'|'.$user->id : 'ip:'.$request->ip()));
+                return Limit::perMinute($perMinute)->by($name.':'.($user instanceof User ? $user->tenant_id.'|'.$user->id : 'ip:'.SharedLinks::limitKey($request->ip())));
             });
         }
 

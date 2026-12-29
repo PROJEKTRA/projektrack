@@ -335,7 +335,8 @@ Scenario: A visit over IPv6
   Then the audit log names 2001:db8::25
 
 Scenario: Wrong passwords
-  Given somebody at 2001:db8::66 is locked out after wrong passwords
+  Given somebody at 2001:db8:0:66::66 is locked out after wrong passwords
+  Then every other address of the network 2001:db8:0:66::/64 is locked out too, because it is the same subscriber
   When a person at 2001:db8::25 signs in
   Then the sign-in works
 
