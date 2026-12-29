@@ -127,6 +127,7 @@ final class Updates
         if ($state !== null && is_string($state['id'])) {
             $this->snapshot->forget($state['id']);
         }
+        $this->snapshot->sweep();
         foreach (['new', 'old', 'work', 'trash'] as $folder) {
             File::deleteDirectory($this->place->work().'/'.$folder);
         }

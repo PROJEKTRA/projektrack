@@ -180,6 +180,16 @@ final class Snapshot
         }
     }
 
+    /** The plain text of a backup or snapshot that was ended in the middle. */
+    public function sweep(): void
+    {
+        try {
+            $this->backups->release(null, $this->backups->workFolder());
+        } catch (RuntimeException) {
+            // A backup runs now: it has done this at its beginning.
+        }
+    }
+
     /** The oldest one that lies there, as a time. */
     public static function oldest(): ?int
     {
