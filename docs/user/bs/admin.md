@@ -300,7 +300,7 @@ Pravilo smije ono što smije njegov vlasnik. Kad ta osoba ode, pravilo stane. Uz
 1. Otvorite **Servisni računi**, dajte računu naziv i izaberite uloge. Možete dati samo uloge čija prava i sami imate, a nikad ulogu administratora. Dajte ih samo onoliko koliko pravila trebaju: najbolja je posebna uloga za to.
 2. Otvorite pravilo. Pod **Radi kao** izaberite račun i pritisnite **Postavi kao ko radi**.
 
-Takvim računom se niko ne može prijaviti. Nema lozinku, adresu ni token, ne treba licencu i nema ga ni na jednom spisku ljudi. Nikad ga niko ne pita za odobrenje. Historija zadatka navodi račun i pravilo.
+Takvim računom se niko ne može prijaviti. Nema lozinku, adresu ni token, ne treba licencu i nema ga ni na jednom spisku ljudi. Nikad ga niko ne pita za odobrenje. Poruka za **Vlasnik pravila** tada ne stiže nikome i korak ne uspije: umjesto toga izaberite ljude. Historija zadatka navodi račun i pravilo.
 
 Ko takvo pravilo mijenja ili uključuje, treba pravo **Koristiti i uređivati servisne račune** i sva prava koja račun ima. Isključiti ga može svako ko uređuje pravila firme. Kad korak ne uspije ili se račun više ne može koristiti, obavijest dobijaju svi administratori, jer nema vlasnika. Pravilo bez upotrebljivog računa miruje dok ne postavite da radi kao osoba ili kao drugi račun.
 

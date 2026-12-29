@@ -299,6 +299,7 @@ function xtPayload(string $name): array
         ...$both('bank.accounts.import', ['file' => UploadedFile::fake()->createWithContent('statement.xml', '<a/>')]),
         ...$both('automation.update', ['name' => 'Taken over', 'trigger' => 'work.created', 'steps' => [['do' => 'work.comment', 'settings' => ['text' => 'x']]], 'version' => 1]),
         ...$both('automation.switch', ['enabled' => false]),
+        ...$both('automation.runs_as', ['runs_as' => null, 'version' => 1]),
         ...$both('automation.start', ['item' => test()->ids['issue']]),
         'projects.templates.start' => $begin = ['name' => 'Taken over', 'company_id' => test()->foreignProject->company_id, 'billing_model' => 'internal', 'currency' => 'EUR', 'start_date' => '2026-12-01'],
         'api.v1.projects.templates.start' => $begin,
