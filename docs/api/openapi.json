@@ -6010,7 +6010,7 @@
                 "tags": [
                     "automation"
                 ],
-                "summary": "Start a rule with the trigger \"by hand\" on an item.",
+                "summary": "Start a rule with the trigger \"by hand\" on an item. The log is empty for who may not see the runs of the rule.",
                 "x-scope": "automation:write",
                 "responses": {
                     "200": {
@@ -59634,7 +59634,7 @@
                                             "string",
                                             "null"
                                         ],
-                                        "description": "The value of \"seen\" the change starts from; refused when the quote changed since."
+                                        "description": "The value of \"seen\" of the quote as it was read. Required while the latest version is a draft (422 without); refused when the quote changed since."
                                     }
                                 }
                             }

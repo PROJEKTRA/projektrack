@@ -36,7 +36,7 @@ defineProps<{
     locales: { value: string; label: string }[];
     /** Regional format and time zone, separate from the language (S-0919). */
     formatLocale: string | null;
-    formats: { value: string; label: string; example: string }[];
+    formatOptions: { value: string; label: string; example: string }[];
     timezone: string | null;
     timezones: { value: string; label: string }[];
     tenantTimezone: string;
@@ -197,7 +197,7 @@ const emailChanged = computed(
                         {{ $t('core:settings.profile.format_default') }}
                     </option>
                     <option
-                        v-for="option in formats"
+                        v-for="option in formatOptions"
                         :key="option.value"
                         :value="option.value"
                         :selected="formatLocale === option.value"

@@ -10,10 +10,12 @@ import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import SettingsController from '@/actions/App/Http/Controllers/Admin/SettingsController';
 import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController';
 import InvoiceDesignController from '@/actions/Modules/Invoices/Http/InvoiceDesignController';
+import FileDrop from '@/components/FileDrop.vue';
 import PdfPreview from '@/components/PdfPreview.vue';
 import CountryField from '@/components/CountryField.vue';
 import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
+import { showDecimal } from '@/lib/decimal';
 import InputError from '@/components/InputError.vue';
 import LookChoice from '@/components/LookChoice.vue';
 import RegionField from '@/components/RegionField.vue';
@@ -32,6 +34,7 @@ import { formatDay, formatMoney, formatNumber } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { requestJson } from '@/lib/requestJson';
 import { formatHours } from '@/lib/hours';
+import { formatMinor } from '@/lib/money';
 import { rateClasses } from '@/lib/rateClasses';
 import DraftEditor from '../components/DraftEditor.vue';
 import EInvoiceCheck from '../components/EInvoiceCheck.vue';
@@ -398,6 +401,14 @@ function saveFiscal(): void {
 }
 
 const pay = useForm({ amount: '', paid_on: props.today, note: '' });
+
+/** Most customers pay what is open: it stands there and can be changed. */
+function openPay(): void {
+    const { open_minor: open, currency } = props.invoice;
+    pay.amount = open ? formatMinor(open, currency) : '';
+    dialog.value = 'pay';
+}
+
 const override = useForm({
     case: props.invoice.override_case ?? '',
     reason: '',
@@ -525,9 +536,6 @@ const listError = (name: string): string | undefined =>
         ([key]) => key === name || key.startsWith(`${name}.`),
     )?.[1];
 
-function pick(event: Event): void {
-    send.attachment = (event.target as HTMLInputElement).files?.[0] ?? null;
-}
 const fiscal = useForm({ fiscal_reference: '', reason: '' });
 const editErrors = computed(
     () => edit.errors as Record<string, string | undefined>,
@@ -644,7 +652,11 @@ const filledFields = computed(() =>
                   return {
                       label: f.label,
                       value:
-                          value && f.type === 'date' ? formatDay(value) : value,
+                          value && f.type === 'date'
+                              ? formatDay(value)
+                              : f.type === 'number'
+                                ? showDecimal(value)
+                                : value,
                   };
               })
               .filter((f) => f.value !== '')
@@ -1138,7 +1150,7 @@ function finishEdit(): void {
                             ].includes(invoice.status)
                         "
                         data-test="pay"
-                        @click="dialog = 'pay'"
+                        @click="openPay"
                         >{{ $t('invoices:pay') }}</Button
                     >
                 </template>
@@ -1705,6 +1717,7 @@ function finishEdit(): void {
             <TextField
                 v-model="edit.discount"
                 name="discount"
+                inputmode="decimal"
                 :label="$t('invoices:field.discount')"
                 :errors="editErrors"
             />
@@ -1818,6 +1831,7 @@ function finishEdit(): void {
                         v-else
                         v-model="edit.values[field.key]"
                         :name="`values.${field.key}`"
+                        :decimal="field.type === 'number'"
                         :label="field.label"
                         :type="field.type === 'date' ? 'date' : 'text'"
                         :maxlength="200"
@@ -1929,6 +1943,7 @@ function finishEdit(): void {
                     conversion.rate
                         ? $t('invoices:currency_rate', {
                               ...conversion.rate,
+                              rate: showDecimal(conversion.rate.rate),
                               date: formatDay(conversion.rate.date),
                           })
                         : $t('invoices:currency_no_rate')
@@ -1978,6 +1993,7 @@ function finishEdit(): void {
         <TextField
             v-model="pay.amount"
             name="amount"
+            decimal
             :label="$t('invoices:field.amount')"
             :errors="payErrors"
             required
@@ -2043,6 +2059,7 @@ function finishEdit(): void {
             :key="l.position"
             :model-value="credit.lines[l.position] ?? ''"
             :name="`lines.${l.position}`"
+            inputmode="decimal"
             :label="`${l.description} (${money(l.net_minor - (l.discount_share_minor ?? 0))})`"
             :errors="creditErrors"
             @update:model-value="
@@ -2168,20 +2185,19 @@ function finishEdit(): void {
             :label="$t('invoices:send.own_message')"
             :errors="sendErrors"
         />
-        <div class="grid gap-2 sm:col-span-2">
-            <label class="text-sm font-medium" for="send-attachment">{{
-                $t('invoices:send.attachment')
-            }}</label>
-            <input
-                id="send-attachment"
-                type="file"
-                name="attachment"
-                accept=".pdf,.png,.jpg,.jpeg,.csv,.xlsx,.docx"
-                class="text-sm"
-                @change="pick"
-            />
-            <InputError :message="sendErrors.attachment" />
-        </div>
+        <FileDrop
+            v-model="send.attachment"
+            class="sm:col-span-2"
+            name="attachment"
+            accept=".pdf,.png,.jpg,.jpeg,.csv,.xlsx,.docx"
+            :label="$t('invoices:send.attachment')"
+            :help="
+                $t('core:file.kinds', {
+                    kinds: 'PDF, PNG, JPG, CSV, XLSX, DOCX',
+                })
+            "
+            :error="sendErrors.attachment"
+        />
     </FormDialog>
     <FormDialog
         v-model:open="expensesOpen"

@@ -158,6 +158,9 @@ class E2eSeeder extends Seeder
         'taxcase' => ['email' => 'e2e-taxcase@example.test', 'secret' => 'TAXCASEOFCLIENTA', 'locale' => 'bs'],
         'people' => ['email' => 'e2e-people@example.test', 'secret' => 'PERSONWHOLEAVESA', 'locale' => 'bs'],
         'guide' => ['email' => 'e2e-guide@example.test', 'secret' => 'GUIDEDTOURSTEPSA', 'locale' => 'bs'],
+        // From booked time to a paid invoice, by two people (tests/e2e/time-to-paid.spec.ts).
+        'worker' => ['email' => 'e2e-worker@example.test', 'secret' => 'BOOKSTIMEFORMEAA', 'locale' => 'bs'],
+        'approver' => ['email' => 'e2e-approver@example.test', 'secret' => 'APPROVESTIMEAAAA', 'locale' => 'bs'],
         // Release 0.27: rounding, history and the files of a quote of one customer (tests/e2e/customer-page.spec.ts).
         'customerpage' => ['email' => 'e2e-customerpage@example.test', 'secret' => 'CUSTOMERPAGEAAAA', 'locale' => 'bs'],
     ];
@@ -375,7 +378,7 @@ class E2eSeeder extends Seeder
         }
         // The model of the assistant is a small server inside its test (tests/e2e/assistant.spec.ts).
         AiSetting::query()->create(['enabled' => true, 'redact' => true]);
-        $model = Provider::query()->create(['name' => 'E2E model', 'kind' => 'chat', 'url' => 'http://127.0.0.1:8124/v1', 'api_key' => null, 'model' => 'e2e', 'input_price' => 0, 'output_price' => 0]);
+        $model = Provider::query()->create(['name' => 'E2E model', 'kind' => 'chat', 'url' => 'http://127.0.0.1:8129/v1', 'api_key' => null, 'model' => 'e2e', 'input_price' => 0, 'output_price' => 0]);
         UseCaseSetting::query()->create(['use_case' => 'command_window.command', 'enabled' => true, 'provider_id' => $model->id, 'categories' => ['commands']]);
         UseCaseSetting::query()->create(['use_case' => 'command_window.document', 'enabled' => true, 'provider_id' => $model->id, 'categories' => ['documents', 'commands']]);
         UseCaseSetting::query()->create(['use_case' => 'command_window.picture', 'enabled' => true, 'provider_id' => $model->id, 'categories' => ['pictures']]);

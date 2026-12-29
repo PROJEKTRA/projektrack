@@ -18,6 +18,7 @@ import TextField from '@/components/TextField.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDateTime, formatDay, formatMoney } from '@/i18n/formats';
+import { formatDecimal } from '@/lib/decimal';
 import { t } from '@/i18n/strings';
 import CostingDialog from '../components/CostingDialog.vue';
 import QuoteFiles from '../components/QuoteFiles.vue';
@@ -695,7 +696,20 @@ function errorsOf(form: { errors: unknown }) {
 
         <section class="space-y-3">
             <h2 class="font-medium">{{ $t('quotes:lines') }}</h2>
-            <div class="relative overflow-x-auto rounded-lg border">
+            <div
+                v-if="version.lines.length === 0"
+                class="space-y-3 rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground"
+                data-test="no-lines"
+            >
+                <p>{{ $t('quotes:no_lines') }}</p>
+                <Button
+                    v-if="can.create && isLatest && version.status === 'draft'"
+                    data-test="add-lines"
+                    @click="editing = true"
+                    >{{ $t('quotes:add_lines') }}</Button
+                >
+            </div>
+            <div v-else class="relative overflow-x-auto rounded-lg border">
                 <table class="w-full text-sm">
                     <thead class="bg-muted/50 text-muted-foreground">
                         <tr>
@@ -810,6 +824,12 @@ function errorsOf(form: { errors: unknown }) {
                     <bdi>{{ money(version.net_minor) }}</bdi>
                 </dd>
                 <template v-if="version.gross_minor !== null">
+                    <dt>{{ $t('quotes:tax') }}</dt>
+                    <dd class="text-end" data-test="quote-tax">
+                        <bdi>{{
+                            money(version.gross_minor - version.net_minor)
+                        }}</bdi>
+                    </dd>
                     <dt>{{ $t('quotes:gross') }}</dt>
                     <dd class="text-end">
                         <bdi>{{ money(version.gross_minor) }}</bdi>
@@ -1232,7 +1252,7 @@ function errorsOf(form: { errors: unknown }) {
             v-model="delivery.quantities[l.position]"
             class="sm:col-span-2"
             :name="`quantities.${l.position}`"
-            :label="`${l.position}. ${l.description} (${$t('quotes:delivery.left', { quantity: l.remaining })} ${$t(`invoices:unit.${l.unit}`)})`"
+            :label="`${l.position}. ${l.description} (${$t('quotes:delivery.left', { quantity: formatDecimal(l.remaining) })} ${$t(`invoices:unit.${l.unit}`)})`"
             :errors="deliveryErrors"
             inputmode="decimal"
         />
@@ -1295,6 +1315,7 @@ function errorsOf(form: { errors: unknown }) {
                 v-model="project.fields[field.id]"
                 :name="`fields.${field.id}`"
                 :type="field.type === 'date' ? 'date' : 'text'"
+                :decimal="field.type === 'number'"
                 :label="field.name"
                 :maxlength="255"
                 :errors="errorsOf(project)"

@@ -640,7 +640,7 @@
     "catalog.export": "Exporter en CSV",
     "catalog.import": "Importer un CSV",
     "catalog.import.title": "Importer des articles depuis un fichier CSV",
-    "catalog.import.help": "UTF-8, au plus 2 Mo et 1 000 lignes. Colonnes : {columns}. L’export les contient.",
+    "catalog.import.help": "UTF-8, au plus 2 Mo et 1 000 lignes. Colonnes : {columns}. L’export les contient. Prix sans séparateur de milliers : 1250,50.",
     "catalog.import.file": "Choisissez un fichier CSV ou déposez-le ici",
     "catalog.import.check": "Vérifier le fichier",
     "catalog.import.run": "Importer",

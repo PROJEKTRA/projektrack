@@ -98,12 +98,14 @@ function save(): void {
         <TextField
             v-model="form.input_price"
             name="input_price"
+            inputmode="decimal"
             :label="$t('ai:provider.input_price', { currency })"
             :errors="form.errors"
         />
         <TextField
             v-model="form.output_price"
             name="output_price"
+            inputmode="decimal"
             :label="$t('ai:provider.output_price', { currency })"
             :errors="form.errors"
         />

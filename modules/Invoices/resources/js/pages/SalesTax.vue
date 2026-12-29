@@ -248,6 +248,7 @@ function remove(): void {
         <TextField
             v-model="form.rate"
             name="rate"
+            inputmode="decimal"
             :label="$t('invoices:sales_tax.field.rate')"
             :errors="errors"
             required

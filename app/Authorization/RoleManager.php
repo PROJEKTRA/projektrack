@@ -309,6 +309,13 @@ final class RoleManager
         return UserType::Light;
     }
 
+    /** Kinds of roles and people again, after the Light set itself has changed. */
+    public function refreshAllTypes(): void
+    {
+        Role::query()->each(fn (Role $role) => $role->forceFill(['licensed_user_type' => $this->roleType($role)])->saveQuietly());
+        $this->refreshAllUserTypes();
+    }
+
     private function refreshAllUserTypes(): void
     {
         User::query()->whereIn('user_type', [UserType::Full->value, UserType::Light->value])

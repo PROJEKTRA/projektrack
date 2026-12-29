@@ -4,7 +4,7 @@ Für Betreiber von geteiltem oder einfachem AMP-Hosting (S-0925): Apache, PHP, M
 
 ## Voraussetzungen
 
-- PHP 8.4 oder neuer, für Web und Kommandozeile, mit den Erweiterungen bcmath, ctype, curl, dom, fileinfo, gd, intl, mbstring, openssl, pdo, pdo_mysql, session, sodium, tokenizer, xml, xmlreader, xmlwriter und zip. Die Installation nennt eine fehlende.
+- PHP 8.4 oder neuer, für Web und Kommandozeile, mit den Erweiterungen bcmath, ctype, curl, dom, fileinfo, gd, intl, mbstring, openssl, pdo, pdo_mysql, session, sodium, tokenizer, xml, xmlreader, xmlwriter und zip. Die Installation nennt eine fehlende. `intl` braucht seine Daten für alle Sprachen (manche kleinen Images von Alpine Linux lassen sie weg, das Paket heißt `icu-data-full`): Ohne sie stehen Beträge und Daten in englischer Schreibweise da, und die Systemprüfung sagt es.
 - MySQL 8.4 oder MariaDB 11.4 mit leerer Datenbank und einem Konto, das darin Tabellen anlegen darf. Eine Datenbank auf einem anderen Server wird über TLS erreicht: Setzen Sie `MYSQL_ATTR_SSL_CA` in `.env` auf die CA-Datei des Datenbankservers (PostgreSQL: `DB_SSLMODE=verify-full`). Die Systemprüfung warnt, wenn das fehlt.
 - Apache mit `mod_rewrite` und `AllowOverride`. Die Domain muss auf einen Unterordner (`public/`) zeigen.
 - Ein Cron-Eintrag jede Minute, angelegt im Hosting-Panel. Zum Installieren ist kein Zugang zur Kommandozeile (SSH) nötig; Aktualisierungen und manche Aufgaben weiter unten brauchen sie noch.

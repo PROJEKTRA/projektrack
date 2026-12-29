@@ -25,7 +25,7 @@ it('lists each role with its rate and level and offers to add one (S-1721)', () 
     ]);
 
     expect(page.get('li').text()).toContain('Developer');
-    expect(page.get('li').text()).toContain('80 EUR');
+    expect(page.get('li').text()).toContain('80.00 EUR');
     expect(page.get('li').text()).toContain('rates:scope.project');
     expect(page.get('[data-test="add-rate"]').attributes('href')).toBe(
         '/rates?company=a',

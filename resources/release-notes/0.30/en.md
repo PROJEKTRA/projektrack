@@ -13,15 +13,16 @@ Status: finished on 28.12.2026, not yet published.
 | Company   | Name, address, tax numbers and bank account of your own company from an old invoice or a letterhead, filled in on the page of the settings; the first setup opens it                                                          |
 | Photos    | A receipt from the phone, where your company allows pictures and has a model that reads them                                                                                                                                  |
 | Receipts  | A photo taken upright on a phone no longer lies on its side                                                                                                                                                                   |
+| Amounts   | "1.250,50" or "1,250.50" is read the way you write amounts, on every page, and documents write amounts and dates in their own language                                                                                        |
+| Every day | Adding items and the tax of a quote, a note that a week waits for approval, the status of a task on top, the budget of a project in money, the audit log in words, links to the parts of the settings                         |
 
 ## Before you update
 
 - Make a backup first. Issued documents and approved time stay as they are.
 - **Assistant:** it was the command window. Who had it set up keeps it for typed commands. Documents and pictures are off until an administrator allows each under **Admin** > **AI**.
 - **What is sent:** of a document only the text you leave in, of a photo the picture itself with everything on it. Check whether your agreement with the AI provider covers that.
+- **Amounts:** what is typed is now read in the number format of your profile. Look through prices, rates and drafts entered before: "1.250" may have been stored as 1.25.
+- **License:** who only works in projects now counts as a Light user, not as a Full one.
 - **Without AI** nothing changes: every form has its page.
 - **Photos already stored** as receipts stay as they are. Give one again if it lies on its side.
-- **Connected apps** can no longer add or remove a connection for rules or delete a prospect over the API: the page asks a person to confirm that, so an own token of a person is needed.
-- **CSV for bookkeeping:** negative amounts such as -119.00 stand as numbers, without an apostrophe before them. If your import takes the apostrophe away, that is no longer needed.
-- **Mailbox for supplier invoices:** reading takes at most 256 MB of memory for each company, and a file that cannot be read is no longer left on the server. `php artisan projektrack:files:orphans` finds files that were left there before.
 - If you come from 0.16, also read the notes of 0.17 to 0.29 below: this update holds all of them.

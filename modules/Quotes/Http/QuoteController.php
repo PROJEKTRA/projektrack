@@ -561,7 +561,12 @@ class QuoteController extends Controller
         }
         try {
             DB::transaction(function () use ($request, $quote, $quotes, $companies, $user, $to, $cc, $bcc, $save, $text): void {
-                $quotes->send($quote, $to, $user, self::seen($request), $cc, $bcc, $text('subject'), $text('message'));
+                $seen = self::seen($request);
+                // A draft is sealed only as the person saw it, as an invoice is issued. Held from here, so no draft begins in between.
+                if ($seen === null && Quote::query()->whereKey($quote->id)->lockForUpdate()->firstOrFail()->latest()->isDraft()) {
+                    throw ValidationException::withMessages(['seen' => __('validation.required', ['attribute' => 'seen'])]);
+                }
+                $quotes->send($quote, $to, $user, $seen, $cc, $bcc, $text('subject'), $text('message'));
                 foreach ($save ? $to : [] as $address) {
                     $companies->rememberContact($quote->company_id, $address, $user);
                 }

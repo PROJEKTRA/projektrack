@@ -4,6 +4,7 @@
 -->
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
+import { formatDecimal } from '@/lib/decimal';
 
 /*
  * The hourly rates in force for a client or a contract and where each comes from (S-1721). The
@@ -45,7 +46,7 @@ defineProps<{
                 <bdi>{{ r.role }}</bdi>
                 <span class="flex items-center gap-3">
                     <bdi class="tabular-nums"
-                        >{{ r.rate }} {{ r.currency }}</bdi
+                        >{{ formatDecimal(r.rate, 2) }} {{ r.currency }}</bdi
                     >
                     <span class="text-muted-foreground">{{
                         $t(`rates:scope.${r.level}`)

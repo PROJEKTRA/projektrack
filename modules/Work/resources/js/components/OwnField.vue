@@ -59,6 +59,7 @@ const choices = computed(() => [
         v-model="one"
         :name="name"
         :type="field.kind === 'date' ? 'date' : 'text'"
+        :decimal="field.kind === 'number'"
         :label="field.name"
         :errors="errors"
         :maxlength="500"

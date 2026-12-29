@@ -326,7 +326,7 @@
     "deputy.end": "Završi zamjenu",
     "deputy.end_hint": "Povratak ranije? Bez zamjenika odsustvo ostaje kakvo jeste.",
     "toast.deputy_ended": "Zamjena je završena.",
-    "manage.lead_hint": "Ko vodi projekat, može u njega dodati osobe i tada odlučuje o njihovim odsustvima. Za osobu koja smije praviti projekte ili birati njihove članove odlučuju svi s tim pravom. Ako ga niko nema, njihovi zahtjevi se odmah odobravaju.",
+    "manage.lead_hint": "Voditelji odlučuju samo o osobama koje je u projekat dodao administrator ili kontroler, a ne o onima koje je dodao voditelj ili koji su u njemu bili prije verzije 0.29. Da se i oni računaju, dodajte još jednom i osobu i voditelja. Za osobu koja smije praviti projekte ili birati njihove članove odlučuju svi s tim pravom. Ako ga niko nema, njihovi zahtjevi se odmah odobravaju.",
     "carry.less_title": "Od {year}. je ostalo manje dana nego što je preneseno",
     "carry.less_hint": "Dani te godine uzeti su ili traženi nakon prijenosa, pa bi se računali dvaput. Ništa se ne mijenja dok vi to ne odredite.",
     "carry.less_do": "Ispravi broj",

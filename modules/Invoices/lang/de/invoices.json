@@ -648,7 +648,7 @@
     "catalog.export": "CSV exportieren",
     "catalog.import": "CSV importieren",
     "catalog.import.title": "Einträge aus einer CSV-Datei importieren",
-    "catalog.import.help": "UTF-8, höchstens 2 MB und 1.000 Zeilen. Spalten: {columns}. Der Export enthält sie.",
+    "catalog.import.help": "UTF-8, höchstens 2 MB und 1.000 Zeilen. Spalten: {columns}. Der Export enthält sie. Preise ohne Tausendertrennzeichen: 1250,50.",
     "catalog.import.file": "CSV-Datei wählen oder hier ablegen",
     "catalog.import.check": "Datei prüfen",
     "catalog.import.run": "Importieren",

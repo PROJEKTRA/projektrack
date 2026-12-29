@@ -116,6 +116,7 @@ function add(): void {
                 <TextField
                     v-model="level.fee"
                     name="fee"
+                    inputmode="decimal"
                     :label="$t('dunning:levels.fee', { currency })"
                     :errors="of(i)"
                     required
@@ -123,6 +124,7 @@ function add(): void {
                 <TextField
                     v-model="level.interest"
                     name="interest"
+                    inputmode="decimal"
                     :label="$t('dunning:levels.interest')"
                     :errors="of(i)"
                     required
@@ -130,6 +132,7 @@ function add(): void {
                 <TextField
                     v-model="level.interest_private"
                     name="interest_private"
+                    inputmode="decimal"
                     :label="$t('dunning:levels.interest_private')"
                     :errors="of(i)"
                     required

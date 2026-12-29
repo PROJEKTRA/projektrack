@@ -7,8 +7,8 @@ import { router, useForm } from '@inertiajs/vue3';
 import { X } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import CertificateController from '@/actions/Modules/Crm/Http/CertificateController';
+import FileDrop from '@/components/FileDrop.vue';
 import FormDialog from '@/components/FormDialog.vue';
-import InputError from '@/components/InputError.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
@@ -179,21 +179,15 @@ function remove(id: string): void {
                 :label="$t('crm:certificate.valid_to')"
                 :errors="errors"
             />
-            <label class="space-y-2 text-sm sm:col-span-2"
-                ><span class="font-medium">{{
-                    $t('crm:certificate.file')
-                }}</span>
-                <input
-                    type="file"
-                    accept=".pdf,.png,.jpg,.jpeg"
-                    class="block w-full"
-                    @change="
-                        form.file =
-                            ($event.target as HTMLInputElement).files?.[0] ??
-                            null
-                    " />
-                <InputError :message="errors.file"
-            /></label>
+            <FileDrop
+                v-model="form.file"
+                class="sm:col-span-2"
+                name="file"
+                accept=".pdf,.png,.jpg,.jpeg"
+                :label="$t('crm:certificate.file')"
+                :help="$t('core:file.kinds', { kinds: 'PDF, PNG, JPG' })"
+                :error="errors.file"
+            />
         </FormDialog>
     </section>
 </template>

@@ -239,6 +239,15 @@ it('knows no look and no customer of another company', function () {
         ->and(collect(app(DocumentLooks::class)->all())->pluck('name')->all())->toBe(['Studio']);
 });
 
+it('gives a quote no look of another company (retest of 0.29, S6)', function () {
+    $foreignLook = app(TenantContext::class)->run(Tenant::factory()->create(['slug' => 'dl-other']), fn (): string => DocumentLook::query()->create(['name' => 'Foreign', 'options' => ['layout' => 'modern', 'color' => '#112233']])->id);
+    $quote = app(Quotes::class)->create($this->company->id, 'Rollout', $this->admin);
+    $this->put("/quotes/{$quote->id}/look", ['look' => $foreignLook])->assertSessionHasErrors('look');
+    Sanctum::actingAs($this->admin, ['quotes:write']);
+    $this->putJson("/api/v1/quotes/{$quote->id}/look", ['look' => $foreignLook])->assertUnprocessable()->assertJsonValidationErrors('look');
+    expect($quote->refresh()->document_look_id)->toBeNull();
+});
+
 it('does the same over the API', function () {
     Sanctum::actingAs($this->admin, ['core:admin', 'invoices:read', 'invoices:write', 'quotes:write']);
     $id = $this->postJson('/api/v1/invoices/design/looks', ['name' => 'Studio', 'layout' => 'modern', 'color' => '#112233'])->assertCreated()->json('looks.0.id');

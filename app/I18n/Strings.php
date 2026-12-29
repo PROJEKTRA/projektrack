@@ -203,7 +203,8 @@ final class Strings
      * applies that locale's plural rules.
      *
      * The texts of the modules only with $withModules, for signed-in people:
-     * before sign-in they would tell which modules the installation has (BL-033).
+     * before sign-in they would tell which modules the installation has (BL-033). The words of
+     * the audit log name every function, those of the system check what it runs on.
      *
      * @param  non-empty-list<string>  $chain
      * @return array{locale: string, dir: string, version: string, messages: array<string, string>, sources: array<string, string>, reserved: array<string, string>}
@@ -214,7 +215,7 @@ final class Strings
         $sources = [];
 
         foreach (array_keys($this->catalog->messages($this->languages->locales()->source)) as $identifier) {
-            if ($this->isServerOnly($identifier) || (! $withModules && $this->catalog->isModuleText($identifier))) {
+            if ($this->isServerOnly($identifier) || (! $withModules && ($this->catalog->isModuleText($identifier) || str_starts_with($identifier, 'core:audit.') || str_starts_with($identifier, 'core:doctor.')))) {
                 continue;
             }
 

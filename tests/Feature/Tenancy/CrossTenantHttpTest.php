@@ -565,6 +565,35 @@ it('refuses ids of another tenant inside the input', function () {
     });
 });
 
+it('knows no department and no person of another tenant, over the API and as lead or as who was in it before (retest of 0.29, S6)', function () {
+    $ids = $this->ids;
+    $victim = app(TenantContext::class)->run($this->home, fn (): string => Department::query()->create(['name' => 'Victim department'])->id);
+    $own = app(TenantContext::class)->run($this->other, fn (): string => Department::query()->create(['name' => 'Own department'])->id);
+    $this->actingAs($this->intruder);
+    $at = fn (string $path): string => "http://other.test/{$path}";
+    $this->put($at("admin/departments/{$own}"), ['name' => 'Own department', 'lead_id' => $ids['worker'], 'people' => []])->assertSessionHasErrors('lead_id');
+    // Who is said to have been in it and is not, is not taken out of anything.
+    $this->put($at("admin/departments/{$own}"), ['name' => 'Own department', 'people' => [], 'people_before' => [$ids['worker']]])->assertSessionHasNoErrors();
+    $this->put($at("admin/departments/{$own}"), ['name' => 'Own department', 'people' => [$ids['worker']], 'people_before' => [$ids['worker']]])->assertSessionHasErrors('people');
+
+    $secret = app(TenantContext::class)->run($this->other, fn (): string => app(ApiTokens::class)->create($this->intruder, 't', ['core:people'], 30)['secret']);
+    auth()->logout();
+    app('auth')->forgetGuards();
+    $this->withToken($secret)->getJson($at('api/v1/departments'))->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $own);
+    $this->putJson($at("api/v1/departments/{$victim}"), ['name' => 'Taken over', 'people' => []])->assertNotFound();
+    $this->deleteJson($at("api/v1/departments/{$victim}"))->assertNotFound();
+    $this->putJson($at("api/v1/departments/{$own}"), ['name' => 'Own department', 'lead_id' => $ids['worker'], 'people' => []])->assertUnprocessable()->assertJsonValidationErrors('lead_id');
+    $this->putJson($at("api/v1/departments/{$own}"), ['name' => 'Own department', 'people' => [], 'people_before' => [$ids['worker']]])->assertOk()->assertJsonPath('people', []);
+    $this->postJson($at('api/v1/departments'), ['name' => 'New', 'people' => [$ids['worker']], 'people_before' => [$ids['worker']]])->assertUnprocessable()->assertJsonValidationErrors('people');
+
+    expect(xtState())->toBe($this->before);
+    app(TenantContext::class)->run($this->home, function () use ($ids, $victim) {
+        expect(Department::query()->sole()->only(['id', 'name', 'lead_id']))->toBe(['id' => $victim, 'name' => 'Victim department', 'lead_id' => null])
+            ->and(User::query()->findOrFail($ids['worker'])->department_id)->toBeNull();
+    });
+    app(TenantContext::class)->run($this->other, fn () => expect(Department::query()->sole()->lead_id)->toBeNull());
+});
+
 // S-0936: a skipped step of "Getting started" belongs to the tenant that skipped it.
 it('keeps a skipped step in the tenant that skipped it', function () {
     $this->actingAs($this->intruder)->post('http://other.test/dashboard/steps/skip', ['step' => 'crm:dashboard.step'])->assertRedirect();

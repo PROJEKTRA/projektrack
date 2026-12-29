@@ -12,6 +12,7 @@ import InputError from '@/components/InputError.vue';
 import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import { formatDay, formatMoney } from '@/i18n/formats';
+import { formatDecimal } from '@/lib/decimal';
 import { t } from '@/i18n/strings';
 import { formatMinor, parseMinor } from '@/lib/money';
 
@@ -206,7 +207,7 @@ function submit(): void {
                                     invoice.due_minor ?? 0,
                                     currency,
                                 ),
-                                rate: invoice.rate,
+                                rate: formatDecimal(invoice.rate),
                                 day: formatDay(transaction.booked_on ?? ''),
                             })
                         }}</span

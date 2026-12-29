@@ -71,17 +71,20 @@ it('shows error pages without paths, hosts, traces or other servers', function (
     Route::middleware('web')->get('/_test/boom', fn () => throw new RuntimeException('Failure in '.base_path('app/Secret.php').' on db.internal.example'));
     config(['app.debug' => false]);
 
-    foreach (['/_test/boom' => 500, '/nothing' => 404] as $uri => $status) {
+    Route::middleware('web')->get('/_test/closed', fn () => abort(403));
+    foreach (['/_test/boom' => 500, '/nothing' => 404, '/_test/closed' => 403] as $uri => $status) {
         $response = $this->get($uri)->assertStatus($status);
         $content = (string) $response->getContent();
 
+        // Who lands nowhere finds the way back.
+        expect(str_contains($content, '<a href="/">'.__('core:errors.back').'</a>'))->toBe($status !== 500);
         expect($content)->not->toContain(base_path())
             ->not->toContain('db.internal.example')
             ->not->toContain('RuntimeException')
             ->not->toContain('#0 ')
             ->not->toMatch('/https?:\/\/(?!localhost)/')
             ->toContain('<meta name="robots" content="noindex')
-            ->toContain(__('core:errors.'.($status === 500 ? '5xx' : '404').'.title'));
+            ->toContain(__('core:errors.'.($status === 500 ? '5xx' : $status).'.title'));
     }
 
     $api = $this->getJson('/api/v1/_nothing')->assertNotFound();

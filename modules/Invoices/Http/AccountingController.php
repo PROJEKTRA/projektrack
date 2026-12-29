@@ -40,7 +40,7 @@ class AccountingController extends Controller
 
         return Inertia::render('Invoices::Accounting', [
             'from' => $from, 'to' => $to,
-            'formats' => [...TextTable::FORMATS, 'iif'],
+            'fileTypes' => [...TextTable::FORMATS, 'iif'],
             'companies' => array_map(fn (array $c): array => ['value' => $c['id'], 'text' => $c['name']], $companies->choices()),
             'salesTax' => $us ? $ledger->salesTax($from, $to) : null,
             'currency' => $tenant->current()->base_currency,

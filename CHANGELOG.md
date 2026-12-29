@@ -18,14 +18,23 @@ Release notes for users: `resources/release-notes/`.
 ### Fixed
 
 - A photo taken upright on a phone was stored lying on its side, because its note which way is up was lost when the picture was made anew (S-1866).
-- Negative amounts in CSV files, such as payments and credits in the accounting export, got an apostrophe before them and were read as text or as 0. They stand as numbers now; formulas are still defused.
+- Amounts typed by a person were read the English way, so "1.250" became 1.25 without a word. They are read, and shown in the fields, as the person writes amounts. The API still takes a point for decimals.
+- Documents and pages from the Docker image wrote amounts, dates and names of languages the English way, because the image did not hold the data of all languages. The build and the system check now look for them.
+- The export for the accounting, the profile, the first steps and the page to delete data had lost some of their fields, among them From and To.
+- Who only works in projects counted as a Full user of the license, because a project role lets them start rules by hand; now it is a Light user, and a free seat of a Full user covers a Light one (BL-085). The update counts them anew.
+- What a rule started by hand did, and why it failed, is told only to who may see its runs; the others learn whether it ran. REST: `log` in `POST /api/v1/automation/{rule}/start` is empty for them.
+- An exchange rate of 1000 or more is asked about once before it is saved, and rates stand without a sign between the thousands.
+- From testing the pages one by one: adding items to an empty quote and its tax; what waits for approval after a week is sent, and why a time was not taken; status and assignee of a task before its comments on a tablet; filters of the tasks that fold; the budget of a project in money; links to the parts of the settings; the audit log in words; choosing files in the language of the person; a way back from a page that is not there; a wide logo, long names and numbers of reports in tables.
+- A draft of a quote is sent only with the value `seen` of what the person saw of it, as an invoice is issued, so a look changed meanwhile is never sealed unseen. REST: `POST /api/v1/quotes/{quote}/send` answers 422 for a draft without `seen`.
+- A Word template in which a relation names the properties, the comments or another part that is left out under a name of its own is refused; one that is stored already stops its report with the reason until it is replaced.
+- A department that somebody deleted while it was saved takes no people, and a new department takes all people sent with it.
+- The copy of a copy of an invoice warns, like a first copy, when its hours were rounded and a cent changed (S-1857).
 
 ### Security
 
-- A connected app could add and remove a connection for automation rules and delete a prospect over the API, although their pages ask a person to confirm. Both are closed to apps now.
-- A PDF mailed to the mailbox for supplier invoices could take all the memory of a server and left its file behind, outside of the daily limits. Each company is read with at most 256 MB now, and a file is kept only after it could be read.
+- Updated dependencies with published fixes: `egulias/email-validator` 4.0.7 and `nette/utils` 4.1.7. The forms refused such addresses before.
 
-## [0.29.0] „Kadifa“ - 2026-12-26
+## [0.29.0] „Kadifa“ - 2026-12-28
 
 ### Added
 
@@ -39,6 +48,7 @@ Release notes for users: `resources/release-notes/`.
 
 ### Fixed
 
+- Negative amounts in CSV files, such as payments and credits in the accounting export, got an apostrophe before them and were read as text or as 0. They stand as numbers now; formulas are still defused.
 - California: from 2027 the holiday of the farmworkers is 10 April and no longer 31 March (S-1860).
 - Working copies of files that a stopped process left behind are deleted every hour.
 - "Take the tax out of the prices" leaves copied time alone, like time itself: its price comes from the rates (S-1857).
@@ -48,6 +58,9 @@ Release notes for users: `resources/release-notes/`.
 
 ### Security
 
+- A connected app could add and remove a connection for automation rules and delete a prospect over the API, although their pages ask a person to confirm. Both are closed to apps now.
+- Where the leads of the projects decide on the absences of a person, a lead could add that person to a project and then decide on them. Now only places count that somebody gave who may choose members in the whole company; older ones count once they are given again.
+- A PDF mailed to the mailbox for supplier invoices could take all the memory of a server and left its file behind, outside of the daily limits. Each company is read with at most 256 MB now, and a file is kept only after it could be read.
 - A small PDF made to keep the reader of supplier invoices busy for hours, or to use up the memory of the server, is refused, or its reading ends after 15 seconds. This concerns every version since 0.16.0.
 
 ## [0.28.0] „Šeboj“ - 2026-12-26

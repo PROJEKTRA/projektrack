@@ -353,5 +353,8 @@
     "assistant.quote": "Presupuesto",
     "assistant.no_quote": "No hay ningún presupuesto aceptado pendiente de facturar que coincida.",
     "assistant.no_company": "Ningún cliente activo tiene este nombre o número.",
-    "assistant.draft": "Se crea un borrador. No se envía nada. El programa fija el número, la validez y el impuesto."
+    "assistant.draft": "Se crea un borrador. No se envía nada. El programa fija el número, la validez y el impuesto.",
+    "no_lines": "Este presupuesto aún no tiene partidas.",
+    "add_lines": "Añadir partidas",
+    "tax": "Impuesto"
 }

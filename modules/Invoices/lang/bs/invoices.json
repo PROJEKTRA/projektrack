@@ -648,7 +648,7 @@
     "catalog.export": "Izvezi CSV",
     "catalog.import": "Uvezi CSV",
     "catalog.import.title": "Uvoz stavki iz CSV datoteke",
-    "catalog.import.help": "UTF-8, najviše 2 MB i 1.000 redova. Kolone: {columns}. Izvoz ih sadrži.",
+    "catalog.import.help": "UTF-8, najviše 2 MB i 1.000 redova. Kolone: {columns}. Izvoz ih sadrži. Cijene bez znaka između hiljada: 1250,50.",
     "catalog.import.file": "Izaberite CSV datoteku ili je prevucite ovdje",
     "catalog.import.check": "Provjeri datoteku",
     "catalog.import.run": "Uvezi",

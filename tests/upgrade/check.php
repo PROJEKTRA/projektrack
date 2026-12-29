@@ -106,6 +106,11 @@ app(TenantContext::class)->run($tenant, function () use ($tenant, $since): void 
 
     check('the new right reached the system roles', DB::table('role_permissions')->where('permission_key', 'crm.prospects.create')->exists());
 
+    // add_added_in_project_to_project_members (R28-20): no place of before gives a lead a say.
+    if (! $since('0.29.0')) {
+        check('places in projects of before do not count for the leads who decide on absences', DB::table('project_members')->exists() && ! DB::table('project_members')->where('added_in_project', false)->exists());
+    }
+
     // add_job_role_to_time: the column exists and is empty on time booked before.
     check('time entries and timers: job_role_id exists and is empty on earlier rows', Schema::hasColumn('time_entries', 'job_role_id') && Schema::hasColumn('timers', 'job_role_id')
         && ! DB::table('time_entries')->whereNotNull('job_role_id')->exists() && ! DB::table('timers')->whereNotNull('job_role_id')->exists());
@@ -124,7 +129,7 @@ app(TenantContext::class)->run($tenant, function () use ($tenant, $since): void 
     check('project role project_member got none of them', $holds(ProjectRole::query()->where('key', 'project_member')->firstOrFail()) === []);
     check('the three rights are in the permission catalog', DB::table('permissions')->whereIn('key', $rights)->count() === 3);
     // The steps this update brings; a start version that has a step already ran it before the company was there.
-    $steps = ['bank.cash.write', 'role.tax_adviser', 'role.service_agent', 'role.product_owner', ...($since('0.16.0') ? [] : ['projects.reports', 'projects.reports.send'])];
+    $steps = [...($since('0.30.0') ? [] : ['users.light_rules_by_hand']), ...($since('0.29.0') ? [] : ['bank.cash.write', 'role.tax_adviser', 'role.service_agent', 'role.product_owner']), ...($since('0.16.0') ? [] : ['projects.reports', 'projects.reports.send'])];
     check('the upgrade steps are marked once for the tenant', DB::table('tenant_upgrades')->where('tenant_id', $tenant->id)->whereIn('step', $steps)->count() === count($steps));
     $adviser = Role::query()->where('key', 'tax_adviser')->get();
     check('the tax adviser role came once, only with rights to view, and nobody holds it', $adviser->count() === 1 && array_filter($adviser[0]->permissionKeys(), fn (string $right): bool => ! str_ends_with($right, '.view')) === []

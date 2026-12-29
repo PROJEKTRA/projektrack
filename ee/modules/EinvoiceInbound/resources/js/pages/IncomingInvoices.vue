@@ -9,11 +9,10 @@ import MarkPaid from '../components/MarkPaid.vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import IncomingInvoiceController from '@/actions/Modules/EinvoiceInbound/Http/IncomingInvoiceController';
+import FileDrop from '@/components/FileDrop.vue';
 import Heading from '@/components/Heading.vue';
-import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
 import { formatDay, formatMoney } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 
@@ -102,20 +101,15 @@ function onlyOpen(on: boolean): void {
             class="grid max-w-xl gap-1.5 rounded-lg border p-4"
             @submit.prevent="form.post(IncomingInvoiceController.store.url())"
         >
-            <Label for="einvoice-file">{{ $t('einvoice_inbound:file') }}</Label>
-            <div class="flex flex-wrap items-center gap-2">
-                <input
-                    id="einvoice-file"
-                    type="file"
-                    name="file"
-                    accept="application/pdf,text/xml,application/xml,.xml,.pdf"
-                    class="block text-sm file:me-3 file:rounded-md file:border file:border-input file:bg-transparent file:px-3 file:py-1.5 file:text-foreground"
-                    @change="
-                        form.file =
-                            ($event.target as HTMLInputElement).files?.[0] ??
-                            null
-                    "
-                />
+            <FileDrop
+                v-model="form.file"
+                name="file"
+                accept="application/pdf,text/xml,application/xml,.xml,.pdf"
+                :label="$t('einvoice_inbound:file')"
+                :help="$t('core:file.kinds', { kinds: 'PDF, XML' })"
+                :error="form.errors.file"
+            />
+            <div>
                 <Button
                     type="submit"
                     :disabled="!form.file || form.processing"
@@ -126,7 +120,6 @@ function onlyOpen(on: boolean): void {
             <p class="text-sm text-muted-foreground">
                 {{ $t('einvoice_inbound:file_help') }}
             </p>
-            <InputError :message="form.errors.file" />
         </form>
         <ManualInvoice v-if="canReceive" :currency="currency" />
 

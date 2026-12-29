@@ -17,6 +17,14 @@ const page = vi.hoisted(() => ({
 }));
 vi.mock('@inertiajs/vue3', () => ({ usePage: () => page.now }));
 
+// The source of the Community edition has no dialog, so its button is never there.
+const dialog =
+    Object.keys(
+        import.meta.glob(
+            '../../../ee/modules/CommandWindow/resources/js/components/AssistantDialog.vue',
+        ),
+    ).length > 0;
+
 let wrapper: ReturnType<typeof mount>;
 const start = (commandWindow: boolean, id = 'u1') => {
     page.now = reactive({
@@ -44,18 +52,21 @@ afterEach(() => {
 });
 
 describe('the button of the assistant (S-1861)', () => {
-    it('opens and closes with the key, and keeps what was typed', async () => {
-        start(true);
-        assistantText.value = 'new';
-        expect(await press({ key: 'j', ctrlKey: true })).toBe(true);
-        expect(assistantOpen.value).toBe(true);
-        await press({ key: 'J', metaKey: true });
-        expect([assistantOpen.value, assistantText.value]).toEqual([
-            false,
-            'new',
-        ]);
-        expect(await press({ key: 'j' })).toBe(false);
-    });
+    it.runIf(dialog)(
+        'opens and closes with the key, and keeps what was typed',
+        async () => {
+            start(true);
+            assistantText.value = 'new';
+            expect(await press({ key: 'j', ctrlKey: true })).toBe(true);
+            expect(assistantOpen.value).toBe(true);
+            await press({ key: 'J', metaKey: true });
+            expect([assistantOpen.value, assistantText.value]).toEqual([
+                false,
+                'new',
+            ]);
+            expect(await press({ key: 'j' })).toBe(false);
+        },
+    );
 
     it('is not there without the right or without AI', async () => {
         start(false);

@@ -19,6 +19,8 @@ use Illuminate\Validation\ValidationException;
 /** People in projects with their roles there; an invitation can bring them along (S-1789). */
 final class Members
 {
+    private const string RIGHT = 'projects.members.manage';
+
     public function __construct(private readonly Permissions $permissions, private readonly RoleManager $roles, private readonly AuditLog $audit) {}
 
     /** Nobody hands out or takes away more than they hold themselves in this project. */
@@ -41,7 +43,9 @@ final class Members
         if ($person->deactivated_at !== null) {
             throw ValidationException::withMessages([$field => __('projects:errors.member_inactive')]);
         }
-        if (ProjectMember::query()->where('project_id', $project->id)->where('user_id', $person->id)->where('project_role_id', $role->id)->exists()) {
+        $there = ProjectMember::query()->where('project_id', $project->id)->where('user_id', $person->id)->where('project_role_id', $role->id)->first();
+        // Somebody with the right for the whole company adds the person once more: now the place counts for everything (R28-20).
+        if ($there !== null && ! ($there->added_in_project && $this->permissions->allows($actor, self::RIGHT))) {
             throw ValidationException::withMessages([$field => __('projects:errors.member_exists')]);
         }
         $this->add($project, $person, $role, $actor);
@@ -50,8 +54,8 @@ final class Members
     public function add(Project $project, User $person, ProjectRole $role, User $actor): void
     {
         DB::transaction(function () use ($project, $person, $role, $actor): void {
-            $member = ProjectMember::query()->create(['project_id' => $project->id, 'user_id' => $person->id, 'project_role_id' => $role->id]);
-            $this->audit->record('projects.member.added', $member, ['project' => $project->number, 'user' => $person->id, 'role' => $role->key], $actor);
+            $member = ProjectMember::query()->updateOrCreate(['project_id' => $project->id, 'user_id' => $person->id, 'project_role_id' => $role->id], ['added_in_project' => ! $this->permissions->allows($actor, self::RIGHT)]);
+            $this->audit->record('projects.member.added', $member, ['project' => $project->number, 'user' => $person->id, 'role' => $role->key, 'added_in_project' => $member->added_in_project], $actor);
             $this->permissions->flush();
             // Project roles count for the user type (ADR-0003): in the same transaction (BL-033).
             $this->roles->refreshUserType($person);

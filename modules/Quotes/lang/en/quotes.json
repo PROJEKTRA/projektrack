@@ -353,5 +353,8 @@
     "assistant.quote": "Quote",
     "assistant.no_quote": "No accepted quote waiting for an invoice fits.",
     "assistant.no_company": "No active customer has this name or number.",
-    "assistant.draft": "A draft is made. Nothing is sent. The program sets the number, the validity and the tax."
+    "assistant.draft": "A draft is made. Nothing is sent. The program sets the number, the validity and the tax.",
+    "no_lines": "This quote has no items yet.",
+    "add_lines": "Add items",
+    "tax": "Tax"
 }

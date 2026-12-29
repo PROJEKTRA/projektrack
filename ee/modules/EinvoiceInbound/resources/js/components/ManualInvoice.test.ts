@@ -89,7 +89,7 @@ beforeEach(() => {
 });
 
 it('sends whole minor units and never an amount it cannot read (S-1748)', async () => {
-    const page = await filled(['100,00', '17,005', '117.00']);
+    const page = await filled(['100,00', '17,0051', '117.00']);
     await page.get('form').trigger('submit');
     expect(sent).toEqual([]);
     expect(page.text()).toContain('einvoice_inbound:manual.unreadable');

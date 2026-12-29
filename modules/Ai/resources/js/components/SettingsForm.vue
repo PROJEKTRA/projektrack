@@ -86,12 +86,14 @@ function save(): void {
             <TextField
                 v-model="form.month_cost"
                 name="month_cost"
+                inputmode="decimal"
                 :label="$t('ai:settings.month_cost', { currency })"
                 :errors="form.errors"
             />
             <TextField
                 v-model="form.user_month_cost"
                 name="user_month_cost"
+                inputmode="decimal"
                 :label="$t('ai:settings.user_month_cost', { currency })"
                 :errors="form.errors"
             />

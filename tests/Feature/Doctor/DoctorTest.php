@@ -10,6 +10,7 @@ use App\Doctor\DatabaseTimeZone;
 use App\Doctor\Doctor;
 use App\Doctor\Finding;
 use App\Doctor\FindingSource;
+use App\Doctor\LanguageData;
 use App\Files\MalwareScan;
 use App\Http\Middleware\SetSecurityHeaders;
 use App\Models\AuditEntry;
@@ -279,6 +280,25 @@ it('warns when the session time zone of MySQL or MariaDB is not UTC, and says no
         expect($finding())->ok->toBeFalse()->severity->toBe(Finding::WARNING)->detail->toBe($other);
     }
     expect(__('core:doctor.db_time_zone.fix', [], 'en'))->toContain('DB_TIMEZONE=+00:00')->toContain('docs/admin/server.md');
+});
+
+it('warns when the server writes amounts of every language the English way', function () {
+    inProduction();
+    fakeInstance();
+    $finding = fn (): ?Finding => collect(app(Doctor::class)->run(DOCTOR_BASE, false))->firstWhere('check', 'language_data');
+    // The tests run where the languages are complete, as the image must be.
+    expect($finding()?->ok)->toBeTrue();
+
+    $this->app->instance(LanguageData::class, new class extends LanguageData
+    {
+        public function complete(): bool
+        {
+            return false;
+        }
+    });
+    expect($finding())->ok->toBeFalse()->severity->toBe(Finding::WARNING);
+    expect(__('core:doctor.language_data.fix', [], 'en'))->toContain('icu-data-full')
+        ->and((string) file_get_contents(base_path('deploy/docker/Dockerfile')))->toContain('icu-data-full');
 });
 
 it('reads the session time zone of the database only where it can differ from UTC', function () {

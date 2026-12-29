@@ -245,7 +245,7 @@ jobs:
       - name: Update from the last release on ${{ matrix.db.name }}
         if: matrix.php == '8.4'
         env:
-          UPGRADE_FROM: v0.16.0
+          UPGRADE_FROM: v0.29.0
         run: bash tests/upgrade/run.sh
 
   plain-hosting:

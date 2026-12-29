@@ -59,7 +59,7 @@ class ProfileController extends Controller
             'locales' => $this->languages->options(),
             // Regional format and time zone, separate from the language (S-0919).
             'formatLocale' => $user->format_locale,
-            'formats' => $formats->options(App::getLocale()),
+            'formatOptions' => $formats->options(App::getLocale()),
             'timezone' => $user->timezone,
             'timezones' => $formats->timezones(),
             // What the company noted (S-1813): to be seen, not to be changed here.

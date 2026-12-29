@@ -97,7 +97,7 @@ test('cash goes in and out, never below zero, and a wrong entry is reversed (S-1
     expect(number).toBe((await sequence(rows(received))) + 1);
 
     await rows(paid).getByRole('button', { name: 'Ispravi' }).tap();
-    await expect(field('amount')).toHaveValue('30.00');
+    await expect(field('amount')).toHaveValue('30,00');
     await field('reason').fill('Pogresan iznos');
     // A right entry that would overdraw takes the reversal back with it.
     await field('amount').fill(typed(start + 10_001));

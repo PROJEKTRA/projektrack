@@ -100,6 +100,11 @@ function fakeMemberships(array $map): void
         {
             return array_keys(array_filter($this->map, fn (array $projects): bool => array_intersect($projectRoleIds, $projects[$projectId] ?? []) !== []));
         }
+
+        public function entrusted(?string $userId = null, ?array $projectIds = null, ?string $projectRoleId = null): array
+        {
+            return [];
+        }
     });
     app()->forgetScopedInstances();
 }

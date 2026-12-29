@@ -100,7 +100,9 @@ function take(task: Task & { work_package_id: string }): void {
                         $t(
                             failed
                                 ? 'core:common.error_title'
-                                : 'timesheets:tasks.none',
+                                : words.trim() === ''
+                                  ? 'timesheets:tasks.none_open'
+                                  : 'timesheets:tasks.none',
                         )
                     }}
                 </p>

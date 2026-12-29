@@ -38,6 +38,8 @@ enum UserType: string
         'work.transition',
         'work.comment',
         'ai.use',
+        // Every member of a project may start a rule made for hands (module Automation); it does only what the rule says.
+        'automation.run_manual',
     ];
 
     public static function isLight(string $permission): bool

@@ -161,9 +161,17 @@ function quoteDraft(?array $lines = null, array $with = []): Quote
 function quoteSent(?array $lines = null, array $with = []): Quote
 {
     $quote = quoteDraft($lines, $with);
-    test()->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+    test()->post("/quotes/{$quote->id}/send", quoteSeen($quote))->assertSessionHasNoErrors();
 
     return $quote->refresh();
+}
+
+/** @return array{seen: string} what the page of the quote shows now: a draft is sent only with it */
+function quoteSeen(Quote|string $quote): array
+{
+    $quote = Quote::query()->findOrFail(is_string($quote) ? $quote : $quote->id);
+
+    return ['seen' => app(Quotes::class)->seen($quote, $quote->latest())];
 }
 
 /** The path of a fresh link to the quote. */
@@ -347,7 +355,7 @@ it('writes PDF and Word in the language of the customer and never shows a cost',
     $this->get("/quotes/{$quote->id}/docx")->assertNotFound();
     expect($this->get("/quotes/{$quote->id}/pdf")->assertOk()->getContent())->toStartWith('%PDF');
     $this->admin->update(['locale' => 'bs']);
-    $this->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/send", quoteSeen($quote))->assertSessionHasNoErrors();
 
     expect($this->get("/quotes/{$quote->id}/pdf")->assertOk()->getContent())->toStartWith('%PDF');
     $file = (string) tempnam(sys_get_temp_dir(), 'quote');
@@ -367,7 +375,7 @@ it('names what is missing and sends nothing until it is there', function () {
     $quote = quoteDraft([quoteLine(['choice' => 'optional'])], ['valid_until' => '2026-11-04']);
 
     expect(quoteProps($quote)['version']['problems'])->toHaveCount(3);
-    $this->post("/quotes/{$quote->id}/send")->assertSessionHasErrors('quote');
+    $this->post("/quotes/{$quote->id}/send", quoteSeen($quote))->assertSessionHasErrors('quote');
     expect($quote->latest()->status)->toBe('draft');
 });
 
@@ -377,7 +385,7 @@ it('mails the PDF with a link to a valid address only', function () {
     $this->post("/quotes/{$quote->id}/send", ['recipients' => ['not-an-address']])->assertSessionHasErrors('recipients.0');
     expect($quote->latest()->status)->toBe('draft');
 
-    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['buyer@customer.test']])->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/send", [...quoteSeen($quote), 'recipients' => ['buyer@customer.test']])->assertSessionHasNoErrors();
     Notification::assertSentOnDemand(QuoteMail::class, function (QuoteMail $mail, array $channels, AnonymousNotifiable $to): bool {
         $message = $mail->toMail($to);
 
@@ -430,7 +438,7 @@ it('ends the link of a version that a newer one replaces', function () {
     auth()->logout();
     // The old one still counts while the new one is only a draft.
     $this->get($path)->assertOk();
-    $this->actingAs($this->admin)->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+    $this->actingAs($this->admin)->post("/quotes/{$quote->id}/send", quoteSeen($quote))->assertSessionHasNoErrors();
     auth()->logout();
 
     $this->get($path)->assertNotFound();
@@ -521,7 +529,7 @@ it('changes nothing after the acceptance', function () {
     // The newer draft is gone with the acceptance.
     expect($quote->versions()->count())->toBe(1);
     $this->put("/quotes/{$quote->id}", quoteData())->assertSessionHasErrors('quote');
-    $this->post("/quotes/{$quote->id}/send")->assertSessionHasErrors('quote');
+    $this->post("/quotes/{$quote->id}/send", quoteSeen($quote))->assertSessionHasErrors('quote');
     quoteDecision($quote, ['decision' => 'decline'])->assertSessionHasErrors('quote');
     $this->delete("/quotes/{$quote->id}")->assertSessionHasErrors('quote');
 });
@@ -589,7 +597,7 @@ it('works over the API with the scopes it needs', function () {
     $this->putJson("/api/v1/quotes/{$id}", quoteData())->assertOk()->assertJsonPath('net_minor', 400_000);
     // The costing needs the scope of the rates as well.
     $this->getJson("/api/v1/quotes/{$id}/costing")->assertForbidden();
-    $this->postJson("/api/v1/quotes/{$id}/send", [])->assertSuccessful();
+    $this->postJson("/api/v1/quotes/{$id}/send", quoteSeen($id))->assertSuccessful();
     $this->postJson("/api/v1/quotes/{$id}/decision", ['decision' => 'decline', 'decided_on' => '2026-11-05'])->assertSuccessful();
     expect(Quote::query()->findOrFail($id)->latest()->status)->toBe('declined');
     // A declined quote can be offered again as a new version.
@@ -617,7 +625,7 @@ it('puts an alternative in the place of the item above it, only one per item', f
 it('does not send an alternative that replaces nothing', function () {
     $quote = quoteDraft([quoteLine(['choice' => 'alternative']), quoteLine()]);
     expect(quoteProps($quote)['version']['problems'])->toHaveCount(1);
-    $this->post("/quotes/{$quote->id}/send")->assertSessionHasErrors('quote');
+    $this->post("/quotes/{$quote->id}/send", quoteSeen($quote))->assertSessionHasErrors('quote');
 });
 
 it('shows the customer the total of what is ticked, with tax, and of the order afterwards', function () {
@@ -641,15 +649,15 @@ it('refuses reduced tax on hours, because their invoice uses the standard rate',
 it('offers a private customer no extras without their price with tax', function () {
     CompanyTaxProfile::query()->update(['tax_status' => 'private']);
     $quote = quoteDraft([quoteLine(), quoteLine(['choice' => 'optional'])]);
-    $this->post("/quotes/{$quote->id}/send")->assertSessionHasErrors('quote');
+    $this->post("/quotes/{$quote->id}/send", quoteSeen($quote))->assertSessionHasErrors('quote');
     $this->put("/quotes/{$quote->id}", quoteData())->assertSessionHasNoErrors();
-    $this->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/send", quoteSeen($quote))->assertSessionHasNoErrors();
 });
 
 it('does not offer with tax in a currency the invoice could not be in', function () {
     $this->company->update(['currency' => 'USD']);
     $quote = quoteDraft([quoteLine(['job_role_id' => null])]);
-    $this->post("/quotes/{$quote->id}/send")->assertSessionHasErrors('quote');
+    $this->post("/quotes/{$quote->id}/send", quoteSeen($quote))->assertSessionHasErrors('quote');
 });
 
 it('saves and sends nothing over a change nobody saw', function () {
@@ -667,6 +675,26 @@ it('saves and sends nothing over a change nobody saw', function () {
     // A form from before the sending does not start version 2.
     $this->put("/quotes/{$quote->id}", [...quoteData(), 'seen' => $seen])->assertSessionHasErrors('quote');
     expect($quote->latest()->version)->toBe(1);
+});
+
+it('sends a draft only with what the person saw of it, on the page and over the API (retest of 0.29, S1)', function () {
+    $quote = quoteDraft();
+    $this->post("/quotes/{$quote->id}/send")->assertSessionHasErrors('seen');
+    $this->post("/quotes/{$quote->id}/send", ['seen' => null, 'recipients' => ['buyer@customer.test']])->assertSessionHasErrors('seen');
+    expect($quote->latest()->status)->toBe('draft')->and(QuoteDelivery::query()->count())->toBe(0);
+    $this->post("/quotes/{$quote->id}/send", quoteSeen($quote))->assertSessionHasNoErrors();
+    // What was sent goes out again as it is; the draft of its next version does not.
+    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['buyer@customer.test']])->assertSessionHasNoErrors();
+    $this->put("/quotes/{$quote->id}", quoteData([quoteLine(['unit_price' => '1'])]))->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/send")->assertSessionHasErrors('seen');
+
+    $this->withToken(app(ApiTokens::class)->create($this->admin, 't', ['quotes:read', 'quotes:write'], 30)['secret']);
+    auth()->logout();
+    auth()->forgetGuards();
+    $this->postJson("/api/v1/quotes/{$quote->id}/send", [])->assertUnprocessable()->assertJsonValidationErrors('seen');
+    expect([$quote->latest()->version, $quote->latest()->status])->toBe([2, 'draft']);
+    $this->postJson("/api/v1/quotes/{$quote->id}/send", quoteSeen($quote))->assertSuccessful();
+    expect($quote->latest()->status)->toBe('sent');
 });
 
 it('drops an accidental next version and keeps the one the customer has', function () {
@@ -695,7 +723,7 @@ it('keeps through which link a decision came', function (bool $mailed) {
     Notification::fake();
     $quote = quoteDraft();
     if ($mailed) {
-        $this->post("/quotes/{$quote->id}/send", ['recipients' => ['buyer@customer.test']])->assertSessionHasNoErrors();
+        $this->post("/quotes/{$quote->id}/send", [...quoteSeen($quote), 'recipients' => ['buyer@customer.test']])->assertSessionHasNoErrors();
         app(TenantContext::class)->set($this->tenant);
         $url = '';
         Notification::assertSentOnDemand(QuoteMail::class, function (QuoteMail $mail, array $channels, AnonymousNotifiable $to) use (&$url): bool {
@@ -706,7 +734,7 @@ it('keeps through which link a decision came', function (bool $mailed) {
         auth()->logout();
         $path = (string) parse_url($url, PHP_URL_PATH);
     } else {
-        $this->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+        $this->post("/quotes/{$quote->id}/send", quoteSeen($quote))->assertSessionHasNoErrors();
         $path = quoteLinkPath($quote);
     }
     $this->post("{$path}/accept", ['name' => 'Bea'])->assertSessionHasNoErrors();
@@ -766,7 +794,7 @@ it('splits the discount by the largest remainder, whatever the order of the line
     // ADR-0004 2.2, T5: 100.20 at 19 % and 50.60 at 7 %, 3 % off 150.80 is 4.52: 3.00 and 1.52.
     $price = ['standard' => '100.20', 'reduced' => '50.60'];
     $quote = quoteDraft(array_map(fn (string $c): array => quoteLine(['kind' => 'material', 'job_role_id' => null, 'unit' => 'piece', 'quantity' => '1', 'unit_price' => $price[$c], 'rate_class' => $c]), $classes), ['discount' => '3']);
-    $this->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/send", quoteSeen($quote))->assertSessionHasNoErrors();
     expect(array_column($quote->latest()->content()['groups'], 'net_minor', 'rate_ppm'))->toEqualCanonicalizing([190_000 => 9_720, 70_000 => 4_908]);
 })->with([[['standard', 'reduced']], [['reduced', 'standard']]]);
 
@@ -786,7 +814,7 @@ it('takes the changed price of a role into the margin and the project from versi
     $this->put("/quotes/{$quote->id}", quoteData([quoteLine(['unit_price' => '120'])]))->assertSessionHasNoErrors();
     $version = quoteProps($quote)['version'];
     expect($version['net_minor'])->toBe(480_000)->and($version['margin_minor'])->toBe(240_000);
-    $this->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/send", quoteSeen($quote))->assertSessionHasNoErrors();
     quoteDecision($quote)->assertSessionHasNoErrors();
     $this->post("/quotes/{$quote->id}/project", ['name' => 'Rollout', 'start_date' => '2026-12-01'])->assertSessionHasNoErrors();
     expect(Project::query()->sole()->budget_minor)->toBe(480_000);
@@ -844,7 +872,7 @@ it('quotes somebody new with name, address and email only, and finds them again 
 
     // Sent like any quote, to the person just entered.
     $this->put("/quotes/{$quote->id}", quoteData())->assertSessionHasNoErrors();
-    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['info@nordlicht.example']])->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/send", [...quoteSeen($quote), 'recipients' => ['info@nordlicht.example']])->assertSessionHasNoErrors();
 });
 
 it('checks the tax data of somebody new like those of a customer (GS-01)', function (array $with, string $field) {
@@ -869,7 +897,7 @@ it('makes a prospect a customer when they accept, unless switched off (GS-01)', 
     app(Settings::class)->save('quotes', [...app(Settings::class)->values('quotes'), 'convert_prospect_on_accept' => $convert], $this->admin);
     app()->forgetScopedInstances();
     $quote = prospectQuote();
-    $this->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/send", quoteSeen($quote))->assertSessionHasNoErrors();
     quoteDecision($quote)->assertSessionHasNoErrors();
 
     expect(prospectOf($quote)->kind)->toBe($convert ? 'customer' : 'prospect')
@@ -960,7 +988,7 @@ it('never erases what was not written down through a quote (GS-02)', function ()
 
 it('leaves nothing personal in the quote of an erased prospect (GS-02)', function () {
     $quote = prospectQuote();
-    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['info@nordlicht.example']])->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/send", [...quoteSeen($quote), 'recipients' => ['info@nordlicht.example']])->assertSessionHasNoErrors();
     $path = quoteLinkPath($quote);
     $this->actingAs($this->admin);
     // A link copied for a named address, ended since: its address goes too (S-1724).
@@ -1045,9 +1073,9 @@ it('needs the rights to contacts and tax data to erase (GS-02)', function (strin
 
 it('is not held by a version that a newer one replaced (GS-02)', function () {
     $quote = prospectQuote();
-    $this->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/send", quoteSeen($quote))->assertSessionHasNoErrors();
     $this->put("/quotes/{$quote->id}", quoteData())->assertSessionHasNoErrors();
-    $this->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/send", quoteSeen($quote))->assertSessionHasNoErrors();
     quoteDecision($quote->refresh(), ['decision' => 'decline'])->assertSessionHasNoErrors();
     $this->actingAs($this->admin);
 
@@ -1057,7 +1085,7 @@ it('is not held by a version that a newer one replaced (GS-02)', function () {
 
 it('takes the name out of notices and draft lines, and nobody accepts afterwards (GS-02)', function () {
     $quote = prospectQuote();
-    $this->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/send", quoteSeen($quote))->assertSessionHasNoErrors();
     $path = quoteLinkPath($quote);
     $this->post("{$path}/decline", ['name' => 'Nora Muster'])->assertSessionHasNoErrors();
     $this->actingAs($this->admin);
@@ -1080,7 +1108,7 @@ it('takes the name out of notices and draft lines, and nobody accepts afterwards
 
 it('does not turn an erased record into a customer (GS-02)', function () {
     $quote = prospectQuote();
-    $this->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/send", quoteSeen($quote))->assertSessionHasNoErrors();
     // Run out today, without moving the clock past the session.
     DB::table('quote_versions')->where('quote_id', $quote->id)->update(['sent_at' => '2026-11-04 09:00:00']);
     DB::table('companies')->where('id', $quote->company_id)->update(['prospect_activity_on' => '2025-01-01']);
@@ -1175,13 +1203,13 @@ function quoteMails(): array
 it('sends to a typed address and keeps it as a contact when asked (GS-03)', function () {
     Notification::fake();
     $quote = quoteDraft();
-    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['New.Buyer@Nordlicht.example'], 'save_contacts' => true])->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/send", [...quoteSeen($quote), 'recipients' => ['New.Buyer@Nordlicht.example'], 'save_contacts' => true])->assertSessionHasNoErrors();
     app(TenantContext::class)->set($this->tenant);
 
     expect(array_keys(quoteMails()))->toBe(['new.buyer@nordlicht.example'])
         ->and(Contact::query()->where('company_id', $quote->company_id)->where('email_normalized', 'new.buyer@nordlicht.example')->count())->toBe(1);
     // Again: the contact is there once.
-    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['new.buyer@nordlicht.example'], 'save_contacts' => true])->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/send", [...quoteSeen($quote), 'recipients' => ['new.buyer@nordlicht.example'], 'save_contacts' => true])->assertSessionHasNoErrors();
     app(TenantContext::class)->set($this->tenant);
     expect(Contact::query()->where('email_normalized', 'new.buyer@nordlicht.example')->count())->toBe(1);
 });
@@ -1189,7 +1217,7 @@ it('sends to a typed address and keeps it as a contact when asked (GS-03)', func
 it('gives only the recipients a link, and copies the PDF alone (GS-03)', function () {
     Notification::fake();
     $quote = quoteDraft();
-    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['buyer@customer.test'], 'cc' => ['boss@firm.example'], 'bcc' => ['me@firm.example']])->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/send", [...quoteSeen($quote), 'recipients' => ['buyer@customer.test'], 'cc' => ['boss@firm.example'], 'bcc' => ['me@firm.example']])->assertSessionHasNoErrors();
     app(TenantContext::class)->set($this->tenant);
     $mails = quoteMails();
 
@@ -1204,7 +1232,7 @@ it('gives only the recipients a link, and copies the PDF alone (GS-03)', functio
 it('sends own words with the placeholders filled in, and seals none of them (GS-03)', function () {
     Notification::fake();
     $quote = quoteDraft();
-    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['buyer@customer.test'], 'subject' => 'Offer {number}', 'message' => "Hello Nora,\nhere is [the offer](https://evil.example) for {title} from {seller}."])->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/send", [...quoteSeen($quote), 'recipients' => ['buyer@customer.test'], 'subject' => 'Offer {number}', 'message' => "Hello Nora,\nhere is [the offer](https://evil.example) for {title} from {seller}."])->assertSessionHasNoErrors();
     app(TenantContext::class)->set($this->tenant);
     $mail = quoteMails()['buyer@customer.test'][0];
     $version = $quote->refresh()->latest();
@@ -1246,7 +1274,7 @@ it('limits how many addresses one person mails a day (GS-03)', function () {
     RateLimiter::increment("quote-mail:{$this->admin->tenant_id}:{$this->admin->id}", 86_400, 99);
 
     $this->post("/quotes/{$quote->id}/send", ['recipients' => ['a@x.example', 'b@x.example']])->assertSessionHasErrors('recipients');
-    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['a@x.example']])->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/send", [...quoteSeen($quote), 'recipients' => ['a@x.example']])->assertSessionHasNoErrors();
     app(TenantContext::class)->set($this->tenant);
     $this->post("/quotes/{$quote->id}/send", ['recipients' => ['b@x.example']])->assertSessionHasErrors('recipients');
     expect(QuoteDelivery::query()->count())->toBe(1);
@@ -1255,7 +1283,7 @@ it('limits how many addresses one person mails a day (GS-03)', function () {
 it('keeps amounts readable in an own message and Markdown harmless (GS-03)', function () {
     Notification::fake();
     $quote = quoteDraft();
-    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['buyer@customer.test'], 'message' => "Price 1.200,00 (net) - see www.example.com\n- [a](https://evil.example)\n1. *bold*"])->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/send", [...quoteSeen($quote), 'recipients' => ['buyer@customer.test'], 'message' => "Price 1.200,00 (net) - see www.example.com\n- [a](https://evil.example)\n1. *bold*"])->assertSessionHasNoErrors();
     app(TenantContext::class)->set($this->tenant);
     $lines = implode("\n", quoteMails()['buyer@customer.test'][0]->introLines);
 
@@ -1272,7 +1300,7 @@ it('does not carry the name of one customer into the copy for another (GS-04)', 
 
     // Of an erased record no sent text is carried on either.
     $this->put("/quotes/{$quote->id}", quoteData(null, ['intro' => 'Dear Nora']))->assertSessionHasNoErrors();
-    $this->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/send", quoteSeen($quote))->assertSessionHasNoErrors();
     app(TenantContext::class)->set($this->tenant);
     DB::table('companies')->where('id', $quote->company_id)->update(['prospect_erased_on' => '2026-11-05']);
     $this->actingAs($this->admin)->post("/quotes/{$quote->id}/duplicate", ['company_id' => $other->id])->assertSessionHasNoErrors();
@@ -1413,7 +1441,7 @@ it('drafts no invoice from a quote that is not accepted, for a prospect or witho
     app()->forgetScopedInstances();
     $quote = prospectQuote();
     test()->put("/quotes/{$quote->id}", quoteData())->assertSessionHasNoErrors();
-    test()->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+    test()->post("/quotes/{$quote->id}/send", quoteSeen($quote))->assertSessionHasNoErrors();
     quoteDecision($quote->refresh())->assertSessionHasNoErrors();
     $this->post("/quotes/{$quote->id}/invoice")->assertSessionHasErrors('quote');
     expect(Invoice::query()->count())->toBe(0);
@@ -1555,7 +1583,7 @@ it('mails a quote to an allowed domain as before (BL-061)', function () {
     quoteAllowDomains('customer.test');
     $quote = quoteDraft();
 
-    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['Buyer@Customer.test']])->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/send", [...quoteSeen($quote), 'recipients' => ['Buyer@Customer.test']])->assertSessionHasNoErrors();
     app(TenantContext::class)->set($this->tenant);
 
     // The link itself says whom it is for, so a link of a mail tried twice is judged as well (BL-156).
@@ -1568,7 +1596,7 @@ it('does not mail a quote that waited in the queue when the policy changed meanw
     Notification::fake();
     $quote = quoteDraft();
     Bus::fake([SendQuote::class]);
-    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['spy@evil.example']])->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/send", [...quoteSeen($quote), 'recipients' => ['spy@evil.example']])->assertSessionHasNoErrors();
     app(TenantContext::class)->set($this->tenant);
     $delivery = QuoteDelivery::query()->sole();
 
@@ -1586,7 +1614,7 @@ it('does not mail a quote that waited in the queue when the policy changed meanw
 it('lists the link of a quote mailed outside a later policy and revokes it (BL-061)', function () {
     Notification::fake();
     $quote = quoteDraft();
-    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['spy@evil.example', 'buyer@customer.test']])->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/send", [...quoteSeen($quote), 'recipients' => ['spy@evil.example', 'buyer@customer.test']])->assertSessionHasNoErrors();
     app(TenantContext::class)->set($this->tenant);
     $link = SharedLink::query()->where('id', QuoteDelivery::query()->where('recipient', 'spy@evil.example')->value('shared_link_id'))->sole();
     // A copied link has no address and is not judged.
@@ -1871,7 +1899,7 @@ it('numbers quotes in their own series and format (S-1711)', function () {
     expect(quoteDraft()->number)->toBe('010/26');
 
     // The same for the customer's download behind the link.
-    $this->post("/quotes/{$first->id}/send")->assertSessionHasNoErrors();
+    $this->post("/quotes/{$first->id}/send", quoteSeen($first))->assertSessionHasNoErrors();
     $shared = $this->get(quoteLinkPath($first->refresh()).'/pdf')->assertOk()->headers->get('Content-Disposition');
     expect($shared)->toContain('filename="007-26-v1.pdf"');
 });
@@ -1920,7 +1948,7 @@ it('records the acceptance and makes the invoice draft in one step, and a prospe
     app(Settings::class)->save('quotes', [...app(Settings::class)->values('quotes'), 'convert_prospect_on_accept' => false], $this->admin);
     app()->forgetScopedInstances();
     $quote = prospectQuote();
-    $this->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/send", quoteSeen($quote))->assertSessionHasNoErrors();
     expect(prospectOf($quote)->kind)->toBe('prospect');
 
     quoteAcceptInvoice($quote->refresh())->assertSessionHasNoErrors()->assertRedirect();
@@ -1946,7 +1974,7 @@ it('takes the chosen optional lines into the draft and its net is the accepted n
 
 it('saves nothing when the draft cannot be made, and says the reason (S-1720)', function () {
     $quote = prospectQuote();
-    $this->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/send", quoteSeen($quote))->assertSessionHasNoErrors();
     $this->mock(InvoiceDrafts::class, fn ($mock) => $mock->shouldReceive('agreed')->andThrow(ValidationException::withMessages(['quote' => 'No draft today.'])));
     app()->forgetScopedInstances();
 
@@ -1978,7 +2006,7 @@ it('asks who accepted, refuses a quote that was not offered or no longer holds, 
 
 it('accepts and invoices a quote for a prospect without tax data, and the draft says what is missing (S-1720)', function () {
     $quote = prospectQuote();
-    $this->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/send", quoteSeen($quote))->assertSessionHasNoErrors();
     // A quote is not sent without tax data; they are gone by the time the yes arrives.
     $company = prospectOf($quote);
     $company->taxProfiles()->delete();
@@ -2270,7 +2298,7 @@ it('previews a quote only for who may edit, only for a draft, and refuses what a
         ->assertUnprocessable()->assertJsonValidationErrors('quote');
     expect($quote->latest()->net_minor)->toBe(400_000)->and($quote->latest()->lines()->count())->toBe(1);
 
-    $this->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/send", quoteSeen($quote))->assertSessionHasNoErrors();
     $this->postJson("/quotes/{$quote->id}/draft-preview", quoteData())->assertNotFound();
     expect($quote->versions()->count())->toBe(1);
 
@@ -2538,7 +2566,7 @@ it('gives and removes the data of an outside person by address (S-1783, BL-176)'
     $quotes = [];
     foreach (['open', 'declined', 'accepted'] as $state) {
         $quote = $quotes[$state] = quoteDraft(null, ['title' => $state]);
-        $this->post("/quotes/{$quote->id}/send", ['recipients' => ['Nora@Customer.test'], 'message' => "About {$state}"])->assertSessionHasNoErrors();
+        $this->post("/quotes/{$quote->id}/send", [...quoteSeen($quote), 'recipients' => ['Nora@Customer.test'], 'message' => "About {$state}"])->assertSessionHasNoErrors();
         app(TenantContext::class)->set($this->tenant);
         if ($state !== 'open') {
             $link = QuoteDelivery::query()->latest('id')->firstOrFail()->shared_link_id;
@@ -2584,7 +2612,7 @@ it('gives and removes the data of an outside person by address (S-1783, BL-176)'
 it('keeps a quote that led to something whole, and finds answers through a copied link (S-1783, review)', function () {
     Notification::fake();
     $quote = quoteDraft(null, ['title' => 'Two versions']);
-    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['other@customer.test'], 'message' => 'Hello'])->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/send", [...quoteSeen($quote), 'recipients' => ['other@customer.test'], 'message' => 'Hello'])->assertSessionHasNoErrors();
     $this->post("/quotes/{$quote->id}/link", ['recipient' => 'nora@customer.test'])->assertSessionHasNoErrors();
     app(TenantContext::class)->set($this->tenant);
     $link = SharedLink::query()->where('recipient', 'nora@customer.test')->sole();
@@ -2608,7 +2636,7 @@ it('keeps a quote that led to something whole, and finds answers through a copie
 it('keeps an unanswered quote for some time after its last day, as an acceptance may still be entered (S-1783, review)', function () {
     Notification::fake();
     $quote = quoteDraft(null, ['title' => 'Late']);
-    $this->post("/quotes/{$quote->id}/send", ['recipients' => ['nora@customer.test'], 'message' => 'Hello'])->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/send", [...quoteSeen($quote), 'recipients' => ['nora@customer.test'], 'message' => 'Hello'])->assertSessionHasNoErrors();
     app(TenantContext::class)->set($this->tenant);
     $data = app(ContactData::class);
     DB::table('quote_versions')->where('quote_id', $quote->id)->update(['valid_until' => now()->subDays(80)->toDateString()]);
@@ -2672,7 +2700,7 @@ it('drafts the invoice of a quote in the look of the customer, not in that of th
     $quote = quoteDraft();
     $this->put("/quotes/{$quote->id}/look", ['look' => $other->id])->assertSessionHasNoErrors();
     $looks->choose($quote->company_id, $studio->id, $this->admin);
-    $this->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+    $this->post("/quotes/{$quote->id}/send", quoteSeen($quote))->assertSessionHasNoErrors();
     quoteDecision($quote)->assertSessionHasNoErrors();
     $this->post("/quotes/{$quote->id}/invoice")->assertSessionHasNoErrors();
     app()->forgetScopedInstances();

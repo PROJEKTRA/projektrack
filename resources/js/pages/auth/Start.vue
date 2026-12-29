@@ -20,7 +20,7 @@ defineOptions({
 });
 
 const props = defineProps<{
-    name: string;
+    personName: string;
     locales: { value: string; label: string }[];
     timezones: { value: string; label: string }[];
     tenantTimezone: string;
@@ -33,7 +33,7 @@ const language = navigator.languages
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 const form = useForm({
-    name: props.name,
+    name: props.personName,
     locale: language ?? '',
     timezone:
         zone !== props.tenantTimezone &&
