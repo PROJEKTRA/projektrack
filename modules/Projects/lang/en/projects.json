@@ -261,6 +261,7 @@
     "title": "Projects",
     "top_level": "Top level",
     "errors.member_inactive": "This person is deactivated and cannot join a project.",
+    "errors.member_customer": "This account belongs to a customer, so it cannot join a project.",
     "view.label": "View of the work packages",
     "view.list": "List",
     "view.board": "Board",

@@ -261,6 +261,7 @@
     "title": "Projekte",
     "top_level": "Oberste Ebene",
     "errors.member_inactive": "Diese Person ist deaktiviert und kann keinem Projekt beitreten.",
+    "errors.member_customer": "Dieses Konto gehört zu einem Kunden und kann keinem Projekt beitreten.",
     "view.label": "Ansicht der Arbeitspakete",
     "view.list": "Liste",
     "view.board": "Board",

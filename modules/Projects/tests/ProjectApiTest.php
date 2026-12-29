@@ -270,3 +270,12 @@ it('refuses an end before the start of a work package also when only one of them
     $row = WorkPackage::query()->findOrFail($id);
     expect($row->start_date?->toDateString())->toBe('2027-03-01')->and($row->end_date)->toBeNull();
 });
+
+it('takes no account of a customer as a member of a project', function () {
+    $project = paProject();
+    $lena = User::factory()->create(['user_type' => 'portal']);
+    $role = ProjectRole::query()->where('key', 'project_member')->firstOrFail();
+    $this->postJson("/api/v1/projects/{$project->id}/members", ['user_id' => $lena->id, 'project_role_id' => $role->id], paToken($this->selma))
+        ->assertUnprocessable()->assertJsonPath('errors.user_id.0', __('projects:errors.member_customer'));
+    expect(ProjectMember::query()->where('user_id', $lena->id)->exists())->toBeFalse();
+});
