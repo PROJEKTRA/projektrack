@@ -56309,6 +56309,10 @@
                                     "name"
                                 ],
                                 "properties": {
+                                    "version": {
+                                        "type": "integer",
+                                        "description": "The version the customer decided on. With it, the decision is refused (422) when a newer one was sent meanwhile."
+                                    },
                                     "decided_on": {
                                         "type": "string",
                                         "format": "date"
@@ -57603,6 +57607,10 @@
                                     "decided_on"
                                 ],
                                 "properties": {
+                                    "version": {
+                                        "type": "integer",
+                                        "description": "The version the customer decided on. With it, the decision is refused (422) when a newer one was sent meanwhile."
+                                    },
                                     "decision": {
                                         "type": "string",
                                         "enum": [

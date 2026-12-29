@@ -488,6 +488,30 @@ describe('the assistant (S-1861 to S-1863)', () => {
             minutes: '150',
         });
     });
+
+    it('never sends digits it could not read as hours, which would be minutes', async () => {
+        const page = await ask(
+            answer([
+                step({
+                    fields: [
+                        field({
+                            name: 'minutes',
+                            kind: 'duration',
+                            value: '90',
+                        }),
+                    ] as Proposed['fields'],
+                }),
+            ]),
+        );
+        const hours = page.find<HTMLInputElement>('input[name="minutes"]');
+        hours.element.value = '000090';
+        await hours.trigger('change');
+        http.requestJson.mockResolvedValueOnce(done('b1'));
+        await confirm(page);
+        expect(http.requestJson.mock.calls[1][2].values).toEqual({
+            minutes: '000090 h',
+        });
+    });
 });
 
 /** Chooses a file; what the server read of it is the answer. */

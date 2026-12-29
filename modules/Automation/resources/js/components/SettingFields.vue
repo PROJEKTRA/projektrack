@@ -28,9 +28,10 @@ const values = defineModel<Values>({ required: true });
 
 const text = (key: string) => String(values.value[key] ?? '');
 
-// An amount from before S-1944 was kept as typed; the person sees it as it is read now.
+// An amount from before S-1944 was kept as typed; the person sees it as it is read now. One already read stays:
+// the field is made anew when its step moves, and "1.500" would become 1500 in Bosnian.
 for (const s of props.settings) {
-    if (s.kind === 'amount') {
+    if (s.kind === 'amount' && !/^\d+(\.\d+)?$/.test(text(s.key))) {
         values.value[s.key] = readDecimal(text(s.key));
     }
 }

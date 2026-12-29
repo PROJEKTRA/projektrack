@@ -74,7 +74,7 @@ class SendQuote implements ShouldBeEncrypted, ShouldQueue
             $locale = is_string($content['locale'] ?? null) ? $content['locale'] : 'bs';
             $number = "{$version->quote->number} v{$version->version}";
             $strings = app(Strings::class);
-            $values = ['number' => $number, 'title' => $version->quote->title, 'seller' => is_array($content['seller'] ?? null) && is_string($content['seller']['name'] ?? null) ? $content['seller']['name'] : ''];
+            $values = ['number' => $number, 'title' => is_string($content['title'] ?? null) ? $content['title'] : $version->quote->title, 'seller' => is_array($content['seller'] ?? null) && is_string($content['seller']['name'] ?? null) ? $content['seller']['name'] : ''];
             $args = AppNotice::escapeMarkdown($values);
             $own = fn (string $text): string => strtr($text, ['{number}' => $values['number'], '{title}' => $values['title'], '{seller}' => $values['seller']]);
             $mail = (new MailMessage)->subject($delivery->subject !== null ? $own($delivery->subject) : $strings->get('quotes:send.subject', ['number' => $number], $locale));

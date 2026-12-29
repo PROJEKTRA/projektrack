@@ -44,6 +44,19 @@ describe('a budget as typed (S-1944)', () => {
         },
     );
 
+    it('refuses more than the server keeps in a currency with three decimals, and names that limit', () => {
+        const { values, errors } = readBudget(
+            { budget_minor: '2000000000' },
+            'KWD',
+        );
+        expect(values.budget_minor).toBeNull();
+        expect(errors.budget_minor).toMatch(/1\D000\D000\D000\D000/);
+        expect(
+            readBudget({ budget_minor: '1000000000' }, 'KWD').values
+                .budget_minor,
+        ).toBe(1_000_000_000_000);
+    });
+
     it.each([
         ['bs', '120', 7200],
         ['bs', '37:30', 2250],

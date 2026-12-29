@@ -13,6 +13,7 @@ import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { readDecimal } from '@/lib/decimal';
 import { formatHours, parseHours } from '@/lib/hours';
 import AssistantLines from './AssistantLines.vue';
 import { canTakeAll, chosenOf, optionsOf, takeAll } from '../talk';
@@ -85,9 +86,15 @@ function set(field: Field, value: string | boolean | Line[]): void {
     delete step.value.errors[field.name];
 }
 
-/** Typed as "1:30" or "1,5"; what is neither goes as it is, and the program refuses it. */
+/** Typed as "1:30" or "1,5"; what is neither is refused by the program, which would take bare digits as minutes. */
 const setHours = (field: Field, value: string): void =>
-    set(field, String(parseHours(value) ?? value));
+    set(
+        field,
+        String(
+            parseHours(readDecimal(value)) ??
+                value.replace(/^\s*\d+\s*$/, '$& h'),
+        ),
+    );
 </script>
 
 <template>

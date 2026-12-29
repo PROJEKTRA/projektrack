@@ -12,6 +12,8 @@ import { parseMinor } from '@/lib/money';
 /** The most `parseHours` and `parseMinor` read: five digits of hours, ten of money. */
 const MOST_HOURS = 99_999;
 const MOST_MONEY = 9_999_999_999;
+/** The most minor units the server keeps for a budget. */
+const MOST_MINOR = 1_000_000_000_000;
 
 /** Hours as the person writes them ("1.500" is 1500 in Bosnian), in minutes; null if they cannot be read. */
 export const readHours = (text: string): number | null =>
@@ -45,12 +47,17 @@ export function readBudget(
 
     if (typed.budget_minor !== undefined) {
         const text = typed.budget_minor.trim();
-        values.budget_minor = text === '' ? null : parseMinor(text, currency);
+        const minor = parseMinor(text, currency);
+        values.budget_minor =
+            minor !== null && minor > MOST_MINOR ? null : minor;
 
         if (text !== '' && values.budget_minor === null) {
             errors.budget_minor = t('projects:errors.budget_amount', {
                 max: formatMoney(
-                    (MOST_MONEY + 1) * 10 ** fractionDigits(currency) - 1,
+                    Math.min(
+                        (MOST_MONEY + 1) * 10 ** fractionDigits(currency) - 1,
+                        MOST_MINOR,
+                    ),
                     currency,
                 ),
             });

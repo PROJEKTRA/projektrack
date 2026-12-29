@@ -4,7 +4,7 @@
 -->
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { computed, nextTick, ref, useTemplateRef } from 'vue';
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController';
 import ProjectController from '@/actions/Modules/Projects/Http/ProjectController';
 import QuoteController from '@/actions/Modules/Quotes/Http/QuoteController';
@@ -270,14 +270,31 @@ const send = useForm({
 /** Addresses typed into one field, separated by comma, semicolon or space. */
 const typed = (text: string): string[] => text.split(/[\s,;]+/).filter(Boolean);
 
+// What the person sees when the dialog opens is what they send or decide on; a page read anew behind it does not
+// change that (S-1946). After a refusal over a change, the dialog shows the quote as it is now.
+watch(dialog, (name) => {
+    if (name === 'send') {
+        send.seen = props.version.seen;
+    } else if (name === 'decide') {
+        decision.version = props.version.version;
+    }
+});
+
 function sendNow(): void {
-    send.seen = props.version.seen;
     send.transform(({ other, cc, bcc, ...data }) => ({
         ...data,
         recipients: [...data.recipients, ...typed(other)],
         cc: typed(cc),
         bcc: typed(bcc),
-    })).post(QuoteController.send.url(props.quote.id), close);
+    })).post(QuoteController.send.url(props.quote.id), {
+        ...close,
+        onError: async (errors: Record<string, string>) => {
+            if (errors.quote) {
+                await nextTick();
+                send.seen = props.version.seen;
+            }
+        },
+    });
 }
 
 /** The first message of a list field, whichever entry it is about. */
@@ -323,6 +340,7 @@ function askLink(): void {
 const ending = useForm({});
 const discard = useForm({});
 const decision = useForm({
+    version: 0,
     decision: 'accept',
     decided_on: props.today,
     name: '',

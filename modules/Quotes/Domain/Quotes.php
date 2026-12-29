@@ -625,9 +625,9 @@ final class Quotes
                 'delivery' => DeliveryNote::query()->where('quote_id', $locked->id)->whereNull('cancelled_at')->orderBy('number')->pluck('number')->implode(', '),
             ]));
 
-            // The quote showed a tax case; where today's differs, the team is told on the draft.
+            // The quote showed a tax; where today's case or rate differs, the team is told on the draft.
             $groups = $version->content()['groups'] ?? null;
-            $quoted = array_values(array_unique(array_filter(array_column(is_array($groups) ? $groups : [], 'case'), is_string(...))));
+            $quoted = array_values(array_unique(array_map(fn (mixed $g): string => is_array($g) && is_string($g['case'] ?? null) && is_int($g['rate_ppm'] ?? null) ? "{$g['case']} {$g['rate_ppm']}" : '', is_array($groups) ? $groups : [])));
             $now = $this->invoices->taxCases($id);
             sort($quoted);
             sort($now);
