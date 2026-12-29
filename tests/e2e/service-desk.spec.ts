@@ -5,7 +5,13 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { business, PASSWORD, sideways, signIn } from './support';
+import {
+    business,
+    confirmWithCode,
+    PASSWORD,
+    sideways,
+    signIn,
+} from './support';
 
 // A contact of a customer sends a request in the portal, staff answer it in the task, and the contact reads the
 // answer (S-1895, S-1896, S-1973). On a tablet both ways, and from right to left (S-1975).
@@ -98,6 +104,14 @@ test('a request goes from the portal to the task and its answer back', async ({
     await staff.getByRole('link', { name: 'E2E Customer GmbH' }).click();
     await expect(staff.getByTestId('portal-card')).toBeVisible();
     await fits(staff, 'customer');
+
+    // The list of people names the role of the contact.
+    await staff.goto('/admin/users');
+    await confirmWithCode(staff, 'desk');
+    await staff.waitForURL('**/admin/users');
+    await expect(
+        staff.getByRole('row').filter({ hasText: CONTACT }),
+    ).toContainText('Klijent');
 
     // From right to left.
     await portal.goto('/portal/settings');
