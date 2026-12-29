@@ -356,5 +356,20 @@
     "assistant.draft": "Un brouillon est créé. Rien n’est envoyé. Le programme fixe le numéro, la validité et la taxe.",
     "no_lines": "Ce devis n'a pas encore de lignes.",
     "add_lines": "Ajouter des lignes",
-    "tax": "Taxe"
+    "tax": "Taxe",
+    "auto.sent": "Un devis est envoyé",
+    "auto.accepted": "Un devis est accepté",
+    "auto.declined": "Un devis est refusé",
+    "auto.ending": "Un devis prend fin dans trois jours sans réponse",
+    "auto.ended": "Un devis a expiré sans réponse",
+    "auto.template.ask": "Relancer un devis avant sa fin",
+    "auto.template.ask_hint": "Trois jours avant le dernier jour, vous recevez un message si personne n’a répondu.",
+    "auto.template.ask_text": "'{{quote.number}}' pour '{{quote.customer}}' de '{{quote.amount}}' est valable jusqu’au '{{quote.until}}' et reste sans réponse. C’est le moment de demander.",
+    "auto.template.accepted": "Prévenir le chef de projet quand un devis est accepté",
+    "auto.template.accepted_hint": "Vous choisissez qui est prévenu.",
+    "auto.template.accepted_text": "'{{quote.number}}' de '{{quote.customer}}' d’un montant de '{{quote.amount}}' est accepté.",
+    "rights.approve": "Approuver les devis des autres",
+    "rights.approve_help": "Donner ou refuser l’approbation qu’un devis demande à partir du montant des paramètres. Personne n’approuve un devis qu’il a écrit ou modifié en dernier. Demande aussi le droit de voir les devis.",
+    "settings.approval_from": "Les devis demandent une deuxième personne à partir de ce montant",
+    "settings.approval_from_help": "Hors taxe, dans la devise de l’entreprise, avec toutes les lignes en option. Vide : pas d’approbation. Un devis dans une devise sans taux du jour la demande toujours. Au moins deux personnes doivent avoir le droit d’approuver les devis."
 }

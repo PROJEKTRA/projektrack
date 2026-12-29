@@ -19,12 +19,12 @@ use Illuminate\Validation\ValidationException;
  *
  * Keys are kept in the rules of companies, so they never change.
  *
- * @phpstan-type Option array{value: string, text: string}
- * @phpstan-type Setting array{key: string, label: string, name?: string, kind: 'text'|'long'|'number'|'decimal'|'choice'|'choices'|'query'|'steps', required: bool, options?: list<Option>, words?: false, range?: array{min: string, max: string, digits: int, error: string}}
+ * @phpstan-type Option array{value: string, text: string, projects?: list<string>}
+ * @phpstan-type Setting array{key: string, label: string, name?: string, kind: 'text'|'long'|'number'|'decimal'|'choice'|'choices'|'query'|'steps', required: bool, options?: list<Option>, words?: false, keeps?: true, range?: array{min: string, max: string, digits: int, error: string}}
  * @phpstan-type Trigger array{key: string, label: string, items: string|null, permission: string, also?: list<string>, settings: list<Setting>, values: list<string>, manual?: bool}
  * @phpstan-type Action array{key: string, label: string, items: string|null, settings: list<Setting>}
- * @phpstan-type Field array{key: string, label: string, kind: 'money'|'number'|'choices', unit?: int, options?: list<Option>}
- * @phpstan-type Condition array{field: string, op: string, value: string|list<string>, currency?: string}
+ * @phpstan-type Field array{key: string, label: string, kind: 'money'|'number'|'choices'|'window', unit?: int, options?: list<Option>}
+ * @phpstan-type Condition array{field: string, op: string, value: string|list<string>, currency?: string, from?: string, to?: string, holidays?: bool}
  * @phpstan-type Step array{do: string, settings: array<string, mixed>, item?: string}
  * @phpstan-type Template array{name: string, hint: string, content: array{trigger: string, on: array<string, mixed>, query: string, conditions?: list<Condition>, steps: list<Step>}}
  */
@@ -82,6 +82,16 @@ abstract class AutomationSource
     public function asks(): array
     {
         return [];
+    }
+
+    /**
+     * The name under which a step keeps a value for those after it, which use it as the word "kept.<name>" (S-1889).
+     *
+     * @param  array<string, mixed>  $settings
+     */
+    public function keeps(string $action, array $settings): ?string
+    {
+        return null;
     }
 
     /** @return array<string, string> these words for one item, in the language set now */

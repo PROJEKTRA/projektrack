@@ -579,5 +579,9 @@
     "undo_move": "Verschieben rückgängig machen",
     "errors.wbs_moved": "Jemand hat inzwischen die Reihenfolge der Arbeitspakete geändert. Sie sehen jetzt die aktuelle Reihenfolge; nichts wurde verschoben.",
     "assistant.create_project": "Projekt anlegen",
-    "assistant.no_company": "Kein aktiver Kunde hat diesen Namen oder diese Nummer."
+    "assistant.no_company": "Kein aktiver Kunde hat diesen Namen oder diese Nummer.",
+    "auto.created": "Ein Projekt wird angelegt",
+    "auto.held": "Ein Projekt wird angehalten",
+    "auto.resumed": "Ein Projekt wird wieder aufgenommen",
+    "auto.closed": "Ein Projekt wird abgeschlossen"
 }

@@ -227,6 +227,7 @@ Companies in the United States also have **Absences > Overtime for payroll**: bo
 
 1. Switch **Quotes** on in **Admin > Modules**. The data of your company comes from the settings of the invoices.
 2. In **Admin > Settings** set how many days a new quote is valid and its closing text, for example the terms of payment.
+3. If a second person has to approve large quotes, set the amount under **Quotes need a second person from this amount on**, and the same for invoices in their settings. It is off until you enter an amount. At least two people need the right **Approve quotes of others** or **Approve invoices of others**; administrators and controllers have it. Changing the amount later or taking it away asks who you are and is written into the audit log. Each document is measured alone: several small ones for one job are not added up.
 
 Costs, margin and the costing (XLSX) are only for people with the permission `rates.view_cost`. By default administrators, controllers and project leads see all quotes.
 

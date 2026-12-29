@@ -163,5 +163,16 @@
     "rights.connections_manage": "Verbindungen für Regeln verwalten",
     "rights.connections_manage_help": "Andere Systeme einrichten, die Regeln aufrufen dürfen oder die eine Regel starten dürfen, mit ihren geheimen Schlüsseln. Das Schreiben der Regeln gehört nicht dazu.",
     "rights.send": "Mit Regeln nach außen senden",
-    "rights.send_help": "Eigene Regeln dürfen E-Mails an Adressen außerhalb der Firma senden und Daten an andere Systeme weitergeben. Braucht auch „Regeln erstellen und ändern“."
+    "rights.send_help": "Eigene Regeln dürfen E-Mails an Adressen außerhalb der Firma senden und Daten an andere Systeme weitergeben. Braucht auch „Regeln erstellen und ändern“.",
+    "on.approval": "Eine Genehmigung ist entschieden",
+    "set.outcome": "Ergebnis",
+    "set.name": "Name des Werts (Kleinbuchstaben a bis z)",
+    "do.keep": "Einen Wert für spätere Schritte merken",
+    "did.keep": "Gemerkt als {name}",
+    "errors.keep_name": "Verwenden Sie nur Kleinbuchstaben von a bis z und _, höchstens 30.",
+    "errors.keep_many": "Eine Regel merkt sich höchstens {limit} Werte.",
+    "do.quote": "Einen Angebotsentwurf machen",
+    "did.quote": "Angebotsentwurf für {name}: {title}",
+    "set.title": "Titel",
+    "errors.quotes_off": "Angebote sind ausgeschaltet, deshalb entsteht kein Entwurf."
 }

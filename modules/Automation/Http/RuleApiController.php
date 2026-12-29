@@ -27,7 +27,7 @@ class RuleApiController extends Controller
 
     private const array STEPS = ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['do', 'settings'], 'properties' => ['do' => self::TEXT, 'settings' => self::FREE]]];
 
-    private const array CONDITIONS = ['type' => 'array', 'description' => 'For triggers about invoices, absences and time; all must hold. "op" is min or below for amounts and numbers, is or not for lists. An amount needs its currency.', 'items' => ['type' => 'object', 'required' => ['field', 'op', 'value'], 'properties' => ['field' => self::TEXT, 'op' => ['type' => 'string', 'enum' => ['min', 'below', 'is', 'not']], 'value' => ['oneOf' => [self::TEXT, ['type' => 'array', 'items' => self::TEXT]]], 'currency' => self::TEXT]]];
+    private const array CONDITIONS = ['type' => 'array', 'description' => 'All must hold. "op" is min or below for amounts and numbers, is or not for lists. An amount needs its currency. The field "time" takes days of the week (1 is Monday) as its value, "from" and "to" as HH:MM in the time of the company, and "holidays" when public holidays count as well.', 'items' => ['type' => 'object', 'required' => ['field', 'op', 'value'], 'properties' => ['field' => self::TEXT, 'op' => ['type' => 'string', 'enum' => ['min', 'below', 'is', 'not']], 'value' => ['oneOf' => [self::TEXT, ['type' => 'array', 'items' => self::TEXT]]], 'currency' => self::TEXT, 'from' => self::TEXT, 'to' => self::TEXT, 'holidays' => ['type' => 'boolean']]]];
 
     private const array CONTENT = ['name' => self::TEXT, 'project_id' => self::NULLABLE, 'trigger' => self::TEXT, 'on' => self::FREE, 'query' => self::TEXT, 'conditions' => self::CONDITIONS, 'steps' => self::STEPS];
 

@@ -194,8 +194,18 @@ The administrator switches on the module Automation. Open **Automation > New rul
 
 A rule may do only what its owner may do. Whoever saves it or switches it on becomes the owner. The log below the rule shows every run. A rule that runs too often is paused and you get a notice. When the rules of the whole company run more than 10,000 times in a day, they stand still until there are fewer; the rules stay on and administrators get a notice. A title that a rule wrote with words of AI is sent to nobody outside until you have changed the title or somebody has approved it. A run that waits goes on with the rights of who owned the rule when it began.
 
+Quotes can start rules too: sent, accepted, declined, three days before the last day without an answer, and ended without an answer. Conditions are the net amount and the customer. Two templates are ready: **Ask after a quote before it ends** and **Tell the project lead when a quote is accepted**. When a rule did not run, its log says which condition did not hold and what the value was.
+
+Projects start rules when they are created, put on hold, taken up again or closed; conditions are the customer and the kind of billing. In the step **Create a task**, choose **The project it happened in** to put the task into that project. The template **Create the first tasks of a new project** does this. When a task changes, your own fields can start a rule as well.
+
+Rules also start when an invoice draft is made or an invoice is cancelled, when an absence is refused or cancelled, and when time is approved or sent back. The kind of an absence and the reason for a no are never told. Time that is decided on together counts as one event for each person, with all of its hours.
+
+Three conditions can be asked of every rule: **When it happened** (days, hours, public holidays), **Role of who did it**, and **Contract of the project**. The time and the holidays of the company count, and what matters is when it happened, not when the rule runs. For the night, choose **is outside** the hours of the day.
+
 Rules that start "By hand" appear as a button in the task.
 
 **Advanced automation** (Business) adds rules on a schedule, if/else, waits, approvals, e-mails and other systems. On the page of a new rule, start from a template: it fills in the rule, you choose the person or project that is missing. The steps **Send an e-mail** and **Send to another system** need a right of their own. If they are not offered to you, ask your administrator.
+
+With **Advanced automation**, the step **Keep a value for later steps** holds a short text for the steps after it, also over a wait: give it a name, for example `order`, and write `{{kept.order}}` where you need it. The log says only that something was kept, not what. A value with words of AI in it goes out of the company only after somebody approved exactly these words. An answer to an approval can start a rule of its own: approved, refused or not answered in time. The rule learns the subject and the outcome, never the comment.
 
 If a rule asks you for an approval, you get a notice and see it on the dashboard. Open **Approvals**, then approve, or refuse with a reason. The page shows everybody who is asked the texts that go out after a yes, with receivers and prices; they are sent as they stand there, also when somebody changes the task in the meantime. An approval is not a check by a second person: the owner of the rule can be asked too, but not about an answer of AI where somebody else is asked as well. No answer in time counts as no.

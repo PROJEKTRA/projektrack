@@ -246,5 +246,7 @@
     "assistant.booked": "Vrijeme knjiženo za {date}",
     "kept.approved": "Odobreno vrijeme",
     "week.waits": "Poslano: {hours}. Čeka odobrenje.",
-    "tasks.none_open": "Nema otvorenih zadataka dodijeljenih vama. Upišite oznaku ili riječi iz naslova da nađete drugi."
+    "tasks.none_open": "Nema otvorenih zadataka dodijeljenih vama. Upišite oznaku ili riječi iz naslova da nađete drugi.",
+    "auto.approved": "Vrijeme je odobreno",
+    "auto.rejected": "Vrijeme je vraćeno na ispravku"
 }

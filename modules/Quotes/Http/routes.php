@@ -8,6 +8,7 @@
 use App\Http\Middleware\GuardApiRequest;
 use App\Http\Middleware\KeepFlash;
 use App\Http\Middleware\SetLocale;
+use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 use Modules\Quotes\Http\QuoteApiController;
 use Modules\Quotes\Http\QuoteController;
@@ -40,6 +41,9 @@ Route::middleware(['web', 'auth', 'verified', 'module:quotes', 'permission:quote
         Route::post('costing', 'readCosting')->middleware(['permission:quotes.create', 'permission:rates.view_cost', 'throttle:30,1'])->name('costing.read');
         Route::post('duplicate', 'duplicate')->middleware(['permission:quotes.create', 'throttle:60,1'])->name('duplicate');
         Route::post('send', 'send')->middleware(['permission:quotes.send', 'throttle:20,1'])->name('send');
+        // The yes of a second person from an amount on (S-1890). An app never gives it: the page asks for the person.
+        Route::post('looks', 'askLook')->middleware(['permission:quotes.send', 'throttle:20,1'])->name('looks.ask');
+        Route::post('looks/{look}', 'decideLook')->whereUlid('look')->middleware(['permission:quotes.approve', RequirePassword::class, 'throttle:60,1'])->name('looks.decide');
         Route::post('link', 'link')->middleware(['permission:quotes.send', 'throttle:20,1'])->name('link');
         Route::delete('links', 'endLinks')->middleware('permission:quotes.send')->name('links.end');
         Route::post('decision', 'decide')->middleware('permission:quotes.send')->name('decide');
@@ -79,6 +83,8 @@ Route::prefix('api/v1/quotes')->name('api.v1.quotes.')
             Route::post('{quote}/costing', 'readCosting')->whereUlid('quote')->middleware(['scope:rates:read', 'permission:quotes.create', 'permission:rates.view_cost', 'throttle:30,1'])->name('costing.read');
             Route::post('{quote}/duplicate', 'duplicate')->whereUlid('quote')->middleware(['permission:quotes.create', 'throttle:60,1'])->name('duplicate');
             Route::post('{quote}/send', 'send')->whereUlid('quote')->middleware(['permission:quotes.send', 'throttle:20,1'])->name('send');
+            Route::post('{quote}/looks', 'askLook')->whereUlid('quote')->middleware(['permission:quotes.send', 'throttle:20,1'])->name('looks.ask');
+            Route::post('{quote}/looks/{look}', 'decideLook')->whereUlid('quote')->whereUlid('look')->middleware(['permission:quotes.approve', 'throttle:60,1'])->name('looks.decide');
             Route::post('{quote}/link', 'link')->whereUlid('quote')->middleware(['permission:quotes.send', 'throttle:20,1'])->name('link');
             Route::delete('{quote}/links', 'endLinks')->whereUlid('quote')->middleware('permission:quotes.send')->name('links.end');
             Route::post('{quote}/delivery-notes', 'deliver')->whereUlid('quote')->middleware(['permission:quotes.convert', 'throttle:20,1'])->name('deliver');

@@ -26,13 +26,15 @@ export type Setting = {
     options?: Option[];
     /** No words can be filled in here. */
     words?: false;
+    /** The name of a value for the steps after this one. */
+    keeps?: true;
 };
 
 /** What a condition can ask for where there is no query. */
 export type Field = {
     key: string;
     label: string;
-    kind: 'money' | 'number' | 'choices';
+    kind: 'money' | 'number' | 'choices' | 'window';
     /** The choices, or the currencies of an amount. */
     options?: Option[];
 };
@@ -42,6 +44,11 @@ export type Condition = {
     op: string;
     value: string | string[];
     currency?: string;
+    /** Times of the day, for the field that asks when it happened. */
+    from?: string;
+    to?: string;
+    /** Public holidays count as well. */
+    holidays?: boolean;
 };
 
 export type Trigger = {
@@ -64,7 +71,12 @@ export type Values = Record<string, unknown>;
 
 export type Step = { do: string; settings: Values };
 
-export type Choices = { triggers: Trigger[]; actions: Action[] };
+export type Choices = {
+    triggers: Trigger[];
+    /** What can be asked of every trigger. */
+    common: Field[];
+    actions: Action[];
+};
 
 export type Entry = { do: string; what: string; ok: boolean };
 
@@ -105,6 +117,40 @@ export function blank(settings: Setting[]): Values {
             ['choices', 'steps'].includes(s.kind) ? [] : '',
         ]),
     );
+}
+
+/** The words of a trigger, and the values its steps keep, also those inside of other steps. */
+export function withKept(
+    trigger: Trigger,
+    steps: Step[],
+    actions: Action[],
+): Trigger {
+    const names = (list: Step[]): string[] =>
+        list.flatMap((step) =>
+            (actions.find((a) => a.key === step.do)?.settings ?? []).flatMap(
+                (s) => {
+                    const value = step.settings[s.key];
+
+                    return s.keeps && value
+                        ? [String(value)]
+                        : s.kind === 'steps' && Array.isArray(value)
+                          ? names(value as Step[])
+                          : [];
+                },
+            ),
+        );
+    const kept = [...new Set(names(steps))];
+
+    return {
+        ...trigger,
+        words: [
+            ...trigger.words,
+            ...kept.map((name) => ({
+                value: `kept.${name}`,
+                text: t('automation:word_kept', { name }),
+            })),
+        ],
+    };
 }
 
 /** The options, and what is ticked although it is not offered any more, so that it can be unticked. */

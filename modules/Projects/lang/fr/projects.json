@@ -579,5 +579,9 @@
     "undo_move": "Annuler le déplacement",
     "errors.wbs_moved": "Quelqu’un a modifié l’ordre des lots de travail entre-temps. Vous voyez maintenant l’ordre actuel ; rien n’a été déplacé.",
     "assistant.create_project": "Créer un projet",
-    "assistant.no_company": "Aucun client actif ne porte ce nom ou ce numéro."
+    "assistant.no_company": "Aucun client actif ne porte ce nom ou ce numéro.",
+    "auto.created": "Un projet est créé",
+    "auto.held": "Un projet est mis en pause",
+    "auto.resumed": "Un projet est repris",
+    "auto.closed": "Un projet est clôturé"
 }

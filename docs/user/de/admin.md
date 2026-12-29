@@ -229,6 +229,7 @@ Firmen in den USA haben außerdem **Abwesenheiten > Überstunden für die Lohnab
 
 1. Schalten Sie **Angebote** unter **Admin > Module** ein. Die Daten Ihrer Firma kommen aus den Einstellungen der Rechnungen.
 2. Legen Sie unter **Admin > Einstellungen** fest, wie viele Tage ein neues Angebot gilt, und den Schlusstext, zum Beispiel die Zahlungsbedingungen.
+3. Soll eine zweite Person große Angebote freigeben, tragen Sie den Betrag unter **Angebote brauchen ab diesem Betrag eine zweite Person** ein, und für Rechnungen dasselbe in deren Einstellungen. Ohne Betrag ist es aus. Mindestens zwei Personen brauchen das Recht **Angebote anderer freigeben** oder **Rechnungen anderer freigeben**; Administratoren und Controller haben es. Wer den Betrag später ändert oder entfernt, bestätigt seine Identität, und es steht im Prüfprotokoll. Jedes Dokument wird für sich gemessen: mehrere kleine für einen Auftrag werden nicht zusammengezählt.
 
 Kosten, Marge und die Kalkulation (XLSX) sind nur für Personen mit dem Recht `rates.view_cost`. Administratoren, Controller und Projektleiter sehen in der Voreinstellung alle Angebote.
 

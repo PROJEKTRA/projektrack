@@ -194,8 +194,18 @@ Administrator uključuje modul Automatizacija. Otvorite **Automatizacija > Novo 
 
 Pravilo smije samo ono što smije njegov vlasnik. Ko ga sačuva ili uključi, postaje vlasnik. Dnevnik ispod pravila pokazuje svako pokretanje. Pravilo koje radi prečesto zaustavlja se, a vi dobijate obavijest. Kad se pravila cijele firme pokrenu više od 10.000 puta u jednom danu, miruju dok ih ne bude manje; ostaju uključena, a administratori dobijaju obavijest. Naslov koji je pravilo napisalo riječima AI ne šalje se nikome van firme dok naslov ne promijenite ili ga neko ne odobri. Pokretanje koje čeka nastavlja se s pravima onoga ko je bio vlasnik pravila kad je počelo.
 
+I ponude mogu pokrenuti pravila: poslana, prihvaćena, odbijena, tri dana prije posljednjeg dana bez odgovora i istekla bez odgovora. Uslovi su neto iznos i klijent. Spremna su dva predloška: **Pitati za ponudu prije nego što istekne** i **Obavijestiti voditelja projekta kada je ponuda prihvaćena**. Kada se pravilo nije pokrenulo, njegov dnevnik kaže koji uslov nije ispunjen i kolika je bila vrijednost.
+
+Projekti pokreću pravila kada se naprave, stave na čekanje, nastave ili zatvore; uslovi su klijent i način obračuna. U koraku **Napravi zadatak** izaberite **Projekat u kojem se to dogodilo** da zadatak bude u tom projektu. To radi predložak **Napraviti prve zadatke novog projekta**. Kada se zadatak promijeni, pravilo mogu pokrenuti i vaša vlastita polja.
+
+Pravila se pokreću i kada se napravi nacrt fakture ili faktura stornira, kada se odsustvo odbije ili otkaže i kada se vrijeme odobri ili vrati. Vrsta odsustva i razlog odbijanja se nikada ne navode. Vrijeme o kojem se odlučuje zajedno je jedan događaj po osobi, sa svim satima.
+
+Tri uslova važe za svako pravilo: **Kada se dogodilo** (dani, sati, praznici), **Uloga onoga ko je to uradio** i **Ugovor projekta**. Računaju se vrijeme i praznici firme, i to kada se dogodilo, a ne kada se pravilo pokreće. Za noć izaberite **je izvan vremena** sati tokom dana.
+
 Pravila koja se pokreću "Ručno" vide se kao dugme u zadatku.
 
 **Napredna automatizacija** (Business) dodaje pravila po rasporedu, ako/inače, čekanje, odobrenja, e-poštu i druge sisteme. Na stranici novog pravila počnite od predloška: on popuni pravilo, a vi izaberete osobu ili projekat koji nedostaje. Koraci **Pošalji e-poštu** i **Pošalji drugom sistemu** traže posebno pravo. Ako vam se ne nude, obratite se administratoru.
+
+Uz **Naprednu automatizaciju** korak **Zadržati vrijednost za kasnije korake** čuva kratak tekst za korake iza njega, i preko čekanja: dajte mu ime, na primjer `narudzba`, i napišite `{{kept.narudzba}}` tamo gdje vam treba. Zapisnik kaže samo da je nešto sačuvano, a ne šta. Vrijednost s riječima od AI izlazi iz firme tek kad neko odobri upravo te riječi. Odgovor na odobrenje može pokrenuti posebno pravilo: odobreno, odbijeno ili bez odgovora na vrijeme. Pravilo saznaje predmet i ishod, nikad komentar.
 
 Kad vas pravilo pita za odobrenje, dobijate obavijest i vidite to na početnoj stranici. Otvorite **Odobrenja** pa odobrite, ili odbijte uz razlog. Stranica svima koji su pitani pokazuje tekstove koji idu van nakon potvrde, s primaocima i cijenama; šalju se kako tu pišu, i kad neko u međuvremenu promijeni zadatak. Odobrenje nije provjera druge osobe: pitan može biti i vlasnik pravila, ali ne za odgovor AI ako je pitan još neko. Bez odgovora na vrijeme važi kao ne.

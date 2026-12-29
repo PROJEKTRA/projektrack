@@ -30,6 +30,7 @@ use Modules\Projects\Contracts\ProjectDirectory;
  * @phpstan-import-type Trigger from AutomationSource
  * @phpstan-import-type Action from AutomationSource
  * @phpstan-import-type Template from AutomationSource
+ * @phpstan-import-type Field from AutomationSource
  * @phpstan-import-type Content from Definition
  * @phpstan-import-type Entry from Run
  */
@@ -178,12 +179,12 @@ class RuleController extends Controller
         return $found;
     }
 
-    /** @return array{triggers: list<array<string, mixed>>, actions: list<Action>} */
+    /** @return array{triggers: list<array<string, mixed>>, common: list<Field>, actions: list<Action>} */
     public static function offered(Definition $definition, User $user, ?string $project): array
     {
         $conditions = app(Conditions::class);
 
-        return ['triggers' => array_map(fn (array $t): array => [...$t, 'fields' => $conditions->fields($t, $user, $project), 'words' => array_map(fn (string $w): array => ['value' => $w, 'text' => (string) __("automation:word.{$w}")], $definition->words($t))], $definition->triggers($user, $project)), 'actions' => $definition->actions($user, $project)];
+        return ['triggers' => array_map(fn (array $t): array => [...$t, 'fields' => $conditions->own($t, $user, $project), 'words' => array_map(fn (string $w): array => ['value' => $w, 'text' => (string) __("automation:word.{$w}")], $definition->words($t))], $definition->triggers($user, $project)), 'common' => $conditions->common($user, $project), 'actions' => $definition->actions($user, $project)];
     }
 
     /** @return list<array<string, mixed>> */

@@ -163,5 +163,16 @@
     "rights.connections_manage": "Gérer les connexions des règles",
     "rights.connections_manage_help": "Configurer les autres systèmes que les règles peuvent appeler ou qui peuvent lancer une règle, avec leurs clés secrètes. L’écriture des règles n’est pas comprise.",
     "rights.send": "Envoyer à l’extérieur par des règles",
-    "rights.send_help": "Ses propres règles peuvent envoyer des e-mails à des adresses extérieures à l’entreprise et transmettre des données à d’autres systèmes. Nécessite aussi « Créer et modifier des règles »."
+    "rights.send_help": "Ses propres règles peuvent envoyer des e-mails à des adresses extérieures à l’entreprise et transmettre des données à d’autres systèmes. Nécessite aussi « Créer et modifier des règles ».",
+    "on.approval": "Une approbation est décidée",
+    "set.outcome": "Résultat",
+    "set.name": "Nom de la valeur (lettres minuscules a à z)",
+    "do.keep": "Garder une valeur pour les étapes suivantes",
+    "did.keep": "Gardé sous le nom {name}",
+    "errors.keep_name": "Utilisez seulement des lettres minuscules de a à z et _, 30 au plus.",
+    "errors.keep_many": "Une règle garde au plus {limit} valeurs.",
+    "do.quote": "Préparer un devis",
+    "did.quote": "Brouillon de devis pour {name} : {title}",
+    "set.title": "Titre",
+    "errors.quotes_off": "Les devis sont désactivés, aucun brouillon ne peut être créé."
 }

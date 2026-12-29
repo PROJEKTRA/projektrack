@@ -163,5 +163,16 @@
     "rights.connections_manage": "Upravljanje vezama za pravila",
     "rights.connections_manage_help": "Podešavanje drugih sistema koje pravila smiju pozvati ili koji smiju pokrenuti pravilo, s njihovim tajnim ključevima. Pisanje samih pravila nije uključeno.",
     "rights.send": "Slanje izvan firme iz pravila",
-    "rights.send_help": "Vlastita pravila smiju slati e-mailove na adrese izvan firme i prosljeđivati podatke drugim sistemima. Potrebno je i pravo „Kreiranje i izmjena pravila“."
+    "rights.send_help": "Vlastita pravila smiju slati e-mailove na adrese izvan firme i prosljeđivati podatke drugim sistemima. Potrebno je i pravo „Kreiranje i izmjena pravila“.",
+    "on.approval": "Odobrenje je riješeno",
+    "set.outcome": "Ishod",
+    "set.name": "Naziv vrijednosti (mala slova a do z)",
+    "do.keep": "Zadržati vrijednost za kasnije korake",
+    "did.keep": "Zadržano kao {name}",
+    "errors.keep_name": "Koristite samo mala slova od a do z i _, najviše 30.",
+    "errors.keep_many": "Pravilo čuva najviše {limit} vrijednosti.",
+    "do.quote": "Napravi nacrt ponude",
+    "did.quote": "Nacrt ponude za: {name}, {title}",
+    "set.title": "Naslov",
+    "errors.quotes_off": "Ponude su isključene, pa se nacrt ponude ne može napraviti."
 }

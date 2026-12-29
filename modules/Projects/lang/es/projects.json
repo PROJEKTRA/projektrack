@@ -579,5 +579,9 @@
     "undo_move": "Deshacer el movimiento",
     "errors.wbs_moved": "Alguien cambió entre tanto el orden de los paquetes de trabajo. Ahora ve el orden actual; no se movió nada.",
     "assistant.create_project": "Crear un proyecto",
-    "assistant.no_company": "Ningún cliente activo tiene este nombre o número."
+    "assistant.no_company": "Ningún cliente activo tiene este nombre o número.",
+    "auto.created": "Se crea un proyecto",
+    "auto.held": "Un proyecto queda en pausa",
+    "auto.resumed": "Un proyecto se reanuda",
+    "auto.closed": "Se cierra un proyecto"
 }

@@ -356,5 +356,20 @@
     "assistant.draft": "Es entsteht ein Entwurf. Nichts wird gesendet. Nummer, Gültigkeit und Steuer setzt das Programm.",
     "no_lines": "Dieses Angebot hat noch keine Positionen.",
     "add_lines": "Positionen hinzufügen",
-    "tax": "Steuer"
+    "tax": "Steuer",
+    "auto.sent": "Ein Angebot wird gesendet",
+    "auto.accepted": "Ein Angebot wird angenommen",
+    "auto.declined": "Ein Angebot wird abgelehnt",
+    "auto.ending": "Ein Angebot endet in drei Tagen ohne Antwort",
+    "auto.ended": "Ein Angebot ist ohne Antwort abgelaufen",
+    "auto.template.ask": "Vor dem Ablauf nach dem Angebot fragen",
+    "auto.template.ask_hint": "Drei Tage vor dem letzten Tag bekommen Sie eine Nachricht, wenn niemand geantwortet hat.",
+    "auto.template.ask_text": "'{{quote.number}}' für '{{quote.customer}}' über '{{quote.amount}}' gilt bis '{{quote.until}}' und hat keine Antwort. Zeit nachzufragen.",
+    "auto.template.accepted": "Der Projektleitung sagen, dass ein Angebot angenommen ist",
+    "auto.template.accepted_hint": "Sie wählen, wer es erfährt.",
+    "auto.template.accepted_text": "'{{quote.number}}' von '{{quote.customer}}' über '{{quote.amount}}' ist angenommen.",
+    "rights.approve": "Angebote anderer freigeben",
+    "rights.approve_help": "Die Freigabe geben oder ablehnen, die ein Angebot ab dem Betrag in den Einstellungen braucht. Niemand gibt ein Angebot frei, das er selbst geschrieben oder zuletzt geändert hat. Braucht auch das Recht, Angebote zu sehen.",
+    "settings.approval_from": "Angebote brauchen ab diesem Betrag eine zweite Person",
+    "settings.approval_from_help": "Ohne Steuer, in der Währung der Firma, mit allen optionalen Positionen. Leer: keine Freigabe. Ein Angebot in einer Währung ohne heutigen Kurs braucht sie immer. Mindestens zwei Personen brauchen das Recht, Angebote freizugeben."
 }

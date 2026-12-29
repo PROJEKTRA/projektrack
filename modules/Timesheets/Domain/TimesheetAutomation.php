@@ -26,6 +26,9 @@ final class TimesheetAutomation extends AutomationSource
 
     public function triggers(): array
     {
-        return [['key' => 'timesheets.submitted', 'label' => 'timesheets:auto.submitted', 'items' => null, 'permission' => 'timesheets.approve', 'settings' => [], 'values' => ['week.from', 'week.to', 'week.hours']]];
+        $trigger = fn (string $what, string ...$values): array => ['key' => "timesheets.{$what}", 'label' => "timesheets:auto.{$what}", 'items' => null, 'permission' => 'timesheets.approve', 'settings' => [], 'values' => [...array_values($values), 'week.from', 'week.to', 'week.hours']];
+
+        // Who decided set it off; whose time it is stands beside it (S-1887).
+        return [$trigger('submitted'), $trigger('approved', 'week.person'), $trigger('rejected', 'week.person')];
     }
 }

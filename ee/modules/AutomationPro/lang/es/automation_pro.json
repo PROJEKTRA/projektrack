@@ -163,5 +163,16 @@
     "rights.connections_manage": "Gestionar conexiones de reglas",
     "rights.connections_manage_help": "Configurar otros sistemas a los que las reglas pueden llamar o que pueden iniciar una regla, con sus claves secretas. No incluye escribir las reglas.",
     "rights.send": "Enviar al exterior con reglas",
-    "rights.send_help": "Las reglas propias pueden enviar correos a direcciones ajenas a la empresa y pasar datos a otros sistemas. También requiere «Crear y modificar reglas»."
+    "rights.send_help": "Las reglas propias pueden enviar correos a direcciones ajenas a la empresa y pasar datos a otros sistemas. También requiere «Crear y modificar reglas».",
+    "on.approval": "Se decide una aprobación",
+    "set.outcome": "Resultado",
+    "set.name": "Nombre del valor (letras minúsculas de la a a la z)",
+    "do.keep": "Guardar un valor para pasos posteriores",
+    "did.keep": "Guardado como {name}",
+    "errors.keep_name": "Use solo letras minúsculas de la a a la z y _, 30 como máximo.",
+    "errors.keep_many": "Una regla guarda como máximo {limit} valores.",
+    "do.quote": "Preparar un presupuesto",
+    "did.quote": "Borrador de presupuesto para {name}: {title}",
+    "set.title": "Título",
+    "errors.quotes_off": "Los presupuestos están desactivados, por lo que no se puede preparar ninguno."
 }

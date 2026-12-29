@@ -21,7 +21,7 @@ import QueryField from '../components/QueryField.vue';
 import RunLog from '../components/RunLog.vue';
 import SettingFields from '../components/SettingFields.vue';
 import StepList from '../components/StepList.vue';
-import { blank } from '../types';
+import { blank, withKept } from '../types';
 import type {
     Choices,
     Condition,
@@ -84,6 +84,11 @@ const trigger = computed(() =>
     offered.value.triggers.find((x) => x.key === form.trigger),
 );
 
+const fields = computed(() => [
+    ...(trigger.value?.fields ?? []),
+    ...offered.value.common,
+]);
+
 // Each project has its own people; what somebody may do can differ too.
 watch(
     () => form.project_id,
@@ -104,7 +109,7 @@ function start(key: string): void {
     form.trigger = key;
     form.on = blank(trigger.value?.settings ?? []);
     form.conditions = form.conditions.filter((c) =>
-        trigger.value?.fields.some((f) => f.key === c.field),
+        fields.value.some((f) => f.key === c.field),
     );
 
     // Steps on an item need one.
@@ -353,7 +358,7 @@ async function tryIt(): Promise<void> {
                 </section>
 
                 <section
-                    v-if="trigger?.items"
+                    v-if="trigger"
                     class="space-y-4"
                     aria-labelledby="only"
                 >
@@ -361,32 +366,18 @@ async function tryIt(): Promise<void> {
                         {{ $t('automation:only') }}
                     </h2>
                     <QueryField
+                        v-if="trigger.items"
                         v-model="form.query"
                         :items="trigger.items"
                         :label="$t('automation:query')"
                         :error="errors.query"
                     />
-                </section>
-                <section
-                    v-else-if="
-                        trigger &&
-                        (trigger.fields.length > 0 ||
-                            form.conditions.length > 0)
-                    "
-                    class="space-y-4"
-                    aria-labelledby="only"
-                >
-                    <div>
-                        <h2 id="only" class="text-lg font-medium">
-                            {{ $t('automation:only') }}
-                        </h2>
-                        <p class="text-sm text-muted-foreground">
-                            {{ $t('automation:conditions_hint') }}
-                        </p>
-                    </div>
+                    <p class="text-sm text-muted-foreground">
+                        {{ $t('automation:conditions_hint') }}
+                    </p>
                     <ConditionList
                         v-model="form.conditions"
-                        :fields="trigger.fields"
+                        :fields="fields"
                         :errors="errors"
                         :disabled="!canChange"
                     />
@@ -404,7 +395,9 @@ async function tryIt(): Promise<void> {
                         v-model="form.steps"
                         path="steps"
                         :errors="errors"
-                        :trigger="trigger"
+                        :trigger="
+                            withKept(trigger, form.steps, offered.actions)
+                        "
                         :actions="offered.actions"
                         :disabled="!canChange"
                     />
@@ -503,7 +496,13 @@ async function tryIt(): Promise<void> {
                             }}</span
                         >
                     </p>
-                    <RunLog v-if="r.log.length > 0" :log="r.log" />
+                    <p
+                        v-if="r.status === 'skipped' && r.log.length > 0"
+                        class="text-sm text-muted-foreground"
+                    >
+                        <bdi>{{ r.log[0]?.what }}</bdi>
+                    </p>
+                    <RunLog v-else-if="r.log.length > 0" :log="r.log" />
                 </li>
             </ul>
         </section>

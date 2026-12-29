@@ -386,5 +386,10 @@
     "balance.day": "En este saldo un día son {hours}, la media de los días que trabaja. Las horas cuentan como la parte del día en que se tomaron.",
     "time.recounted": "{count, plural, one {# ausencia se cuenta de nuevo y se avisa a la persona.} many {# ausencias se cuentan de nuevo y se avisa a la persona.} other {# ausencias se cuentan de nuevo y se avisa a la persona.}}",
     "assistant.ask_absence": "Solicitar una ausencia",
-    "assistant.no_hours": "Su empresa no tiene ausencias por horas. Pida un día entero o medio en la página de ausencias."
+    "assistant.no_hours": "Su empresa no tiene ausencias por horas. Pida un día entero o medio en la página de ausencias.",
+    "auto.rejected": "Se rechaza una ausencia",
+    "auto.cancelled": "Se cancela una ausencia",
+    "auto.template.rejected": "Avisar a alguien cuando se rechaza una ausencia",
+    "auto.template.rejected_hint": "Usted elige a quién se avisa. El mensaje indica la persona y los días, nunca el tipo ni el motivo.",
+    "auto.template.rejected_text": "La ausencia de '{{absence.person}}' del '{{absence.from}}' al '{{absence.to}}' fue rechazada."
 }

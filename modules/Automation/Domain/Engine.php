@@ -134,12 +134,12 @@ final class Engine
             }
             try {
                 $run->item = $this->label($trigger, $happened, $owner);
-                $holds = $this->holds($rule, $version->content, $trigger, $happened, $owner) && $this->conditions->hold($version->content['conditions'] ?? [], $trigger, $happened, $owner, $rule->project_id);
+                $why = $this->refusal($rule, $version->content, $trigger, $happened, $owner);
             } catch (Throwable $e) {
                 return $this->failed($rule, $run, [self::entry('', self::why($e), false)]);
             }
-            if (! $holds) {
-                return $this->close($run, 'skipped', []);
+            if ($why !== null) {
+                return $this->close($run, 'skipped', [self::entry('', $why, false)]);
             }
 
             // What only the conditions needed is not kept with a run that waits.
@@ -266,6 +266,25 @@ final class Engine
     }
 
     /**
+     * Why a rule does not run for what happened, in words for its log; null when it runs.
+     *
+     * @param  Content  $content
+     * @param  Trigger  $trigger
+     */
+    private function refusal(Rule $rule, array $content, array $trigger, Happened $happened, User $owner): ?string
+    {
+        if (! $this->definition->sees($trigger, $owner, $happened->projectId ?? $rule->project_id)) {
+            return (string) __('automation:skip.right');
+        }
+        if (! $this->holds($rule, $content, $trigger, $happened, $owner)) {
+            return (string) __($content['query'] === '' ? 'automation:skip.right' : 'automation:skip.query', ['query' => $content['query']]);
+        }
+        $fails = array_find($this->conditions->explain($content['conditions'] ?? [], $trigger, $happened, $owner, $rule->project_id), fn (array $c): bool => ! $c['holds']);
+
+        return $fails === null ? null : (string) __('automation:skip.condition', ['field' => $fails['field'], 'asked' => $fails['asked'], 'value' => $fails['value']]);
+    }
+
+    /**
      * @param  Content  $content
      * @param  Trigger  $trigger
      */
@@ -316,7 +335,7 @@ final class Engine
             try {
                 $source = $this->automations->source(explode('.', $step['do'])[0]) ?? throw ValidationException::withMessages(['do' => __('automation:errors.action')]);
                 // A step can be about an item that hangs together with the first one.
-                $at = isset($step['item']) ? new Happened($happened->trigger, $step['item'], $happened->projectId, $happened->actorId, $happened->facts, $happened->values) : $happened;
+                $at = isset($step['item']) ? new Happened($happened->trigger, $step['item'], $happened->projectId, $happened->actorId, $happened->facts, $happened->values, at: $happened->at) : $happened;
                 // Read anew for every step: the one before may have changed the item.
                 $values = $this->values($rule, $trigger, $at, $owner);
                 $outward = in_array($step['do'], $source->outward(), true);
@@ -329,7 +348,10 @@ final class Engine
                 // The title of an item can be one of AI too, where a rule wrote it and nobody has read it.
                 $mark = $values['ai.unread'] ?? '';
                 $unread = ! $approved && in_array($mark, $words, true);
-                if ($outward && ($written || $unread)) {
+                // A value kept from words of AI stays one of AI, until a person was shown it and said yes (S-1889).
+                $kept = array_values(array_intersect(array_filter(explode(' ', $values['ai.kept'] ?? '')), $words));
+                $hidden = array_any($kept, fn (string $w): bool => ! $approved || ! isset($asked[$w]) || ($values['ai.refused'] ?? '') === '1');
+                if ($outward && ($written || $unread || $hidden)) {
                     throw ValidationException::withMessages(['do' => __('automation:errors.unchecked')]);
                 }
                 if ($outward && $approved) {
@@ -337,14 +359,21 @@ final class Engine
                 }
                 $settings = self::filled($step['settings'], $values);
                 $asks = in_array($step['do'], $source->asks(), true);
+                $byAi = $written || $kept !== [] || in_array($mark, $words, true);
                 if ($asks) {
+                    $settings['by_ai'] = $byAi;
                     $settings['sends'] = $this->sends([...(is_array($settings['then'] ?? null) ? $settings['then'] : []), ...array_map(fn (array $s): array => ['for' => ($s['item'] ?? '') === $of, ...$s], $steps)], $values, $at, $owner);
                 }
                 // Of the texts a step writes only a title is a word for others; a choice of the author's own list is none of AI.
                 $title = is_string($step['settings']['title'] ?? null) ? Definition::used($step['settings']['title']) : null;
-                $spread = ($written && ($values['ai.free'] ?? '') === '1' && in_array('ai.answer', $title ?? [], true)) || ($mark !== '' && ($title === null || in_array($mark, $title, true)));
+                $spread = ($written && ($values['ai.free'] ?? '') === '1' && in_array('ai.answer', $title ?? [], true)) || ($mark !== '' && ($title === null || in_array($mark, $title, true))) || array_intersect($kept, $title ?? []) !== [];
                 $done = $this->causation->within([...$chain, (string) $rule->id], fn () => $source->act($step['do'], $settings, $at, $owner, $trial), $rule->name, str_ends_with($rule->trigger, '.manual') ? $at->actorId : null, $spread);
                 $leaves = array_diff_key($done->values, ['approved' => 1]);
+                $name = $source->keeps($step['do'], $settings);
+                if ($name !== null) {
+                    $others = array_diff(array_filter(explode(' ', $values['ai.kept'] ?? '')), ["kept.{$name}"]);
+                    $leaves['ai.kept'] = implode(' ', [...$others, ...($byAi ? ["kept.{$name}"] : [])]);
+                }
                 $keep = "asked:{$of}:";
                 // An answer is about one item, until the item is asked about or taken up again.
                 foreach ([...($asks || isset($done->values['approved']) ? [$of] : []), ...array_diff(array_filter(array_column($done->next, 'item'), is_string(...)), [$of])] as $item) {
@@ -453,7 +482,7 @@ final class Engine
     /** @param array<string, string> $values words to add */
     private static function with(Happened $happened, array $values): Happened
     {
-        return new Happened($happened->trigger, $happened->itemId, $happened->projectId, $happened->actorId, $happened->facts, [...$happened->values, ...$values]);
+        return new Happened($happened->trigger, $happened->itemId, $happened->projectId, $happened->actorId, $happened->facts, [...$happened->values, ...$values], at: $happened->at);
     }
 
     /**

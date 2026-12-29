@@ -15,6 +15,7 @@
   "optional": [
     "work",
     "invoices",
+    "quotes",
     "crm"
   ],
   "permissions": [

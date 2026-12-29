@@ -21,6 +21,9 @@ use App\Domain\Tax\TaxTotals;
 use App\I18n\Strings;
 use App\I18n\UsStates;
 use App\Models\User;
+use App\SecondLook\SecondLook;
+use App\SecondLook\SecondLooks;
+use App\SecondLook\Subject;
 use App\Tenancy\TenantContext;
 use Brick\Math\BigDecimal;
 use Brick\Math\BigInteger;
@@ -28,6 +31,7 @@ use Brick\Math\BigRational;
 use Brick\Math\Exception\MathException;
 use Brick\Math\RoundingMode;
 use Brick\Money\Currency;
+use Brick\Money\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\QueryException;
@@ -85,6 +89,7 @@ final class Invoices
         private readonly Advances $advances,
         private readonly ServiceCategories $categories,
         private readonly OfficialCheck $official,
+        private readonly SecondLooks $looks,
     ) {}
 
     /**
@@ -100,7 +105,7 @@ final class Invoices
             $this->writeLines($invoice, $lines);
             $this->audit->record('invoices.drafted', $invoice, [], $actor);
 
-            return $invoice->refresh();
+            return $this->drafted($invoice, $actor);
         }, 3);
     }
 
@@ -127,7 +132,7 @@ final class Invoices
             $invoice->update(['intro' => trim(($design['intro'] ?? '')."\n\n".$referred)]);
             $this->audit->record('invoices.drafted', $invoice, ['reference' => $reference], $actor);
 
-            return $invoice->refresh();
+            return $this->drafted($invoice, $actor);
         }, 3);
     }
 
@@ -167,8 +172,21 @@ final class Invoices
             $this->writeLines($invoice, $lines);
             $this->audit->record('invoices.drafted', $invoice, ['down_payment' => true, 'reference' => $reference], $actor);
 
-            return $invoice->refresh();
+            return $this->drafted($invoice, $actor);
         }, 3);
+    }
+
+    /** Told to the rules once everything of it is saved, also what the caller adds (S-1887). */
+    private function drafted(Invoice $invoice, ?User $actor): Invoice
+    {
+        DB::afterCommit(function () use ($invoice, $actor): void {
+            $draft = Invoice::query()->find($invoice->id);
+            if ($draft?->isDraft() === true) {
+                app(InvoiceAutomation::class)->raise('drafted', $draft, $actor?->id);
+            }
+        });
+
+        return $invoice->refresh();
     }
 
     /** The reference when it is the number of a contract of this customer or project, so the invoice belongs to the contract. */
@@ -303,7 +321,7 @@ final class Invoices
             $invoice->update(['contract_number' => $this->contractOf($invoice)]);
             $this->audit->record('invoices.drafted', $invoice, ['project' => $project['number'], 'entries' => count($rows)], $actor);
 
-            return $invoice->refresh();
+            return $this->drafted($invoice, $actor);
         }, 3);
     }
 
@@ -408,7 +426,7 @@ final class Invoices
             $invoice->update(['contract_number' => $this->contractOf($invoice)]);
             $this->audit->record('invoices.drafted', $invoice, ['project' => $project['number'], 'service_report' => $report['label'], 'group_by' => $groupBy, 'entries' => count($report['entries']), 'net_minor' => $total], $actor);
 
-            return $invoice->refresh();
+            return $this->drafted($invoice, $actor);
         }, 3);
     }
 
@@ -533,6 +551,7 @@ final class Invoices
                 $line->delete();
             }
             $this->audit->record('invoices.discarded', $locked, [], $actor);
+            $this->looks->forget($locked);
             try {
                 $locked->delete();
             } catch (Throwable $e) {
@@ -575,7 +594,7 @@ final class Invoices
             $copy->update(['advance' => $source->advance, 'copied_from_id' => $source->id, 'po_number' => $source->po_number, 'contract_number' => $source->contract_number, 'ship_to' => $source->ship_to, 'custom_values' => $source->custom_values, 'intro' => $source->intro, 'closing' => $source->closing, 'internal_note' => $source->internal_note, 'bank_charges' => $source->bank_charges, 'payment_days' => $source->payment_days, 'document_look_id' => $source->document_look_id]);
             $this->audit->record('invoices.drafted', $copy, ['copy_of' => $source->number ?? $source->id, ...($correction ? ['correction' => true] : [])], $actor);
 
-            return $copy->refresh();
+            return $this->drafted($copy, $actor);
         }, 3);
     }
 
@@ -800,11 +819,11 @@ final class Invoices
      *
      * @return array{problems: list<string>, totals: TaxTotals|null, notices: list<string>, decisions: array<string, TaxDecision>, locale: string, seen: string|null, warnings: list<string>, shares: array<string, int>, advances: list<Advance>, rest: Rest|null}
      */
-    public function preview(Invoice $invoice): array
+    public function preview(Invoice $invoice, ?string $day = null): array
     {
         // A down payment has no service yet: its day is the one it is asked for, so also when it is issued later.
         if ($invoice->advance && $invoice->isDraft()) {
-            $today = now($this->tenant->current()->timezone)->toDateString();
+            $today = $day ?? now($this->tenant->current()->timezone)->toDateString();
             $invoice->fill(['service_from' => $today, 'service_to' => $today]);
         }
         $date = $invoice->service_to->toDateString();
@@ -1188,6 +1207,10 @@ final class Invoices
             // Held until the document says what it takes off.
             Invoice::query()->where('taken_off_by_id', $locked->id)->orderBy('id')->lockForUpdate()->get();
             $preview = $this->preview($locked);
+            // The fiscal receipt is often printed at the very end, so its number does not keep anybody from asking (S-1891).
+            if ($preview['totals'] !== null && array_diff($preview['problems'], ['fiscal_number_missing']) === [] && hash_equals((string) $preview['seen'], $seen)) {
+                $this->lookAtIssue($locked, $preview['totals']);
+            }
             if ($preview['problems'] !== [] || $preview['totals'] === null) {
                 throw ValidationException::withMessages(['invoice' => array_map(fn (string $p): string => __("invoices:problem.{$p}"), $preview['problems'])]);
             }
@@ -1217,6 +1240,116 @@ final class Invoices
 
             return $locked;
         }, 3);
+    }
+
+    /**
+     * From the amount of the company on, somebody else says yes before an invoice gets its number (S-1891). What
+     * counts is the whole service, also where something was paid before.
+     */
+    private function lookAtIssue(Invoice $invoice, TaxTotals $totals): void
+    {
+        if ($this->looks->on('invoices')) {
+            $this->looks->ensure(new Subject('invoices', $invoice, 'finalize', $this->markOf($invoice), $totals->grossMinor(), $invoice->currency, $this->lookName($invoice), "/invoices/{$invoice->id}", $this->authors($invoice)), $this->rate(...));
+        }
+    }
+
+    /**
+     * The same for a cancellation and a credit note; the yes is for this reason and these lines only.
+     *
+     * @param  array{reason: string|null, lines?: array<int, string>}  $details
+     */
+    private function lookAt(Invoice $invoice, string $action, int $grossMinor, array $details): void
+    {
+        if ($this->looks->on('invoices')) {
+            $details['reason'] = trim((string) $details['reason']);
+            $mark = hash('sha256', CanonicalJson::encode([$action, $invoice->id, $invoice->content_hash, $invoice->credited_minor, $details]));
+            $this->looks->ensure(new Subject('invoices', $invoice, $action, $mark, abs($grossMinor), $invoice->currency, $this->lookName($invoice), "/invoices/{$invoice->id}", [], $details), $this->rate(...));
+        }
+    }
+
+    /**
+     * What a second person looked at: all the preview shows, the texts and the day it is due. Left out are the number
+     * of the fiscal receipt, which is printed after the yes, and the day of a down payment, which is always today.
+     */
+    public function markOf(Invoice $invoice): string
+    {
+        $copy = clone $invoice;
+        if ($copy->advance) {
+            $copy->fill(['service_from' => $copy->getRawOriginal('service_from'), 'service_to' => $copy->getRawOriginal('service_to')]);
+        }
+        $copy->fiscal_reference = null;
+        $seen = $this->preview($copy, $copy->advance ? $copy->service_to->toDateString() : null)['seen'];
+
+        return hash('sha256', CanonicalJson::encode([$seen, $invoice->intro, $invoice->closing]));
+    }
+
+    /** @return list<string> who wrote the draft, or the plan it comes from, and who changed it last */
+    public function authors(Invoice $invoice): array
+    {
+        $plan = $invoice->recurring_invoice_id === null ? null : RecurringInvoice::query()->find($invoice->recurring_invoice_id);
+
+        return array_values(array_unique([
+            ...$this->looks->authors('invoices', $invoice, ['invoices.downloaded', 'invoices.note_changed', 'invoices.fiscal_reference']),
+            ...($plan === null ? [] : [$plan->created_by, ...$this->looks->authors('invoices', $plan, [])]),
+        ]));
+    }
+
+    /** Whether a draft is issued only with the yes of somebody else. */
+    public function needsLook(Invoice $invoice): bool
+    {
+        $totals = $invoice->isDraft() && $this->looks->on('invoices') ? $this->preview(clone $invoice)['totals'] : null;
+
+        return $totals !== null && $this->looks->needs('invoices', $totals->grossMinor(), $invoice->currency, $this->rate(...));
+    }
+
+    /**
+     * Asks for the yes to what would be done.
+     *
+     * @param  array{seen?: string, reason?: string|null, credits?: array<int, int>}  $with
+     * @param  User|null  $actor  null for a repeated invoice
+     */
+    public function askLook(Invoice $invoice, string $action, array $with, ?User $actor): SecondLook
+    {
+        return $this->looks->ask('invoices', fn (): Invoice => $this->acting($invoice, $action, $with, $actor ?? new User), $actor);
+    }
+
+    public function decideLook(Invoice $invoice, string $id, bool $yes, ?string $reason, User $actor): SecondLook
+    {
+        return $this->looks->decide('invoices', $invoice, $id, $yes, $reason, $actor, ['name' => $this->lookName($invoice), 'url' => "/invoices/{$invoice->id}", 'authors' => $invoice->isDraft() ? $this->authors($invoice) : []],
+            function (SecondLook $look) use ($invoice, $actor): Invoice {
+                $details = $look->details ?? [];
+                $credits = [];
+                foreach (is_array($details['lines'] ?? null) ? $details['lines'] : [] as $position => $amount) {
+                    $credits[(int) $position] = Money::of(is_string($amount) ? $amount : '0', $invoice->currency)->getMinorAmount()->toInt();
+                }
+
+                return $this->acting($invoice, $look->action, [
+                    'seen' => (string) $this->preview($this->locked($invoice->id))['seen'], 'reason' => is_string($details['reason'] ?? null) ? $details['reason'] : null,
+                    'credits' => $credits,
+                ], $actor);
+            });
+    }
+
+    /** @param array{seen?: string, reason?: string|null, credits?: array<int, int>} $with */
+    private function acting(Invoice $invoice, string $action, array $with, User $actor): Invoice
+    {
+        return match ($action) {
+            'finalize' => $this->finalize($invoice, $actor, $with['seen'] ?? ''),
+            'cancel' => $this->cancel($invoice, $actor, $with['reason'] ?? null),
+            'credit' => $this->credit($invoice, $with['credits'] ?? [], $with['reason'] ?? '', $actor),
+            default => abort(404),
+        };
+    }
+
+    /** A draft has no number: the client says which one it is. */
+    private function lookName(Invoice $invoice): string
+    {
+        return $invoice->number ?? ($this->companies->names([$invoice->company_id])[$invoice->company_id] ?? '');
+    }
+
+    private function rate(string $from, string $to): ?BigRational
+    {
+        return $this->exchange->on($from, $to, now($this->tenant->current()->timezone)->toDateString());
     }
 
     /**
@@ -1407,6 +1540,7 @@ final class Invoices
                 throw ValidationException::withMessages(['invoice' => __('invoices:errors.paid')]);
             }
             $content = $locked->content();
+            $this->lookAt($locked, 'cancel', is_array($content['before_advances'] ?? null) ? $this->int($content['before_advances'], 'gross_minor') : (int) $locked->gross_minor, ['reason' => $reason]);
             $taken = $this->number('cancellation');
             $number = $taken['number'];
             $today = now($this->tenant->current()->timezone)->toDateString();
@@ -1433,6 +1567,7 @@ final class Invoices
             InvoiceTime::query()->where('invoice_id', $locked->id)->update(['active_key' => null]);
             InvoiceExpense::query()->where('invoice_id', $locked->id)->update(['active_key' => null]);
             $this->audit->record('invoices.cancelled', $locked, ['number' => $locked->number, 'cancellation' => $number, 'hash' => $cancellation->content_hash], $actor);
+            app(InvoiceAutomation::class)->raise('cancelled', $locked, $actor->id, $number);
 
             return $cancellation;
         }, 3);
@@ -1451,6 +1586,7 @@ final class Invoices
         $invoice = $this->locked((string) $note->credits_id);
         $final = $this->takenOffBy($invoice);
         $content = $note->content();
+        $this->lookAt($note, 'cancel', (int) $note->gross_minor, ['reason' => $reason]);
         $taken = $this->number('cancellation');
         $number = $taken['number'];
         $today = now($this->tenant->current()->timezone)->toDateString();
@@ -1511,6 +1647,8 @@ final class Invoices
             }
             $final = $this->takenOffBy($locked, 'lines');
             $content = $locked->content();
+            $asked = $credits;
+            ksort($asked);
             $given = [];
             $done = [];
             // A credit note that was taken back gives nothing back (BL-036).
@@ -1568,6 +1706,7 @@ final class Invoices
             if ($locked->gross_minor + $locked->credited_minor + $sumNet + $sumTax < 0) {
                 throw ValidationException::withMessages(['lines' => __('invoices:errors.credit_amount')]);
             }
+            $this->lookAt($locked, 'credit', $sumNet + $sumTax, ['reason' => $reason, 'lines' => array_map(fn (int $minor): string => Amount::decimal($minor, $locked->currency), $asked)]);
             $taken = $this->number('cancellation');
             $number = $taken['number'];
             $today = now($this->tenant->current()->timezone)->toDateString();
