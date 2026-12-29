@@ -17,10 +17,10 @@ use Illuminate\Testing\TestResponse;
  * health check (INV-10).
  */
 
-/** Words and patterns no anonymous response may contain. */
+/** Words and patterns no anonymous response may contain. 203.0.113.0/24 is the network of examples (RFC 5737), no version. */
 function fingerprints(): array
 {
-    return ['/Projektrack/i', '/PROJEKTRA/', '/Laravel/i', '/Symfony/i', '/\bVite\b/', '/\bVue\b/', '/\bInertia\b/', '/\b\d+\.\d+\.\d+\b/'];
+    return ['/Projektrack/i', '/PROJEKTRA/', '/Laravel/i', '/Symfony/i', '/\bVite\b/', '/\bVue\b/', '/\bInertia\b/', '/(?<!\d\.)\b(?!203\.0\.113\.)\d+\.\d+\.\d+\b/'];
 }
 
 function assertNoFingerprint(TestResponse $response): void
