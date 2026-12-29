@@ -78,7 +78,6 @@ Route::get('strings/signed-in/{chain}/{version}.json', StringBundleController::c
     ->middleware(['auth', 'access:self', KeepFlash::class])
     ->name('strings.signed_in');
 
-// No public landing page: the root sends visitors straight to sign-in or the dashboard.
 // The texts of the portal, for accounts of customers (S-1970).
 Route::get('strings/portal/{chain}/{version}.json', StringBundleController::class)
     ->where(['chain' => '[A-Za-z.-]+', 'version' => '[a-f0-9]{16}'])
@@ -87,6 +86,7 @@ Route::get('strings/portal/{chain}/{version}.json', StringBundleController::clas
     ->middleware(['auth', 'access:portal', KeepFlash::class])
     ->name('strings.portal');
 
+// No public landing page: the root sends visitors straight to sign-in or the dashboard.
 Route::get('/', fn (Request $request): RedirectResponse => app(PortalGate::class)->visitor($request) === null ? to_route('dashboard') : redirect(PortalGate::start()))->middleware('access:public')->name('home');
 
 Route::middleware(['auth', 'verified', 'access:self'])->group(function () {
