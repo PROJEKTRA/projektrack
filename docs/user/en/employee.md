@@ -180,16 +180,22 @@ If your company books time, the task has a section **Time**: enter the day and t
 <!-- help: ServiceDesk::Requests ServiceDesk::Request -->
 ## Answer requests of customers
 
-If the module **Service desk** is on and you may see it, **Service desk** lists the requests of customers in your projects.
+If the module **Service desk** is on and you may see it, **Service desk** shows the requests of customers in your projects, sorted into queues.
 
-1. Open a request. It is a task like any other: take it over, change its status, book time.
+- **New** is what nobody has yet, the oldest first. **Mine** is what you have, **Waiting for the customer** is where the next word is theirs. The number says how many are in each.
+- **Take it** makes you the assignee. If two people choose the same request, one gets it and the other reads who has it.
+- Open a request from a queue and go on with **Next request**, without going back to the list. When you take it, it leaves **New**, and the way goes on from there.
+
+1. Open a request. Above stand the steps of its task, such as moving it to the next status. Everything else is on the page of the task: **Open task**.
 2. The part **Request of the customer** shows who asked, the answers of the form and all messages.
 3. **Reply to the customer** is read by the customer, in the portal and by mail. It cannot be changed or taken back; write a second reply to correct something. Tick **We wait for an answer of the customer** when you asked something.
-4. A comment of the task is an internal note. The customer never sees it.
+4. **Internal note** is a comment of the task. The customer never sees it.
 
 If somebody else has answered while you were writing, you see that answer first and then send yours again. A file of the customer goes to the files of the task with **Add to the task**; files of the task never go to the customer by themselves.
 
-**Waits for a project** lists requests of customers without a project. Open one, choose project and work package, and **Put into a project**. **History** shows who did what and when.
+**To be placed** lists requests of customers without a project. Open one, choose project and work package, and **Put into a project**. **History** shows who did what and when.
+
+Keys: **j** and **k** go to the next request and the one before, in the list and on a request. **t** takes it, **r** replies to the customer, **m** writes an internal note, **o** opens the task. **?** shows all keys.
 
 <!-- help: Work::Tasks -->
 ## Find tasks

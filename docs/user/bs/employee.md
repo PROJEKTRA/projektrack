@@ -180,16 +180,22 @@ Ako vaša firma knjiži vrijeme, zadatak ima dio **Vrijeme**: unesite dan i sate
 <!-- help: ServiceDesk::Requests ServiceDesk::Request -->
 ## Odgovorite na zahtjeve klijenata
 
-Ako je modul **Servisni centar** uključen i smijete ga vidjeti, **Servisni centar** prikazuje zahtjeve klijenata u vašim projektima.
+Ako je modul **Servisni centar** uključen i smijete ga vidjeti, **Servisni centar** prikazuje zahtjeve klijenata u vašim projektima, svrstane u redove.
 
-1. Otvorite zahtjev. To je zadatak kao i svaki drugi: preuzmite ga, promijenite status, knjižite vrijeme.
+- **Novi** su zahtjevi koje još niko nema, prvo najstariji. **Moji** su oni koje imate vi, a u **Čekaju klijenta** sljedeća riječ pripada klijentu. Broj govori koliko ih je u kojem redu.
+- **Preuzmi** vas postavlja za izvršioca. Ako dvoje izabere isti zahtjev, jedan ga dobija, a drugi čita ko ga ima.
+- Otvorite zahtjev iz reda i nastavite sa **Sljedeći zahtjev**, bez povratka na listu. Kada ga preuzmete, izlazi iz reda **Novi**, a put se nastavlja od tog mjesta.
+
+1. Otvorite zahtjev. Gore stoje koraci njegovog zadatka, na primjer prelazak u sljedeći status. Sve ostalo je na stranici zadatka: **Otvori zadatak**.
 2. Dio **Zahtjev klijenta** pokazuje ko pita, odgovore iz obrasca i sve poruke.
 3. **Odgovor klijentu** klijent čita u portalu i e-mailom. Ne može se mijenjati ni povući; ispravku napišite kao novi odgovor. Označite **Čekamo odgovor klijenta** kada ste nešto pitali.
-4. Komentar zadatka je interna bilješka. Klijent je nikad ne vidi.
+4. **Interna bilješka** je komentar zadatka. Klijent je nikad ne vidi.
 
 Ako je neko drugi odgovorio dok ste pisali, prvo vidite taj odgovor, a zatim ponovo šaljete svoj. Datoteka klijenta ide među datoteke zadatka s **Dodaj uz zadatak**; datoteke zadatka nikad same ne idu klijentu.
 
-**Čeka projekat** prikazuje zahtjeve klijenata bez projekta. Otvorite zahtjev, izaberite projekat i radni paket, pa **Svrstaj u projekat**. **Historija** pokazuje ko je šta i kada uradio.
+**Za svrstavanje** prikazuje zahtjeve klijenata bez projekta. Otvorite zahtjev, izaberite projekat i radni paket, pa **Svrstaj u projekat**. **Historija** pokazuje ko je šta i kada uradio.
+
+Tipke: **j** i **k** vode na sljedeći i prethodni zahtjev, u listi i na samom zahtjevu. **t** ga preuzima, **r** odgovara klijentu, **m** piše internu bilješku, **o** otvara zadatak. **?** prikazuje sve tipke.
 
 <!-- help: Work::Tasks -->
 ## Pronađite zadatke

@@ -8,7 +8,9 @@
 namespace Modules\Work\Domain;
 
 use App\Models\User;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Work\Contracts\TaskChoices;
 use Modules\Work\Contracts\Tasks;
@@ -55,6 +57,24 @@ final readonly class TasksForModules implements Tasks
         return $facts;
     }
 
+    public function matching(array $by): Builder
+    {
+        $query = Issue::query()->select('id');
+        if (isset($by['assignee'])) {
+            $by['assignee'] === 'none' ? $query->whereNull('assignee_id') : $query->where('assignee_id', $by['assignee']);
+        }
+        if (isset($by['priorities'])) {
+            $query->whereIn('priority', $by['priorities']);
+        }
+
+        return $query->toBase();
+    }
+
+    public function rank(string $column): Builder
+    {
+        return Issue::query()->selectRaw("case priority when 'highest' then 1 when 'high' then 2 when 'normal' then 3 when 'low' then 4 else 5 end")->whereColumn('issues.id', $column)->toBase();
+    }
+
     public function projectIds(User $user): ?array
     {
         return $this->access->projectIds($user);
@@ -74,6 +94,30 @@ final readonly class TasksForModules implements Tasks
         } catch (ValidationException) {
             return false;
         }
+    }
+
+    public function take(string $id, User $user): ?string
+    {
+        return DB::transaction(function () use ($id, $user): ?string {
+            // Two at the same moment: the second waits here and then sees who has it.
+            $held = Issue::query()->lockForUpdate()->findOrFail($id)->assignee_id;
+            if ($held === null) {
+                $this->issues->change($id, ['assignee_id' => $user->id], null, null, $user);
+            }
+
+            return $held === $user->id ? null : $held;
+        }, 3);
+    }
+
+    public function steps(string $id, User $user): array
+    {
+        $issue = Issue::query()->find($id);
+        if ($issue === null) {
+            return [];
+        }
+        $statuses = array_column($this->workflows->find($issue->workflow_id)->transitions ?? [], 'to', 'key');
+
+        return array_map(fn (array $t): array => ['to' => $statuses[$t['key']], 'name' => $t['name']], $this->reader->steps($issue, $user));
     }
 
     public function attach(string $id, UploadedFile $file, User $actor): void

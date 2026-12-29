@@ -84,6 +84,8 @@ Trust boundaries:
 |---|---|---|---|---|
 | Read a request in the portal | `servicedesk.portal.use` (accounts of the type Portal only) | Open and confirmed tie to the customer; own requests or all; "only the requester" beats all | Global scope and tie | `ee/modules/ServiceDesk/tests/PortalTest.php` |
 | Read a request as staff | `servicedesk.view_queues` | With a task: `work.view` in its project; without one: `servicedesk.agent` | Global scope | `ee/modules/ServiceDesk/tests/RequestTest.php` |
+| Take a request | `servicedesk.agent` | `work.transition` or `work.assign` in its project; only one that nobody holds | Global scope | `ee/modules/ServiceDesk/tests/QueueTest.php` |
+| Add, change and remove queues | `servicedesk.portal.manage` | What a queue holds and its number are asked for each person, from what they see | Global scope | the same |
 | Answer the customer | `servicedesk.reply_public` | As above | Global scope | the same |
 | Place a request | `servicedesk.agent` | A project of the same customer in which the person may create tasks | Global scope | `ee/modules/ServiceDesk/tests/PlacingTest.php` |
 | Remove the text of a message | `servicedesk.portal.manage` | As reading | Global scope | `ee/modules/ServiceDesk/tests/RequestTest.php` |

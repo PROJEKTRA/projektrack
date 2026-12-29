@@ -181,16 +181,22 @@ Bucht Ihre Firma Zeiten, hat der Vorgang einen Abschnitt **Zeit**: Geben Sie Tag
 <!-- help: ServiceDesk::Requests ServiceDesk::Request -->
 ## Anfragen von Kunden beantworten
 
-Wenn das Modul **Service-Desk** an ist und Sie es sehen dürfen, zeigt **Service-Desk** die Anfragen von Kunden in Ihren Projekten.
+Wenn das Modul **Service-Desk** an ist und Sie es sehen dürfen, zeigt **Service-Desk** die Anfragen von Kunden in Ihren Projekten, nach Warteschlangen geordnet.
 
-1. Öffnen Sie eine Anfrage. Sie ist ein Vorgang wie jeder andere: übernehmen Sie ihn, ändern Sie den Status, buchen Sie Zeit.
+- **Neu** ist, was noch niemand hat, das Älteste zuerst. **Meine** ist, was Sie haben, und bei **Wartet auf den Kunden** ist der Kunde am Zug. Die Zahl sagt, wie viele es jeweils sind.
+- **Übernehmen** macht Sie zuständig. Wählen zwei Personen dieselbe Anfrage, bekommt sie eine, und die andere liest, wer sie hat.
+- Öffnen Sie eine Anfrage aus einer Warteschlange und gehen Sie mit **Nächste Anfrage** weiter, ohne zur Liste zurückzukehren. Wenn Sie sie übernehmen, verlässt sie **Neu**, und der Weg geht von dort weiter.
+
+1. Öffnen Sie eine Anfrage. Oben stehen die Schritte ihres Vorgangs, zum Beispiel in den nächsten Status. Alles andere ist auf der Seite des Vorgangs: **Vorgang öffnen**.
 2. Der Teil **Anfrage des Kunden** zeigt, wer fragt, die Antworten des Formulars und alle Nachrichten.
 3. **Antwort an den Kunden** liest der Kunde im Portal und per E-Mail. Sie lässt sich nicht ändern oder zurücknehmen; eine Korrektur schreiben Sie als neue Antwort. Setzen Sie **Wir warten auf eine Antwort des Kunden**, wenn Sie etwas gefragt haben.
-4. Ein Kommentar des Vorgangs ist eine interne Notiz. Der Kunde sieht sie nie.
+4. **Interne Notiz** ist ein Kommentar des Vorgangs. Der Kunde sieht sie nie.
 
 Hat jemand anderes geantwortet, während Sie schreiben, sehen Sie zuerst diese Antwort und senden Ihre dann noch einmal. Eine Datei des Kunden kommt mit **Zum Vorgang legen** zu den Dateien des Vorgangs; Dateien des Vorgangs gehen nie von selbst an den Kunden.
 
-**Wartet auf ein Projekt** zeigt Anfragen von Kunden ohne Projekt. Öffnen Sie eine, wählen Sie Projekt und Arbeitspaket, dann **Einem Projekt zuordnen**. **Verlauf** zeigt, wer wann was getan hat.
+**Zuzuordnen** zeigt Anfragen von Kunden ohne Projekt. Öffnen Sie eine, wählen Sie Projekt und Arbeitspaket, dann **Einem Projekt zuordnen**. **Verlauf** zeigt, wer wann was getan hat.
+
+Tasten: **j** und **k** führen zur nächsten und zur vorigen Anfrage, in der Liste und auf einer Anfrage. **t** übernimmt sie, **r** antwortet dem Kunden, **m** schreibt eine interne Notiz, **o** öffnet den Vorgang. **?** zeigt alle Tasten.
 
 <!-- help: Work::Tasks -->
 ## Vorgänge finden

@@ -18,7 +18,38 @@ export type RequestRow = {
         key: string;
         status: string;
         assignee: string | null;
+        project_id: string;
     } | null;
+    priority: string;
+};
+
+/** A queue with how many requests the person sees in it (S-1897). */
+export type Queue = {
+    key: string;
+    name: string;
+    filter: Record<string, string>;
+    sort: string;
+    own: boolean;
+    count: number;
+};
+
+/** Where a request stands in the queue somebody came from; no position once it has left. */
+export type QueuePlace = {
+    key: string;
+    name: string;
+    previous: string | null;
+    next: string | null;
+    position: number | null;
+    total: number;
+};
+
+/** What requests can be narrowed down by. */
+export type Choices = {
+    companies: { id: string; name: string }[];
+    kinds: { id: string; name: string }[];
+    projects: { id: string; name: string }[];
+    people: { id: string; name: string }[];
+    priorities: string[];
 };
 
 /** A request with everything staff read of it. */
@@ -28,6 +59,8 @@ export type RequestDetails = RequestRow & {
     only_requester: boolean;
     mails_stopped: boolean;
     staff_names: string;
+    /** Steps of the task the person can take now that ask for nothing more. */
+    steps: { to: string; name: string }[];
     messages: {
         id: string;
         side: 'customer' | 'staff';
@@ -47,6 +80,7 @@ export type RequestDetails = RequestRow & {
     }[];
     may: {
         reply: boolean;
+        take: boolean;
         place: boolean;
         note: boolean;
         remove: boolean;

@@ -15,47 +15,89 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\ServiceDesk\Domain\MessageFiles;
+use Modules\ServiceDesk\Domain\People;
 use Modules\ServiceDesk\Domain\Placing;
+use Modules\ServiceDesk\Domain\Queues;
+use Modules\ServiceDesk\Domain\RequestFilter;
 use Modules\ServiceDesk\Domain\RequestReader;
 use Modules\ServiceDesk\Domain\Requests;
 use Modules\ServiceDesk\Domain\ServiceMessage;
+use Modules\ServiceDesk\Domain\ServiceQueue;
 use Modules\ServiceDesk\Domain\ServiceRequest;
 use Modules\Work\Contracts\Tasks;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/** Requests of customers for staff (S-1896, S-1994). */
+/** Requests of customers for staff (S-1896, S-1994, S-1897). */
 class DeskController extends Controller
 {
     public const int PER_PAGE = 50;
 
-    public function index(Request $request, RequestReader $reader): Response
+    /** Queues are for everybody: who sets up the service desk adds them. */
+    public const string QUEUES = 'servicedesk.portal.manage';
+
+    public function index(Request $request, RequestReader $reader, Queues $queues, RequestFilter $filter): Response
     {
         $user = $this->currentUser($request);
-        $show = $request->query('show') === 'solved' ? 'solved' : 'open';
-        $page = $reader->placed($user)->where('public_status', $show === 'solved' ? '=' : '!=', 'solved')->orderByDesc('arrived_at')->orderByDesc('id')->paginate(self::PER_PAGE)->withQueryString();
+        [$queue, $page] = self::listed($request, $queues, $user);
 
         return Inertia::render('ServiceDesk::Requests', [
-            // Null for who may not place them (S-1994).
-            'unplaced' => $user->can(RequestReader::AGENT) ? $reader->rows($reader->unplaced()->orderBy('arrived_at')->limit(200)->get()) : null,
-            'show' => $show,
+            'queues' => $queues->counted($user), 'queue' => $queue['key'],
             'requests' => ['rows' => $reader->rows($page->getCollection()), 'page' => $page->currentPage(), 'pages' => $page->lastPage(), 'total' => $page->total()],
-            'may' => ['settings' => $user->can('servicedesk.portal.manage'), 'types' => $user->can('servicedesk.request_types.manage')],
+            // Nobody has asked anything yet: the page says how to begin.
+            'first' => ServiceRequest::query()->doesntExist(),
+            'choices' => $user->can(self::QUEUES) ? $filter->choices($user) : null,
+            'may' => ['settings' => $user->can('servicedesk.portal.manage'), 'types' => $user->can('servicedesk.request_types.manage'), 'queues' => $user->can(self::QUEUES), 'take' => $user->can(RequestReader::AGENT)],
         ]);
     }
 
-    public function show(Request $request, string $item, RequestReader $reader, Placing $placing): Response
+    public function show(Request $request, string $item, RequestReader $reader, Placing $placing, Queues $queues): Response
     {
         $user = $this->currentUser($request);
         $model = $reader->find($item, $user);
+        $key = $request->query('queue');
 
         return Inertia::render('ServiceDesk::Request', [
             'request' => $reader->details($model, $user),
             'projects' => $model->unplaced() && $user->can(RequestReader::AGENT) ? $placing->choices($model->company_id, $user) : null,
+            // Only for who came from a queue: the way on through it.
+            'queue' => is_string($key) ? $queues->around($key, $model, $user) : null,
         ]);
+    }
+
+    public function take(Request $request, string $item, RequestReader $reader, Tasks $tasks): RedirectResponse
+    {
+        self::taken($item, $reader, $tasks, $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('servicedesk:toast.taken')]);
+
+        return back();
+    }
+
+    public function storeQueue(Request $request, Queues $queues, RequestFilter $filter): RedirectResponse
+    {
+        $queue = self::queue($request, null, $queues, $filter, $this->currentUser($request));
+
+        return $this->saved($queue->id);
+    }
+
+    public function updateQueue(Request $request, string $queue, Queues $queues, RequestFilter $filter): RedirectResponse
+    {
+        self::queue($request, $queue, $queues, $filter, $this->currentUser($request));
+
+        return $this->saved($queue);
+    }
+
+    public function destroyQueue(Request $request, string $queue, Queues $queues): RedirectResponse
+    {
+        $queues->delete(ServiceQueue::query()->findOrFail($queue), $this->currentUser($request));
+
+        return $this->saved(null);
     }
 
     public function reply(Request $request, string $item, RequestReader $reader, Requests $requests): RedirectResponse
@@ -93,6 +135,49 @@ class DeskController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('servicedesk:toast.attached')]);
 
         return back();
+    }
+
+    private function saved(?string $queue): RedirectResponse
+    {
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('servicedesk:toast.saved')]);
+
+        return to_route('service_desk.index', $queue === null ? [] : ['queue' => $queue]);
+    }
+
+    /** @return array{0: array{key: string, name: string, filter: array<string, string>, sort: string, own: bool}, 1: LengthAwarePaginator<int, ServiceRequest>} the queue of the address, else what nobody has yet */
+    public static function listed(Request $request, Queues $queues, User $user): array
+    {
+        $key = $request->query('queue');
+        $queue = $queues->find(is_string($key) ? $key : 'new', $user);
+
+        return [$queue, $queues->requests($queue, $user)->paginate(self::PER_PAGE)->withQueryString()];
+    }
+
+    /** @throws ValidationException naming who has it already */
+    public static function taken(string $item, RequestReader $reader, Tasks $tasks, User $user): void
+    {
+        $model = $reader->find($item, $user);
+        if ($model->unplaced()) {
+            throw ValidationException::withMessages(['take' => __('servicedesk:errors.unplaced')]);
+        }
+        abort_unless($reader->mayTake((string) $model->project_id, $user), 403);
+        $holder = $tasks->take((string) $model->issue_id, $user);
+        if ($holder !== null) {
+            throw ValidationException::withMessages(['take' => __('servicedesk:errors.taken', ['name' => People::names([$holder])[$holder] ?? ''])]);
+        }
+    }
+
+    public static function queue(Request $request, ?string $id, Queues $queues, RequestFilter $filter, User $user): ServiceQueue
+    {
+        $queue = $id === null ? null : ServiceQueue::query()->findOrFail($id);
+        $rules = $filter->rules();
+        $request->validate([
+            'name' => ['required', 'string', 'max:80'], 'sort' => ['required', Rule::in(RequestFilter::SORTS)], 'filter' => ['present', 'array'],
+            ...array_combine(array_map(fn (string $part): string => "filter.{$part}", array_keys($rules)), array_map(fn (array $rule): array => ['nullable', ...$rule], $rules)),
+        ]);
+        $given = array_filter(array_intersect_key($request->array('filter'), $rules), fn (mixed $value): bool => is_string($value) && $value !== '');
+
+        return $queues->save($queue, $request->string('name')->trim()->toString(), $given, $request->string('sort')->toString(), $user);
     }
 
     public static function answered(Request $request, string $item, RequestReader $reader, Requests $requests, User $user): ServiceMessage

@@ -14,6 +14,7 @@ use Modules\Crm\Domain\Company;
 use Modules\ServiceDesk\Domain\PortalAccount;
 use Modules\ServiceDesk\Domain\RequestType;
 use Modules\ServiceDesk\Domain\ServiceMessage;
+use Modules\ServiceDesk\Domain\ServiceQueue;
 use Modules\ServiceDesk\Domain\ServiceRequest;
 use Modules\ServiceDesk\Domain\Visitor;
 
@@ -41,7 +42,7 @@ it('answers, places and removes a text by the API as on the pages', function () 
     $request = deskAsk(deskPerson($this->contact));
     $with = ($this->token)($this->amra);
 
-    $this->getJson('/api/v1/service-desk/requests?show=unplaced', $with)->assertOk()->assertJsonPath('data.0.id', $request->id);
+    $this->getJson('/api/v1/service-desk/requests?queue=unplaced', $with)->assertOk()->assertJsonPath('data.0.id', $request->id);
     $this->postJson("/api/v1/service-desk/requests/{$request->id}/place", ['project_id' => $this->project->id, 'work_package_id' => $this->package->id], $with)->assertOk();
     $seen = $this->getJson("/api/v1/service-desk/requests/{$request->id}", $with)->assertOk()->json('messages.0.id');
     $this->postJson("/api/v1/service-desk/requests/{$request->id}/messages", ['body' => 'Hello', 'seen' => 'other'], $with)->assertUnprocessable();
@@ -49,6 +50,20 @@ it('answers, places and removes a text by the API as on the pages', function () 
     $message = ServiceMessage::query()->where('side', 'staff')->sole();
     $this->deleteJson("/api/v1/service-desk/requests/{$request->id}/messages/{$message->id}", [], $with)->assertSuccessful();
     expect($message->refresh()->body)->toBeNull();
+});
+
+it('gives the queues with their numbers, adds one and takes a request by the API', function () {
+    deskPlace($this->demo, $this->project->id, $this->package->id);
+    $request = deskAsk(deskPerson($this->contact));
+    $with = ($this->token)($this->amra);
+    $id = $this->postJson('/api/v1/service-desk/queues', ['name' => 'Demo', 'filter' => ['company_id' => $this->demo], 'sort' => 'oldest'], $with)->assertCreated()->json('id');
+    $queues = collect($this->getJson('/api/v1/service-desk/queues', $with)->assertOk()->json('data'))->keyBy('key');
+    expect($queues[$id]['count'])->toBe(1)->and($queues['new']['count'])->toBe(1)->and($queues[$id]['name'])->toBe('Demo');
+    $this->postJson("/api/v1/service-desk/requests/{$request->id}/take", [], $with)->assertOk();
+    $this->getJson('/api/v1/service-desk/requests?queue=mine', $with)->assertOk()->assertJsonPath('data.0.id', $request->id)->assertJsonPath('data.0.task.assignee', 'Amra Admin');
+    $this->putJson("/api/v1/service-desk/queues/{$id}", ['name' => 'Demo', 'filter' => ['priority' => 'none'], 'sort' => 'oldest'], $with)->assertUnprocessable();
+    $this->deleteJson("/api/v1/service-desk/queues/{$id}", [], $with)->assertOk();
+    $this->getJson("/api/v1/service-desk/requests?queue={$id}", $with)->assertNotFound();
 });
 
 it('keeps who may only read from writing, and a token without the scope from both', function () {
@@ -67,12 +82,17 @@ it('knows nothing of a request, a kind, a contact or an account of another compa
         $tie = PortalAccount::query()->create(['user_id' => $user->id, 'company_id' => $company->id, 'contact_id' => $contact->id, 'invited_at' => now(), 'confirmed_at' => now()]);
         $kind = RequestType::query()->create(['name' => ['en' => 'Foreign kind'], 'description' => [], 'icon' => 'wrench', 'priority' => 'normal', 'questions' => [], 'only_requester' => false, 'active' => true, 'sort_order' => 0]);
 
-        return ['request' => $request->id, 'message' => $message->id, 'company' => $company->id, 'contact' => $contact->id, 'tie' => $tie->id, 'kind' => $kind->id];
+        $queue = ServiceQueue::query()->create(['name' => 'Foreign queue', 'filter' => [], 'sort' => 'oldest']);
+
+        return ['queue' => $queue->id, 'request' => $request->id, 'message' => $message->id, 'company' => $company->id, 'contact' => $contact->id, 'tie' => $tie->id, 'kind' => $kind->id];
     });
     app()->forgetScopedInstances();
     $calls = [
         ['get', "requests/{$foreign['request']}", []],
         ['post', "requests/{$foreign['request']}/messages", ['body' => 'Hello', 'seen' => $foreign['message']]],
+        ['post', "requests/{$foreign['request']}/take", []],
+        ['put', "queues/{$foreign['queue']}", ['name' => 'x', 'filter' => [], 'sort' => 'oldest']],
+        ['delete', "queues/{$foreign['queue']}", []],
         ['post', "requests/{$foreign['request']}/place", ['project_id' => $this->project->id]],
         ['delete', "requests/{$foreign['request']}/messages/{$foreign['message']}", []],
         ['put', "settings/kinds/{$foreign['kind']}", ['name' => ['en' => 'x'], 'description' => [], 'icon' => 'wrench', 'priority' => 'normal', 'questions' => [], 'only_requester' => false, 'active' => true]],

@@ -284,11 +284,12 @@ Deleted tasks and comments are removed for good after 90 days. A task with booke
 
 With the **Service desk** module, contacts of your customers send requests in a portal of their own. Each request becomes a task, and your team answers it there. Accounts of customers cost nothing: they do not count as people of your license.
 
-1. Open the page of a customer under **Customers**. In **Customer portal** choose **Set project**: new requests of this customer become tasks there, in the work package you choose. The package decides which contract the time belongs to. Without a project, requests wait under **Service desk** until somebody chooses one.
+1. Open the page of a customer under **Customers**. In **Customer portal** choose **Set project**: new requests of this customer become tasks there, in the work package you choose. The package decides which contract the time belongs to. Without a project, requests wait under **Service desk** > **To be placed** until somebody chooses one.
 2. Next to a contact choose **Invite**. The person gets a mail with a link to set a password; it works for 7 days. **Send again** makes a new link and ends the old one. An address of your own staff cannot be used.
 3. A contact sees only the own requests. Tick **Sees all requests of the customer** for somebody who needs an overview.
 4. **Service desk** > **Kinds of requests**: for each kind, write its name and up to 20 questions in the languages of your customers. A question can fill an own field of the task. **As the customer sees it** shows the form before you save. Without kinds, the portal offers a general request.
 5. **Service desk** > **Portal settings**: the text that greets customers, whether they read only the team or also the name of who answers, whether they need a second step to sign in, and what they read for each status of your tasks.
+6. **Service desk** > **Add queue**: a queue for everybody, for example the urgent requests of one customer, with its own order. **New**, **Mine**, **Waiting for the customer** and **To be placed** are always there. Each person finds in a queue only requests of projects they see.
 
 People of a customer reach only the portal. They never see notes, comments, estimates, prices, files of the task or other customers. To check it, open **Administration** > **Users** and look at the program as that person.
 

@@ -286,11 +286,12 @@ Gelöschte Vorgänge und Kommentare werden nach 90 Tagen endgültig entfernt. Ei
 
 Mit dem Modul **Service-Desk** stellen Kontakte Ihrer Kunden Anfragen in einem eigenen Portal. Jede Anfrage wird ein Vorgang, und Ihr Team beantwortet sie dort. Konten von Kunden kosten nichts: Sie zählen nicht als Personen Ihrer Lizenz.
 
-1. Öffnen Sie die Seite eines Kunden unter **Kunden**. Wählen Sie bei **Kundenportal** **Projekt festlegen**: Neue Anfragen dieses Kunden werden dort Vorgänge, im gewählten Arbeitspaket. Das Paket entscheidet, zu welchem Vertrag die Zeit gehört. Ohne Projekt warten Anfragen unter **Service-Desk**, bis jemand eines wählt.
+1. Öffnen Sie die Seite eines Kunden unter **Kunden**. Wählen Sie bei **Kundenportal** **Projekt festlegen**: Neue Anfragen dieses Kunden werden dort Vorgänge, im gewählten Arbeitspaket. Das Paket entscheidet, zu welchem Vertrag die Zeit gehört. Ohne Projekt warten Anfragen unter **Service-Desk** > **Zuzuordnen**, bis jemand eines wählt.
 2. Wählen Sie neben einem Kontakt **Einladen**. Die Person bekommt eine E-Mail mit einem Link zum Festlegen des Passworts; er gilt 7 Tage. **Erneut senden** macht einen neuen Link und beendet den alten. Eine Adresse Ihrer Mitarbeitenden geht nicht.
 3. Ein Kontakt sieht nur die eigenen Anfragen. Setzen Sie **Sieht alle Anfragen des Kunden** für jemanden, der den Überblick braucht.
 4. **Service-Desk** > **Anfragearten**: Schreiben Sie für jede Art den Namen und bis zu 20 Fragen in den Sprachen Ihrer Kunden. Eine Frage kann ein eigenes Feld des Vorgangs füllen. **Wie der Kunde es sieht** zeigt das Formular vor dem Speichern. Ohne Arten bietet das Portal eine allgemeine Anfrage an.
 5. **Service-Desk** > **Portal-Einstellungen**: der Text zur Begrüßung, ob Kunden nur das Team oder auch den Namen der antwortenden Person lesen, ob sie zum Anmelden einen zweiten Schritt brauchen und was sie bei jedem Status Ihrer Vorgänge lesen.
+6. **Service-Desk** > **Warteschlange hinzufügen**: eine Warteschlange für alle, zum Beispiel die dringenden Anfragen eines Kunden, mit eigener Reihenfolge. **Neu**, **Meine**, **Wartet auf den Kunden** und **Zuzuordnen** gibt es immer. Jede Person findet darin nur Anfragen von Projekten, die sie sieht.
 
 Personen eines Kunden erreichen nur das Portal. Sie sehen nie Notizen, Kommentare, Schätzungen, Preise, Dateien des Vorgangs oder andere Kunden. Zum Prüfen öffnen Sie **Administration** > **Benutzer** und sehen das Programm mit den Augen dieser Person.
 

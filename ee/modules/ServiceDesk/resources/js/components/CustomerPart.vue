@@ -4,7 +4,7 @@
 -->
 <script setup lang="ts">
 import { Link, router, useForm } from '@inertiajs/vue3';
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import DeskController from '@/actions/Modules/ServiceDesk/Http/DeskController';
 import InputError from '@/components/InputError.vue';
 import TextareaField from '@/components/TextareaField.vue';
@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
+import { useShortcuts } from '@/lib/shortcuts';
 import type { RequestDetails } from '../types';
 import FilesField from './FilesField.vue';
 import PublicBadge from './PublicBadge.vue';
@@ -39,6 +40,21 @@ function start(): void {
     writing.value = true;
     form.seen = last.value;
 }
+
+useShortcuts({
+    r: {
+        text: 'servicedesk:keys.reply',
+        on: () => props.request.may.reply,
+        run: () => {
+            start();
+            void nextTick(() =>
+                document
+                    .querySelector<HTMLElement>('textarea[name=reply]')
+                    ?.focus(),
+            );
+        },
+    },
+});
 
 // Somebody wrote meanwhile: the new message stands above, and sending again confirms that it was read.
 watch(

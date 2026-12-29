@@ -23,11 +23,17 @@ use Modules\ServiceDesk\Http\StopController;
 Route::middleware(['web', 'auth', 'verified', 'module:servicedesk'])->prefix('service-desk')->name('service_desk.')->group(function () {
     Route::controller(DeskController::class)->middleware('permission:servicedesk.view_queues')->group(function () {
         Route::get('/', 'index')->name('index');
+        Route::prefix('queues')->name('queues.')->middleware('permission:servicedesk.portal.manage')->group(function () {
+            Route::post('/', 'storeQueue')->name('store');
+            Route::put('{queue}', 'updateQueue')->whereUlid('queue')->name('update');
+            Route::delete('{queue}', 'destroyQueue')->whereUlid('queue')->name('destroy');
+        });
         Route::prefix('requests/{item}')->whereUlid('item')->group(function () {
             Route::get('/', 'show')->name('show');
             Route::post('messages', 'reply')->middleware(['permission:servicedesk.reply_public', 'throttle:60,1'])->name('reply');
             Route::delete('messages/{message}', 'removeText')->whereUlid('message')->middleware('permission:servicedesk.portal.manage')->name('messages.remove');
             Route::post('place', 'place')->middleware('permission:servicedesk.agent')->name('place');
+            Route::post('take', 'take')->middleware('permission:servicedesk.agent')->name('take');
             Route::get('files/{file}', 'file')->whereUlid('file')->name('files.show');
             Route::post('files/{file}/task', 'attach')->whereUlid('file')->middleware('throttle:60,1')->name('files.attach');
         });
@@ -85,11 +91,20 @@ Route::prefix('api/v1/service-desk')->name('api.v1.service_desk.')
     ->group(function () {
         Route::controller(DeskApiController::class)->middleware('permission:servicedesk.view_queues')->group(function () {
             Route::get('requests', 'index')->middleware('scope:servicedesk:read')->name('index');
+            Route::prefix('queues')->name('queues.')->group(function () {
+                Route::get('/', 'queues')->middleware('scope:servicedesk:read')->name('index');
+                Route::middleware(['scope:servicedesk:write', 'permission:servicedesk.portal.manage'])->group(function () {
+                    Route::post('/', 'storeQueue')->name('store');
+                    Route::put('{queue}', 'updateQueue')->whereUlid('queue')->name('update');
+                    Route::delete('{queue}', 'destroyQueue')->whereUlid('queue')->name('destroy');
+                });
+            });
             Route::prefix('requests/{item}')->whereUlid('item')->group(function () {
                 Route::get('/', 'show')->middleware('scope:servicedesk:read')->name('show');
                 Route::post('messages', 'reply')->middleware(['scope:servicedesk:write', 'permission:servicedesk.reply_public', 'throttle:60,1'])->name('reply');
                 Route::delete('messages/{message}', 'removeText')->whereUlid('message')->middleware(['scope:servicedesk:write', 'permission:servicedesk.portal.manage'])->name('messages.remove');
                 Route::post('place', 'place')->middleware(['scope:servicedesk:write', 'permission:servicedesk.agent'])->name('place');
+                Route::post('take', 'take')->middleware(['scope:servicedesk:write', 'permission:servicedesk.agent'])->name('take');
                 Route::get('files/{file}', 'file')->whereUlid('file')->middleware('scope:servicedesk:read')->name('files.show');
                 Route::post('files/{file}/task', 'attach')->whereUlid('file')->middleware(['scope:servicedesk:write', 'throttle:60,1'])->name('files.attach');
             });

@@ -63976,13 +63976,468 @@
                 }
             }
         },
+        "/api/v1/service-desk/queues": {
+            "get": {
+                "operationId": "api.v1.service_desk.queues.index",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "The queues of the service desk, each with the number of requests in it that you see.",
+                "x-scope": "servicedesk:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "key": {
+                                                        "type": "string",
+                                                        "description": "What \"queue\" takes in the list of requests."
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "sort": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "oldest",
+                                                            "newest",
+                                                            "priority"
+                                                        ]
+                                                    },
+                                                    "filter": {
+                                                        "type": "object",
+                                                        "description": "priority and status take several with commas between; assignee is me, none or an id.",
+                                                        "properties": {
+                                                            "company_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "request_type_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "project_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "priority": {
+                                                                "type": "string"
+                                                            },
+                                                            "status": {
+                                                                "type": "string"
+                                                            },
+                                                            "assignee": {
+                                                                "type": "string"
+                                                            }
+                                                        }
+                                                    },
+                                                    "own": {
+                                                        "type": "boolean",
+                                                        "description": "Added by the company."
+                                                    },
+                                                    "count": {
+                                                        "type": "integer"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.view_queues"
+            },
+            "post": {
+                "operationId": "api.v1.service_desk.queues.store",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "Add a queue for everybody. Each person finds in it only requests they see.",
+                "x-scope": "servicedesk:write",
+                "responses": {
+                    "201": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.portal.manage",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "name",
+                                    "filter",
+                                    "sort"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "sort": {
+                                        "type": "string",
+                                        "enum": [
+                                            "oldest",
+                                            "newest",
+                                            "priority"
+                                        ]
+                                    },
+                                    "filter": {
+                                        "type": "object",
+                                        "description": "priority and status take several with commas between; assignee is me, none or an id.",
+                                        "properties": {
+                                            "company_id": {
+                                                "type": "string"
+                                            },
+                                            "request_type_id": {
+                                                "type": "string"
+                                            },
+                                            "project_id": {
+                                                "type": "string"
+                                            },
+                                            "priority": {
+                                                "type": "string"
+                                            },
+                                            "status": {
+                                                "type": "string"
+                                            },
+                                            "assignee": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/service-desk/queues/{queue}": {
+            "put": {
+                "operationId": "api.v1.service_desk.queues.update",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "Change a queue of the company.",
+                "x-scope": "servicedesk:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.portal.manage",
+                "parameters": [
+                    {
+                        "name": "queue",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "name",
+                                    "filter",
+                                    "sort"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "sort": {
+                                        "type": "string",
+                                        "enum": [
+                                            "oldest",
+                                            "newest",
+                                            "priority"
+                                        ]
+                                    },
+                                    "filter": {
+                                        "type": "object",
+                                        "description": "priority and status take several with commas between; assignee is me, none or an id.",
+                                        "properties": {
+                                            "company_id": {
+                                                "type": "string"
+                                            },
+                                            "request_type_id": {
+                                                "type": "string"
+                                            },
+                                            "project_id": {
+                                                "type": "string"
+                                            },
+                                            "priority": {
+                                                "type": "string"
+                                            },
+                                            "status": {
+                                                "type": "string"
+                                            },
+                                            "assignee": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "api.v1.service_desk.queues.destroy",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "Remove a queue of the company. Its requests stay.",
+                "x-scope": "servicedesk:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "done"
+                                    ],
+                                    "properties": {
+                                        "done": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.portal.manage",
+                "parameters": [
+                    {
+                        "name": "queue",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
         "/api/v1/service-desk/requests": {
             "get": {
                 "operationId": "api.v1.service_desk.index",
                 "tags": [
                     "servicedesk"
                 ],
-                "summary": "Requests of customers in the projects you see, 50 per page (\"page\"). \"show\": open (the usual), solved, or unplaced for those without a project, which needs servicedesk.agent.",
+                "summary": "Requests of customers you see, 50 per page (\"page\"), in the order of the queue. \"queue\": new (the usual: nobody has them yet), mine, waiting, open, solved, unplaced for those without a project, which needs servicedesk.agent, or the key of a queue of the company.",
                 "x-scope": "servicedesk:read",
                 "responses": {
                     "200": {
@@ -64059,8 +64514,22 @@
                                                                     "string",
                                                                     "null"
                                                                 ]
+                                                            },
+                                                            "project_id": {
+                                                                "type": "string"
                                                             }
                                                         }
+                                                    },
+                                                    "priority": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "highest",
+                                                            "high",
+                                                            "normal",
+                                                            "low",
+                                                            "lowest"
+                                                        ],
+                                                        "description": "Of its task; without one, of its kind."
                                                     }
                                                 }
                                             }
@@ -64193,8 +64662,22 @@
                                                         "string",
                                                         "null"
                                                     ]
+                                                },
+                                                "project_id": {
+                                                    "type": "string"
                                                 }
                                             }
+                                        },
+                                        "priority": {
+                                            "type": "string",
+                                            "enum": [
+                                                "highest",
+                                                "high",
+                                                "normal",
+                                                "low",
+                                                "lowest"
+                                            ],
+                                            "description": "Of its task; without one, of its kind."
                                         },
                                         "company_id": {
                                             "type": "string"
@@ -64220,6 +64703,21 @@
                                                 "first",
                                                 "full"
                                             ]
+                                        },
+                                        "steps": {
+                                            "type": "array",
+                                            "description": "Steps of the task you can take now that ask for nothing more.",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "to": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            }
                                         },
                                         "answers": {
                                             "type": "array",
@@ -64894,6 +65392,87 @@
                         }
                     }
                 }
+            }
+        },
+        "/api/v1/service-desk/requests/{item}/take": {
+            "post": {
+                "operationId": "api.v1.service_desk.take",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "Take a request that nobody has: you become the assignee of its task. When somebody has it already, the answer is 422 and says who.",
+                "x-scope": "servicedesk:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "done"
+                                    ],
+                                    "properties": {
+                                        "done": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.agent",
+                "parameters": [
+                    {
+                        "name": "item",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
             }
         },
         "/api/v1/service-desk/settings": {
