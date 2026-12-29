@@ -53,7 +53,7 @@ Einen neuen Server Schritt für Schritt vorbereiten (Host, DNS, Edge-Proxy, E-Ma
 
 Das Zertifikat wird in Certificate-Transparency-Logs veröffentlicht; wählen Sie einen unauffälligen Hostnamen (Infrastrukturprofile, Abschnitt 7).
 
-Veröffentlichen Sie nur einen A-Eintrag, keinen AAAA-Eintrag. Das Netzwerk der Dienste ist IPv4. Docker würde IPv6-Besucher mit einer gemeinsamen internen Adresse weiterreichen, und die Anmeldelimits würden alle als einen Besucher zählen.
+Veröffentlichen Sie nur einen A-Eintrag, keinen AAAA-Eintrag. Das Netzwerk der Dienste ist IPv4. Docker würde IPv6-Besucher mit einer gemeinsamen internen Adresse weiterreichen, und die Anmeldelimits würden alle als einen Besucher zählen. Eine Liste der Netze für die Anmeldung mit dieser Adresse ließe sie dann alle hinein.
 
 ## Mehrere Anwendungen auf einem Server (Edge-Proxy)
 

@@ -11,6 +11,7 @@ import InputError from '@/components/InputError.vue';
 import TextField from '@/components/TextField.vue';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { t } from '@/i18n/strings';
 
 type Row = { network: string; name: string };
@@ -21,6 +22,8 @@ const props = defineProps<{
     own: string;
     /** A proxy stands between and hides the addresses. */
     hidden: boolean;
+    /** The own address is one of an internal network. */
+    internal: boolean;
     /** The operator switched the lists off. */
     off: boolean;
 }>();
@@ -36,8 +39,9 @@ defineOptions({
     }),
 });
 
-const form = useForm<{ networks: Row[] }>({
+const form = useForm<{ networks: Row[]; internal: boolean }>({
     networks: props.networks.map((row) => ({ ...row })),
+    internal: false,
 });
 const errors = computed(
     () => form.errors as Record<string, string | undefined>,
@@ -123,6 +127,26 @@ function save(): void {
                     >
                 </li>
             </ul>
+            <div
+                v-if="internal && !hidden && form.networks.length > 0"
+                class="flex items-start gap-3"
+                data-test="internal"
+            >
+                <Checkbox
+                    id="internal"
+                    v-model="form.internal"
+                    class="mt-0.5"
+                    aria-describedby="internal-help"
+                />
+                <div class="text-sm">
+                    <label for="internal" class="font-medium">{{
+                        $t('core:sign_in_networks.internal')
+                    }}</label>
+                    <p id="internal-help" class="text-muted-foreground">
+                        {{ $t('core:sign_in_networks.internal_help') }}
+                    </p>
+                </div>
+            </div>
             <InputError :message="errors.networks" />
 
             <div class="flex flex-wrap gap-2">

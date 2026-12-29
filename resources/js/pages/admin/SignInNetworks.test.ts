@@ -24,6 +24,7 @@ const page = (props: object = {}) =>
             networks: [],
             own: '203.0.113.7',
             hidden: false,
+            internal: false,
             off: false,
             ...props,
         },
@@ -49,6 +50,24 @@ describe('Networks for signing in', () => {
         ).toBe('');
         await shown.get('form').trigger('submit');
         expect(put).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks for a word about the server when the own address is an internal one', async () => {
+        const shown = page({ internal: true, own: '10.0.0.7' });
+        // An empty list needs none.
+        expect(shown.find('[data-test="internal"]').exists()).toBe(false);
+        await shown.get('[data-test="add"]').trigger('click');
+        await flushPromises();
+        const box = shown.get('[data-test="internal"] [role="checkbox"]');
+        expect(box.attributes('aria-checked')).toBe('false');
+        await box.trigger('click');
+        await flushPromises();
+        expect(box.attributes('aria-checked')).toBe('true');
+        expect(
+            page({ networks: [{ network: '203.0.113.7', name: 'x' }] })
+                .find('[data-test="internal"]')
+                .exists(),
+        ).toBe(false);
     });
 
     it('says when a proxy hides the addresses, and when the operator switched it off', () => {

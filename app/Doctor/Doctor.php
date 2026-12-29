@@ -10,6 +10,7 @@ namespace App\Doctor;
 use App\Auth\AllowedNetworks;
 use App\Files\MalwareScan;
 use App\Http\Middleware\SetSecurityHeaders;
+use App\Models\Setting;
 use App\Models\StoredFile;
 use App\Models\Tenant;
 use App\Tenancy\SignUps;
@@ -121,6 +122,10 @@ final class Doctor
 
         if (AllowedNetworks::switchedOff()) {
             $findings[] = new Finding('sign_in_networks_off', Finding::WARNING, false);
+        }
+        // A list saved before the proxies were set like this keeps nobody out.
+        if (AllowedNetworks::believesAnybody() && Setting::query()->withoutGlobalScopes()->where('key', AllowedNetworks::KEY)->get(['id', 'value'])->contains(fn (Setting $list): bool => $list->value !== [])) {
+            $findings[] = new Finding('sign_in_networks_proxy', Finding::WARNING, false);
         }
 
         $page = $this->get($base.'/login');

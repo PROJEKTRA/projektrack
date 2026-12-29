@@ -2430,6 +2430,10 @@
     "sign_in_networks.proxy": "Server ne može razlikovati posjetioce po adresi jer je između njih proxy. Operater mora u TRUSTED_PROXIES navesti baš taj proxy. Do tada se lista ne može uključiti.",
     "sign_in_networks.own_missing": "Vaša adresa {address} nije na listi. Dodajte je, inače sami sebi zatvarate pristup.",
     "sign_in_networks.invalid": "Unesite adresu, na primjer 203.0.113.7, ili opseg, na primjer 203.0.113.0/24.",
+    "sign_in_networks.internal": "Ovaj server se koristi samo unutar naše vlastite mreže.",
+    "sign_in_networks.internal_help": "Vaša adresa pripada internoj mreži. Ako se server može otvoriti i s interneta, možda svi izgledaju kao da dolaze s te adrese, pa lista nikoga ne zadržava. Tada operater prvo mora navesti proxy u TRUSTED_PROXIES.",
     "doctor.sign_in_networks_off.title": "Liste mreža za prijavu važe",
-    "doctor.sign_in_networks_off.fix": "SIGN_IN_ADDRESSES=off dozvoljava svima prijavu odakle god. Ispravite listu pod Administracija > Mreže za prijavu, zatim uklonite taj red iz .env."
+    "doctor.sign_in_networks_off.fix": "SIGN_IN_ADDRESSES=off dozvoljava svima prijavu odakle god. Ispravite listu pod Administracija > Mreže za prijavu, zatim uklonite taj red iz .env.",
+    "doctor.sign_in_networks_proxy.title": "Lista mreža za prijavu važi samo s imenovanim proxyjem",
+    "doctor.sign_in_networks_proxy.fix": "TRUSTED_PROXIES svakoga ko se javi smatra proxyjem, pa posjetilac može u zaglavlje upisati bilo koju adresu i zaobići liste mreža za prijavu. Navedite baš adresu svog proxyja ili ostavite prazno ako ga nema."
 }

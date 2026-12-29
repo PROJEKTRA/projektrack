@@ -53,7 +53,7 @@ Priprema novog servera korak po korak (host, DNS, edge proxy, e-mail, staging): 
 
 Certifikat se objavljuje u dnevnicima Certificate Transparency; izaberite ime hosta koje se ne može lako pogoditi (infrastrukturni profili, odjeljak 7).
 
-Objavite samo A zapis, bez AAAA zapisa. Mreža servisa je IPv4. Docker bi IPv6 posjetioce prosljeđivao s jednom zajedničkom internom adresom, pa bi ih ograničenja prijave sve brojala kao jednog posjetioca.
+Objavite samo A zapis, bez AAAA zapisa. Mreža servisa je IPv4. Docker bi IPv6 posjetioce prosljeđivao s jednom zajedničkom internom adresom, pa bi ih ograničenja prijave sve brojala kao jednog posjetioca. Lista mreža za prijavu u kojoj je ta adresa tada bi ih sve pustila.
 
 ## Više aplikacija na jednom serveru (edge proxy)
 

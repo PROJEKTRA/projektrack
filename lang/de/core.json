@@ -2430,6 +2430,10 @@
     "sign_in_networks.proxy": "Der Server kann Besucher nicht an der Adresse unterscheiden, weil ein Proxy dazwischen steht. Der Betreiber muss genau diesen Proxy in TRUSTED_PROXIES nennen. Bis dahin lässt sich die Liste nicht einschalten.",
     "sign_in_networks.own_missing": "Ihre eigene Adresse {address} steht nicht in der Liste. Fügen Sie sie hinzu, sonst sperren Sie sich aus.",
     "sign_in_networks.invalid": "Geben Sie eine Adresse wie 203.0.113.7 oder einen Bereich wie 203.0.113.0/24 ein.",
+    "sign_in_networks.internal": "Dieser Server wird nur in unserem eigenen Netz benutzt.",
+    "sign_in_networks.internal_help": "Ihre Adresse gehört zu einem internen Netz. Ist der Server auch aus dem Internet erreichbar, scheinen vielleicht alle von dieser Adresse zu kommen, und die Liste hält niemanden fern. Dann muss der Betreiber zuerst den Proxy in TRUSTED_PROXIES nennen.",
     "doctor.sign_in_networks_off.title": "Die Listen der Netze für die Anmeldung gelten",
-    "doctor.sign_in_networks_off.fix": "SIGN_IN_ADDRESSES=off lässt alle von überall anmelden. Berichtigen Sie die Liste unter Verwaltung > Netze für die Anmeldung und nehmen Sie die Zeile dann aus .env."
+    "doctor.sign_in_networks_off.fix": "SIGN_IN_ADDRESSES=off lässt alle von überall anmelden. Berichtigen Sie die Liste unter Verwaltung > Netze für die Anmeldung und nehmen Sie die Zeile dann aus .env.",
+    "doctor.sign_in_networks_proxy.title": "Eine Liste der Netze für die Anmeldung gilt nur mit einem genannten Proxy",
+    "doctor.sign_in_networks_proxy.fix": "TRUSTED_PROXIES hält jeden, der anfragt, für einen Proxy. Ein Besucher kann also jede Adresse in die Kopfzeile schreiben und die Listen der Netze umgehen. Nennen Sie genau die Adresse Ihres Proxys, oder lassen Sie den Wert leer, wenn es keinen gibt."
 }

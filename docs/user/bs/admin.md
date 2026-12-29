@@ -360,6 +360,7 @@ Ako vaša firma radi samo sa stalnih mjesta, dozvolite ulaz samo odatle. Ukraden
 
 - Prvo pitajte svog internet provajdera da li vaša adresa ostaje ista. Ako se mijenja, unesite mrežu iz koje dolazi ili ostanite bez liste.
 - Lista bez vaše vlastite adrese se odbija, pa sebi ne možete zatvoriti pristup s te stranice.
+- Ako stranica pokazuje adresu interne mreže (na primjer `10.0.0.7` ili `192.168.1.20`), traži potvrdu da se server koristi samo unutar vaše vlastite mreže. Ako se može otvoriti i s interneta, ne potvrđujte: tada možda svi izgledaju kao da dolaze s te jedne adrese, pa lista nikoga ne zadržava. Prvo pitajte onoga ko vodi server.
 - S drugog mjesta svako dobija isti odgovor kao za pogrešnu lozinku, i s pristupnim ključem ili preko drugog davaoca. Revizijski zapisnik navodi adresu kao razlog kada je lozinka bila tačna: tada je možda zna još neko, pa postavite novu.
 - Ko s otvorenom sesijom napusti mrežu, mora se ponovo prijaviti.
 - Lista važi i za goste firme, tokene i povezane aplikacije. Program s vlastitom adresom treba tu adresu na listi.

@@ -53,7 +53,7 @@ Preparing a new server step by step (host, DNS, edge proxy, mail, staging): [ser
 
 The certificate is published in Certificate Transparency logs; choose an unobvious host name (infrastructure profiles section 7).
 
-Publish an A record only, no AAAA record. The stack network is IPv4; Docker would pass IPv6 visitors on with one shared internal address, so sign-in limits would count all of them as one visitor.
+Publish an A record only, no AAAA record. The stack network is IPv4; Docker would pass IPv6 visitors on with one shared internal address, so sign-in limits would count all of them as one visitor. A list of sign-in networks with this address in it would then let all of them in.
 
 ## Several applications on one server (edge proxy)
 

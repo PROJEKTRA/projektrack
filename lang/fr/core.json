@@ -2430,6 +2430,10 @@
     "sign_in_networks.proxy": "Le serveur ne peut pas distinguer les visiteurs par leur adresse, car un proxy se trouve entre eux. L'exploitant doit indiquer exactement ce proxy dans TRUSTED_PROXIES. D'ici là, la liste ne peut pas être activée.",
     "sign_in_networks.own_missing": "Votre propre adresse {address} n'est pas dans la liste. Ajoutez-la, sinon vous vous enfermez dehors.",
     "sign_in_networks.invalid": "Saisissez une adresse comme 203.0.113.7 ou une plage comme 203.0.113.0/24.",
+    "sign_in_networks.internal": "Ce serveur n’est utilisé que dans notre propre réseau.",
+    "sign_in_networks.internal_help": "Votre adresse appartient à un réseau interne. Si le serveur est aussi accessible depuis Internet, tout le monde semble peut-être venir de cette adresse et la liste n’arrête personne. L’exploitant doit alors d’abord nommer le proxy dans TRUSTED_PROXIES.",
     "doctor.sign_in_networks_off.title": "Les listes des réseaux de connexion comptent",
-    "doctor.sign_in_networks_off.fix": "SIGN_IN_ADDRESSES=off laisse tout le monde se connecter de partout. Corrigez la liste sous Administration > Réseaux de connexion, puis retirez la ligne de .env."
+    "doctor.sign_in_networks_off.fix": "SIGN_IN_ADDRESSES=off laisse tout le monde se connecter de partout. Corrigez la liste sous Administration > Réseaux de connexion, puis retirez la ligne de .env.",
+    "doctor.sign_in_networks_proxy.title": "Une liste de réseaux de connexion ne vaut qu’avec un proxy nommé",
+    "doctor.sign_in_networks_proxy.fix": "TRUSTED_PROXIES prend quiconque appelle pour un proxy : un visiteur peut écrire n’importe quelle adresse dans l’en-tête et contourner les listes de réseaux de connexion. Nommez exactement l’adresse de votre proxy, ou laissez vide s’il n’y en a pas."
 }
