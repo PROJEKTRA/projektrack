@@ -2466,5 +2466,7 @@
     "audit.action.product.order_taken": "مشروع اعتمد ترتيب منتج",
     "audit.action.product.release_taken_back": "إصدار منتج: سُحب",
     "audit.action.product.released": "إصدار منتج: صدر",
-    "audit.action.product.notes_published": "نُشرت ملاحظات إصدار"
+    "audit.action.product.notes_published": "نُشرت ملاحظات إصدار",
+    "audit.action.product.idea_changed": "بُتّ في فكرة",
+    "audit.action.product.idea_deleted": "حُذفت فكرة"
 }

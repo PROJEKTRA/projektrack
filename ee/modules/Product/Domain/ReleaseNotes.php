@@ -118,6 +118,20 @@ final class ReleaseNotes
         }, 3);
     }
 
+    /** @return list<array{release: string, texts: array<string, string>}> the last published notes of the latest releases that are out, to answer an idea with */
+    public function latest(Product $product): array
+    {
+        $found = [];
+        foreach (Release::query()->where('product_id', $product->id)->where('state', 'released')->orderByDesc('released_on')->limit(10)->get() as $release) {
+            $note = $this->versions($release)[0] ?? null;
+            if ($note !== null) {
+                $found[] = ['release' => $release->label(), 'texts' => $note['texts']];
+            }
+        }
+
+        return $found;
+    }
+
     public static function published(Release $release): bool
     {
         return ReleaseNote::query()->where('release_id', $release->id)->whereNotNull('version')->exists();

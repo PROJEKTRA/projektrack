@@ -27,8 +27,10 @@ use Modules\Crm\Contracts\ClientRates;
 use Modules\Crm\Contracts\ClientRoundings;
 use Modules\Crm\Contracts\ClientTax;
 use Modules\Crm\Contracts\CompanyDirectory;
+use Modules\Crm\Contracts\ContactDirectory;
 use Modules\Crm\Domain\Company;
 use Modules\Crm\Domain\ContactPeople;
+use Modules\Crm\Domain\Contacts;
 use Modules\Crm\Domain\Directory;
 use Modules\Crm\Domain\NoClientLooks;
 use Modules\Crm\Domain\NoClientRates;
@@ -50,6 +52,7 @@ class CrmServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(CompanyDirectory::class, Directory::class);
+        $this->app->bind(ContactDirectory::class, Contacts::class);
         $this->app->bindIf(ClientRates::class, NoClientRates::class);
         $this->app->bindIf(ClientRoundings::class, NoClientRoundings::class);
         $this->app->bindIf(ClientLooks::class, NoClientLooks::class);

@@ -101,6 +101,28 @@ export type Initiative = {
     over: boolean;
 };
 
+export const IDEA_STATES = [
+    'new',
+    'considered',
+    'planned',
+    'done',
+    'declined',
+] as const;
+export type Idea = {
+    id: string;
+    title: string;
+    description: string | null;
+    state: (typeof IDEA_STATES)[number];
+    /** Everybody who asked reads it. */
+    answer: string | null;
+    votes: number;
+    /** By the reader. */
+    voted: boolean;
+    /** How many customers asked for it. */
+    customers: number;
+    author: string;
+    at: string;
+};
 /** A task or an epic as it stands in a plan. */
 export type Task = {
     id: string;

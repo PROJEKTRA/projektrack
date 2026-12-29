@@ -2466,5 +2466,7 @@
     "audit.action.product.order_taken": "Projekat preuzeo redoslijed proizvoda",
     "audit.action.product.release_taken_back": "Izdanje proizvoda: vraćeno",
     "audit.action.product.released": "Izdanje proizvoda: izašlo",
-    "audit.action.product.notes_published": "Bilješke o izdanju objavljene"
+    "audit.action.product.notes_published": "Bilješke o izdanju objavljene",
+    "audit.action.product.idea_changed": "O ideji odlučeno",
+    "audit.action.product.idea_deleted": "Ideja obrisana"
 }

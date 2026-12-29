@@ -67,6 +67,12 @@
     ]
   },
   "settings_schema": "settings.schema.json",
+  "notifications": [
+    {
+      "type": "product.idea_answered",
+      "label_string": "product:notice.idea_label"
+    }
+  ],
   "api_scopes": [
     {
       "scope": "product:read",

@@ -290,3 +290,19 @@ Otvorite izdanje, zatim **Bilješke**.
 4. Objavljena verzija ostaje kakva jeste. Ispravka postaje verzija 2, a obje se mogu čitati.
 
 Gdje je AI uključen, **Napravi rečenice** predlaže tekst. Koristi se samo ako ga prihvatite i ništa se ne objavljuje samo. Ko smije samo vidjeti proizvod čita objavljene bilješke, a ne nacrt.
+
+<!-- help: Product::Ideas Product::Idea -->
+## Skupljajte ideje i glasajte
+
+Otvorite proizvod, zatim **Ideje**.
+
+1. **Predloži ideju** traži samo naslov. Dok pišete, prikazuju se slične ideje: glasajte za jednu od njih ako kaže isto.
+2. Dugme sa strelicom je vaš glas. Pritisnite ga ponovo da ga povučete. Svako ima jedan glas, a ko predloži ideju, glasao je za nju.
+3. Ako je klijent tražio, navedite klijenta i kontakt. Ništa im se ne šalje. Ko ne smije vidjeti klijente čita samo koliko ih je tražilo.
+4. Datoteke, na primjer skica, dodaju se na stranici ideje.
+
+Ko smije odlučivati o idejama postavlja stanje: nova, razmatra se, planirana, urađena ili odbijena. Do tada autor može mijenjati tekst.
+
+**Odgovorite na ideju**: otvorite je i pritisnite **Odluči**. Izaberite stanje i napišite odgovor; odbijena ideja ga mora imati. Prozor pokazuje ko će saznati: osobe iz firme dobijaju obavijest, a kontakti koji su tražili dobijaju mail na jeziku svog klijenta. Isključite kontakt koji ga ne treba dobiti. Mail sadrži naslov, stanje i odgovor, i ništa drugo.
+
+**Interna napomena** je drugo polje. Čitaju je samo oni koji odlučuju o idejama i nije ni u jednom mailu. Kad je ideja urađena, objavljene bilješke izdanja mogu poslužiti kao odgovor.

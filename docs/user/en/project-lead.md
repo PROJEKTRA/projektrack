@@ -290,3 +290,19 @@ Open a release, then **Notes**.
 4. A published version is kept as it is. A correction becomes version 2, and both can be read.
 
 Where AI is switched on, **Make sentences** proposes a text. It is used only when you take it, and nothing is published by itself. Who may only see the product reads published notes and no draft.
+
+<!-- help: Product::Ideas Product::Idea -->
+## Collect ideas and vote
+
+Open a product, then **Ideas**.
+
+1. **Suggest an idea** needs a title only. While you type, ideas that sound alike are shown: vote for one of them if it says the same.
+2. The button with the arrow is your vote. Press it again to take it back. Everybody has one vote, and whoever suggests an idea has voted for it.
+3. If a customer asked, name the customer and the contact. Nothing is sent to them. Who may not see customers reads only how many asked.
+4. Files such as a sketch can be added on the page of the idea.
+
+Whoever may decide about ideas sets the state: new, considered, planned, done or declined. Until then the author can change the text.
+
+**Answer an idea**: open it and press **Decide**. Choose the state and write the answer; an idea that is declined needs one. The window shows who hears of it: people of the company get a notice, and contacts who asked get a mail in the language of their customer. Untick a contact who should not get one. The mail holds the title, the state and the answer, nothing else.
+
+The **internal note** is a second field. Only those who decide about ideas read it, and it is in no mail. When an idea is done, the published notes of a release can be taken as the answer.

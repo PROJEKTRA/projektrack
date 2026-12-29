@@ -14,6 +14,8 @@ use Modules\Product\Http\BurnApiController;
 use Modules\Product\Http\BurnController;
 use Modules\Product\Http\GoalApiController;
 use Modules\Product\Http\GoalController;
+use Modules\Product\Http\IdeaApiController;
+use Modules\Product\Http\IdeaController;
 use Modules\Product\Http\InitiativeApiController;
 use Modules\Product\Http\InitiativeController;
 use Modules\Product\Http\NotesApiController;
@@ -102,9 +104,31 @@ $goals = [
     ['delete', '{product}/goals/{goal}', 'destroy', 'goals.destroy', $manage],
 ];
 
+$suggest = 'product.ideas.submit';
+$decide = 'product.ideas.manage';
+$ideas = [
+    ['get', '{product}/ideas', 'index', 'ideas.index', $view],
+    ['get', '{product}/ideas/similar', 'similar', 'ideas.similar', $view],
+    ['get', '{product}/ideas/contacts', 'contacts', 'ideas.contacts', $suggest],
+    ['post', '{product}/ideas', 'store', 'ideas.store', $suggest],
+    ['get', '{product}/ideas/{idea}', 'idea', 'ideas.show', $view],
+    ['put', '{product}/ideas/{idea}', 'update', 'ideas.update', $suggest],
+    ['get', '{product}/ideas/{idea}/audience', 'audience', 'ideas.audience', $decide],
+    ['put', '{product}/ideas/{idea}/state', 'decide', 'ideas.decide', $decide],
+    ['delete', '{product}/ideas/{idea}', 'destroy', 'ideas.destroy', $decide],
+    ['post', '{product}/ideas/{idea}/vote', 'vote', 'ideas.vote', $suggest],
+    ['delete', '{product}/ideas/{idea}/vote', 'unvote', 'ideas.unvote', $suggest],
+    ['post', '{product}/ideas/{idea}/customers', 'ask', 'ideas.ask', $suggest],
+    ['delete', '{product}/ideas/{idea}/customers/{asked}', 'unask', 'ideas.unask', $suggest],
+    ['post', '{product}/ideas/{idea}/files', 'attach', 'ideas.attach', $suggest],
+    ['get', '{product}/ideas/{idea}/files/{file}', 'file', 'ideas.file', $view],
+    ['delete', '{product}/ideas/{idea}/files/{file}', 'detach', 'ideas.detach', $suggest],
+];
+
 $pages = [
     [RoadmapController::class, RoadmapApiController::class, $roadmap],
     [BacklogController::class, BacklogApiController::class, $backlog],
+    [IdeaController::class, IdeaApiController::class, $ideas],
     [GoalController::class, GoalApiController::class, $goals],
     [ProductController::class, ProductApiController::class, $products],
     [BurnController::class, BurnApiController::class, $burn],
@@ -112,7 +136,7 @@ $pages = [
     [ReleaseController::class, ReleaseApiController::class, $releases],
     [InitiativeController::class, InitiativeApiController::class, $initiatives],
 ];
-$ids = ['product', 'release', 'initiative', 'goal', 'issue'];
+$ids = ['product', 'release', 'initiative', 'goal', 'issue', 'idea', 'asked', 'file'];
 
 Route::middleware(['web', 'auth', 'verified', 'module:product'])->prefix('products')->name('product.')->group(function () use ($pages, $ids) {
     foreach ($pages as [$controller, , $routes]) {

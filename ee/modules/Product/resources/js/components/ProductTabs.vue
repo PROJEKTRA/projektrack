@@ -6,6 +6,7 @@
 import { computed } from 'vue';
 import BacklogController from '@/actions/Modules/Product/Http/BacklogController';
 import GoalController from '@/actions/Modules/Product/Http/GoalController';
+import IdeaController from '@/actions/Modules/Product/Http/IdeaController';
 import InitiativeController from '@/actions/Modules/Product/Http/InitiativeController';
 import ProductController from '@/actions/Modules/Product/Http/ProductController';
 import ReleaseController from '@/actions/Modules/Product/Http/ReleaseController';
@@ -48,6 +49,11 @@ const items = computed(() => [
         key: 'releases',
         text: t('product:tab.releases'),
         href: ReleaseController.index.url(props.product.id),
+    },
+    {
+        key: 'ideas',
+        text: t('product:idea.title'),
+        href: IdeaController.index.url(props.product.id),
     },
 ]);
 </script>

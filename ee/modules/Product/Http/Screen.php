@@ -8,6 +8,8 @@
 namespace Modules\Product\Http;
 
 use App\Http\Controllers\Controller;
+use App\Models\ApiToken;
+use App\Models\User;
 use App\Support\Lists;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -76,6 +78,12 @@ abstract class Screen extends Controller
     protected static function text(Request $request, string $field): ?string
     {
         return $request->filled($field) ? $request->string($field)->trim()->toString() : null;
+    }
+
+    /** What leaves the company needs a scope of its own with a token, besides the right of the person. */
+    protected static function mayLeave(User $user, bool $leaves = true): void
+    {
+        abort_if($leaves && $user->currentAccessToken() instanceof ApiToken && ! $user->tokenCan('product:share'), 403);
     }
 
     /** @return list<string> */

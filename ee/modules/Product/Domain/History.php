@@ -22,7 +22,7 @@ final class History
 {
     public function __construct(private readonly Access $access, private readonly ProductTasks $tasks) {}
 
-    public function note(string $kind, Release|Initiative|Goal $about, string $field, ?string $old, ?string $new, ?User $actor): void
+    public function note(string $kind, Release|Initiative|Goal|Idea $about, string $field, ?string $old, ?string $new, ?User $actor): void
     {
         ProductEvent::query()->create(['product_id' => $about->product_id, 'kind' => $kind, 'about_id' => $about->id, 'actor_id' => $actor?->id, 'field' => $field, 'old_value' => $old, 'new_value' => $new, 'occurred_at' => now()]);
     }
@@ -32,7 +32,7 @@ final class History
      *
      * @param  list<string>  $fields
      */
-    public function save(string $kind, Release|Initiative|Goal $about, array $fields, User $actor): void
+    public function save(string $kind, Release|Initiative|Goal|Idea $about, array $fields, User $actor): void
     {
         $new = ! $about->exists;
         $changes = $new ? [] : array_filter(array_combine($fields, array_map(fn (string $f): array => [self::text($about->getOriginal($f)), self::text($about->getAttribute($f))], $fields)), fn (array $c): bool => $c[0] !== $c[1]);

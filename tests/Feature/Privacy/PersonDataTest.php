@@ -457,13 +457,13 @@ it('knows every table that names a person (S-1765)', function () {
     $exported = ['absence_allowances', 'absence_away_periods', 'absence_pay_statuses', 'absence_region_changes', 'absence_regions', 'absence_requests', 'absence_time_adjustments', 'absence_working_times',
         'ai_requests', 'audit_log', 'automation_rules', 'expense_payee_accounts', 'expenses', 'files', 'issue_comments', 'issue_times', 'issues', 'notification_preferences', 'notifications', 'passkeys',
         'project_job_roles', 'project_members', 'recurring_bookings', 'saved_views', 'sessions', 'shared_links', 'signoff_events', 'time_entries', 'timers', 'user_identities', 'user_job_roles', 'user_roles',
-        'work_filters', 'work_package_assignees', 'automation_approval_votes'];
+        'work_filters', 'work_package_assignees', 'automation_approval_votes', 'product_ideas', 'product_idea_votes'];
     // Follow from an exported row, or hold nothing but the id.
     $follows = ['absence_approvers', 'absence_days', 'captured_times', 'data_reset_grants', 'issue_events', 'issue_watchers', 'oauth_grants', 'work_filter_tiles', 'saved_view_tiles', 'automation_runs', 'work_packages',
         // Who did a step of an order; the audit log of the person has it.
         'license_order_events',
         // Who changed a plan of a product; the name is looked up from the account.
-        'product_events'];
+        'product_events', 'product_release_notes', 'product_order_takes', 'product_idea_mails'];
 
     $unknown = [];
     foreach (Schema::getTables() as $table) {

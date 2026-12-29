@@ -291,3 +291,19 @@ Die Zahlen zählen Vorgänge der Projekte, die Sie öffnen dürfen. Zeigt Ihre F
 4. Eine veröffentlichte Version bleibt, wie sie ist. Eine Korrektur wird Version 2, und beide lassen sich lesen.
 
 Ist KI eingeschaltet, schlägt **Sätze machen** einen Text vor. Er wird nur verwendet, wenn Sie ihn übernehmen, und nichts wird von selbst veröffentlicht. Wer das Produkt nur sehen darf, liest veröffentlichte Notizen und keinen Entwurf.
+
+<!-- help: Product::Ideas Product::Idea -->
+## Ideen sammeln und abstimmen
+
+Öffnen Sie ein Produkt, dann **Ideen**.
+
+1. **Idee vorschlagen** braucht nur einen Titel. Während Sie tippen, erscheinen ähnliche Ideen: Stimmen Sie für eine davon, wenn sie dasselbe sagt.
+2. Der Knopf mit dem Pfeil ist Ihre Stimme. Drücken Sie noch einmal, um sie zurückzunehmen. Jeder hat eine Stimme, und wer eine Idee vorschlägt, hat für sie gestimmt.
+3. Hat ein Kunde danach gefragt, nennen Sie den Kunden und den Kontakt. Es wird ihnen nichts geschickt. Wer Kunden nicht sehen darf, liest nur, wie viele gefragt haben.
+4. Dateien wie eine Skizze kommen auf der Seite der Idee dazu.
+
+Wer über Ideen entscheiden darf, setzt den Stand: neu, in Prüfung, geplant, erledigt oder abgelehnt. Bis dahin kann der Verfasser den Text ändern.
+
+**Auf eine Idee antworten**: Öffnen Sie die Idee und drücken Sie **Entscheiden**. Wählen Sie den Stand und schreiben Sie die Antwort; eine abgelehnte Idee braucht eine. Das Fenster zeigt, wer davon erfährt: Personen der Firma bekommen eine Mitteilung, Kontakte, die gefragt haben, eine Mail in der Sprache ihres Kunden. Nehmen Sie den Haken bei einem Kontakt weg, der keine bekommen soll. Die Mail enthält Titel, Stand und Antwort, sonst nichts.
+
+Die **interne Notiz** ist ein zweites Feld. Nur wer über Ideen entscheidet, liest sie, und sie steht in keiner Mail. Ist eine Idee erledigt, lassen sich die veröffentlichten Notizen eines Releases als Antwort übernehmen.

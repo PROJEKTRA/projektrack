@@ -2466,5 +2466,7 @@
     "audit.action.product.order_taken": "Un proyecto adoptó el orden de un producto",
     "audit.action.product.release_taken_back": "Versión de un producto: vuelta atrás",
     "audit.action.product.released": "Versión de un producto: publicada",
-    "audit.action.product.notes_published": "Notas de una versión publicadas"
+    "audit.action.product.notes_published": "Notas de una versión publicadas",
+    "audit.action.product.idea_changed": "Idea decidida",
+    "audit.action.product.idea_deleted": "Idea eliminada"
 }
