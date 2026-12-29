@@ -1,105 +1,68 @@
 # E15: Plan of 0.31 to 0.35
 
-Written on 29.12.2026 by order of the owner. Titles and cuts; the stories with their criteria are written when a release starts, as `E07-way-to-1.0.md` says. Nothing here is built before the owner starts it. Every story is of size M (up to two days for one developer) or smaller; what turns out larger is split.
+Written on 29.12.2026 by order of the owner, and widened the same day: as many stories as possible up to 0.35. Every story is written out with its criteria. Nothing here is built before the owner starts it.
 
-## 0.31 Platform
+| File                                  | Release                           | Stories       | Core     |
+| ------------------------------------- | --------------------------------- | ------------- | -------- |
+| [E14](E14-platform-0.31.md)           | 0.31 Platform, and rules for 0.33 | 26 (18 and 8) | 18 and 8 |
+| [E20](E20-repairs-0.31.md)            | 0.31 Repairs                      | 26            | 6        |
+| [E16](E16-service-desk-0.32.md)       | 0.32 Service desk                 | 43            | 30       |
+| [E17](E17-service-automation-0.33.md) | 0.33 Service desk, automation     | 41            | 19       |
+| [E18](E18-controlling-0.34.md)        | 0.34 Controlling, resources       | 45            | 22       |
+| [E19](E19-products-0.35.md)           | 0.35 Products                     | 42            | 17       |
+| Together                              |                                   | 223           | 120      |
 
-The stories stand in [E14](E14-platform-0.31.md), S-1867 to S-1884.
+The core is what a release needs to be useful and safe. The other 103 stories are ready and wait in groups. A story of a group may be pulled into a release that has room; a story of the core is not dropped without the owner.
 
-| Part                               | State                                                                                                                         |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| S-1867 to S-1875, S-1881 to S-1883 | Written on `next-0-31`. Open: change of the key on PostgreSQL and MariaDB, threat models of the sign-in and the bank, reviews |
-| S-1876, S-1877                     | Written on `next-0-31-update`, not merged                                                                                     |
-| S-1878 to S-1880                   | Written there, not proven: no update was seen from start to end                                                               |
-| S-1884                             | Not started                                                                                                                   |
+## The core of each release
 
-Added: BL-251, BL-253, BL-257 (amounts and the draft of a quote), then BL-238 (Docker and CI), which should be done before people from outside get an account in 0.32, and PHP 8.5 if the owner decides so.
+| Release | Core                                                                                                                                   | Number |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 0.31    | S-1867 to S-1884; S-1944, S-1946, S-1947, S-1949, S-1950, S-1951                                                                       | 24     |
+| 0.32    | S-1893 to S-1897, S-1899 to S-1902, S-1905, S-1970 to S-1977, S-1979, S-1981, S-1982, S-1988, S-1990 to S-1994, S-1996, S-1998, S-1999 | 30     |
+| 0.33    | S-1885 to S-1892; S-1906 to S-1911, S-1913 to S-1916, S-2000 to S-2006, S-2013, S-2015                                                 | 27     |
+| 0.34    | S-1917 to S-1922, S-1924 to S-1926, S-2032 to S-2034, S-2036 to S-2038, S-2041, S-2044 to S-2049                                       | 22     |
+| 0.35    | S-1932 to S-1935, S-1937 to S-1939, S-1941 to S-1943, S-2061, S-2063, S-2065, S-2067, S-2071 to S-2073                                 | 17     |
 
-Cut, in this order: BL-238, S-1884. S-1877 to S-1880 go out together or not at all.
+## The groups that wait
 
-## 0.32 Service desk
+They come after 0.35, as releases of their own, and 0.36 and 0.37 of [E07](E07-way-to-1.0.md) count on. The owner sets the order. 1.0 needs all of what is a Must or a Should.
 
-| Story  | Title                                                      | Requirement           |
-| ------ | ---------------------------------------------------------- | --------------------- |
-| S-1893 | A contact of a customer gets an account of the portal      | PRD-SD-01, PRD-ONB-06 |
-| S-1894 | Kinds of requests with forms of their own                  | PRD-SD-01             |
-| S-1895 | A customer sees and answers the own requests               | PRD-SD-01             |
-| S-1896 | A request is a task with internal notes and public replies | PRD-SD-04             |
-| S-1897 | Queues                                                     | PRD-SD-04, BL-091     |
-| S-1898 | Prepared replies and macros                                | PRD-SD-04             |
-| S-1899 | Hours of service, and targets by priority and contract     | PRD-SD-03             |
-| S-1900 | The clock of a target: pause, warning, breach              | PRD-SD-03             |
-| S-1901 | A mail becomes a request, a reply lands in it              | PRD-SD-02             |
-| S-1902 | Replies go out by mail, without loops                      | PRD-SD-02             |
-| S-1903 | Incident, service request, problem, change, major incident | PRD-SD-08             |
-| S-1904 | A catalog of services for each customer                    | PRD-SD-08             |
-| S-1905 | Time on a request goes into the report and the invoice     | PRD-SD-08             |
+| Group                     | Stories                                                                                                                            | Number |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| Plan and people over time | S-1927 to S-1930, S-2035, S-2051 to S-2057                                                                                         | 12     |
+| Repairs and everyday work | S-1945, S-1948, S-1952 to S-1969, S-2018 to S-2029                                                                                 | 32     |
+| Service desk, rest        | S-1898, S-1903, S-1904, S-1978, S-1980, S-1983 to S-1987, S-1989, S-1995, S-1997, S-1912, S-2007 to S-2012, S-2014, S-2016, S-2017 | 23     |
+| Controlling, rest         | S-1923, S-1931, S-2030, S-2031, S-2039, S-2040, S-2042, S-2043, S-2050, S-2058, S-2059                                             | 11     |
+| Products, rest            | S-1936, S-1940, S-2060, S-2062, S-2064, S-2066, S-2068 to S-2070, S-2074 to S-2089                                                 | 25     |
 
-Before the code: a decision record whether a request is a task of the module Work (proposed, since workflows, rules, time and files are there) or a thing of its own, and a threat model of the portal and of incoming mail. `UserType::Portal` exists and holds no permission yet. The reader of mailboxes of `EinvoiceInbound` is offered through a contract, never used through its classes. Tests show that a portal account sees no request of another company, no internal note and no price.
+Six stories in the first group are a Must (S-1927 to S-1930, S-2055, S-2056): the plan that moves by itself, the critical path, baselines and several projects in one plan. They wait only because 0.34 cannot hold them.
 
-Mailboxes by IMAP and webhook. Microsoft 365 goes to 0.36, where its calendar is, and needs an account outside. Cut: S-1904, then S-1898.
-
-## 0.33 Service desk, automation
-
-S-1885 to S-1892 of [E14](E14-platform-0.31.md), and:
-
-| Story  | Title                                                                      | Requirement            |
-| ------ | -------------------------------------------------------------------------- | ---------------------- |
-| S-1906 | A question about satisfaction after a request is closed                    | PRD-SD-06              |
-| S-1907 | Report on the targets by customer and contract                             | PRD-SD-06              |
-| S-1908 | A request uses up the hours of the contract                                | PRD-SD-07              |
-| S-1909 | Approvals in several steps and side by side, by portal or link             | PRD-SD-09              |
-| S-1910 | Requests are given out: in turn, least busy, skill, person of the customer | PRD-SD-10              |
-| S-1911 | Warning, escalation, reminder, closing with a notice                       | PRD-SD-10, BL-237      |
-| S-1912 | Duplicates are joined, follow-up tasks made                                | PRD-SD-10              |
-| S-1913 | AI sorts a request and drafts the reply; a person sends it                 | PRD-AI-10              |
-| S-1914 | Deputies for requests and queues                                           | PRD-ABS-05             |
-| S-1915 | Templates of rules and workflows for service                               | PRD-AUTO-05, PRD-WF-03 |
-| S-1916 | Requests in the history of a customer                                      | PRD-CRM-05             |
-
-With them BL-242, BL-244 and BL-246, and BL-049 (update of a status by link) beside S-1909. BL-241 (approvals and requests without a network) goes to 0.36. 19 stories, the largest of the five releases. Cut: S-1892, S-1916, S-1912. Moved out: PRD-US-04 (needs a payment provider), what is left of PRD-AI-11 (0.36; papers are read since 0.30), automatic replies from the knowledge base (0.36).
-
-## 0.34 Controlling, resources
-
-| Story  | Title                                                             | Requirement            |
-| ------ | ----------------------------------------------------------------- | ---------------------- |
-| S-1917 | Plan and actual of project, contract and work package             | PRD-CTL-01             |
-| S-1918 | Earned value and cost at completion                               | PRD-CTL-02             |
-| S-1919 | Utilization of people and teams                                   | PRD-CTL-03             |
-| S-1920 | Revenue: invoiced, approved, open, forecast                       | PRD-CTL-04             |
-| S-1921 | Rules for the health of a project                                 | PRD-CTL-05             |
-| S-1922 | Shared dashboards                                                 | PRD-CTL-06             |
-| S-1923 | Own reports, saved                                                | PRD-CTL-06             |
-| S-1924 | Reports sent on a schedule, as spreadsheet and PDF                | PRD-CTL-06             |
-| S-1925 | Capacity and plan by week, less absences                          | PRD-CTL-07, PRD-ABS-07 |
-| S-1926 | People on work packages, load and too much of it                  | PRD-GANTT-05           |
-| S-1927 | The plan moves by itself with calendars and absences              | PRD-GANTT-03           |
-| S-1928 | Critical path and slack                                           | PRD-GANTT-04           |
-| S-1929 | Baselines: plan, actual, forecast                                 | PRD-GANTT-04           |
-| S-1930 | Several projects in one plan                                      | PRD-GANTT-07           |
-| S-1931 | AI warns about budget and margin and answers questions on figures | PRD-AI-12              |
-
-One place counts each figure (`Figures`, `Progress`, `Budgets` exist); reports read it and count nothing anew. Every figure has a test against invoices and approved time. What a person may not see (cost, margin, salary) stays out of shared dashboards and mailed files. Finance review for all but S-1922, S-1928 and S-1930. BL-209 and BL-216 with it. Cut: S-1923, S-1931.
-
-## 0.35 Products
-
-| Story  | Title                                              | Requirement            |
-| ------ | -------------------------------------------------- | ---------------------- |
-| S-1932 | Product, goals, initiatives above epics            | PRD-PM-01              |
-| S-1933 | Releases with dates and notes                      | PRD-PM-01              |
-| S-1934 | Roadmap by month and quarter                       | PRD-PM-02, PRD-VIEW-01 |
-| S-1935 | Now, next, later, and lanes                        | PRD-PM-02              |
-| S-1936 | Dependencies between teams                         | PRD-PM-02              |
-| S-1937 | A link to the roadmap for reading                  | PRD-PM-02              |
-| S-1938 | Ranked backlog with its state of refinement        | PRD-PM-03              |
-| S-1939 | Estimates in points, sizes or hours                | PRD-PM-03              |
-| S-1940 | RICE, WSJF, MoSCoW, value and effort               | PRD-PM-03              |
-| S-1941 | Ideas from the team and the portal, votes, answers | PRD-PM-04              |
-| S-1942 | A release against the capacity of the team         | PRD-PM-05              |
-| S-1943 | Burnup and burndown of a release                   | PRD-PM-05              |
-
-Needs the portal of 0.32 (S-1941) and the capacity of 0.34 (S-1942). Epics, sprints, ranks and estimates of tasks exist (`IssueTypes`, `Sprints`, `Rank`). Cut: S-1936, S-1940.
+S-1952 (PHP 8.5 in the image) joins the core of 0.31 when the owner has decided on it.
 
 ## Order
 
-0.32 comes before 0.33 and 0.35. 0.34 needs nothing of 0.32 or 0.33 and can change places with them. After each release there is a stop until the owner goes on.
+1. The main branch is merged into `next-0-31` first: it lacks the last repairs of 0.30.
+2. 0.31 before 0.32. S-1947, S-1949, S-1950 and S-1951 (Word files, Docker stack) are done before anybody from outside gets an account. S-1877 to S-1880 go out together or not at all.
+3. In 0.32 the decision record ADR-0012 (a request is a task) and the threat model of the portal come before the code, and S-1970 (an account of the portal reaches only the portal) before the first invitation.
+4. 0.32 before 0.33. 0.34 needs neither and can change places with them.
+5. 0.35 needs little of the others: S-2071 needs the portal of 0.32; S-1942 works with the hours of the team that are counted today and gets better with S-1925.
+6. After each release there is a stop until the owner goes on.
+
+## State of 0.31
+
+S-1867 to S-1875 and S-1881 to S-1883 are written on `next-0-31`. S-1876 to S-1880 are written on `next-0-31-update` and not merged; S-1878 to S-1880 are not proven, no update was seen from start to end. S-1884 is not started. Open are the change of the key on PostgreSQL and MariaDB, the threat models of the sign-in and the bank, and all reviews.
+
+## Left out
+
+- PRD-US-04 (links to pay): needs a payment provider.
+- Microsoft 365, the knowledge base, the rest of PRD-AI-11 and BL-241 (approvals and requests without a network): 0.36.
+- BL-128, BL-206, BL-207, BL-217: wait for the accountant. S-2023 to S-2025 (leave that lapses) are written and wait for the accountant too.
+- What each file left out stands at its end, with the reason.
+
+## Documents to correct when the work starts
+
+- PRD: PRD-SD-07 against ADR-0010 (hours of a contract); PRD-ONB-06 and PRD-CORE-04 name the portal as Community, PRD-SD-01 as Business.
+- `docs/architecture/data-model.md`: section 16 (desk and project, table for public messages), `contacts.portal_user_id`, `release_items`.
+- `docs/architecture/modules.md`: rights of the service desk and of products.
+- Backlog: BL-105 is done (S-1810), of BL-053 only the money is left (S-2031), BL-229 holds a hash of the id, not the id.
