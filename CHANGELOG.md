@@ -30,6 +30,10 @@ Release notes for users: `resources/release-notes/`.
 - A department that somebody deleted while it was saved takes no people, and a new department takes all people sent with it.
 - The copy of a copy of an invoice warns, like a first copy, when its hours were rounded and a cent changed (S-1857).
 
+### Security
+
+- Updated dependencies with published fixes: `egulias/email-validator` 4.0.7 and `nette/utils` 4.1.7. The forms refused such addresses before.
+
 ## [0.29.0] „Kadifa“ - 2026-12-28
 
 ### Added
