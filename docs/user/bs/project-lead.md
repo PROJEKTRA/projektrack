@@ -199,3 +199,15 @@ Pravila koja se pokreću "Ručno" vide se kao dugme u zadatku.
 **Napredna automatizacija** (Business) dodaje pravila po rasporedu, ako/inače, čekanje, odobrenja, e-poštu i druge sisteme. Na stranici novog pravila počnite od predloška: on popuni pravilo, a vi izaberete osobu ili projekat koji nedostaje. Koraci **Pošalji e-poštu** i **Pošalji drugom sistemu** traže posebno pravo. Ako vam se ne nude, obratite se administratoru.
 
 Kad vas pravilo pita za odobrenje, dobijate obavijest i vidite to na početnoj stranici. Otvorite **Odobrenja** pa odobrite, ili odbijte uz razlog. Stranica svima koji su pitani pokazuje tekstove koji idu van nakon potvrde, s primaocima i cijenama; šalju se kako tu pišu, i kad neko u međuvremenu promijeni zadatak. Odobrenje nije provjera druge osobe: pitan može biti i vlasnik pravila, ali ne za odgovor AI ako je pitan još neko. Bez odgovora na vrijeme važi kao ne.
+
+<!-- help: Product::Products Product::Product -->
+## Planirajte proizvod preko više projekata
+
+**Proizvod** (izdanje Business) okuplja projekte svih timova koji ga grade. Otvorite **Proizvodi**.
+
+1. Izaberite **Kreiraj proizvod**. Unesite naziv, kratku oznaku za liste, odgovornu osobu i projekte. Vi ste predloženi kao odgovorna osoba.
+2. Projekat radi za jedan proizvod. Ako već radi za drugi, stranica navodi taj proizvod.
+3. **Odaberi projekte** na stranici proizvoda mijenja ih kasnije. Projekti koje ne smijete otvoriti nisu navedeni; ostaju u proizvodu kad sačuvate.
+4. **Zatvori proizvod** ostavlja sve čitljivo i niko ga ne može mijenjati. Projekti i zadaci ostaju kakvi jesu. **Ponovo otvori** to poništava.
+
+Ko ima pravo "Pregledati proizvode", vidi svaki proizvod. Od njegovih projekata svako čita samo one koje smije otvoriti.

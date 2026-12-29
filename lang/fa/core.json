@@ -2438,5 +2438,12 @@
     "doctor.sign_in_networks_off.title": "فهرست‌های شبکه‌های ورود برقرارند",
     "doctor.sign_in_networks_off.fix": "SIGN_IN_ADDRESSES=off به همه اجازه ورود از هر جا می‌دهد. فهرست را در مدیریت > شبکه‌های ورود درست کنید و سپس این خط را از ‎.env بردارید.",
     "doctor.visitor_addresses.title": "هر بازدیدکننده با نشانی خودش می‌آید",
-    "doctor.visitor_addresses.fix": "ورودهایی با نشانی شبکهٔ میان پروکسی و برنامه رسیده است، پس بازدیدکنندگان از هم جدا نمی‌شوند: یک نفر با گذرواژه‌های نادرست دیگران را قفل می‌کند و فهرست شبکه‌های ورود همه یا هیچ‌کس را راه می‌دهد. «Visitors over IPv6» را در docs/admin/docker.md ببینید."
+    "doctor.visitor_addresses.fix": "ورودهایی با نشانی شبکهٔ میان پروکسی و برنامه رسیده است، پس بازدیدکنندگان از هم جدا نمی‌شوند: یک نفر با گذرواژه‌های نادرست دیگران را قفل می‌کند و فهرست شبکه‌های ورود همه یا هیچ‌کس را راه می‌دهد. «Visitors over IPv6» را در docs/admin/docker.md ببینید.",
+    "audit.area.product": "محصولات",
+    "audit.action.product.created": "محصول: ساخته شد",
+    "audit.action.product.changed": "محصول: تغییر کرد",
+    "audit.action.product.projects_changed": "محصول: پروژه‌ها تغییر کردند",
+    "audit.action.product.closed": "محصول: بسته شد",
+    "audit.action.product.opened": "محصول: دوباره باز شد",
+    "audit.object.products": "محصول"
 }

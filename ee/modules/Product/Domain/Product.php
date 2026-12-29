@@ -1,0 +1,42 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * Proprietary. Not part of the Community Edition.
+ */
+
+namespace Modules\Product\Domain;
+
+use App\Tenancy\BelongsToTenant;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * What several teams build together (S-1932).
+ *
+ * @property string $id
+ * @property string $name
+ * @property string $key short, in capital letters, once in a company
+ * @property string|null $description
+ * @property string|null $responsible_id
+ * @property string $state active or closed
+ * @property string $color
+ * @property-read Collection<int, ProductProject> $projects
+ */
+#[Fillable(['name', 'key', 'description', 'responsible_id', 'state', 'color'])]
+class Product extends Model
+{
+    use BelongsToTenant, HasUlids;
+
+    /** Colors of the charts, which are right in light and dark. */
+    public const array COLORS = ['blue', 'orange', 'navy', 'teal', 'gray', 'indigo'];
+
+    /** @return HasMany<ProductProject, $this> */
+    public function projects(): HasMany
+    {
+        return $this->hasMany(ProductProject::class)->orderBy('id');
+    }
+}

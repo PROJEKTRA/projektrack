@@ -2438,5 +2438,12 @@
     "doctor.sign_in_networks_off.title": "Die Listen der Netze für die Anmeldung gelten",
     "doctor.sign_in_networks_off.fix": "SIGN_IN_ADDRESSES=off lässt alle von überall anmelden. Berichtigen Sie die Liste unter Verwaltung > Netze für die Anmeldung und nehmen Sie die Zeile dann aus .env.",
     "doctor.visitor_addresses.title": "Jeder Besucher kommt mit seiner eigenen Adresse",
-    "doctor.visitor_addresses.fix": "Anmeldungen kamen mit der Adresse des Netzes zwischen Proxy und Anwendung, Besucher lassen sich also nicht unterscheiden: Eine Person mit falschen Passwörtern sperrt die anderen aus, und eine Liste der Netze für die Anmeldung lässt alle oder niemanden hinein. Siehe „Besucher über IPv6“ in docs/admin/de/docker.md."
+    "doctor.visitor_addresses.fix": "Anmeldungen kamen mit der Adresse des Netzes zwischen Proxy und Anwendung, Besucher lassen sich also nicht unterscheiden: Eine Person mit falschen Passwörtern sperrt die anderen aus, und eine Liste der Netze für die Anmeldung lässt alle oder niemanden hinein. Siehe „Besucher über IPv6“ in docs/admin/de/docker.md.",
+    "audit.area.product": "Produkte",
+    "audit.action.product.created": "Produkt: angelegt",
+    "audit.action.product.changed": "Produkt: geändert",
+    "audit.action.product.projects_changed": "Produkt: Projekte geändert",
+    "audit.action.product.closed": "Produkt: geschlossen",
+    "audit.action.product.opened": "Produkt: wieder geöffnet",
+    "audit.object.products": "Produkt"
 }

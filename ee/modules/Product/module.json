@@ -1,0 +1,83 @@
+{
+  "key": "product",
+  "name_string": "product:module_name",
+  "description_string": "product:module_description",
+  "version": "1.0.0",
+  "core": "^0.9 || ^1.0",
+  "edition": "business",
+  "vendor": "projektra",
+  "requires": [
+    "core",
+    "projects",
+    "work"
+  ],
+  "optional": [
+    "crm"
+  ],
+  "permissions": [
+    "product.view",
+    "product.manage",
+    "product.ideas.submit",
+    "product.ideas.manage",
+    "product.roadmaps.share"
+  ],
+  "permission_info": {
+    "product.manage": {
+      "needs": [
+        "product.view"
+      ]
+    },
+    "product.ideas.submit": {
+      "needs": [
+        "product.view"
+      ]
+    },
+    "product.ideas.manage": {
+      "risk": "outside",
+      "needs": [
+        "product.view",
+        "product.ideas.submit"
+      ]
+    },
+    "product.roadmaps.share": {
+      "risk": "outside",
+      "needs": [
+        "product.view"
+      ]
+    }
+  },
+  "role_defaults": {
+    "admin": [
+      "product.view",
+      "product.manage",
+      "product.ideas.submit",
+      "product.ideas.manage",
+      "product.roadmaps.share"
+    ],
+    "product_owner": [
+      "product.view",
+      "product.manage",
+      "product.ideas.submit",
+      "product.ideas.manage",
+      "product.roadmaps.share"
+    ],
+    "project_lead": [
+      "product.view",
+      "product.ideas.submit"
+    ]
+  },
+  "api_scopes": [
+    {
+      "scope": "product:read",
+      "label_string": "product:scopes.read"
+    },
+    {
+      "scope": "product:write",
+      "label_string": "product:scopes.write"
+    },
+    {
+      "scope": "product:share",
+      "label_string": "product:scopes.share"
+    }
+  ]
+}

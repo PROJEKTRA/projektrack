@@ -1,0 +1,29 @@
+<!--
+    Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+    Proprietary. Not part of the Community Edition.
+-->
+<script setup lang="ts">
+import { computed } from 'vue';
+import ProductController from '@/actions/Modules/Product/Http/ProductController';
+import ModuleTabs from '@/components/ModuleTabs.vue';
+import { t } from '@/i18n/strings';
+
+/** The pages of one product, in the order in which a plan is made. */
+const props = defineProps<{ product: { id: string }; current: string }>();
+
+const items = computed(() => [
+    {
+        key: 'overview',
+        text: t('product:tab.overview'),
+        href: ProductController.overview.url(props.product.id),
+    },
+]);
+</script>
+
+<template>
+    <ModuleTabs
+        :items="items"
+        :current="current"
+        :label="$t('product:title')"
+    />
+</template>

@@ -2438,5 +2438,12 @@
     "doctor.sign_in_networks_off.title": "The lists of sign-in networks count",
     "doctor.sign_in_networks_off.fix": "SIGN_IN_ADDRESSES=off lets everybody sign in from everywhere. Correct the list under Admin > Sign-in networks, then take the line out of .env.",
     "doctor.visitor_addresses.title": "Every visitor comes with an address of their own",
-    "doctor.visitor_addresses.fix": "Sign-ins came with the address of the network between the proxy and the application, so visitors cannot be told apart: one person with wrong passwords locks out the others, and a list of sign-in networks lets in everybody or nobody. See \"Visitors over IPv6\" in docs/admin/docker.md."
+    "doctor.visitor_addresses.fix": "Sign-ins came with the address of the network between the proxy and the application, so visitors cannot be told apart: one person with wrong passwords locks out the others, and a list of sign-in networks lets in everybody or nobody. See \"Visitors over IPv6\" in docs/admin/docker.md.",
+    "audit.area.product": "Products",
+    "audit.action.product.created": "Product: created",
+    "audit.action.product.changed": "Product: changed",
+    "audit.action.product.projects_changed": "Product: projects changed",
+    "audit.action.product.closed": "Product: closed",
+    "audit.action.product.opened": "Product: opened again",
+    "audit.object.products": "Product"
 }

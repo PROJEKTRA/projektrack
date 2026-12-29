@@ -199,3 +199,15 @@ Rules that start "By hand" appear as a button in the task.
 **Advanced automation** (Business) adds rules on a schedule, if/else, waits, approvals, e-mails and other systems. On the page of a new rule, start from a template: it fills in the rule, you choose the person or project that is missing. The steps **Send an e-mail** and **Send to another system** need a right of their own. If they are not offered to you, ask your administrator.
 
 If a rule asks you for an approval, you get a notice and see it on the dashboard. Open **Approvals**, then approve, or refuse with a reason. The page shows everybody who is asked the texts that go out after a yes, with receivers and prices; they are sent as they stand there, also when somebody changes the task in the meantime. An approval is not a check by a second person: the owner of the rule can be asked too, but not about an answer of AI where somebody else is asked as well. No answer in time counts as no.
+
+<!-- help: Product::Products Product::Product -->
+## Plan a product over several projects
+
+A **product** (Business edition) gathers the projects of all teams that build it. Open **Products**.
+
+1. Choose **Create product**. Give it a name, a short key for lists, the person who is responsible, and its projects. You are proposed as responsible.
+2. A project works for one product. If it already works for another, the page names that product.
+3. **Choose projects** on the page of the product changes them later. Projects you may not open are not named; they stay in the product when you save.
+4. **Close product** keeps everything readable and lets nobody change it. The projects and tasks go on as they are. **Open again** takes it back.
+
+Everybody with the right "View products" sees every product. Of its projects each person reads only those they may open.

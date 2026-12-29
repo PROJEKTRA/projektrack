@@ -2438,5 +2438,12 @@
     "doctor.sign_in_networks_off.title": "Les listes des réseaux de connexion comptent",
     "doctor.sign_in_networks_off.fix": "SIGN_IN_ADDRESSES=off laisse tout le monde se connecter de partout. Corrigez la liste sous Administration > Réseaux de connexion, puis retirez la ligne de .env.",
     "doctor.visitor_addresses.title": "Chaque visiteur arrive avec sa propre adresse",
-    "doctor.visitor_addresses.fix": "Des connexions sont arrivées avec l'adresse du réseau entre le proxy et l'application ; les visiteurs ne peuvent donc pas être distingués : une personne avec de mauvais mots de passe bloque les autres, et une liste de réseaux de connexion laisse entrer tout le monde ou personne. Voir « Visitors over IPv6 » dans docs/admin/docker.md."
+    "doctor.visitor_addresses.fix": "Des connexions sont arrivées avec l'adresse du réseau entre le proxy et l'application ; les visiteurs ne peuvent donc pas être distingués : une personne avec de mauvais mots de passe bloque les autres, et une liste de réseaux de connexion laisse entrer tout le monde ou personne. Voir « Visitors over IPv6 » dans docs/admin/docker.md.",
+    "audit.area.product": "Produits",
+    "audit.action.product.created": "Produit : créé",
+    "audit.action.product.changed": "Produit : modifié",
+    "audit.action.product.projects_changed": "Produit : projets modifiés",
+    "audit.action.product.closed": "Produit : clôturé",
+    "audit.action.product.opened": "Produit : rouvert",
+    "audit.object.products": "Produit"
 }

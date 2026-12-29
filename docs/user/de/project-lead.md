@@ -200,3 +200,15 @@ Regeln, die "Von Hand" starten, erscheinen als Schaltfläche im Vorgang.
 **Erweiterte Automatisierung** (Business) bringt Regeln nach Zeitplan, Wenn/Sonst, Warten, Genehmigungen, E-Mails und andere Systeme. Beginnen Sie auf der Seite einer neuen Regel mit einer Vorlage: Sie füllt die Regel aus, Sie wählen die Person oder das Projekt, das noch fehlt. Die Schritte **E-Mail senden** und **An ein anderes System senden** brauchen ein eigenes Recht. Werden sie Ihnen nicht angeboten, fragen Sie Ihre Administration.
 
 Fragt Sie eine Regel nach einer Genehmigung, bekommen Sie eine Nachricht und sehen es auf der Startseite. Öffnen Sie **Genehmigungen** und genehmigen Sie, oder lehnen Sie mit Begründung ab. Die Seite zeigt allen Gefragten die Texte, die nach einem Ja hinausgehen, mit Empfängern und Preisen; sie werden so gesendet, wie sie dort stehen, auch wenn jemand den Vorgang inzwischen ändert. Eine Genehmigung ist keine Prüfung durch eine zweite Person: Auch der Besitzer der Regel kann gefragt werden, bei einer Antwort der KI aber nicht, wenn noch jemand gefragt wird. Keine Antwort zählt als Nein.
+
+<!-- help: Product::Products Product::Product -->
+## Ein Produkt über mehrere Projekte planen
+
+Ein **Produkt** (Edition Business) bündelt die Projekte aller Teams, die es bauen. Öffnen Sie **Produkte**.
+
+1. Wählen Sie **Produkt anlegen**. Geben Sie Name, ein kurzes Kürzel für Listen, die verantwortliche Person und die Projekte an. Sie selbst sind als verantwortlich vorgeschlagen.
+2. Ein Projekt arbeitet für ein Produkt. Arbeitet es schon für ein anderes, nennt die Seite dieses Produkt.
+3. **Projekte wählen** auf der Seite des Produkts ändert sie später. Projekte, die Sie nicht öffnen dürfen, werden nicht genannt; sie bleiben beim Speichern im Produkt.
+4. **Produkt schließen** lässt alles lesbar, ändern kann es niemand mehr. Projekte und Vorgänge laufen weiter. **Wieder öffnen** macht das rückgängig.
+
+Wer das Recht "Produkte ansehen" hat, sieht jedes Produkt. Von dessen Projekten liest jede Person nur die, die sie öffnen darf.
