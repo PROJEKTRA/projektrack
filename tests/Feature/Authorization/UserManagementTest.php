@@ -236,8 +236,8 @@ it('never deletes the own account or a person out of reach', function () {
 
 it('changes nothing of the technical account: no role, no skill and no language', function () {
     $robot = User::factory()->create(['user_type' => 'service', 'deactivated_at' => now()]);
-    $this->put("/admin/users/{$robot->id}", ['roles' => [manageRole('employee')->id]])->assertForbidden();
-    $this->put("/admin/users/{$robot->id}", ['roles' => []])->assertForbidden();
+    $this->put("/admin/users/{$robot->id}", ['roles' => [manageRole('employee')->id]])->assertNotFound();
+    $this->put("/admin/users/{$robot->id}", ['roles' => []])->assertNotFound();
     expect(fn () => app(People::class)->describe($this->admin, $robot->id, ['skills' => ['PHP']]))->toThrow(HttpException::class)
         ->and($robot->refresh()->skills)->toBe([])->and(DB::table('user_roles')->where('user_id', $robot->id)->exists())->toBeFalse();
 });
