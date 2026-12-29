@@ -82,8 +82,17 @@ interface ProductTasks
     /**
      * What is open in a release goes to another one, or with null to the backlog; what is done stays. For who may
      * decide about the release: the rights for single tasks are not asked.
+     *
+     * @return list<string> the tasks and epics that went
      */
-    public function moveOpen(string $releaseId, ?string $to, User $actor): void;
+    public function moveOpen(string $releaseId, ?string $to, User $actor): array;
+
+    /**
+     * Brings tasks back into a release that left it for another one, or for none; who has gone on since stays.
+     *
+     * @param  list<string>  $ids
+     */
+    public function bringBack(array $ids, ?string $from, string $releaseId, User $actor): void;
 
     /**
      * @param  list<string>  $releaseIds

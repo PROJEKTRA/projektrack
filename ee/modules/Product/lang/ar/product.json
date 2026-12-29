@@ -268,5 +268,21 @@
     "refinement.ready": "جاهزة",
     "toast.moved": "تم النقل",
     "toast.order_returned": "عاد الترتيب السابق",
-    "toast.order_taken": "للمشروع ترتيب المنتج"
+    "toast.order_taken": "للمشروع ترتيب المنتج",
+    "auto.released": "صدر إصدار من منتج",
+    "errors.release_back": "لا يمكن سحب الإصدار إلا في يوم إغلاقه.",
+    "errors.released_future": "يوم الإصدار هو اليوم أو قبله.",
+    "field.released_on": "يوم الإصدار",
+    "release.days_early": "{n, plural, zero {في الموعد} one {قبل الموعد بيوم واحد} two {قبل الموعد بيومين} few {قبل الموعد بـ # أيام} many {قبل الموعد بـ # يومًا} other {قبل الموعد بـ # يوم}}",
+    "release.days_late": "{n, plural, zero {في الموعد} one {بعد الموعد بيوم واحد} two {بعد الموعد بيومين} few {بعد الموعد بـ # أيام} many {بعد الموعد بـ # يومًا} other {بعد الموعد بـ # يوم}}",
+    "release.moved_back": "إعادتها",
+    "release.moved_stay": "تركها حيث هي",
+    "release.moved_tasks": "المهام المنقولة",
+    "release.out": "إصدار",
+    "release.out_hint": "يُحفظ الوضع الحالي. وتذهب كل المهام المفتوحة إلى حيث تحدد، بما فيها مهام مشاريع لا يمكنك فتحها.",
+    "release.out_of": "صدر {name}",
+    "release.still_open": "{n, plural, zero {لا مهام مفتوحة} one {مهمة واحدة ما زالت مفتوحة} two {مهمتان ما زالتا مفتوحتين} few {# مهام ما زالت مفتوحة} many {# مهمة ما زالت مفتوحة} other {# مهمة ما زالت مفتوحة}}",
+    "release.take_back": "سحب",
+    "release.take_back_hint": "يعود الإصدار قيد التنفيذ. هذا ممكن في اليوم نفسه ما لم تُنشر ملاحظات.",
+    "toast.released": "صدر الإصدار"
 }

@@ -172,5 +172,8 @@
     "rights.run_manual_help": "Lancer une règle sur une tâche, si la règle est prévue pour cela. Elle agit avec les droits de la personne à qui elle appartient et peut donc faire plus que la personne qui la lance.",
     "rights.logs_view": "Voir les exécutions des règles",
     "rights.logs_view_help": "Voir quand une règle s’est exécutée, ce qu’elle a fait et ce qui a échoué. Nécessite aussi « Voir les règles ».",
-    "to_step": "Aller à l’étape"
+    "to_step": "Aller à l’étape",
+    "word.release.day": "Jour de la sortie",
+    "word.release.name": "Version",
+    "word.release.product": "Produit"
 }

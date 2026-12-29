@@ -268,5 +268,21 @@
     "refinement.ready": "آماده",
     "toast.moved": "جابه‌جا شد",
     "toast.order_returned": "ترتیب پیشین بازگشت",
-    "toast.order_taken": "پروژه ترتیب محصول را دارد"
+    "toast.order_taken": "پروژه ترتیب محصول را دارد",
+    "auto.released": "نسخه‌ای از محصول منتشر شد",
+    "errors.release_back": "نسخه را تنها در روز بسته شدن می‌توان پس گرفت.",
+    "errors.released_future": "روز انتشار امروز یا پیش از آن است.",
+    "field.released_on": "روز انتشار",
+    "release.days_early": "{n, plural, one {# روز زودتر از برنامه} other {# روز زودتر از برنامه}}",
+    "release.days_late": "{n, plural, one {# روز دیرتر از برنامه} other {# روز دیرتر از برنامه}}",
+    "release.moved_back": "برگردانده شوند",
+    "release.moved_stay": "همان‌جا بمانند",
+    "release.moved_tasks": "وظیفه‌های جابه‌جاشده",
+    "release.out": "انتشار",
+    "release.out_hint": "وضع کنونی نگه داشته می‌شود. همه وظیفه‌های باز به جایی که می‌گویید می‌روند، حتی در پروژه‌هایی که نمی‌توانید باز کنید.",
+    "release.out_of": "{name} منتشر شد",
+    "release.still_open": "{n, plural, one {# وظیفه هنوز باز است} other {# وظیفه هنوز باز است}}",
+    "release.take_back": "پس گرفتن",
+    "release.take_back_hint": "نسخه دوباره در جریان است. همان روز و تا یادداشتی منتشر نشده ممکن است.",
+    "toast.released": "نسخه منتشر شد"
 }

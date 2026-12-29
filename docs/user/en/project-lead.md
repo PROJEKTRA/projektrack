@@ -274,3 +274,5 @@ Open a product, then **Releases**.
 Whoever may change a task may put it into a release. Its dates are changed only by those who may manage products. Every change stands in the history of the task and of the release. A project leaves a product only when none of its tasks is in an open release or an initiative.
 
 The figures count tasks of the projects you may open. If your company shows whole figures, the page says when work in other projects is counted too.
+
+**The release is out**: choose **Release**, enter the real day (today or earlier) and say where the open tasks go. The page keeps how much was done of all that was planned, and how many days it was later or earlier. Later changes to tasks do not change that. By mistake? On the same day **Take back** opens the release again, with or without the tasks that were moved, as long as no notes are published.

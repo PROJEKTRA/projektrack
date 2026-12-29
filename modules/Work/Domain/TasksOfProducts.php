@@ -151,9 +151,9 @@ final class TasksOfProducts implements ProductTasks
         });
     }
 
-    public function moveOpen(string $releaseId, ?string $to, User $actor): void
+    public function moveOpen(string $releaseId, ?string $to, User $actor): array
     {
-        DB::transaction(function () use ($releaseId, $to, $actor): void {
+        return DB::transaction(function () use ($releaseId, $to, $actor): array {
             $epics = [];
             foreach ($this->types->ofLevels(Issue::query()->where('release_id', $releaseId), 1)->lockForUpdate()->get() as $epic) {
                 $parts = Issue::query()->where('parent_id', $epic->id)->whereNull('release_id')->lockForUpdate()->get();
@@ -169,6 +169,19 @@ final class TasksOfProducts implements ProductTasks
             $open = $this->types->ofLevels(Issue::query()->where('release_id', $releaseId)->where('status_category', '!=', 'done'), 0)->lockForUpdate()->get()->all();
             foreach ([...$epics, ...$open] as $issue) {
                 $this->put($issue, $to, $actor);
+            }
+
+            return array_map(fn (Issue $i): string => $i->id, [...$epics, ...array_values($open)]);
+        }, 3);
+    }
+
+    public function bringBack(array $ids, ?string $from, string $releaseId, User $actor): void
+    {
+        DB::transaction(function () use ($ids, $from, $releaseId, $actor): void {
+            foreach (array_chunk($ids, 1000) as $some) {
+                foreach (Issue::query()->whereIn('id', $some)->where('release_id', $from)->lockForUpdate()->get() as $issue) {
+                    $this->put($issue, $releaseId, $actor);
+                }
             }
         }, 3);
     }

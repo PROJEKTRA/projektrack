@@ -275,3 +275,5 @@ Vorgänge aus Projekten, die Sie nicht öffnen können, werden nicht gezeigt.
 Wer einen Vorgang ändern darf, darf ihn in ein Release nehmen. Die Tage des Releases ändert nur, wer Produkte verwalten darf. Jede Änderung steht im Verlauf des Vorgangs und des Releases. Ein Projekt verlässt ein Produkt erst, wenn keiner seiner Vorgänge mehr in einem offenen Release oder einer Initiative ist.
 
 Die Zahlen zählen Vorgänge der Projekte, die Sie öffnen dürfen. Zeigt Ihre Firma ganze Zahlen, sagt die Seite, wenn auch Arbeit in anderen Projekten gezählt ist.
+
+**Das Release ist draußen**: Wählen Sie **Veröffentlichen**, geben Sie den wirklichen Tag ein (heute oder früher) und sagen Sie, wohin die offenen Vorgänge gehen. Die Seite hält fest, wie viel von allem Geplanten erledigt war und um wie viele Tage es später oder früher kam. Spätere Änderungen an Vorgängen ändern das nicht. Aus Versehen? Am selben Tag öffnet **Zurücknehmen** das Release wieder, mit oder ohne die verschobenen Vorgänge, solange keine Notizen veröffentlicht sind.

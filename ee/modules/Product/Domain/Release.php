@@ -16,6 +16,8 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * What goes out together on a day (S-1933).
  *
+ * @phpstan-import-type Kept from Progress
+ *
  * @property string $id
  * @property string $product_id
  * @property string $name
@@ -25,8 +27,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonInterface|null $starts_on
  * @property CarbonInterface|null $planned_on
  * @property CarbonInterface|null $released_on
+ * @property CarbonInterface|null $closed_at when somebody said that it is out
+ * @property Kept|null $result how it stood then
+ * @property array{to: string|null, ids: list<string>}|null $moved what was open and where it went
  */
-#[Fillable(['product_id', 'name', 'version', 'description', 'state', 'starts_on', 'planned_on', 'released_on'])]
+#[Fillable(['product_id', 'name', 'version', 'description', 'state', 'starts_on', 'planned_on', 'released_on', 'closed_at', 'result', 'moved'])]
 class Release extends Model
 {
     use BelongsToTenant, HasUlids;
@@ -51,6 +56,6 @@ class Release extends Model
 
     protected function casts(): array
     {
-        return ['starts_on' => 'date', 'planned_on' => 'date', 'released_on' => 'date'];
+        return ['starts_on' => 'date', 'planned_on' => 'date', 'released_on' => 'date', 'closed_at' => 'datetime', 'result' => 'array', 'moved' => 'array'];
     }
 }

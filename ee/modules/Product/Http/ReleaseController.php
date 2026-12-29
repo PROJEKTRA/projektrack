@@ -27,7 +27,7 @@ class ReleaseController extends Screen
 {
     public const array ROW = ['type' => 'object', 'required' => ['id', 'label', 'state', 'progress'], 'properties' => [
         'id' => self::TEXT, 'product' => self::NAMED, 'label' => self::TEXT, 'name' => self::TEXT, 'version' => self::NULLABLE, 'description' => self::NULLABLE, 'state' => ['type' => 'string', 'enum' => Release::STATES],
-        'starts_on' => self::DAY, 'planned_on' => self::DAY, 'released_on' => self::DAY, 'late' => self::FLAG, 'progress' => self::PROGRESS,
+        'starts_on' => self::DAY, 'planned_on' => self::DAY, 'released_on' => self::DAY, 'days_late' => ['type' => ['integer', 'null'], 'description' => 'Days from the planned to the real day, below 0 when it was earlier.'], 'late' => self::FLAG, 'progress' => self::PROGRESS,
     ]];
 
     private const array INPUT = ['type' => 'object', 'required' => ['name', 'state'], 'properties' => [
@@ -54,6 +54,7 @@ class ReleaseController extends Screen
             'release' => $plan->read($model, [$one], $user)[0], 'tasks' => $tasks->inRelease($one->id, $user), 'history' => $history->of($one->id, $user),
         ], [
             'product' => $access->heading($model), 'may' => ['manage' => $access->may($user, 'product.manage'), 'tasks' => $access->mayAnywhere($user, 'work.edit')],
+            'today' => Access::today(), 'undo' => $plan->closedToday($one),
             'others' => array_values(array_filter(ReleasePlan::open($model), fn (array $r): bool => $r['id'] !== $one->id)),
         ]);
     }
@@ -106,6 +107,27 @@ class ReleaseController extends Screen
     {
         $user = $this->currentUser($request);
         $plan->takeUp($access->changeable($product, $user), $release, $user);
+
+        return $this->done(toast: 'product:toast.saved');
+    }
+
+    #[ApiOperation(summary: 'Say that a release is out, today or on an earlier day. What was done of all work is kept as it stands now. Its open tasks go to another open release of the product, or with null to the backlog.', scope: 'product:write', permission: 'product.manage', response: self::DONE, request: ['type' => 'object', 'required' => ['released_on', 'to'], 'properties' => ['released_on' => ['type' => 'string', 'format' => 'date'], 'to' => self::NULLABLE]], tag: 'product')]
+    public function out(Request $request, string $product, string $release, Access $access, ReleasePlan $plan): Response
+    {
+        $user = $this->currentUser($request);
+        $model = $access->changeable($product, $user);
+        $request->validate(['released_on' => ['required', 'date_format:Y-m-d'], 'to' => ['present', 'nullable', 'string', 'ulid']], attributes: ['released_on' => __('product:field.released_on')]);
+        $plan->release($model, $release, $request->string('released_on')->toString(), self::text($request, 'to'), $user);
+
+        return $this->done(toast: 'product:toast.released');
+    }
+
+    #[ApiOperation(summary: 'Take a release back that was closed by mistake: on the same day, while no notes are published. With "tasks" the tasks that were moved come back, unless they have gone on.', scope: 'product:write', permission: 'product.manage', response: self::DONE, request: ['type' => 'object', 'properties' => ['tasks' => self::FLAG]], tag: 'product')]
+    public function takeBack(Request $request, string $product, string $release, Access $access, ReleasePlan $plan): Response
+    {
+        $user = $this->currentUser($request);
+        $request->validate(['tasks' => ['sometimes', 'boolean']]);
+        $plan->takeBack($access->changeable($product, $user), $release, $request->boolean('tasks'), $user);
 
         return $this->done(toast: 'product:toast.saved');
     }

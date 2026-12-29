@@ -7,6 +7,7 @@
 
 namespace Modules\Product;
 
+use App\Automation\Automations;
 use App\DataReset\DataAreas;
 use App\Models\Tenant;
 use App\SavedViews\ListSource;
@@ -16,6 +17,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\ServiceProvider;
 use Modules\Product\Domain\Access;
 use Modules\Product\Domain\Initiatives;
+use Modules\Product\Domain\ProductAutomation;
 use Modules\Product\Domain\ReleasesOfTasks;
 use Modules\Product\Http\RoadmapViews;
 use Modules\Work\Contracts\Releases;
@@ -37,6 +39,7 @@ class ProductServiceProvider extends ServiceProvider
     {
         // What a data reset counts and keeps of this module (S-1743).
         $this->app->make(DataAreas::class)->add('projects', ['products', 'product_projects', 'product_releases', 'product_events', 'product_goals', 'product_backlog_items', 'product_order_takes', 'product_initiatives', 'product_initiative_items']);
+        $this->app->make(Automations::class)->add('product', ProductAutomation::class);
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         // Also where the module is switched off: what was deleted ends all the same.

@@ -268,5 +268,21 @@
     "refinement.ready": "Prêt",
     "toast.moved": "Déplacé",
     "toast.order_returned": "L’ordre précédent est rétabli",
-    "toast.order_taken": "Le projet a l’ordre du produit"
+    "toast.order_taken": "Le projet a l’ordre du produit",
+    "auto.released": "Une version d’un produit est sortie",
+    "errors.release_back": "Une version ne peut être reprise que le jour de sa clôture.",
+    "errors.released_future": "Le jour d’une version est aujourd’hui ou avant.",
+    "field.released_on": "Jour de la sortie",
+    "release.days_early": "{n, plural, one {# jour plus tôt que prévu} many {# jours plus tôt que prévu} other {# jours plus tôt que prévu}}",
+    "release.days_late": "{n, plural, one {# jour plus tard que prévu} many {# jours plus tard que prévu} other {# jours plus tard que prévu}}",
+    "release.moved_back": "les reprendre",
+    "release.moved_stay": "les laisser où elles sont",
+    "release.moved_tasks": "Les tâches déplacées",
+    "release.out": "Publier",
+    "release.out_hint": "L’état actuel est conservé. Toutes les tâches ouvertes vont où vous le dites, aussi celles de projets que vous ne pouvez pas ouvrir.",
+    "release.out_of": "{name} est sortie",
+    "release.still_open": "{n, plural, one {# tâche est encore ouverte} many {# tâches sont encore ouvertes} other {# tâches sont encore ouvertes}}",
+    "release.take_back": "Reprendre",
+    "release.take_back_hint": "La version est de nouveau en cours. C’est possible le jour même, tant qu’aucune note n’est publiée.",
+    "toast.released": "La version est sortie"
 }

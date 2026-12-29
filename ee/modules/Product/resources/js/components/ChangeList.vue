@@ -16,9 +16,12 @@ function value(change: Change, text: string | null): string {
         return t('product:history.nothing');
     }
 
-    const word = `product:${props.kind}.${change.field}.${text}`;
+    const word = [
+        `product:${props.kind}.${change.field}.${text}`,
+        `product:${change.field}.${text}`,
+    ].find(hasString);
 
-    if (hasString(word)) {
+    if (word) {
         return t(word);
     }
 

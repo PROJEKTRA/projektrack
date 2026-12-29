@@ -2463,5 +2463,7 @@
     "gantt.moved": "{name}: {days}. Enter behält es, Escape nimmt es zurück.",
     "keys.gantt_month": "Gewählten Balken um einen Monat verschieben, Enter behält es",
     "audit.action.product.order_returned": "Reihenfolge eines Produkts im Projekt zurückgenommen",
-    "audit.action.product.order_taken": "Projekt hat die Reihenfolge eines Produkts übernommen"
+    "audit.action.product.order_taken": "Projekt hat die Reihenfolge eines Produkts übernommen",
+    "audit.action.product.release_taken_back": "Release eines Produkts: zurückgenommen",
+    "audit.action.product.released": "Release eines Produkts: veröffentlicht"
 }

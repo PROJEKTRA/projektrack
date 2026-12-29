@@ -47,6 +47,8 @@ $releases = [
     ['put', '{product}/releases/{release}', 'update', 'releases.update', $manage],
     // The right for each task is asked at the task.
     ['put', '{product}/releases/{release}/tasks', 'tasks', 'releases.tasks', $view],
+    ['put', '{product}/releases/{release}/released', 'out', 'releases.out', $manage],
+    ['delete', '{product}/releases/{release}/released', 'takeBack', 'releases.back', $manage],
     ['put', '{product}/releases/{release}/dropped', 'drop', 'releases.drop', $manage],
     ['delete', '{product}/releases/{release}/dropped', 'takeUp', 'releases.take_up', $manage],
 ];

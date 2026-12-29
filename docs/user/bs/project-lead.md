@@ -274,3 +274,5 @@ Otvorite proizvod, zatim **Izdanja**.
 Ko smije mijenjati zadatak, smije ga staviti u izdanje. Datume izdanja mijenja samo ko smije upravljati proizvodima. Svaka promjena stoji u historiji zadatka i izdanja. Projekat napušta proizvod tek kad nijedan njegov zadatak nije u otvorenom izdanju ili inicijativi.
 
 Brojke broje zadatke projekata koje smijete otvoriti. Ako vaša firma prikazuje cijele brojke, stranica kaže kad je uračunat i posao u drugim projektima.
+
+**Izdanje je izašlo**: izaberite **Izdaj**, unesite stvarni dan (danas ili ranije) i recite gdje idu otvoreni zadaci. Stranica čuva koliko je završeno od svega planiranog i koliko dana je bilo kasnije ili ranije. Kasnije promjene zadataka to ne mijenjaju. Greškom? Isti dan **Vrati** ponovo otvara izdanje, sa zadacima koji su premješteni ili bez njih, dok bilješke nisu objavljene.

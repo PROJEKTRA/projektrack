@@ -2463,5 +2463,7 @@
     "gantt.moved": "{name} : {days}. Entrée conserve, Échap annule.",
     "keys.gantt_month": "Déplacer la barre d’un mois, Entrée conserve",
     "audit.action.product.order_returned": "Ordre d'un produit annulé dans un projet",
-    "audit.action.product.order_taken": "Ordre d'un produit repris par un projet"
+    "audit.action.product.order_taken": "Ordre d'un produit repris par un projet",
+    "audit.action.product.release_taken_back": "Version d'un produit : reprise",
+    "audit.action.product.released": "Version d'un produit : sortie"
 }

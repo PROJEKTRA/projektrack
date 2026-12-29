@@ -268,5 +268,21 @@
     "refinement.ready": "Ready",
     "toast.moved": "Moved",
     "toast.order_returned": "The order of before is back",
-    "toast.order_taken": "The project has the order of the product"
+    "toast.order_taken": "The project has the order of the product",
+    "auto.released": "A release of a product is out",
+    "errors.release_back": "A release can be taken back only on the day it was closed.",
+    "errors.released_future": "The day of a release is today or earlier.",
+    "field.released_on": "Day of the release",
+    "release.days_early": "{n, plural, one {# day earlier than planned} other {# days earlier than planned}}",
+    "release.days_late": "{n, plural, one {# day later than planned} other {# days later than planned}}",
+    "release.moved_back": "bring them back",
+    "release.moved_stay": "leave them where they are",
+    "release.moved_tasks": "The tasks that were moved",
+    "release.out": "Release",
+    "release.out_hint": "How it stands now is kept. All open tasks go where you say, also those in projects you cannot open.",
+    "release.out_of": "{name} is out",
+    "release.still_open": "{n, plural, one {# task is still open} other {# tasks are still open}}",
+    "release.take_back": "Take back",
+    "release.take_back_hint": "The release is in progress again. This is possible on the same day, while no notes are published.",
+    "toast.released": "The release is out"
 }

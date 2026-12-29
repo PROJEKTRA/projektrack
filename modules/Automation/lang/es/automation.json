@@ -172,5 +172,8 @@
     "rights.run_manual_help": "Iniciar una regla en una tarea, si está hecha para ello. Actúa con los permisos de la persona a la que pertenece, así que puede hacer más que quien la inicia.",
     "rights.logs_view": "Ver ejecuciones de reglas",
     "rights.logs_view_help": "Ver cuándo se ejecutó una regla, qué hizo y qué falló. También requiere «Ver reglas».",
-    "to_step": "Ir al paso"
+    "to_step": "Ir al paso",
+    "word.release.day": "Día de la salida",
+    "word.release.name": "Versión",
+    "word.release.product": "Producto"
 }

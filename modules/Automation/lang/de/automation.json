@@ -172,5 +172,8 @@
     "rights.run_manual_help": "Eine Regel an einem Vorgang starten, wenn sie dafür gemacht ist. Sie arbeitet mit den Rechten der Person, der sie gehört, und kann daher mehr als die Person, die sie startet.",
     "rights.logs_view": "Läufe der Regeln ansehen",
     "rights.logs_view_help": "Sehen, wann eine Regel gelaufen ist, was sie getan hat und was fehlgeschlagen ist. Braucht auch „Regeln ansehen“.",
-    "to_step": "Zum Schritt"
+    "to_step": "Zum Schritt",
+    "word.release.day": "Tag des Releases",
+    "word.release.name": "Release",
+    "word.release.product": "Produkt"
 }

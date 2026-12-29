@@ -172,5 +172,8 @@
     "rights.run_manual_help": "Start a rule on a task, if the rule is made for it. It works with the rights of the person it belongs to, so it can do more than the person who starts it.",
     "rights.logs_view": "View runs of rules",
     "rights.logs_view_help": "See when a rule ran, what it did and what failed. Also needs \"View rules\".",
-    "to_step": "Go to the step"
+    "to_step": "Go to the step",
+    "word.release.day": "Day of the release",
+    "word.release.name": "Release",
+    "word.release.product": "Product"
 }

@@ -9,6 +9,7 @@ namespace Modules\Product\Domain;
 
 use App\Audit\AuditLog;
 use App\Models\User;
+use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Work\Contracts\Figures;
@@ -20,13 +21,13 @@ use Modules\Work\Contracts\ProductTasks;
  * @phpstan-import-type Shown from Progress
  *
  * @phpstan-type Values array{name: string, version: string|null, description: string|null, state: string, starts_on: string|null, planned_on: string|null}
- * @phpstan-type Row array{id: string, product: array{id: string, name: string, color: string}, label: string, name: string, version: string|null, description: string|null, state: string, starts_on: string|null, planned_on: string|null, released_on: string|null, late: bool, progress: Shown}
+ * @phpstan-type Row array{id: string, product: array{id: string, name: string, color: string}, label: string, name: string, version: string|null, description: string|null, state: string, starts_on: string|null, planned_on: string|null, released_on: string|null, late: bool, days_late: int|null, progress: Shown}
  */
 final class ReleasePlan
 {
     private const array NOTED = ['name', 'version', 'description', 'state', 'starts_on', 'planned_on'];
 
-    public function __construct(private readonly History $history, private readonly AuditLog $audit, private readonly ProductTasks $tasks, private readonly Figures $figures, private readonly Progress $progress) {}
+    public function __construct(private readonly History $history, private readonly AuditLog $audit, private readonly ProductTasks $tasks, private readonly Figures $figures, private readonly Progress $progress, private readonly ProductAutomation $automation, private readonly TenantContext $context) {}
 
     public function find(Product $product, string $id): Release
     {
@@ -63,6 +64,52 @@ final class ReleasePlan
         }, 3);
     }
 
+    /**
+     * The release is out. How it stands now is kept by project, before what is open goes on to another release or to
+     * the backlog.
+     */
+    public function release(Product $product, string $id, string $day, ?string $to, User $actor): void
+    {
+        DB::transaction(function () use ($product, $id, $day, $to, $actor): void {
+            $release = $this->locked($product, $id);
+            if ($day > Access::today()) {
+                throw ValidationException::withMessages(['released_on' => __('product:errors.released_future')]);
+            }
+            $result = $this->progress->keep($product, $this->figures->releases([$release->id])[$release->id] ?? []);
+            $moved = $this->moveOpen($product, $release, $to, $actor);
+            $release->fill(['state' => 'released', 'released_on' => $day, 'closed_at' => now(), 'result' => $result, 'moved' => ['to' => $to, 'ids' => $moved]]);
+            $this->history->save('release', $release, ['state', 'released_on'], $actor);
+            $this->audit->record('product.released', $release, ['name' => $release->label(), 'product' => $product->key, 'day' => $day], $actor);
+            $this->automation->released($product, $release, $actor->id);
+        }, 3);
+    }
+
+    /** By mistake: on the same day it is in progress again, and the tasks that were moved come back when asked to. */
+    public function takeBack(Product $product, string $id, bool $tasks, User $actor): void
+    {
+        DB::transaction(function () use ($product, $id, $tasks, $actor): void {
+            $release = Release::query()->where('product_id', $product->id)->lockForUpdate()->findOrFail($id);
+            if ($release->state !== 'released') {
+                throw ValidationException::withMessages(['release' => __('product:errors.release_state')]);
+            }
+            if (! $this->closedToday($release)) {
+                throw ValidationException::withMessages(['release' => __('product:errors.release_back')]);
+            }
+            if ($tasks && $release->moved !== null) {
+                $this->tasks->bringBack($release->moved['ids'], $release->moved['to'], $release->id, $actor);
+            }
+            $release->fill(['state' => 'in_progress', 'released_on' => null, 'closed_at' => null, 'result' => null, 'moved' => null]);
+            $this->history->save('release', $release, ['state', 'released_on'], $actor);
+            $this->audit->record('product.release_taken_back', $release, ['name' => $release->label(), 'product' => $product->key], $actor);
+        }, 3);
+    }
+
+    /** Whether it was closed on this day, as the company counts days. */
+    public function closedToday(Release $release): bool
+    {
+        return $release->closed_at !== null && $release->closed_at->setTimezone($this->context->current()->timezone)->toDateString() === Access::today();
+    }
+
     /** A dropped release is planned again; the tasks that left it do not come back by themselves. */
     public function takeUp(Product $product, string $id, User $actor): void
     {
@@ -86,12 +133,14 @@ final class ReleasePlan
         return $release;
     }
 
-    private function moveOpen(Product $product, Release $release, ?string $to, User $actor): void
+    /** @return list<string> */
+    private function moveOpen(Product $product, Release $release, ?string $to, User $actor): array
     {
         if ($to !== null && ($to === $release->id || Release::query()->where('product_id', $product->id)->whereIn('state', Release::OPEN)->whereKey($to)->doesntExist())) {
             throw ValidationException::withMessages(['to' => __('product:errors.release_to')]);
         }
-        $this->tasks->moveOpen($release->id, $to, $actor);
+
+        return $this->tasks->moveOpen($release->id, $to, $actor);
     }
 
     /**
@@ -143,7 +192,9 @@ final class ReleasePlan
             'id' => $r->id, 'product' => ['id' => $product->id, 'name' => $product->name, 'color' => $product->color], 'label' => $r->label(), 'name' => $r->name, 'version' => $r->version, 'description' => $r->description, 'state' => $r->state,
             'starts_on' => $r->starts_on?->toDateString(), 'planned_on' => $r->planned_on?->toDateString(), 'released_on' => $r->released_on?->toDateString(),
             'late' => $r->open() && $r->planned_on !== null && $r->planned_on->toDateString() < $today,
-            'progress' => $this->progress->of($product, $figures[$r->id] ?? [], $user),
+            'days_late' => $r->released_on === null || $r->planned_on === null ? null : (int) $r->planned_on->diffInDays($r->released_on),
+            // Once it is out, it shows how it stood that day.
+            'progress' => $r->result === null ? $this->progress->of($product, $figures[$r->id] ?? [], $user) : $this->progress->read($r->result, $user),
         ], $releases);
     }
 }

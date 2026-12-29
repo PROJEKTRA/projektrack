@@ -10,6 +10,7 @@ import ReleaseController from '@/actions/Modules/Product/Http/ReleaseController'
 import FormDialog from '@/components/FormDialog.vue';
 import InputError from '@/components/InputError.vue';
 import SelectField from '@/components/SelectField.vue';
+import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import { formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
@@ -28,6 +29,9 @@ const props = defineProps<{
     tasks: Task[];
     history: Change[];
     others: Named[];
+    today: string;
+    /** Closed today: it can still be taken back. */
+    undo: boolean;
     may: { manage: boolean; tasks: boolean };
 }>();
 
@@ -70,6 +74,24 @@ const dropping = ref(false);
 const chosen = ref<string[]>([]);
 const moving = useForm({ add: [] as string[], remove: [] as string[] });
 const drop = useForm({ to: '' });
+const closing = ref(false);
+const out = useForm({ released_on: props.today, to: '' });
+const back = ref(false);
+const undoing = useForm({ tasks: '1' });
+const open = computed(() =>
+    props.tasks.filter((x) => x.level !== 1 && x.category !== 'done'),
+);
+const targets = computed(() => [
+    { value: '', text: t('product:release.backlog') },
+    ...props.others.map((o) => ({ value: o.id, text: o.name })),
+]);
+
+function askOut(): void {
+    out.clearErrors();
+    out.released_on = props.today;
+    out.to = props.others[0]?.id ?? '';
+    closing.value = true;
+}
 
 function put(add: string[], remove: string[]): void {
     moving.add = add;
@@ -138,6 +160,20 @@ const now = (task: Task) =>
                             day: formatDay(release.planned_on),
                         })
                     }}</template>
+                    <strong
+                        v-if="release.days_late"
+                        class="ms-2 font-normal"
+                        data-test="days-late"
+                        >{{
+                            release.days_late > 0
+                                ? $t('product:release.days_late', {
+                                      n: release.days_late,
+                                  })
+                                : $t('product:release.days_early', {
+                                      n: -release.days_late,
+                                  })
+                        }}</strong
+                    >
                     <strong v-if="release.late" class="ms-2 text-destructive">{{
                         $t('product:release.late')
                     }}</strong>
@@ -154,6 +190,12 @@ const now = (task: Task) =>
                     <template v-if="running">
                         <Button
                             variant="secondary"
+                            data-test="release-out"
+                            @click="askOut"
+                            >{{ $t('product:release.out') }}</Button
+                        >
+                        <Button
+                            variant="secondary"
                             data-test="edit-release"
                             @click="editing = true"
                             >{{ $t('product:release.edit') }}</Button
@@ -165,6 +207,13 @@ const now = (task: Task) =>
                             >{{ $t('product:release.drop') }}</Button
                         >
                     </template>
+                    <Button
+                        v-else-if="undo && product.state === 'active'"
+                        variant="secondary"
+                        data-test="release-back"
+                        @click="back = true"
+                        >{{ $t('product:release.take_back') }}</Button
+                    >
                     <Button
                         v-else-if="
                             release.state === 'dropped' &&
@@ -267,6 +316,81 @@ const now = (task: Task) =>
             :release="release"
         />
         <FormDialog
+            v-model:open="closing"
+            :title="$t('product:release.out_of', { name: release.label })"
+            :description="$t('product:release.out_hint')"
+            :save="$t('product:release.out')"
+            :processing="out.processing"
+            @submit="
+                out.put(ReleaseController.out.url(at), {
+                    preserveScroll: true,
+                    onSuccess: () => (closing = false),
+                })
+            "
+        >
+            <InputError
+                class="sm:col-span-2"
+                :message="(out.errors as Errors).release"
+            />
+            <TextField
+                v-model="out.released_on"
+                name="released_on"
+                type="date"
+                :max="today"
+                :label="$t('product:field.released_on')"
+                :errors="out.errors as Errors"
+                required
+            />
+            <SelectField
+                v-model="out.to"
+                name="to"
+                :label="$t('product:release.open_go')"
+                :errors="out.errors as Errors"
+                :options="targets"
+            />
+            <div v-if="open.length" class="text-sm sm:col-span-2">
+                <p class="font-medium">
+                    {{ $t('product:release.still_open', { n: open.length }) }}
+                </p>
+                <ul class="mt-1 max-h-48 space-y-1 overflow-y-auto">
+                    <li v-for="x in open" :key="x.id">
+                        <bdi class="me-2 text-muted-foreground">{{
+                            x.key
+                        }}</bdi><bdi>{{ x.title }}</bdi>
+                    </li>
+                </ul>
+            </div>
+        </FormDialog>
+        <FormDialog
+            v-model:open="back"
+            :title="$t('product:release.take_back')"
+            :description="$t('product:release.take_back_hint')"
+            :save="$t('product:release.take_back')"
+            :processing="undoing.processing"
+            @submit="
+                undoing.delete(ReleaseController.takeBack.url(at), {
+                    preserveScroll: true,
+                    onSuccess: () => (back = false),
+                })
+            "
+        >
+            <InputError
+                class="sm:col-span-2"
+                :message="(undoing.errors as Errors).release"
+            />
+            <SelectField
+                v-model="undoing.tasks"
+                class="sm:col-span-2"
+                name="tasks"
+                :label="$t('product:release.moved_tasks')"
+                :errors="undoing.errors as Errors"
+                :options="[
+                    { value: '1', text: $t('product:release.moved_back') },
+                    { value: '0', text: $t('product:release.moved_stay') },
+                ]"
+            />
+        </FormDialog>
+        <FormDialog
             v-model:open="dropping"
             :title="$t('product:release.drop')"
             :description="$t('product:release.drop_hint')"
@@ -285,10 +409,7 @@ const now = (task: Task) =>
                 name="to"
                 :label="$t('product:release.open_go')"
                 :errors="drop.errors as Errors"
-                :options="[
-                    { value: '', text: $t('product:release.backlog') },
-                    ...others.map((o) => ({ value: o.id, text: o.name })),
-                ]"
+                :options="targets"
             />
         </FormDialog>
     </template>

@@ -268,5 +268,21 @@
     "refinement.ready": "Lista",
     "toast.moved": "Movida",
     "toast.order_returned": "El orden anterior ha vuelto",
-    "toast.order_taken": "El proyecto tiene el orden del producto"
+    "toast.order_taken": "El proyecto tiene el orden del producto",
+    "auto.released": "Ha salido una versión de un producto",
+    "errors.release_back": "Una versión solo se puede recuperar el día en que se cerró.",
+    "errors.released_future": "El día de una versión es hoy o anterior.",
+    "field.released_on": "Día de la salida",
+    "release.days_early": "{n, plural, one {# día antes de lo previsto} many {# días antes de lo previsto} other {# días antes de lo previsto}}",
+    "release.days_late": "{n, plural, one {# día después de lo previsto} many {# días después de lo previsto} other {# días después de lo previsto}}",
+    "release.moved_back": "recuperarlas",
+    "release.moved_stay": "dejarlas donde están",
+    "release.moved_tasks": "Las tareas movidas",
+    "release.out": "Publicar",
+    "release.out_hint": "Se guarda el estado actual. Todas las tareas abiertas van adonde diga, también las de proyectos que no puede abrir.",
+    "release.out_of": "{name} ha salido",
+    "release.still_open": "{n, plural, one {# tarea sigue abierta} many {# tareas siguen abiertas} other {# tareas siguen abiertas}}",
+    "release.take_back": "Volver atrás",
+    "release.take_back_hint": "La versión vuelve a estar en curso. Es posible el mismo día, mientras no haya notas publicadas.",
+    "toast.released": "La versión ha salido"
 }

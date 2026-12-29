@@ -268,5 +268,21 @@
     "refinement.ready": "Bereit",
     "toast.moved": "Verschoben",
     "toast.order_returned": "Die Reihenfolge von vorher ist zurück",
-    "toast.order_taken": "Das Projekt hat die Reihenfolge des Produkts"
+    "toast.order_taken": "Das Projekt hat die Reihenfolge des Produkts",
+    "auto.released": "Ein Release eines Produkts ist draußen",
+    "errors.release_back": "Ein Release lässt sich nur am Tag des Abschlusses zurücknehmen.",
+    "errors.released_future": "Der Tag eines Releases ist heute oder früher.",
+    "field.released_on": "Tag des Releases",
+    "release.days_early": "{n, plural, one {# Tag früher als geplant} other {# Tage früher als geplant}}",
+    "release.days_late": "{n, plural, one {# Tag später als geplant} other {# Tage später als geplant}}",
+    "release.moved_back": "zurückholen",
+    "release.moved_stay": "lassen, wo sie sind",
+    "release.moved_tasks": "Die verschobenen Vorgänge",
+    "release.out": "Veröffentlichen",
+    "release.out_hint": "Der jetzige Stand wird festgehalten. Alle offenen Vorgänge gehen dorthin, wo Sie es sagen, auch die aus Projekten, die Sie nicht öffnen können.",
+    "release.out_of": "{name} ist draußen",
+    "release.still_open": "{n, plural, one {# Vorgang ist noch offen} other {# Vorgänge sind noch offen}}",
+    "release.take_back": "Zurücknehmen",
+    "release.take_back_hint": "Das Release ist wieder in Arbeit. Das geht am selben Tag, solange keine Notizen veröffentlicht sind.",
+    "toast.released": "Das Release ist draußen"
 }

@@ -268,5 +268,21 @@
     "refinement.ready": "Spremno",
     "toast.moved": "Premješteno",
     "toast.order_returned": "Prijašnji redoslijed je vraćen",
-    "toast.order_taken": "Projekat ima redoslijed proizvoda"
+    "toast.order_taken": "Projekat ima redoslijed proizvoda",
+    "auto.released": "Izdanje proizvoda je izašlo",
+    "errors.release_back": "Izdanje se može vratiti samo na dan kad je zaključeno.",
+    "errors.released_future": "Dan izdanja je danas ili ranije.",
+    "field.released_on": "Dan izdanja",
+    "release.days_early": "{n, plural, one {# dan ranije od planiranog} few {# dana ranije od planiranog} other {# dana ranije od planiranog}}",
+    "release.days_late": "{n, plural, one {# dan kasnije od planiranog} few {# dana kasnije od planiranog} other {# dana kasnije od planiranog}}",
+    "release.moved_back": "vrati ih",
+    "release.moved_stay": "ostavi ih gdje su",
+    "release.moved_tasks": "Zadaci koji su premješteni",
+    "release.out": "Izdaj",
+    "release.out_hint": "Sadašnje stanje se čuva. Svi otvoreni zadaci idu gdje kažete, i oni iz projekata koje ne možete otvoriti.",
+    "release.out_of": "{name} je izašlo",
+    "release.still_open": "{n, plural, one {# zadatak je još otvoren} few {# zadatka su još otvorena} other {# zadataka je još otvoreno}}",
+    "release.take_back": "Vrati",
+    "release.take_back_hint": "Izdanje je opet u toku. To je moguće isti dan, dok bilješke nisu objavljene.",
+    "toast.released": "Izdanje je izašlo"
 }

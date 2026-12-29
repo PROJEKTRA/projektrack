@@ -56,6 +56,8 @@ export type Release = {
     released_on: string | null;
     /** Still open after its planned day. */
     late: boolean;
+    /** From the planned to the real day; below 0 when it was earlier. */
+    days_late: number | null;
     progress: Progress;
 };
 
