@@ -8,6 +8,7 @@
 namespace Modules\ServiceDesk\Domain;
 
 use App\Tenancy\BelongsToTenant;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
@@ -23,6 +24,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $recipient
  * @property string $locale
  * @property string $status queued, sent or failed
+ * @property CarbonInterface|null $created_at
  */
 #[Fillable(['service_request_id', 'service_message_id', 'kind', 'recipient', 'locale', 'status'])]
 class ServiceMail extends Model

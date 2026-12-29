@@ -81,6 +81,35 @@ final readonly class TasksForModules implements Tasks
         $this->issues->attach(Issue::query()->findOrFail($id), $file, $actor);
     }
 
+    public function forget(string $id, string $written, string $title, User $author): void
+    {
+        $issue = Issue::query()->withTrashed()->find($id);
+        if ($issue === null) {
+            return;
+        }
+        $events = IssueEvent::query()->where('issue_id', $id)->where(fn ($q) => $q->where('field', 'title')->orWhere('field', 'like', 'field:%'))->get();
+        $gone = ['title' => [$written]];
+        foreach ($events as $event) {
+            if ($event->actor_id === $author->id && $event->field !== 'title' && $event->new_value !== null) {
+                $gone[$event->field][] = $event->new_value;
+            }
+        }
+        foreach ($events as $event) {
+            $keep = fn (?string $value): ?string => in_array($value, $gone[$event->field] ?? [], true) ? null : $value;
+            $event->update(['old_value' => $keep($event->old_value), 'new_value' => $keep($event->new_value)]);
+        }
+        foreach ($this->fields->values([$id])[$id] ?? [] as $field => $values) {
+            if (in_array(implode(',', $values), $gone["field:{$field}"] ?? [], true)) {
+                CustomFieldValue::query()->where('issue_id', $id)->where('custom_field_id', $field)->delete();
+            }
+        }
+        if ($issue->title === $written) {
+            // Nobody worked on it: its age stays.
+            $issue->timestamps = false;
+            $issue->update(['title' => $title]);
+        }
+    }
+
     public function types(): array
     {
         return array_map(fn (IssueType $t): array => ['id' => $t->id, 'name' => $this->types->name($t)], $this->plain());

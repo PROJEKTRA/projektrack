@@ -12,6 +12,7 @@ use App\Backup\QueuedMails;
 use App\DataReset\DataAreas;
 use App\Models\User;
 use App\Notifications\NoticeGuard;
+use App\Privacy\ContactRecords;
 use App\Privacy\PersonalRecords;
 use App\Users\PersonLeft;
 use App\Users\PersonReturned;
@@ -20,6 +21,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Crm\Contracts\ClientArchived;
 use Modules\Crm\Contracts\ClientPanel;
+use Modules\ServiceDesk\Domain\ContactRequests;
 use Modules\ServiceDesk\Domain\CustomerCard;
 use Modules\ServiceDesk\Domain\CustomerPart;
 use Modules\ServiceDesk\Domain\Desk;
@@ -42,6 +44,7 @@ class ServiceDeskServiceProvider extends ServiceProvider
         $this->app->bind(TaskPanel::class, CustomerPart::class);
         $this->app->bind(ClientPanel::class, CustomerCard::class);
         $this->app->tag([PersonalRequests::class], PersonalRecords::TAG);
+        $this->app->tag([ContactRequests::class], ContactRecords::TAG);
         $this->app->tag([QueuedCustomerMails::class], QueuedMails::TAG);
         $this->app->tag([RequestGuard::class], NoticeGuard::TAG);
     }
