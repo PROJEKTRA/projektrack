@@ -4,7 +4,7 @@
 -->
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { computed, nextTick, ref, useTemplateRef } from 'vue';
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import InvoiceController from '@/actions/Modules/Invoices/Http/InvoiceController';
 import ProjectController from '@/actions/Modules/Projects/Http/ProjectController';
 import QuoteController from '@/actions/Modules/Quotes/Http/QuoteController';
@@ -13,12 +13,15 @@ import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import LookChoice from '@/components/LookChoice.vue';
+import SecondLook from '@/components/SecondLook.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDateTime, formatDay, formatMoney } from '@/i18n/formats';
 import { formatDecimal } from '@/lib/decimal';
+import { looked } from '@/lib/secondLook';
+import type { Looks } from '@/lib/secondLook';
 import { t } from '@/i18n/strings';
 import CostingDialog from '../components/CostingDialog.vue';
 import QuoteFiles from '../components/QuoteFiles.vue';
@@ -41,6 +44,8 @@ type QuoteData = {
 const props = defineProps<{
     quote: QuoteData;
     version: Version;
+    /** The yes of a second person the draft needs from an amount on (S-1890). */
+    looks?: Looks;
     roles: Role[];
     /** Quotes a draft can start from; null where nobody writes drafts. */
     past?: { value: string; text: string }[] | null;
@@ -270,14 +275,31 @@ const send = useForm({
 /** Addresses typed into one field, separated by comma, semicolon or space. */
 const typed = (text: string): string[] => text.split(/[\s,;]+/).filter(Boolean);
 
+// What the person sees when the dialog opens is what they send or decide on; a page read anew behind it does not
+// change that (S-1946). After a refusal over a change, the dialog shows the quote as it is now.
+watch(dialog, (name) => {
+    if (name === 'send') {
+        send.seen = props.version.seen;
+    } else if (name === 'decide') {
+        decision.version = props.version.version;
+    }
+});
+
 function sendNow(): void {
-    send.seen = props.version.seen;
     send.transform(({ other, cc, bcc, ...data }) => ({
         ...data,
         recipients: [...data.recipients, ...typed(other)],
         cc: typed(cc),
         bcc: typed(bcc),
-    })).post(QuoteController.send.url(props.quote.id), close);
+    })).post(QuoteController.send.url(props.quote.id), {
+        ...close,
+        onError: async (errors: Record<string, string>) => {
+            if (errors.quote) {
+                await nextTick();
+                send.seen = props.version.seen;
+            }
+        },
+    });
 }
 
 /** The first message of a list field, whichever entry it is about. */
@@ -323,6 +345,7 @@ function askLink(): void {
 const ending = useForm({});
 const discard = useForm({});
 const decision = useForm({
+    version: 0,
     decision: 'accept',
     decided_on: props.today,
     name: '',
@@ -483,8 +506,7 @@ function errorsOf(form: { errors: unknown }) {
                 >
                 <Button
                     v-if="
-                        can.send &&
-                        (open || (isLatest && version.status === 'draft'))
+                        can.send && (open || (draft && looked(looks, 'send')))
                     "
                     :disabled="version.problems.length > 0"
                     data-test="send-quote"
@@ -616,6 +638,17 @@ function errorsOf(form: { errors: unknown }) {
             </ul>
         </section>
 
+        <SecondLook
+            v-if="looks && isLatest"
+            :looks="looks"
+            action="send"
+            :ask="can.send ? QuoteController.askLook.url(quote.id) : null"
+            :seen="version.seen"
+            :answer="
+                (look) =>
+                    QuoteController.decideLook.url({ quote: quote.id, look })
+            "
+        />
         <InputError :message="errorsOf(linking).quote" />
         <div v-if="link" class="space-y-2 rounded-lg border p-4 text-sm">
             <p>{{ $t('quotes:link_shown') }}</p>
@@ -687,6 +720,11 @@ function errorsOf(form: { errors: unknown }) {
             <span v-if="version.decision_note" class="text-muted-foreground"
                 ><bdi>{{ version.decision_note }}</bdi></span
             >
+        </p>
+        <p v-if="version.buyer" class="text-sm" data-test="quote-buyer">
+            {{ $t('quotes:buyer') }}
+            <bdi>{{ version.buyer.name }}</bdi>,
+            <bdi>{{ version.buyer.address }}</bdi>
         </p>
         <p v-if="version.intro" class="text-sm whitespace-pre-line">
             <bdi>{{ version.intro }}</bdi>
@@ -939,6 +977,27 @@ function errorsOf(form: { errors: unknown }) {
         :processing="send.processing"
         @submit="sendNow"
     >
+        <div
+            v-if="errorsOf(send).quote"
+            class="space-y-1 rounded-lg border p-3 text-sm sm:col-span-2"
+            data-test="send-changed"
+        >
+            <InputError :message="errorsOf(send).quote" />
+            <template v-if="version.buyer">
+                <p>
+                    <bdi>{{ version.buyer.name }}</bdi>
+                </p>
+                <p>
+                    <bdi>{{ version.buyer.address }}</bdi>
+                </p>
+            </template>
+            <p v-if="version.gross_minor !== null">
+                {{ $t('quotes:tax') }}
+                <bdi>{{ money(version.gross_minor - version.net_minor) }}</bdi>,
+                {{ $t('quotes:gross') }}
+                <bdi>{{ money(version.gross_minor) }}</bdi>
+            </p>
+        </div>
         <p v-if="recipients.length === 0" class="text-sm sm:col-span-2">
             {{ $t('quotes:recipients_none') }}
         </p>
@@ -1020,7 +1079,10 @@ function errorsOf(form: { errors: unknown }) {
             </p>
             <InputError :message="errorsOf(send).message" />
         </div>
-        <InputError class="sm:col-span-2" :message="errorsOf(send).quote" />
+        <InputError
+            class="sm:col-span-2"
+            :message="errorsOf(send).second_look"
+        />
     </FormDialog>
 
     <FormDialog

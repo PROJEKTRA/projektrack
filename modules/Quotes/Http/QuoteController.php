@@ -20,6 +20,7 @@ use App\Models\SharedLink;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\SavedViews\SavedViews;
+use App\SecondLook\SecondLooks;
 use App\SharedLinks\ExternalSharing;
 use App\Support\TableFile;
 use App\Support\TextTable;
@@ -124,6 +125,7 @@ class QuoteController extends Controller
                 'versions' => $model->versions()->get()->map(fn (QuoteVersion $v): array => ['version' => $v->version, 'status' => $v->shownStatus($today)])->all(),
             ],
             'version' => self::details($model, $version, $quotes, $costs),
+            'looks' => self::looksOf($model, $model->latest(), $quotes, $user),
             'roles' => array_map(fn (array $r): array => [...$r, 'cost' => $costs ? $r['cost'] : null], $user->can('quotes.create') ? $rates->roles($model->currency, $today, $model->company_id) : []),
             'companies' => $user->can('quotes.create') ? array_map(fn (array $c): array => ['value' => $c['id'], 'text' => $c['name']], $companies->choices()) : [],
             'recipients' => $user->can('quotes.send') ? $companies->contactAddresses($model->company_id) : [],
@@ -343,6 +345,42 @@ class QuoteController extends Controller
         return to_route('quotes.show', $quote);
     }
 
+    /** Asks a second person for the yes (S-1890). */
+    public function askLook(Request $request, string $quote, Quotes $quotes): RedirectResponse
+    {
+        $quotes->askLook(Quote::query()->findOrFail($quote), $this->currentUser($request), self::seenOrFail($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('core:second_look.toast.asked')]);
+
+        return to_route('quotes.show', $quote);
+    }
+
+    public function decideLook(Request $request, string $quote, string $look, Quotes $quotes): RedirectResponse
+    {
+        self::answerLook($request, Quote::query()->findOrFail($quote), $look, $quotes, $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('core:second_look.toast.decided')]);
+
+        return to_route('quotes.show', $quote);
+    }
+
+    public static function answerLook(Request $request, Quote $quote, string $look, Quotes $quotes, User $user): void
+    {
+        $request->validate(['approved' => ['required', 'boolean'], 'reason' => ['nullable', 'string', 'max:500']]);
+        $quotes->decideLook($quote, strtolower($look), $request->boolean('approved'), $request->filled('reason') ? $request->string('reason')->toString() : null, $user);
+    }
+
+    public static function seenOrFail(Request $request): string
+    {
+        return self::seen($request) ?? throw ValidationException::withMessages(['seen' => __('validation.required', ['attribute' => 'seen'])]);
+    }
+
+    /** @return array{needed: bool, answers: list<array<string, mixed>>} the second look at the latest version (S-1890) */
+    public static function looksOf(Quote $quote, QuoteVersion $version, Quotes $quotes, User $user): array
+    {
+        $looks = app(SecondLooks::class);
+
+        return ['needed' => $quotes->needsLook($quote, $version), 'answers' => $looks->history('quotes', $quote, $user, $looks->on('quotes') ? $quotes->authors($quote) : [], $version->isDraft() ? ['send' => $quotes->seen($quote, $version)] : [])];
+    }
+
     /** A link to hand over in another way; shown once. */
     public function link(Request $request, string $quote, Quotes $quotes): RedirectResponse
     {
@@ -381,7 +419,7 @@ class QuoteController extends Controller
             'positions' => ['sometimes', 'list', 'max:200'], 'positions.*' => ['integer', 'between:1,200', 'distinct'],
             'service_from' => ['nullable', 'required_with:service_to', 'date_format:Y-m-d'], 'service_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:service_from'],
         ]);
-        $sent = $quote->lastSent() ?? throw ValidationException::withMessages(['quote' => __('quotes:errors.not_open')]);
+        $sent = self::decidedVersion($request, $quote);
         $text = fn (string $key): ?string => $request->filled($key) ? $request->string($key)->toString() : null;
 
         return $quotes->acceptAndInvoice($sent, array_values(array_map(fn (mixed $p): int => is_numeric($p) ? (int) $p : 0, $request->array('positions'))), $request->string('name')->toString(), $text('note'), $request->string('decided_on')->toString(), $user, $text('service_from'), $text('service_to'));
@@ -448,7 +486,7 @@ class QuoteController extends Controller
     /** The fingerprint of what the person had on the screen ("seen"). */
     public static function seen(Request $request): ?string
     {
-        $request->validate(['seen' => ['nullable', 'string', 'regex:/^[0-9a-f]{64}\z/']]);
+        $request->validate(['seen' => ['nullable', 'string', 'regex:/^(?:[0-9a-f]{64}|[0-9a-f]{144})\z/']]);
 
         return $request->filled('seen') ? $request->string('seen')->toString() : null;
     }
@@ -599,10 +637,19 @@ class QuoteController extends Controller
             'positions' => ['sometimes', 'list', 'max:200'], 'positions.*' => ['integer', 'between:1,200', 'distinct'],
         ]);
         $accept = $request->string('decision')->toString() === 'accept';
-        $sent = $quote->lastSent() ?? throw ValidationException::withMessages(['quote' => __('quotes:errors.not_open')]);
+        $sent = self::decidedVersion($request, $quote);
         $text = fn (string $key): ?string => $request->filled($key) ? $request->string($key)->toString() : null;
 
         return $quotes->decide($sent, $accept, $accept ? array_values(array_map(fn (mixed $p): int => is_numeric($p) ? (int) $p : 0, $request->array('positions'))) : [], $text('name'), $text('note'), $request->string('decided_on')->toString(), $user);
+    }
+
+    /** The version the customer has; refused when the person looked at another one (S-1946). */
+    private static function decidedVersion(Request $request, Quote $quote): QuoteVersion
+    {
+        $request->validate(['version' => ['sometimes', 'integer']]);
+        $sent = $quote->lastSent();
+
+        return $sent !== null && (! $request->has('version') || $request->integer('version') === $sent->version) ? $sent : throw ValidationException::withMessages(['quote' => __('quotes:errors.not_open')]);
     }
 
     public static function newProject(Request $request, Quote $quote, Quotes $quotes, User $user): Quote
@@ -781,19 +828,23 @@ class QuoteController extends Controller
     /** @return array<string, mixed> a version with its figures; costs only for who may see them */
     public static function details(Quote $quote, QuoteVersion $version, Quotes $quotes, bool $costs): array
     {
+        $preview = $version->isDraft() ? $quotes->preview($quote, $version) : null;
+        $content = $preview === null ? $version->content() : $preview['content'];
+        // Before the lines are read: what a colleague saves in between is refused, never sent unseen (S-1946).
+        $seen = $quotes->seen($quote, $version, $content);
         $lines = $version->lines()->get();
         $counting = Quotes::counting($lines);
         $replaces = Quotes::replaces($lines);
         $sums = Quotes::sums($counting, $version->discount_ppm);
-        $preview = $version->isDraft() ? $quotes->preview($quote, $version) : null;
-        $content = $preview === null ? $version->content() : $preview['content'];
         $percent = fn (int $ppm): string => (string) BigDecimal::ofUnscaledValue($ppm, 4)->strippedOfTrailingZeros();
 
         return [
-            'version' => $version->version, 'seen' => $quotes->seen($quote, $version), 'status' => $version->shownStatus($quotes->today()), 'valid_until' => $version->valid_until->toDateString(), 'intro' => $version->intro, 'closing' => $version->closing,
+            'version' => $version->version, 'seen' => $seen, 'status' => $version->shownStatus($quotes->today()), 'valid_until' => $version->valid_until->toDateString(), 'intro' => $version->intro, 'closing' => $version->closing,
             'discount' => $percent($version->discount_ppm), 'subtotal_minor' => $sums['subtotal'], 'discount_minor' => $sums['discount'], 'net_minor' => $sums['net'],
             // With the lines the customer chose the tax is the matter of the invoice.
             'gross_minor' => $version->status === 'accepted' ? null : ($content['gross_minor'] ?? null),
+            // Whom it goes out to, as the document says it.
+            'buyer' => self::buyer($content['buyer'] ?? null),
             'decided_on' => $version->decided_on?->toDateString(), 'decided_name' => $version->decided_name, 'decision_note' => $version->decision_note, 'online' => self::online($version),
             'files' => self::filesOf($version),
             'problems' => array_map(fn (string $p): string => __("quotes:problem.{$p}"), $preview['problems'] ?? []),
@@ -806,6 +857,18 @@ class QuoteController extends Controller
             ])->all()),
             ...($costs ? ['cost_minor' => $sums['cost'], 'cost_missing' => $sums['cost_missing'], 'margin_minor' => $sums['net'] - $sums['cost']] : []),
         ];
+    }
+
+    /** @return array{name: string, address: string}|null */
+    private static function buyer(mixed $buyer): ?array
+    {
+        if (! is_array($buyer) || ! is_string($buyer['name'] ?? null)) {
+            return null;
+        }
+        $a = is_array($buyer['address'] ?? null) ? $buyer['address'] : [];
+        $text = fn (string $key): string => is_string($a[$key] ?? null) ? $a[$key] : '';
+
+        return ['name' => $buyer['name'], 'address' => implode(', ', array_filter([$text('line1'), $text('line2'), trim("{$text('postal_code')} {$text('city')}"), $text('region'), $text('country_code')]))];
     }
 
     /** @return array{recipient: string|null, name: string}|null whose link a decision came through: mailed to whom, or made by whom */

@@ -387,6 +387,11 @@
     "time.recounted": "{count, plural, one {# absence est recalculée, et la personne en est informée.} many {# absences sont recalculées, et la personne en est informée.} other {# absences sont recalculées, et la personne en est informée.}}",
     "assistant.ask_absence": "Demander une absence",
     "assistant.no_hours": "Votre entreprise n’a pas de congé à l’heure. Demandez un jour ou une demi-journée sur la page des absences.",
+    "auto.rejected": "Une absence est refusée",
+    "auto.cancelled": "Une absence est annulée",
+    "auto.template.rejected": "Prévenir quelqu’un quand une absence est refusée",
+    "auto.template.rejected_hint": "Vous choisissez qui est prévenu. Le message nomme la personne et les jours, jamais le type ni le motif.",
+    "auto.template.rejected_text": "L’absence de '{{absence.person}}' du '{{absence.from}}' au '{{absence.to}}' a été refusée.",
     "team.hours_of": "{free} sur {full} de travail",
     "team.hours_assumed": "Aucun temps de travail n'est défini pour cette personne : 8 heures du lundi au vendredi sont supposées"
 }

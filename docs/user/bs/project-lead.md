@@ -122,7 +122,7 @@ Ako je modul **Ponude** uključen, u meniju je stavka **Ponude**.
 1. Kliknite **Nova ponuda**, izaberite klijenta i unesite naslov. Za nekoga ko još nije klijent izaberite **Novi primalac** i unesite ime, e-mail i adresu. Ako ne bude narudžbe, podaci se brišu poslije roka postavljenog za modul **Klijenti**; obavijest stiže 30 dana ranije.
 2. Kliknite **Uredi** i dodajte stavke. Za **Sati** izaberite ulogu: ona donosi svoju cijenu, i to cijenu dogovorenu s klijentom ako postoji, inače opću. Stavke koje su već u ponudi zadržavaju svoju cijenu. Opcione i alternativne stavke nisu u ukupnom iznosu. Alternativa zamjenjuje posljednju uključenu stavku iznad sebe, zato je stavite odmah ispod nje. Dok kucate, pregled pokazuje kako će ponuda izgledati (pored obrasca, na užem ekranu kao drugi korak); ništa se pri tome ne čuva. Editor je zasebna stranica, kao kod nacrta fakture: **Sačuvaj** i povratak su na vrhu, a izlazak s nesačuvanim izmjenama prvo pita.
 3. Kliknite **Sačuvaj** i pročitajte šta piše pod **Prije slanja**.
-4. Kliknite **Pošalji** i izaberite kontakte ili upišite druge adrese. Oni dobijaju PDF i link za prihvatanje ili odbijanje. Kopija i skrivena kopija dobijaju samo PDF, svako u zasebnom e-mailu, pa niko ne vidi druge adrese. Možete napisati vlastiti naslov i poruku. Dugmetom **Napravi link** link možete predati sami; prikazuje se samo jednom. **Ugasi linkove** gasi sve linkove ponude.
+4. Kliknite **Pošalji** i izaberite kontakte ili upišite druge adrese. Oni dobijaju PDF i link za prihvatanje ili odbijanje. Kopija i skrivena kopija dobijaju samo PDF, svako u zasebnom e-mailu, pa niko ne vidi druge adrese. Možete napisati vlastiti naslov i poruku. Dugmetom **Napravi link** link možete predati sami; prikazuje se samo jednom. **Ugasi linkove** gasi sve linkove ponude. Ponuda odlazi samo onakva kakvu ste vidjeli: ako su se ime ili adresa klijenta, podaci vaše firme, porez ili ukupni iznos promijenili otkako ste otvorili stranicu, ništa se ne šalje, a stranica kaže šta se promijenilo i to pokazuje.
 
 Na cijenama možete raditi i u tabeli: preuzmite **Kalkulacija (XLSX)**, promijenite količinu, trošak, cijenu ili popust, sačuvajte kao XLSX i pod **Kalkulacija** izaberite **Učitaj izmijenjenu kalkulaciju**. Stranica pokazuje svaku izmjenu i novi ukupni iznos prije nego što je preuzmete. Navodi redove kojih ima samo u datoteci ili samo u ponudi i ne dira ih. Ako je neko u međuvremenu izmijenio isti red u ponudi, za svaki odlučujete vi. Ne dodajite i ne brišite kolone; tekstovi i zbirovi iz datoteke se ne čitaju. Poslana ponuda dobija novu verziju. Potrebno je pravo da vidite troškove.
 
@@ -195,7 +195,7 @@ Evidentirani sati uključuju i vrijeme koje još nije odobreno i vrijeme vraćen
 
 Kada administrator uključi AI za izvještaje o stanju, nacrt u dijalogu za uređivanje ima **Predloži tekst**. Popunjava postignuća, rizike i sljedeće korake koji su još prazni, na osnovu brojki, prekretnica i prethodnog izvještaja; tekst koji ste napisali ostaje kakav jest i ništa se ne čuva dok ne pritisnete Sačuvaj. Izvještaj ide vašem klijentu, zato prijedlog uvijek pročitajte i ispravite prije nego što ga sačuvate i odobrite: može biti pogrešan ili nepotpun. AI je opcionalan i svaki prijedlog se bilježi.
 
-<!-- help: Automation::Rules Automation::Rule AutomationPro::Approvals -->
+<!-- help: Automation::Rules Automation::Rule Automation::Runs AutomationPro::Approvals -->
 ## Neka pravila rade za vas
 
 Administrator uključuje modul Automatizacija. Otvorite **Automatizacija > Novo pravilo**.
@@ -203,13 +203,27 @@ Administrator uključuje modul Automatizacija. Otvorite **Automatizacija > Novo 
 1. Izaberite šta pokreće pravilo, na primjer "Zadatak mijenja status", i za koji projekat. Pravila za cijelu firmu prave administratori.
 2. Pod **Samo ako** napišite uslov jezikom pretrage zadataka, na primjer `prioritet = visok`. Prazno znači za sve. Za fakture, odsustva i vrijeme uslove birate s liste, na primjer „Iznos (bruto) je najmanje 5000 BAM“. Svi moraju biti ispunjeni. Iznosi se porede samo u istoj valuti, zato za svaku valutu napravite posebno pravilo. Sati su svi predani sati te sedmice, i kad je predajete u dijelovima.
 3. Dodajte korake: dodijeli, promijeni status, komentariši, napravi zadatak, obavijesti nekoga. Riječi kao `{{task.key}}` popunjavaju se same. Polja postavljate ili praznite korakom „Izmijeni polja zadatka“, i ona koja je dodala firma. Polje koje projekat ne koristi se izostavlja i navodi u dnevniku. Korak ne može postaviti rok prije početka; pravilo se ne sačuva dok se to ne uskladi. Komentar koji napiše pravilo navodi to pravilo.
-4. **Isprobaj** pokazuje šta bi pravilo uradilo sa zadatkom, ali to ne radi.
+4. **Isprobaj** pokazuje šta bi pravilo uradilo, ali to ne radi. Izaberite nešto što se desilo u posljednjih 30 dana ili sami upišite vrijednosti. Za svaki uslov piše šta se tražilo, kolika je bila vrijednost i da li je ispunjen. **Zadnjih 30 dana** kaže koliko puta bi se pravilo pokrenulo i koliko bi e-poruka poslalo. Nudi se samo ono što smijete vidjeti, a onoga od prije nadogradnje nema. Vrijednosti uz događaj su one od tada; zadatak se traži kakav je danas.
 5. Sačuvajte, pa uključite.
 
 Pravilo smije samo ono što smije njegov vlasnik. Ko ga sačuva ili uključi, postaje vlasnik. Dnevnik ispod pravila pokazuje svako pokretanje. Pravilo koje radi prečesto zaustavlja se, a vi dobijate obavijest. Kad se pravila cijele firme pokrenu više od 10.000 puta u jednom danu, miruju dok ih ne bude manje; ostaju uključena, a administratori dobijaju obavijest. Naslov koji je pravilo napisalo riječima AI ne šalje se nikome van firme dok naslov ne promijenite ili ga neko ne odobri. Pokretanje koje čeka nastavlja se s pravima onoga ko je bio vlasnik pravila kad je počelo.
 
+I ponude mogu pokrenuti pravila: poslana, prihvaćena, odbijena, tri dana prije posljednjeg dana bez odgovora i istekla bez odgovora. Uslovi su neto iznos i klijent. Spremna su dva predloška: **Pitati za ponudu prije nego što istekne** i **Obavijestiti voditelja projekta kada je ponuda prihvaćena**. Kada se pravilo nije pokrenulo, njegov dnevnik kaže koji uslov nije ispunjen i kolika je bila vrijednost.
+
+Projekti pokreću pravila kada se naprave, stave na čekanje, nastave ili zatvore; uslovi su klijent i način obračuna. U koraku **Napravi zadatak** izaberite **Projekat u kojem se to dogodilo** da zadatak bude u tom projektu. To radi predložak **Napraviti prve zadatke novog projekta**. Kada se zadatak promijeni, pravilo mogu pokrenuti i vaša vlastita polja.
+
+Pravila se pokreću i kada se napravi nacrt fakture ili faktura stornira, kada se odsustvo odbije ili otkaže i kada se vrijeme odobri ili vrati. Vrsta odsustva i razlog odbijanja se nikada ne navode. Vrijeme o kojem se odlučuje zajedno je jedan događaj po osobi, sa svim satima.
+
+Tri uslova važe za svako pravilo: **Kada se dogodilo** (dani, sati, praznici), **Uloga onoga ko je to uradio** i **Ugovor projekta**. Računaju se vrijeme i praznici firme, i to kada se dogodilo, a ne kada se pravilo pokreće. Za noć izaberite **je izvan vremena** sati tokom dana.
+
+**Šta su pravila uradila**, dugme na stranici pravila, pokazuje pokretanja svih pravila čiji dnevnik smijete čitati, najnovija prva. Filtrirajte po rezultatu, danima, pravilu ili zapisu, na primjer `PORT-12`. Historija zadatka vodi do pokretanja koje ga je promijenilo. Gdje je korak bio o nečemu što ne smijete vidjeti ili čega više nema, piše samo da je korak izvršen. Pokretanja se čuvaju 90 dana, preskočena 7. Pokretanja od prije nadogradnje ne nalaze se po zapisu.
+
 Pravila koja se pokreću "Ručno" vide se kao dugme u zadatku.
 
 **Napredna automatizacija** (Business) dodaje pravila po rasporedu, ako/inače, čekanje, odobrenja, e-poštu i druge sisteme. Na stranici novog pravila počnite od predloška: on popuni pravilo, a vi izaberete osobu ili projekat koji nedostaje. Koraci **Pošalji e-poštu** i **Pošalji drugom sistemu** traže posebno pravo. Ako vam se ne nude, obratite se administratoru.
+
+Uz **Naprednu automatizaciju** korak **Zadržati vrijednost za kasnije korake** čuva kratak tekst za korake iza njega, i preko čekanja: dajte mu ime, na primjer `narudzba`, i napišite `{{kept.narudzba}}` tamo gdje vam treba. Zapisnik kaže samo da je nešto sačuvano, a ne šta. Vrijednost s riječima od AI izlazi iz firme tek kad neko odobri upravo te riječi. Odgovor na odobrenje može pokrenuti posebno pravilo: odobreno, odbijeno ili bez odgovora na vrijeme. Pravilo saznaje predmet i ishod, nikad komentar.
+
+Uz **Naprednu automatizaciju** i modul Ponude, korak **Napravi nacrt ponude** pravi nacrt za klijenta s jednom stavkom: tekst, količina i cijena. Porez i tekstove uzima od firme, kao i ponuda koju sami započnete. Vlasnik pravila mora smjeti praviti ponude. Ništa se ne šalje: osoba otvara nacrt, provjerava ga i šalje.
 
 Kad vas pravilo pita za odobrenje, dobijate obavijest i vidite to na početnoj stranici. Otvorite **Odobrenja** pa odobrite, ili odbijte uz razlog. Stranica svima koji su pitani pokazuje tekstove koji idu van nakon potvrde, s primaocima i cijenama; šalju se kako tu pišu, i kad neko u međuvremenu promijeni zadatak. Odobrenje nije provjera druge osobe: pitan može biti i vlasnik pravila, ali ne za odgovor AI ako je pitan još neko. Bez odgovora na vrijeme važi kao ne.

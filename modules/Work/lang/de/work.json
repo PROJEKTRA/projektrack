@@ -162,6 +162,7 @@
     "choose": "Projekt auswählen",
     "comment": "Kommentar",
     "comment_hint": "Kommentar (mit @ benachrichtigen Sie ein Projektmitglied)",
+    "comment_internal": "Interne Notiz, der Kunde sieht sie nicht (mit @ benachrichtigen Sie ein Projektmitglied)",
     "mention": "Personen, die Sie nennen können",
     "comment_send": "Kommentar hinzufügen",
     "panel.move": "Status ändern zu:",
@@ -641,5 +642,12 @@
     "assistant.no_project": "Kein Projekt mit diesem Namen oder dieser Nummer, das Sie verwenden dürfen.",
     "assistant.no_task": "Kein Vorgang passt. Nennen Sie sein Kürzel, zum Beispiel PORT-12.",
     "assistant.no_person": "Keiner Person mit diesem Namen kann dieser Vorgang zugewiesen werden.",
-    "assistant.no_status": "Der Vorgang kann diesen Status jetzt nicht bekommen, oder es fehlt dafür etwas, das auf seiner Seite einzugeben ist."
+    "assistant.no_status": "Der Vorgang kann diesen Status jetzt nicht bekommen, oder es fehlt dafür etwas, das auf seiner Seite einzugeben ist.",
+    "auto.project_event": "Das Projekt, in dem es geschah",
+    "errors.no_event_project": "Was die Regel gestartet hat, gehört zu keinem Projekt. Wählen Sie im Schritt ein Projekt.",
+    "auto.template.start": "Die ersten Vorgänge eines neuen Projekts anlegen",
+    "auto.template.start_hint": "Drei Vorgänge für den Anfang. Ändern Sie die Titel in das, was Sie immer zuerst tun.",
+    "auto.template.start_kickoff": "Startgespräch führen",
+    "auto.template.start_contacts": "Kontakte und Zugänge sammeln",
+    "auto.template.start_plan": "Plan und Termine abstimmen"
 }

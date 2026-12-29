@@ -21,6 +21,7 @@ use App\Models\StoredFile;
 use App\Models\User;
 use App\SavedViews\SavedView;
 use App\SavedViews\SavedViewTile;
+use App\SecondLook\SecondLook;
 use App\Users\Department;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -55,6 +56,10 @@ final readonly class AccountRecords implements PersonalRecords
             'shared_links' => array_values(SharedLink::query()->where('created_by', $person->id)->get()->map(fn (SharedLink $l): array => ['created' => $l->created_at?->toIso8601ZuluString(), 'expires' => $l->expires_at->toIso8601ZuluString()])->all()),
             'files' => array_values(StoredFile::query()->where('uploaded_by', $person->id)->orderBy('id')->get()->map(fn (StoredFile $f): array => ['name' => $f->original_name, 'bytes' => $f->size_bytes, 'uploaded' => $f->created_at?->toIso8601ZuluString()])->all()),
             'notices' => array_values(AppNotification::query()->where('user_id', $person->id)->orderBy('id')->get()->map(fn (AppNotification $n): array => ['kind' => $n->type, 'sent' => $n->created_at?->toIso8601ZuluString(), 'read' => $n->read_at?->toIso8601ZuluString()])->all()),
+            // What the person asked for or answered as the second person (S-1890, S-1891), with the own reasons only.
+            'second_looks' => array_values(SecondLook::query()->where('asked_by', $person->id)->orWhere('decided_by', $person->id)->orderBy('id')->get()->map(fn (SecondLook $l): array => [
+                'of' => $l->record_type, 'action' => $l->action, 'status' => $l->status, 'asked' => $l->asked_by === $person->id ? $l->created_at->toIso8601ZuluString() : null, ...($l->decided_by === $person->id ? ['answered' => $l->decided_at?->toIso8601ZuluString(), 'reason' => $l->reason] : []),
+            ])->all()),
             'choice_of_notices' => array_values(NotificationPreference::query()->where('user_id', $person->id)->get()->map(fn (NotificationPreference $n): array => ['kind' => $n->type, 'by' => $n->channel, 'how_often' => $n->frequency])->all()),
             'saved_views' => array_values(SavedView::query()->where('owner_id', $person->id)->orderBy('id')->get()->map(fn (SavedView $v): array => ['list' => $v->list, 'name' => $v->name, 'shared' => $v->shared, 'filters' => $v->address])->all()),
             'dashboard_views' => array_values(SavedView::query()->whereIn('id', SavedViewTile::query()->where('user_id', $person->id)->select('view_id'))->orderBy('id')->get()->map(fn (SavedView $v): array => ['list' => $v->list, 'name' => $v->name])->all()),

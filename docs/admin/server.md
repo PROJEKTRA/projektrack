@@ -197,7 +197,7 @@ At your DNS provider, add an A record for each host name, pointing to the server
 | `app.example.com` | A | `203.0.113.10` |
 | `staging.example.com` | A | `203.0.113.10` |
 
-No AAAA record (see [First installation](docker.md#first-installation)). Check from the workstation: `dig +short app.example.com A`. Certificates are issued automatically as soon as the names resolve. Host names appear in public certificate logs, so prefer names that are not easy to guess.
+An AAAA record only with IPv6 in Docker (see [Visitors over IPv6](docker.md#visitors-over-ipv6)). Check from the workstation: `dig +short app.example.com A`. Certificates are issued automatically as soon as the names resolve. Host names appear in public certificate logs, so prefer names that are not easy to guess.
 
 ## 7. Files on the host
 
@@ -205,7 +205,7 @@ No AAAA record (see [First installation](docker.md#first-installation)). Check f
 sudo install -d -o ops -g ops /opt/projektrack /opt/projektrack-staging
 ```
 
-Unpack the verified release ZIP in a temporary folder and copy its `deploy/docker/` and `deploy/edge/` to `/opt/projektrack/deploy/`, and its `deploy/docker/` once more to `/opt/projektrack-staging/deploy/`. Copy from the release, never from a live folder: that one holds the `.env`, the backup key and the backups of the live instance.
+Unpack the verified release ZIP in a temporary folder and copy its `deploy/docker/` and `deploy/edge/` to `/opt/projektrack/deploy/`, and its `deploy/docker/` once more to `/opt/projektrack-staging/deploy/`. Copy `deploy/release/` and `resources/release/` to the same places of both folders too: `setup.sh` checks the signature of the image with them. Copy from the release, never from a live folder: that one holds the `.env`, the backup key and the backups of the live instance.
 
 ## 8. Edge proxy
 
@@ -232,11 +232,11 @@ The `sed` line sets your host name in both places of the file. The file must be 
 
 ## 9. Live instance
 
-Choose the image as in [First installation](docker.md#first-installation), step 1, then write the secrets:
+Get the files of the release as in [First installation](docker.md#first-installation), step 1, then write the secrets:
 
 ```
 cd /opt/projektrack/deploy/docker
-./setup.sh --domain app.example.com --email ops@example.com --image <image> --edge --edge-ip 172.31.250.10
+./setup.sh --domain app.example.com --email ops@example.com --release <folder> --edge --edge-ip 172.31.250.10
 ```
 
 The instance uses the network `172.31.240.0/24` and joins `edge` under the alias `projektrack-proxy`, which the site file forwards to. Do not start it yet: mail comes first.
@@ -328,7 +328,7 @@ Staging runs on the same host with synthetic data only. Every update goes to sta
 
 ```
 cd /opt/projektrack-staging/deploy/docker
-./setup.sh --domain staging.example.com --email ops@example.com --image <image> --network 172.31.241 --edge
+./setup.sh --domain staging.example.com --email ops@example.com --release <folder> --network 172.31.241 --edge
 sed -i -e 's/^EDGE_ALIAS=.*/EDGE_ALIAS=projektrack-staging-proxy/' -e 's/^MAIL_MAILER=.*/MAIL_MAILER=log/' .env
 echo 'COMPOSE_PROJECT_NAME=projektrack-staging' >> .env
 ```
@@ -404,7 +404,7 @@ cd /opt/projektrack/deploy/docker
 ./projektrack update /path/to/release
 ```
 
-The command checks the signature, takes a backup and a snapshot, enables maintenance mode, migrates, checks the health and rolls back automatically on failure: [Updates](docker.md#updates). A plain `docker compose up -d` with a newer image refuses pending migrations on a database that holds data. That is by design: it would migrate without a backup and without a way back.
+The command checks the signature, takes a backup and a snapshot, enables maintenance mode, migrates, checks the health and rolls back automatically on failure: [Updates](docker.md#updates). After it, copy the new `deploy/docker/` and, once for the host, `deploy/edge/` too and run `docker compose up -d` there, on staging first: the repaired web server, database and cache come with these files only. A plain `docker compose up -d` with a newer image refuses pending migrations on a database that holds data. That is by design: it would migrate without a backup and without a way back.
 
 Until the first signed release exists, an image built from the source tree (`docker build -f deploy/docker/Dockerfile -t projektrack:<commit> .` in `/opt/projektrack-src`) can replace the running one only if it brings no database changes: set `PROJEKTRACK_IMAGE` in `.env` and run `docker compose up -d`, again staging first.
 

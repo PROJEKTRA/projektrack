@@ -9,6 +9,7 @@ namespace App\Http\Middleware;
 
 use App\Auth\AllowedNetworks;
 use App\Auth\Sessions;
+use App\Authorization\UserType;
 use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
@@ -28,7 +29,8 @@ final class EnsureSessionIsValid
     {
         $user = $request->user();
 
-        if ($user instanceof User && $request->hasSession() && ! $this->sessions->isValid($request->session(), $user)) {
+        // A technical account has no session at all (S-1990).
+        if ($user instanceof User && $request->hasSession() && ($user->user_type === UserType::Service || ! $this->sessions->isValid($request->session(), $user))) {
             Auth::guard('web')->logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();

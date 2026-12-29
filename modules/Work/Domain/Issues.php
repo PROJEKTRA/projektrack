@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Projects\Contracts\ProjectDirectory;
+use Modules\Work\Contracts\TaskGone;
 use Modules\Workflow\Contracts\Workflow;
 use Modules\Workflow\Contracts\Workflows;
 
@@ -337,6 +338,7 @@ final class Issues
             $this->note($issue, 'deleted', null, null, $actor);
             $this->audit->record('work.issue_deleted', $issue, ['no' => $issue->no, 'project' => $issue->project_id], $actor);
             $issue->delete();
+            event(new TaskGone($issue->id));
             DB::afterCommit(fn () => Cache::forget(IssueReader::labelsKey($issue->project_id)));
         }, 3);
     }
@@ -364,6 +366,7 @@ final class Issues
             }
             $issue->lock_version++;
             $issue->restore();
+            event(new TaskGone($issue->id, back: true));
             $this->note($issue, 'restored', null, null, $actor);
             $this->audit->record('work.issue_restored', $issue, ['no' => $issue->no, 'project' => $issue->project_id], $actor);
             DB::afterCommit(fn () => Cache::forget(IssueReader::labelsKey($issue->project_id)));
@@ -494,11 +497,14 @@ final class Issues
 
     public function attach(Issue $issue, UploadedFile $upload, User $actor): IssueFile
     {
-        return DB::transaction(function () use ($issue, $upload, $actor): IssueFile {
+        // Before the transaction, which would take back the entry in the audit log that a file was refused as malware.
+        $checked = $this->files->check($upload, 'attachments', $actor, keep: true);
+
+        return DB::transaction(function () use ($issue, $upload, $actor, $checked): IssueFile {
             if (IssueFile::query()->where('issue_id', $issue->id)->count() >= self::MAX_FILES) {
                 throw ValidationException::withMessages(['file' => __('work:errors.files', ['limit' => self::MAX_FILES])]);
             }
-            $file = $this->files->store($upload, 'attachments', $actor);
+            $file = $this->files->store($upload, 'attachments', $actor, checked: $checked);
             $this->note($issue, 'file', null, $file->original_name, $actor);
 
             return IssueFile::query()->create(['issue_id' => $issue->id, 'file_id' => $file->id]);
@@ -591,7 +597,7 @@ final class Issues
     public function note(Issue $issue, string $field, ?string $old, ?string $new, ?User $actor, bool $taken = true): void
     {
         $cause = app(Causation::class);
-        IssueEvent::query()->create(['issue_id' => $issue->id, 'actor_id' => $actor?->id, 'field' => $field, 'old_value' => $old, 'new_value' => $new, 'rule' => $cause->rule(), 'started_by' => $cause->starter(), 'taken' => $taken, 'occurred_at' => now()]);
+        IssueEvent::query()->create(['issue_id' => $issue->id, 'actor_id' => $actor?->id, 'field' => $field, 'old_value' => $old, 'new_value' => $new, 'rule' => $cause->rule(), 'started_by' => $cause->starter(), 'run_id' => $cause->run(), 'taken' => $taken, 'occurred_at' => now()]);
     }
 
     private function locked(string $id): Issue

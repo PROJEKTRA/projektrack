@@ -144,7 +144,7 @@ final class Budgets implements BudgetWatch
             ->where(fn (Builder $q) => $q->whereNull('left_on')->orWhereDate('left_on', '>=', $today))
             ->pluck('user_id'));
 
-        return User::query()->where('user_type', '!=', 'portal')->get()
+        return User::query()->whereNotIn('user_type', ['portal', 'service'])->get()
             ->filter(fn (User $u): bool => in_array($u->id, $leads, true) || ($this->permissions->allows($u, 'projects.contracts.manage') && $this->permissions->allows($u, 'projects.budget.view', $contract->project_id)))
             ->filter(fn (User $u): bool => $budget === 'hours' || ($this->permissions->allows($u, 'projects.budget.view', $contract->project_id) && $this->money->sees($u, $contract->project_id)))->values();
     }

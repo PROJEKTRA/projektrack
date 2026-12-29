@@ -26,7 +26,8 @@ vi.mock('@inertiajs/vue3', async () => {
                 processing: false,
                 defaults: () => undefined,
                 reset: () => undefined,
-                clearErrors: () => undefined,
+                clearErrors: () => (form.errors = {}),
+                setError: (errors: object) => (form.errors = errors),
                 transform: (fn: typeof shape) => {
                     shape = fn;
 
@@ -40,6 +41,8 @@ vi.mock('@inertiajs/vue3', async () => {
         },
     };
 });
+
+vi.mock('@/i18n/strings', () => ({ t: (key: string) => key }));
 
 const contract = {
     id: 'k1',
@@ -122,6 +125,23 @@ describe('contract dialog and the hour budget (BL-124)', () => {
         await w.find('input[name="budget_warnings"]').setValue('');
         await w.find('form').trigger('submit');
         expect(sent[2].budget_warnings).toEqual([]);
+    });
+
+    it('refuses what cannot be read at its field and sends nothing (S-1944)', async () => {
+        const w = show(true, true, 'BAM');
+        await w.find('input[name="budget_minor"]').setValue('12345678901');
+        await w.find('input[name="budget_minutes"]').setValue('100000');
+        await w.find('form').trigger('submit');
+        expect(sent).toHaveLength(0);
+        expect(w.findAll('input[aria-invalid="true"]')).toHaveLength(2);
+
+        await w.find('input[name="budget_minor"]').setValue('1500');
+        await w.find('input[name="budget_minutes"]').setValue('120');
+        await w.find('form').trigger('submit');
+        expect(sent[0]).toMatchObject({
+            budget_minor: 150000,
+            budget_minutes: 7200,
+        });
     });
 
     it('makes a new contract as the client and keeps what one from before says (S-1836)', async () => {

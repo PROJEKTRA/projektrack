@@ -1,0 +1,176 @@
+<!--
+    Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+    Proprietary. Not part of the Community Edition.
+-->
+<script setup lang="ts">
+import { Head, useForm } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import DeskController from '@/actions/Modules/ServiceDesk/Http/DeskController';
+import SettingsController from '@/actions/Modules/ServiceDesk/Http/SettingsController';
+import Heading from '@/components/Heading.vue';
+import InputError from '@/components/InputError.vue';
+import SelectField from '@/components/SelectField.vue';
+import TextareaField from '@/components/TextareaField.vue';
+import { Button } from '@/components/ui/button';
+import { t } from '@/i18n/strings';
+import DeskTabs from '../components/DeskTabs.vue';
+
+/** What customers see of the company in the portal. */
+const props = defineProps<{
+    settings: {
+        staff_names: string;
+        welcome: Record<string, string> | [];
+        two_factor: boolean;
+        workflows: {
+            id: string;
+            name: string;
+            statuses: { key: string; name: string; public_status: string }[];
+        }[];
+        public_statuses: string[];
+    };
+    locales: { value: string; label: string }[];
+    types: boolean;
+}>();
+
+defineOptions({
+    layout: () => ({
+        breadcrumbs: [
+            {
+                title: t('servicedesk:module_name'),
+                href: DeskController.index(),
+            },
+            {
+                title: t('servicedesk:settings.title'),
+                href: SettingsController.edit(),
+            },
+        ],
+    }),
+});
+
+const texts = props.settings.welcome as Record<string, string>;
+const form = useForm({
+    staff_names: props.settings.staff_names,
+    two_factor: props.settings.two_factor,
+    welcome: Object.fromEntries(
+        props.locales.map((l) => [l.value, texts[l.value] ?? '']),
+    ) as Record<string, string>,
+});
+const errors = computed(
+    () => form.errors as Record<string, string | undefined>,
+);
+
+const words = useForm({
+    statuses: props.settings.workflows.flatMap((w) =>
+        w.statuses.map((s) => ({
+            workflow_id: w.id,
+            status: s.key,
+            public_status: s.public_status,
+        })),
+    ),
+});
+const word = (workflow: string, status: string) =>
+    words.statuses.find(
+        (s) => s.workflow_id === workflow && s.status === status,
+    )!;
+</script>
+
+<template>
+    <Head :title="$t('servicedesk:settings.title')" />
+
+    <div class="space-y-6 px-4 py-6">
+        <Heading
+            :title="$t('servicedesk:settings.title')"
+            :description="$t('servicedesk:settings.description')"
+        />
+        <DeskTabs current="settings" requests :kinds="types" settings />
+
+        <form
+            class="max-w-2xl space-y-6"
+            @submit.prevent="form.put(SettingsController.update.url())"
+        >
+            <SelectField
+                v-model="form.staff_names"
+                name="staff_names"
+                :label="$t('servicedesk:settings.staff_names')"
+                :errors="errors"
+                :options="
+                    ['team', 'first', 'full'].map((v) => ({
+                        value: v,
+                        text: $t(`servicedesk:settings.names.${v}`),
+                    }))
+                "
+            />
+            <fieldset class="space-y-3">
+                <legend class="text-sm font-medium">
+                    {{ $t('servicedesk:settings.welcome') }}
+                </legend>
+                <p class="text-sm text-muted-foreground">
+                    {{ $t('servicedesk:settings.welcome_hint') }}
+                </p>
+                <TextareaField
+                    v-for="l in locales"
+                    :key="l.value"
+                    v-model="form.welcome[l.value]"
+                    :name="`welcome.${l.value}`"
+                    :label="l.label"
+                    :rows="2"
+                    :maxlength="1000"
+                    :errors="errors"
+                />
+            </fieldset>
+            <label class="flex items-center gap-2 text-sm"
+                ><input
+                    v-model="form.two_factor"
+                    type="checkbox"
+                    name="two_factor"
+                />{{ $t('servicedesk:settings.two_factor') }}</label
+            >
+            <Button type="submit" :disabled="form.processing">{{
+                $t('servicedesk:save')
+            }}</Button>
+        </form>
+
+        <form
+            v-if="settings.workflows.length > 0"
+            class="max-w-2xl space-y-4"
+            data-test="statuses"
+            @submit.prevent="words.put(SettingsController.statuses.url())"
+        >
+            <h2 class="font-medium">
+                {{ $t('servicedesk:settings.statuses') }}
+            </h2>
+            <p class="text-sm text-muted-foreground">
+                {{ $t('servicedesk:settings.statuses_hint') }}
+            </p>
+            <fieldset
+                v-for="w in settings.workflows"
+                :key="w.id"
+                class="space-y-3"
+            >
+                <legend class="text-sm font-medium">
+                    <bdi>{{ w.name }}</bdi>
+                </legend>
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <SelectField
+                        v-for="s in w.statuses"
+                        :key="s.key"
+                        v-model="word(w.id, s.key).public_status"
+                        :name="`${w.id}.${s.key}`"
+                        :label="s.name"
+                        :errors="{}"
+                        :options="
+                            settings.public_statuses.map((v) => ({
+                                value: v,
+                                text: $t(`servicedesk:portal.status.${v}`),
+                            }))
+                        "
+                    />
+                </div>
+            </fieldset>
+            <InputError :message="Object.values(words.errors)[0]" />
+            <Button type="submit" :disabled="words.processing">{{
+                $t('servicedesk:save')
+            }}</Button>
+        </form>
+    </div>
+</template>

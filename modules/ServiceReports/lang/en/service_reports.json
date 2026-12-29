@@ -261,5 +261,7 @@
     "template.refused_part": "The file has a part the program does not take ({what}). Save it again as DOCX in your word processor, with pictures as PNG or JPEG and without charts and embedded objects.",
     "document.total_hours": "Total hours",
     "template.unnamed": "It names your company neither by a placeholder nor for the signature: check that the name stands in the letterhead.",
+    "template.unused": "{count, plural, one {# part of the file that nothing in the document refers to is not given out.} other {# parts of the file that nothing in the document refers to are not given out.}}",
+    "template.refused_header": "The file holds a header or footer that is switched off but has text ({what}). No page shows it, for example because \"Different first page\" is off. Delete its text, or switch it on.",
     "template.refused_hidden": "The file holds hidden text ({what}), which neither the sample nor the printed page shows, but the customer can find. Remove it first."
 }

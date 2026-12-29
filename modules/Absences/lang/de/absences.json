@@ -387,6 +387,11 @@
     "time.recounted": "{count, plural, one {# Abwesenheit zählt neu, und die Person erfährt davon.} other {# Abwesenheiten zählen neu, und die Person erfährt davon.}}",
     "assistant.ask_absence": "Abwesenheit beantragen",
     "assistant.no_hours": "Ihr Unternehmen hat keine Abwesenheit nach Stunden. Beantragen Sie einen ganzen oder halben Tag auf der Seite der Abwesenheiten.",
+    "auto.rejected": "Eine Abwesenheit wird abgelehnt",
+    "auto.cancelled": "Eine Abwesenheit wird storniert",
+    "auto.template.rejected": "Jemandem sagen, dass eine Abwesenheit abgelehnt wurde",
+    "auto.template.rejected_hint": "Sie wählen, wer es erfährt. Die Nachricht nennt die Person und die Tage, nie die Art oder den Grund.",
+    "auto.template.rejected_text": "Die Abwesenheit von '{{absence.person}}' vom '{{absence.from}}' bis '{{absence.to}}' wurde abgelehnt.",
     "team.hours_of": "{free} von {full} Arbeitszeit",
     "team.hours_assumed": "Für diese Person ist keine Arbeitszeit eingetragen: angenommen werden 8 Stunden von Montag bis Freitag"
 }

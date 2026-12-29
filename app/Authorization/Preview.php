@@ -71,6 +71,14 @@ final class Preview
         return $subject === null ? null : ['kind' => $subject instanceof Role ? 'role' : 'person', 'name' => $subject instanceof Role ? $subject->label() : $subject->name];
     }
 
+    /** The person somebody looks as in this session, if it is one. */
+    public function seenPerson(Session $session): ?User
+    {
+        $subject = $session->has(self::KEY) ? $this->subject($session) : null;
+
+        return $subject instanceof User ? $subject : null;
+    }
+
     private function subject(Session $session): Role|User|null
     {
         $kept = $session->get(self::KEY);

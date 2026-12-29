@@ -24,14 +24,16 @@ class SignInNetworkController extends Controller
         return Inertia::render('admin/SignInNetworks', [
             'networks' => $networks->list(),
             'own' => AllowedNetworks::address($request),
+            'suggested' => AllowedNetworks::suggested($request),
             'hidden' => AllowedNetworks::hidden($request),
+            'internal' => AllowedNetworks::internal($request),
             'off' => AllowedNetworks::switchedOff(),
         ]);
     }
 
     public function update(Request $request, AllowedNetworks $networks): RedirectResponse
     {
-        $networks->save($request->array('networks'), $this->currentUser($request), $request);
+        $networks->save($request->array('networks'), $this->currentUser($request), $request, $request->boolean('internal'));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('core:sign_in_networks.saved')]);
 
         return back();

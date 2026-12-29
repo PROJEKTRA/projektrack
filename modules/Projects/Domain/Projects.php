@@ -56,6 +56,7 @@ final class Projects
             $this->audit->record('projects.project.created', $project, ['number' => $project->number], $actor);
             $this->fields->put($project, $custom, $actor);
             $this->kickoff->begin($project, $kickoff);
+            app(ProjectAutomation::class)->raise('created', $project, $actor->id);
 
             return $project;
         }, 3);
@@ -64,20 +65,30 @@ final class Projects
     /**
      * @param  array<string, mixed>  $values
      * @param  array<string, string|null>  $custom  own fields, as ProjectFields::read() returns them
+     * @param  (callable(Project): void)|null  $recheck  asks once more, with the project locked, whether another currency is allowed
      */
-    public function update(Project $project, array $values, User $actor, array $custom = []): void
+    public function update(Project $project, array $values, User $actor, array $custom = [], ?callable $recheck = null): void
     {
         $project->fill($values);
         $fields = array_keys($project->getDirty());
         if ($fields === [] && $custom === []) {
             return;
         }
-        DB::transaction(function () use ($project, $fields, $custom, $actor): void {
+        DB::transaction(function () use ($project, $fields, $custom, $actor, $recheck): void {
+            if ($recheck !== null && in_array('currency', $fields, true)) {
+                // An amount entered meanwhile holds the old currency.
+                $recheck(Project::query()->whereKey($project->id)->lockForUpdate()->firstOrFail());
+            }
             if ($fields !== []) {
                 $project->save();
                 $this->audit->record('projects.project.updated', $project, ['fields' => $fields], $actor);
             }
             $this->fields->put($project, $custom, $actor);
+            if (in_array('status', $fields, true)) {
+                app(ProjectAutomation::class)->raise(match ($project->status) {
+                    'on_hold' => 'held', 'closed' => 'closed', default => 'resumed'
+                }, $project, $actor->id);
+            }
         });
     }
 }

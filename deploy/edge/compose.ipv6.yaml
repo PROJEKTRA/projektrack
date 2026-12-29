@@ -1,0 +1,11 @@
+# Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# A visitor over IPv6 keeps the own address (S-1950). Chosen in the .env of this folder:
+#   COMPOSE_FILE=compose.yaml:compose.ipv6.yaml
+# An edge proxy that runs already: first stop every application on the network "edge", see docs/admin/docker.md,
+# "Visitors over IPv6". Compose makes a network anew when its definition changes, so this is not in compose.yaml.
+
+networks:
+  edge:
+    enable_ipv6: true

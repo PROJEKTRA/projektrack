@@ -261,5 +261,7 @@
     "template.refused_part": "El archivo tiene una parte que el programa no admite ({what}). Guárdelo de nuevo como DOCX en su procesador de textos, con imágenes PNG o JPEG y sin gráficos ni objetos incrustados.",
     "document.total_hours": "Total de horas",
     "template.unnamed": "No nombra su empresa ni con un marcador ni en la firma: compruebe que el nombre está en el membrete.",
+    "template.unused": "{count, plural, one {# parte del archivo a la que nada remite en el documento no se entrega.} many {# de partes del archivo a las que nada remite en el documento no se entregan.} other {# partes del archivo a las que nada remite en el documento no se entregan.}}",
+    "template.refused_header": "El archivo contiene un encabezado o pie de página desactivado con texto ({what}). Ninguna página lo muestra, por ejemplo porque «Primera página diferente» está desactivado. Borre ese texto o actívelo.",
     "template.refused_hidden": "El archivo contiene texto oculto ({what}) que ni el ejemplo ni la página impresa muestran, pero que el cliente puede encontrar. Quítelo primero."
 }

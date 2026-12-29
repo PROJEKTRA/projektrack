@@ -11,7 +11,8 @@ import { signIn } from './support';
  * CI crawl (S-0988, security baseline 6.2): a running instance, anonymous
  * and signed in. Every response, every rendered page and every browser
  * request is checked against the invisible-by-default rules; any finding
- * fails the build and is listed in the JUnit report.
+ * fails the build and is listed in the JUnit report. Before a release the same
+ * crawl runs against the Docker stack (S-1951, tests/docker/crawl.sh).
  */
 
 const HOST = new URL(BASE_URL).host;
@@ -71,8 +72,16 @@ function headerProblems(url: string, headers: Header, type: string): string[] {
     if (headers['x-powered-by'] !== undefined) {
         problems.push(`${url}: X-Powered-By present`);
     }
-    if (/\d/.test(headers['server'] ?? '')) {
-        problems.push(`${url}: Server header has a version`);
+    if (headers['via'] !== undefined) {
+        problems.push(`${url}: Via present`);
+    }
+    // The server of the browser tests names itself; the finished stack must not (S-1951).
+    if (
+        process.env.CRAWL_URL
+            ? headers['server'] !== undefined
+            : /\d/.test(headers['server'] ?? '')
+    ) {
+        problems.push(`${url}: Server header ${headers['server']}`);
     }
     if (type.includes('text/html')) {
         const csp = headers['content-security-policy'] ?? '';
@@ -275,13 +284,15 @@ async function checkDirect(
 ): Promise<string[]> {
     const headers = response.headers();
     const type = headers['content-type'] ?? '';
+    const moved = response.status() >= 300 && response.status() < 400;
 
     return [
         ...headerProblems(response.url(), headers, type),
         ...bodyProblems(
             response.url(),
             response.status(),
-            type,
+            // A redirect is no page with a head for the meta tag: its headers say it. The names are looked for all the same.
+            moved ? '' : type,
             await response.text(),
             anonymous,
         ),
@@ -314,7 +325,12 @@ test('anonymous visitors see nothing indexable or telling', async ({
 
     // INV-10: the health check says OK and nothing else.
     const health = await request.get('/health');
-    expect(await health.text()).toBe('OK');
+    if (process.env.CRAWL_URL) {
+        // Behind the proxy of the stack only the container itself may ask.
+        expect(health.status()).toBe(404);
+    } else {
+        expect(await health.text()).toBe('OK');
+    }
     direct.push(...(await checkDirect(health, true)));
 
     for (const path of [
@@ -350,6 +366,103 @@ test('anonymous visitors see nothing indexable or telling', async ({
     direct.push(...(await checkDirect(expired, true)));
 
     expect([...(await watcher.settled()), ...direct]).toEqual([]);
+});
+
+// Pages that need a person: of every module, with lists, exports and a file.
+const PROTECTED = [
+    '/absences',
+    '/absences/approvals',
+    '/absences/manage',
+    '/absences/overtime',
+    '/absences/team',
+    '/about',
+    '/admin/addresses',
+    '/admin/ai',
+    '/admin/audit',
+    '/admin/brand',
+    '/admin/doctor',
+    '/admin/integrations',
+    '/admin/languages',
+    '/admin/license',
+    '/admin/modules',
+    '/admin/roles',
+    '/admin/settings',
+    '/admin/sign-in-networks',
+    '/admin/updates',
+    '/admin/users',
+    '/approvals',
+    '/automation',
+    '/automation/connections',
+    '/bank',
+    '/bank/cash',
+    '/bank/cash/export',
+    '/crm/companies',
+    '/dashboard',
+    '/dunning',
+    '/expenses',
+    '/expenses/approvals/export',
+    '/help',
+    '/incoming-invoices',
+    '/invoices',
+    '/invoices/accounting/export',
+    '/invoices/export',
+    '/invoices/recurring',
+    '/notifications',
+    '/projects',
+    '/projects/portfolio',
+    '/quotes',
+    '/quotes/export',
+    '/rates',
+    '/rates/margin',
+    '/search',
+    '/service-reports',
+    '/service-reports/batch.zip',
+    '/settings/api-tokens',
+    '/settings/profile',
+    '/settings/security',
+    '/setup',
+    '/tasks',
+    '/tasks/export',
+    '/timesheets',
+    '/timesheets/approvals',
+    '/workflows',
+    '/files/01jgm0000000000000000000aa',
+];
+
+test('a stranger learns nothing from pages that need a person', async ({
+    request,
+}) => {
+    const problems: string[] = [];
+    const answer = async (path: string) => {
+        const response = await request.get(path, {
+            maxRedirects: 0,
+            // The local server drops a connection now and then.
+            maxRetries: 3,
+        });
+        problems.push(...(await checkDirect(response, true)));
+
+        return {
+            status: response.status(),
+            to: response.headers()['location'],
+            body: await response.text(),
+        };
+    };
+    const missing = await answer('/does-not-exist');
+    expect(missing.status).toBe(404);
+    const login = new URL('/login', BASE_URL).href;
+
+    expect(PROTECTED.length).toBeGreaterThanOrEqual(50);
+    for (const path of PROTECTED) {
+        const { status, to, body } = await answer(path);
+        if (status === 302 && to === login) {
+            // Nothing but the way to the login.
+            expect(body.replaceAll(login, ''), path).not.toContain('://');
+        } else {
+            expect(status, path).toBe(missing.status);
+            expect(to, path).toBeUndefined();
+        }
+    }
+    expect(problems).toEqual([]);
 });
 
 test('signed-in pages keep every rule', async ({ page }) => {

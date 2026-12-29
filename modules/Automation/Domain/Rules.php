@@ -22,7 +22,9 @@ use Illuminate\Validation\ValidationException;
  * everywhere.
  *
  * Whoever saves a rule owns it from then on: otherwise somebody could write
- * steps that run with the rights of another.
+ * steps that run with the rights of another. A rule of the company can run as an
+ * account that belongs to nobody (S-2006): only who has all the rights of the
+ * account writes its steps.
  *
  * @phpstan-import-type Content from Definition
  */
@@ -82,6 +84,10 @@ final class Rules
 
         return DB::transaction(function () use ($old, $name, $projectId, $content, $seen, $actor): Rule {
             $rule = $old === null ? new Rule(['enabled' => false]) : Rule::query()->lockForUpdate()->findOrFail($old->id);
+            abort_unless($this->lends($rule, $actor), 403);
+            if ($rule->runs_as_id !== null && $projectId !== null) {
+                throw ValidationException::withMessages(['project_id' => __('automation:errors.runs_as_company')]);
+            }
             $no = 1;
             if ($old !== null) {
                 $no = $this->version($rule)->version_no;
@@ -106,6 +112,7 @@ final class Rules
     public function switch(Rule $rule, bool $on, User $actor): void
     {
         if ($on) {
+            abort_unless($this->lends($rule, $actor), 403);
             // The rights or choices may have changed since it was saved.
             $this->definition->check($this->version($rule)->content, $actor, $rule->project_id);
         }
@@ -113,8 +120,60 @@ final class Rules
         $this->audit->record($on ? 'automation.rule_enabled' : 'automation.rule_disabled', $rule, ['name' => $rule->name], $actor);
     }
 
+    /**
+     * Let a rule of the company run as a service account, or as the person again. A rule whose account cannot be
+     * used any more can always be taken over: it then does only what the person may do.
+     *
+     * @param  string|null  $account  null for the person
+     * @param  int  $seen  version the person looked at
+     */
+    public function runAs(Rule $rule, ?string $account, int $seen, User $actor): void
+    {
+        DB::transaction(function () use ($rule, $account, $seen, $actor): void {
+            $locked = Rule::query()->lockForUpdate()->findOrFail($rule->id);
+            $version = $this->version($locked);
+            abort_unless($this->lends($locked, $actor) || ($account === null && $this->stands($locked)), 403);
+            if ($seen !== $version->version_no) {
+                throw ValidationException::withMessages(['version' => __('automation:errors.changed_meanwhile')]);
+            }
+            if (! $this->definition->knows($version->content, $actor, $locked->project_id)) {
+                throw ValidationException::withMessages(['conditions' => __('automation:errors.hidden_conditions')]);
+            }
+            if ($account !== null) {
+                $accounts = $this->automations->accounts() ?? abort(404);
+                abort_unless($accounts->may($actor, $accounts->usable($account) ?? abort(404)), 403);
+                if ($locked->project_id !== null) {
+                    throw ValidationException::withMessages(['runs_as' => __('automation:errors.runs_as_company')]);
+                }
+            }
+            $this->definition->check($version->content, $actor, $locked->project_id);
+            $before = $locked->runs_as_id;
+            $locked->update(['runs_as_id' => $account, 'owner_id' => $actor->id, 'paused' => $locked->paused === 'account' ? null : $locked->paused]);
+            $this->audit->record('automation.rule_runs_as', $locked, ['name' => $locked->name, 'account' => $account, 'account_before' => $before], $actor);
+        }, 3);
+    }
+
+    /** Whether the person may write steps for who the rule runs as: their own, or those of an account they may use. */
+    public function lends(Rule $rule, User $actor): bool
+    {
+        if ($rule->runs_as_id === null) {
+            return true;
+        }
+        $accounts = $this->automations->accounts();
+        $account = $accounts?->usable($rule->runs_as_id);
+
+        return $accounts !== null && $account !== null && $accounts->may($actor, $account);
+    }
+
+    /** Whether the rule stands still because its account cannot be used any more. */
+    public function stands(Rule $rule): bool
+    {
+        return $rule->runs_as_id !== null && $this->automations->accounts()?->usable($rule->runs_as_id) === null;
+    }
+
     public function delete(Rule $rule, User $actor): void
     {
+        abort_unless($this->lends($rule, $actor) || $this->stands($rule), 403);
         $this->audit->record('automation.rule_deleted', $rule, ['name' => $rule->name, 'steps' => self::kinds($this->version($rule)->content['steps'])], $actor);
         $rule->delete();
     }

@@ -10,6 +10,7 @@ import {
     BadgeCheck,
     BellRing,
     Blocks,
+    Bot,
     BriefcaseBusiness,
     Building2,
     CalendarCheck,
@@ -21,6 +22,7 @@ import {
     FolderKanban,
     Globe,
     Handshake,
+    Headset,
     Inbox,
     Landmark,
     KeyRound,
@@ -126,6 +128,16 @@ export function useMainNav() {
                           group: 'work' as const,
                           href: IssueController.index(),
                           icon: ListTodo,
+                      },
+                  ]
+                : []),
+            ...(permissions.includes('servicedesk.view_queues')
+                ? [
+                      {
+                          title: t('servicedesk:module_name'),
+                          group: 'work' as const,
+                          href: '/service-desk',
+                          icon: Headset,
                       },
                   ]
                 : []),
@@ -324,6 +336,16 @@ export function useMainNav() {
                           group: 'automation' as const,
                           href: '/automation/connections',
                           icon: Webhook,
+                      },
+                  ]
+                : []),
+            ...(permissions.includes('automation_pro.service_actor.manage')
+                ? [
+                      {
+                          title: t('automation_pro:accounts.title'),
+                          group: 'automation' as const,
+                          href: '/automation/accounts',
+                          icon: Bot,
                       },
                   ]
                 : []),

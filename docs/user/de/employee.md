@@ -178,6 +178,20 @@ Sie erfahren von Änderungen an Vorgängen, an denen Sie arbeiten oder die Sie a
 
 Bucht Ihre Firma Zeiten, hat der Vorgang einen Abschnitt **Zeit**: Geben Sie Tag und Stunden ein und klicken Sie auf **Zeit buchen**. Haben Sie im Projekt mehrere Rollen, wählen Sie eine unter **Rolle**; die übliche ist schon gewählt. Die Zeit geht in Ihre Zeiterfassung, auf das Arbeitspaket des Vorgangs. Dort reichen Sie sie mit dem Rest der Woche ein. **Entfernen** nimmt sie zurück, solange sie nicht eingereicht ist. Dann verschwindet auch der Name des Vorgangs aus dem Text im Stundenzettel, außer dort steht noch andere Zeit desselben Vorgangs. Was Sie selbst geschrieben haben, bleibt.
 
+<!-- help: ServiceDesk::Requests ServiceDesk::Request -->
+## Anfragen von Kunden beantworten
+
+Wenn das Modul **Service-Desk** an ist und Sie es sehen dürfen, zeigt **Service-Desk** die Anfragen von Kunden in Ihren Projekten.
+
+1. Öffnen Sie eine Anfrage. Sie ist ein Vorgang wie jeder andere: übernehmen Sie ihn, ändern Sie den Status, buchen Sie Zeit.
+2. Der Teil **Anfrage des Kunden** zeigt, wer fragt, die Antworten des Formulars und alle Nachrichten.
+3. **Antwort an den Kunden** liest der Kunde im Portal und per E-Mail. Sie lässt sich nicht ändern oder zurücknehmen; eine Korrektur schreiben Sie als neue Antwort. Setzen Sie **Wir warten auf eine Antwort des Kunden**, wenn Sie etwas gefragt haben.
+4. Ein Kommentar des Vorgangs ist eine interne Notiz. Der Kunde sieht sie nie.
+
+Hat jemand anderes geantwortet, während Sie schreiben, sehen Sie zuerst diese Antwort und senden Ihre dann noch einmal. Eine Datei des Kunden kommt mit **Zum Vorgang legen** zu den Dateien des Vorgangs; Dateien des Vorgangs gehen nie von selbst an den Kunden.
+
+**Wartet auf ein Projekt** zeigt Anfragen von Kunden ohne Projekt. Öffnen Sie eine, wählen Sie Projekt und Arbeitspaket, dann **Einem Projekt zuordnen**. **Verlauf** zeigt, wer wann was getan hat.
+
 <!-- help: Work::Tasks -->
 ## Vorgänge finden
 

@@ -106,6 +106,8 @@ export type Details = Row & {
         by: string;
         /** Name of the rule that made the change, on behalf of the person. */
         rule: string | null;
+        /** Where the reader can see what that rule did. */
+        run: string | null;
         field: string;
         name: string | null;
         old: string | null;

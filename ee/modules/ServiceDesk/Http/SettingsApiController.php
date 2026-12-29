@@ -1,0 +1,89 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * Proprietary. Not part of the Community Edition.
+ */
+
+namespace Modules\ServiceDesk\Http;
+
+use App\Api\ApiOperation;
+use App\Authorization\RoleManager;
+use App\Http\Controllers\Controller;
+use App\I18n\TenantLanguages;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Modules\ServiceDesk\Domain\Desk;
+use Modules\ServiceDesk\Domain\RequestType;
+use Modules\ServiceDesk\Domain\RequestTypes;
+use Modules\ServiceDesk\Domain\ServiceRequest;
+use Modules\Work\Contracts\Tasks;
+
+class SettingsApiController extends Controller
+{
+    private const array TEXT = ['type' => 'string'];
+
+    private const array NONE = ['type' => ['string', 'null']];
+
+    private const array YES = ['type' => 'boolean'];
+
+    private const array TEXTS = ['type' => 'object', 'additionalProperties' => ['type' => 'string'], 'description' => 'By language.'];
+
+    private const array PUBLIC = ['type' => 'string', 'enum' => ServiceRequest::STATUSES];
+
+    private const array SETTINGS = ['type' => 'object', 'required' => ['staff_names', 'welcome', 'two_factor'], 'properties' => [
+        'staff_names' => ['type' => 'string', 'enum' => ['team', 'first', 'full'], 'description' => 'What customers read as the name of who answers.'], 'welcome' => self::TEXTS, 'two_factor' => ['type' => 'boolean', 'description' => 'Accounts of customers need a second factor.'],
+        'workflows' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'statuses' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['key' => self::TEXT, 'name' => self::TEXT, 'public_status' => self::PUBLIC]]]]]],
+        'public_statuses' => ['type' => 'array', 'items' => self::PUBLIC],
+    ]];
+
+    private const array KIND = [
+        'name' => self::TEXTS, 'description' => self::TEXTS, 'icon' => ['type' => 'string', 'enum' => RequestTypes::ICONS], 'issue_type_id' => ['type' => ['string', 'null'], 'description' => 'Type of the task; null for the usual one of the project.'], 'priority' => ['type' => 'string', 'enum' => Tasks::PRIORITIES],
+        'only_requester' => ['type' => 'boolean', 'description' => 'Colleagues of the requester never see these.'], 'active' => self::YES,
+        'questions' => ['type' => 'array', 'maxItems' => RequestTypes::QUESTIONS, 'items' => ['type' => 'object', 'required' => ['kind', 'label', 'required'], 'properties' => ['id' => self::NONE, 'kind' => ['type' => 'string', 'enum' => RequestTypes::KINDS], 'label' => self::TEXTS, 'required' => self::YES, 'field_id' => ['type' => ['string', 'null'], 'description' => 'Own field of the task the answer fills.'], 'options' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::NONE, 'label' => self::TEXTS]]]]]],
+    ];
+
+    private const array KIND_IN = ['type' => 'object', 'required' => ['name', 'icon', 'priority', 'only_requester', 'active', 'questions'], 'properties' => self::KIND];
+
+    private const array KIND_OUT = ['type' => 'object', 'required' => ['id', 'name', 'questions', 'active'], 'properties' => ['id' => self::TEXT, ...self::KIND, 'missing' => ['type' => 'array', 'items' => self::TEXT, 'description' => 'Languages of the company in which a text is missing.']]];
+
+    #[ApiOperation(summary: 'What customers see: names of staff, greeting, and the word for each status of a workflow.', scope: 'servicedesk:read', permission: 'servicedesk.portal.manage', response: self::SETTINGS, tag: 'servicedesk')]
+    public function edit(Desk $desk, Tasks $tasks): JsonResponse
+    {
+        return response()->json(SettingsController::values($desk, $tasks));
+    }
+
+    #[ApiOperation(summary: 'Set names of staff, greeting and second factor of customers.', scope: 'servicedesk:write', permission: 'servicedesk.portal.manage', response: self::SETTINGS, request: ['type' => 'object', 'required' => ['staff_names', 'welcome', 'two_factor'], 'properties' => ['staff_names' => ['type' => 'string', 'enum' => ['team', 'first', 'full']], 'welcome' => self::TEXTS, 'two_factor' => self::YES]], tag: 'servicedesk')]
+    public function update(Request $request, Desk $desk, Tasks $tasks, RoleManager $roles, TenantLanguages $languages): JsonResponse
+    {
+        SettingsController::saved($request, $desk, $roles, $languages, $this->currentUser($request));
+
+        return response()->json(SettingsController::values($desk, $tasks));
+    }
+
+    #[ApiOperation(summary: 'Set the word customers read for statuses of a workflow.', scope: 'servicedesk:write', permission: 'servicedesk.portal.manage', response: self::SETTINGS, request: ['type' => 'object', 'required' => ['statuses'], 'properties' => ['statuses' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['workflow_id', 'status', 'public_status'], 'properties' => ['workflow_id' => self::TEXT, 'status' => self::TEXT, 'public_status' => self::PUBLIC]]]]], tag: 'servicedesk')]
+    public function statuses(Request $request, Desk $desk, Tasks $tasks): JsonResponse
+    {
+        SettingsController::savedStatuses($request, $desk, $tasks, $this->currentUser($request));
+
+        return response()->json(SettingsController::values($desk, $tasks));
+    }
+
+    #[ApiOperation(summary: 'Kinds of requests with their questions.', scope: 'servicedesk:read', permission: 'servicedesk.request_types.manage', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => self::KIND_OUT]]], tag: 'servicedesk')]
+    public function types(RequestTypes $types): JsonResponse
+    {
+        return response()->json(['data' => SettingsController::list($types)]);
+    }
+
+    #[ApiOperation(summary: 'Add a kind of request.', scope: 'servicedesk:write', permission: 'servicedesk.request_types.manage', response: self::KIND_OUT, status: 201, request: self::KIND_IN, tag: 'servicedesk')]
+    public function storeType(Request $request, RequestTypes $types, TenantLanguages $languages): JsonResponse
+    {
+        return response()->json(SettingsController::type($types->save(null, SettingsController::typeInput($request, $languages), $this->currentUser($request)), $types), 201);
+    }
+
+    #[ApiOperation(summary: 'Change a kind of request. Requests that were sent keep the questions and answers of then.', scope: 'servicedesk:write', permission: 'servicedesk.request_types.manage', response: self::KIND_OUT, request: self::KIND_IN, tag: 'servicedesk')]
+    public function updateType(Request $request, string $type, RequestTypes $types, TenantLanguages $languages): JsonResponse
+    {
+        return response()->json(SettingsController::type($types->save(RequestType::query()->findOrFail($type), SettingsController::typeInput($request, $languages), $this->currentUser($request)), $types));
+    }
+}

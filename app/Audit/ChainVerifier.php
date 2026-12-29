@@ -7,6 +7,7 @@
 
 namespace App\Audit;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -29,6 +30,9 @@ final class ChainVerifier
         $expectedSeq = 1;
         $prevHash = AuditLog::GENESIS;
         $broken = null;
+        $latest = '';
+        /** @var array<string, string|null> $keys the keys seen so far, each with the last moment it may write; null while it counts */
+        $keys = [];
 
         // The head as it stands now (SEC-32): entries written while the scan
         // runs lie beyond it and are checked next time, not taken as a break.
@@ -45,17 +49,30 @@ final class ChainVerifier
             $keyId = is_string($entry['key_id'] ?? null) ? $entry['key_id'] : '';
             $hash = is_string($entry['hash'] ?? null) ? $entry['hash'] : '';
 
+            $latest = max($latest, is_string($entry['occurred_at'] ?? null) ? $entry['occurred_at'] : '');
+
             $problem = match (true) {
                 $seq !== $expectedSeq => VerificationResult::GAP,
                 ($entry['prev_hash'] ?? null) !== $prevHash => VerificationResult::LINK,
                 ! $this->keys->has($keyId) => VerificationResult::UNKNOWN_KEY,
                 ! hash_equals($this->keys->hash($keyId, $prevHash, AuditLog::canonical($entry)), $hash) => VerificationResult::CHANGED,
+                // A key that was changed only checks what it wrote: whoever knows it adds nothing with it (S-1881).
+                isset($keys[$keyId]) && $latest > $keys[$keyId] => VerificationResult::CHANGED,
                 default => null,
             };
 
             if ($problem !== null) {
                 $broken = new VerificationResult(false, $expectedSeq - 1, $expectedSeq, $problem);
                 break;
+            }
+
+            $keys[$keyId] ??= null;
+            if (($entry['action'] ?? null) === 'core.key_changed') {
+                // A day, for a page or a worker that was still running with the earlier key.
+                $end = CarbonImmutable::parse($latest, 'UTC')->addDay()->format('Y-m-d H:i:s.u');
+                foreach ($keys as $id => $until) {
+                    $keys[$id] = $until ?? ($id === $keyId ? null : $end);
+                }
             }
 
             $prevHash = $hash;

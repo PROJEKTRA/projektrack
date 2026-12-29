@@ -339,13 +339,13 @@ class ReportController extends Controller
             // The right in each project is asked where the projects are known.
             abort_unless(in_array('service_reports.generate', $permissions->anywhere($user), true), 403);
 
-            return $reports->across($scope, $request->string('scope_id')->toString(), $request->string('period_from')->toString(), $request->string('period_to')->toString(), $amounts, $user, null, $preview, $look);
+            return $reports->across($scope, $request->string('scope_id')->lower()->toString(), $request->string('period_from')->toString(), $request->string('period_to')->toString(), $amounts, $user, null, $preview, $look);
         }
-        $project = $request->string('project_id')->toString();
+        $project = $request->string('project_id')->lower()->toString();
         abort_unless($permissions->allows($user, 'service_reports.generate', $project), 403);
         abort_if($amounts && ! $permissions->allows($user, 'service_reports.view_amounts', $project), 403);
 
-        return $reports->generate($project, $request->string('period_from')->toString(), $request->string('period_to')->toString(), $amounts, $user, null, $scope, $scope === 'project' ? null : $request->string('scope_id')->toString(), $preview, $look);
+        return $reports->generate($project, $request->string('period_from')->toString(), $request->string('period_to')->toString(), $amounts, $user, null, $scope, $scope === 'project' ? null : $request->string('scope_id')->lower()->toString(), $preview, $look);
     }
 
     /**

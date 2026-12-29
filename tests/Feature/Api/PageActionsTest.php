@@ -77,7 +77,7 @@ const PA_ONLY_PAGES = [
     'crm.companies.vat_check' => 'a question to a public office, asked by a person',
     // No action of its own, or an address that is none of the pages.
     'start.skip' => 'hints of the start page', 'invoices.live_sample' => 'picture beside the form',
-    'automation_pro.hook' => 'is an endpoint itself', 'licensing.' => 'the shop of the maker, on no other installation', 'shared.' => 'people without an account',
+    'automation_pro.hook' => 'is an endpoint itself', 'licensing.' => 'the shop of the maker, on no other installation', 'shared.' => 'people without an account', 'portal.' => 'people of a customer, who get no token (S-1970)', 'service_desk.stop.' => 'people without an account',
 ];
 
 /** @return array<string, RouteDefinition> what a page can change, by name */

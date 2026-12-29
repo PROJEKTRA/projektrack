@@ -183,7 +183,7 @@ class ProjectApiController extends Controller
         $model = Project::query()->findOrFail($project);
         // The page always sends these; an end before the start is seen also when only one of them comes.
         $request->mergeIfMissing([...$model->only(['name', 'company_id', 'billing_model', 'currency']), 'start_date' => $model->start_date?->toDateString(), 'end_date' => $model->end_date?->toDateString()]);
-        $projects->update($model, $input->validate($request, $user, $model), $user, $input->custom($request, $user, $model));
+        $projects->update($model, $input->validate($request, $user, $model), $user, $input->custom($request, $user, $model), $input->currencyFree(...));
 
         return response()->json($model->refresh()->only(['id', 'number', 'status']));
     }
@@ -231,6 +231,9 @@ class ProjectApiController extends Controller
         $row->fill($values);
         $fields = array_keys($row->getDirty());
         DB::transaction(function () use ($row, $fields, $audit, $user): void {
+            if (in_array('planned_cost_minor', $fields, true)) {
+                Project::holdCurrency($row->project_id);
+            }
             $row->save();
             if ($fields !== []) {
                 $audit->record('projects.work_package.updated', $row, ['fields' => $fields], $user);

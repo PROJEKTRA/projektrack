@@ -113,6 +113,9 @@ class PlanController extends Controller
     public static function milestone(Request $request, string $project, ?string $id, Plan $plan, User $user): Milestone
     {
         $model = Project::query()->findOrFail($project);
+        if (is_string($request->input('work_package_id'))) {
+            $request->merge(['work_package_id' => strtolower($request->input('work_package_id'))]);
+        }
         /** @var array<string, mixed> $values */
         $values = $request->validate([
             'name' => ['required', 'string', 'max:191'],

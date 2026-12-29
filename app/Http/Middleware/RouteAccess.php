@@ -7,6 +7,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Authorization\PortalGate;
 use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
@@ -21,6 +22,7 @@ use Symfony\Component\HttpFoundation\Response;
  * - "access:public": reachable without signing in (sign-in, health check).
  * - "access:self": acts only on the signed-in user's own account (profile,
  *   password, two-factor, dashboard). Refuses guests as a second line.
+ * - "access:portal": a page for accounts of customers (S-1970), and for nobody else.
  */
 class RouteAccess
 {
@@ -29,6 +31,7 @@ class RouteAccess
         match ($kind) {
             'public' => null,
             'self' => abort_unless($request->user() instanceof User, 403),
+            'portal' => abort_if(app(PortalGate::class)->visitor($request) === null, 404),
             default => throw new InvalidArgumentException("Unknown route access marker [{$kind}]."),
         };
 

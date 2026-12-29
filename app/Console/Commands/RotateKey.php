@@ -50,6 +50,11 @@ class RotateKey extends Command
                 $this->line('An earlier run did not come to its end: this one goes on without another new key.');
             }
 
+            if (! $new) {
+                // Workers that ran on since a change by hand would still write with the earlier key.
+                $this->callSilently('queue:restart');
+            }
+
             foreach ($change->hashAnew() as $said) {
                 $this->warn($said);
             }
@@ -57,6 +62,10 @@ class RotateKey extends Command
             $this->line("Values written anew: {$written}");
             foreach ($unreadable as $table => $count) {
                 $this->warn("No key opens {$count} values in the table {$table}. They stay as they are.");
+            }
+            $failed = $change->failedJobs();
+            if ($failed > 0) {
+                $this->warn("Failed jobs that the old key still opens: {$failed}. Try them again with queue:retry all, or remove all failed jobs with queue:flush.");
             }
             $signedOut = (bool) $this->option('sign-out');
             if ($signedOut) {

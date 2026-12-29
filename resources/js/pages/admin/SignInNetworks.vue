@@ -11,6 +11,7 @@ import InputError from '@/components/InputError.vue';
 import TextField from '@/components/TextField.vue';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { t } from '@/i18n/strings';
 
 type Row = { network: string; name: string };
@@ -19,8 +20,12 @@ const props = defineProps<{
     networks: Row[];
     /** The address this browser comes from, as the server sees it. */
     own: string;
+    /** What to enter for it: over IPv6 the network, as the address changes. */
+    suggested: string;
     /** A proxy stands between and hides the addresses. */
     hidden: boolean;
+    /** The own address is one of an internal network. */
+    internal: boolean;
     /** The operator switched the lists off. */
     off: boolean;
 }>();
@@ -36,8 +41,9 @@ defineOptions({
     }),
 });
 
-const form = useForm<{ networks: Row[] }>({
+const form = useForm<{ networks: Row[]; internal: boolean }>({
     networks: props.networks.map((row) => ({ ...row })),
+    internal: false,
 });
 const errors = computed(
     () => form.errors as Record<string, string | undefined>,
@@ -75,6 +81,13 @@ function save(): void {
             <p class="text-sm" data-test="own">
                 {{ $t('core:sign_in_networks.own') }}
                 <bdi dir="ltr" class="font-medium tabular-nums">{{ own }}</bdi>
+            </p>
+            <p
+                v-if="suggested !== own"
+                class="text-sm text-muted-foreground"
+                data-test="own-v6"
+            >
+                {{ $t('core:sign_in_networks.own_v6', { network: suggested }) }}
             </p>
 
             <p
@@ -123,6 +136,26 @@ function save(): void {
                     >
                 </li>
             </ul>
+            <div
+                v-if="internal && !hidden && form.networks.length > 0"
+                class="flex items-start gap-3"
+                data-test="internal"
+            >
+                <Checkbox
+                    id="internal"
+                    v-model="form.internal"
+                    class="mt-0.5"
+                    aria-describedby="internal-help"
+                />
+                <div class="text-sm">
+                    <label for="internal" class="font-medium">{{
+                        $t('core:sign_in_networks.internal')
+                    }}</label>
+                    <p id="internal-help" class="text-muted-foreground">
+                        {{ $t('core:sign_in_networks.internal_help') }}
+                    </p>
+                </div>
+            </div>
             <InputError :message="errors.networks" />
 
             <div class="flex flex-wrap gap-2">
@@ -135,7 +168,8 @@ function save(): void {
                     data-test="add"
                     @click="
                         form.networks.push({
-                            network: form.networks.length === 0 ? own : '',
+                            network:
+                                form.networks.length === 0 ? suggested : '',
                             name: '',
                         })
                     "

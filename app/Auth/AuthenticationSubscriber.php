@@ -9,6 +9,8 @@ namespace App\Auth;
 
 use App\Api\ApiTokens;
 use App\Auth\TwoFactor\TwoFactorReset;
+use App\Authorization\PortalGate;
+use App\Authorization\UserType;
 use App\Models\User;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Lockout;
@@ -75,6 +77,11 @@ final class AuthenticationSubscriber
 
         if ($request->hasSession()) {
             $this->sessions->start($request->session(), $event->user);
+            // Whichever way they sign in, accounts of customers get to the portal (S-1970).
+            if ($event->user->user_type === UserType::Portal) {
+                $intended = $request->session()->get('url.intended');
+                $request->session()->put('url.intended', PortalGate::start(is_string($intended) ? $intended : null));
+            }
         }
     }
 

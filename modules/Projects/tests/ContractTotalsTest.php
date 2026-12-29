@@ -192,6 +192,26 @@ it('values each day of a contract with the rate of its day and leaves out values
     expect(ctTotals($this->controller, $this->other))->toMatchArray(['sales_minor' => 0, 'without_sales' => 3, 'cost_minor' => 0, 'without_cost' => 3]);
 });
 
+it('leaves an issued invoice as it is when its time is corrected by API (S-1869)', function () {
+    ctSeller();
+    $entry = ctApproved($this->second, '2026-11-04', 480);
+    $invoice = app(Invoices::class)->finalizeUnseen(app(Invoices::class)->draftFromTime($this->project->id, '2026-11-01', '2026-11-19', $this->controller), $this->controller);
+    $line = fn (): array => (array) DB::table('invoice_lines')->where('invoice_id', $invoice->id)->sole();
+    $before = $line();
+    expect((int) $before['minutes'])->toBe(480);
+
+    app(RoleManager::class)->grant(Role::query()->where('key', 'controller')->firstOrFail(), ['core.api_tokens.manage']);
+    app()->forgetScopedInstances();
+    $secret = app(ApiTokens::class)->create($this->controller->fresh(), 't', ['timesheets:approve'], 30)['secret'];
+    app('auth')->forgetGuards();
+    $this->withToken($secret)->postJson("/api/v1/timesheets/entries/{$entry->id}/corrections", ['minutes' => 450, 'reason' => 'Left earlier'])->assertCreated();
+    app('auth')->forgetGuards();
+    $this->withoutToken();
+
+    expect($line())->toEqual($before)
+        ->and(ctTotals($this->controller, $this->other))->toMatchArray(['billable_minutes' => 450, 'invoiced_minutes' => 480, 'not_invoiced_minutes' => -30]);
+});
+
 it('splits the billable time of a contract into invoiced and not yet invoiced, corrections included (S-0945)', function () {
     ctSeller();
     $entry = ctApproved($this->package, '2026-11-03', 60);

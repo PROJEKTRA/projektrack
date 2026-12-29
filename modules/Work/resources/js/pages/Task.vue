@@ -5,7 +5,8 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { ArrowRight } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, defineAsyncComponent, ref } from 'vue';
+import type { Component } from 'vue';
 import { toast } from 'vue-sonner';
 import RuleController from '@/actions/Modules/Automation/Http/RuleController';
 import BoardController from '@/actions/Modules/Work/Http/BoardController';
@@ -35,7 +36,17 @@ const props = defineProps<{
     options: Options;
     /** Automation rules this person may start on the task. */
     rules: Named[];
+    /** What the service desk adds for the request of a customer (S-1896). */
+    panel?: Record<string, unknown> | null;
 }>();
+
+// Part of the Business Edition, so the file may be missing.
+const [loadPart] = Object.values(
+    import.meta.glob<{ default: Component }>(
+        '../../../../../ee/modules/ServiceDesk/resources/js/components/CustomerPart.vue',
+    ),
+);
+const CustomerPart = loadPart ? defineAsyncComponent(loadPart) : null;
 
 defineOptions({
     layout: (page: { issue: Details }) => ({
@@ -521,6 +532,8 @@ function value(field: string, text: string | null): string {
             <div
                 class="min-w-0 space-y-8 self-start rounded-card border bg-card p-6 lg:col-start-1 lg:row-start-1"
             >
+                <CustomerPart v-if="panel && CustomerPart" v-bind="panel" />
+
                 <section v-if="issue.description">
                     <h2 class="sr-only">{{ $t('work:field.description') }}</h2>
                     <p class="break-words whitespace-pre-wrap" dir="auto">
@@ -990,7 +1003,11 @@ function value(field: string, text: string | null): string {
                             v-model="comment.body"
                             name="body"
                             :people="options.people"
-                            :label="$t('work:comment_hint')"
+                            :label="
+                                panel
+                                    ? $t('work:comment_internal')
+                                    : $t('work:comment_hint')
+                            "
                             :error="comment.errors.body"
                             :maxlength="10000"
                             required
@@ -1016,7 +1033,15 @@ function value(field: string, text: string | null): string {
                                 h.by || $t('work:system')
                             }}</bdi
                             ><template v-if="h.rule"
-                                >&ensp;<bdi>{{
+                                >&ensp;<Link
+                                    v-if="h.run"
+                                    :href="h.run"
+                                    class="text-link underline-offset-4 hover:underline"
+                                    data-test="run-of-rule"
+                                    ><bdi>{{
+                                        $t('work:by_rule', { rule: h.rule })
+                                    }}</bdi></Link
+                                ><bdi v-else>{{
                                     $t('work:by_rule', { rule: h.rule })
                                 }}</bdi></template
                             >&ensp;<span class="text-muted-foreground">{{

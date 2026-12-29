@@ -79,7 +79,7 @@ Das lässt sich nicht rückgängig machen. Ausgestellte Rechnungen, genehmigte L
 <!-- help: admin/ContactData -->
 ## Daten einer externen Person
 
-Ein Kontakt eines Kunden fragt, was Sie über ihn speichern, oder möchte entfernt werden? Diese Person hat kein Konto, deshalb suchen Sie nach der E-Mail-Adresse. Öffnen Sie **Benutzer** und wählen Sie **Daten einer externen Person**. Dafür brauchen Sie das Recht für Datenschutzanfragen (`core.data_requests.manage`) und eine Bestätigung Ihrer Identität.
+Ein Kontakt eines Kunden fragt, was Sie über ihn speichern, oder möchte entfernt werden? Suchen Sie nach der E-Mail-Adresse; es ist gleich, ob der Kontakt ein Konto im Kundenportal hat. Öffnen Sie **Benutzer** und wählen Sie **Daten einer externen Person**. Dafür brauchen Sie das Recht für Datenschutzanfragen (`core.data_requests.manage`) und eine Bestätigung Ihrer Identität.
 
 1. Geben Sie die **E-Mail-Adresse der Person** ein und wählen Sie **Suchen**. Die Seite zeigt je Bereich, was unter dieser Adresse gespeichert ist.
 2. Wählen Sie **Datei herunterladen** für ein ZIP mit einer lesbaren Datei je Bereich. Geben Sie es nur dieser Person.
@@ -87,7 +87,8 @@ Ein Kontakt eines Kunden fragt, was Sie über ihn speichern, oder möchte entfer
 
 - Was geht: der Kontakt bei Kunden und die Adresse an Links, Statusberichten und Angeboten, aus denen nichts wurde. Aus einem Angebot wurde nichts, wenn keine Version angenommen wurde und alle abgelehnt oder seit mehr als 90 Tagen abgelaufen sind. Offene Links für die Adresse enden.
 - Was als Nachweis bleibt: an wen Rechnungen, Mahnungen und offene oder angenommene Angebote gingen, mit ihren Links, wer um eine Freigabe gebeten wurde und was unterschrieben wurde.
-- Vor dem Entfernen warnt die Seite, wenn bei einem Kunden niemand mehr die Rechnungen bekäme, wenn eine Privatperson selbst Kunde ist und wenn ein Konto die Adresse nutzt. Das Konto bleibt unberührt.
+- Aus dem Kundenportal gehen auch das Konto, die Nachrichten, Antworten und Dateien der Person und die Adresse an E-Mails. Die Anfragen bleiben unter ihrer Nummer, mit "Ehemaliger Kontakt" und der gebuchten Zeit. Antworten Ihres Teams, Notizen und Texte zu gebuchter Zeit bleiben, ebenso Dateien, die jemand in den Vorgang kopiert hat.
+- Vor dem Entfernen warnt die Seite, wenn bei einem Kunden niemand mehr die Rechnungen bekäme, wenn eine Privatperson selbst Kunde ist und wenn jemand aus Ihrer Firma die Adresse nutzt. Das Konto einer Person Ihrer Firma bleibt unberührt. Für das Portal nennt sie noch offene Anfragen und Antworten, in denen der Name steht: Lesen Sie diese und entfernen Sie den Text, wenn nötig.
 
 Das Entfernen lässt sich nicht rückgängig machen. Der Name kann weiter auf Dokumenten, in Texten und in Sicherungen stehen. Nutzt die Person mehrere Adressen, suchen Sie nach jeder. Die Adresse steht weder in der Adresse einer Seite noch im Prüfprotokoll; das Protokoll hält fest, wer es wann getan hat, wie viele Einträge es in welchem Bereich waren und die Nummern der Kunden.
 
@@ -152,9 +153,11 @@ Ein Kunde möchte den Leistungsnachweis in seiner eigenen Form? Öffnen Sie **Le
 
 Ein Nachweis nimmt die nächstliegende Vorlage: die seines Kunden in seiner Sprache, dann die des Kunden, die der Sprache und zuletzt die für alle. Die neue ersetzt die alte für dieselbe Wahl. Freigegebene Nachweise behalten ihre Dateien, auch wenn Sie die Vorlage ändern oder entfernen.
 
+Textverarbeitungen lassen manchmal Teile in einer Datei, auf die nichts im Dokument verweist, zum Beispiel aus einer älteren Fassung. Die Seite sagt, wie viele es sind. Kein Nachweis gibt sie heraus, auch nicht aus einer früher hochgeladenen Vorlage.
+
 Eine Vorlage gilt nur für die DOCX-Datei. Das PDF behält das Aussehen des Programms, und per E-Mail geht das PDF hinaus. Ein Nachweis über eine Person nimmt nie eine Vorlage.
 
-Abgelehnt werden Dateien mit Makros, Kommentaren oder nachverfolgten Änderungen, mit Bildern oder Feldern von anderswo und Dateien über 5 MB. Die Meldung sagt, was zu ändern ist.
+Abgelehnt werden Dateien mit Makros, Kommentaren oder nachverfolgten Änderungen, mit verborgenem Text (auch in Fußnoten oder durch eine Formatvorlage verborgen), mit Text in einer abgeschalteten Kopf- oder Fußzeile, mit Bildern oder Feldern von anderswo und Dateien über 5 MB. Die Meldung sagt, was zu ändern ist.
 
 <!-- help: admin/License Licensing::Orders Licensing::Order -->
 ## Lizenz
@@ -231,6 +234,7 @@ Firmen in den USA haben außerdem **Abwesenheiten > Überstunden für die Lohnab
 
 1. Schalten Sie **Angebote** unter **Admin > Module** ein. Die Daten Ihrer Firma kommen aus den Einstellungen der Rechnungen.
 2. Legen Sie unter **Admin > Einstellungen** fest, wie viele Tage ein neues Angebot gilt, und den Schlusstext, zum Beispiel die Zahlungsbedingungen.
+3. Soll eine zweite Person große Angebote freigeben, tragen Sie den Betrag unter **Angebote brauchen ab diesem Betrag eine zweite Person** ein, und für Rechnungen dasselbe in deren Einstellungen. Ohne Betrag ist es aus. Mindestens zwei Personen brauchen das Recht **Angebote anderer freigeben** oder **Rechnungen anderer freigeben**; Administratoren und Controller haben es. Wer den Betrag später ändert oder entfernt, bestätigt seine Identität, und es steht im Prüfprotokoll. Jedes Dokument wird für sich gemessen: mehrere kleine für einen Auftrag werden nicht zusammengezählt.
 
 Das Recht **Kosten in Summen sehen** (`rates.view_cost_sums`) ist für eine Projektleitung, die nach Kosten steuern, aber nicht erfahren soll, was eine Person kostet. Am Anfang hat es keine Rolle; geben Sie es einer Rolle oder Projektrolle. Das Projekt zeigt dann Kosten und Marge, wo mindestens 3 Personen gearbeitet haben, oder so viele, wie unter **Wer Zahlen von Personen sieht** eingestellt ist. Wo weniger gearbeitet haben, steht, dass es wenige Personen waren, ebenso bei einem zweiten Arbeitspaket, wenn sich das verborgene aus der Summe berechnen ließe. Verträge, die Liste der Kennzahlen und Listen von Einträgen bleiben ohne Kosten.
 
@@ -283,6 +287,27 @@ Unter **Vorgänge** > **Eigene Felder** legen Sie an, was Ihre Firma von einem V
 
 Gelöschte Vorgänge und Kommentare werden nach 90 Tagen endgültig entfernt. Ein Vorgang mit gebuchter Zeit behält Nummer und Titel, damit die Zeit weiter zeigt, wofür sie war.
 
+<!-- help: ServiceDesk::Settings ServiceDesk::Kinds -->
+## Service-Desk und Kundenportal
+
+Mit dem Modul **Service-Desk** stellen Kontakte Ihrer Kunden Anfragen in einem eigenen Portal. Jede Anfrage wird ein Vorgang, und Ihr Team beantwortet sie dort. Konten von Kunden kosten nichts: Sie zählen nicht als Personen Ihrer Lizenz.
+
+1. Öffnen Sie die Seite eines Kunden unter **Kunden**. Wählen Sie bei **Kundenportal** **Projekt festlegen**: Neue Anfragen dieses Kunden werden dort Vorgänge, im gewählten Arbeitspaket. Das Paket entscheidet, zu welchem Vertrag die Zeit gehört. Die Titel der Vorgänge lesen alle, die das Projekt sehen; am besten ist deshalb ein eigenes Projekt für Anfragen. Ohne Projekt warten Anfragen unter **Service-Desk**, bis jemand eines wählt.
+2. Wählen Sie neben einem Kontakt **Einladen**. Die Person bekommt eine E-Mail mit einem Link zum Festlegen des Passworts; er gilt 7 Tage. **Erneut senden** macht einen neuen Link und beendet den alten. Eine Adresse Ihrer Mitarbeitenden geht nicht.
+3. Ein Kontakt sieht nur die eigenen Anfragen. Setzen Sie **Sieht alle Anfragen des Kunden** für jemanden, der den Überblick braucht.
+4. **Service-Desk** > **Anfragearten**: Schreiben Sie für jede Art den Namen und bis zu 20 Fragen in den Sprachen Ihrer Kunden. Eine Frage kann ein eigenes Feld des Vorgangs füllen. **Wie der Kunde es sieht** zeigt das Formular vor dem Speichern. Ohne Arten bietet das Portal eine allgemeine Anfrage an.
+5. **Service-Desk** > **Portal-Einstellungen**: der Text zur Begrüßung, ob Kunden nur das Team oder auch den Namen der antwortenden Person lesen, ob sie zum Anmelden einen zweiten Schritt brauchen und was sie bei jedem Status Ihrer Vorgänge lesen.
+
+Personen eines Kunden erreichen nur das Portal. Sie sehen nie Notizen, Kommentare, Schätzungen, Preise, Dateien des Vorgangs oder andere Kunden. Zum Prüfen öffnen Sie **Administration** > **Benutzer** und sehen das Programm mit den Augen dieser Person.
+
+Wer eingeladen hat, erfährt, wenn die Einladung angenommen wurde. Kontakten wird auf ihrer ersten Seite ein zweiter Schritt zum Anmelden angeboten; sie können **Jetzt nicht** wählen.
+
+**Konto schließen** meldet die Person sofort ab und beendet alle E-Mails. Die Anfragen bleiben beim Kunden; wählen Sie, wer ab jetzt die Antworten bekommt. Anfragen, die nur die anfragende Person sehen darf, werden nicht übergeben; das Programm sagt, wie viele es sind. Entfernen Sie einen Kontakt oder deaktivieren Sie das Konto unter **Benutzer**, enden Zugang und E-Mails ebenfalls. Ein unter **Benutzer** deaktiviertes Konto kann nur wieder einladen, wer Personen verwalten darf.
+
+Geht das Projekt eines Kunden an einen anderen Kunden, warten neue Anfragen unter **Service-Desk**, bis Sie ein Projekt wählen. Der Vorgang einer Anfrage, die nur die anfragende Person sehen darf, heißt "Anfrage" mit ihrer Nummer, denn den Titel lesen alle im Projekt. Wenn Sie einen Kunden archivieren, schließen sich alle seine Konten; das Programm fragt vorher. Ein Kontakt mit einer neuen Adresse meldet sich mit der alten an, bis Sie die neue einladen.
+
+Ein Text, der nicht in einer Nachricht stehen darf, zum Beispiel ein Passwort, wird auf der Seite der Anfrage mit **Text entfernen** gelöscht. Beide Seiten lesen dann, wann er entfernt wurde. Dafür braucht es das Recht **Portal einrichten**.
+
 <!-- help: AutomationPro::Connections -->
 ## Andere Systeme verbinden
 
@@ -296,6 +321,20 @@ Ohne Signatur kann jeder, der die Adresse hat, die Regel auslösen. Schreibt die
 Die Adresse einer ausgehenden Verbindung wird verschlüsselt gespeichert; die Seite zeigt nur ihren Host. Der Empfänger darf mit bis zu 1 MB antworten. Eine längere Antwort beendet den Aufruf, und der Schritt gilt als fehlgeschlagen.
 
 Wer Regeln nach außen senden lassen darf, hat das Recht `automation_pro.send`. Es gilt für die Schritte **E-Mail senden** und **An ein anderes System senden**. Ohne dieses Recht kann eine Person weiter Regeln anlegen, aber nicht mit diesen zwei Schritten. In neuen Firmen haben es Administratoren und Projektleitungen. Mit der Aktualisierung auf 0.24 bekam es jede Rolle, die Regeln verwalten durfte, einmal. Eine Rolle, der es später entzogen wird, bekommt es nicht zurück.
+
+<!-- help: AutomationPro::Accounts -->
+## Regeln als ein Konto laufen lassen, das niemandem gehört
+
+Eine Regel darf, was ihr Besitzer darf. Geht diese Person, steht die Regel still. Mit dem Modul Erweiterte Automatisierung kann eine Regel für die ganze Firma stattdessen als **Dienstkonto** laufen.
+
+1. Öffnen Sie **Dienstkonten**, geben Sie dem Konto einen Namen und wählen Sie seine Rollen. Sie können nur Rollen geben, deren Rechte Sie selbst haben, und nie die der Administration. Geben Sie so wenige, wie die Regeln brauchen: Am besten ist eine eigene Rolle dafür.
+2. Öffnen Sie die Regel. Wählen Sie unter **Läuft als** das Konto und dann **Festlegen, als wer sie läuft**.
+
+Niemand kann sich mit einem solchen Konto anmelden. Es hat kein Passwort, keine Adresse und kein Token, braucht keine Lizenz und steht in keiner Liste von Personen. Es wird nie um eine Genehmigung gebeten. Eine Nachricht an **Besitzer der Regel** erreicht dann niemanden, und der Schritt scheitert: Wählen Sie stattdessen Personen. Der Verlauf eines Vorgangs nennt das Konto und die Regel.
+
+Wer eine solche Regel ändert oder einschaltet, braucht das Recht **Dienstkonten verwenden und verwalten** und jedes Recht, das das Konto hat. Ausschalten kann sie jeder, der Regeln der Firma verwaltet. Scheitert ein Schritt oder kann das Konto nicht mehr verwendet werden, bekommen alle Administratoren eine Nachricht, weil es keinen Besitzer gibt. Eine Regel ohne verwendbares Konto steht still, bis Sie sie als Person oder als anderes Konto laufen lassen.
+
+Eine Firma kann fünf Konten haben. Anlegen, Ändern und Löschen und das Festlegen bei einer Regel fragen jedes Mal nach Ihrem Passwort und stehen im Prüfprotokoll. Verbundene Apps können das nicht. Mit dem Update auf 0.33 bekommen Administratoren das neue Recht einmal.
 
 <!-- help: Ai::Ai -->
 ## KI
@@ -366,6 +405,7 @@ Arbeitet Ihre Firma nur an festen Orten, lassen Sie nur von dort jemanden hinein
 
 - Fragen Sie zuerst Ihren Internetanbieter, ob Ihre Adresse gleich bleibt. Wechselt sie, tragen Sie das Netz ein, aus dem sie kommt, oder verzichten Sie auf die Liste.
 - Eine Liste ohne Ihre eigene Adresse wird abgelehnt, Sie können sich auf der Seite also nicht aussperren.
+- Zeigt die Seite eine Adresse aus einem internen Netz (etwa `10.0.0.7` oder `192.168.1.20`), sollen Sie bestätigen, dass der Server nur in Ihrem eigenen Netz benutzt wird. Ist er auch aus dem Internet erreichbar, bestätigen Sie das nicht: Dann scheinen vielleicht alle von dieser einen Adresse zu kommen, und die Liste hält niemanden fern. Fragen Sie zuerst den Betreiber des Servers.
 - Von anderswo bekommt jeder dieselbe Antwort wie bei einem falschen Passwort, auch mit einem Passkey oder über einen anderen Anbieter. Das Prüfprotokoll nennt die Adresse als Grund, wenn das Passwort stimmte: Dann kennt es vielleicht jemand anderes, setzen Sie also ein neues.
 - Wer mit offener Sitzung das Netz verlässt, muss sich neu anmelden.
 - Die Liste gilt auch für Gäste der Firma, Tokens und verbundene Apps. Ein Programm mit eigener Adresse braucht diese Adresse in der Liste.

@@ -23,7 +23,6 @@ use App\Settings\CompanyBasics;
 use App\Users\InvitationChoices;
 use App\Users\UserLinks;
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Str;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -66,7 +65,8 @@ class ModuleServiceProvider extends ServiceProvider
         $this->app->scoped(TenantModules::class);
 
         foreach ($this->app->make(ModuleRegistry::class)->all() as $module) {
-            $studly = Str::studly($module->key);
+            // By the name of the folder: the key "servicedesk" has its files in "ServiceDesk".
+            $studly = basename($module->path);
             $provider = "Modules\\{$studly}\\{$studly}ServiceProvider";
 
             if (class_exists($provider)) {

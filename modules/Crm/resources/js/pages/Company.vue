@@ -5,7 +5,8 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
 import { Pencil } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, defineAsyncComponent, ref } from 'vue';
+import type { Component } from 'vue';
 import CompanyController from '@/actions/Modules/Crm/Http/CompanyController';
 import CompanyLogoController from '@/actions/Modules/Crm/Http/CompanyLogoController';
 import HistoryController from '@/actions/Modules/Crm/Http/HistoryController';
@@ -45,6 +46,9 @@ const props = defineProps<{
     rounding?: InstanceType<typeof ClientRounding>['$props']['rounding'] | null;
     /** The look of the documents of this client, for who makes invoices (S-1853). */
     look?: InstanceType<typeof LookChoice>['$props']['look'] | null;
+    /** What the service desk adds (S-1893): accounts of the contacts in the portal. */
+    panel?:
+        (Record<string, unknown> & { archive_warning: string | null }) | null;
 }>();
 
 defineOptions({
@@ -58,6 +62,14 @@ defineOptions({
         ],
     }),
 });
+
+// Part of the Business Edition, so the file may be missing.
+const [loadPortal] = Object.values(
+    import.meta.glob<{ default: Component }>(
+        '../../../../../ee/modules/ServiceDesk/resources/js/components/PortalCard.vue',
+    ),
+);
+const PortalCard = loadPortal ? defineAsyncComponent(loadPortal) : null;
 
 const open = ref(false);
 
@@ -361,8 +373,14 @@ const facts = computed(() => {
             <RatesInForce v-if="rates" :rates="rates" />
             <ClientRounding v-if="rounding" :rounding="rounding" />
             <LookChoice v-if="look" :look="look" />
+            <PortalCard v-if="panel && PortalCard" :panel="panel" />
         </div>
     </div>
 
-    <CompanyDialog v-model:open="open" :meta="form" :company="company" />
+    <CompanyDialog
+        v-model:open="open"
+        :meta="form"
+        :company="company"
+        :archive-warning="panel?.archive_warning"
+    />
 </template>

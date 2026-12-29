@@ -266,6 +266,22 @@ Naknada i kamata traže se u dopisu, ali se ne dodaju na fakturu, pa **Otvorene 
 
 Zaokruživanje i minimalno vrijeme računaju se jednom za svaku osobu, radni paket, ulogu, dan i ugovor, jer je svaka uloga stavka s vlastitom cijenom.
 
+## Drugi pogled: druga osoba odobrava prije slanja
+
+Kad vaša firma postavi iznos, ponuda ili faktura od tog iznosa ide klijentu tek kad je odobri druga osoba. Ispod tog iznosa ništa se ne mijenja.
+
+1. Na nacrtu pod **Drugi pogled** odaberite **Zatraži odobrenje**. Svi koji smiju odobriti dobiju obavijest, a stoji im i na početnoj stranici.
+2. Druga osoba otvori nacrt i odabere **Odobri**, ili **Odbij** s razlogom. Niko ne može odobriti ono što je sam napisao, posljednji mijenjao ili za šta je tražio odobrenje.
+3. Nakon odobrenja pošaljite ponudu ili izdajte fakturu kao i uvijek. Faktura tek tada dobija broj.
+
+Odobrenje važi tačno za ono što je bilo prikazano. Kad se promijeni cijena, tekst, porezni slučaj ili dan dospijeća, zatražite ga ponovo. Naknadno se smije dodati samo broj fiskalnog računa. Svako odobrenje važi jednom.
+
+Kod ponude se računa sve što klijent može odabrati, bez poreza. Kod fakture se računa iznos s porezom, prije odbitka avansa. Ponuda ili faktura u valuti bez današnjeg kursa uvijek treba odobrenje.
+
+Od tog iznosa odobrenje trebaju i storno, ispravka i djelimični storno: prozor to kaže i nudi **Zatraži odobrenje**. Nakon odobrenja ponovite isto, s istim razlogom i istim iznosima.
+
+Ponavljajuća faktura čeka kao nacrt, a odobrenje se odmah traži od onih koji ga smiju dati. Ono što je izdato prije uključivanja ostaje kako jeste.
+
 <!-- help: Invoices::Invoice -->
 ## Prije izdavanja, brojevi i djelimični storno
 

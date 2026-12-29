@@ -247,6 +247,8 @@
     "kept.approved": "Approved time",
     "week.waits": "Submitted: {hours}. Waiting for approval.",
     "tasks.none_open": "No open task is assigned to you. Type a key or words of a title to find another one.",
+    "auto.approved": "Time is approved",
+    "auto.rejected": "Time is sent back",
     "utilization.title": "Utilization",
     "utilization.description": "How much of your available time you booked, and how much of it went to customers. Only you see this page.",
     "utilization.periods": "Period",

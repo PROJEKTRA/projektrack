@@ -35,9 +35,11 @@ final class PersonalRules implements PersonalRecords
         return $count === 0 ? [] : [['text' => __('automation:privacy.open', ['count' => $count]), 'waits' => $this->modules->isEnabled('automation')]];
     }
 
-    /** What the runs of the last weeks did was written down with names. */
+    /** What the runs of the last weeks did was written down with names, and so was what happened. */
     public function forget(User $person, string $former): void
     {
+        // Kept only to try rules on: without the name it would be of no use.
+        Heard::query()->lazyById(200)->filter(fn (Heard $h): bool => Mentions::in($h->happened, $person))->each(fn (Heard $h) => $h->delete());
         Run::query()->lazyById(200)
             ->filter(fn (Run $r): bool => self::names($r, $person))
             ->each(fn (Run $r) => $r->update([

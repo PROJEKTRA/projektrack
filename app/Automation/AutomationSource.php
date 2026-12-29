@@ -17,14 +17,15 @@ use Illuminate\Validation\ValidationException;
  * for a rule it does as the person the rule belongs to, with the same checks
  * as for that person at the screen.
  *
- * Keys are kept in the rules of companies, so they never change.
+ * Keys are kept in the rules of companies, so they never change. An "amount" is kept with a point, or holds words
+ * that are filled in later; what can be read is up to wrong().
  *
- * @phpstan-type Option array{value: string, text: string}
- * @phpstan-type Setting array{key: string, label: string, name?: string, kind: 'text'|'long'|'number'|'decimal'|'choice'|'choices'|'query'|'steps', required: bool, options?: list<Option>, words?: false, range?: array{min: string, max: string, digits: int, error: string}}
+ * @phpstan-type Option array{value: string, text: string, projects?: list<string>}
+ * @phpstan-type Setting array{key: string, label: string, name?: string, kind: 'text'|'long'|'number'|'decimal'|'amount'|'choice'|'choices'|'query'|'steps', required: bool, options?: list<Option>, words?: false, keeps?: true, range?: array{min: string, max: string, digits: int, error: string}}
  * @phpstan-type Trigger array{key: string, label: string, items: string|null, permission: string, also?: list<string>, settings: list<Setting>, values: list<string>, manual?: bool}
  * @phpstan-type Action array{key: string, label: string, items: string|null, settings: list<Setting>}
- * @phpstan-type Field array{key: string, label: string, kind: 'money'|'number'|'choices', unit?: int, options?: list<Option>}
- * @phpstan-type Condition array{field: string, op: string, value: string|list<string>, currency?: string}
+ * @phpstan-type Field array{key: string, label: string, kind: 'money'|'number'|'choices'|'window', unit?: int, options?: list<Option>}
+ * @phpstan-type Condition array{field: string, op: string, value: string|list<string>, currency?: string, from?: string, to?: string, holidays?: bool}
  * @phpstan-type Step array{do: string, settings: array<string, mixed>, item?: string}
  * @phpstan-type Template array{name: string, hint: string, content: array{trigger: string, on: array<string, mixed>, query: string, conditions?: list<Condition>, steps: list<Step>}}
  */
@@ -82,6 +83,16 @@ abstract class AutomationSource
     public function asks(): array
     {
         return [];
+    }
+
+    /**
+     * The name under which a step keeps a value for those after it, which use it as the word "kept.<name>" (S-1889).
+     *
+     * @param  array<string, mixed>  $settings
+     */
+    public function keeps(string $action, array $settings): ?string
+    {
+        return null;
     }
 
     /** @return array<string, string> these words for one item, in the language set now */
@@ -145,6 +156,16 @@ abstract class AutomationSource
         return null;
     }
 
+    /**
+     * The right that the words of a step need which stand in the log, and the name of the step for who does not have it.
+     *
+     * @return array{right: string, label: string}|null null when anybody who reads the log may read them
+     */
+    public function reads(string $action): ?array
+    {
+        return null;
+    }
+
     /** When a trigger that follows the clock is due next; null for all others. */
     public function next(string $trigger, mixed $settings, CarbonImmutable $after): ?CarbonImmutable
     {
@@ -152,7 +173,8 @@ abstract class AutomationSource
     }
 
     /**
-     * What does not fit together in the settings of a step, asked when the rule is saved.
+     * What does not fit together in the settings of a step, asked when the rule is saved, and again wherever a rule
+     * from before is shown.
      *
      * @param  array<string, mixed>  $settings
      * @return array{0: string, 1: string}|null setting and message

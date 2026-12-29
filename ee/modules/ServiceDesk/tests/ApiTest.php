@@ -1,0 +1,106 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * Proprietary. Not part of the Community Edition.
+ */
+
+use App\Api\ApiTokens;
+use App\Models\Role;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Tenancy\TenantContext;
+use Modules\Crm\Domain\Company;
+use Modules\ServiceDesk\Domain\PortalAccount;
+use Modules\ServiceDesk\Domain\RequestType;
+use Modules\ServiceDesk\Domain\ServiceMessage;
+use Modules\ServiceDesk\Domain\ServiceRequest;
+use Modules\ServiceDesk\Domain\Visitor;
+
+require_once __DIR__.'/desk.php';
+
+/* The same steps for programs, and the border between the companies of an installation. */
+
+beforeEach(function () {
+    $this->travelTo('2027-02-15 09:00:00');
+    $this->amra = deskUser('admin', 'Amra Admin');
+    deskOn();
+    $this->demo = deskCustomer('Demo d.o.o.');
+    [$this->project, $this->package] = deskProject($this->demo, 'Support Demo', $this->amra);
+    $this->contact = deskContact($this->demo, 'Lena');
+    $this->token = function (User $user, array $scopes = ['servicedesk:read', 'servicedesk:write']): array {
+        app()->forgetScopedInstances();
+        $secret = app(ApiTokens::class)->create($user, 'Script', $scopes, 30)['secret'];
+        auth()->forgetGuards();
+
+        return ['Authorization' => "Bearer {$secret}"];
+    };
+});
+
+it('answers, places and removes a text by the API as on the pages', function () {
+    $request = deskAsk(deskPerson($this->contact));
+    $with = ($this->token)($this->amra);
+
+    $this->getJson('/api/v1/service-desk/requests?show=unplaced', $with)->assertOk()->assertJsonPath('data.0.id', $request->id);
+    $this->postJson("/api/v1/service-desk/requests/{$request->id}/place", ['project_id' => $this->project->id, 'work_package_id' => $this->package->id], $with)->assertOk();
+    $seen = $this->getJson("/api/v1/service-desk/requests/{$request->id}", $with)->assertOk()->json('messages.0.id');
+    $this->postJson("/api/v1/service-desk/requests/{$request->id}/messages", ['body' => 'Hello', 'seen' => 'other'], $with)->assertUnprocessable();
+    $this->postJson("/api/v1/service-desk/requests/{$request->id}/messages", ['body' => 'We come at 10:00', 'seen' => $seen], $with)->assertSuccessful();
+    $message = ServiceMessage::query()->where('side', 'staff')->sole();
+    $this->deleteJson("/api/v1/service-desk/requests/{$request->id}/messages/{$message->id}", [], $with)->assertSuccessful();
+    expect($message->refresh()->body)->toBeNull();
+});
+
+it('keeps who may only read from writing, and a token without the scope from both', function () {
+    $request = deskAsk(deskPerson($this->contact));
+    $this->postJson("/api/v1/service-desk/requests/{$request->id}/messages", ['body' => 'Hello'], ($this->token)($this->amra, ['servicedesk:read']))->assertForbidden();
+    $this->getJson('/api/v1/service-desk/requests', ($this->token)($this->amra, ['work:read']))->assertForbidden();
+});
+
+it('knows nothing of a request, a kind, a contact or an account of another company of the installation', function () {
+    $foreign = app(TenantContext::class)->run(Tenant::factory()->create(), function (): array {
+        $company = Company::query()->create(['number' => 'C-1', 'name' => 'Elsewhere GmbH', 'kind' => 'customer', 'status' => 'active', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']);
+        $contact = deskContact($company->id, 'Tarik');
+        $user = User::factory()->create(['user_type' => 'portal', 'locale' => 'en']);
+        $request = ServiceRequest::query()->create(['number' => 1001, 'company_id' => $company->id, 'contact_id' => $contact->id, 'requester_id' => $user->id, 'subject' => 'Foreign', 'channel' => 'portal', 'public_status' => 'received', 'arrived_at' => now()]);
+        $message = ServiceMessage::query()->create(['service_request_id' => $request->id, 'side' => 'customer', 'author_id' => $user->id, 'body' => 'Foreign text', 'written_at' => now()]);
+        $tie = PortalAccount::query()->create(['user_id' => $user->id, 'company_id' => $company->id, 'contact_id' => $contact->id, 'invited_at' => now(), 'confirmed_at' => now()]);
+        $kind = RequestType::query()->create(['name' => ['en' => 'Foreign kind'], 'description' => [], 'icon' => 'wrench', 'priority' => 'normal', 'questions' => [], 'only_requester' => false, 'active' => true, 'sort_order' => 0]);
+
+        return ['request' => $request->id, 'message' => $message->id, 'company' => $company->id, 'contact' => $contact->id, 'tie' => $tie->id, 'kind' => $kind->id];
+    });
+    app()->forgetScopedInstances();
+    $calls = [
+        ['get', "requests/{$foreign['request']}", []],
+        ['post', "requests/{$foreign['request']}/messages", ['body' => 'Hello', 'seen' => $foreign['message']]],
+        ['post', "requests/{$foreign['request']}/place", ['project_id' => $this->project->id]],
+        ['delete', "requests/{$foreign['request']}/messages/{$foreign['message']}", []],
+        ['put', "settings/kinds/{$foreign['kind']}", ['name' => ['en' => 'x'], 'description' => [], 'icon' => 'wrench', 'priority' => 'normal', 'questions' => [], 'only_requester' => false, 'active' => true]],
+        ['post', "customers/{$foreign['company']}/contacts/{$foreign['contact']}", []],
+        ['post', "customers/{$this->demo}/contacts/{$foreign['contact']}", []],
+        ['patch', "customers/{$this->demo}/accounts/{$foreign['tie']}", ['sees_all' => true]],
+        ['delete', "customers/{$foreign['company']}/accounts/{$foreign['tie']}", []],
+        ['put', "customers/{$foreign['company']}/place", ['project_id' => $this->project->id]],
+    ];
+    foreach ($calls as [$method, $path, $data]) {
+        expect($this->actingAs($this->amra)->{$method}("/service-desk/{$path}", $data)->getStatusCode())->toBe(404, "{$method} {$path}");
+    }
+    $with = ($this->token)($this->amra);
+    foreach ($calls as [$method, $path, $data]) {
+        expect($this->json($method, "/api/v1/service-desk/{$path}", $data, $with)->getStatusCode())->toBe(404, "api {$method} {$path}");
+    }
+    $this->getJson('/api/v1/service-desk/requests', $with)->assertOk()->assertJsonPath('data', []);
+    auth()->forgetGuards();
+
+    // The number is counted in each company: 1001 of the other one is not mine.
+    $lena = deskPerson($this->contact);
+    $this->actingAs($lena)->get('/portal/requests/1001')->assertNotFound();
+    expect(deskAsk($lena)->number)->toBe(1001);
+});
+
+it('gives no token to an account of the portal', function () {
+    $lena = deskPerson($this->contact);
+    $this->actingAs($lena)->post('/settings/api-tokens', ['name' => 'x', 'scopes' => ['servicedesk:read'], 'days' => 30])->assertNotFound();
+    $this->actingAs($lena)->getJson('/api/v1/service-desk/requests')->assertUnauthorized();
+    expect(Role::query()->where('key', 'customer')->sole()->permissionKeys())->toBe([Visitor::PERMISSION]);
+});

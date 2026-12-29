@@ -247,6 +247,8 @@
     "kept.approved": "Temps approuvé",
     "week.waits": "Soumis : {hours}. En attente d'approbation.",
     "tasks.none_open": "Aucune tâche ouverte ne vous est attribuée. Saisissez une clé ou des mots du titre pour en trouver une autre.",
+    "auto.approved": "Des temps sont approuvés",
+    "auto.rejected": "Des temps sont renvoyés pour correction",
     "utilization.title": "Taux d'occupation",
     "utilization.description": "Quelle part de votre temps disponible est saisie et quelle part est allée aux clients. Vous seul voyez cette page.",
     "utilization.periods": "Période",

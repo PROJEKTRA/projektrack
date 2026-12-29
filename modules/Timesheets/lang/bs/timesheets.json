@@ -247,6 +247,8 @@
     "kept.approved": "Odobreno vrijeme",
     "week.waits": "Poslano: {hours}. Čeka odobrenje.",
     "tasks.none_open": "Nema otvorenih zadataka dodijeljenih vama. Upišite oznaku ili riječi iz naslova da nađete drugi.",
+    "auto.approved": "Vrijeme je odobreno",
+    "auto.rejected": "Vrijeme je vraćeno na ispravku",
     "utilization.title": "Iskorištenost",
     "utilization.description": "Koliko ste raspoloživog vremena unijeli i koliko je od toga otišlo za klijente. Ovu stranicu vidite samo vi.",
     "utilization.periods": "Period",

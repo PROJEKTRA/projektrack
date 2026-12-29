@@ -17,8 +17,11 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use App\Users\UserLinks;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -187,6 +190,19 @@ it('values in the currency of the project with the rate of the day', function ()
     expect(app(TimeValues::class)->valueMissing([$row($waiting->refresh())], $this->controller))->toBe(1)
         ->and(app(TimeValues::class)->of([$waiting->id])[$waiting->id]['amount_minor'])->toBe(9900)
         ->and(app(TimeValues::class)->valueMissing([$row($waiting)], $this->controller))->toBe(0);
+});
+
+it('values missing hours of a company one request after the other (finance review of 0.31, F5)', function () {
+    $first = null;
+    Event::listen(TransactionBeginning::class, function () use (&$first): void {
+        $first ??= '';
+    });
+    DB::listen(function (QueryExecuted $query) use (&$first): void {
+        $first = $first === '' ? $query->sql : $first;
+    });
+    // What the other one valued is read only after waiting for it, so nothing is valued twice.
+    expect(app(TimeValues::class)->valueMissing([], $this->controller))->toBe(0)
+        ->and(preg_replace('/[`"]/', '', (string) $first))->toStartWith('select * from tenants');
 });
 
 it('uses the job role of the day between employee and company default', function () {

@@ -12,7 +12,9 @@ import { defineConfig, devices } from '@playwright/test';
  */
 
 const PORT = 8123;
-export const BASE_URL = `http://127.0.0.1:${PORT}`;
+// The crawl also runs against the finished stack (S-1951, tests/docker/crawl.sh).
+const STACK = process.env.CRAWL_URL;
+export const BASE_URL = STACK ?? `http://127.0.0.1:${PORT}`;
 
 // Passed to the seeder and to the server (tests/e2e/serve.ts), so both use the same
 // database and tenant host, never the database of the .env file.
@@ -56,6 +58,8 @@ export default defineConfig({
     },
     use: {
         baseURL: BASE_URL,
+        // The stack under test has a certificate of its own authority.
+        ignoreHTTPSErrors: STACK !== undefined,
         testIdAttribute: 'data-test',
         trace: 'retain-on-failure',
         screenshot: 'only-on-failure',
@@ -71,12 +75,14 @@ export default defineConfig({
             },
         },
     ],
-    webServer: {
-        // Seeds a fresh database, then runs PHP's built-in server.
-        command: `node tests/e2e/serve.ts ${PORT}`,
-        url: `${BASE_URL}/login`,
-        reuseExistingServer: !process.env.CI,
-        timeout: 60_000,
-        env: E2E_ENV,
-    },
+    webServer: STACK
+        ? undefined
+        : {
+              // Seeds a fresh database, then runs PHP's built-in server.
+              command: `node tests/e2e/serve.ts ${PORT}`,
+              url: `${BASE_URL}/login`,
+              reuseExistingServer: !process.env.CI,
+              timeout: 60_000,
+              env: E2E_ENV,
+          },
 });

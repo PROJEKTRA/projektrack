@@ -10,6 +10,8 @@ namespace App\Doctor;
 use App\Auth\AllowedNetworks;
 use App\Files\MalwareScan;
 use App\Http\Middleware\SetSecurityHeaders;
+use App\Models\AuditEntry;
+use App\Models\Setting;
 use App\Models\StoredFile;
 use App\Models\Tenant;
 use App\Tenancy\SignUps;
@@ -21,6 +23,7 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\ConfigurationUrlParser;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Pdo\Mysql;
@@ -105,6 +108,10 @@ final class Doctor
         if ($queue !== null) {
             $findings[] = $queue;
         }
+        $memory = $this->cacheMemory();
+        if ($memory !== null) {
+            $findings[] = $memory;
+        }
         $scanner = app(MalwareScan::class);
         if ($scanner->enabled()) {
             $failed = $scanner->probe();
@@ -121,6 +128,16 @@ final class Doctor
 
         if (AllowedNetworks::switchedOff()) {
             $findings[] = new Finding('sign_in_networks_off', Finding::WARNING, false);
+        }
+        // A list saved before the proxies were set like this keeps nobody out.
+        if (AllowedNetworks::believesAnybody() && Setting::query()->withoutGlobalScopes()->where('key', AllowedNetworks::KEY)->get(['id', 'value'])->contains(fn (Setting $list): bool => $list->value !== [])) {
+            $findings[] = new Finding('sign_in_networks_proxy', Finding::WARNING, false);
+        }
+        // Visitors who arrive with the address of the gateway cannot be told apart (S-1950).
+        if (config()->string('projektrack.proxy_networks') !== '') {
+            $gateway = AuditEntry::query()->withoutGlobalScopes()->whereIn('tenant_id', Tenant::query()->select('id'))->whereIn('action', ['auth.login', 'auth.login_failed'])
+                ->where('occurred_at', '>=', now()->subDay())->whereNotNull('ip_address')->distinct()->get(['ip_address'])->first(fn (AuditEntry $entry): bool => AllowedNetworks::between((string) $entry->ip_address))?->ip_address;
+            $findings[] = new Finding('visitor_addresses', Finding::WARNING, $gateway === null, $gateway);
         }
 
         $page = $this->get($base.'/login');
@@ -452,6 +469,28 @@ final class Doctor
         }
 
         return new Finding('queue', Finding::WARNING, $waiting === 0 && $failed === 0, $waiting + $failed === 0 ? null : "waiting {$waiting}, failed {$failed}");
+    }
+
+    /**
+     * The cache of the Docker stack has a limit and refuses to write when it is full, so that no lock of the sign-in and
+     * no job is dropped (S-1949). Nothing to say without a limit or without an answer.
+     */
+    private function cacheMemory(): ?Finding
+    {
+        if (! in_array('redis', [config('cache.default'), config('queue.default')], true)) {
+            return null;
+        }
+        try {
+            $info = Redis::connection()->command('info', ['memory']);
+        } catch (Throwable) {
+            return null;
+        }
+        [$used, $most] = array_map(fn (string $key): int => is_array($info) && is_numeric($info[$key] ?? null) ? (int) $info[$key] : 0, ['used_memory', 'maxmemory']);
+        if ($most === 0) {
+            return null;
+        }
+
+        return new Finding('cache_memory', Finding::WARNING, $used * 5 < $most * 4, intdiv($used, 1 << 20).' / '.intdiv($most, 1 << 20).' MB');
     }
 
     /**

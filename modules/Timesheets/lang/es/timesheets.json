@@ -247,6 +247,8 @@
     "kept.approved": "Tiempo aprobado",
     "week.waits": "Enviado: {hours}. Pendiente de aprobación.",
     "tasks.none_open": "No tiene tareas abiertas asignadas. Escriba una clave o palabras del título para encontrar otra.",
+    "auto.approved": "Se aprueban horas",
+    "auto.rejected": "Se devuelven horas para corregir",
     "utilization.title": "Ocupación",
     "utilization.description": "Cuánto de su tiempo disponible está registrado y cuánto fue para clientes. Solo usted ve esta página.",
     "utilization.periods": "Período",

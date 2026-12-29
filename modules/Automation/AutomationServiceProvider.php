@@ -26,6 +26,7 @@ use Modules\Automation\Domain\Engine;
 use Modules\Automation\Domain\PersonalRules;
 use Modules\Automation\Domain\Rules;
 use Modules\Automation\Domain\RulesInTemplate;
+use Modules\Automation\Domain\Runs;
 use Modules\Automation\Domain\WaitingRuns;
 use Modules\Projects\Contracts\TemplateParts;
 
@@ -43,12 +44,13 @@ class AutomationServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // What a data reset counts and keeps of this module (S-1743).
-        $this->app->make(DataAreas::class)->add('automation', ['automation_rules', 'automation_rule_versions', 'automation_runs']);
+        $this->app->make(DataAreas::class)->add('automation', ['automation_rules', 'automation_rule_versions', 'automation_runs', 'automation_heard']);
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         $automations = $this->app->make(Automations::class);
         $automations->add('automation', BasicSteps::class);
         $automations->answerButtons(fn (string $module, string $itemId, string $projectId, User $user): array => $this->app->make(Rules::class)->buttons($module, $projectId, $user));
+        $automations->answerRuns(fn (array $ids, User $user): array => $this->app->make(Runs::class)->links($ids, $user));
         Event::listen(Happened::class, function (Happened $happened): void {
             if ($this->app->make(TenantContext::class)->has() && $this->app->make(TenantModules::class)->isEnabled('automation')) {
                 $this->app->make(Engine::class)->happened($happened);

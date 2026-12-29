@@ -268,6 +268,22 @@ Gebühr und Zinsen verlangt nur das Schreiben, die Rechnung ändert sich nicht: 
 
 Rundung und Mindestabrechnung zählen einmal je Person, Arbeitspaket, Rolle, Tag und Vertrag, weil jede Rolle eine Zeile mit eigenem Preis ist.
 
+## Vier-Augen-Prüfung: eine zweite Person gibt frei
+
+Hat Ihre Firma einen Betrag festgelegt, geht ein Angebot oder eine Rechnung ab diesem Betrag erst hinaus, wenn eine zweite Person sie freigegeben hat. Darunter ändert sich nichts.
+
+1. Wählen Sie am Entwurf unter **Vier-Augen-Prüfung** **Um Freigabe bitten**. Alle, die freigeben dürfen, bekommen einen Hinweis und sehen es auf ihrer Startseite.
+2. Die andere Person öffnet den Entwurf und wählt **Freigeben**, oder **Ablehnen** mit einem Grund. Niemand gibt frei, was er geschrieben, zuletzt geändert oder wofür er um Freigabe gebeten hat.
+3. Nach der Freigabe senden Sie das Angebot oder stellen die Rechnung aus wie immer. Erst dann bekommt die Rechnung ihre Nummer.
+
+Eine Freigabe gilt genau für das, was gezeigt wurde. Ändert sich ein Preis, ein Text, der Steuerfall oder die Fälligkeit, bitten Sie noch einmal. Nur die Nummer des Fiskalbelegs darf danach ergänzt werden. Jede Freigabe gilt einmal.
+
+Bei einem Angebot zählt alles, was der Kunde wählen könnte, ohne Steuer. Bei einer Rechnung zählt der Betrag mit Steuer vor dem Abzug von Anzahlungen. In einer Währung ohne heutigen Kurs ist die Freigabe immer nötig.
+
+Ab dem Betrag brauchen sie auch Stornos, Korrekturen und Rechnungskorrekturen: Das Fenster sagt es und bietet **Um Freigabe bitten** an. Nach der Freigabe wiederholen Sie es mit demselben Grund und denselben Beträgen.
+
+Eine wiederkehrende Rechnung wartet als Entwurf, und wer freigeben darf, wird sofort gefragt. Was vor dem Einschalten ausgestellt wurde, bleibt, wie es ist.
+
 <!-- help: Invoices::Invoice -->
 ## Vor dem Ausstellen, Nummern und Rechnungskorrekturen
 

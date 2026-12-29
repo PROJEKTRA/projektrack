@@ -197,7 +197,7 @@ Legen Sie beim DNS-Anbieter für jeden Hostnamen einen A-Eintrag an, der auf den
 | `app.example.com` | A | `203.0.113.10` |
 | `staging.example.com` | A | `203.0.113.10` |
 
-Kein AAAA-Eintrag (siehe [Erste Installation](docker.md#erste-installation)). Prüfen Sie vom Arbeitsplatzrechner: `dig +short app.example.com A`. Zertifikate werden automatisch ausgestellt, sobald die Namen aufgelöst werden. Hostnamen erscheinen in öffentlichen Zertifikatslogs; wählen Sie daher Namen, die sich nicht leicht erraten lassen.
+Ein AAAA-Eintrag nur mit IPv6 in Docker (siehe [Besucher über IPv6](docker.md#besucher-über-ipv6)). Prüfen Sie vom Arbeitsplatzrechner: `dig +short app.example.com A`. Zertifikate werden automatisch ausgestellt, sobald die Namen aufgelöst werden. Hostnamen erscheinen in öffentlichen Zertifikatslogs; wählen Sie daher Namen, die sich nicht leicht erraten lassen.
 
 ## 7. Dateien auf dem Host
 
@@ -205,7 +205,7 @@ Kein AAAA-Eintrag (siehe [Erste Installation](docker.md#erste-installation)). Pr
 sudo install -d -o ops -g ops /opt/projektrack /opt/projektrack-staging
 ```
 
-Entpacken Sie das geprüfte Release-ZIP in einen temporären Ordner und kopieren Sie dessen `deploy/docker/` und `deploy/edge/` nach `/opt/projektrack/deploy/` und dessen `deploy/docker/` noch einmal nach `/opt/projektrack-staging/deploy/`. Kopieren Sie aus dem Release, nie aus einem Live-Ordner: Der enthält `.env`, Sicherungsschlüssel und Sicherungen der Live-Instanz.
+Entpacken Sie das geprüfte Release-ZIP in einen temporären Ordner und kopieren Sie dessen `deploy/docker/` und `deploy/edge/` nach `/opt/projektrack/deploy/` und dessen `deploy/docker/` noch einmal nach `/opt/projektrack-staging/deploy/`. Kopieren Sie aus dem Release, nie aus einem Live-Ordner: Der enthält `.env`, Sicherungsschlüssel und Sicherungen der Live-Instanz. Kopieren Sie auch `deploy/release/` und `resources/release/` an dieselben Stellen beider Ordner: Damit prüft `setup.sh` die Signatur des Images.
 
 ## 8. Edge-Proxy
 
@@ -232,11 +232,11 @@ Die `sed`-Zeile setzt Ihren Hostnamen an beiden Stellen der Datei ein. Die Datei
 
 ## 9. Live-Instanz
 
-Wählen Sie das Image wie in [Erste Installation](docker.md#erste-installation), Schritt 1, und schreiben Sie dann die geheimen Werte:
+Holen Sie die Dateien des Releases wie in [Erste Installation](docker.md#erste-installation), Schritt 1, und schreiben Sie dann die geheimen Werte:
 
 ```
 cd /opt/projektrack/deploy/docker
-./setup.sh --domain app.example.com --email ops@example.com --image <image> --edge --edge-ip 172.31.250.10
+./setup.sh --domain app.example.com --email ops@example.com --release <Ordner> --edge --edge-ip 172.31.250.10
 ```
 
 Die Instanz nutzt das Netzwerk `172.31.240.0/24` und tritt `edge` unter dem Alias `projektrack-proxy` bei, an den die Site-Datei weiterreicht. Starten Sie sie noch nicht: Zuerst kommt die E-Mail.
@@ -328,7 +328,7 @@ Staging läuft auf demselben Host, nur mit synthetischen Daten. Jede Aktualisier
 
 ```
 cd /opt/projektrack-staging/deploy/docker
-./setup.sh --domain staging.example.com --email ops@example.com --image <image> --network 172.31.241 --edge
+./setup.sh --domain staging.example.com --email ops@example.com --release <Ordner> --network 172.31.241 --edge
 sed -i -e 's/^EDGE_ALIAS=.*/EDGE_ALIAS=projektrack-staging-proxy/' -e 's/^MAIL_MAILER=.*/MAIL_MAILER=log/' .env
 echo 'COMPOSE_PROJECT_NAME=projektrack-staging' >> .env
 ```
@@ -404,7 +404,7 @@ cd /opt/projektrack/deploy/docker
 ./projektrack update /path/to/release
 ```
 
-Der Befehl prüft die Signatur, legt eine Sicherung und einen Snapshot an, schaltet den Wartungsmodus ein, migriert, prüft den Zustand und rollt bei einem Fehler automatisch zurück: [Aktualisierungen](docker.md#aktualisierungen). Ein einfaches `docker compose up -d` mit einem neueren Image verweigert ausstehende Migrationen auf einer Datenbank mit Daten. Das ist Absicht: Es würde ohne Sicherung und ohne Weg zurück migrieren.
+Der Befehl prüft die Signatur, legt eine Sicherung und einen Snapshot an, schaltet den Wartungsmodus ein, migriert, prüft den Zustand und rollt bei einem Fehler automatisch zurück: [Aktualisierungen](docker.md#aktualisierungen). Kopieren Sie danach auch das neue `deploy/docker/` und, einmal für den Host, `deploy/edge/`, und führen Sie dort `docker compose up -d` aus, zuerst auf Staging: Reparierter Webserver, reparierte Datenbank und reparierter Cache kommen nur mit diesen Dateien. Ein einfaches `docker compose up -d` mit einem neueren Image verweigert ausstehende Migrationen auf einer Datenbank mit Daten. Das ist Absicht: Es würde ohne Sicherung und ohne Weg zurück migrieren.
 
 Solange es kein signiertes Release gibt, kann ein aus dem Quellbaum gebautes Image (`docker build -f deploy/docker/Dockerfile -t projektrack:<commit> .` in `/opt/projektrack-src`) das laufende nur ersetzen, wenn es keine Datenbankänderungen mitbringt: `PROJEKTRACK_IMAGE` in `.env` setzen und `docker compose up -d` ausführen, auch hier zuerst auf Staging.
 

@@ -60,7 +60,7 @@ interface InvoiceDrafts
      */
     public function live(array $invoiceIds): array;
 
-    /** @return list<string> the tax cases of the draft as they would be issued today */
+    /** @return list<string> the tax cases of the draft with their rates ("case ppm") as they would be issued today */
     public function taxCases(string $invoiceId): array;
 
     /** The internal note of the invoice, never printed. */

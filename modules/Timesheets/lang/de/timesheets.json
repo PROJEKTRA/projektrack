@@ -247,6 +247,8 @@
     "kept.approved": "Freigegebene Zeiten",
     "week.waits": "Eingereicht: {hours}. Wartet auf Genehmigung.",
     "tasks.none_open": "Ihnen ist keine offene Aufgabe zugewiesen. Geben Sie einen Schlüssel oder Wörter eines Titels ein, um eine andere zu finden.",
+    "auto.approved": "Zeiten werden genehmigt",
+    "auto.rejected": "Zeiten werden zurückgegeben",
     "utilization.title": "Auslastung",
     "utilization.description": "Wie viel Ihrer verfügbaren Zeit gebucht ist und wie viel davon Kunden galt. Nur Sie sehen diese Seite.",
     "utilization.periods": "Zeitraum",

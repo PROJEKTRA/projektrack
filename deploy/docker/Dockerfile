@@ -8,7 +8,7 @@
 
 # PHP with the extensions of infrastructure profiles 1.1. The upgrade takes in the
 # fixes Alpine published after the base image was built (audit.yml scans for them).
-FROM php:8.4-fpm-alpine AS base
+FROM php:8.4-fpm-alpine@sha256:d17ceb771c11fd5d5afa8c5a520224a0dc21fa9ed86800e5d7d0b5dd53305a8f AS base
 
 RUN set -eux; \
     apk upgrade --no-cache; \
@@ -29,9 +29,9 @@ RUN set -eux; \
 # needs PHP and Node in one stage; nothing of this stage but /app is kept.
 FROM base AS build
 
-COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
-COPY --from=node:24-alpine /usr/local/bin/node /usr/local/bin/node
-COPY --from=node:24-alpine /usr/local/lib/node_modules /usr/local/lib/node_modules
+COPY --from=composer:2@sha256:e9b7acaf51666397cca0df2e570b7e1bf01a3bb8154737244025b6e215baaa0e /usr/bin/composer /usr/bin/composer
+COPY --from=node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f /usr/local/bin/node /usr/local/bin/node
+COPY --from=node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f /usr/local/lib/node_modules /usr/local/lib/node_modules
 RUN apk add --no-cache libstdc++ libgcc \
     && ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm
 

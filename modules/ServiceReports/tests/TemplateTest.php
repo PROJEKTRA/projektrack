@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\Sanctum;
 use Modules\Crm\Domain\Company;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
@@ -100,11 +101,18 @@ function tplFile(string $body, array $parts = [], string $attributes = ''): stri
         $types .= preg_match('~^word/(header|footer|comments|settings|styles|people)\d*\.xml$~', $part, $kind) === 1 ? "<Override PartName=\"/{$part}\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.{$kind[1]}+xml\"/>" : '';
     }
     $types .= '</Types>';
+    // The document refers to its header, styles and so on, as in every file an office program writes.
+    $refers = $named = '';
+    foreach (preg_grep('~^word/(header|footer|comments|settings|styles|people)\d*\.xml$~', array_keys(array_diff_key($parts, ['word/document.xml' => 1]))) ?: [] as $i => $part) {
+        $refers .= '<Relationship Id="rId'.($i + 1).'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/'.preg_replace('/\d*\.xml$/', '', basename($part)).'" Target="'.basename($part).'"/>';
+        $named .= preg_match('~/(header|footer)\d*\.xml$~', $part, $kind) === 1 && ! isset($parts['word/_rels/document.xml.rels']) ? "<w:{$kind[1]}Reference w:type=\"default\" r:id=\"rId".($i + 1).'"/>' : '';
+    }
+    $parts += $refers === '' ? [] : ['word/_rels/document.xml.rels' => '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'.$refers.'</Relationships>'];
     $all = array_filter([
         '[Content_Types].xml' => $types,
         '_rels/.rels' => '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
         'docProps/core.xml' => '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:creator>Inside Person</dc:creator></cp:coreProperties>',
-        'word/document.xml' => "<w:document {$w}><w:body>{$body}<w:sectPr/></w:body></w:document>",
+        'word/document.xml' => "<w:document {$w}><w:body>{$body}".($named === '' ? '<w:sectPr/>' : "<w:sectPr>{$named}</w:sectPr>").'</w:body></w:document>',
         ...$parts,
     ], is_string(...));
     $path = (string) tempnam(sys_get_temp_dir(), 'tpl');
@@ -389,6 +397,11 @@ it('refuses a file that could run, load or tell something', function (Closure $f
         'a filling from elsewhere' => [fn (): string => tplFile(tplBody('<w:p><w:r><w:pict><v:fill xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" o:althref="https://else.example/a.png"/></w:pict></w:r></w:p>')), 'links', 'https://else.example/a.png'],
         'thousands of links' => [fn (): string => tplFile(tplBody(), ['word/_rels/document.xml.rels' => $rels(implode('', array_map(fn (int $i): string => "<Relationship Id=\"r{$i}\" Type=\"{$type}/hyperlink\" Target=\"https://e.example\" TargetMode=\"External\"/>", range(1, 1_100))))]), 'file'],
         'a hidden placeholder' => [fn (): string => tplFile(str_replace('<w:r><w:t xml:space="preserve">${customer}', '<w:r><w:rPr><w:vanish/></w:rPr><w:t xml:space="preserve">${customer}', tplBody())), 'hidden', '${customer}'],
+        'words hidden by a style' => [fn (): string => tplFile(tplBody('<w:p><w:r><w:rPr><w:rStyle w:val="Note"/></w:rPr><w:t>30 percent off</w:t></w:r></w:p>'), ['word/styles.xml' => "<w:styles {$w}><w:style w:type=\"character\" w:styleId=\"Base\"><w:rPr><w:vanish/></w:rPr></w:style><w:style w:type=\"character\" w:styleId=\"Note\"><w:basedOn w:val=\"Base\"/></w:style></w:styles>"]), 'hidden', '30 percent off'],
+        'a paragraph hidden by its style, in a header' => [fn (): string => tplFile(tplBody(), ['word/styles.xml' => "<w:styles {$w}><w:style w:type=\"paragraph\" w:styleId=\"Old\"><w:rPr><w:vanish/></w:rPr></w:style></w:styles>", 'word/header1.xml' => "<w:hdr {$w}><w:p><w:pPr><w:pStyle w:val=\"Old\"/></w:pPr><w:r><w:t>Old Customer</w:t></w:r></w:p></w:hdr>"]), 'hidden', 'Old Customer'],
+        'hidden words in a footnote' => [fn (): string => tplNotes('<w:p><w:r><w:rPr><w:vanish/></w:rPr><w:t>30 percent off</w:t></w:r></w:p>'), 'hidden', '30 percent off'],
+        'a header for the first page that is switched off' => [fn (): string => tplHeaders(['first' => 'Old Customer']), 'header', 'Old Customer'],
+        'a header for even pages that is switched off' => [fn (): string => tplHeaders(['even' => 'Old Customer'], '<w:titlePg/>'), 'header', 'Old Customer'],
         'hidden words' => [fn (): string => tplFile(tplBody('<w:p><w:r><w:rPr><w:vanish/></w:rPr><w:t>30 percent off</w:t></w:r></w:p>')), 'hidden', '30 percent off'],
         'building blocks under another name' => [fn (): string => tplFile(tplBody(), ['word/blocks.xml' => '<w:glossaryDocument '.$w.'/>', '[Content_Types].xml' => '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/word/blocks.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.glossary+xml"/></Types>']), 'part', 'word/blocks.xml'],
         'the author in a second place' => [fn (): string => tplFile(tplBody(), ['word/core.xml' => '<core><creator>Inside Person</creator></core>', '[Content_Types].xml' => '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/word/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>']), 'part', 'word/core.xml'],
@@ -475,6 +488,198 @@ it('does the same over the API', function () {
     $this->get("{$to}/starter/en")->assertOk();
     $this->deleteJson("{$to}/{$id}")->assertNoContent();
     $this->deleteJson("{$to}/{$id}")->assertNotFound();
+});
+
+/** @param array<string, string> $of the id of a relation => 'kind target' */
+function tplRels(array $of): string
+{
+    $relations = array_map(function (string $id, string $to): string {
+        [$kind, $target] = explode(' ', $to, 2);
+
+        return "<Relationship Id=\"{$id}\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/{$kind}\" Target=\"{$target}\"/>";
+    }, array_keys($of), $of);
+
+    return '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'.implode('', $relations).'</Relationships>';
+}
+
+/** The names in a list of content types and in every relation have a part each: an office program repairs a file where one is missing. */
+function tplWhole(string $bytes): void
+{
+    $parts = tplParts($bytes);
+    $names = array_map(strtolower(...), array_keys($parts));
+    preg_match_all('~PartName="/([^"]+)"~', $parts['[Content_Types].xml'], $types);
+    expect(array_diff(array_map(strtolower(...), $types[1]), $names))->toBe([]);
+    $lists = array_change_key_case($parts);
+    foreach ($parts as $name => $xml) {
+        // And whatever a part asks for by an id has its relation.
+        if (str_ends_with($name, '.xml') && $name !== '[Content_Types].xml' && preg_match_all('~\sr:\w+="([^"]+)"~', $xml, $ids) > 0) {
+            preg_match_all('~\sId="([^"]+)"~', $lists[strtolower(dirname($name).'/_rels/'.basename($name).'.rels')] ?? '', $known);
+            expect(array_diff($ids[1], $known[1]))->toBe([], $name);
+        }
+        if (str_ends_with($name, '.rels')) {
+            $folder = dirname($name, 2);
+            preg_match_all('~<Relationship (?![^>]*External)[^>]*Target="([^"#]+)"~', $xml, $targets);
+            foreach ($targets[1] as $target) {
+                $path = str_starts_with($target, '/') ? substr($target, 1) : ($folder === '.' ? '' : $folder.'/').$target;
+                expect($names)->toContain(strtolower((string) preg_replace('~[^/]+/\.\./|(?<=/)\./~', '', $path)));
+            }
+        }
+    }
+}
+
+it('gives the customer no part that nothing in the document refers to, and says how many there are (S-1947)', function () {
+    $says = fn (): string => session('inertia.flash_data')['toast']['message'];
+    tplSave(tplFile(tplBody(tplP('${seller}'))))->assertSessionHasNoErrors()->assertRedirect();
+    expect($says())->not->toContain('nothing in the document refers to');
+
+    $file = tplFile(tplBody(tplP('${seller}')), ['word/core.xml' => '<a>Mia</a>', 'word/extra.xml' => '<a>Mia</a>', 'word/_rels/document.xml.rels' => tplRels([]), 'word/_rels/core.xml.rels' => tplRels(['r1' => 'styles extra.xml'])]);
+    tplSave($file)->assertSessionHasNoErrors()->assertRedirect();
+    expect($says())->toContain('2 parts of the file that nothing in the document refers to are not given out.');
+    $docx = tplDocx(tplReport());
+    expect(array_keys(tplParts($docx)))->toEqualCanonicalizing(['[Content_Types].xml', '_rels/.rels', 'docProps/core.xml', 'word/_rels/document.xml.rels', 'word/document.xml'])
+        ->and(implode('', tplParts($docx)))->not->toContain('Mia');
+    tplWhole($docx);
+
+    $token = app(ApiTokens::class)->create($this->admin, 't', ['core:admin'], 30)['secret'];
+    app('auth')->forgetGuards();
+    $this->withToken($token)->post('/api/v1/service-reports/templates', ['file' => UploadedFile::fake()->createWithContent('ours.docx', $file)], ['Accept' => 'application/json'])->assertCreated()->assertJsonPath('unused_parts', 2);
+});
+
+it('follows relations however they are written, in circles, and never into what is left out (S-1947)', function () {
+    $w = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+    $picture = '<w:p><w:r><w:drawing><a:blip xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" r:embed="r1"/></w:drawing></w:r></w:p>';
+    $types = tplParts(tplFile(tplBody(), ['word/header1.xml' => '<w/>', 'word/footer1.xml' => '<w/>', 'word/styles.xml' => '<w/>']))['[Content_Types].xml'];
+    $more = '<Default Extension="png" ContentType="image/png"/><Default Extension="odttf" ContentType="application/vnd.openxmlformats-officedocument.obfuscatedFont"/>';
+    tplSave(tplFile(tplBody(), [
+        '[Content_Types].xml' => str_replace('</Types>', $more.'<Override PartName="/word/HIDDEN.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/></Types>', substr($types, (int) strpos($types, '<Types'))),
+        // A relation of the package to a part the document does not know keeps nothing.
+        '_rels/.rels' => tplRels(['r1' => 'officeDocument /word/Document.xml', 'r2' => 'image word/hidden.xml']),
+        'word/document.xml' => null, 'word/Document.xml' => "<w:document {$w}><w:body>".tplBody().'<w:sectPr><w:headerReference w:type="default" r:id="r1"/><w:footerReference w:type="default" r:id="r2"/></w:sectPr></w:body></w:document>',
+        'word/_rels/document.xml.rels' => tplRels(['r1' => 'header HEADER1.xml', 'r2' => 'footer /word/footer1.xml', 'r3' => 'styles ../word/./styles.xml', 'r4' => 'fontTable fontTable.xml', 'r5' => 'comments comments.xml']),
+        'word/header1.xml' => "<w:hdr {$w}>".tplP('Head').$picture.'<w:hyperlink r:id="r2"/></w:hdr>', 'word/_rels/header1.xml.rels' => tplRels(['r1' => 'image media/image1.png', 'r2' => 'footer footer1.xml']),
+        'word/footer1.xml' => "<w:ftr {$w}>".tplP('Foot').'<w:hyperlink r:id="r1"/></w:ftr>', 'word/_rels/footer1.xml.rels' => tplRels(['r1' => 'header header1.xml']),
+        'word/styles.xml' => '<styles/>', 'word/fontTable.xml' => "<w:fonts {$w}><w:font><w:embedRegular r:id=\"r1\"/></w:font></w:fonts>", 'word/_rels/fontTable.xml.rels' => tplRels(['r1' => 'font fonts/font1.odttf']), 'word/fonts/font1.odttf' => 'font',
+        'word/media/image1.png' => 'picture', 'word/media/image2.png' => 'Mia', 'word/media/image3.png' => 'Mia', 'word/hidden.xml' => '<a>Mia</a>',
+        'word/comments.xml' => '<comments/>', 'word/_rels/comments.xml.rels' => tplRels(['r1' => 'image media/image3.png']),
+    ]))->assertSessionHasNoErrors();
+    $docx = tplDocx(tplReport());
+    $parts = tplParts($docx);
+    expect(array_keys($parts))->toEqualCanonicalizing([
+        '[Content_Types].xml', '_rels/.rels', 'docProps/core.xml', 'word/Document.xml', 'word/_rels/document.xml.rels', 'word/header1.xml', 'word/_rels/header1.xml.rels', 'word/footer1.xml', 'word/_rels/footer1.xml.rels',
+        'word/styles.xml', 'word/fontTable.xml', 'word/_rels/fontTable.xml.rels', 'word/fonts/font1.odttf', 'word/media/image1.png',
+    ])->and($parts['word/media/image1.png'])->toBe('picture')->and(implode('', $parts))->not->toContain('Mia')->not->toContain('hidden');
+    tplWhole($docx);
+});
+
+/** A template with a header for all pages and those of the types given. */
+function tplHeaders(array $texts, string $section = '', string $settings = '', string $before = ''): string
+{
+    $w = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+    [$parts, $named, $relations] = [[], '', ['s1' => 'settings settings.xml']];
+    foreach (array_values(array_unique(['default', ...array_keys($texts)])) as $i => $type) {
+        $parts["word/header{$i}.xml"] = "<w:hdr {$w}>".tplP($texts[$type] ?? 'Ours').'</w:hdr>';
+        $named .= "<w:headerReference w:type=\"{$type}\" r:id=\"h{$i}\"/>";
+        $relations["h{$i}"] = "header header{$i}.xml";
+    }
+
+    return tplFile('', [
+        'word/settings.xml' => "<w:settings {$w}>{$settings}</w:settings>", ...$parts, 'word/_rels/document.xml.rels' => tplRels($relations),
+        'word/document.xml' => "<w:document {$w}><w:body>".($before === '' ? '' : "<w:p><w:pPr><w:sectPr>{$named}{$before}</w:sectPr></w:pPr></w:p>").tplBody().'<w:sectPr>'.($before === '' ? $named : '').$section.'</w:sectPr></w:body></w:document>',
+    ]);
+}
+
+function tplNotes(string $text, array $more = []): string
+{
+    $w = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+
+    return tplFile(tplBody('<w:p><w:r><w:footnoteReference w:id="2"/></w:r></w:p>'), [
+        'word/footnotes.xml' => "<w:footnotes {$w}><w:footnote w:id=\"2\">{$text}</w:footnote></w:footnotes>", ...$more,
+        'word/_rels/document.xml.rels' => tplRels(['n1' => 'footnotes footnotes.xml', ...(isset($more['word/styles.xml']) ? ['s1' => 'styles styles.xml'] : [])]),
+    ]);
+}
+
+/** A template as it was saved before it was looked at like today. */
+function tplBefore(string $bytes): void
+{
+    tplSave(tplFile(tplBody()))->assertSessionHasNoErrors();
+    $file = StoredFile::query()->withoutGlobalScopes()->findOrFail(ReportTemplate::query()->withoutGlobalScopes()->latest('id')->firstOrFail()->file_id);
+    Storage::disk($file->disk)->put($file->storage_key, $bytes);
+    $file->forceFill(['sha256' => hash('sha256', $bytes)])->save();
+}
+
+it('takes headers that some page shows, and leaves out empty ones that none shows (S-1947)', function (string $file, array $headers) {
+    tplSave($file)->assertSessionHasNoErrors()->assertRedirect();
+    // What an office program leaves behind in every other file is no news.
+    expect(session('inertia.flash_data')['toast']['message'])->not->toContain('nothing in the document refers to');
+    $docx = tplDocx(tplReport());
+    expect(array_values(preg_grep('~^word/header~', array_keys(tplParts($docx))) ?: []))->toBe($headers);
+    tplWhole($docx);
+})->with([
+    'another first page' => [fn (): string => tplHeaders(['first' => 'Welcome'], '<w:titlePg/>'), ['word/header0.xml', 'word/header1.xml']],
+    'another first page only in a later section, which takes over the header' => [fn (): string => tplHeaders(['first' => 'Welcome'], '<w:titlePg/>', before: '<w:titlePg w:val="0"/>'), ['word/header0.xml', 'word/header1.xml']],
+    'other even pages' => [fn (): string => tplHeaders(['even' => 'Left'], '', '<w:evenAndOddHeaders/>'), ['word/header0.xml', 'word/header1.xml']],
+    'both empty and off' => [fn (): string => tplHeaders(['first' => ' ', 'even' => '']), ['word/header0.xml']],
+]);
+
+it('gives out nothing unseen of a template saved before (S-1947)', function () {
+    $w = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+    $styles = "<w:styles {$w}><w:style w:type=\"character\" w:styleId=\"Note\"><w:rPr><w:vanish/></w:rPr></w:style></w:styles>";
+    foreach ([
+        tplHeaders(['first' => 'Mia', 'even' => 'Mia']),
+        tplFile(tplBody('<w:p><w:r><w:rPr><w:rStyle w:val="Note"/></w:rPr><w:t>Mia</w:t></w:r></w:p>'), ['word/styles.xml' => $styles]),
+        tplNotes('<w:p><w:r><w:rPr><w:vanish/></w:rPr><w:t>Mia</w:t></w:r><w:r><w:rPr><w:rStyle w:val="Note"/></w:rPr><w:t>Mia</w:t></w:r><w:r><w:t>Seen</w:t></w:r></w:p>', ['word/styles.xml' => $styles]),
+    ] as $file) {
+        tplBefore($file);
+        $docx = tplDocx(tplReport());
+        expect(implode('', tplParts($docx)))->not->toContain('Mia')->toContain('2:40');
+        tplWhole($docx);
+    }
+    expect(tplParts($docx)['word/footnotes.xml'])->toContain('Seen');
+});
+
+it('shows text whose own look switches off what the style hides (S-1947)', function () {
+    $w = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+    $styles = "<w:styles {$w}><w:style w:type=\"character\" w:styleId=\"Note\"><w:rPr><w:vanish/></w:rPr></w:style><w:style w:type=\"character\" w:styleId=\"Open\"><w:basedOn w:val=\"Note\"/><w:rPr><w:vanish w:val=\"0\"/></w:rPr></w:style></w:styles>";
+    tplSave(tplFile(tplBody('<w:p><w:r><w:rPr><w:rStyle w:val="Note"/><w:vanish w:val="false"/></w:rPr><w:t>Seen one</w:t></w:r><w:r><w:rPr><w:rStyle w:val="Open"/></w:rPr><w:t>Seen two</w:t></w:r></w:p>'), ['word/styles.xml' => $styles]))->assertSessionHasNoErrors();
+    expect(tplText(tplDocx(tplReport())))->toContain('Seen one')->toContain('Seen two');
+});
+
+it('drops what only a relation nobody uses leads to: a header, a picture and a link (S-1947)', function () {
+    $w = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+    $type = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+    tplSave(tplFile(tplBody(), [
+        'word/header1.xml' => "<w:hdr {$w}>".tplP('Mia').'</w:hdr>', 'word/media/image1.png' => 'Mia',
+        '[Content_Types].xml' => str_replace('</Types>', '<Default Extension="png" ContentType="image/png"/></Types>', strstr(tplParts(tplFile(tplBody(), ['word/header1.xml' => '<w/>']))['[Content_Types].xml'], '<Types') ?: ''),
+        'word/_rels/document.xml.rels' => str_replace('</Relationships>', "<Relationship Id=\"r3\" Type=\"{$type}/hyperlink\" Target=\"https://mia.example/\" TargetMode=\"External\"/></Relationships>", tplRels(['r1' => 'header header1.xml', 'r2' => 'image media/image1.png'])),
+    ]))->assertSessionHasNoErrors()->assertRedirect();
+    expect(session('inertia.flash_data')['toast']['message'])->toContain('2 parts of the file that nothing in the document refers to are not given out.');
+    $docx = tplDocx(tplReport());
+    expect(implode('', tplParts($docx)))->not->toContain('Mia')->not->toContain('mia.example')->and(array_keys(tplParts($docx)))->not->toContain('word/header1.xml')->not->toContain('word/media/image1.png');
+    tplWhole($docx);
+});
+
+it('gives the customer nothing that stands beside the parts of the file (S-1947)', function () {
+    $path = (string) tempnam(sys_get_temp_dir(), 'tpl');
+    file_put_contents($path, tplFile(tplBody()));
+    $zip = new ZipArchive;
+    $zip->open($path);
+    $zip->setArchiveComment('By Mia');
+    $zip->setCommentName('word/document.xml', 'By Mia');
+    $zip->addFromString('Mia/', 'Mia');
+    $zip->close();
+    tplSave((string) file_get_contents($path))->assertSessionHasNoErrors();
+    unlink($path);
+    expect(tplDocx(tplReport()))->not->toContain('Mia');
+});
+
+it('lets nobody save a template who may only write reports, over the API too (S-1947)', function () {
+    $file = UploadedFile::fake()->createWithContent('ours.docx', tplFile(tplBody()));
+    $writer = tplUser('controller', 'Lena Lead');
+    expect(app(Permissions::class)->allows($writer, 'service_reports.generate', $this->project->id))->toBeTrue();
+    $this->actingAs($writer)->post('/service-reports/templates', ['file' => $file])->assertForbidden();
+    app()->forgetScopedInstances();
+    Sanctum::actingAs($writer, ['*']);
+    $this->post('/api/v1/service-reports/templates', ['file' => $file], ['Accept' => 'application/json'])->assertForbidden();
 });
 
 it('takes at most 200 placeholders, and writes them quickly', function () {
@@ -591,13 +796,18 @@ it('takes what an office program writes in an ordinary file (security review of 
     $contents = '<w:sdt><w:sdtContent><w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText> TOC \o "1-3" </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:hyperlink w:anchor="a"><w:r><w:rPr><w:webHidden/></w:rPr><w:t>1</w:t></w:r></w:hyperlink></w:p><w:p><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p></w:sdtContent></w:sdt>';
     $label = 'docMetadata/LabelInfo.xml';
     $types = tplParts(tplFile(tplBody()))['[Content_Types].xml'];
-    tplSave(tplFile(tplBody($box.$contents), [
+    // A picture somebody can press to get to a place in the document.
+    $picture = '<w:p><w:r><w:drawing><wp:docPr xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" id="1" name="Logo"><a:hlinkClick xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" r:id="r1"/></wp:docPr><a:blip xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" r:embed="r2"/></w:drawing></w:r></w:p>';
+    tplSave(tplFile(tplBody($box.$contents.$picture), [
         $label => '<a>Inside</a>', 'word/media/image1.JPG' => 'x',
         '[Content_Types].xml' => str_replace('</Types>', '<Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/docMetadata/LabelInfo.xml" ContentType="application/vnd.ms-office.classificationlabels+xml"/></Types>', substr($types, (int) strpos($types, '<Types'))),
         '_rels/.rels' => "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"r1\" Type=\"{$type}/officeDocument\" Target=\"/word/document.xml\"/><Relationship Id=\"r2\" Type=\"http://schemas.microsoft.com/office/2020/02/relationships/classificationlabels\" Target=\"{$label}\"/></Relationships>",
         'word/_rels/document.xml.rels' => "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"r1\" Type=\"{$type}/hyperlink\" Target=\"#Bookmark1\"/><Relationship Id=\"r2\" Type=\"{$type}/image\" Target=\"media/image1.JPG\"/></Relationships>",
     ]))->assertSessionHasNoErrors();
-    expect(array_keys(tplParts(tplDocx(tplReport()))))->not->toContain($label)->toContain('word/media/image1.JPG');
+    $docx = tplDocx(tplReport());
+    expect(array_keys(tplParts($docx)))->not->toContain($label)->toContain('word/media/image1.JPG')
+        ->and(tplParts($docx)['word/_rels/document.xml.rels'])->toContain('Target="#Bookmark1"');
+    tplWhole($docx);
 });
 
 it('takes a template made from the letter template of the company, and never gives its place on (security review of 0.29)', function () {

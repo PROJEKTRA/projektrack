@@ -8,6 +8,7 @@ import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Label } from '@/components/ui/label';
 import { t } from '@/i18n/strings';
+import { readDecimal } from '@/lib/decimal';
 import { withGone } from '../types';
 import type { Action, Setting, Step, Trigger, Values } from '../types';
 import QueryField from './QueryField.vue';
@@ -26,6 +27,15 @@ const props = defineProps<{
 const values = defineModel<Values>({ required: true });
 
 const text = (key: string) => String(values.value[key] ?? '');
+
+// An amount from before S-1944 was kept as typed; the person sees it as it is read now. One already read stays:
+// the field is made anew when its step moves, and "1.500" would become 1500 in Bosnian.
+for (const s of props.settings) {
+    if (s.kind === 'amount' && !/^\d+(\.\d+)?$/.test(text(s.key))) {
+        values.value[s.key] = readDecimal(text(s.key));
+    }
+}
+
 const list = (key: string) =>
     (Array.isArray(values.value[key]) ? values.value[key] : []) as string[];
 const ticks = (s: Setting) => withGone(s.options ?? [], list(s.key));
@@ -151,8 +161,22 @@ function choices(s: Setting) {
             @update:model-value="values[s.key] = $event"
         />
         <div v-else class="grid gap-1.5 sm:col-span-2">
-            <Label :for="`${path}.${s.key}`">{{ s.name ?? $t(s.label) }}</Label>
+            <TextField
+                v-if="s.kind === 'amount'"
+                :model-value="text(s.key)"
+                inputmode="decimal"
+                grouped
+                :maxlength="255"
+                :name="`${path}.${s.key}`"
+                :label="s.name ?? $t(s.label)"
+                :errors="errors"
+                @update:model-value="values[s.key] = String($event ?? '')"
+            />
+            <Label v-else :for="`${path}.${s.key}`">{{
+                s.name ?? $t(s.label)
+            }}</Label>
             <textarea
+                v-if="s.kind !== 'amount'"
                 :id="`${path}.${s.key}`"
                 :value="text(s.key)"
                 :name="`${path}.${s.key}`"
@@ -180,7 +204,10 @@ function choices(s: Setting) {
                     <bdi>{{ w.text }}</bdi>
                 </button>
             </p>
-            <InputError :message="errors[`${path}.${s.key}`]" />
+            <InputError
+                v-if="s.kind !== 'amount'"
+                :message="errors[`${path}.${s.key}`]"
+            />
         </div>
     </template>
 </template>

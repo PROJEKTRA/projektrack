@@ -387,6 +387,11 @@
     "time.recounted": "{count, plural, zero {لا يُعاد حساب أي غياب.} one {يُعاد حساب غياب واحد ويُبلَّغ الشخص.} two {يُعاد حساب غيابين ويُبلَّغ الشخص.} few {يُعاد حساب # غيابات ويُبلَّغ الشخص.} many {يُعاد حساب # غياباً ويُبلَّغ الشخص.} other {يُعاد حساب # غياب ويُبلَّغ الشخص.}}",
     "assistant.ask_absence": "طلب غياب",
     "assistant.no_hours": "لا تتيح شركتك الإجازة بالساعة. اطلب يومًا كاملًا أو نصف يوم في صفحة الغياب.",
+    "auto.rejected": "يُرفض غياب",
+    "auto.cancelled": "يُلغى غياب",
+    "auto.template.rejected": "إبلاغ شخص عند رفض غياب",
+    "auto.template.rejected_hint": "أنت تختار من يُبلَّغ. تذكر الرسالة الشخص والأيام، ولا تذكر النوع أو السبب أبدًا.",
+    "auto.template.rejected_text": "رُفض غياب '{{absence.person}}' من '{{absence.from}}' إلى '{{absence.to}}'.",
     "team.hours_of": "{free} من {full} للعمل",
     "team.hours_assumed": "لم يُحدد وقت عمل لهذا الشخص: يُفترض 8 ساعات من الإثنين إلى الجمعة"
 }

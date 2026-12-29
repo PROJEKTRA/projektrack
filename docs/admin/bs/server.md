@@ -197,7 +197,7 @@ Kod svog DNS provajdera dodajte A zapis za svako ime hosta, koji pokazuje na ser
 | `app.example.com` | A | `203.0.113.10` |
 | `staging.example.com` | A | `203.0.113.10` |
 
-Bez AAAA zapisa (vidi [Prva instalacija](docker.md#prva-instalacija)). Provjerite s radne stanice: `dig +short app.example.com A`. Certifikati se izdaju automatski čim se imena razrješavaju. Imena hostova se pojavljuju u javnim dnevnicima certifikata, pa birajte imena koja se ne mogu lako pogoditi.
+AAAA zapis samo uz IPv6 u Dockeru (vidi [Posjetioci preko IPv6](docker.md#posjetioci-preko-ipv6)). Provjerite s radne stanice: `dig +short app.example.com A`. Certifikati se izdaju automatski čim se imena razrješavaju. Imena hostova se pojavljuju u javnim dnevnicima certifikata, pa birajte imena koja se ne mogu lako pogoditi.
 
 ## 7. Datoteke na hostu
 
@@ -205,7 +205,7 @@ Bez AAAA zapisa (vidi [Prva instalacija](docker.md#prva-instalacija)). Provjerit
 sudo install -d -o ops -g ops /opt/projektrack /opt/projektrack-staging
 ```
 
-Raspakujte provjereni ZIP izdanja u privremeni folder i kopirajte njegove `deploy/docker/` i `deploy/edge/` u `/opt/projektrack/deploy/`, a njegov `deploy/docker/` još jednom u `/opt/projektrack-staging/deploy/`. Kopirajte iz izdanja, nikada iz produkcijskog foldera: on sadrži `.env`, ključ backupa i backupe produkcijske instance.
+Raspakujte provjereni ZIP izdanja u privremeni folder i kopirajte njegove `deploy/docker/` i `deploy/edge/` u `/opt/projektrack/deploy/`, a njegov `deploy/docker/` još jednom u `/opt/projektrack-staging/deploy/`. Kopirajte iz izdanja, nikada iz produkcijskog foldera: on sadrži `.env`, ključ backupa i backupe produkcijske instance. Kopirajte i `deploy/release/` i `resources/release/` na ista mjesta oba foldera: `setup.sh` njima provjerava potpis imagea.
 
 ## 8. Edge proxy
 
@@ -232,11 +232,11 @@ Red sa `sed` upisuje vaše ime hosta na oba mjesta u datoteci. Datoteka mora bit
 
 ## 9. Produkcijska instanca
 
-Izaberite image kao u [Prva instalacija](docker.md#prva-instalacija), korak 1, zatim upišite tajne vrijednosti:
+Nabavite datoteke izdanja kao u [Prva instalacija](docker.md#prva-instalacija), korak 1, zatim upišite tajne vrijednosti:
 
 ```
 cd /opt/projektrack/deploy/docker
-./setup.sh --domain app.example.com --email ops@example.com --image <image> --edge --edge-ip 172.31.250.10
+./setup.sh --domain app.example.com --email ops@example.com --release <folder> --edge --edge-ip 172.31.250.10
 ```
 
 Instanca koristi mrežu `172.31.240.0/24` i pridružuje se mreži `edge` pod aliasom `projektrack-proxy`, na koji prosljeđuje datoteka stranice. Još je ne pokrećite: prvo dolazi e-mail.
@@ -328,7 +328,7 @@ Staging radi na istom hostu, samo sa sintetičkim podacima. Svako ažuriranje id
 
 ```
 cd /opt/projektrack-staging/deploy/docker
-./setup.sh --domain staging.example.com --email ops@example.com --image <image> --network 172.31.241 --edge
+./setup.sh --domain staging.example.com --email ops@example.com --release <folder> --network 172.31.241 --edge
 sed -i -e 's/^EDGE_ALIAS=.*/EDGE_ALIAS=projektrack-staging-proxy/' -e 's/^MAIL_MAILER=.*/MAIL_MAILER=log/' .env
 echo 'COMPOSE_PROJECT_NAME=projektrack-staging' >> .env
 ```
@@ -404,7 +404,7 @@ cd /opt/projektrack/deploy/docker
 ./projektrack update /path/to/release
 ```
 
-Naredba provjerava potpis, pravi backup i snimak, uključuje režim održavanja, migrira, provjerava stanje i pri grešci se automatski vraća: [Ažuriranja](docker.md#ažuriranja). Običan `docker compose up -d` s novijim imageom odbija migracije na čekanju na bazi koja sadrži podatke. To je namjerno: migrirao bi bez backupa i bez puta nazad.
+Naredba provjerava potpis, pravi backup i snimak, uključuje režim održavanja, migrira, provjerava stanje i pri grešci se automatski vraća: [Ažuriranja](docker.md#ažuriranja). Poslije nje kopirajte i novi `deploy/docker/` i, jednom za cijeli server, `deploy/edge/`, pa tamo pokrenite `docker compose up -d`, prvo na stagingu: popravljeni web server, baza i keš dolaze samo s tim datotekama. Običan `docker compose up -d` s novijim imageom odbija migracije na čekanju na bazi koja sadrži podatke. To je namjerno: migrirao bi bez backupa i bez puta nazad.
 
 Dok prvo potpisano izdanje ne postoji, image izgrađen iz izvornog koda (`docker build -f deploy/docker/Dockerfile -t projektrack:<commit> .` u `/opt/projektrack-src`) može zamijeniti pokrenuti samo ako ne donosi izmjene baze: postavite `PROJEKTRACK_IMAGE` u `.env` i pokrenite `docker compose up -d`, opet prvo na stagingu.
 

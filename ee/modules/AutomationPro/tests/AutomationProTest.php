@@ -8,6 +8,8 @@
 use App\Ai\Answer;
 use App\Ai\Gateway;
 use App\Authorization\RoleManager;
+use App\Automation\Automations;
+use App\Automation\Happened;
 use App\I18n\TenantLanguages;
 use App\Integrations\Webhook;
 use App\Licensing\InstanceId;
@@ -25,9 +27,13 @@ use Carbon\CarbonImmutable;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
+use Laravel\Sanctum\Sanctum;
+use Modules\Automation\Domain\Definition;
 use Modules\Automation\Domain\Rule;
 use Modules\Automation\Domain\RuleNotice;
 use Modules\Automation\Domain\RuleVersion;
@@ -40,7 +46,9 @@ use Modules\AutomationPro\Domain\Connection;
 use Modules\AutomationPro\Domain\Connections;
 use Modules\AutomationPro\Domain\StepMail;
 use Modules\Crm\Domain\Company;
+use Modules\Invoices\Domain\Invoice;
 use Modules\Projects\Domain\Project;
+use Modules\Quotes\Domain\QuoteLine;
 use Modules\Work\Domain\Issue;
 use Modules\Work\Domain\IssueComment;
 use Modules\Work\Domain\IssueLabel;
@@ -838,3 +846,271 @@ it('ends the call of a connection at an endless answer (S-1779, AUT-7)', functio
     app(Connections::class)->send($out, ['x' => 1]);
     expect($took)->toBe([20480, 0]);
 });
+
+/** A step that drafts an invoice of one line. @return array{do: string, settings: array<string, mixed>} */
+function invoiceStep(string $price): array
+{
+    $customer = Company::query()->firstOrFail();
+    $customer->update(['currency' => 'BAM']);
+
+    return ['do' => 'automation_pro.invoice', 'settings' => ['customer' => $customer->id, 'line' => 'Maintenance', 'quantity' => '1', 'price' => $price]];
+}
+
+function viewerRole(): Role
+{
+    $role = Role::query()->create(['name' => 'Viewer', 'key' => 'viewer'])->refresh();
+    app(RoleManager::class)->grant($role, ['automation.view']);
+
+    return $role;
+}
+
+/** What stands in a rule from before S-1944, which only looked at a price when it ran. */
+function priceFromBefore(Rule $rule, string $price): void
+{
+    $version = RuleVersion::query()->findOrFail($rule->current_version_id);
+    $content = $version->content;
+    $content['steps'][0]['settings']['price'] = $price;
+    DB::table('automation_rule_versions')->where('id', $version->id)->update(['content' => json_encode($content)]);
+}
+
+it('keeps the price of an invoice step in one spelling and drafts with it (S-1944)', function (string $sent, string $kept) {
+    app(TenantModules::class)->enable('invoices');
+    app()->forgetScopedInstances();
+    // The page sends "1.500,00" of a Bosnian as 1500.00; other programs may still send a comma.
+    $rule = proRule('work.created', [invoiceStep($sent)]);
+    expect(RuleVersion::query()->findOrFail($rule->current_version_id)->content['steps'][0]['settings']['price'])->toBe($kept);
+    $this->get('/automation')->assertInertia(fn (AssertableInertia $p) => $p->where('rules.0.wrong', []));
+
+    proIssue('One');
+    proWork();
+    expect(Run::query()->sole()->status)->toBe('done');
+    $invoice = Invoice::query()->with('lines')->sole();
+    expect($invoice->lines->sole()->net_minor)->toBe(150000)->and($invoice->currency)->toBe('BAM');
+})->with([['1500.00', '1500.00'], ['1500,00', '1500.00'], ['1500', '1500']]);
+
+it('refuses a price nobody can read when the rule is saved, by page and API, and saves nothing (S-1944)', function (string $price) {
+    app(TenantModules::class)->enable('invoices');
+    app()->forgetScopedInstances();
+    $rule = ['name' => 'R', 'project_id' => null, 'trigger' => 'work.created', 'on' => [], 'query' => '', 'steps' => [say('x'), invoiceStep($price)]];
+    $said = 'The price cannot be read. An amount has at most two digits after the point, for example 450.00.';
+    $this->actingAs($this->admin)->post('/automation', $rule)->assertSessionHasErrors(['steps.1.settings.price' => $said]);
+    Sanctum::actingAs($this->admin, ['*']);
+    $this->postJson('/api/v1/automation', $rule)->assertUnprocessable()->assertJsonPath('errors', ['steps.1.settings.price' => [$said]]);
+    expect(Rule::query()->count())->toBe(0);
+})->with(['1.500', '1.500,00', '1,500.00', '-5', '1234567890', 'abc']);
+
+it('marks a rule from before whose price nobody can read, and drafts nothing until it is saved again (S-1944)', function () {
+    app(TenantModules::class)->enable('invoices');
+    app()->forgetScopedInstances();
+    $rule = proRule('work.created', [invoiceStep('450.00')]);
+    priceFromBefore($rule, '1.500,00');
+    $said = 'The price cannot be read. An amount has at most two digits after the point, for example 450.00.';
+    $this->get('/automation')->assertInertia(fn (AssertableInertia $p) => $p->where('rules.0.wrong', ['steps.0.settings.price' => $said]));
+    $this->get("/automation/{$rule->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('rule.wrong', ['steps.0.settings.price' => $said]));
+    proIssue('One');
+    proWork();
+    expect(Run::query()->sole()->status)->toBe('failed')->and(Invoice::query()->count())->toBe(0);
+    $this->put("/automation/{$rule->id}/switch", ['enabled' => true])->assertSessionHasErrors('steps.0.settings.price');
+
+    $this->put("/automation/{$rule->id}", ['name' => 'R', 'project_id' => null, 'trigger' => 'work.created', 'on' => [], 'query' => '', 'steps' => [invoiceStep('1500.00')], 'version' => 1])->assertSessionHasNoErrors();
+    $this->get('/automation')->assertInertia(fn (AssertableInertia $p) => $p->where('rules.0.wrong', []));
+    proIssue('Two');
+    proWork();
+    expect(Invoice::query()->with('lines')->sole()->lines->sole()->net_minor)->toBe(150000);
+});
+
+it('finds such a price in a part of another step, and leaves alone what can be read or is filled in later (S-1944)', function () {
+    app(TenantModules::class)->enable('invoices');
+    app()->forgetScopedInstances();
+    $wrong = fn (string $price): array => app(Definition::class)->wrong([say('x'), ['do' => 'automation_pro.if', 'settings' => ['query' => 'priority = high', 'then' => [invoiceStep($price)], 'else' => []]]]);
+    expect(array_keys($wrong('1.500,00')))->toBe(['steps.1.settings.then.0.settings.price'])
+        ->and($wrong('1500,00'))->toBe([])->and($wrong('{{ hook.title }}'))->toBe([]);
+
+    $rule = proRule('work.created', [invoiceStep('{{task.title}}')]);
+    // A comma that could always be read goes on working.
+    priceFromBefore($second = proRule('work.created', [invoiceStep('450.00')]), '1500,00');
+    $this->put("/automation/{$second->id}/switch", ['enabled' => true])->assertSessionHasNoErrors();
+    proIssue('99.50');
+    proWork();
+    expect(Invoice::query()->with('lines')->get()->map(fn (Invoice $i) => $i->lines->sole()->net_minor)->sort()->values()->all())->toBe([9950, 150000])
+        ->and($rule->refresh()->paused)->toBeNull();
+});
+
+it('shows the price to who may only see rules and lets nobody else change it (S-1944)', function () {
+    app(TenantModules::class)->enable('invoices');
+    app()->forgetScopedInstances();
+    $rule = proRule('work.created', [invoiceStep('1500.00')]);
+    $change = ['name' => 'R', 'project_id' => null, 'trigger' => 'work.created', 'on' => [], 'query' => '', 'steps' => [invoiceStep('1.00')], 'version' => 1];
+    $viewer = proUser('employee', 'Viewer');
+    app(RoleManager::class)->assign($viewer, viewerRole());
+    app()->forgetScopedInstances();
+    auth()->logout();
+    $this->flushSession()->actingAs($viewer)->get("/automation/{$rule->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('rule.steps.0.settings.price', '1500.00')->where('canManage', false));
+    $this->put("/automation/{$rule->id}", $change)->assertForbidden();
+    Sanctum::actingAs($viewer, ['*']);
+    $this->putJson("/api/v1/automation/{$rule->id}", $change)->assertForbidden();
+    expect($rule->refresh()->name)->not->toBe('R');
+});
+
+it('refuses such a price in a step that drafts a quote too, and keeps one it can read (S-1944, S-1892)', function () {
+    app(TenantModules::class)->enable('quotes');
+    app()->forgetScopedInstances();
+    $rule = fn (string $price): array => ['name' => 'R', 'project_id' => null, 'trigger' => 'work.created', 'on' => [], 'query' => '', 'steps' => [['do' => 'automation_pro.quote', 'settings' => ['customer' => Company::query()->firstOrFail()->id, 'title' => 'T', 'line' => 'L', 'quantity' => '1', 'price' => $price]]]];
+    $this->actingAs($this->admin)->post('/automation', $rule('1.500,00'))->assertSessionHasErrors('steps.0.settings.price');
+    $this->post('/automation', $rule('1500,00'))->assertSessionHasNoErrors();
+    expect(RuleVersion::query()->sole()->content['steps'][0]['settings']['price'])->toBe('1500.00');
+});
+
+/*
+ * S-1889: a rule keeps a value for its later steps, and another one goes on after an approval.
+ */
+
+/** @return array{do: string, settings: array<string, mixed>} */
+function keepAs(string $name, string $text): array
+{
+    return ['do' => 'automation_pro.keep', 'settings' => ['name' => $name, 'text' => $text]];
+}
+
+/**
+ * @param  list<string>  $who
+ * @return array{do: string, settings: array<string, mixed>}
+ */
+function askThem(array $who, string $subject): array
+{
+    return ['do' => 'automation_pro.approve', 'settings' => ['who' => $who, 'mode' => 'one', 'subject' => $subject, 'days' => '3', 'then' => [], 'else' => []]];
+}
+
+function answerIt(User $who, string $subject, bool $yes): void
+{
+    auth()->logout();
+    test()->flushSession()->actingAs($who)->post('/approvals/'.Approval::query()->where('subject', $subject)->where('status', 'open')->sole()->id, ['approved' => $yes, 'comment' => 'because of the secret'])->assertSessionHasNoErrors();
+}
+
+it('keeps a value for later steps, also after a wait of three days, and forgets it with the run', function () {
+    $wait = ['do' => 'automation_pro.wait', 'settings' => ['unit' => 'days', 'amount' => '3']];
+    $rule = proRule('work.created', [keepAs('order', 'No. {{task.title}}'), $wait, say('Order: {{kept.order}}')]);
+    $issue = proIssue('4711');
+    proWork();
+    app(Issues::class)->change($issue->id, ['title' => 'Something else'], null, null, $this->admin);
+    $this->travel(73)->hours();
+    proWork(true);
+    $run = Run::query()->where('automation_rule_id', $rule->id)->sole();
+    expect(IssueComment::query()->sole()->body)->toBe('Order: No. 4711')->and($run->status)->toBe('done')->and($run->state)->toBeNull()
+        ->and($run->log[0]['what'])->toContain('order')->not->toContain('4711');
+});
+
+it('keeps at most 500 characters of a value, and never fills in words a value holds', function () {
+    proRule('work.created', [keepAs('text', '{{task.title}}'), keepAs('long', str_repeat('ä', 600)), say('{{kept.text}}|{{kept.long}}')]);
+    proIssue('{{person}} {{kept.long}}');
+    proWork();
+    expect(IssueComment::query()->sole()->body)->toBe('{{person}} {{kept.long}}|'.str_repeat('ä', 500));
+});
+
+it('keeps at most 20 values in a run', function () {
+    $rule = proRule('work.created', [say('x')]);
+    $source = app(Automations::class)->source('automation_pro');
+    $values = array_fill_keys(array_map(fn (int $i): string => 'kept.'.chr(96 + $i), range(1, 20)), 'x');
+    $act = fn (string $name) => $source->act('automation_pro.keep', ['name' => $name, 'text' => 'y'], new Happened('work.created', null, null, null, [], $values), $this->admin, false);
+    expect($act('a')->values)->toBe(['kept.a' => 'y'])->and(fn () => $act('zz'))->toThrow(ValidationException::class)->and($rule->id)->not->toBeNull();
+});
+
+it('refuses a word nothing before has kept, and a name that is no word', function () {
+    $save = fn (array $steps) => $this->actingAs($this->admin)->post('/automation', ['name' => 'No', 'project_id' => null, 'trigger' => 'work.created', 'on' => [], 'query' => '', 'steps' => $steps]);
+    $save([say('{{kept.order}}'), keepAs('order', 'x')])->assertSessionHasErrors('steps.0.settings.text');
+    $save([keepAs('Order 1', 'x')])->assertSessionHasErrors('steps.0.settings.name');
+    $save([keepAs('order', 'x'), say('{{kept.order}}')])->assertSessionHasNoErrors();
+});
+
+it('counts a value kept from words of AI as one of AI until a person says yes to it', function (?bool $yes) {
+    proAi('Dear customer');
+    Notification::fake();
+    $ai = ['do' => 'automation_pro.ai', 'settings' => ['way' => 'draft', 'text' => '{{task.title}}', 'about' => 'a reply', 'language' => '']];
+    $mail = ['do' => 'automation_pro.mail', 'settings' => ['to' => 'customer@example.test', 'subject' => 'News', 'text' => '{{kept.second}}']];
+    $rule = proRule('work.created', [$ai, keepAs('first', '{{ai.answer}}'), keepAs('second', 'Hello: {{kept.first}}'), ...($yes === null ? [] : [askThem([$this->boss->id], 'Send?')]), $mail]);
+    proIssue('A question');
+    proWork();
+    if ($yes !== null) {
+        expect(Approval::query()->sole()->detail)->toContain('Hello: Dear customer');
+        answerIt($this->boss, 'Send?', $yes);
+        proWork();
+    }
+    expect(Run::query()->where('automation_rule_id', $rule->id)->sole()->status)->toBe($yes === true ? 'done' : 'failed');
+    Notification::assertSentOnDemandTimes(StepMail::class, $yes === true ? 1 : 0);
+})->with(['nobody asked' => [null], 'a no' => [false], 'a yes' => [true]]);
+
+it('counts a value as one of AI that was kept after the yes', function () {
+    proAi('Dear customer');
+    Notification::fake();
+    $ai = ['do' => 'automation_pro.ai', 'settings' => ['way' => 'draft', 'text' => '{{task.title}}', 'about' => 'a reply', 'language' => '']];
+    $mail = ['do' => 'automation_pro.mail', 'settings' => ['to' => 'customer@example.test', 'subject' => 'News', 'text' => '{{kept.text}}']];
+    $rule = proRule('work.created', [askThem([$this->boss->id], 'Start?'), $ai, keepAs('text', '{{ai.answer}}'), $mail]);
+    proIssue('A question');
+    proWork();
+    answerIt($this->boss, 'Start?', true);
+    proWork();
+    expect(Run::query()->where('automation_rule_id', $rule->id)->sole()->status)->toBe('failed');
+    Notification::assertSentOnDemandTimes(StepMail::class, 0);
+});
+
+it('starts another rule when an approval is given, refused or over, with subject and outcome only', function () {
+    $note = fn (string $outcome): Rule => proRule('automation_pro.approval', [['do' => 'automation_pro.note', 'settings' => ['text' => '{{approval.subject}}: {{approval.outcome}} by {{person}}']]], ['on' => ['outcome' => $outcome]]);
+    $rules = ['approved' => $note('approved'), 'refused' => $note('refused'), 'expired' => $note('expired')];
+    proRule('work.created', [askThem([$this->boss->id], '{{task.title}}')]);
+    foreach (['Yes', 'No', 'Late'] as $title) {
+        proIssue($title);
+    }
+    proWork();
+    answerIt($this->boss, 'Yes', true);
+    answerIt($this->boss, 'No', false);
+    proWork();
+    $this->travel(4)->days();
+    proWork(true);
+    proWork(true);
+    $said = fn (string $outcome): array => Run::query()->where('automation_rule_id', $rules[$outcome]->id)->where('status', 'done')->get()->map(fn (Run $r): string => $r->log[0]['what'])->all();
+    // The outcome is said in the language of the company, as every word of a rule.
+    $word = fn (string $status): string => __("automation_pro:status.{$status}", [], app(TenantLanguages::class)->official());
+    expect($said('approved'))->toBe(["Note: Yes: {$word('approved')} by Boss"])->and($said('refused'))->toBe(["Note: No: {$word('refused')} by Boss"])->and($said('expired'))->toBe(["Note: Late: {$word('expired')} by"])
+        ->and(json_encode(DB::table('automation_runs')->pluck('log')))->not->toContain('because of the secret');
+});
+
+it('keeps the mark of AI on the subject of an approval nobody said yes to', function (bool $yes) {
+    proAi('Buy now');
+    Notification::fake();
+    $rule = proRule('automation_pro.approval', [['do' => 'automation_pro.mail', 'settings' => ['to' => 'customer@example.test', 'subject' => 'News', 'text' => '{{approval.subject}}']]]);
+    proRule('work.created', [['do' => 'automation_pro.ai', 'settings' => ['way' => 'draft', 'text' => '{{task.title}}', 'about' => 'a title', 'language' => '']], askThem([$this->boss->id], '{{ai.answer}}')]);
+    proIssue('A question');
+    proWork();
+    answerIt($this->boss, 'Buy now', $yes);
+    proWork();
+    expect(Run::query()->where('automation_rule_id', $rule->id)->sole()->status)->toBe($yes ? 'done' : 'failed');
+    Notification::assertSentOnDemandTimes(StepMail::class, $yes ? 1 : 0);
+})->with(['yes' => [true], 'no' => [false]]);
+
+it('tells a decided approval once, also when two answers come at the same time', function () {
+    proRule('work.created', [askThem([$this->boss->id], 'Once')]);
+    proIssue('x');
+    proWork();
+    Event::fake([Happened::class]);
+    answerIt($this->boss, 'Once', true);
+    $id = Approval::query()->sole()->id;
+    app(Approvals::class)->close($id);
+    app(Approvals::class)->close($id);
+    Event::assertDispatchedTimes(Happened::class, 1);
+});
+
+it('lets words of AI into a quote only after a person said yes to them (S-1892)', function (?bool $yes) {
+    app(TenantModules::class)->enable('quotes');
+    app()->forgetScopedInstances();
+    proAi('Work on the start page');
+    $ai = ['do' => 'automation_pro.ai', 'settings' => ['way' => 'draft', 'text' => '{{task.title}}', 'about' => 'a line', 'language' => '']];
+    $quote = ['do' => 'automation_pro.quote', 'settings' => ['customer' => Company::query()->firstOrFail()->id, 'title' => 'Start page', 'line' => '{{ai.answer}}', 'quantity' => '1', 'price' => '80.00']];
+    $rule = proRule('work.created', [$ai, ...($yes === null ? [] : [askThem([$this->boss->id], 'In a quote?')]), $quote]);
+    proIssue('A question');
+    proWork();
+    if ($yes !== null) {
+        answerIt($this->boss, 'In a quote?', $yes);
+        proWork();
+    }
+    expect(Run::query()->where('automation_rule_id', $rule->id)->sole()->status)->toBe($yes === true ? 'done' : 'failed')
+        ->and(QuoteLine::query()->pluck('description')->all())->toBe($yes === true ? ['Work on the start page'] : []);
+})->with(['nobody asked' => [null], 'a no' => [false], 'a yes' => [true]]);

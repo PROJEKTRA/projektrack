@@ -105,7 +105,7 @@ class RecurringInvoiceController extends Controller
         ]);
 
         return [
-            'company_id' => $request->string('company_id')->toString(), 'title' => $request->string('title')->toString(), 'starts_on' => $request->string('starts_on')->toString(), 'months' => $request->integer('months'),
+            'company_id' => $request->string('company_id')->lower()->toString(), 'title' => $request->string('title')->toString(), 'starts_on' => $request->string('starts_on')->toString(), 'months' => $request->integer('months'),
             'ends_on' => $request->filled('ends_on') ? $request->string('ends_on')->toString() : null, 'in_advance' => $request->boolean('in_advance'), 'lines' => InvoiceController::lines($request),
             'contract_id' => $request->filled('contract_id') ? $request->string('contract_id')->lower()->toString() : null,
         ];

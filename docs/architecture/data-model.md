@@ -705,6 +705,7 @@ erDiagram
 | text_blocks | Used by quotes, invoices, emails. | 0.10 |
 | document_deliveries | Index `(tenant_id, document_type, document_id)`. | 0.9 |
 | shared_links | Token at least 128 bits, only the hash is stored. Default expiry 30 days. `purpose` = report_signoff, quote_acceptance, roadmap, portal_invite, download, csat. | 0.9 |
+| second_looks | Questions to a second person before a quote or an invoice goes out (S-1890, S-1891): `record_type`, `record_id`, `action` (send, finalize, cancel, credit), `mark` (hash of what was shown), amount, `status` (open, approved, refused, replaced), who asked and answered, `used_at`. `details` and `reason` are encrypted. A yes counts once. | 0.33 |
 | api_tokens | Personal access tokens with scopes. 0.9 uses the token library's column names: `token` (SHA-256 of the secret, unique), `abilities` (scopes), `tokenable` (the user); revoking deletes the row (audited), so there is no `revoked_at` (S-0913). | 0.9 |
 | oauth_clients, oauth_grants | Apps, ecosystem plugins, MCP clients. | 1.0 |
 | webhooks, webhook_deliveries | HMAC-signed; SSRF-checked target; exponential retry; disabled after repeated failure. | 1.0 |
@@ -2425,7 +2426,7 @@ erDiagram
 | issue_history | Append-only change log; feeds PQL `WAS`/`CHANGED` operators and burndown. | 1.0 |
 | custom_fields and values | `entity_type` allows reuse on work packages, service requests, ideas. Typed value columns keep PQL filters index-friendly on all engines; index `(tenant_id, custom_field_id, value_string)`, `(tenant_id, custom_field_id, value_number)`, `(tenant_id, custom_field_id, value_date)`, `(tenant_id, entity_type, entity_id)`. Multi-select = several rows. Built with one name per field and its choices, projects and types as JSON on `custom_fields`: few rows, read whole once per request. | 1.0 |
 | boards, board_columns, sprints | `board_type` = kanban, scrum. Sprint capacity reduced by absences. | 1.0 |
-| As built (Work) | `work_projects` (short name and next number of a project), `issue_types`, `issue_type_projects` (what a project does otherwise), `issues`, `issue_events` (history, append-only), `issue_comments`, `issue_links`, `issue_watchers`, `issue_labels` (the name itself), `issue_files`, `sprints` (plan and result as JSON), `boards` (one per project, columns as JSON). The number shown (`PRO-12`) is put together from both parts and not stored. `status` is the key in the workflow, `status_category` a copy for lists. | 1.0 |
+| As built (Work) | `work_projects` (short name and next number of a project), `issue_types`, `issue_type_projects` (what a project does otherwise), `issues`, `issue_events` (history, append-only; `run_id` names the run of a rule that made the change, S-2013), `issue_comments`, `issue_links`, `issue_watchers`, `issue_labels` (the name itself), `issue_files`, `sprints` (plan and result as JSON), `boards` (one per project, columns as JSON). The number shown (`PRO-12`) is put together from both parts and not stored. `status` is the key in the workflow, `status_category` a copy for lists. | 1.0 |
 | saved_filters | PQL text stored with English keywords; field names resolved at runtime. Built as `work_filters` (owner, name, query, shared) with `work_filter_tiles` (who has it on the dashboard). | 1.0 |
 | issue_times | Built 11.12.2026: minutes a person booked on a task, with `time_entry_id` as a soft reference. The time entry alone counts for controlling and invoices; emptying it in the timesheet removes these rows. Instead of `time_entries.issue_id`, because one cell of the timesheet can hold the time of several tasks. | 1.0 |
 
@@ -2573,7 +2574,7 @@ erDiagram
 
 ## 15. Automation, approvals and SLA
 
-Built in 1.0 (see the amendment of ADR-0007): `automation_rules` (`project_id` empty = whole company, `trigger`, `owner_id`, `enabled`, `paused`, `next_run_at`), `automation_rule_versions` (`definition` as JSON, immutable) and `automation_runs` (status, item, log, steps left, `resume_at`, chain). Runs, waits, logs and counters of the plan below are one table, `automation_runs`. Templates are shipped with the modules. Business adds `automation_connections` (webhooks in and out; secret encrypted, token as SHA-256), `automation_approvals` and `automation_approval_votes`. The other tables are planned.
+Built in 1.0 (see the amendment of ADR-0007): `automation_rules` (`project_id` empty = whole company, `trigger`, `owner_id`, `runs_as_id` (a service account in place of the owner, without a foreign key so that a rule stops when it is gone), `enabled`, `paused`, `next_run_at`), `automation_rule_versions` (`definition` as JSON, immutable) and `automation_runs` (status, item, `item_id` since 0.33, log, steps left, `resume_at`, chain). `automation_heard` keeps what happened for 30 days, encrypted, so that a rule can be tried on it (S-2015). Runs, waits, logs and counters of the plan below are one table, `automation_runs`. Templates are shipped with the modules. Business adds `automation_connections` (webhooks in and out; secret encrypted, token as SHA-256), `automation_approvals`, `automation_approval_votes` and `automation_accounts` (the users of the kind Service that rules may run as, S-2006). The other tables are planned.
 
 ```mermaid
 erDiagram
@@ -2767,6 +2768,24 @@ erDiagram
 ---
 
 ## 16. Service desk
+
+Built in 0.32 (S-1893 to S-1896, S-1970 to S-1994, ADR-0012), smaller than the target model below. A request is a task: status, assignee, notes and time stay in the tables of Tasks, which are reached through `Modules\Work\Contracts\Tasks` only. Every table carries the tenant in its foreign keys:
+
+| Table | What it holds |
+|---|---|
+| service_desk_settings | One row for each tenant: next number of a request, how staff are named to customers, the greeting in each language. |
+| portal_accounts | Ties an account of the type portal to one customer and one contact: invited, confirmed, closed, and whether it sees all requests. Unique `(tenant_id, user_id, company_id)`. Takes the place of `contacts.portal_user_id`. |
+| request_types | A kind of request: texts by language and up to 20 questions as JSON, type and priority of the task. |
+| service_places | Project and work package for the requests of a customer, for all kinds or for one. |
+| service_public_statuses | What customers read for a status of a workflow; no row for the usual word. |
+| service_requests | Number, customer, contact, requester, subject, answers with the question as it was worded, channel, public status, and the task (`issue_id`, null while it waits for a project). Unique `(tenant_id, number)` and `(tenant_id, sent_key)`. |
+| service_messages | What both sides wrote. Append-only: only the text can be removed, with who and when. Notes of staff are comments of the task and never here. |
+| service_message_files | Files of a message; the file itself is in `files`. |
+| service_events | History of a request for staff. Append-only, without texts of customers. |
+| service_mails | One mail to one address: kind, language, queued, sent or failed. |
+| service_mail_stops | Which mails an address does not want: of one request, of one kind, or all. |
+
+Target model:
 
 ```mermaid
 erDiagram

@@ -25,39 +25,58 @@ class BankHashes implements HashedByKey
         if ($earlier === []) {
             return null;
         }
-        DB::table('bank_accounts')->whereNotNull('iban_enc')->chunkById(200, function (Collection $accounts): void {
+        $twice = 0;
+        DB::table('bank_accounts')->whereNotNull('iban_enc')->chunkById(200, function (Collection $accounts) use (&$twice): void {
             foreach ($accounts as $account) {
                 $iban = self::open($account->iban_enc);
                 $hash = $iban === null ? null : BankAccount::hash($iban);
-                // An account that was entered twice since a change by hand: one of the two is found, that is enough.
-                if ($hash !== null && $hash !== $account->iban_hash && ! DB::table('bank_accounts')->where('tenant_id', $account->tenant_id)->where('iban_hash', $hash)->exists()) {
+                if ($hash === null || $hash === $account->iban_hash) {
+                    continue;
+                }
+                // Entered twice since a change by hand: one of the two is found, and somebody has to look at both.
+                if (DB::table('bank_accounts')->where('tenant_id', $account->tenant_id)->where('iban_hash', $hash)->exists()) {
+                    $twice++;
+                } else {
                     DB::table('bank_accounts')->where('id', $account->id)->update(['iban_hash' => $hash]);
                 }
             }
         });
 
-        $lost = 0;
+        $lost = $stay = 0;
         foreach (DB::table('bank_rules')->distinct()->pluck('tenant_id') as $tenant) {
-            $lost += is_string($tenant) ? $this->payers($tenant, $earlier) : 0;
+            if (is_string($tenant)) {
+                ['lost' => $forgotten, 'stay' => $unknown] = $this->payers($tenant, $earlier);
+                $lost += $forgotten;
+                $stay += $unknown;
+            }
         }
+        $said = array_filter([
+            $lost === 0 ? '' : "Remembered payers that stand in no bank statement and were forgotten: {$lost}. The next payment asks for the customer again.",
+            $stay === 0 ? '' : "Remembered payers that stay as they are: {$stay}. No key opens the account of some payments, so they could not be looked up. Is an earlier key missing in APP_PREVIOUS_KEYS? Then add it and run this once more.",
+            $twice === 0 ? '' : "Bank accounts that were entered twice: {$twice}. The same number stands in two accounts of a company, so a statement could be taken in twice. Look at the list of bank accounts.",
+        ]);
 
-        return $lost === 0 ? null : "Remembered payers that stand in no bank statement and were forgotten: {$lost}. The next payment asks for the customer again.";
+        return $said === [] ? null : implode(PHP_EOL, $said);
     }
 
     /**
      * A rule holds no account, only its hash: the account is looked for among the payments.
      *
      * @param  list<string>  $earlier
+     * @return array{lost: int, stay: int} the second while there is a payment no key opens: it may be one of theirs
      */
-    private function payers(string $tenant, array $earlier): int
+    private function payers(string $tenant, array $earlier): array
     {
+        $closed = false;
         /** @var array<string, string> $left hash => id of the rule */
         $left = DB::table('bank_rules')->where('tenant_id', $tenant)->pluck('id', 'iban_hash')->all();
         DB::table('bank_transactions')->where('tenant_id', $tenant)->whereNotNull('counterparty_iban_enc')
-            ->select(['id', 'counterparty_iban_enc'])->chunkById(500, function (Collection $transactions) use ($tenant, $earlier, &$left): bool {
+            ->select(['id', 'counterparty_iban_enc'])->chunkById(500, function (Collection $transactions) use ($tenant, $earlier, &$left, &$closed): bool {
                 foreach ($transactions as $transaction) {
                     $iban = self::open($transaction->counterparty_iban_enc);
                     if ($iban === null) {
+                        $closed = true;
+
                         continue;
                     }
                     $hash = BankAccount::hash($tenant.'|'.$iban);
@@ -82,7 +101,11 @@ class BankHashes implements HashedByKey
                 return $left !== [];
             });
 
-        return $left === [] ? 0 : DB::table('bank_rules')->whereIn('id', array_values($left))->delete();
+        if ($left === [] || $closed) {
+            return ['lost' => 0, 'stay' => count($left)];
+        }
+
+        return ['lost' => DB::table('bank_rules')->whereIn('id', array_values($left))->delete(), 'stay' => 0];
     }
 
     private static function open(#[\SensitiveParameter] mixed $value): ?string

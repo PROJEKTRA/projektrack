@@ -453,7 +453,7 @@ final class Orders
     /** @return list<User> who may sell licenses, the longest here first */
     public function managers(): array
     {
-        return array_values(User::query()->where('user_type', '!=', 'portal')->whereNull('deactivated_at')->orderBy('id')->get()->filter(fn (User $u): bool => $this->permissions->allows($u, 'licensing.subscriptions.manage'))->all());
+        return array_values(User::query()->whereNotIn('user_type', ['portal', 'service'])->whereNull('deactivated_at')->orderBy('id')->get()->filter(fn (User $u): bool => $this->permissions->allows($u, 'licensing.subscriptions.manage'))->all());
     }
 
     public function log(LicenseOrder $order, string $event, ?User $actor): void

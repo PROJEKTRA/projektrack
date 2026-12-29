@@ -132,12 +132,22 @@ final class FileStore
             $scan = $this->scanner->scan($contents, $field);
         } catch (ScanRefused $refused) {
             // Type only; never the file name.
-            $this->audit->record('files.refused', null, ['context' => $context, 'mime' => $mime, 'reason' => $refused->reason], $uploader);
+            $refused->entry = ['context' => $context, 'mime' => $mime, 'reason' => $refused->reason];
+            $this->noteRefusal($refused, $uploader);
 
             throw $refused;
         }
 
         return ['mime' => $mime, 'contents' => $contents, 'scan' => $scan];
+    }
+
+    /**
+     * The entry of a refusal once more, for who kept the file inside a transaction: that took the entry back with all the rest.
+     * Not by DB::afterRollBack: writing there would run what the transaction had put off until its commit.
+     */
+    public function noteRefusal(ScanRefused $refused, User $uploader): void
+    {
+        $this->audit->record('files.refused', null, $refused->entry ?? ['reason' => $refused->reason], $uploader);
     }
 
     /** A signed link for this user, valid for config uploads.link_minutes. */

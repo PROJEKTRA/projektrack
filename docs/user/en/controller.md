@@ -266,6 +266,22 @@ Fee and interest are asked for in the letter but not added to the invoice, so **
 
 Rounding and the minimum billing count once for each person, work package, role, day and contract, as each role is a line with its own price.
 
+## Second look: a second person approves before it goes out
+
+When your company has set an amount, a quote or an invoice from that amount on goes out only after a second person approved it. Below the amount nothing changes.
+
+1. On the draft, choose **Ask for approval** under **Second look**. Everybody who may approve gets a notice, and it stands on their dashboard.
+2. The other person opens the draft and chooses **Approve**, or **Refuse** with a reason. Nobody can approve what they wrote, changed last or asked for.
+3. After the approval, send the quote or issue the invoice as always. An invoice gets its number only then.
+
+An approval is for exactly what was shown. When a price, a text, the tax case or the day it is due changes, ask again. Only the number of the fiscal receipt may be added afterwards. Each approval counts once.
+
+A quote counts with everything the customer could choose, without tax. An invoice counts with tax and before down payments are taken off. A quote or an invoice in a currency without a rate of today always needs the approval.
+
+Cancellations, corrections and credit notes from the amount on need it as well: the window says so and offers **Ask for approval**. After the approval, do it again with the same reason and the same amounts.
+
+A repeated invoice waits as a draft, and whoever may approve is asked at once. What was issued before the company switched this on stays as it is.
+
 <!-- help: Invoices::Invoice -->
 ## Before issuing, numbers and credit notes
 

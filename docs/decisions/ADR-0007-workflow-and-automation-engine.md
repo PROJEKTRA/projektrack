@@ -104,3 +104,11 @@ Negative and risks:
 - Where data goes is decided by who may manage connections, not by who writes rules: a rule chooses a connection by name. Outgoing requests go to public addresses over HTTPS only, without redirects, to the address that was checked (`App\Support\PublicAddress`), signed with HMAC-SHA256. A call from outside brings four texts and nothing else.
 - A rule for one customer is a rule for the company with the condition `customer = "Name"`.
 - Not built: service actor (rules run as their owner), deputies for approvals, e-mail that starts a rule, drafts of quotes, variables (BL-086).
+
+## Amendment, 29.12.2026 (0.33)
+
+- A rule of the whole company can run as a service account instead of its owner (`automation_rules.runs_as_id`, S-2006). An account is a user of the kind Service (ADR-0003): it has a name and roles, counts for no license and cannot sign in. Business only, at most five for a company.
+- The automation module knows accounts only through the contract `App\Automation\ServiceAccounts`. Without a module that serves it, a rule that runs as an account is paused and can be given to a person.
+- Whoever writes steps for an account needs the right to use accounts and every right the account has. Otherwise the rule that nobody writes steps with the rights of somebody else would have a way around it.
+- What happened is kept for 30 days, encrypted, so that a rule can be tried on it before it is switched on (S-2015). It is not an outbox: nothing is delivered from it.
+- Built since: values kept for later steps (S-1889) and drafts of quotes (S-1892). Still not built: deputies for approvals, e-mail that starts a rule (BL-086).

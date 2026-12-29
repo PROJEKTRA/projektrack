@@ -170,6 +170,11 @@ export const USERS = {
         secret: 'PAGESFROMTHERIGH',
         locale: 'ar',
     },
+    desk: {
+        email: 'e2e-desk@example.test',
+        secret: 'REQUESTSOFCLIENT',
+        locale: 'bs',
+    },
     p29: {
         email: 'e2e-p29@example.test',
         secret: 'LEAVEBYTHEHOURAA',
@@ -193,6 +198,17 @@ export const USERS = {
     p30ar: {
         email: 'e2e-p30ar@example.test',
         secret: 'ASSISTANTRIGHTAA',
+        locale: 'ar',
+    },
+    // Rules and service accounts (rules.spec.ts).
+    p33: {
+        email: 'e2e-p33@example.test',
+        secret: 'RULESWITHOUTAMAN',
+        locale: 'bs',
+    },
+    p33ar: {
+        email: 'e2e-p33ar@example.test',
+        secret: 'RULESFROMTHERIGH',
         locale: 'ar',
     },
     p29ar: {

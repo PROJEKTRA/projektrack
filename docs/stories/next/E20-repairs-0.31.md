@@ -218,10 +218,16 @@ Scenario: Selma is told
   When she uploads a template with two such parts
   Then the template is saved, and the page says that 2 parts nothing refers to will not go out
 
+Scenario: Text that no page shows
+  Given a file with the name "Mia" in a header for the first page, and "Different first page" is off
+  When Selma uploads it
+  Then it is refused, and she reads which text is in a header that is switched off
+  And the same holds for text hidden by a style or in a footnote
+
 Scenario: A template from before
   Given a template uploaded with 0.29
   When a new report is written with it
-  Then the part is dropped as well
+  Then the part is dropped as well, and so is text that no page shows
 
 Scenario: Sealed reports stay
   Given a report that was approved and sealed earlier
@@ -284,7 +290,7 @@ User story: As the person who runs the server, I want each part of the stack to 
 
 What exists: the parts of the application run read-only, without extra rights and as a normal user (`compose.yaml`). The database and the cache have only `no-new-privileges`. No part has a limit for memory, processors or processes. The base images of the `Dockerfile` and the images of the stack are named by tag, not by digest. `projektrack update` checks the signature of an image, `projektrack install` does not.
 
-New: limits for every part, with values that can be changed in `.env`; the database and the cache give up the rights they do not need and get a read-only file system with the few folders they write to; every image is named with its digest, and the weekly update of libraries renews them; `install` checks the signature the way `update` does.
+New: limits for every part, with values that can be changed in `.env`; the database and the cache give up the rights they do not need and get a read-only file system with the few folders they write to; every image is named with its digest, and the weekly audit tells which one has to be renewed for the next release; `install` checks the signature the way `update` does.
 
 ```gherkin
 Scenario: A normal start
@@ -296,6 +302,11 @@ Scenario: One part wants too much
   Given a job that takes more memory than its part may have
   Then only that part is stopped and started again
   And the login page answers all the time
+
+Scenario: The cache is full
+  Given the cache holds as much as it may
+  Then it is not ended, and no lock of the sign-in and no waiting job is lost
+  And it takes nothing new until there is room; the system check warned before
 
 Scenario: The database has few rights
   When the test asks the running database for its rights
@@ -335,9 +346,15 @@ Scenario: A visit over IPv6
   Then the audit log names 2001:db8::25
 
 Scenario: Wrong passwords
-  Given somebody at 2001:db8::66 is locked out after wrong passwords
+  Given somebody at 2001:db8:0:66::66 is locked out after wrong passwords
+  Then every other address of the network 2001:db8:0:66::/64 is locked out too, because it is the same subscriber
   When a person at 2001:db8::25 signs in
   Then the sign-in works
+
+Scenario: An own address that changes
+  Given Mia opens the list of sign-in networks from 2001:db8:10:5::a1b2
+  When she adds a network
+  Then the page suggests 2001:db8:10:5::/64 and says why
 
 Scenario: Only IPv4
   Given a server without IPv6

@@ -11,6 +11,7 @@ use App\Update\ReleaseCheck;
 use App\Update\ReleasePackage;
 use App\Update\VersionList;
 use Illuminate\Http\Client\Factory;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -197,19 +198,60 @@ it('S-1877 is done by the scheduler, and only for the operator', function () {
     $this->actingAs($admin)->post('/admin/updates/check')->assertNotFound();
 });
 
-it('S-1877 fetches the files itself only where looking is switched on, and checks them like any other', function () {
-    $zip = $this->site->release('0.31.1');
+/**
+ * A release at an address of the maker, and the signed list that names it; the folder holds nothing else.
+ *
+ * @return array{0: string, 1: array<string, string>} the folder, and what is served by name
+ */
+function releaseAway(SmallSite $site): array
+{
+    $zip = $site->release('0.31.1');
     $folder = dirname($zip);
     $files = ['projektrack-0.31.1.zip' => file_get_contents($zip), 'SHA256SUMS' => file_get_contents($folder.'/SHA256SUMS'), 'SHA256SUMS.sig' => file_get_contents($folder.'/SHA256SUMS.sig')];
     array_map(unlink(...), glob($folder.'/*'));
     $json = (string) json_encode(['kind' => 'versions', 'made_at' => '2027-02-01T10:00:00Z', 'versions' => [['version' => '0.31.1', 'day' => '2027-02-01', 'files' => 'https://downloads.example.com/0.31.1']], 'notices' => []]);
     file_put_contents($folder.'/versions.json', $json);
-    file_put_contents($folder.'/versions.json.sig', sodium_crypto_sign_detached($json, $this->site->secret));
+    file_put_contents($folder.'/versions.json.sig', sodium_crypto_sign_detached($json, $site->secret));
 
+    return [$folder, $files];
+}
+
+it('S-1877 fetches the files itself only where looking is switched on, and checks them like any other', function () {
+    [$folder, $files] = releaseAway($this->site);
     Http::swap(new Factory);
     Http::fake([...collect($files)->mapWithKeys(fn (string $body, string $name): array => ['https://downloads.example.com/0.31.1/'.$name => Http::response($body)])->all(), '*' => Http::response('<html></html>')]);
     expect(problems())->toBe(['none'])->and(ReleasePackage::newest($folder))->toBeNull();
 
     app(VersionList::class)->switch(true);
     expect(problems())->toBe([])->and(ReleasePackage::newest($folder)?->version)->toBe('0.31.1');
+});
+
+it('S-1877 stops a file larger than a release can be while it comes in, and leaves nothing behind', function (string $large, int $limit) {
+    [$folder, $files] = releaseAway($this->site);
+    app(VersionList::class)->switch(true);
+    Http::swap(new Factory);
+    $sizes = [];
+    Http::fake(function (Request $request, array $options) use ($files, $large, &$sizes) {
+        $name = basename($request->url());
+        if ($name === $large) {
+            ($options['progress'] ?? fn () => null)(...$sizes);
+        }
+
+        return Http::response($files[$name] ?? '<html></html>');
+    });
+    // Told before anything came, or seen while it comes.
+    foreach ([[$limit + 1, 0, 0, 0], [0, $limit + 1, 0, 0]] as $sizes) {
+        expect(problems())->toBe(['none'])->and(glob($folder.'/*'))->toHaveCount(2);
+    }
+    $sizes = [$limit, $limit, 0, 0];
+    expect(problems())->toBe([]);
+})->with([['projektrack-0.31.1.zip', 500_000_000], ['SHA256SUMS', 2_097_152], ['SHA256SUMS.sig', 2_097_152]]);
+
+it('S-1877 takes none of the files when one turned out too large in the end', function () {
+    [$folder, $files] = releaseAway($this->site);
+    $files['SHA256SUMS'] .= str_repeat("\n", 2_097_152);
+    app(VersionList::class)->switch(true);
+    Http::swap(new Factory);
+    Http::fake(fn (Request $request) => Http::response($files[basename($request->url())] ?? '<html></html>'));
+    expect(problems())->toBe(['none'])->and(glob($folder.'/*'))->toHaveCount(2);
 });

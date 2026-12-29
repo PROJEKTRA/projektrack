@@ -9,6 +9,8 @@ use App\Api\ApiTokens;
 use App\Auth\AllowedNetworks;
 use App\Auth\LoginThrottle;
 use App\Authorization\RoleManager;
+use App\Doctor\Doctor;
+use App\Doctor\Finding;
 use App\Models\AuditEntry;
 use App\Models\Role;
 use App\Models\Setting;
@@ -16,6 +18,7 @@ use App\Models\User;
 use App\Settings\Settings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\ViewErrorBag;
 
 /*
@@ -66,6 +69,15 @@ it('switches the list on and writes it down', function () {
     anAt('198.51.100.20')->get('/dashboard')->assertOk();
 });
 
+it('suggests the network instead of an own IPv6 address, which changes by itself (S-1950)', function () {
+    $this->actingAs($this->emir)->withSession(['auth.password_confirmed_at' => time()]);
+    $asked = fn (string $ip) => anAt($ip)->get('/admin/sign-in-networks')->assertOk()->inertiaProps('suggested');
+    expect($asked('2001:db8:10:5:a1b2:c3d4:e5f6:1'))->toBe('2001:db8:10:5::/64')->and($asked('203.0.113.7'))->toBe('203.0.113.7')->and($asked('::ffff:203.0.113.7'))->toBe('203.0.113.7');
+    anAt('2001:db8:10:5::1')->put('/admin/sign-in-networks', ['networks' => [['network' => '2001:db8:10:5::/64', 'name' => 'Office']]])->assertSessionHasNoErrors();
+    // The day after, with another address.
+    anAt('2001:db8:10:5:ffff::9')->get('/dashboard')->assertOk();
+});
+
 it('refuses a list without the own address, and what is no network', function () {
     $this->actingAs($this->emir)->withSession(['auth.password_confirmed_at' => time()]);
     $save = fn (string $network, string $name = 'Office') => anAt('203.0.113.7')->put('/admin/sign-in-networks', ['networks' => [['network' => $network, 'name' => $name]]]);
@@ -83,11 +95,38 @@ it('cannot be switched on while a proxy hides the addresses', function () {
     $save()->assertSessionHasErrors(['networks' => __('core:sign_in_networks.proxy')]);
     expect(__('core:sign_in_networks.proxy'))->toContain('TRUSTED_PROXIES');
     // Named, it works; when every address is believed, a visitor could write any into the header.
-    config(['trustedproxy.proxies' => '0.0.0.0/0']);
-    $save()->assertSessionHasErrors('networks');
+    foreach (['0.0.0.0/0', '*', '**', 'REMOTE_ADDR', '10.0.0.3, REMOTE_ADDR'] as $everybody) {
+        config(['trustedproxy.proxies' => $everybody]);
+        $save()->assertSessionHasErrors('networks');
+    }
     config(['trustedproxy.proxies' => '10.0.0.2']);
     $save()->assertSessionHasNoErrors();
     Request::setTrustedProxies([], Request::HEADER_X_FORWARDED_FOR);
+});
+
+it('is switched on from an address of an own network only when the person says that the server is used only there', function (string $ip) {
+    $this->actingAs($this->emir)->withSession(['auth.password_confirmed_at' => time()]);
+    $save = fn (array $more = []) => anAt($ip)->put('/admin/sign-in-networks', ['networks' => [['network' => $ip, 'name' => 'Office']], ...$more]);
+    // A proxy without a header, or one shared address inside: everybody comes from there.
+    $save()->assertSessionHasErrors(['networks' => __('core:sign_in_networks.proxy')]);
+    $save(['internal' => false])->assertSessionHasErrors('networks');
+    expect(app(AllowedNetworks::class)->list())->toBe([]);
+    anAt($ip)->get('/admin/sign-in-networks')->assertInertia(fn ($page) => $page->where('internal', true));
+    $save(['internal' => true])->assertSessionHasNoErrors();
+    expect(AuditEntry::query()->where('action', 'core.sign_in_networks_changed')->sole()->contextData()['internal'])->toBeTrue();
+    // An empty list needs no word about it.
+    anAt($ip)->put('/admin/sign-in-networks', ['networks' => []])->assertSessionHasNoErrors();
+})->with(['172.17.0.1', '100.64.0.9', '127.0.0.1', '169.254.1.1', 'fd00::5']);
+
+it('warns the operator while a list counts and every proxy is believed', function () {
+    $warned = fn (): bool => collect(app(Doctor::class)->run('http://localhost', false))->contains(fn (Finding $f): bool => $f->check === 'sign_in_networks_proxy' && ! $f->ok);
+    Http::fake();
+    config(['trustedproxy.proxies' => '*']);
+    expect($warned())->toBeFalse();
+    anOnly();
+    expect($warned())->toBeTrue();
+    config(['trustedproxy.proxies' => '10.0.0.2']);
+    expect($warned())->toBeFalse();
 });
 
 it('answers from elsewhere as to a wrong password, and only the audit log tells the reason', function () {
@@ -123,10 +162,46 @@ it('neither locks the office out nor tells a right password by the lock', functi
     $right = $said($user->email, 'password');
     app(LoginThrottle::class)->clear($user->email);
     expect($said($user->email, 'wrong'))->toBe($right)->and($said('nobody@example.test', 'wrong'))->toBe($right)->and(array_unique($right))->toHaveCount(2)
-        ->and(app(LoginThrottle::class)->accountLock($user->email))->toBe(0);
+        // An administrator sees the lock from outside; nobody in the office has it.
+        ->and(app(LoginThrottle::class)->accountLock($user->email))->toBeGreaterThan(0);
     anAt('203.0.113.9');
     anSignIn($user->email)->assertSessionHasNoErrors();
     expect(Auth::id())->toBe($user->id);
+});
+
+it('lets a customer in from the device used before while strangers outside use up the tries', function () {
+    anOnly();
+    $customer = User::factory()->create(['user_type' => 'portal', 'locale' => 'en']);
+    anAt('198.51.100.20');
+    $device = (string) anSignIn($customer->email)->getCookie('device')?->getValue();
+    expect(Auth::id())->toBe($customer->id);
+    $this->post(route('logout'));
+
+    anAt('198.51.100.99');
+    foreach (range(1, LoginThrottle::ATTEMPTS) as $i) {
+        anSignIn($customer->email, 'wrong');
+    }
+    anSignIn($customer->email);
+    expect(Auth::check())->toBeFalse();
+
+    anAt('198.51.100.20')->withCookie('device', $device);
+    anSignIn($customer->email)->assertSessionHasNoErrors();
+    expect(Auth::id())->toBe($customer->id);
+});
+
+it('shows an administrator the lock from outside and ends it, also after an earlier lock inside', function () {
+    anOnly();
+    $customer = User::factory()->create(['user_type' => 'portal', 'locale' => 'en']);
+    $throttle = app(LoginThrottle::class);
+    foreach (['203.0.113.9', '198.51.100.99'] as $from) {
+        app()->instance('request', Request::create('/', server: ['REMOTE_ADDR' => $from]));
+        foreach (range(1, LoginThrottle::ATTEMPTS) as $i) {
+            $throttle->failed($customer->email);
+        }
+    }
+    expect($throttle->availableIn($customer->email))->toBeGreaterThan(0);
+    $throttle->lift($customer->email);
+    expect($throttle->accountLock($customer->email))->toBe(0)->and($throttle->availableIn($customer->email))->toBe(0);
 });
 
 it('ends an open session outside, for this device only, and opens public pages as for anybody', function () {
@@ -176,4 +251,43 @@ it('is for who may change the settings, with a password just entered', function 
     $this->actingAs($user)->get('/admin/sign-in-networks')->assertForbidden();
     $this->answersConfirmations = false;
     $this->actingAs($this->emir)->put('/admin/sign-in-networks', ['networks' => []])->assertRedirect(route('password.confirm'));
+});
+
+/** A visit as the proxy of the stack hands it on (S-1950): believed is the address the proxy adds, over IPv6 as over IPv4. */
+function anThrough(string $visitor, string $claimed = ''): mixed
+{
+    config(['trustedproxy.proxies' => '172.31.240.10', 'projektrack.proxy_networks' => '172.31.240.0/24']);
+
+    return test()->withServerVariables(['REMOTE_ADDR' => '172.31.240.10', 'HTTP_X_FORWARDED_FOR' => ltrim("{$claimed}, {$visitor}", ', ')]);
+}
+
+it('names the real address of a visitor over IPv6, whatever the visitor claims (S-1950)', function () {
+    anThrough('2001:db8::25', '198.51.100.9');
+    anSignIn($this->emir->email, 'wrong');
+    Request::setTrustedProxies([], Request::HEADER_X_FORWARDED_FOR);
+    expect(AuditEntry::query()->where('action', 'auth.login_failed')->sole()->ip_address)->toBe('2001:db8::25');
+});
+
+it('locks out the network of an address with wrong passwords and no other one (S-1950)', function () {
+    anThrough('2001:db8:0:66::66');
+    for ($i = 0; $i < 25; $i++) {
+        anSignIn("nobody{$i}@example.test", 'wrong');
+    }
+    anSignIn('nobody@example.test', 'wrong')->assertTooManyRequests();
+    // The same subscriber with another address of the own network.
+    anThrough('2001:db8:0:66::67');
+    anSignIn('nobody@example.test', 'wrong')->assertTooManyRequests();
+    anThrough('2001:db8::25');
+    anSignIn($this->emir->email)->assertRedirect(route('two-factor.login'));
+    Request::setTrustedProxies([], Request::HEADER_X_FORWARDED_FOR);
+});
+
+it('does not switch the list on while the gateway hands visitors on under its own address (S-1950)', function () {
+    $this->actingAs($this->emir)->withSession(['auth.password_confirmed_at' => time()]);
+    anThrough('172.31.240.1');
+    $this->get('/admin/sign-in-networks')->assertOk()->assertInertia(fn ($page) => $page->where('hidden', true));
+    $this->put('/admin/sign-in-networks', ['networks' => [['network' => '172.31.240.1', 'name' => 'x']]])->assertSessionHasErrors(['networks' => __('core:sign_in_networks.proxy')]);
+    anThrough('2001:db8::25');
+    $this->get('/admin/sign-in-networks')->assertOk()->assertInertia(fn ($page) => $page->where('hidden', false)->where('own', '2001:db8::25'));
+    Request::setTrustedProxies([], Request::HEADER_X_FORWARDED_FOR);
 });

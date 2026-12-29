@@ -155,6 +155,11 @@ final class RequireFreshConfirmation
             return true;
         }
 
+        // So does the one before a quote or an invoice goes out (S-1890, S-1891).
+        if ($definition->name === 'approval_from' && $this->settings->get($definition->key()) !== null && $definition->cast($value) !== $this->settings->get($definition->key())) {
+            return true;
+        }
+
         // Left empty or out, the period is the default again.
         return $definition->key() === 'core.confirmation_minutes' && (is_numeric($value) ? (int) $value : Confirmation::DEFAULT_MINUTES) > $this->confirmation->minutes();
     }

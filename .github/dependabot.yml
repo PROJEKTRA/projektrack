@@ -40,10 +40,34 @@ updates:
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
 
-  # Monthly: every pull request is a whole CI run.
+  # The images are named with their digest (S-1949), so a repaired one comes only with a new digest. Whether the names in
+  # compose.yaml, which .env can replace, are read here shows only in the log of the first run; audit.yml tells every week
+  # which image has to be renewed, in any case. Another major version is a decision of its own: a pull request starts no stack.
   - package-ecosystem: docker
     directory: /deploy/docker
     schedule:
-      interval: monthly
+      interval: weekly
     cooldown:
       default-days: 7
+    groups:
+      docker:
+        patterns: ['*']
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: docker-compose
+    directories: [/deploy/docker, /deploy/edge]
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      docker-compose:
+        patterns: ['*']
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+      # Another line of it is a decision of its own too: the data is changed for good.
+      - dependency-name: mariadb
+        update-types: ['version-update:semver-minor']

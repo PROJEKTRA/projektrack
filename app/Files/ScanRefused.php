@@ -17,6 +17,9 @@ final class ScanRefused extends ValidationException
 {
     public string $reason = 'unavailable';
 
+    /** @var array<string, string>|null what the audit log keeps of it: context, type and reason */
+    public ?array $entry = null;
+
     public static function because(string $reason, string $field): self
     {
         $refused = self::withMessages([$field => __(match ($reason) {
@@ -25,6 +28,15 @@ final class ScanRefused extends ValidationException
             default => 'core:files.error_scan_unavailable',
         })]);
         $refused->reason = $reason;
+
+        return $refused;
+    }
+
+    /** The same refusal in other words. */
+    public function saying(string $field, string $text): self
+    {
+        $refused = self::withMessages([$field => $text]);
+        [$refused->reason, $refused->entry] = [$this->reason, $this->entry];
 
         return $refused;
     }

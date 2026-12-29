@@ -11,11 +11,11 @@ import RatesInForce from '@/components/RatesInForce.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { t } from '@/i18n/strings';
-import { formatHours, parseHours } from '@/lib/hours';
+import { formatHours } from '@/lib/hours';
 import OwnFields from './OwnFields.vue';
 import { fieldValues } from '../customFields';
 import { formatMinor } from '@/lib/money';
-import { minor } from '../money';
+import { readBudget } from '../money';
 import type { ContractData, CustomField } from '../types';
 
 const props = defineProps<{
@@ -89,22 +89,35 @@ function percents(text: string): (number | string)[] {
 }
 
 function submit(): void {
+    // What cannot be read stays in the dialog as an error and is never sent.
+    const budget = readBudget(
+        {
+            ...(!props.contract || props.money
+                ? { budget_minutes: form.budget_minutes }
+                : {}),
+            ...(props.money && props.currency
+                ? { budget_minor: form.budget_minor }
+                : {}),
+        },
+        props.currency ?? '',
+    );
+    form.clearErrors('budget_minutes', 'budget_minor');
+
+    if (Object.keys(budget.errors).length > 0) {
+        form.setError(budget.errors);
+
+        return;
+    }
+
     // The hour budget of an existing contract only from those who may see it: the server
     // refuses it otherwise (BL-124).
     const request = form.transform(
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         ({ budget_minutes, budget_minor, budget_warnings, ...data }) => ({
             ...data,
-            ...(props.money && props.currency
-                ? { budget_minor: minor(budget_minor, props.currency) }
-                : {}),
+            ...budget.values,
             ...(!props.contract || props.money
-                ? {
-                      budget_minutes:
-                          budget_minutes === ''
-                              ? null
-                              : (parseHours(budget_minutes) ?? budget_minutes),
-                      budget_warnings: percents(budget_warnings),
-                  }
+                ? { budget_warnings: percents(budget_warnings) }
                 : {}),
         }),
     );

@@ -162,6 +162,7 @@
     "choose": "Elija un proyecto",
     "comment": "Comentario",
     "comment_hint": "Comentario (escriba @ para avisar a un miembro del proyecto)",
+    "comment_internal": "Nota interna, el cliente no la ve (escriba @ para avisar a un miembro del proyecto)",
     "mention": "Personas que se pueden mencionar",
     "comment_send": "Añadir comentario",
     "panel.move": "Cambiar estado a:",
@@ -641,5 +642,12 @@
     "assistant.no_project": "No hay ningún proyecto con este nombre o número que usted pueda usar.",
     "assistant.no_task": "Ninguna tarea coincide. Indíquela por su clave, por ejemplo PORT-12.",
     "assistant.no_person": "No hay ninguna persona con este nombre a la que se pueda asignar esta tarea.",
-    "assistant.no_status": "La tarea no puede recibir este estado ahora, o falta algo que se indica en su página."
+    "assistant.no_status": "La tarea no puede recibir este estado ahora, o falta algo que se indica en su página.",
+    "auto.project_event": "El proyecto en el que ocurrió",
+    "errors.no_event_project": "Lo que inició la regla no pertenece a ningún proyecto. Elija un proyecto en el paso.",
+    "auto.template.start": "Crear las primeras tareas de un proyecto nuevo",
+    "auto.template.start_hint": "Tres tareas para empezar. Cambie los títulos por lo que siempre hace primero.",
+    "auto.template.start_kickoff": "Celebrar la reunión inicial",
+    "auto.template.start_contacts": "Reunir contactos y accesos",
+    "auto.template.start_plan": "Acordar el plan y las fechas"
 }

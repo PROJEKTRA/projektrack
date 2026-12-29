@@ -195,7 +195,7 @@ final readonly class People
      */
     public function change(User $actor, string $id, array $input): User
     {
-        $person = User::query()->findOrFail($id);
+        $person = $this->known()->findOrFail($id);
         abort_if($person->id === $actor->id || $person->user_type === UserType::Portal || $person->anonymized_at !== null, 403);
         /** @var array{roles: list<string>, name?: string, email?: string} $data */
         $data = Validator::make(self::lower($input), [
@@ -233,7 +233,7 @@ final readonly class People
      */
     public function page(string $search, ?string $departmentId = null): LengthAwarePaginator
     {
-        $query = User::query()->when($departmentId !== null, fn (Builder $q) => $q->where('department_id', $departmentId))->orderBy('name')->orderBy('id');
+        $query = $this->known()->when($departmentId !== null, fn (Builder $q) => $q->where('department_id', $departmentId))->orderBy('name')->orderBy('id');
         if ($search !== '') {
             $query->where(function (Builder $q) use ($search): void {
                 foreach (['name', 'email', 'skills', 'languages'] as $column) {
@@ -245,6 +245,12 @@ final readonly class People
         return $query->paginate(100)->withQueryString();
     }
 
+    /** @return Builder<User> people, without the accounts that belong to nobody (S-2006) */
+    public function known(): Builder
+    {
+        return User::query()->where('user_type', '!=', UserType::Service);
+    }
+
     /**
      * Skills and languages of a person (S-1813), also the own ones: they give no rights.
      *
@@ -254,7 +260,7 @@ final readonly class People
      */
     public function describe(User $actor, string $id, array $input): User
     {
-        $person = User::query()->findOrFail($id);
+        $person = $this->known()->findOrFail($id);
         abort_if($person->user_type === UserType::Portal || $person->anonymized_at !== null, 403);
         $words = ['sometimes', 'list', 'max:30'];
         $word = ['required', 'string', 'max:60', 'not_regex:/[\r\n]/'];
@@ -384,6 +390,7 @@ final readonly class People
             $this->sessions->endAll($locked);
             $this->links->revokeAllBy($locked, $actor);
             $this->audit->record('users.deactivated', $locked, [], $actor);
+            event(new PersonLeft($locked, $actor));
         });
     }
 

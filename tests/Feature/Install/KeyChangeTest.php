@@ -6,7 +6,9 @@
  */
 
 use App\Audit\AuditLog;
+use App\Audit\ChainKeys;
 use App\Audit\ChainVerifier;
+use App\Audit\VerificationResult;
 use App\Auth\KnownDevice;
 use App\Backup\Backups;
 use App\Installation\KeyChange;
@@ -16,6 +18,7 @@ use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -211,6 +214,80 @@ it('checks the audit log of before with the old key (S-1881)', function () {
     $this->artisan('projektrack:audit:verify')->assertSuccessful();
     $keys = AuditEntry::query()->whereIn('action', ['test.before', 'test.after'])->pluck('key_id')->unique();
     expect($keys)->toHaveCount(2);
+});
+
+it('takes an entry of the audit log under an earlier key only for a day after the change (S-1881)', function () {
+    $this->travelTo('2027-03-01 08:00:00');
+    $audit = app(AuditLog::class);
+    $audit->record('test.before', null, []);
+    $this->artisan('projektrack:key:rotate')->assertSuccessful();
+    $new = [config('app.key'), config('app.previous_keys')];
+    // Under the key of before: what is there afterwards is whole, only written with it.
+    $under = function (string $action) use ($new): void {
+        foreach ([[$this->old, []], $new] as $turn => [$key, $earlier]) {
+            config(['app.key' => $key, 'app.previous_keys' => $earlier]);
+            foreach ([ChainKeys::class, AuditLog::class, ChainVerifier::class] as $known) {
+                app()->forgetInstance($known);
+            }
+            if ($turn === 0) {
+                app(AuditLog::class)->record($action, null, []);
+            }
+        }
+    };
+    $verify = fn (): array => (array) app(ChainVerifier::class)->verify($this->tenant->id);
+
+    // Somebody was just saving when the key changed.
+    $this->travelTo('2027-03-01 08:05:00');
+    $under('test.meanwhile');
+    app(AuditLog::class)->record('test.after', null, []);
+    expect($verify())->toMatchArray(['intact' => true, 'problem' => null]);
+
+    // Days later nobody writes with it any more, but who knows it.
+    $this->travelTo('2027-03-03 08:00:00');
+    app(AuditLog::class)->record('test.later', null, []);
+    $under('test.forged');
+    $forged = (int) AuditEntry::query()->where('action', 'test.forged')->value('seq');
+    expect(AuditEntry::query()->whereIn('action', ['test.before', 'test.forged'])->pluck('key_id')->unique())->toHaveCount(1)
+        ->and($verify())->toMatchArray(['intact' => false, 'problem' => VerificationResult::CHANGED, 'brokenAtSeq' => $forged]);
+});
+
+it('does not take an earlier time for an excuse in an entry under an earlier key (S-1881)', function () {
+    $this->travelTo('2027-03-01 08:00:00');
+    app(AuditLog::class)->record('test.before', null, []);
+    $this->artisan('projektrack:key:rotate')->assertSuccessful();
+    $new = [config('app.key'), config('app.previous_keys')];
+    $this->travelTo('2027-03-03 08:00:00');
+    app(AuditLog::class)->record('test.later', null, []);
+    config(['app.key' => $this->old, 'app.previous_keys' => []]);
+    app()->forgetInstance(ChainKeys::class);
+    app()->forgetInstance(AuditLog::class);
+    $this->travelTo('2027-03-01 08:05:00');
+    app(AuditLog::class)->record('test.forged', null, []);
+    config(['app.key' => $new[0], 'app.previous_keys' => $new[1]]);
+    app()->forgetInstance(ChainKeys::class);
+
+    expect(app(ChainVerifier::class)->verify($this->tenant->id)->problem)->toBe(VerificationResult::CHANGED);
+});
+
+it('names failed jobs that the old key still opens (S-1881)', function () {
+    $failed = fn (string $command) => DB::table('failed_jobs')->insert(['uuid' => (string) Str::uuid(), 'connection' => 'database', 'queue' => 'default', 'payload' => json_encode(['displayName' => 'x', 'data' => ['commandName' => 'x', 'command' => $command]]), 'exception' => 'x', 'failed_at' => now()]);
+    $failed(encrypt('Dear Amra'));
+    $failed(encrypt('Dear Emir'));
+    $failed('O:8:"stdClass":0:{}');
+
+    $this->artisan('projektrack:key:rotate')->expectsOutputToContain('Failed jobs that the old key still opens: 2.')->doesntExpectOutputToContain('Amra')->assertSuccessful();
+    // Those of now are in order.
+    DB::table('failed_jobs')->delete();
+    $failed(encrypt('Dear Selma'));
+    $this->artisan('projektrack:key:rotate --values-only')->doesntExpectOutputToContain('Failed jobs')->assertSuccessful();
+});
+
+it('lets workers that run on begin anew also when the key was changed by hand (S-1881)', function () {
+    config(['app.key' => 'base64:'.base64_encode(random_bytes(32)), 'app.previous_keys' => [$this->old]]);
+    app()->forgetInstance('encrypter');
+    Crypt::clearResolvedInstance('encrypter');
+    $this->artisan('projektrack:key:rotate --values-only')->assertSuccessful();
+    expect(Cache::get('illuminate:queue:restart'))->not->toBeNull();
 });
 
 it('signs everybody out and ends open links when it is asked to (S-1881)', function () {

@@ -387,6 +387,11 @@
     "time.recounted": "{count, plural, one {# odsustvo se računa ponovo i osoba dobija obavijest.} few {# odsustva se računaju ponovo i osoba dobija obavijest.} other {# odsustava se računa ponovo i osoba dobija obavijest.}}",
     "assistant.ask_absence": "Zahtjev za odsustvo",
     "assistant.no_hours": "Vaša firma nema odsustvo po satima. Cijeli ili pola dana zatražite na stranici odsustava.",
+    "auto.rejected": "Odsustvo je odbijeno",
+    "auto.cancelled": "Odsustvo je otkazano",
+    "auto.template.rejected": "Obavijestiti nekoga kada je odsustvo odbijeno",
+    "auto.template.rejected_hint": "Vi birate koga obavijestiti. Poruka navodi osobu i dane, nikada vrstu ni razlog.",
+    "auto.template.rejected_text": "Odsustvo '{{absence.person}}' od '{{absence.from}}' do '{{absence.to}}' je odbijeno.",
     "team.hours_of": "{free} od {full} radnih sati",
     "team.hours_assumed": "Za ovu osobu nije uneseno radno vrijeme: pretpostavlja se 8 sati od ponedjeljka do petka"
 }

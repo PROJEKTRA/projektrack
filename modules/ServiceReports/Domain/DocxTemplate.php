@@ -18,6 +18,7 @@ use DOMXPath;
 use Illuminate\Support\Facades\File;
 use Illuminate\Validation\ValidationException;
 use LogicException;
+use RuntimeException;
 use ZipArchive;
 
 /**
@@ -93,6 +94,9 @@ final readonly class DocxTemplate
 
     private const array LEFT_OUT_RELATIONS = ['extended-properties', 'custom-properties', 'thumbnail', 'customXml', 'customXmlProps', 'glossaryDocument', 'comments', 'commentsExtended', 'commentsIds', 'commentsExtensible', 'people', 'classificationlabels', self::BASE];
 
+    /** What an office program finds by the kind of the relation alone. Every other relation counts only where its id is used. */
+    private const array WITHOUT_ID = ['styles', 'stylesWithEffects', 'settings', 'webSettings', 'fontTable', 'numbering', 'theme', 'themeOverride', 'footnotes', 'endnotes'];
+
     /** The file a document was made from, on some computer: named only in the settings, and never given on, as a program loads macros from it. */
     private const string BASE = 'attachedTemplate';
 
@@ -104,8 +108,12 @@ final readonly class DocxTemplate
     /**
      * @param  array<string, DOMDocument>  $texts  the document, its headers and footers, by the name of the part
      * @param  string  $main  the name of the document itself
+     * @param  array<string, array<string, true>>  $kept  the parts a filled file has, in small letters: those the document leads to; of a list of relations the ids that stay (S-1947)
+     * @param  int  $unused  how many parts nothing in the document refers to; they are not given out
+     * @param  array<string, DOMDocument>  $notes  the footnotes and endnotes, by the name of the part
+     * @param  list<array{string, string}>  $unseen  what no page shows and is left out: why, and its words. A new template with it is refused
      */
-    private function __construct(private string $bytes, private array $texts, private string $main) {}
+    private function __construct(private string $bytes, private array $texts, private string $main, private array $kept, public int $unused, private array $notes, public array $unseen) {}
 
     /** @throws ValidationException when the file is not one that may be used */
     public static function open(string $bytes, string $field = 'file'): self
@@ -155,7 +163,7 @@ final readonly class DocxTemplate
                     if ($relations > self::RELATIONS) {
                         $refuse('file');
                     }
-                    $of = str_replace('_rels/', '', substr($name, 0, -5));
+                    $of = self::owner($name);
                     $outside[strtolower($of)] = self::relations($dom, $of, $names, $refuse);
                 }
             }
@@ -178,7 +186,26 @@ final readonly class DocxTemplate
             if ($opened !== [$main] || ! isset($doms[$main])) {
                 $refuse('file');
             }
-            $texts = array_intersect_key($doms, array_filter($types, fn (string $type): bool => preg_match('/\.(document\.main|header|footer)\+xml$/', $type) === 1));
+            $ids = [];
+            foreach ($doms as $name => $dom) {
+                $ids[strtolower($name)] = self::ids($dom);
+            }
+            $kept = self::kept($main, $doms, $names, $ids);
+            $unused = count(array_filter(array_diff_key($types, array_flip(array_intersect_key($names, $kept))), fn (string $name): bool => ! str_ends_with($name, '.rels') && preg_match(self::LEFT_OUT, $name) !== 1, ARRAY_FILTER_USE_KEY));
+            // Headers that are switched off go before the parts are chosen, so theirs go with them.
+            $unseen = [];
+            $off = self::switchedOff($doms[$main], self::part($main, 'settings', $doms, $names));
+            if ($off !== []) {
+                $ids[strtolower($main)] = self::ids($doms[$main]);
+                [$before, $kept] = [$kept, self::kept($main, $doms, $names, $ids)];
+                foreach (array_intersect_key($names, array_diff_key($before, $kept)) as $name) {
+                    $words = preg_match('/\.(header|footer)\+xml$/', $types[$name] ?? '') === 1 ? self::words($doms[$name]) : '';
+                    if ($words !== '') {
+                        $unseen[] = ['header', mb_substr($words, 0, 40)];
+                    }
+                }
+            }
+            $texts = array_filter($doms, fn (string $name): bool => isset($kept[strtolower($name)]) && preg_match('/\.(document\.main|header|footer)\+xml$/', $types[$name] ?? '') === 1, ARRAY_FILTER_USE_KEY);
             // More pieces of text than any template has: each placeholder looks at those around it.
             if (array_sum(array_map(fn (DOMDocument $dom): int => $dom->getElementsByTagNameNS(self::W, 't')->length, $texts)) > self::PIECES) {
                 $refuse('file');
@@ -203,7 +230,20 @@ final readonly class DocxTemplate
                 }
             }
 
-            return new self($bytes, $texts, $main);
+            $styles = self::hiding(self::part($main, 'styles', $doms, $names));
+            $notes = array_filter($doms, fn (string $name): bool => isset($kept[strtolower($name)]) && in_array($doms[$name]->documentElement?->localName, ['footnotes', 'endnotes'], true), ARRAY_FILTER_USE_KEY);
+            foreach ([...array_values($texts), ...array_values($notes)] as $dom) {
+                $words = '';
+                foreach (self::unseen($dom, $styles) as $text) {
+                    $words .= $text->textContent;
+                    $text->textContent = '';
+                }
+                if (trim($words) !== '') {
+                    $unseen[] = ['hidden', mb_substr(trim($words), 0, 40)];
+                }
+            }
+
+            return new self($bytes, $texts, $main, $kept, $unused, $notes, $unseen);
         } finally {
             if ($open) {
                 $zip->close();
@@ -284,22 +324,40 @@ final readonly class DocxTemplate
             $parts[$name] = (string) $dom->saveXML();
         }
         $parts[$this->main] = strtr($parts[$this->main], $marks);
+        foreach ($this->notes as $name => $original) {
+            $dom = clone $original;
+            self::clean($dom);
+            $parts[$name] = (string) $dom->saveXML();
+        }
 
         $file = self::onDisk($this->bytes);
+        $new = self::onDisk('');
         $zip = new ZipArchive;
+        // Written anew: a file can hold more beside its parts, for example a comment or a folder with a name.
+        $filled = new ZipArchive;
         try {
-            $zip->open($file);
+            $zip->open($file, ZipArchive::RDONLY);
+            $filled->open($new, ZipArchive::OVERWRITE);
             // Who made the template is not for the customer.
             for ($i = 0; $i < $zip->numFiles; $i++) {
                 $name = (string) $zip->getNameIndex($i);
-                if (preg_match(self::LEFT_OUT, $name) === 1) {
-                    $zip->deleteIndex($i);
-                } elseif ($name === 'docProps/core.xml') {
+                if (! isset($this->kept[strtolower($name)])) {
+                    continue;
+                }
+                if ($name === 'docProps/core.xml') {
                     $parts[$name] = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>'.htmlspecialchars(self::allowed($title), ENT_XML1).'</dc:title></cp:coreProperties>';
                 } elseif ($name === '[Content_Types].xml' || str_ends_with($name, '.rels')) {
                     $dom = self::read((string) $zip->getFromIndex($i)) ?? throw new LogicException("The template has no {$name} any more.");
-                    foreach (self::all($dom, '//*[local-name()="Override" or local-name()="Relationship"]') as $entry) {
-                        if (preg_match(self::LEFT_OUT, ltrim($entry->getAttribute('PartName'), '/')) === 1 || in_array(basename($entry->getAttribute('Type')), self::LEFT_OUT_RELATIONS, true)) {
+                    foreach (self::all($dom, '//*[local-name()="Override"]') as $entry) {
+                        if (! isset($this->kept[strtolower(ltrim($entry->getAttribute('PartName'), '/'))])) {
+                            $entry->parentNode?->removeChild($entry);
+                        }
+                    }
+                    foreach (self::all($dom, '//*[local-name()="Relationship"]') as $entry) {
+                        $stays = $name === '_rels/.rels'
+                            ? ! in_array(basename($entry->getAttribute('Type')), self::LEFT_OUT_RELATIONS, true) && isset($this->kept[self::target('', $entry->getAttribute('Target'))])
+                            : isset($this->kept[strtolower($name)][$entry->getAttribute('Id')]);
+                        if (! $stays) {
                             $entry->parentNode?->removeChild($entry);
                         }
                     }
@@ -309,16 +367,254 @@ final readonly class DocxTemplate
                     self::clean($dom);
                     $parts[$name] = (string) $dom->saveXML();
                 }
-            }
-            foreach ($parts as $name => $xml) {
-                $zip->addFromString($name, $xml);
+                $filled->addFromString($name, $parts[$name] ?? (string) $zip->getFromIndex($i));
             }
             $zip->close();
+            if (! $filled->close()) {
+                throw new RuntimeException('The filled template could not be written.');
+            }
 
-            return (string) file_get_contents($file);
+            return (string) file_get_contents($new);
         } finally {
             @unlink($file);
+            @unlink($new);
         }
+    }
+
+    /**
+     * What a filled file has: all that the relations lead to from the document, however far, with these relations, and
+     * what every file needs. What is left out leads nowhere, and neither does a relation whose id nobody uses.
+     *
+     * @param  array<string, DOMDocument>  $doms
+     * @param  array<array-key, string>  $names  all parts, by their name in small letters
+     * @param  array<string, array<string, true>>  $ids  the ids each part uses, by its name in small letters
+     * @return array<string, array<string, true>> in small letters; of a list of relations the ids that stay
+     */
+    private static function kept(string $main, array $doms, array $names, array $ids): array
+    {
+        $of = [];
+        foreach ($doms as $name => $dom) {
+            if (str_ends_with($name, '.rels')) {
+                $of[strtolower(self::owner($name))] = [strtolower($name), $dom];
+            }
+        }
+        $kept = ['[content_types].xml' => [], '_rels/.rels' => [], 'docprops/core.xml' => []];
+        $next = [strtolower($main)];
+        while (($part = array_pop($next)) !== null) {
+            if (isset($kept[$part]) || ! isset($names[$part]) || preg_match(self::LEFT_OUT, $part) === 1) {
+                continue;
+            }
+            $kept[$part] = [];
+            if (isset($of[$part])) {
+                [$relations, $dom] = $of[$part];
+                $kept[$relations] = [];
+                foreach (self::all($dom, '//*[local-name()="Relationship"]') as $relation) {
+                    $kind = basename($relation->getAttribute('Type'));
+                    if (in_array($kind, self::LEFT_OUT_RELATIONS, true) || (! in_array($kind, self::WITHOUT_ID, true) && ! isset($ids[$part][$relation->getAttribute('Id')]))) {
+                        continue;
+                    }
+                    $kept[$relations][$relation->getAttribute('Id')] = true;
+                    // A link to a page or to a place in the document itself leads to no part.
+                    if (! self::outside($relation) && ! str_starts_with($relation->getAttribute('Target'), '#')) {
+                        $next[] = self::target($part, $relation->getAttribute('Target'));
+                    }
+                }
+            }
+        }
+
+        return $kept;
+    }
+
+    /** @return array<string, true> the ids of relations a part uses */
+    private static function ids(DOMDocument $dom): array
+    {
+        return array_fill_keys(array_map(fn (DOMAttr $id): string => $id->value, self::attributes($dom, '//@*[local-name()="relid" or contains(namespace-uri(), "relationships")]')), true);
+    }
+
+    /**
+     * The part of a kind the document has one of.
+     *
+     * @param  array<string, DOMDocument>  $doms
+     * @param  array<array-key, string>  $names
+     */
+    private static function part(string $main, string $kind, array $doms, array $names): ?DOMDocument
+    {
+        foreach ($doms as $name => $dom) {
+            if (str_ends_with($name, '.rels') && strcasecmp(self::owner($name), $main) === 0) {
+                foreach (self::all($dom, '//*[local-name()="Relationship"]') as $relation) {
+                    if (basename($relation->getAttribute('Type')) === $kind) {
+                        return $doms[$names[self::target($main, $relation->getAttribute('Target'))] ?? ''] ?? null;
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private static function words(DOMDocument $dom): string
+    {
+        return trim(implode('', array_map(fn (DOMElement $t): string => $t->textContent, self::all($dom, '//*[local-name()="t"]'))));
+    }
+
+    /**
+     * Takes the headers and footers out of the sections that no page shows: those of the first page where it is none of
+     * its own, those of even pages where all are alike. A section without one takes over that of the section before.
+     *
+     * @return list<DOMElement>
+     */
+    private static function switchedOff(DOMDocument $dom, ?DOMDocument $settings): array
+    {
+        $even = $settings !== null && self::all($settings, '//*[local-name()="evenAndOddHeaders"]['.self::ON.']') !== [];
+        [$all, $shown, $now] = [[], [], []];
+        foreach (self::all($dom, '//*[local-name()="sectPr"]') as $section) {
+            $first = self::all($dom, './*[local-name()="titlePg"]['.self::ON.']', $section) !== [];
+            foreach (self::all($dom, './*[local-name()="headerReference" or local-name()="footerReference"]', $section) as $reference) {
+                $type = $reference->getAttributeNS(self::W, 'type');
+                $now[$reference->localName.$type] = [$type, $reference];
+                $all[spl_object_id($reference)] = $reference;
+            }
+            foreach ($now as [$type, $reference]) {
+                if (match ($type) {
+                    'first' => $first,
+                    'even' => $even,
+                    default => true,
+                }) {
+                    $shown[spl_object_id($reference)] = true;
+                }
+            }
+        }
+        $off = array_values(array_diff_key($all, $shown));
+        foreach ($off as $reference) {
+            $reference->parentNode?->removeChild($reference);
+        }
+
+        return $off;
+    }
+
+    /** Whether a look hides the text, as its own properties say; null when they say nothing. */
+    private static function hides(?DOMElement $look): ?bool
+    {
+        $says = null;
+        foreach ($look === null ? [] : $look->childNodes as $property) {
+            if ($property instanceof DOMElement && in_array($property->localName, ['vanish', 'specVanish'], true)) {
+                $says = $says === true || ! in_array($property->getAttributeNS(self::W, 'val'), ['0', 'false', 'off'], true);
+            }
+        }
+
+        return $says;
+    }
+
+    private static function child(?DOMElement $of, string ...$path): ?DOMElement
+    {
+        foreach ($path as $name) {
+            $of = array_find($of === null ? [] : iterator_to_array($of->childNodes), fn (DOMNode $node): bool => $node instanceof DOMElement && $node->localName === $name);
+        }
+
+        return $of instanceof DOMElement ? $of : null;
+    }
+
+    /**
+     * The styles that hide their text, by their id; under "" and the kind the one that counts where none is named.
+     *
+     * @return array<string, true>
+     */
+    private static function hiding(?DOMDocument $styles): array
+    {
+        [$own, $over, $usual] = [[], [], []];
+        foreach ($styles === null ? [] : self::all($styles, '//*[local-name()="style"]') as $style) {
+            $id = $style->getAttributeNS(self::W, 'styleId');
+            $own[$id] = self::hides(self::child($style, 'rPr'));
+            $over[$id] = self::child($style, 'basedOn')?->getAttributeNS(self::W, 'val') ?? '';
+            if (in_array($style->getAttributeNS(self::W, 'default'), ['1', 'true', 'on'], true)) {
+                $usual[' '.$style->getAttributeNS(self::W, 'type')] = $id;
+            }
+        }
+        $hiding = [];
+        foreach (array_keys($own) as $id) {
+            // What a style does not say, the one it is made from does; a circle ends.
+            for ($at = (string) $id, $seen = []; isset($over[$at]) && ! isset($seen[$at]); $at = $over[$at]) {
+                $seen[$at] = true;
+                if ($own[$at] !== null) {
+                    $hiding += $own[$at] ? [(string) $id => true] : [];
+
+                    break;
+                }
+            }
+        }
+        foreach ($usual as $kind => $id) {
+            $hiding += isset($hiding[$id]) ? [$kind => true] : [];
+        }
+        if ($styles !== null && self::hides(self::child($styles->documentElement, 'docDefaults', 'rPrDefault', 'rPr')) === true) {
+            $hiding[' '] = true;
+        }
+
+        return $hiding;
+    }
+
+    /**
+     * The texts no page shows, by their own look, their row or a style.
+     *
+     * @param  array<string, true>  $styles  those that hide
+     * @return list<DOMElement>
+     */
+    private static function unseen(DOMDocument $dom, array $styles): array
+    {
+        $unseen = [];
+        /** @var array<int, array{DOMElement, bool}> $known what was found for each run and row; the element is kept, so its number stays its own */
+        $known = [];
+        foreach ($dom->getElementsByTagNameNS(self::W, 't') as $text) {
+            for ($at = $text->parentElement; $at !== null; $at = $at->parentElement) {
+                if ($at->localName !== 'r' && $at->localName !== 'tr') {
+                    continue;
+                }
+                $known[spl_object_id($at)] ??= [$at, $at->localName === 'r' ? self::hiddenRun($at, $styles) : self::child($at, 'trPr', 'hidden') !== null && ! in_array(self::child($at, 'trPr', 'hidden')->getAttributeNS(self::W, 'val'), ['0', 'false', 'off'], true)];
+                if ($known[spl_object_id($at)][1]) {
+                    $unseen[] = $text;
+
+                    break;
+                }
+            }
+        }
+
+        return $unseen;
+    }
+
+    /** @param array<string, true> $styles */
+    private static function hiddenRun(DOMElement $run, array $styles): bool
+    {
+        $own = self::hides(self::child($run, 'rPr'));
+        if ($own !== null || $styles === []) {
+            return $own === true;
+        }
+        if (isset($styles[' '])) {
+            return true;
+        }
+        $around = ['p' => null, 'tbl' => null];
+        for ($at = $run->parentElement; $at !== null && $around['tbl'] === null; $at = $at->parentElement) {
+            if (in_array($at->localName, ['p', 'tbl'], true)) {
+                $around[$at->localName] ??= $at;
+            }
+        }
+        $names = [
+            self::child($run, 'rPr', 'rStyle')?->getAttributeNS(self::W, 'val'),
+            self::child($around['p'], 'pPr', 'pStyle')?->getAttributeNS(self::W, 'val') ?? ' paragraph',
+            $around['tbl'] === null ? null : self::child($around['tbl'], 'tblPr', 'tblStyle')?->getAttributeNS(self::W, 'val') ?? ' table',
+        ];
+
+        // Two styles that both hide switch one another off (ECMA-376, 17.7.3).
+        return count(array_filter($names, fn (?string $name): bool => $name !== null && isset($styles[$name]))) % 2 === 1;
+    }
+
+    /** The part a list of relations belongs to; none for the file as a whole. */
+    private static function owner(string $relations): string
+    {
+        return str_replace('_rels/', '', substr($relations, 0, -5));
+    }
+
+    private static function outside(DOMElement $relation): bool
+    {
+        return strcasecmp(trim($relation->getAttribute('TargetMode')), 'External') === 0;
     }
 
     /** Values a program keeps, who may change what in the template, and where a picture came from, are not for the customer. */
@@ -389,7 +685,7 @@ final readonly class DocxTemplate
         $outside = [];
         foreach (self::all($dom, '//*[local-name()="Relationship"]') as $relation) {
             $kind = basename($relation->getAttribute('Type'));
-            $external = strcasecmp(trim($relation->getAttribute('TargetMode')), 'External') === 0;
+            $external = self::outside($relation);
             if (! in_array($kind, self::KNOWN_RELATIONS, true) || ($external && ! ($kind === self::BASE && $of === 'word/settings.xml') && ($kind !== 'hyperlink' || preg_match('#^(https?://|mailto:)#i', $relation->getAttribute('Target')) !== 1))) {
                 $refuse('links', mb_substr($relation->getAttribute('Target'), 0, 100));
             }
@@ -552,8 +848,8 @@ final readonly class DocxTemplate
     }
 
     /**
-     * Whether every piece of a paragraph can be seen, as far as the text itself says. A style, white letters or a tiny
-     * font can hide it as well; the sample shows that.
+     * Whether every piece of a paragraph can be seen, as far as the text itself says. White letters or a tiny font can
+     * hide it as well; the sample shows that.
      *
      * @param  non-empty-list<DOMElement>  $texts
      */

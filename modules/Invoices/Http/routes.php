@@ -95,6 +95,9 @@ Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:inv
         Route::post('finalize', 'finalize')->middleware(['permission:invoices.finalize', RequirePassword::class, 'sensitive:invoices'])->name('finalize');
         Route::post('cancel', 'cancel')->middleware(['permission:invoices.cancel', RequirePassword::class, 'sensitive:invoices'])->name('cancel');
         Route::post('credit', 'credit')->middleware(['permission:invoices.cancel', RequirePassword::class, 'sensitive:invoices'])->name('credit');
+        // The yes of a second person from an amount on (S-1891). An app never gives it: the page asks for the person.
+        Route::post('looks', 'askLook')->middleware(['permission:invoices.finalize|invoices.cancel', 'throttle:20,1'])->name('looks.ask');
+        Route::post('looks/{look}', 'decideLook')->whereUlid('look')->middleware(['permission:invoices.approve', RequirePassword::class, 'throttle:60,1'])->name('looks.decide');
         Route::post('copy', 'copy')->middleware(['permission:invoices.create', 'throttle:30,1'])->name('copy');
         // Cancels and makes a new draft: both rights and a fresh password.
         Route::post('correct', 'correct')->middleware(['permission:invoices.cancel', 'permission:invoices.create', RequirePassword::class, 'sensitive:invoices'])->name('correct');
@@ -270,6 +273,8 @@ Route::prefix('api/v1/invoices')->name('api.v1.invoices.')
         Route::put('retention', 'setRetention')->middleware(['scope:core:admin', 'permission:core.settings.manage'])->name('retention.update');
         Route::middleware('scope:invoices:issue')->group(function () {
             Route::post('{invoice}/finalize', 'finalize')->whereUlid('invoice')->middleware('permission:invoices.finalize')->name('finalize');
+            Route::post('{invoice}/looks', 'askLook')->whereUlid('invoice')->middleware(['permission:invoices.finalize|invoices.cancel', 'throttle:20,1'])->name('looks.ask');
+            Route::post('{invoice}/looks/{look}', 'decideLook')->whereUlid(['invoice', 'look'])->middleware(['permission:invoices.approve', 'throttle:60,1'])->name('looks.decide');
             Route::post('{invoice}/cancel', 'cancel')->whereUlid('invoice')->middleware('permission:invoices.cancel')->name('cancel');
             Route::post('{invoice}/credit', 'credit')->whereUlid('invoice')->middleware('permission:invoices.cancel')->name('credit');
             // Cancels and makes a new draft: both rights.

@@ -14,7 +14,7 @@ name: ${COMPOSE_PROJECT_NAME:-edge}
 
 services:
   edge:
-    image: ${CADDY_IMAGE:-caddy:2-alpine}
+    image: ${CADDY_IMAGE:-caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0}
     restart: unless-stopped
     ports:
       - '80:80'
@@ -39,6 +39,9 @@ services:
       - ALL
     cap_add:
       - NET_BIND_SERVICE
+    mem_limit: ${EDGE_MEMORY:-256m}
+    cpus: ${EDGE_CPUS:-1}
+    pids_limit: ${EDGE_PIDS:-200}
     networks:
       edge:
         ipv4_address: ${EDGE_PROXY_IP:-172.31.250.10}
@@ -50,6 +53,8 @@ services:
 
 networks:
   edge:
+    # Never add or change a key here: Compose would take the network from under every application that uses it.
+    # IPv6 is in compose.ipv6.yaml.
     name: edge
     ipam:
       config:

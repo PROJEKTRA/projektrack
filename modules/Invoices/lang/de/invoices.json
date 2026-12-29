@@ -917,5 +917,14 @@
     "assistant.seller_bic": "Das Dokument hat eine IBAN, aber keine BIC: Prüfen Sie, ob die BIC in den Einstellungen dazu gehört.",
     "kept.numbers": "Rechnungsnummern",
     "kept.documents": "Ausgestellte Dokumente",
-    "assistant.seller_unnamed": "Das Dokument sagt nicht sicher, von wem es ist. Bankverbindung, USt-IdNr. und Register wurden weggelassen."
+    "assistant.seller_unnamed": "Das Dokument sagt nicht sicher, von wem es ist. Bankverbindung, USt-IdNr. und Register wurden weggelassen.",
+    "auto.drafted": "Ein Rechnungsentwurf entsteht",
+    "auto.cancelled": "Eine Rechnung wird storniert",
+    "auto.template.drafts": "Offene Entwürfe ansehen",
+    "auto.template.drafts_hint": "Sie bekommen für jeden neuen Entwurf eine Nachricht, damit keiner vergessen wird.",
+    "auto.template.drafts_text": "Ein Entwurf für '{{invoice.customer}}' über '{{invoice.amount}}' wartet auf Prüfung und Ausstellung.",
+    "rights.approve": "Rechnungen anderer freigeben",
+    "rights.approve_help": "Die Freigabe geben oder ablehnen, die eine Rechnung, ein Storno oder eine Rechnungskorrektur ab dem Betrag in den Einstellungen braucht. Niemand gibt eine Rechnung frei, die er selbst geschrieben oder zuletzt geändert hat. Braucht auch das Recht, Rechnungen zu sehen.",
+    "settings.approval_from": "Rechnungen brauchen ab diesem Betrag eine zweite Person",
+    "settings.approval_from_help": "Mit Steuer, in der Währung der Firma, vor dem Abzug von Anzahlungen. Leer: keine Freigabe. Gilt auch für Stornos und Rechnungskorrekturen. Eine Rechnung in einer Währung ohne heutigen Kurs braucht sie immer. Mindestens zwei Personen brauchen das Recht, Rechnungen freizugeben."
 }

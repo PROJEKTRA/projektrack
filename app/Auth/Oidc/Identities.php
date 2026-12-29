@@ -27,7 +27,7 @@ final class Identities
     {
         $known = UserIdentity::query()->where('provider_id', $provider->id)->where('subject', hash('sha256', $subject))->first();
         $user = $known === null ? null : User::query()->find($known->user_id);
-        if ($known === null || $user === null || $user->deactivated_at !== null) {
+        if ($known === null || $user === null || ! $user->canSignIn()) {
             return null;
         }
         $known->update(['used_at' => now()]);

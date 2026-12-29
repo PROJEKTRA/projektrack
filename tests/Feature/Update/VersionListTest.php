@@ -233,8 +233,48 @@ it('S-1876 says since when it knows nothing new after 14 days, and does not say 
     $page(null, true);
     $this->travelTo('2027-02-17 09:00:00');
     $this->artisan('projektrack:update:look');
-    $page('2027-02-02T09:00:00+00:00', false);
+    $page('2027-02-01T10:00:00+00:00', false);
     expect(collect(app(UpdateFindings::class)->findings())->where('check', 'security_notice')->where('ok', true))->toBeEmpty();
+});
+
+it('S-1876 does not say that all is well while the same old list is served again and again', function () {
+    config(['app.version' => '0.31.1']);
+    $this->travelTo('2027-02-02 09:00:00');
+    app(VersionList::class)->switch(true);
+    offerList(versionList());
+    $this->artisan('projektrack:update:look');
+    $well = fn (): bool => collect(app(UpdateFindings::class)->findings())->where('check', 'security_notice')->where('ok', true)->isNotEmpty();
+    expect($well())->toBeTrue();
+
+    $this->travelTo('2027-02-17 09:00:00');
+    $this->artisan('projektrack:update:look');
+    expect(app(VersionList::class)->state()['problem'])->toBeNull()->and($well())->toBeFalse();
+    $this->actingAs(updateOperator())->get('/admin/updates')->assertInertia(fn (AssertableInertia $page) => $page->where('look.well', false)->where('look.silentSince', '2027-02-01T10:00:00+00:00'));
+
+    // The maker signed it afresh, with nothing new in it.
+    Http::swap(new Factory);
+    offerList(versionList(['made_at' => '2027-02-16T10:00:00Z']));
+    $this->artisan('projektrack:update:look');
+    expect($well())->toBeTrue();
+});
+
+it('S-1876 stops an answer that is larger than a list can be, while it comes in', function () {
+    app(VersionList::class)->switch(true);
+    [$json, $signature] = versionList();
+    $unpacks = null;
+    Http::fake(function (Request $request, array $options) use ($json, $signature, &$sent, &$unpacks) {
+        $unpacks = $options['decode_content'] ?? true;
+        ($options['progress'] ?? fn () => null)(0, $sent, 0, 0);
+
+        return Http::response(str_ends_with($request->url(), '.sig') ? $signature : $json);
+    });
+    $sent = 2_097_153;
+    $this->artisan('projektrack:update:look')->assertSuccessful();
+    expect(app(VersionList::class)->read()['list'])->toBeNull()->and(app(VersionList::class)->state()['problem'])->toBe('silent');
+    $sent = 1000;
+    $this->artisan('projektrack:update:look')->assertSuccessful();
+    // A small answer that grows when it is unpacked is not unpacked.
+    expect(app(VersionList::class)->read()['list'])->not->toBeNull()->and($unpacks)->toBeFalse();
 });
 
 it('S-1876 never says that all is well when it knows nothing', function () {

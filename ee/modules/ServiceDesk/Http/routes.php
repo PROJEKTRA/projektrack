@@ -1,0 +1,115 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * Proprietary. Not part of the Community Edition.
+ */
+
+use App\Http\Middleware\GuardApiRequest;
+use App\Http\Middleware\SetLocale;
+use Illuminate\Support\Facades\Route;
+use Modules\ServiceDesk\Http\ConfirmController;
+use Modules\ServiceDesk\Http\DeskApiController;
+use Modules\ServiceDesk\Http\DeskController;
+use Modules\ServiceDesk\Http\LeadStaffToDesk;
+use Modules\ServiceDesk\Http\PortalAccessApiController;
+use Modules\ServiceDesk\Http\PortalAccessController;
+use Modules\ServiceDesk\Http\PortalController;
+use Modules\ServiceDesk\Http\SettingsApiController;
+use Modules\ServiceDesk\Http\SettingsController;
+use Modules\ServiceDesk\Http\StopController;
+
+// Requests for staff. Which of them somebody sees is asked with each: by the project of its task.
+Route::middleware(['web', 'auth', 'verified', 'module:servicedesk'])->prefix('service-desk')->name('service_desk.')->group(function () {
+    Route::controller(DeskController::class)->middleware('permission:servicedesk.view_queues')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::prefix('requests/{item}')->whereUlid('item')->group(function () {
+            Route::get('/', 'show')->name('show');
+            Route::post('messages', 'reply')->middleware(['permission:servicedesk.reply_public', 'throttle:60,1'])->name('reply');
+            Route::delete('messages/{message}', 'removeText')->whereUlid('message')->middleware('permission:servicedesk.portal.manage')->name('messages.remove');
+            Route::post('place', 'place')->middleware('permission:servicedesk.agent')->name('place');
+            Route::get('files/{file}', 'file')->whereUlid('file')->name('files.show');
+            Route::post('files/{file}/task', 'attach')->whereUlid('file')->middleware('throttle:60,1')->name('files.attach');
+        });
+    });
+
+    Route::controller(SettingsController::class)->prefix('settings')->name('settings.')->group(function () {
+        Route::get('/', 'edit')->middleware('permission:servicedesk.portal.manage')->name('edit');
+        Route::put('/', 'update')->middleware('permission:servicedesk.portal.manage')->name('update');
+        Route::put('statuses', 'statuses')->middleware('permission:servicedesk.portal.manage')->name('statuses');
+        Route::get('kinds', 'types')->middleware('permission:servicedesk.request_types.manage')->name('types.index');
+        Route::post('kinds', 'storeType')->middleware('permission:servicedesk.request_types.manage')->name('types.store');
+        Route::put('kinds/{type}', 'updateType')->whereUlid('type')->middleware('permission:servicedesk.request_types.manage')->name('types.update');
+    });
+
+    // On the page of a customer: its contacts in the portal, and where its requests go.
+    Route::controller(PortalAccessController::class)->prefix('customers/{company}')->whereUlid('company')->name('customers.')->middleware('permission:crm.view')->group(function () {
+        Route::put('place', 'place')->middleware('permission:servicedesk.agent')->name('place');
+        Route::middleware('permission:servicedesk.portal.invite')->group(function () {
+            Route::post('contacts/{contact}', 'invite')->whereUlid('contact')->middleware('throttle:30,1')->name('invite');
+            Route::patch('accounts/{account}', 'change')->whereUlid('account')->name('change');
+            Route::delete('accounts/{account}', 'close')->whereUlid('account')->name('close');
+        });
+    });
+});
+
+// The portal of customers (S-1970). Staff who open it are led to the service desk.
+Route::middleware(['web', 'auth', 'module:servicedesk', LeadStaffToDesk::class, 'access:portal'])->prefix('portal')->name('portal.')->group(function () {
+    Route::controller(PortalController::class)->group(function () {
+        Route::get('/', 'index')->name('home');
+        Route::get('new', 'create')->name('requests.create');
+        Route::post('requests', 'store')->middleware('throttle:30,1')->name('requests.store');
+        Route::prefix('requests/{number}')->where(['number' => '[1-9]\d{0,8}'])->name('requests.')->group(function () {
+            Route::get('/', 'show')->name('show');
+            Route::post('messages', 'answer')->middleware('throttle:30,1')->name('answer');
+            Route::get('files/{file}', 'file')->whereUlid('file')->name('file');
+            Route::get('files/{file}/download', 'download')->whereUlid('file')->name('download');
+        });
+        Route::get('settings', 'settings')->name('settings.edit');
+        Route::put('settings', 'saveSettings')->name('settings.update');
+        Route::post('second-step/later', 'declineSecondStep')->name('second_step.decline');
+    });
+    Route::controller(ConfirmController::class)->prefix('confirm/{account}')->whereUlid('account')->name('confirm.')->group(function () {
+        Route::get('/', 'show')->name('show');
+        Route::post('/', 'store')->name('store');
+    });
+});
+
+// Stops mails about requests without signing in (S-1974). Opening the page stops nothing.
+Route::middleware(['web', 'module:servicedesk', 'access:public', 'throttle:60,1'])->prefix('service-desk/mails/{mail}/{key}')->whereUlid('mail')->where(['key' => '[a-f0-9]{40}'])->name('service_desk.stop.')->controller(StopController::class)->group(function () {
+    Route::get('/', 'show')->name('show');
+    Route::post('/', 'store')->name('store');
+});
+
+Route::prefix('api/v1/service-desk')->name('api.v1.service_desk.')
+    ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:servicedesk'])
+    ->group(function () {
+        Route::controller(DeskApiController::class)->middleware('permission:servicedesk.view_queues')->group(function () {
+            Route::get('requests', 'index')->middleware('scope:servicedesk:read')->name('index');
+            Route::prefix('requests/{item}')->whereUlid('item')->group(function () {
+                Route::get('/', 'show')->middleware('scope:servicedesk:read')->name('show');
+                Route::post('messages', 'reply')->middleware(['scope:servicedesk:write', 'permission:servicedesk.reply_public', 'throttle:60,1'])->name('reply');
+                Route::delete('messages/{message}', 'removeText')->whereUlid('message')->middleware(['scope:servicedesk:write', 'permission:servicedesk.portal.manage'])->name('messages.remove');
+                Route::post('place', 'place')->middleware(['scope:servicedesk:write', 'permission:servicedesk.agent'])->name('place');
+                Route::get('files/{file}', 'file')->whereUlid('file')->middleware('scope:servicedesk:read')->name('files.show');
+                Route::post('files/{file}/task', 'attach')->whereUlid('file')->middleware(['scope:servicedesk:write', 'throttle:60,1'])->name('files.attach');
+            });
+        });
+        Route::controller(SettingsApiController::class)->prefix('settings')->name('settings.')->group(function () {
+            Route::get('/', 'edit')->middleware(['scope:servicedesk:read', 'permission:servicedesk.portal.manage'])->name('edit');
+            Route::put('/', 'update')->middleware(['scope:servicedesk:write', 'permission:servicedesk.portal.manage'])->name('update');
+            Route::put('statuses', 'statuses')->middleware(['scope:servicedesk:write', 'permission:servicedesk.portal.manage'])->name('statuses');
+            Route::get('kinds', 'types')->middleware(['scope:servicedesk:read', 'permission:servicedesk.request_types.manage'])->name('types.index');
+            Route::post('kinds', 'storeType')->middleware(['scope:servicedesk:write', 'permission:servicedesk.request_types.manage'])->name('types.store');
+            Route::put('kinds/{type}', 'updateType')->whereUlid('type')->middleware(['scope:servicedesk:write', 'permission:servicedesk.request_types.manage'])->name('types.update');
+        });
+        Route::controller(PortalAccessApiController::class)->prefix('customers/{company}')->whereUlid('company')->name('customers.')->middleware('permission:crm.view')->group(function () {
+            Route::get('/', 'show')->middleware('scope:servicedesk:read')->name('show');
+            Route::put('place', 'place')->middleware(['scope:servicedesk:write', 'permission:servicedesk.agent'])->name('place');
+            Route::middleware(['scope:servicedesk:write', 'permission:servicedesk.portal.invite'])->group(function () {
+                Route::post('contacts/{contact}', 'invite')->whereUlid('contact')->middleware('throttle:30,1')->name('invite');
+                Route::patch('accounts/{account}', 'change')->whereUlid('account')->name('change');
+                Route::delete('accounts/{account}', 'close')->whereUlid('account')->name('close');
+            });
+        });
+    });

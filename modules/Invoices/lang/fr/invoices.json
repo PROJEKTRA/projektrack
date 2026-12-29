@@ -908,5 +908,14 @@
     "assistant.seller_bic": "Le document contient un IBAN mais pas de BIC : vérifiez que le BIC des paramètres lui correspond.",
     "kept.numbers": "Numéros de factures",
     "kept.documents": "Documents émis",
-    "assistant.seller_unnamed": "Le document ne dit pas avec certitude à qui il appartient. Le compte bancaire, le numéro de TVA et le registre ont été laissés de côté."
+    "assistant.seller_unnamed": "Le document ne dit pas avec certitude à qui il appartient. Le compte bancaire, le numéro de TVA et le registre ont été laissés de côté.",
+    "auto.drafted": "Un brouillon de facture est créé",
+    "auto.cancelled": "Une facture est annulée",
+    "auto.template.drafts": "Regarder les brouillons ouverts",
+    "auto.template.drafts_hint": "Vous recevez un message pour chaque nouveau brouillon, pour n’en oublier aucun.",
+    "auto.template.drafts_text": "Un brouillon pour '{{invoice.customer}}' de '{{invoice.amount}}' attend d’être vérifié et émis.",
+    "rights.approve": "Approuver les factures des autres",
+    "rights.approve_help": "Donner ou refuser l’approbation qu’une facture, une annulation ou un avoir demande à partir du montant des paramètres. Personne n’approuve une facture qu’il a écrite ou modifiée en dernier. Demande aussi le droit de voir les factures.",
+    "settings.approval_from": "Les factures demandent une deuxième personne à partir de ce montant",
+    "settings.approval_from_help": "Taxe comprise, dans la devise de l’entreprise, avant déduction des acomptes. Vide : pas d’approbation. Vaut aussi pour les annulations et les avoirs. Une facture dans une devise sans taux du jour la demande toujours. Au moins deux personnes doivent avoir le droit d’approuver les factures."
 }

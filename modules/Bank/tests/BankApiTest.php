@@ -12,9 +12,12 @@ use App\Models\AuditEntry;
 use App\Models\Role;
 use App\Models\User;
 use App\Modules\TenantModules;
+use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Modules\Bank\Domain\Accounts;
 use Modules\Bank\Domain\BankAccount;
 use Modules\Bank\Domain\BankMatch;
@@ -129,6 +132,39 @@ it('refuses a domestic number the company has already, also with other spaces (f
     $api(['domestic_number' => '1290079401028494'])->assertCreated();
     $api(['domestic_number' => '129 007 9401028494'])->assertUnprocessable()->assertJsonValidationErrors('domestic_number');
     $api(['domestic_number' => '1290079401028494', 'currency' => 'EUR'])->assertCreated();
+});
+
+it('takes a domestic number and the IBAN that holds it for one account, whichever came first (finance review of 0.31, F4)', function () {
+    $api = fn (array $more) => baApi($this->admin, ['bank:write'])->postJson('/api/v1/bank/accounts', ['name' => 'Giro', 'currency' => 'BAM', ...$more]);
+    $api(['iban' => 'BA39 1290 0794 0102 8494'])->assertCreated();
+    $api(['domestic_number' => '129-007-94010284-94'])->assertUnprocessable()->assertJsonValidationErrors(['domestic_number' => __('bank:problem.iban_taken', [], 'en')]);
+    $api(['domestic_number' => '1610000000000011'])->assertCreated();
+    $api(['iban' => 'BA391610000000000011'])->assertUnprocessable()->assertJsonValidationErrors('iban');
+    // Another currency is another account, and only a number of this country stands in the IBAN like that.
+    $api(['domestic_number' => '1290079401028494', 'currency' => 'EUR'])->assertCreated();
+    $api(['domestic_number' => '370400440532013000', 'currency' => 'EUR'])->assertCreated();
+});
+
+it('compares the domestic number also with an account that holds an IBAN beside it (finance review of 0.31, F4)', function () {
+    $api = fn (array $more) => baApi($this->admin, ['bank:write'])->postJson('/api/v1/bank/accounts', ['name' => 'Giro', 'currency' => 'EUR', ...$more]);
+    $api(['iban' => 'DE02120300000000202051', 'domestic_number' => '202 051'])->assertCreated();
+    $api(['domestic_number' => '202051'])->assertUnprocessable()->assertJsonValidationErrors('domestic_number');
+    $api(['domestic_number' => '303051'])->assertCreated();
+    $api(['iban' => 'DE02500105170137075030', 'domestic_number' => '303 051'])->assertUnprocessable()->assertJsonValidationErrors('iban');
+    // Two banks may give the same short number: with an IBAN each, the IBAN decides.
+    $api(['iban' => 'DE02100500000024290661', 'domestic_number' => '202051'])->assertCreated();
+});
+
+it('asks for the number once more when an account is entered at the same moment (finance review of 0.31, F4)', function () {
+    $second = false;
+    Event::listen(TransactionBeginning::class, function () use (&$second): void {
+        if (! $second) {
+            $second = true;
+            BankAccount::query()->create(['name' => 'First', 'currency' => 'BAM', 'domestic_number' => '1290079401028494']);
+        }
+    });
+    expect(fn () => app(Accounts::class)->create(['name' => 'Second', 'currency' => 'BAM', 'domestic_number' => '1290079401028494'], $this->admin))->toThrow(ValidationException::class)
+        ->and($second)->toBeTrue();
 });
 
 it('names the statement with the latest day first, whenever it was imported (finance review of 0.31, L7)', function () {

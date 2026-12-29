@@ -405,8 +405,10 @@ final class Timesheets implements TimeBooking
             User::query()->whereIn('id', $owners)->orderBy('id')->lockForUpdate()->get(['id', 'tenant_id']);
             $entries = $this->pendingFor($approver)->whereIn('id', $ids)->when($seen !== null, fn (Builder $q) => $q->where('submitted_at', '<=', $seen))->lockForUpdate()->get();
             $for = $this->decidesFor($approver, array_values($entries->map(fn (TimeEntry $e): string => $e->id)->all()));
+            $told = [];
             foreach ($entries as $entry) {
                 $this->ensureOpen($entry->work_date->toDateString());
+                $told[] = [$entry->user_id, $entry->project_id, $entry->work_date->toDateString(), $entry->duration_minutes];
                 // Time booked before the person had jobs in the project takes the main one, as the week shows it (BL-113).
                 $entry->job_role_id ??= $this->jobOf($entry->user_id, $entry->project_id, null)[1];
                 // The rule of the cell is frozen by its first approval; the minimum counts once per cell (BL-032).
@@ -421,6 +423,7 @@ final class Timesheets implements TimeBooking
                 $this->announce($entry);
             }
             $entries->groupBy(fn (TimeEntry $e): string => $e->contract_id ?? '')->each(fn (Collection $of, string $contract) => $this->watchBudget($contract, array_values($of->map(fn (TimeEntry $e): string => $e->work_date->toDateString())->unique()->all())));
+            $this->tellRules('approved', $approver, $told);
 
             return $entries->count();
         }, 3);
@@ -431,7 +434,7 @@ final class Timesheets implements TimeBooking
     {
         $shortened = [];
         $entries = DB::transaction(function () use ($approver, $ids, $reason, &$shortened): array {
-            $shortened = [];
+            $shortened = $told = [];
             // People first, entries then, in the order a booking takes them.
             User::query()->whereIn('id', TimeEntry::query()->whereIn('id', $ids)->select('user_id'))->orderBy('id')->lockForUpdate()->get(['id', 'tenant_id']);
             // The newest first: of two of one cell sent back together the first stays, with the day it was entered.
@@ -440,12 +443,14 @@ final class Timesheets implements TimeBooking
             foreach ($entries as $entry) {
                 $this->ensureOpen($entry->work_date->toDateString());
                 $cut = 0;
+                $told[] = [$entry->user_id, $entry->project_id, $entry->work_date->toDateString(), $entry->duration_minutes];
                 $entry->update([...$this->mergeCell($entry, $cut), 'status' => 'rejected', 'reject_reason' => $reason]);
                 $this->audit->record('timesheets.entry.rejected', $entry, [...($cut > 0 ? ['description_cut' => $cut] : []), ...(isset($for[$entry->id]) ? ['stands_in_for' => $for[$entry->id]->id] : [])], $approver);
                 if ($cut > 0) {
                     $shortened[$entry->user_id] ??= $entry->work_date->toDateString();
                 }
             }
+            $this->tellRules('rejected', $approver, $told);
 
             return $entries;
         }, 3);
@@ -457,6 +462,29 @@ final class Timesheets implements TimeBooking
         }
 
         return count($entries);
+    }
+
+    /**
+     * One event for each person whose time was decided on, with all of it (S-1887).
+     *
+     * @param  list<array{string, string, string, int}>  $told  person, project, day and minutes of each entry
+     */
+    private function tellRules(string $what, User $actor, array $told): void
+    {
+        $format = app(Formats::class)->for(null);
+        $hours = fn (int $all): string => sprintf('%d:%02d', intdiv($all, 60), $all % 60);
+        foreach (array_unique(array_column($told, 0)) as $userId) {
+            $of = array_values(array_filter($told, fn (array $t): bool => $t[0] === $userId));
+            $minutes = [];
+            foreach ($of as [, $project, , $some]) {
+                $minutes[$project] = ($minutes[$project] ?? 0) + $some;
+            }
+            $all = array_sum($minutes);
+            $days = array_column($of, 2) ?: [''];
+            // The rules of a project are told its own hours only.
+            event(new Happened("timesheets.{$what}", null, null, $actor->id, [], ['week.person' => User::query()->find($userId)->name ?? '', 'week.from' => $format->day(min($days)), 'week.to' => $format->day(max($days)), 'week.hours' => $hours($all)],
+                ['hours' => $all, 'project' => array_keys($minutes)], array_map(fn (int $m): array => ['data' => ['hours' => $m], 'values' => ['week.hours' => $hours($m)]], $minutes)));
+        }
     }
 
     /** A job given can bring two drafts into one row; a row has one entry to change (BL-113). */

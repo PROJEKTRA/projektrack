@@ -77,7 +77,7 @@ To se ne može poništiti. Izdate fakture, odobreni servisni izvještaji i potpi
 <!-- help: admin/ContactData -->
 ## Podaci vanjske osobe
 
-Kontakt klijenta pita šta o njemu čuvate ili želi da ga uklonite? Takva osoba nema račun, zato je tražite po adresi e-pošte. Otvorite **Korisnici** i izaberite **Podaci vanjske osobe**. Za to trebate pravo za zahtjeve o zaštiti podataka (`core.data_requests.manage`) i potvrdu identiteta.
+Kontakt klijenta pita šta o njemu čuvate ili želi da ga uklonite? Tražite po adresi e-pošte; svejedno je ima li kontakt nalog u portalu za klijente. Otvorite **Korisnici** i izaberite **Podaci vanjske osobe**. Za to trebate pravo za zahtjeve o zaštiti podataka (`core.data_requests.manage`) i potvrdu identiteta.
 
 1. Popunite polje **Adresa e-pošte osobe** i izaberite **Traži**. Stranica po područjima pokazuje šta je sačuvano pod tom adresom.
 2. Izaberite **Preuzmi datoteku** za ZIP s po jednom čitljivom datotekom za svako područje. Dajte ga samo toj osobi.
@@ -85,7 +85,8 @@ Kontakt klijenta pita šta o njemu čuvate ili želi da ga uklonite? Takva osoba
 
 - Šta se uklanja: kontakt kod klijenata, te adresa na linkovima, izvještajima o statusu i ponudama iz kojih nije bilo ništa. Iz ponude nije bilo ništa kad nijedna verzija nije prihvaćena, a sve su odbijene ili istekle prije više od 90 dana. Otvoreni linkovi za tu adresu prestaju važiti.
 - Šta ostaje kao dokaz: kome su poslane fakture, opomene i otvorene ili prihvaćene ponude, s njihovim linkovima, od koga je traženo odobrenje i šta je potpisano.
-- Prije uklanjanja stranica vas upozori kad bi klijent ostao bez ikoga ko prima fakture, kad je privatna osoba i sama klijent i kad adresu koristi neki korisnički račun. Korisnički račun se ne dira.
+- Iz portala za klijente uklanjaju se i nalog, poruke, odgovori i datoteke te osobe, te adresa na e-mailovima. Zahtjevi ostaju pod svojim brojem, s oznakom "Bivši kontakt" i evidentiranim vremenom. Odgovori vašeg tima, bilješke i tekstovi uz evidentirano vrijeme ostaju, kao i datoteke koje je neko kopirao u zadatak.
+- Prije uklanjanja stranica vas upozori kad bi klijent ostao bez ikoga ko prima fakture, kad je privatna osoba i sama klijent i kad adresu koristi neko iz vaše firme. Korisnički račun osobe iz vaše firme se ne dira. Za portal navodi zahtjeve koji su još otvoreni i odgovore u kojima stoji ime: pročitajte ih i po potrebi uklonite tekst.
 
 Uklanjanje se ne može poništiti. Ime i dalje može stajati na dokumentima, u tekstovima i u sigurnosnim kopijama. Ako osoba koristi više adresa, potražite svaku. Adresa ne stoji ni u adresi stranice ni u revizijskom zapisniku; zapisnik čuva ko je to uradio, kada, koliko je zapisa bilo u kojem području i brojeve klijenata.
 
@@ -150,9 +151,11 @@ Klijent želi servisni izvještaj u svom obliku? Otvorite **Servisni izvještaji
 
 Izvještaj uzima najbliži obrazac: svog klijenta na svom jeziku, zatim obrazac klijenta, jezika i na kraju onaj za sve. Novi zamjenjuje stari za isti izbor. Odobreni izvještaji zadržavaju svoje datoteke, i kad obrazac promijenite ili uklonite.
 
+Programi za tekst ponekad ostave u datoteci dijelove na koje ništa u dokumentu ne upućuje, na primjer iz starije verzije. Stranica kaže koliko ih ima. Nijedan izvještaj ih ne izdaje, ni iz obrasca koji ste ranije učitali.
+
 Obrazac važi samo za DOCX datoteku. PDF zadržava izgled programa, a e-mailom se šalje upravo PDF. Izvještaj o jednoj osobi nikad ne koristi obrazac.
 
-Odbijaju se datoteke s makroima, komentarima ili praćenim izmjenama, sa slikama ili poljima koja se uzimaju s drugog mjesta i datoteke veće od 5 MB. Poruka kaže šta treba izmijeniti.
+Odbijaju se datoteke s makroima, komentarima ili praćenim izmjenama, sa skrivenim tekstom (i u fusnotama ili skrivenim stilom), s tekstom u isključenom zaglavlju ili podnožju, sa slikama ili poljima koja se uzimaju s drugog mjesta i datoteke veće od 5 MB. Poruka kaže šta treba izmijeniti.
 
 <!-- help: admin/License Licensing::Orders Licensing::Order -->
 ## Licenca
@@ -229,6 +232,7 @@ Firme u Sjedinjenim Američkim Državama imaju i **Odsustva > Prekovremeni za pl
 
 1. Uključite **Ponude** u **Admin > Moduli**. Podaci vaše firme dolaze iz postavki faktura.
 2. U **Admin > Postavke** podesite koliko dana važi nova ponuda i njen završni tekst, na primjer uslove plaćanja.
+3. Ako velike ponude treba odobriti druga osoba, unesite iznos u polje **Ponude od ovog iznosa treba odobriti druga osoba**, a isto za fakture u njihovim postavkama. Dok ne unesete iznos, isključeno je. Najmanje dvije osobe trebaju pravo **Odobravanje ponuda drugih** odnosno **Odobravanje faktura drugih**; administratori i kontroleri ga imaju. Kad kasnije promijenite ili uklonite iznos, morate potvrditi identitet, i to se upisuje u revizijski zapisnik. Svaki dokument se mjeri zasebno: više malih za isti posao se ne sabira.
 
 Pravo **Vidjeti trošak u zbirovima** (`rates.view_cost_sums`) je za voditelja projekta koji treba upravljati prema trošku, ali ne smije saznati koliko košta jedna osoba. Na početku ga nema nijedna uloga; dodijelite ga ulozi ili projektnoj ulozi. Projekat tada pokazuje trošak i maržu gdje su radile najmanje 3 osobe, ili onoliko koliko je zadano na stranici **Ko vidi podatke o osobama**. Gdje je radilo manje osoba, piše da je radilo malo osoba, a isto piše i kod drugog radnog paketa ako bi se skriveni mogao izračunati iz zbira. Ugovori, popis pokazatelja i popisi unosa ostaju bez troška.
 
@@ -281,6 +285,27 @@ Pod **Zadaci** > **Vlastita polja** dodajete ono što vaša firma želi znati o 
 
 Obrisani zadaci i komentari trajno se uklanjaju nakon 90 dana. Zadatak s knjiženim vremenom zadržava broj i naslov, pa se i dalje vidi za šta je vrijeme bilo.
 
+<!-- help: ServiceDesk::Settings ServiceDesk::Kinds -->
+## Servisni centar i portal za klijente
+
+Uz modul **Servisni centar** kontakti vaših klijenata šalju zahtjeve u vlastitom portalu. Svaki zahtjev postaje zadatak, a vaš tim na njega odgovara u tom zadatku. Nalozi klijenata ne koštaju ništa: ne računaju se u osobe vaše licence.
+
+1. Otvorite stranicu klijenta pod **Klijenti**. U dijelu **Portal za klijente** izaberite **Odredi projekat**: novi zahtjevi tog klijenta postaju zadaci u njemu, u radnom paketu koji izaberete. Paket određuje kojem ugovoru pripada vrijeme. Naslove zadataka čitaju svi koji vide projekat, zato je najbolje imati zaseban projekat za zahtjeve. Bez projekta zahtjevi čekaju pod **Servisni centar** dok ga neko ne izabere.
+2. Pored kontakta izaberite **Pozovi**. Osoba dobija e-mail s linkom za postavljanje lozinke; važi 7 dana. **Pošalji ponovo** pravi novi link, a stari prestaje važiti. Adresa vaših zaposlenih ne može se koristiti.
+3. Kontakt vidi samo svoje zahtjeve. Za nekoga kome treba pregled označite **Vidi sve zahtjeve klijenta**.
+4. **Servisni centar** > **Vrste zahtjeva**: za svaku vrstu napišite naziv i do 20 pitanja na jezicima svojih klijenata. Pitanje može popuniti vlastito polje zadatka. **Kako klijent vidi** pokazuje obrazac prije nego što ga sačuvate. Bez vrsta portal nudi opći zahtjev.
+5. **Servisni centar** > **Postavke portala**: tekst koji dočekuje klijente, da li čitaju samo tim ili i ime onoga ko odgovara, da li im za prijavu treba drugi korak i šta čitaju za svaki status vaših zadataka.
+
+Osobe klijenta mogu otvoriti samo portal. Nikad ne vide bilješke, komentare, procjene, cijene, datoteke zadatka ni druge klijente. Da to provjerite, otvorite **Administracija** > **Korisnici** i pogledajte program očima te osobe.
+
+Ko je poslao pozivnicu, dobija obavijest kad je prihvaćena. Kontaktima se na prvoj stranici nudi drugi korak za prijavu; mogu izabrati **Ne sada**.
+
+**Zatvori nalog** odmah odjavljuje osobu i zaustavlja sve e-mailove. Zahtjevi ostaju kod klijenta; izaberite ko od sada dobija odgovore. Zahtjevi koje smije vidjeti samo podnosilac ne predaju se; program kaže koliko ih je. Ako uklonite kontakt ili deaktivirate nalog pod **Korisnici**, pristup i e-mailovi također prestaju. Nalog deaktiviran pod **Korisnici** može ponovo pozvati samo onaj ko smije upravljati korisnicima.
+
+Ako projekat klijenta pređe drugom klijentu, novi zahtjevi čekaju pod **Servisni centar** dok ne izaberete projekat. Zadatak zahtjeva koji smije vidjeti samo podnosilac zove se "Zahtjev" i broj, jer naslov čitaju svi u projektu. Kada arhivirate klijenta, zatvaraju se svi njegovi nalozi; program prije toga pita. Kontakt koji dobije drugu adresu i dalje se prijavljuje starom dok ne pozovete novu.
+
+Tekst koji ne smije stajati u poruci, npr. lozinka, uklanja se na stranici zahtjeva s **Ukloni tekst**. Obje strane tada čitaju kada je uklonjen. Za to je potrebno pravo **Postavljanje portala**.
+
 <!-- help: AutomationPro::Connections -->
 ## Povežite druge sisteme
 
@@ -294,6 +319,20 @@ Bez potpisa pravilo može pokrenuti svako ko ima adresu. Piše li pravilo na adr
 Adresa odlazne veze čuva se šifrirana; stranica pokazuje samo njen host. Primalac može odgovoriti s najviše 1 MB. Duži odgovor prekida poziv i korak se računa kao neuspješan.
 
 Ko smije dopustiti pravilima da šalju prema van, ima pravo `automation_pro.send`. Ono važi za korake **Pošalji e-poštu** i **Pošalji drugom sistemu**. Bez tog prava osoba i dalje može praviti pravila, ali ne s ova dva koraka. U novim firmama imaju ga administratori i voditelji projekata. Ažuriranjem na 0.24 jednom ga je dobila svaka uloga koja je smjela upravljati pravilima. Uloga kojoj se kasnije oduzme ne dobija ga ponovo.
+
+<!-- help: AutomationPro::Accounts -->
+## Neka pravila rade kao račun koji nije ničiji
+
+Pravilo smije ono što smije njegov vlasnik. Kad ta osoba ode, pravilo stane. Uz modul Napredna automatizacija pravilo za cijelu firmu može umjesto toga raditi kao **servisni račun**.
+
+1. Otvorite **Servisni računi**, dajte računu naziv i izaberite uloge. Možete dati samo uloge čija prava i sami imate, a nikad ulogu administratora. Dajte ih samo onoliko koliko pravila trebaju: najbolja je posebna uloga za to.
+2. Otvorite pravilo. Pod **Radi kao** izaberite račun i pritisnite **Postavi kao ko radi**.
+
+Takvim računom se niko ne može prijaviti. Nema lozinku, adresu ni token, ne treba licencu i nema ga ni na jednom spisku ljudi. Nikad ga niko ne pita za odobrenje. Poruka za **Vlasnik pravila** tada ne stiže nikome i korak ne uspije: umjesto toga izaberite ljude. Historija zadatka navodi račun i pravilo.
+
+Ko takvo pravilo mijenja ili uključuje, treba pravo **Koristiti i uređivati servisne račune** i sva prava koja račun ima. Isključiti ga može svako ko uređuje pravila firme. Kad korak ne uspije ili se račun više ne može koristiti, obavijest dobijaju svi administratori, jer nema vlasnika. Pravilo bez upotrebljivog računa miruje dok ne postavite da radi kao osoba ili kao drugi račun.
+
+Firma može imati pet računa. Pravljenje, izmjena i brisanje, kao i postavljanje pravila da radi kao račun, svaki put traže vašu lozinku i upisuju se u revizijski zapisnik. Povezane aplikacije to ne mogu. S nadogradnjom na 0.33 administratori jednom dobijaju novo pravo.
 
 <!-- help: Ai::Ai -->
 ## AI
@@ -364,6 +403,7 @@ Ako vaša firma radi samo sa stalnih mjesta, dozvolite ulaz samo odatle. Ukraden
 
 - Prvo pitajte svog internet provajdera da li vaša adresa ostaje ista. Ako se mijenja, unesite mrežu iz koje dolazi ili ostanite bez liste.
 - Lista bez vaše vlastite adrese se odbija, pa sebi ne možete zatvoriti pristup s te stranice.
+- Ako stranica pokazuje adresu interne mreže (na primjer `10.0.0.7` ili `192.168.1.20`), traži potvrdu da se server koristi samo unutar vaše vlastite mreže. Ako se može otvoriti i s interneta, ne potvrđujte: tada možda svi izgledaju kao da dolaze s te jedne adrese, pa lista nikoga ne zadržava. Prvo pitajte onoga ko vodi server.
 - S drugog mjesta svako dobija isti odgovor kao za pogrešnu lozinku, i s pristupnim ključem ili preko drugog davaoca. Revizijski zapisnik navodi adresu kao razlog kada je lozinka bila tačna: tada je možda zna još neko, pa postavite novu.
 - Ko s otvorenom sesijom napusti mrežu, mora se ponovo prijaviti.
 - Lista važi i za goste firme, tokene i povezane aplikacije. Program s vlastitom adresom treba tu adresu na listi.
