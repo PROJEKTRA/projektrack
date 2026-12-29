@@ -30,6 +30,18 @@ import headers.caddy
 # One file per application, see the examples in sites/.
 import sites/*.caddy
 
+# A Host header that differs from the name in TLS is refused with 421 before any site is asked, and only a site
+# without a name catches it (S-1951). No other request gets here: TLS has no certificate for an unknown name.
+# After the site files, so the one of own addresses goes first.
+:443 {
+	import projektrack_headers
+	respond 404
+	handle_errors {
+		import projektrack_headers
+		respond "" {err.status_code}
+	}
+}
+
 # Any other host name: to HTTPS when own addresses are set up, else a plain
 # 404, with the headers.
 http:// {

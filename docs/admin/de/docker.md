@@ -29,12 +29,14 @@ Einen neuen Server Schritt für Schritt vorbereiten (Host, DNS, Edge-Proxy, E-Ma
 
 ## Erste Installation
 
-1. Holen Sie das Image. Prüfen Sie das erste signierte Release (`docs/admin/releases.md`) und verwenden Sie das Image aus dessen `image.txt`. Solange es das nicht gibt, bauen Sie es im Wurzelverzeichnis des Repositorys: `docker build -f deploy/docker/Dockerfile -t projektrack:local .`
+1. Holen Sie das Release. Entpacken Sie das geprüfte ZIP (`docs/admin/releases.md`) und legen Sie `SHA256SUMS`, `SHA256SUMS.sig` und `projektrack-X.Y.Z.image.txt` desselben Releases in einen leeren Ordner. Solange es kein signiertes Release gibt, bauen Sie das Image im Wurzelverzeichnis des Repositorys: `docker build -f deploy/docker/Dockerfile -t projektrack:local .`
 2. Schreiben Sie in `deploy/docker/` einmalig die geheimen Werte:
 
    ```
-   ./setup.sh --domain app.example.com --email ops@example.com --image projektrack:local
+   ./setup.sh --domain app.example.com --email ops@example.com --release /pfad/zum/ordner
    ```
+
+   Das Skript prüft die Signatur mit den Schlüsseln des ZIP (`resources/release/public-keys.txt`) und nimmt das dort genannte Image. Passt das Image nicht zu seiner Signatur, wird nichts geschrieben und nichts gestartet. Ein selbst gebautes Image hat keine Signatur: Geben Sie es mit `--image projektrack:local` statt `--release` an.
 
    Das schreibt `.env` und `backup-identity.txt` (beide nur für Sie lesbar) und den Ordner `backups/`. Jeder geheime Wert wird erzeugt; das Skript weigert sich, eine vorhandene `.env` zu überschreiben. Ist das Netzwerk `172.31.240.0/24` auf dem Host belegt, ergänzen Sie `--network 10.99.7` (die ersten drei Teile eines freien privaten /24-Netzwerks). Bauen Sie aus einem sauberen Checkout: Alles im Ordner, was nicht ausgeschlossen ist, landet im Image.
 3. Tragen Sie den Mailserver in die `MAIL_`-Zeilen der `.env` ein. Vorgabe ist implizites TLS auf Port 465 (`MAIL_SCHEME=smtps`). Erreicht der Server Port 465 nicht (manche Anbieter sperren ihn bei neuen Servern), nutzen Sie STARTTLS: `MAIL_SCHEME=smtp` und `MAIL_PORT=587`, und behalten Sie `MAIL_REQUIRE_TLS=true` bei, damit Mail abgelehnt statt lesbar verschickt wird, wenn das TLS-Angebot unterwegs entfernt wird. `projektrack:tenant:create` verweigert die Ausführung, solange kein Mailserver eingetragen ist.
@@ -53,7 +55,16 @@ Einen neuen Server Schritt für Schritt vorbereiten (Host, DNS, Edge-Proxy, E-Ma
 
 Das Zertifikat wird in Certificate-Transparency-Logs veröffentlicht; wählen Sie einen unauffälligen Hostnamen (Infrastrukturprofile, Abschnitt 7).
 
-Veröffentlichen Sie nur einen A-Eintrag, keinen AAAA-Eintrag. Das Netzwerk der Dienste ist IPv4. Docker würde IPv6-Besucher mit einer gemeinsamen internen Adresse weiterreichen, und die Anmeldelimits würden alle als einen Besucher zählen.
+Ein Server mit IPv6: Lesen Sie [Besucher über IPv6](#besucher-über-ipv6), bevor Sie einen AAAA-Eintrag veröffentlichen.
+
+## Besucher über IPv6
+
+Anmeldelimits, Audit-Log und Anmeldenetze brauchen die echte Adresse jedes Besuchers. Mit `PROJEKTRACK_IPV6=true` in der `.env` hat das Netzwerk der Dienste auch IPv6, und ein Besucher über IPv6 behält die eigene Adresse. `setup.sh` schreibt `true`, wenn der Server über IPv6 ins Internet kommt, sonst `false`. Veröffentlichen Sie dann neben dem A-Eintrag einen AAAA-Eintrag.
+
+- **Eine Instanz, die schon läuft:** Setzen Sie `PROJEKTRACK_IPV6=true` in der `.env`, dann `docker compose down` und `docker compose up -d`: Docker ändert ein Netzwerk nur, wenn es neu angelegt wird. Ihre Daten bleiben. Hinter dem Edge-Proxy setzen Sie stattdessen `EDGE_IPV6=true` in `deploy/edge/.env`. Sein Netzwerk `edge` lässt sich nur neu anlegen, solange keine andere Anwendung es nutzt: Führen Sie also zuerst `docker compose down` im Ordner jeder Anwendung aus, dann in `deploy/edge/`, und starten Sie alles in umgekehrter Reihenfolge wieder.
+- **Ein Server ohne IPv6, oder IPv6 ist in Docker abgeschaltet** (`"ip6tables": false` in `/etc/docker/daemon.json`): Lassen Sie `false` stehen und veröffentlichen Sie nur einen A-Eintrag, keinen AAAA-Eintrag. Docker würde Besucher über IPv6 mit der einen Adresse seines Gateways weiterreichen: Eine Person mit falschen Passwörtern würde alle anderen aussperren, und eine Liste von Anmeldenetzen ließe alle oder niemanden hinein.
+
+Die Systemprüfung warnt, wenn eine Anmeldung des letzten Tages mit einer Adresse der internen Netzwerke kam (`PROXY_NETWORKS`, von `compose.yaml` gesetzt), und solange Ihre eigene Adresse so ankommt, lassen sich die Anmeldenetze nicht einschalten. Die Anwendung glaubt nur dem Proxy (`PROXY_IP`, im Edge-Modus auch `EDGE_PROXY_IP`), wenn er die Adresse eines Besuchers nennt, über IPv4 und IPv6 gleichermaßen; was ein Besucher selbst in einen solchen Header schreibt, zählt nicht.
 
 ## Mehrere Anwendungen auf einem Server (Edge-Proxy)
 
@@ -61,7 +72,7 @@ Standardmäßig belegen die Dienste die Ports 80 und 443. Damit Projektrack unte
 
 Auf einem frischen Ubuntu-Host (Voraussetzungen wie oben):
 
-1. DNS: ein A-Eintrag für jeden Hostnamen (zum Beispiel `app.example.com` und `other.example.com`), der auf den Host zeigt. Kein AAAA-Eintrag, wie oben.
+1. DNS: ein A-Eintrag für jeden Hostnamen (zum Beispiel `app.example.com` und `other.example.com`), der auf den Host zeigt. Zu IPv6 siehe [Besucher über IPv6](#besucher-über-ipv6).
 2. Starten Sie einmalig die Edge-Dienste, in `deploy/edge/`:
 
    ```
@@ -87,6 +98,31 @@ Eine zweite Projektrack-Instanz auf demselben Host: eine zweite Kopie des Releas
 Warnung: Setzen Sie `COMPOSE_PROJECT_NAME` in der `.env` der zweiten Instanz vor ihrem ersten `docker compose up`. Ohne ihn verwendet die zweite Instanz den Projektnamen `projektrack` und übernimmt Container und Volumes der Standardinstanz.
 
 Eine bestehende Instanz wechselt so in den Edge-Modus: Geben Sie die Ports mit `docker compose stop proxy` in `deploy/docker/` frei, führen Sie die Schritte 2 und 3 aus, nehmen Sie die drei Zeilen `COMPOSE_FILE`, `EDGE_PROXY_IP` und `EDGE_ALIAS` so in ihre `.env` auf, wie `setup.sh --edge` sie schreibt, und führen Sie in `deploy/docker/` `docker compose up -d` aus.
+
+## Grenzen und Rechte jedes Teils
+
+Jeder Teil darf nur so viel Speicher, so viele Prozessoren und so viele Prozesse nutzen. Einer, der mehr will, wird beendet und startet von selbst neu, die anderen laufen weiter. Die Werte sind Obergrenzen, die auf einen Server mit 4 GB passen; um einen zu ändern, schreiben Sie die Zeile in die `.env` und führen `docker compose up -d` aus.
+
+| Teil | Speicher | Prozessoren | Prozesse |
+|---|---|---|---|
+| `proxy` | `PROXY_MEMORY=256m` | `PROXY_CPUS=1` | `PROXY_PIDS=200` |
+| `app` | `APP_MEMORY=1536m` | `APP_CPUS=2` | `APP_PIDS=300` |
+| `worker`, `scheduler`, `migrate`, `backup`, `restore`, `snapshot`, jeweils | `JOB_MEMORY=512m` | `JOB_CPUS=1` | `JOB_PIDS=200` |
+| `db` | `DB_MEMORY=1g` | `DB_CPUS=2` | `DB_PIDS=500` |
+| `redis` | `REDIS_MEMORY=512m` | `REDIS_CPUS=1` | `REDIS_PIDS=100` |
+| `clamav` | `CLAMAV_MEMORY=4g` | `CLAMAV_CPUS=1` | `CLAMAV_PIDS=200` |
+| `validator` | `VALIDATOR_MEMORY=1g` | `VALIDATOR_CPUS=1` | `VALIDATOR_PIDS=200` |
+| `edge` (in `deploy/edge/.env`) | `EDGE_MEMORY=256m` | `EDGE_CPUS=1` | `EDGE_PIDS=200` |
+
+Ein Server mit einem Prozessor: Docker lehnt mehr Prozessoren ab, als es gibt. Setzen Sie dann `APP_CPUS=1` und `DB_CPUS=1`.
+
+Rechte, die bleiben, und warum:
+
+- `proxy` und `edge`: `NET_BIND_SERVICE`, um auf den Ports 80 und 443 zu antworten.
+- `clamav`: `CHOWN`, `SETGID` und `SETUID`; es startet als root und übergibt an seinen eigenen Benutzer.
+- Alle anderen, auch Datenbank und Cache: keine. Sie starten nicht als root, kein Teil kann später ein Recht dazubekommen, und ihr Dateisystem ist nicht beschreibbar. Die Datenbank schreibt nur in ihre Daten, in ihren Ordner für temporäre Dateien und in den ihres Sockets, der Cache nur in seine Daten.
+
+Jedes Image ist mit seinem Digest benannt, damit niemand ein anderes unterschieben kann.
 
 ## E-Rechnungen nach den amtlichen Regeln
 
@@ -222,6 +258,12 @@ Scheitert ein Schritt, stellt der Befehl den Snapshot wieder her, startet die vo
 
 Ist die neue Version in Ordnung, aber ein Dienst startet danach nicht, gibt es kein Rollback mehr, weil Benutzer bereits Daten geschrieben haben können; der Befehl sagt das.
 
+### Bevor Sie auf 0.31 aktualisieren
+
+- **Kopieren Sie die neuen Dateien aus `deploy/docker/`** (und `deploy/edge/`) aus dem geprüften Release-ZIP, vor oder nach der Aktualisierung. Die Grenzen, die wenigen Rechte von Datenbank und Cache, die Digests und IPv6 stehen in diesen Dateien; `./projektrack update` ersetzt nur das Image. Ohne sie läuft alles wie bisher. Führen Sie danach `docker compose up -d` aus; das legt die Teile mit Ihren Daten neu an.
+- **Ihre `.env` bleibt, wie sie ist.** Jede neue Einstellung hat auch ohne sie einen Wert. Ein eigenes `CADDY_IMAGE`, `MARIADB_IMAGE`, `VALKEY_IMAGE`, `CLAMAV_IMAGE` oder `VALIDATOR_IMAGE` gilt weiter; ohne eines bekommen Sie das Image mit Digest.
+- **Besucher über IPv6:** siehe [Besucher über IPv6](#besucher-über-ipv6). Es bleibt aus, bis Sie es einschalten.
+
 ### Bevor Sie auf 0.24 aktualisieren
 
 - **Gelöschte Vorgänge und Kommentare gehen endgültig.** Ab 0.24 werden sie 90 Tage nach dem Löschen entfernt. Der erste Lauf, in der Nacht nach der Aktualisierung, entfernt alles, was vor mehr als 90 Tagen gelöscht wurde, egal wie alt es ist. Das lässt sich nicht rückgängig machen. Braucht noch jemand einen gelöschten Vorgang oder Kommentar? Kopieren Sie eine Sicherung von vor der Aktualisierung vom Host, denn ältere Ordner werden nach 14 Tagen entfernt; nur dort gibt es ihn noch. Vorgänge mit gebuchter Zeit behalten Nummer und Titel, verlieren aber Beschreibung, Kommentare und Dateien.
@@ -261,7 +303,7 @@ Der Scanner liegt in einem eigenen Netzwerk, dem die Webanwendung, der Worker un
 
 | Befehl | Wirkung |
 |---|---|
-| `./projektrack install --domain ... --email ... --image ...` | Schreibt die geheimen Werte (`setup.sh`) |
+| `./projektrack install --domain ... --email ... --release <Ordner>` | Prüft die Signatur des Images und schreibt die geheimen Werte (`setup.sh`) |
 | `./projektrack backup` | Eine verschlüsselte Sicherung jetzt |
 | `./projektrack restore <backup>` | Stellt eine Sicherung in eine leere Instanz wieder her und startet sie |
 | `./projektrack update <folder>` | Aktualisierung mit automatischem Rollback |

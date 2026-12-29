@@ -426,6 +426,7 @@ jobs:
           php artisan key:generate
           bash tests/release/dry-run.sh
           bash tests/release/approve.sh
+          bash tests/docker/install.sh
 
   # S-1778: made from this commit without the commercial editions, installed, built and tested alone.
   community-source:
@@ -718,8 +719,8 @@ jobs:
       # S-1838: the same validator as the service an operator runs beside the program.
       - name: The validator as a service
         run: |
-          # As in deploy/docker/compose.yaml: without rights and with a file system that cannot be written.
-          docker run -d --name validator --user 10001:10001 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true -v "$PWD/kosit:/validator:ro" -w /validator -p 127.0.0.1:8081:8081 eclipse-temurin:21-jre-alpine java -jar validator.jar -s rules/scenarios.xml -r rules -D -H 0.0.0.0 -P 8081 --disable-gui
+          # As in deploy/docker/compose.yaml: without rights, with its limits and with a file system that cannot be written.
+          docker run -d --name validator --user 10001:10001 --read-only --tmpfs /tmp --memory 1g --cpus 1 --pids-limit 200 -e JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=75 --cap-drop ALL --security-opt no-new-privileges:true -v "$PWD/kosit:/validator:ro" -w /validator -p 127.0.0.1:8081:8081 eclipse-temurin:21-jre-alpine@sha256:5d7689f47d670aca766b9503a70bccc2d73b4eb9221ae8f714ae958313c4ce70 java -jar validator.jar -s rules/scenarios.xml -r rules -D -H 0.0.0.0 -P 8081 --disable-gui
           curl -fsS --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null http://127.0.0.1:8081/server/health || { docker logs validator; exit 1; }
           set -o pipefail
           KOSIT_VALIDATOR_URL=http://127.0.0.1:8081 vendor/bin/pest modules/Invoices/tests/OfficialCheckTest.php --filter "real validator" | tee real.log

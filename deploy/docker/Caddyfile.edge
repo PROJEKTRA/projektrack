@@ -10,6 +10,8 @@
 {
 	admin off
 	auto_https off
+	# IPv4 only, so the edge proxy always comes from EDGE_PROXY_IP, also when the network "edge" has IPv6 (S-1950).
+	default_bind tcp4/0.0.0.0
 	# Error entries of the HTTP server quote the request URI, which can carry tokens.
 	log default {
 		exclude http.log.error
