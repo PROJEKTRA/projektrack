@@ -82,6 +82,13 @@ it('shows hours and no amount to who may not see cost, or whose token has no rat
     }
 });
 
+it('shows the hours of the example to a member who was given the right, and no amount', function () {
+    evBuild();
+    app(RoleManager::class)->grantInProject(ProjectRole::query()->where('key', 'project_member')->firstOrFail(), ['projects.view', 'controlling.view']);
+    $forecast = evAsk($this->site->emir)->assertOk()->json();
+    expect($forecast['hours'])->toMatchArray(['earned_minutes' => 90 * 60, 'approved_minutes' => 104 * 60, 'at_completion_minutes' => 184 * 60 + 53])->and($forecast)->not->toHaveKey('cost');
+});
+
 it('knows no index while nothing is earned', function () {
     $this->site->time($this->site->design, '2027-03-08', 600);
     WorkPackage::query()->update(['percent_complete' => 0]);
