@@ -127,6 +127,10 @@ Zaštićene stranice traže kod iz aplikacije za autentifikaciju ili rezervni ko
 3. Treba vam drugi jezik? Izaberite **Kopiraj jezik**, zatim **Izvezi**, prevedite i **Uvezi**.
 4. Otvorite **Brend**. Postavite **Naziv proizvoda**, **Ime pošiljaoca e-maila**, **Logo**, **Ikonu kartice preglednika** i **Primarnu boju**, zatim **Sačuvaj**. Ikona je zasebna kvadratna slika, pa je široki logo ne kvari; bez nje kartica pokazuje logo.
 
+Pod **Vlastite adrese** unesite **Impresum**, **Privatnost** i **Uslove korištenja**, samo s https. Stoje na dnu prijave i svake stranice koju klijent otvori preko linka, te u meniju svake osobe. **Pomoć** prima adresu s https ili e-mail adresu i stoji u pomoći programa. Što ostavite prazno, ne prikazuje se.
+
+S licencom izdanja Enterprise, ili licencom s dodatkom za to, možete isključiti **Prikaži red o proizvođaču**. Kad licenca istekne, red se vraća. **O aplikaciji** uvijek pokazuje licence programa i njegovih dijelova, u svakom izdanju.
+
 Français, Español, العربية i فارسی nose oznaku **Pregled**: mašinski su prevedeni i još nisu provjereni. Aktivirajte jedan i osobe ga mogu izabrati u svom profilu. Ne može biti jezik organizacije, a dokumenti za klijente ga nikad ne koriste. Tekstovi koje promijenite pod **Uredi tekstove** koriste se odmah. Izvozi za računovodstvo, datoteka za banku i ono što šalju pravila tada koriste jezik organizacije. Za vlastitu verziju za osobe kopirajte pregled kao regionalni jezik, na primjer `fr-FR`; za organizaciju i njene dokumente i takva kopija važi kao pregled.
 
 Datume u drugom kalendaru ili brojeve drugim ciframa bira svaka osoba za sebe: **Postavke** > **Profil** > **Regionalni format**. Organizacija može izabrati samo cifre.

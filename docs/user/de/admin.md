@@ -129,6 +129,10 @@ Geschützte Seiten fragen nach einem Code Ihrer Authenticator-App oder einem Wie
 3. Weitere Sprache nötig? Wählen Sie **Sprache kopieren**, dann **Exportieren**, übersetzen und **Importieren**.
 4. Öffnen Sie **Marke**. Legen Sie **Produktname**, **Absendername für E-Mails**, **Logo**, **Symbol des Browser-Tabs** und **Primärfarbe** fest, dann **Speichern**. Das Symbol ist ein eigenes quadratisches Bild, damit ein breites Logo es nicht verdirbt; ohne Symbol zeigt der Tab das Logo.
 
+Unter **Eigene Adressen** tragen Sie **Impressum**, **Datenschutz** und **Nutzungsbedingungen** ein, nur mit https. Sie stehen am Fuß der Anmeldung und jeder Seite, die ein Kunde über einen Link öffnet, und im Menü jeder Person. **Hilfe** nimmt eine Adresse mit https oder eine E-Mail-Adresse und steht in der Hilfe des Programms. Was leer bleibt, wird nicht angezeigt.
+
+Mit einer Lizenz der Enterprise-Edition oder einer mit dem Zusatz dafür lässt sich **Zeile des Herstellers anzeigen** ausschalten. Endet die Lizenz, ist die Zeile wieder da. **Über** zeigt immer die Lizenzen des Programms und seiner Teile, in jeder Edition.
+
 Français, Español, العربية und فارسی tragen den Hinweis **Vorschau**: maschinell übersetzt und noch nicht geprüft. Aktivieren Sie eine, dann kann sie jede Person im Profil wählen. Sie kann nicht die Sprache der Organisation sein, und Dokumente an Kunden nutzen sie nie. Texte, die Sie unter **Texte bearbeiten** ändern, gelten sofort. Exporte für die Buchhaltung, die Bankdatei und was Regeln versenden, nutzen dann die Sprache der Organisation. Für eine eigene Fassung für Personen kopieren Sie die Vorschau als regionale Sprache, zum Beispiel `fr-FR`; für die Organisation und ihre Dokumente gilt auch eine solche Kopie als Vorschau.
 
 Daten in einem anderen Kalender oder Zahlen in anderen Ziffern wählt jede Person selbst: **Einstellungen** > **Profil** > **Regionales Format**. Die Organisation kann nur die Ziffern wählen.

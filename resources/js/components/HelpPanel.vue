@@ -69,6 +69,12 @@ watch(open, async (is) => {
 });
 
 const page = computed(() => usePage().component);
+// The company's own help beside the guide (S-1884).
+const ownHelp = computed(() => {
+    const address = usePage().props.brand?.links?.help;
+
+    return address && !address.includes('://') ? `mailto:${address}` : address;
+});
 const tours = computed(() => toursOf(page.value));
 const here = computed(() =>
     guides.value
@@ -135,6 +141,17 @@ function restart(): void {
             </SheetHeader>
             <div class="space-y-6 px-4 pb-6 text-sm">
                 <p v-if="failed" role="alert">{{ $t('core:help.failed') }}</p>
+
+                <p v-if="ownHelp">
+                    <a
+                        :href="ownHelp"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="inline-flex min-h-6 items-center underline underline-offset-4"
+                        data-test="own-help"
+                        >{{ $t('core:help.own') }}</a
+                    >
+                </p>
 
                 <div class="flex flex-wrap gap-2">
                     <Button
