@@ -2445,5 +2445,9 @@
     "audit.action.product.projects_changed": "محصول: پروژه‌ها تغییر کردند",
     "audit.action.product.closed": "محصول: بسته شد",
     "audit.action.product.opened": "محصول: دوباره باز شد",
-    "audit.object.products": "محصول"
+    "audit.object.products": "محصول",
+    "audit.action.product.release_created": "نسخه محصول: برنامه‌ریزی شد",
+    "audit.action.product.release_changed": "نسخه محصول: تغییر کرد",
+    "audit.action.product.release_dropped": "نسخه محصول: کنار گذاشته شد",
+    "audit.object.product_releases": "نسخه محصول"
 }

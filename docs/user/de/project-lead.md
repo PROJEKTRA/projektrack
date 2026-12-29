@@ -212,3 +212,18 @@ Ein **Produkt** (Edition Business) bündelt die Projekte aller Teams, die es bau
 4. **Produkt schließen** lässt alles lesbar, ändern kann es niemand mehr. Projekte und Vorgänge laufen weiter. **Wieder öffnen** macht das rückgängig.
 
 Wer das Recht "Produkte ansehen" hat, sieht jedes Produkt. Von dessen Projekten liest jede Person nur die, die sie öffnen darf.
+
+<!-- help: Product::Releases Product::Release -->
+## Ein Release planen und Vorgänge aufnehmen
+
+Öffnen Sie ein Produkt, dann **Releases**.
+
+1. Wählen Sie **Release planen**. Geben Sie Name, Version, Beginn und den geplanten Tag an.
+2. Wählen Sie auf der Seite des Releases **Vorgänge hinzufügen**. Vorgänge und Epics finden Sie über den Schlüssel oder Wörter im Titel. Ein Epic bringt alle seine Vorgänge ohne eigenes Release mit.
+3. **Release** lässt sich auch im Vorgang setzen, oder in der Vorgangsliste für viele auf einmal. Ein Vorgang ist in höchstens einem Release.
+4. Zum Herausnehmen Vorgänge ankreuzen und **Aus dem Release nehmen** wählen.
+5. **Release verwerfen** fragt, wohin die offenen Vorgänge gehen: in ein anderes Release oder in das Backlog. Erledigtes bleibt, und kein Vorgang wird gelöscht.
+
+Wer einen Vorgang ändern darf, darf ihn in ein Release nehmen. Die Tage des Releases ändert nur, wer Produkte verwalten darf. Jede Änderung steht im Verlauf des Vorgangs und des Releases. Ein Projekt verlässt ein Produkt erst, wenn keiner seiner Vorgänge mehr in einem offenen Release ist.
+
+Die Zahlen zählen Vorgänge der Projekte, die Sie öffnen dürfen. Zeigt Ihre Firma ganze Zahlen, sagt die Seite, wenn auch Arbeit in anderen Projekten gezählt ist.

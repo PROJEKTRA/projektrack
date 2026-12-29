@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import ProductController from '@/actions/Modules/Product/Http/ProductController';
+import ReleaseController from '@/actions/Modules/Product/Http/ReleaseController';
 import ModuleTabs from '@/components/ModuleTabs.vue';
 import { t } from '@/i18n/strings';
 
@@ -16,6 +17,11 @@ const items = computed(() => [
         key: 'overview',
         text: t('product:tab.overview'),
         href: ProductController.overview.url(props.product.id),
+    },
+    {
+        key: 'releases',
+        text: t('product:tab.releases'),
+        href: ReleaseController.index.url(props.product.id),
     },
 ]);
 </script>

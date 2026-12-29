@@ -57,7 +57,7 @@ class WorkApiController extends Controller
     private const array ROW = ['type' => 'object', 'required' => ['id', 'key', 'title', 'project_id', 'status', 'category', 'version'], 'properties' => [
         'id' => self::TEXT, 'key' => self::TEXT, 'title' => self::TEXT, 'project_id' => self::TEXT, 'project' => self::TEXT, 'type_id' => self::TEXT, 'type' => self::TEXT, 'level' => ['type' => 'integer'], 'parent_id' => self::NULLABLE,
         'status' => self::TEXT, 'status_name' => self::TEXT, 'category' => ['type' => 'string', 'enum' => ['todo', 'in_progress', 'done']], 'column' => self::TEXT, 'priority' => ['type' => 'string', 'enum' => Issue::PRIORITIES],
-        'assignee' => self::NAMED, 'sprint_id' => self::NULLABLE, 'points' => self::NULLABLE, 'estimate_minutes' => ['type' => ['integer', 'null']], 'due_date' => self::NULLABLE, 'labels' => self::TEXTS, 'checks' => ['type' => ['object', 'null'], 'properties' => ['done' => ['type' => 'integer'], 'total' => ['type' => 'integer']]], 'updated_at' => self::TEXT, 'version' => ['type' => 'integer'],
+        'assignee' => self::NAMED, 'sprint_id' => self::NULLABLE, 'release' => [...self::NAMED, 'description' => 'The release of a product. Missing where the token user sees no releases.'], 'points' => self::NULLABLE, 'estimate_minutes' => ['type' => ['integer', 'null']], 'due_date' => self::NULLABLE, 'labels' => self::TEXTS, 'checks' => ['type' => ['object', 'null'], 'properties' => ['done' => ['type' => 'integer'], 'total' => ['type' => 'integer']]], 'updated_at' => self::TEXT, 'version' => ['type' => 'integer'],
     ]];
 
     private const array ROWS = ['type' => 'array', 'items' => self::ROW];
@@ -78,7 +78,7 @@ class WorkApiController extends Controller
 
     private const array FIELDS = [
         'title' => self::TEXT, 'description' => self::NULLABLE, 'issue_type_id' => self::TEXT, 'parent_id' => self::NULLABLE, 'priority' => ['type' => 'string', 'enum' => Issue::PRIORITIES], 'assignee_id' => self::NULLABLE, 'reporter_id' => self::TEXT,
-        'work_package_id' => self::NULLABLE, 'sprint_id' => self::NULLABLE, 'points' => ['type' => ['number', 'null']], 'estimate_minutes' => ['type' => ['integer', 'null']], 'start_date' => self::NULLABLE, 'due_date' => self::NULLABLE, 'labels' => self::TEXTS,
+        'work_package_id' => self::NULLABLE, 'sprint_id' => self::NULLABLE, 'release_id' => self::NULLABLE, 'points' => ['type' => ['number', 'null']], 'estimate_minutes' => ['type' => ['integer', 'null']], 'start_date' => self::NULLABLE, 'due_date' => self::NULLABLE, 'labels' => self::TEXTS,
         'fields' => ['type' => 'object', 'description' => 'Own fields of the company by id: a text, a number, a date, the id of a choice or a person, or a list of ids; null empties one.', 'additionalProperties' => true],
     ];
 
@@ -126,7 +126,7 @@ class WorkApiController extends Controller
         }
     }
 
-    #[ApiOperation(summary: 'Make the same change on up to 200 tasks. Each is changed for itself; "refused" says which were not and why. shift_days (-365 to 365) moves the start and due date of each task from its own; not together with start_date or due_date.', scope: 'work:write', permission: 'work.bulk_edit', response: ['type' => 'object', 'required' => ['changed', 'refused'], 'properties' => ['changed' => ['type' => 'integer'], 'refused' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['key' => self::TEXT, 'why' => self::TEXT]]]]], request: ['type' => 'object', 'required' => ['ids'], 'properties' => ['ids' => self::TEXTS, 'status' => self::NULLABLE, 'assignee_id' => self::NULLABLE, 'priority' => self::TEXT, 'sprint_id' => self::NULLABLE, 'shift_days' => ['type' => ['integer', 'null']], 'start_date' => self::NULLABLE, 'due_date' => self::NULLABLE, 'work_package_id' => self::NULLABLE, 'issue_type_id' => self::TEXT, 'add_labels' => self::TEXTS, 'remove_labels' => self::TEXTS]], tag: 'work')]
+    #[ApiOperation(summary: 'Make the same change on up to 200 tasks. Each is changed for itself; "refused" says which were not and why. shift_days (-365 to 365) moves the start and due date of each task from its own; not together with start_date or due_date.', scope: 'work:write', permission: 'work.bulk_edit', response: ['type' => 'object', 'required' => ['changed', 'refused'], 'properties' => ['changed' => ['type' => 'integer'], 'refused' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['key' => self::TEXT, 'why' => self::TEXT]]]]], request: ['type' => 'object', 'required' => ['ids'], 'properties' => ['ids' => self::TEXTS, 'status' => self::NULLABLE, 'assignee_id' => self::NULLABLE, 'priority' => self::TEXT, 'sprint_id' => self::NULLABLE, 'release_id' => self::NULLABLE, 'shift_days' => ['type' => ['integer', 'null']], 'start_date' => self::NULLABLE, 'due_date' => self::NULLABLE, 'work_package_id' => self::NULLABLE, 'issue_type_id' => self::TEXT, 'add_labels' => self::TEXTS, 'remove_labels' => self::TEXTS]], tag: 'work')]
     public function bulk(Request $request, Bulk $bulk): JsonResponse
     {
         return response()->json(SearchController::many($request, $bulk, $this->currentUser($request)));

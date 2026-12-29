@@ -1,0 +1,29 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace Modules\Work\Contracts;
+
+/**
+ * Releases tasks can be put into. A module with products answers; without one no task shows a release (ADR-0014).
+ */
+interface Releases
+{
+    /** Whether the person at work sees releases at all. */
+    public function shown(): bool;
+
+    /** @return list<array{id: string, name: string}> open releases a task of the project can go to */
+    public function choices(string $projectId): array;
+
+    /**
+     * @param  list<string>  $ids
+     * @return array<string, string> id => name
+     */
+    public function names(array $ids): array;
+
+    /** Why a task of the project cannot go to the release, in the language of the person; null when it can. */
+    public function problem(string $releaseId, string $projectId): ?string;
+}

@@ -2445,5 +2445,9 @@
     "audit.action.product.projects_changed": "Producto: proyectos cambiados",
     "audit.action.product.closed": "Producto: cerrado",
     "audit.action.product.opened": "Producto: abierto de nuevo",
-    "audit.object.products": "Producto"
+    "audit.object.products": "Producto",
+    "audit.action.product.release_created": "Versión de un producto: planificada",
+    "audit.action.product.release_changed": "Versión de un producto: cambiada",
+    "audit.action.product.release_dropped": "Versión de un producto: descartada",
+    "audit.object.product_releases": "Versión de un producto"
 }

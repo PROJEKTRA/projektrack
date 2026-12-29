@@ -13,6 +13,7 @@ use App\Support\Lists;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Modules\Work\Contracts\ProductTasks;
 
 /**
  * Making and changing products (S-1932). The caller checks the permissions.
@@ -21,7 +22,7 @@ use Illuminate\Validation\ValidationException;
  */
 final class Products
 {
-    public function __construct(private readonly Access $access, private readonly AuditLog $audit) {}
+    public function __construct(private readonly Access $access, private readonly AuditLog $audit, private readonly ProductTasks $tasks) {}
 
     /**
      * @param  Values  $values
@@ -77,6 +78,7 @@ final class Products
                 ])]);
             }
             $gone = array_diff(array_column($this->access->projects($has, $actor), 'id'), $wanted);
+            $this->free($product, array_values($gone), $actor);
             ProductProject::query()->where('product_id', $product->id)->whereIn('project_id', $gone)->delete();
             foreach (array_diff($wanted, $has) as $id) {
                 ProductProject::query()->create(['product_id' => $product->id, 'project_id' => $id]);
@@ -85,6 +87,19 @@ final class Products
                 $this->audit->record('product.projects_changed', $product, ['key' => $product->key, 'added' => count(array_diff($wanted, $has)), 'removed' => count($gone)], $actor);
             }
         }, 3);
+    }
+
+    /**
+     * A project does not go while the plan counts on its tasks: its work would be missing from the sums without a word.
+     *
+     * @param  list<string>  $gone
+     */
+    private function free(Product $product, array $gone, User $actor): void
+    {
+        $open = Lists::strings(Release::query()->where('product_id', $product->id)->whereIn('state', Release::OPEN)->pluck('id'));
+        foreach ($gone === [] ? [] : $this->tasks->releasedFrom($open, $gone) as $project => $count) {
+            throw ValidationException::withMessages(['projects' => __('product:errors.project_planned', ['project' => $this->access->projects([$project], $actor)[0]['name'] ?? '', 'n' => $count])]);
+        }
     }
 
     /** A closed product is read and no longer changed; its projects and tasks go on as they are. */

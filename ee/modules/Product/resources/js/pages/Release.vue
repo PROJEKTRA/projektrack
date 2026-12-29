@@ -1,0 +1,268 @@
+<!--
+    Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+    Proprietary. Not part of the Community Edition.
+-->
+<script setup lang="ts">
+import { Head, router, useForm } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import ProductController from '@/actions/Modules/Product/Http/ProductController';
+import ReleaseController from '@/actions/Modules/Product/Http/ReleaseController';
+import FormDialog from '@/components/FormDialog.vue';
+import InputError from '@/components/InputError.vue';
+import SelectField from '@/components/SelectField.vue';
+import { Button } from '@/components/ui/button';
+import { formatDay } from '@/i18n/formats';
+import { t } from '@/i18n/strings';
+import ChangeList from '../components/ChangeList.vue';
+import ProductHead from '../components/ProductHead.vue';
+import ProgressBar from '../components/ProgressBar.vue';
+import ReleaseDialog from '../components/ReleaseDialog.vue';
+import StateBadge from '../components/StateBadge.vue';
+import TaskPicker from '../components/TaskPicker.vue';
+import TaskRows from '../components/TaskRows.vue';
+import type { Change, Errors, Heading, Named, Release, Task } from '../types';
+
+const props = defineProps<{
+    product: Heading;
+    release: Release;
+    tasks: Task[];
+    history: Change[];
+    others: Named[];
+    may: { manage: boolean; tasks: boolean };
+}>();
+
+defineOptions({
+    layout: (page: { product: Heading; release: Release }) => ({
+        breadcrumbs: [
+            { title: t('product:title'), href: ProductController.index() },
+            {
+                title: page.product.name,
+                href: ProductController.overview(page.product.id),
+            },
+            {
+                title: t('product:release.title'),
+                href: ReleaseController.index(page.product.id),
+            },
+            {
+                title: page.release.label,
+                href: ReleaseController.release([
+                    page.product.id,
+                    page.release.id,
+                ]),
+            },
+        ],
+    }),
+});
+
+const at = computed((): [string, string] => [
+    props.product.id,
+    props.release.id,
+]);
+const running = computed(
+    () =>
+        props.product.state === 'active' &&
+        ['planned', 'in_progress'].includes(props.release.state),
+);
+
+const editing = ref(false);
+const adding = ref(false);
+const dropping = ref(false);
+const chosen = ref<string[]>([]);
+const moving = useForm({ add: [] as string[], remove: [] as string[] });
+const drop = useForm({ to: '' });
+
+function put(add: string[], remove: string[]): void {
+    moving.add = add;
+    moving.remove = remove;
+    moving.put(ReleaseController.tasks.url(at.value), {
+        preserveScroll: true,
+        onSuccess: () => {
+            adding.value = false;
+            chosen.value = [];
+            moving.add = [];
+        },
+    });
+}
+
+function openPicker(): void {
+    moving.clearErrors();
+    moving.add = [];
+    adding.value = true;
+}
+
+function takeUp(): void {
+    router.delete(ReleaseController.takeUp.url(at.value), {
+        preserveScroll: true,
+    });
+}
+
+const own = (task: Task) => task.release_id === props.release.id;
+const through = (task: Task) =>
+    task.release_id === null ? t('product:release.through_epic') : null;
+const now = (task: Task) =>
+    props.others.find((o) => o.id === task.release_id)?.name ?? null;
+</script>
+
+<template>
+    <Head :title="release.label" />
+
+    <div class="space-y-6 px-4 py-6">
+        <ProductHead :product="product" current="releases" />
+
+        <div class="flex flex-wrap items-start justify-between gap-4">
+            <div class="min-w-0 space-y-1">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h2 class="text-xl">
+                        <bdi>{{ release.label }}</bdi>
+                    </h2>
+                    <StateBadge kind="release" :state="release.state" />
+                </div>
+                <p class="text-sm text-muted-foreground">
+                    <bdi v-if="release.released_on">{{
+                        formatDay(release.released_on)
+                    }}</bdi>
+                    <template v-else-if="release.planned_on">{{
+                        $t('product:release.planned_for', {
+                            day: formatDay(release.planned_on),
+                        })
+                    }}</template>
+                    <strong v-if="release.late" class="ms-2 text-destructive">{{
+                        $t('product:release.late')
+                    }}</strong>
+                </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <Button
+                    v-if="running && may.tasks"
+                    data-test="add-tasks"
+                    @click="openPicker"
+                    >{{ $t('product:release.add_tasks') }}</Button
+                >
+                <template v-if="may.manage">
+                    <template v-if="running">
+                        <Button
+                            variant="secondary"
+                            data-test="edit-release"
+                            @click="editing = true"
+                            >{{ $t('product:release.edit') }}</Button
+                        >
+                        <Button
+                            variant="ghost"
+                            data-test="drop-release"
+                            @click="dropping = true"
+                            >{{ $t('product:release.drop') }}</Button
+                        >
+                    </template>
+                    <Button
+                        v-else-if="
+                            release.state === 'dropped' &&
+                            product.state === 'active'
+                        "
+                        variant="secondary"
+                        data-test="take-up-release"
+                        @click="takeUp"
+                        >{{ $t('product:release.take_up') }}</Button
+                    >
+                </template>
+            </div>
+        </div>
+
+        <p
+            v-if="release.description"
+            class="max-w-3xl whitespace-pre-line"
+            dir="auto"
+        >
+            {{ release.description }}
+        </p>
+        <ProgressBar class="max-w-xl" :progress="release.progress" />
+
+        <section class="space-y-3" :aria-label="$t('product:tasks.title')">
+            <div
+                v-if="chosen.length"
+                class="sticky top-2 z-10 flex items-center gap-3 rounded-lg border bg-card px-4 py-2 text-sm shadow-xs"
+            >
+                <span aria-live="polite">{{
+                    $t('product:tasks.chosen', { n: chosen.length })
+                }}</span>
+                <Button
+                    size="sm"
+                    variant="secondary"
+                    :disabled="moving.processing"
+                    data-test="remove-tasks"
+                    @click="put([], chosen)"
+                    >{{ $t('product:release.remove_tasks') }}</Button
+                >
+            </div>
+            <InputError
+                v-if="!adding"
+                :message="(moving.errors as Errors).tasks"
+            />
+            <TaskRows
+                v-if="tasks.length"
+                v-model="chosen"
+                :tasks="tasks"
+                :tick="running && may.tasks ? own : undefined"
+                :note="through"
+            />
+            <p
+                v-else
+                class="rounded-card border border-dashed p-6 text-sm text-muted-foreground"
+            >
+                {{ $t('product:release.no_tasks') }}
+            </p>
+        </section>
+
+        <ChangeList :changes="history" kind="release" />
+    </div>
+
+    <FormDialog
+        v-model:open="adding"
+        :title="$t('product:release.add_tasks')"
+        :description="$t('product:release.add_hint')"
+        :save="$t('product:release.add_tasks')"
+        :processing="moving.processing"
+        @submit="put(moving.add, [])"
+    >
+        <TaskPicker
+            v-if="adding"
+            v-model="moving.add"
+            class="sm:col-span-2"
+            :product-id="product.id"
+            :without="tasks.filter(own).map((x) => x.id)"
+            :note="now"
+            :error="(moving.errors as Errors).tasks"
+        />
+    </FormDialog>
+    <template v-if="may.manage">
+        <ReleaseDialog
+            v-model:open="editing"
+            :product-id="product.id"
+            :release="release"
+        />
+        <FormDialog
+            v-model:open="dropping"
+            :title="$t('product:release.drop')"
+            :description="$t('product:release.drop_hint')"
+            :save="$t('product:release.drop')"
+            :processing="drop.processing"
+            @submit="
+                drop.put(ReleaseController.drop.url(at), {
+                    preserveScroll: true,
+                    onSuccess: () => (dropping = false),
+                })
+            "
+        >
+            <SelectField
+                v-model="drop.to"
+                class="sm:col-span-2"
+                name="to"
+                :label="$t('product:release.open_go')"
+                :errors="drop.errors as Errors"
+                :options="[
+                    { value: '', text: $t('product:release.backlog') },
+                    ...others.map((o) => ({ value: o.id, text: o.name })),
+                ]"
+            />
+        </FormDialog>
+    </template>
+</template>

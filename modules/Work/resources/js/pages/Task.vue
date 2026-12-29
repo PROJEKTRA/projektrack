@@ -254,6 +254,7 @@ const facts = computed(() => {
         ['reporter', i.reporter.name],
         ['priority', t(`work:priority.${i.priority}`)],
         ['sprint', i.sprint?.name],
+        ['release', i.release?.name],
         ['work_package', i.work_package?.name],
         [
             'estimate',

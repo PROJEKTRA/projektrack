@@ -211,3 +211,18 @@ A **product** (Business edition) gathers the projects of all teams that build it
 4. **Close product** keeps everything readable and lets nobody change it. The projects and tasks go on as they are. **Open again** takes it back.
 
 Everybody with the right "View products" sees every product. Of its projects each person reads only those they may open.
+
+<!-- help: Product::Releases Product::Release -->
+## Plan a release and put tasks into it
+
+Open a product, then **Releases**.
+
+1. Choose **Plan a release**. Give the name, the version, the start and the planned day.
+2. On the page of the release choose **Add tasks**. Find tasks and epics by key or by words of the title. An epic brings all its tasks that have no release of their own.
+3. You can also set **Release** in a task, or for many tasks at once in the task list. A task is in one release at most.
+4. To take tasks out, tick them and choose **Take out of the release**.
+5. **Drop release** asks where the open tasks go: to another release or to the backlog. What is done stays, and no task is deleted.
+
+Whoever may change a task may put it into a release. Its dates are changed only by those who may manage products. Every change stands in the history of the task and of the release. A project leaves a product only when none of its tasks is in an open release.
+
+The figures count tasks of the projects you may open. If your company shows whole figures, the page says when work in other projects is counted too.

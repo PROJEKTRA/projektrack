@@ -9,6 +9,8 @@ namespace Modules\Product\Http;
 
 use App\Api\ApiOperation;
 use App\Models\User;
+use App\Support\Lists;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Response as Page;
@@ -16,6 +18,7 @@ use Modules\Product\Domain\Access;
 use Modules\Product\Domain\Product;
 use Modules\Product\Domain\ProductProject;
 use Modules\Product\Domain\Products;
+use Modules\Work\Contracts\ProductTasks;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -25,8 +28,6 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class ProductController extends Screen
 {
-    private const array NAMED = ['type' => ['object', 'null'], 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string']]];
-
     private const array ROW = ['type' => 'object', 'required' => ['id', 'key', 'name', 'state'], 'properties' => [
         'id' => ['type' => 'string'], 'key' => ['type' => 'string'], 'name' => ['type' => 'string'], 'description' => ['type' => ['string', 'null']], 'state' => ['type' => 'string', 'enum' => ['active', 'closed']], 'color' => ['type' => 'string', 'enum' => Product::COLORS],
         'responsible' => self::NAMED, 'projects' => ['type' => 'array', 'description' => 'Only the projects the token user may open.', 'items' => ['type' => 'object', 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string']]]],
@@ -95,6 +96,16 @@ class ProductController extends Screen
         $products->close($model, $request->boolean('closed'), $user);
 
         return $this->done(toast: $request->boolean('closed') ? 'product:toast.closed' : 'product:toast.opened');
+    }
+
+    #[ApiOperation(summary: 'Find tasks and epics of the projects of a product to put them somewhere: at most 20, open ones first. Query: q (words of the title or a key such as APP-12).', scope: 'product:read', permission: 'product.view', response: ['type' => 'object', 'required' => ['tasks'], 'properties' => ['tasks' => ['type' => 'array', 'items' => self::TASK]]], tag: 'product')]
+    public function find(Request $request, string $product, Access $access, ProductTasks $tasks): JsonResponse
+    {
+        $user = $this->currentUser($request);
+        $model = $access->product($product, $user);
+        $request->validate(['q' => ['nullable', 'string', 'max:200']]);
+
+        return response()->json(['tasks' => $tasks->search(Lists::strings($model->projects()->pluck('project_id')), $request->string('q')->toString(), $user)]);
     }
 
     /**

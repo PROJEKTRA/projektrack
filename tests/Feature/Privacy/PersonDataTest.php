@@ -461,7 +461,9 @@ it('knows every table that names a person (S-1765)', function () {
     // Follow from an exported row, or hold nothing but the id.
     $follows = ['absence_approvers', 'absence_days', 'captured_times', 'data_reset_grants', 'issue_events', 'issue_watchers', 'oauth_grants', 'work_filter_tiles', 'saved_view_tiles', 'automation_runs', 'work_packages',
         // Who did a step of an order; the audit log of the person has it.
-        'license_order_events'];
+        'license_order_events',
+        // Who changed a plan of a product; the name is looked up from the account.
+        'product_events'];
 
     $unknown = [];
     foreach (Schema::getTables() as $table) {

@@ -1,0 +1,11 @@
+{
+    "type": "object",
+    "properties": {
+        "whole_figures": {
+            "type": "boolean",
+            "default": false,
+            "x-label": "product:settings.whole_figures",
+            "x-help": "product:settings.whole_figures_help"
+        }
+    }
+}

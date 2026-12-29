@@ -641,5 +641,8 @@
     "assistant.no_project": "Kein Projekt mit diesem Namen oder dieser Nummer, das Sie verwenden dürfen.",
     "assistant.no_task": "Kein Vorgang passt. Nennen Sie sein Kürzel, zum Beispiel PORT-12.",
     "assistant.no_person": "Keiner Person mit diesem Namen kann dieser Vorgang zugewiesen werden.",
-    "assistant.no_status": "Der Vorgang kann diesen Status jetzt nicht bekommen, oder es fehlt dafür etwas, das auf seiner Seite einzugeben ist."
+    "assistant.no_status": "Der Vorgang kann diesen Status jetzt nicht bekommen, oder es fehlt dafür etwas, das auf seiner Seite einzugeben ist.",
+    "field.release": "Release",
+    "errors.release": "Dieses Release ist für Vorgänge dieses Projekts nicht offen.",
+    "errors.release_part": "Eine Teilaufgabe geht mit ihrem Vorgang in ein Release."
 }

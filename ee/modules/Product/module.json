@@ -66,6 +66,7 @@
       "product.ideas.submit"
     ]
   },
+  "settings_schema": "settings.schema.json",
   "api_scopes": [
     {
       "scope": "product:read",

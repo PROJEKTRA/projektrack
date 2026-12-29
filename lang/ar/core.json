@@ -2445,5 +2445,9 @@
     "audit.action.product.projects_changed": "المنتج: غُيّرت المشاريع",
     "audit.action.product.closed": "المنتج: أُغلق",
     "audit.action.product.opened": "المنتج: فُتح من جديد",
-    "audit.object.products": "المنتج"
+    "audit.object.products": "المنتج",
+    "audit.action.product.release_created": "إصدار منتج: خُطّط",
+    "audit.action.product.release_changed": "إصدار منتج: غُيّر",
+    "audit.action.product.release_dropped": "إصدار منتج: أُلغي",
+    "audit.object.product_releases": "إصدار منتج"
 }

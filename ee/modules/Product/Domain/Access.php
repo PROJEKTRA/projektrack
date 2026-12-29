@@ -10,6 +10,7 @@ namespace Modules\Product\Domain;
 use App\Authorization\Permissions;
 use App\Models\User;
 use App\Support\Lists;
+use App\Tenancy\TenantContext;
 use Illuminate\Validation\ValidationException;
 use Modules\Projects\Contracts\ProjectDirectory;
 
@@ -47,6 +48,24 @@ final class Access
     public function may(User $user, string $permission): bool
     {
         return $this->permissions->allows($user, $permission);
+    }
+
+    /** The day it is in the company. */
+    public static function today(): string
+    {
+        return now(app(TenantContext::class)->current()->timezone)->toDateString();
+    }
+
+    /** A right in one project at least; which task it is asked again at the task. */
+    public function mayAnywhere(User $user, string $permission): bool
+    {
+        return in_array($permission, $this->permissions->anywhere($user), true);
+    }
+
+    /** @return array{id: string, key: string, name: string, state: string, color: string} a product as its pages head it */
+    public function heading(Product $product): array
+    {
+        return ['id' => $product->id, 'key' => $product->key, 'name' => $product->name, 'state' => $product->state, 'color' => $product->color];
     }
 
     /** @return list<string>|null projects whose name the person may know; null for every one */

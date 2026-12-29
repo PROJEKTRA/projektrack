@@ -641,5 +641,8 @@
     "assistant.no_project": "No hay ningún proyecto con este nombre o número que usted pueda usar.",
     "assistant.no_task": "Ninguna tarea coincide. Indíquela por su clave, por ejemplo PORT-12.",
     "assistant.no_person": "No hay ninguna persona con este nombre a la que se pueda asignar esta tarea.",
-    "assistant.no_status": "La tarea no puede recibir este estado ahora, o falta algo que se indica en su página."
+    "assistant.no_status": "La tarea no puede recibir este estado ahora, o falta algo que se indica en su página.",
+    "field.release": "Versión",
+    "errors.release": "Esta versión no está abierta para tareas de este proyecto.",
+    "errors.release_part": "Una subtarea va con su tarea a una versión."
 }

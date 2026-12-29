@@ -1,0 +1,70 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * Proprietary. Not part of the Community Edition.
+ */
+
+namespace Modules\Product\Domain;
+
+use App\Models\ApiToken;
+use App\Models\User;
+use App\Modules\TenantModules;
+use Illuminate\Support\Facades\Auth;
+use Modules\Projects\Contracts\ProjectDirectory;
+use Modules\Work\Contracts\Releases;
+
+/** Releases as the module Work sees them at a task (S-1933, ADR-0014). */
+final class ReleasesOfTasks implements Releases
+{
+    public function __construct(private readonly TenantModules $modules, private readonly Access $access, private readonly ProjectDirectory $projects) {}
+
+    public function shown(): bool
+    {
+        $viewer = Auth::user();
+
+        // A token made for tasks does not read products.
+        return $viewer instanceof User && $this->modules->isEnabled('product') && $this->access->may($viewer, 'product.view')
+            && (! $viewer->currentAccessToken() instanceof ApiToken || $viewer->tokenCan('product:read'));
+    }
+
+    public function choices(string $projectId): array
+    {
+        $product = $this->productOf($projectId);
+        if ($product === null || $product->state === 'closed') {
+            return [];
+        }
+
+        return ReleasePlan::open($product);
+    }
+
+    public function names(array $ids): array
+    {
+        $names = [];
+        foreach ($ids === [] ? [] : Release::query()->whereIn('id', $ids)->get() as $release) {
+            $names[$release->id] = $release->label();
+        }
+
+        return $names;
+    }
+
+    public function problem(string $releaseId, string $projectId): ?string
+    {
+        $release = $this->modules->isEnabled('product') ? Release::query()->find($releaseId) : null;
+        if ($release === null) {
+            return (string) __('product:errors.release_unknown');
+        }
+        if ($this->productOf($projectId)?->id !== $release->product_id) {
+            return (string) __('product:errors.release_foreign', ['project' => $this->projects->projects([$projectId])[$projectId]['name'] ?? '', 'product' => Product::query()->find($release->product_id)->name ?? '']);
+        }
+
+        return $release->open() && Product::query()->whereKey($release->product_id)->where('state', 'active')->exists() ? null : (string) __('product:errors.release_closed');
+    }
+
+    private function productOf(string $projectId): ?Product
+    {
+        $link = ProductProject::query()->where('project_id', $projectId)->first();
+
+        return $link === null ? null : Product::query()->find($link->product_id);
+    }
+}

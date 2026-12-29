@@ -1,0 +1,63 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+namespace Modules\Work\Contracts;
+
+use App\Models\User;
+
+/**
+ * Tasks for the module with products (ADR-0014). Every method asks for the rights of the person itself, except where
+ * it says otherwise; a task the person may not open is treated as one that is not there.
+ *
+ * @phpstan-type Row array{id: string, key: string, title: string, project_id: string, project: string, type: string, level: int, parent_id: string|null, release_id: string|null, status_name: string, category: string, assignee: string|null, points: string|null, minutes: int|null, due_date: string|null}
+ */
+interface ProductTasks
+{
+    /** @return list<string>|null projects whose tasks the person may open; null for all */
+    public function projectIds(User $user): ?array;
+
+    /**
+     * @param  list<string>  $ids
+     * @return array<string, Row> by id, in the given order, only those the person may open
+     */
+    public function rows(array $ids, User $user): array;
+
+    /**
+     * Tasks and epics of some projects by key or by words of the title, open ones first.
+     *
+     * @param  list<string>  $projectIds
+     * @return list<Row>
+     */
+    public function search(array $projectIds, string $text, User $user, int $most = 20): array;
+
+    /**
+     * The tasks and epics that are in a release themselves, and the tasks that are in it through their epic.
+     *
+     * @return list<Row>
+     */
+    public function inRelease(string $releaseId, User $user): array;
+
+    /**
+     * Puts tasks into a release or, with null, out of the one they are in. Needs the right to change each task.
+     *
+     * @param  list<string>  $ids
+     */
+    public function release(array $ids, ?string $releaseId, User $actor): void;
+
+    /**
+     * What is open in a release goes to another one, or with null to the backlog; what is done stays. For who may
+     * decide about the release: the rights for single tasks are not asked.
+     */
+    public function moveOpen(string $releaseId, ?string $to, User $actor): void;
+
+    /**
+     * @param  list<string>  $releaseIds
+     * @param  list<string>  $projectIds
+     * @return array<string, int> project => how many of its tasks and epics are in one of the releases themselves
+     */
+    public function releasedFrom(array $releaseIds, array $projectIds): array;
+}

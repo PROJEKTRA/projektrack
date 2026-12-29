@@ -38,6 +38,8 @@ export type Row = {
     priority: string;
     assignee: Named | null;
     sprint_id: string | null;
+    /** Only where the company has products; no field at all without them. */
+    release?: Named | null;
     points: string | null;
     estimate_minutes: number | null;
     start_date: string | null;
@@ -55,6 +57,8 @@ export type Options = {
     people: Named[];
     packages: Named[];
     sprints: Named[];
+    /** Releases of the product of the project; missing where there are none to see. */
+    releases?: Named[];
     parents: (Named & { level: number })[];
     labels: string[];
     priorities: string[];

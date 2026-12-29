@@ -211,3 +211,18 @@ Kad vas pravilo pita za odobrenje, dobijate obavijest i vidite to na početnoj s
 4. **Zatvori proizvod** ostavlja sve čitljivo i niko ga ne može mijenjati. Projekti i zadaci ostaju kakvi jesu. **Ponovo otvori** to poništava.
 
 Ko ima pravo "Pregledati proizvode", vidi svaki proizvod. Od njegovih projekata svako čita samo one koje smije otvoriti.
+
+<!-- help: Product::Releases Product::Release -->
+## Planirajte izdanje i stavite zadatke u njega
+
+Otvorite proizvod, zatim **Izdanja**.
+
+1. Izaberite **Planiraj izdanje**. Unesite naziv, verziju, početak i planirani dan.
+2. Na stranici izdanja izaberite **Dodaj zadatke**. Zadatke i epike nađete po oznaci ili riječima naslova. Epik donosi sve svoje zadatke koji nemaju vlastito izdanje.
+3. **Izdanje** možete postaviti i u zadatku, ili za više zadataka odjednom u listi zadataka. Zadatak je najviše u jednom izdanju.
+4. Da zadatke izvadite, označite ih i izaberite **Izvadi iz izdanja**.
+5. **Odustani od izdanja** pita kuda idu otvoreni zadaci: u drugo izdanje ili u backlog. Završeno ostaje i nijedan zadatak se ne briše.
+
+Ko smije mijenjati zadatak, smije ga staviti u izdanje. Datume izdanja mijenja samo ko smije upravljati proizvodima. Svaka promjena stoji u historiji zadatka i izdanja. Projekat napušta proizvod tek kad nijedan njegov zadatak nije u otvorenom izdanju.
+
+Brojke broje zadatke projekata koje smijete otvoriti. Ako vaša firma prikazuje cijele brojke, stranica kaže kad je uračunat i posao u drugim projektima.

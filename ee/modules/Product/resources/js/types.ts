@@ -15,6 +15,71 @@ export type Product = {
     projects: Named[];
 };
 
+/** How much of the work is done, in the measure of the product. */
+export type Progress = {
+    unit: string;
+    all: string;
+    done: string;
+    percent: number | null;
+    count: number;
+    done_count: number;
+    /** Tasks without an estimate. */
+    missing: number;
+    /** Work in projects the reader cannot open is counted too. */
+    beyond: boolean;
+};
+
+export type Heading = {
+    id: string;
+    key: string;
+    name: string;
+    state: string;
+    color: string;
+};
+
+export type Release = {
+    id: string;
+    label: string;
+    name: string;
+    version: string | null;
+    description: string | null;
+    state: 'planned' | 'in_progress' | 'released' | 'dropped';
+    starts_on: string | null;
+    planned_on: string | null;
+    released_on: string | null;
+    /** Still open after its planned day. */
+    late: boolean;
+    progress: Progress;
+};
+
+/** A task or an epic as it stands in a plan. */
+export type Task = {
+    id: string;
+    key: string;
+    title: string;
+    project_id: string;
+    project: string;
+    type: string;
+    level: number;
+    parent_id: string | null;
+    release_id: string | null;
+    status_name: string;
+    category: string;
+    assignee: string | null;
+    points: string | null;
+    minutes: number | null;
+    due_date: string | null;
+};
+
+export type Change = {
+    id: string;
+    at: string;
+    by: string;
+    field: string;
+    old: string | null;
+    new: string | null;
+};
+
 /** Errors by the name of a field, as the form components take them. */
 export type Errors = Record<string, string | undefined>;
 

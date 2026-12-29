@@ -641,5 +641,8 @@
     "assistant.no_project": "Aucun projet de ce nom ou de ce numéro que vous puissiez utiliser.",
     "assistant.no_task": "Aucune tâche ne correspond. Indiquez sa clé, par exemple PORT-12.",
     "assistant.no_person": "Aucune personne de ce nom ne peut recevoir cette tâche.",
-    "assistant.no_status": "Cette tâche ne peut pas recevoir ce statut maintenant, ou il faut pour cela compléter sa page."
+    "assistant.no_status": "Cette tâche ne peut pas recevoir ce statut maintenant, ou il faut pour cela compléter sa page.",
+    "field.release": "Version",
+    "errors.release": "Cette version n’est pas ouverte aux tâches de ce projet.",
+    "errors.release_part": "Une sous-tâche suit sa tâche dans une version."
 }

@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Projects\Contracts\ProjectDirectory;
+use Modules\Work\Contracts\Releases;
 use Modules\Workflow\Contracts\Workflow;
 use Modules\Workflow\Contracts\Workflows;
 
@@ -32,7 +33,7 @@ use Modules\Workflow\Contracts\Workflows;
  * in their history and a word to the people it concerns. The caller checks
  * the permissions; the workflow decides on every move.
  *
- * @phpstan-type Values array{title?: string, description?: string|null, issue_type_id?: string, parent_id?: string|null, priority?: string, assignee_id?: string|null, reporter_id?: string, work_package_id?: string|null, sprint_id?: string|null, points?: string|null, estimate_minutes?: int|null, start_date?: string|null, due_date?: string|null}
+ * @phpstan-type Values array{title?: string, description?: string|null, issue_type_id?: string, parent_id?: string|null, priority?: string, assignee_id?: string|null, reporter_id?: string, work_package_id?: string|null, sprint_id?: string|null, release_id?: string|null, points?: string|null, estimate_minutes?: int|null, start_date?: string|null, due_date?: string|null}
  */
 final class Issues
 {
@@ -52,6 +53,7 @@ final class Issues
         private readonly AuditLog $audit,
         private readonly TenantContext $tenant,
         private readonly Fields $fields,
+        private readonly Releases $releases,
     ) {}
 
     /** The short name and the numbers of a project; made from its name on first use. */
@@ -101,7 +103,7 @@ final class Issues
      */
     public function create(string $projectId, array $values, array $labels, User $actor, ?array $own = null): Issue
     {
-        $values = ['description' => null, 'parent_id' => null, 'priority' => 'normal', 'assignee_id' => null, 'work_package_id' => null, 'sprint_id' => null, 'points' => null, 'estimate_minutes' => null, 'start_date' => null, 'due_date' => null, ...$values];
+        $values = ['description' => null, 'parent_id' => null, 'priority' => 'normal', 'assignee_id' => null, 'work_package_id' => null, 'sprint_id' => null, 'release_id' => null, 'points' => null, 'estimate_minutes' => null, 'start_date' => null, 'due_date' => null, ...$values];
         $values['reporter_id'] ??= $actor->id;
         $projectKey = $this->project($projectId)->id;
         $issue = DB::transaction(function () use ($projectId, $projectKey, $values, $labels, $actor, $own): Issue {
@@ -159,7 +161,11 @@ final class Issues
             $this->check($issue, $type, $changed, $actor);
             if (in_array('issue_type_id', $changed, true)) {
                 $this->retype($issue, $type);
-                $changed = [...$changed, ...array_filter(['status', 'status_category'], fn (string $f): bool => $issue->isDirty($f))];
+                // A part goes with its task, so it has no release of its own.
+                if ($type->level === -1) {
+                    $issue->release_id = null;
+                }
+                $changed = array_values(array_unique([...$changed, ...array_filter(['status', 'status_category', 'release_id'], fn (string $f): bool => $issue->isDirty($f))]));
             }
             $had = $has = null;
             if ($labels !== null) {
@@ -361,6 +367,9 @@ final class Issues
             }
             if ($issue->sprint_id !== null && $issue->status_category !== 'done' && Sprint::query()->whereKey($issue->sprint_id)->where('state', '!=', 'closed')->doesntExist()) {
                 $issue->sprint_id = null;
+            }
+            if ($issue->release_id !== null && $issue->status_category !== 'done' && $this->releases->shown() && $this->releases->problem($issue->release_id, $issue->project_id) !== null) {
+                $issue->release_id = null;
             }
             $issue->lock_version++;
             $issue->restore();
@@ -647,6 +656,17 @@ final class Issues
         }
         if (in_array('sprint_id', $changed, true) && $issue->sprint_id !== null && Sprint::query()->where('project_id', $issue->project_id)->where('state', '!=', 'closed')->whereKey($issue->sprint_id)->doesntExist()) {
             $refuse('sprint_id', 'sprint');
+        }
+        if (in_array('release_id', $changed, true) && ($issue->exists || $issue->release_id !== null)) {
+            $why = match (true) {
+                // Who sees no releases takes none away without knowing.
+                $issue->release_id === null => $this->releases->shown() ? null : (string) __('work:errors.release'),
+                $type->level === -1 => (string) __('work:errors.release_part'),
+                default => $this->releases->problem($issue->release_id, $issue->project_id),
+            };
+            if ($why !== null) {
+                throw ValidationException::withMessages(['release_id' => $why]);
+            }
         }
         if ($issue->start_date !== null && $issue->due_date !== null && $issue->due_date->lt($issue->start_date)) {
             $refuse('due_date', 'due_before_start');

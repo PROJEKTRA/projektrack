@@ -641,5 +641,8 @@
     "assistant.no_project": "No project of this name or number that you may use.",
     "assistant.no_task": "No task fits. Name it by its key, for example PORT-12.",
     "assistant.no_person": "No person of this name can be given this task.",
-    "assistant.no_status": "This task cannot get this status now, or not without more that is asked for on its page."
+    "assistant.no_status": "This task cannot get this status now, or not without more that is asked for on its page.",
+    "field.release": "Release",
+    "errors.release": "This release is not open for tasks of this project.",
+    "errors.release_part": "A sub-task goes with its task into a release."
 }
