@@ -30,6 +30,7 @@ const props = defineProps<{
     };
     locales: { value: string; label: string }[];
     types: boolean;
+    targets: boolean;
 }>();
 
 defineOptions({
@@ -82,7 +83,13 @@ const word = (workflow: string, status: string) =>
             :title="$t('servicedesk:settings.title')"
             :description="$t('servicedesk:settings.description')"
         />
-        <DeskTabs current="settings" requests :kinds="types" settings />
+        <DeskTabs
+            current="settings"
+            requests
+            :kinds="types"
+            :targets="targets"
+            settings
+        />
 
         <form
             class="max-w-2xl space-y-6"

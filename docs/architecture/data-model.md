@@ -2777,7 +2777,10 @@ Built in 0.32 (S-1893 to S-1896, S-1970 to S-1994, ADR-0012), smaller than the t
 | service_places | Project and work package for the requests of a customer, for all kinds or for one. |
 | service_public_statuses | What customers read for a status of a workflow; no row for the usual word. |
 | service_queues | A queue the company adds: name, filter as JSON and order. What it holds is asked for each person. |
-| service_requests | Number, customer, contact, requester, subject, answers with the question as it was worded, channel, public status, and the task (`issue_id`, null while it waits for a project). Unique `(tenant_id, number)` and `(tenant_id, sent_key)`. |
+| service_hours | When the service works: time zone, seven days with their spans in minutes of the day, region of public holidays, own days. |
+| service_target_sets | Minutes to the first reply and the solution by priority, for all, a customer or a contract (`scope`). Unique `(tenant_id, scope)`. |
+| service_clocks | Two for each request with targets: target, minutes used before it was started last, since when it runs, when it is due. Counted, never ticked (ADR-0007, 13). |
+| service_requests | Number, customer, contact, requester, subject, answers with the question as it was worded, channel, public status, and the task (`issue_id`, null while it waits for a project). `agreement` keeps the targets it arrived with. Unique `(tenant_id, number)` and `(tenant_id, sent_key)`. |
 | service_messages | What both sides wrote. Append-only: only the text can be removed, with who and when. Notes of staff are comments of the task and never here. |
 | service_message_files | Files of a message; the file itself is in `files`. |
 | service_events | History of a request for staff. Append-only, without texts of customers. |

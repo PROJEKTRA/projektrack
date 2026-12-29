@@ -31,6 +31,42 @@ export type RequestTime = {
     roles: { id: string; name: string }[];
 };
 
+/** When a day of service starts and ends; 00:00 as an end is midnight. */
+export type Span = { from: string; to: string };
+
+export type ServiceHours = {
+    id: string;
+    name: string;
+    timezone: string;
+    region: string;
+    company_days: boolean;
+    /** Seven days, Monday first. */
+    week: Span[][];
+    days: { date: string; name: string; spans: Span[] }[];
+};
+
+/** Minutes of service to the first reply and to the solution, by priority. */
+export type TargetSet = {
+    id: string;
+    for: 'all' | 'company' | 'contract';
+    for_id: string | null;
+    name: string | null;
+    service_hours_id: string;
+    targets: Record<string, { reply: number | null; solve: number | null }>;
+    warn_percent: number;
+};
+
+/** The targets of a request and where they come from (S-1899). */
+export type RequestClock = {
+    from: 'all' | 'company' | 'contract';
+    contract: string | null;
+    clocks: {
+        kind: 'reply' | 'solve';
+        target_minutes: number | null;
+        due_at: string | null;
+    }[];
+};
+
 /** A queue with how many requests the person sees in it (S-1897). */
 export type Queue = {
     key: string;
@@ -71,6 +107,7 @@ export type RequestDetails = RequestRow & {
     staff_names: string;
     channel: string;
     time: RequestTime;
+    clock: RequestClock | null;
     /** Who of the team entered it for the customer. */
     entered_by: string | null;
     /** Steps of the task the person can take now that ask for nothing more. */

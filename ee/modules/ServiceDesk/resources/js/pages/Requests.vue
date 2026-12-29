@@ -37,7 +37,13 @@ const props = defineProps<{
     /** Nobody has asked anything yet. */
     first: boolean;
     choices: Choices;
-    may: { settings: boolean; types: boolean; queues: boolean; take: boolean };
+    may: {
+        settings: boolean;
+        types: boolean;
+        targets: boolean;
+        queues: boolean;
+        take: boolean;
+    };
 }>();
 
 defineOptions({
@@ -89,6 +95,7 @@ function edit(queue: Queue | null): void {
             current="requests"
             requests
             :kinds="may.types"
+            :targets="may.targets"
             :settings="may.settings"
         />
         <QueueBar :queues="queues" :current="queue">

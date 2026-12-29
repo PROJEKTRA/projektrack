@@ -30,7 +30,7 @@ class SettingsController extends Controller
 {
     public function edit(Request $request, Desk $desk, Tasks $tasks, TenantLanguages $languages): Response
     {
-        return Inertia::render('ServiceDesk::Settings', ['settings' => self::values($desk, $tasks), 'locales' => $languages->options(), 'types' => $this->currentUser($request)->can(RequestTypes::PERMISSION)]);
+        return Inertia::render('ServiceDesk::Settings', ['settings' => self::values($desk, $tasks), 'locales' => $languages->options(), 'types' => $this->currentUser($request)->can(RequestTypes::PERMISSION), 'targets' => $this->currentUser($request)->can(TargetsController::MANAGE)]);
     }
 
     public function update(Request $request, Desk $desk, RoleManager $roles, TenantLanguages $languages): RedirectResponse
@@ -51,7 +51,7 @@ class SettingsController extends Controller
     {
         return Inertia::render('ServiceDesk::Kinds', [
             'kinds' => self::list($types), 'locales' => $languages->options(), 'locale' => app()->getLocale(), 'taskTypes' => $tasks->types(), 'fields' => array_map(fn (array $f): array => ['id' => $f['id'], 'name' => $f['name'], 'kind' => $f['kind']], $tasks->fields()),
-            'priorities' => Tasks::PRIORITIES, 'icons' => RequestTypes::ICONS, 'questionKinds' => RequestTypes::KINDS, 'questionsLimit' => RequestTypes::QUESTIONS, 'settings' => $this->currentUser($request)->can('servicedesk.portal.manage'),
+            'priorities' => Tasks::PRIORITIES, 'icons' => RequestTypes::ICONS, 'questionKinds' => RequestTypes::KINDS, 'questionsLimit' => RequestTypes::QUESTIONS, 'settings' => $this->currentUser($request)->can('servicedesk.portal.manage'), 'targets' => $this->currentUser($request)->can(TargetsController::MANAGE),
         ]);
     }
 

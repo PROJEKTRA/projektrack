@@ -22,8 +22,10 @@ use App\Users\PersonReturned;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\ValidationException;
+use Modules\Absences\Contracts\HolidayRegions;
 use Modules\Absences\Domain\AbsenceAutomation;
 use Modules\Absences\Domain\Absences;
+use Modules\Absences\Domain\DaysOfRegions;
 use Modules\Absences\Domain\Deputies;
 use Modules\Absences\Domain\HoursOfTeam;
 use Modules\Absences\Domain\OutOfOffice;
@@ -51,6 +53,7 @@ class AbsencesServiceProvider extends ServiceProvider
         $this->app->tag([TeamViews::class], ListSource::TAG);
         $this->app->bind(DaysOff::class, TimesheetDaysOff::class);
         $this->app->bind(PublicHolidays::class, TimesheetDaysOff::class);
+        $this->app->bind(HolidayRegions::class, DaysOfRegions::class);
         $this->app->bind(TeamHours::class, HoursOfTeam::class);
         $this->app->bind(Availability::class, OutOfOffice::class);
         $this->app->bind(StandIns::class, Deputies::class);

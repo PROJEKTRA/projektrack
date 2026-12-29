@@ -16,6 +16,7 @@ import { formatDateTime } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { useShortcuts } from '@/lib/shortcuts';
 import BookTime from '../components/BookTime.vue';
+import ClockPart from '../components/ClockPart.vue';
 import CustomerPart from '../components/CustomerPart.vue';
 import PlaceFields from '../components/PlaceFields.vue';
 import type { PlaceProject } from '../components/PlaceFields.vue';
@@ -186,6 +187,7 @@ const step = (e: RequestDetails['history'][number]): string => {
             </div>
             <InputError :message="refused" />
         </section>
+        <ClockPart v-if="request.clock" :clock="request.clock" />
         <form
             v-if="projects"
             class="space-y-4 rounded-lg border p-4"

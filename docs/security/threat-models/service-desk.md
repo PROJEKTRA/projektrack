@@ -90,6 +90,7 @@ Trust boundaries:
 | Find and export requests, keep views | `servicedesk.view_queues` | Same start as the queues: only requests the person sees, also in numbers, choices and files; the log keeps which filters were used, never the words | Global scope | `ee/modules/ServiceDesk/tests/FindTest.php` |
 | Search in the portal | `servicedesk.portal.use` | Number, subject and public messages of the own requests; no notes, no task | Global scope | the same |
 | Add, change and remove queues | `servicedesk.portal.manage` | What a queue holds and its number are asked for each person, from what they see | Global scope | the same |
+| Set hours of service and targets | `servicedesk.sla.manage` | For the whole company; customers and contracts offered are those of the company; the portal tells no target | Global scope | `ee/modules/ServiceDesk/tests/TargetTest.php` |
 | Answer the customer | `servicedesk.reply_public` | As above | Global scope | the same |
 | Place a request | `servicedesk.agent` | A project of the same customer in which the person may create tasks | Global scope | `ee/modules/ServiceDesk/tests/PlacingTest.php` |
 | Remove the text of a message | `servicedesk.portal.manage` | As reading | Global scope | `ee/modules/ServiceDesk/tests/RequestTest.php` |

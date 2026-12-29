@@ -37,8 +37,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonInterface $arrived_at
  * @property CarbonInterface|null $solved_at
  * @property string|null $sent_key
+ * @property Agreement|null $agreement the targets it arrived with (S-1899)
+ *
+ * @phpstan-import-type Agreement from Targets
  */
-#[Fillable(['number', 'company_id', 'contact_id', 'requester_id', 'requester_name', 'request_type_id', 'only_requester', 'subject', 'answers', 'channel', 'public_status', 'issue_id', 'project_id', 'task_gone', 'entered_by', 'arrived_at', 'solved_at', 'sent_key'])]
+#[Fillable(['number', 'company_id', 'contact_id', 'requester_id', 'requester_name', 'request_type_id', 'only_requester', 'subject', 'answers', 'channel', 'public_status', 'issue_id', 'project_id', 'task_gone', 'entered_by', 'arrived_at', 'solved_at', 'sent_key', 'agreement'])]
 class ServiceRequest extends Model
 {
     use BelongsToTenant, HasUlids;
@@ -68,6 +71,6 @@ class ServiceRequest extends Model
 
     protected function casts(): array
     {
-        return ['number' => 'integer', 'only_requester' => 'boolean', 'answers' => 'array', 'task_gone' => 'boolean', 'arrived_at' => 'datetime', 'solved_at' => 'datetime'];
+        return ['number' => 'integer', 'only_requester' => 'boolean', 'answers' => 'array', 'agreement' => 'array', 'task_gone' => 'boolean', 'arrived_at' => 'datetime', 'solved_at' => 'datetime'];
     }
 }

@@ -279,7 +279,7 @@ Under **Tasks** > **Own fields** you add what your company wants to know of a ta
 
 Deleted tasks and comments are removed for good after 90 days. A task with booked time keeps its number and title, so the time still says what it was for.
 
-<!-- help: ServiceDesk::Settings ServiceDesk::Kinds -->
+<!-- help: ServiceDesk::Settings ServiceDesk::Kinds ServiceDesk::Targets -->
 ## Service desk and customer portal
 
 With the **Service desk** module, contacts of your customers send requests in a portal of their own. Each request becomes a task, and your team answers it there. Accounts of customers cost nothing: they do not count as people of your license.
@@ -290,6 +290,7 @@ With the **Service desk** module, contacts of your customers send requests in a 
 4. **Service desk** > **Kinds of requests**: for each kind, write its name and up to 20 questions in the languages of your customers. A question can fill an own field of the task. **As the customer sees it** shows the form before you save. Without kinds, the portal offers a general request.
 5. **Service desk** > **Portal settings**: the text that greets customers, whether they read only the team or also the name of who answers, whether they need a second step to sign in, and what they read for each status of your tasks.
 6. **Service desk** > **Add queue**: a queue for everybody, for example the urgent requests of one customer, with its own order. **New**, **Mine**, **Waiting for the customer** and **To be placed** are always there. Each person finds in a queue only requests of projects they see.
+7. **Service desk** > **Service times**: within what time you answer and solve. First add **Hours of service**: the week, the time zone, the public holidays of a region, and own days, for example until noon on 24 December. Without the absence calendar, enter public holidays as own days. Then **Add targets**: minutes to the first reply and to the solution for each priority, for all customers, for one customer or for one contract. The contract counts before the customer, and the customer before all; a contract counts while it runs on the day the request arrives. A target of 60 minutes with service until 16:00 means: what arrives on Friday at 15:30 is due on Monday at 08:30. Open requests keep the targets they arrived with. Without targets nothing is shown as late. This needs the right **Manage response times**. Customers never see targets.
 
 People of a customer reach only the portal. They never see notes, comments, estimates, prices, files of the task or other customers. To check it, open **Administration** > **Users** and look at the program as that person.
 

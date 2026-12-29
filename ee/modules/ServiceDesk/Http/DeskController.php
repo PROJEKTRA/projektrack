@@ -68,7 +68,7 @@ class DeskController extends Controller
             // Nobody has asked anything yet: the page says how to begin.
             'first' => ServiceRequest::query()->doesntExist(),
             'choices' => $filter->choices($user, $reader->seen($user)),
-            'may' => ['settings' => $user->can('servicedesk.portal.manage'), 'types' => $user->can('servicedesk.request_types.manage'), 'queues' => $user->can(self::QUEUES), 'take' => $user->can(RequestReader::AGENT)],
+            'may' => ['settings' => $user->can('servicedesk.portal.manage'), 'types' => $user->can('servicedesk.request_types.manage'), 'targets' => $user->can(TargetsController::MANAGE), 'queues' => $user->can(self::QUEUES), 'take' => $user->can(RequestReader::AGENT)],
         ]);
     }
 

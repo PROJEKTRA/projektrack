@@ -18,6 +18,8 @@ use Modules\ServiceDesk\Http\PortalController;
 use Modules\ServiceDesk\Http\SettingsApiController;
 use Modules\ServiceDesk\Http\SettingsController;
 use Modules\ServiceDesk\Http\StopController;
+use Modules\ServiceDesk\Http\TargetsApiController;
+use Modules\ServiceDesk\Http\TargetsController;
 
 // Requests for staff. Which of them somebody sees is asked with each: by the project of its task.
 Route::middleware(['web', 'auth', 'verified', 'module:servicedesk'])->prefix('service-desk')->name('service_desk.')->group(function () {
@@ -53,6 +55,20 @@ Route::middleware(['web', 'auth', 'verified', 'module:servicedesk'])->prefix('se
         Route::get('kinds', 'types')->middleware('permission:servicedesk.request_types.manage')->name('types.index');
         Route::post('kinds', 'storeType')->middleware('permission:servicedesk.request_types.manage')->name('types.store');
         Route::put('kinds/{type}', 'updateType')->whereUlid('type')->middleware('permission:servicedesk.request_types.manage')->name('types.update');
+    });
+
+    Route::controller(TargetsController::class)->prefix('settings')->name('settings.')->middleware('permission:servicedesk.sla.manage')->group(function () {
+        Route::prefix('hours')->name('hours.')->group(function () {
+            Route::post('/', 'storeHours')->name('store');
+            Route::put('{service}', 'updateHours')->whereUlid('service')->name('update');
+            Route::delete('{service}', 'destroyHours')->whereUlid('service')->name('destroy');
+        });
+        Route::prefix('targets')->name('targets.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::put('{set}', 'update')->whereUlid('set')->name('update');
+            Route::delete('{set}', 'destroy')->whereUlid('set')->name('destroy');
+        });
     });
 
     // On the page of a customer: its contacts in the portal, and where its requests go.
@@ -127,6 +143,20 @@ Route::prefix('api/v1/service-desk')->name('api.v1.service_desk.')
             Route::get('kinds', 'types')->middleware(['scope:servicedesk:read', 'permission:servicedesk.request_types.manage'])->name('types.index');
             Route::post('kinds', 'storeType')->middleware(['scope:servicedesk:write', 'permission:servicedesk.request_types.manage'])->name('types.store');
             Route::put('kinds/{type}', 'updateType')->whereUlid('type')->middleware(['scope:servicedesk:write', 'permission:servicedesk.request_types.manage'])->name('types.update');
+        });
+        Route::controller(TargetsApiController::class)->prefix('settings')->name('settings.')->middleware('permission:servicedesk.sla.manage')->group(function () {
+            Route::prefix('hours')->name('hours.')->group(function () {
+                Route::get('/', 'hours')->middleware('scope:servicedesk:read')->name('index');
+                Route::post('/', 'storeHours')->middleware('scope:servicedesk:write')->name('store');
+                Route::put('{service}', 'updateHours')->whereUlid('service')->middleware('scope:servicedesk:write')->name('update');
+                Route::delete('{service}', 'destroyHours')->whereUlid('service')->middleware('scope:servicedesk:write')->name('destroy');
+            });
+            Route::prefix('targets')->name('targets.')->group(function () {
+                Route::get('/', 'index')->middleware('scope:servicedesk:read')->name('index');
+                Route::post('/', 'store')->middleware('scope:servicedesk:write')->name('store');
+                Route::put('{set}', 'update')->whereUlid('set')->middleware('scope:servicedesk:write')->name('update');
+                Route::delete('{set}', 'destroy')->whereUlid('set')->middleware('scope:servicedesk:write')->name('destroy');
+            });
         });
         Route::controller(PortalAccessApiController::class)->prefix('customers/{company}')->whereUlid('company')->name('customers.')->middleware('permission:crm.view')->group(function () {
             Route::get('/', 'show')->middleware('scope:servicedesk:read')->name('show');

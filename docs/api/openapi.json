@@ -64951,6 +64951,57 @@
                                                 }
                                             }
                                         },
+                                        "clock": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "Targets of the request; null without any. No customer reads them.",
+                                            "properties": {
+                                                "from": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "all",
+                                                        "company",
+                                                        "contract"
+                                                    ]
+                                                },
+                                                "contract": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "clocks": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "kind": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "reply",
+                                                                    "solve"
+                                                                ]
+                                                            },
+                                                            "target_minutes": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "due_at": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ],
+                                                                "format": "date-time"
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
                                         "steps": {
                                             "type": "array",
                                             "description": "Steps of the task you can take now that ask for nothing more.",
@@ -66272,6 +66323,793 @@
                 }
             }
         },
+        "/api/v1/service-desk/settings/hours": {
+            "get": {
+                "operationId": "api.v1.service_desk.settings.hours.index",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "Hours in which the service works.",
+                "x-scope": "servicedesk:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "week"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "timezone": {
+                                                        "type": "string"
+                                                    },
+                                                    "region": {
+                                                        "type": "string",
+                                                        "description": "Region whose public holidays are days off, as in the absence calendar; none without, and always while the module Absences is off."
+                                                    },
+                                                    "company_days": {
+                                                        "type": "boolean",
+                                                        "description": "Days on which the company is closed, from the absence calendar, are days off too."
+                                                    },
+                                                    "week": {
+                                                        "type": "array",
+                                                        "minItems": 7,
+                                                        "maxItems": 7,
+                                                        "description": "Seven days, Monday first.",
+                                                        "items": {
+                                                            "type": "array",
+                                                            "maxItems": 6,
+                                                            "description": "None for a day off.",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "required": [
+                                                                    "from",
+                                                                    "to"
+                                                                ],
+                                                                "properties": {
+                                                                    "from": {
+                                                                        "type": "string",
+                                                                        "description": "By the clock of the time zone, 08:00."
+                                                                    },
+                                                                    "to": {
+                                                                        "type": "string",
+                                                                        "description": "00:00 is midnight at the end of the day."
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    },
+                                                    "days": {
+                                                        "type": "array",
+                                                        "maxItems": 200,
+                                                        "description": "Days of their own hours. They win over the week and over holidays.",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "required": [
+                                                                "date",
+                                                                "name",
+                                                                "spans"
+                                                            ],
+                                                            "properties": {
+                                                                "date": {
+                                                                    "type": "string",
+                                                                    "format": "date"
+                                                                },
+                                                                "name": {
+                                                                    "type": "string"
+                                                                },
+                                                                "spans": {
+                                                                    "type": "array",
+                                                                    "maxItems": 6,
+                                                                    "description": "None for a day off.",
+                                                                    "items": {
+                                                                        "type": "object",
+                                                                        "required": [
+                                                                            "from",
+                                                                            "to"
+                                                                        ],
+                                                                        "properties": {
+                                                                            "from": {
+                                                                                "type": "string",
+                                                                                "description": "By the clock of the time zone, 08:00."
+                                                                            },
+                                                                            "to": {
+                                                                                "type": "string",
+                                                                                "description": "00:00 is midnight at the end of the day."
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.sla.manage"
+            },
+            "post": {
+                "operationId": "api.v1.service_desk.settings.hours.store",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "Add hours of service.",
+                "x-scope": "servicedesk:write",
+                "responses": {
+                    "201": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "name",
+                                        "week"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "timezone": {
+                                            "type": "string"
+                                        },
+                                        "region": {
+                                            "type": "string",
+                                            "description": "Region whose public holidays are days off, as in the absence calendar; none without, and always while the module Absences is off."
+                                        },
+                                        "company_days": {
+                                            "type": "boolean",
+                                            "description": "Days on which the company is closed, from the absence calendar, are days off too."
+                                        },
+                                        "week": {
+                                            "type": "array",
+                                            "minItems": 7,
+                                            "maxItems": 7,
+                                            "description": "Seven days, Monday first.",
+                                            "items": {
+                                                "type": "array",
+                                                "maxItems": 6,
+                                                "description": "None for a day off.",
+                                                "items": {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "from",
+                                                        "to"
+                                                    ],
+                                                    "properties": {
+                                                        "from": {
+                                                            "type": "string",
+                                                            "description": "By the clock of the time zone, 08:00."
+                                                        },
+                                                        "to": {
+                                                            "type": "string",
+                                                            "description": "00:00 is midnight at the end of the day."
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "days": {
+                                            "type": "array",
+                                            "maxItems": 200,
+                                            "description": "Days of their own hours. They win over the week and over holidays.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "date",
+                                                    "name",
+                                                    "spans"
+                                                ],
+                                                "properties": {
+                                                    "date": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "spans": {
+                                                        "type": "array",
+                                                        "maxItems": 6,
+                                                        "description": "None for a day off.",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "required": [
+                                                                "from",
+                                                                "to"
+                                                            ],
+                                                            "properties": {
+                                                                "from": {
+                                                                    "type": "string",
+                                                                    "description": "By the clock of the time zone, 08:00."
+                                                                },
+                                                                "to": {
+                                                                    "type": "string",
+                                                                    "description": "00:00 is midnight at the end of the day."
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.sla.manage",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "name",
+                                    "timezone",
+                                    "region",
+                                    "company_days",
+                                    "week",
+                                    "days"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "timezone": {
+                                        "type": "string"
+                                    },
+                                    "region": {
+                                        "type": "string",
+                                        "description": "Region whose public holidays are days off, as in the absence calendar; none without, and always while the module Absences is off."
+                                    },
+                                    "company_days": {
+                                        "type": "boolean",
+                                        "description": "Days on which the company is closed, from the absence calendar, are days off too."
+                                    },
+                                    "week": {
+                                        "type": "array",
+                                        "minItems": 7,
+                                        "maxItems": 7,
+                                        "description": "Seven days, Monday first.",
+                                        "items": {
+                                            "type": "array",
+                                            "maxItems": 6,
+                                            "description": "None for a day off.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "from",
+                                                    "to"
+                                                ],
+                                                "properties": {
+                                                    "from": {
+                                                        "type": "string",
+                                                        "description": "By the clock of the time zone, 08:00."
+                                                    },
+                                                    "to": {
+                                                        "type": "string",
+                                                        "description": "00:00 is midnight at the end of the day."
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "days": {
+                                        "type": "array",
+                                        "maxItems": 200,
+                                        "description": "Days of their own hours. They win over the week and over holidays.",
+                                        "items": {
+                                            "type": "object",
+                                            "required": [
+                                                "date",
+                                                "name",
+                                                "spans"
+                                            ],
+                                            "properties": {
+                                                "date": {
+                                                    "type": "string",
+                                                    "format": "date"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "spans": {
+                                                    "type": "array",
+                                                    "maxItems": 6,
+                                                    "description": "None for a day off.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "required": [
+                                                            "from",
+                                                            "to"
+                                                        ],
+                                                        "properties": {
+                                                            "from": {
+                                                                "type": "string",
+                                                                "description": "By the clock of the time zone, 08:00."
+                                                            },
+                                                            "to": {
+                                                                "type": "string",
+                                                                "description": "00:00 is midnight at the end of the day."
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/service-desk/settings/hours/{service}": {
+            "put": {
+                "operationId": "api.v1.service_desk.settings.hours.update",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "Change hours of service.",
+                "x-scope": "servicedesk:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "name",
+                                        "week"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "timezone": {
+                                            "type": "string"
+                                        },
+                                        "region": {
+                                            "type": "string",
+                                            "description": "Region whose public holidays are days off, as in the absence calendar; none without, and always while the module Absences is off."
+                                        },
+                                        "company_days": {
+                                            "type": "boolean",
+                                            "description": "Days on which the company is closed, from the absence calendar, are days off too."
+                                        },
+                                        "week": {
+                                            "type": "array",
+                                            "minItems": 7,
+                                            "maxItems": 7,
+                                            "description": "Seven days, Monday first.",
+                                            "items": {
+                                                "type": "array",
+                                                "maxItems": 6,
+                                                "description": "None for a day off.",
+                                                "items": {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "from",
+                                                        "to"
+                                                    ],
+                                                    "properties": {
+                                                        "from": {
+                                                            "type": "string",
+                                                            "description": "By the clock of the time zone, 08:00."
+                                                        },
+                                                        "to": {
+                                                            "type": "string",
+                                                            "description": "00:00 is midnight at the end of the day."
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "days": {
+                                            "type": "array",
+                                            "maxItems": 200,
+                                            "description": "Days of their own hours. They win over the week and over holidays.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "date",
+                                                    "name",
+                                                    "spans"
+                                                ],
+                                                "properties": {
+                                                    "date": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "spans": {
+                                                        "type": "array",
+                                                        "maxItems": 6,
+                                                        "description": "None for a day off.",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "required": [
+                                                                "from",
+                                                                "to"
+                                                            ],
+                                                            "properties": {
+                                                                "from": {
+                                                                    "type": "string",
+                                                                    "description": "By the clock of the time zone, 08:00."
+                                                                },
+                                                                "to": {
+                                                                    "type": "string",
+                                                                    "description": "00:00 is midnight at the end of the day."
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.sla.manage",
+                "parameters": [
+                    {
+                        "name": "service",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "name",
+                                    "timezone",
+                                    "region",
+                                    "company_days",
+                                    "week",
+                                    "days"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "timezone": {
+                                        "type": "string"
+                                    },
+                                    "region": {
+                                        "type": "string",
+                                        "description": "Region whose public holidays are days off, as in the absence calendar; none without, and always while the module Absences is off."
+                                    },
+                                    "company_days": {
+                                        "type": "boolean",
+                                        "description": "Days on which the company is closed, from the absence calendar, are days off too."
+                                    },
+                                    "week": {
+                                        "type": "array",
+                                        "minItems": 7,
+                                        "maxItems": 7,
+                                        "description": "Seven days, Monday first.",
+                                        "items": {
+                                            "type": "array",
+                                            "maxItems": 6,
+                                            "description": "None for a day off.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "from",
+                                                    "to"
+                                                ],
+                                                "properties": {
+                                                    "from": {
+                                                        "type": "string",
+                                                        "description": "By the clock of the time zone, 08:00."
+                                                    },
+                                                    "to": {
+                                                        "type": "string",
+                                                        "description": "00:00 is midnight at the end of the day."
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "days": {
+                                        "type": "array",
+                                        "maxItems": 200,
+                                        "description": "Days of their own hours. They win over the week and over holidays.",
+                                        "items": {
+                                            "type": "object",
+                                            "required": [
+                                                "date",
+                                                "name",
+                                                "spans"
+                                            ],
+                                            "properties": {
+                                                "date": {
+                                                    "type": "string",
+                                                    "format": "date"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "spans": {
+                                                    "type": "array",
+                                                    "maxItems": 6,
+                                                    "description": "None for a day off.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "required": [
+                                                            "from",
+                                                            "to"
+                                                        ],
+                                                        "properties": {
+                                                            "from": {
+                                                                "type": "string",
+                                                                "description": "By the clock of the time zone, 08:00."
+                                                            },
+                                                            "to": {
+                                                                "type": "string",
+                                                                "description": "00:00 is midnight at the end of the day."
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "api.v1.service_desk.settings.hours.destroy",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "Remove hours of service. While targets or requests are counted by them, the answer is 422.",
+                "x-scope": "servicedesk:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "done"
+                                    ],
+                                    "properties": {
+                                        "done": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.sla.manage",
+                "parameters": [
+                    {
+                        "name": "service",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
         "/api/v1/service-desk/settings/kinds": {
             "get": {
                 "operationId": "api.v1.service_desk.settings.types.index",
@@ -67379,6 +68217,630 @@
                         }
                     }
                 }
+            }
+        },
+        "/api/v1/service-desk/settings/targets": {
+            "get": {
+                "operationId": "api.v1.service_desk.settings.targets.index",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "Targets by priority for the first reply and the solution. For a request the set of its contract counts, else that of its customer, else that for all.",
+                "x-scope": "servicedesk:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "for",
+                                                    "targets"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "for": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "all",
+                                                            "company",
+                                                            "contract"
+                                                        ]
+                                                    },
+                                                    "for_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "The customer or the contract."
+                                                    },
+                                                    "service_hours_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "targets": {
+                                                        "type": "object",
+                                                        "description": "By priority.",
+                                                        "additionalProperties": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "reply": {
+                                                                    "type": [
+                                                                        "integer",
+                                                                        "null"
+                                                                    ],
+                                                                    "minimum": 1,
+                                                                    "maximum": 525600,
+                                                                    "description": "Minutes of service; null for no target."
+                                                                },
+                                                                "solve": {
+                                                                    "type": [
+                                                                        "integer",
+                                                                        "null"
+                                                                    ],
+                                                                    "minimum": 1,
+                                                                    "maximum": 525600,
+                                                                    "description": "Minutes of service; null for no target."
+                                                                }
+                                                            }
+                                                        }
+                                                    },
+                                                    "warn_percent": {
+                                                        "type": "integer",
+                                                        "minimum": 10,
+                                                        "maximum": 99,
+                                                        "description": "Share of the time after which the assignee is warned."
+                                                    },
+                                                    "name": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.sla.manage"
+            },
+            "post": {
+                "operationId": "api.v1.service_desk.settings.targets.store",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "Set targets for all, a customer (\"for\": company) or a contract. There is one set for each.",
+                "x-scope": "servicedesk:write",
+                "responses": {
+                    "201": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "for",
+                                        "targets"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "for": {
+                                            "type": "string",
+                                            "enum": [
+                                                "all",
+                                                "company",
+                                                "contract"
+                                            ]
+                                        },
+                                        "for_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The customer or the contract."
+                                        },
+                                        "service_hours_id": {
+                                            "type": "string"
+                                        },
+                                        "targets": {
+                                            "type": "object",
+                                            "description": "By priority.",
+                                            "additionalProperties": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "reply": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "minimum": 1,
+                                                        "maximum": 525600,
+                                                        "description": "Minutes of service; null for no target."
+                                                    },
+                                                    "solve": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "minimum": 1,
+                                                        "maximum": 525600,
+                                                        "description": "Minutes of service; null for no target."
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "warn_percent": {
+                                            "type": "integer",
+                                            "minimum": 10,
+                                            "maximum": 99,
+                                            "description": "Share of the time after which the assignee is warned."
+                                        },
+                                        "name": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.sla.manage",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "service_hours_id",
+                                    "targets",
+                                    "warn_percent"
+                                ],
+                                "properties": {
+                                    "for": {
+                                        "type": "string",
+                                        "enum": [
+                                            "all",
+                                            "company",
+                                            "contract"
+                                        ]
+                                    },
+                                    "for_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "The customer or the contract."
+                                    },
+                                    "service_hours_id": {
+                                        "type": "string"
+                                    },
+                                    "targets": {
+                                        "type": "object",
+                                        "description": "By priority.",
+                                        "additionalProperties": {
+                                            "type": "object",
+                                            "properties": {
+                                                "reply": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "minimum": 1,
+                                                    "maximum": 525600,
+                                                    "description": "Minutes of service; null for no target."
+                                                },
+                                                "solve": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "minimum": 1,
+                                                    "maximum": 525600,
+                                                    "description": "Minutes of service; null for no target."
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "warn_percent": {
+                                        "type": "integer",
+                                        "minimum": 10,
+                                        "maximum": 99,
+                                        "description": "Share of the time after which the assignee is warned."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/service-desk/settings/targets/{set}": {
+            "put": {
+                "operationId": "api.v1.service_desk.settings.targets.update",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "Change targets. Open requests keep those they arrived with; whom the set is for stays.",
+                "x-scope": "servicedesk:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "for",
+                                        "targets"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "for": {
+                                            "type": "string",
+                                            "enum": [
+                                                "all",
+                                                "company",
+                                                "contract"
+                                            ]
+                                        },
+                                        "for_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The customer or the contract."
+                                        },
+                                        "service_hours_id": {
+                                            "type": "string"
+                                        },
+                                        "targets": {
+                                            "type": "object",
+                                            "description": "By priority.",
+                                            "additionalProperties": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "reply": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "minimum": 1,
+                                                        "maximum": 525600,
+                                                        "description": "Minutes of service; null for no target."
+                                                    },
+                                                    "solve": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "minimum": 1,
+                                                        "maximum": 525600,
+                                                        "description": "Minutes of service; null for no target."
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "warn_percent": {
+                                            "type": "integer",
+                                            "minimum": 10,
+                                            "maximum": 99,
+                                            "description": "Share of the time after which the assignee is warned."
+                                        },
+                                        "name": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.sla.manage",
+                "parameters": [
+                    {
+                        "name": "set",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "service_hours_id",
+                                    "targets",
+                                    "warn_percent"
+                                ],
+                                "properties": {
+                                    "for": {
+                                        "type": "string",
+                                        "enum": [
+                                            "all",
+                                            "company",
+                                            "contract"
+                                        ]
+                                    },
+                                    "for_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "The customer or the contract."
+                                    },
+                                    "service_hours_id": {
+                                        "type": "string"
+                                    },
+                                    "targets": {
+                                        "type": "object",
+                                        "description": "By priority.",
+                                        "additionalProperties": {
+                                            "type": "object",
+                                            "properties": {
+                                                "reply": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "minimum": 1,
+                                                    "maximum": 525600,
+                                                    "description": "Minutes of service; null for no target."
+                                                },
+                                                "solve": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "minimum": 1,
+                                                    "maximum": 525600,
+                                                    "description": "Minutes of service; null for no target."
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "warn_percent": {
+                                        "type": "integer",
+                                        "minimum": 10,
+                                        "maximum": 99,
+                                        "description": "Share of the time after which the assignee is warned."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "api.v1.service_desk.settings.targets.destroy",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "Remove targets. Open requests keep those they arrived with.",
+                "x-scope": "servicedesk:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "done"
+                                    ],
+                                    "properties": {
+                                        "done": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.sla.manage",
+                "parameters": [
+                    {
+                        "name": "set",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
             }
         },
         "/api/v1/service-reports": {

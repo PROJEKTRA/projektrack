@@ -281,7 +281,7 @@ Unter **Vorgänge** > **Eigene Felder** legen Sie an, was Ihre Firma von einem V
 
 Gelöschte Vorgänge und Kommentare werden nach 90 Tagen endgültig entfernt. Ein Vorgang mit gebuchter Zeit behält Nummer und Titel, damit die Zeit weiter zeigt, wofür sie war.
 
-<!-- help: ServiceDesk::Settings ServiceDesk::Kinds -->
+<!-- help: ServiceDesk::Settings ServiceDesk::Kinds ServiceDesk::Targets -->
 ## Service-Desk und Kundenportal
 
 Mit dem Modul **Service-Desk** stellen Kontakte Ihrer Kunden Anfragen in einem eigenen Portal. Jede Anfrage wird ein Vorgang, und Ihr Team beantwortet sie dort. Konten von Kunden kosten nichts: Sie zählen nicht als Personen Ihrer Lizenz.
@@ -292,6 +292,7 @@ Mit dem Modul **Service-Desk** stellen Kontakte Ihrer Kunden Anfragen in einem e
 4. **Service-Desk** > **Anfragearten**: Schreiben Sie für jede Art den Namen und bis zu 20 Fragen in den Sprachen Ihrer Kunden. Eine Frage kann ein eigenes Feld des Vorgangs füllen. **Wie der Kunde es sieht** zeigt das Formular vor dem Speichern. Ohne Arten bietet das Portal eine allgemeine Anfrage an.
 5. **Service-Desk** > **Portal-Einstellungen**: der Text zur Begrüßung, ob Kunden nur das Team oder auch den Namen der antwortenden Person lesen, ob sie zum Anmelden einen zweiten Schritt brauchen und was sie bei jedem Status Ihrer Vorgänge lesen.
 6. **Service-Desk** > **Warteschlange hinzufügen**: eine Warteschlange für alle, zum Beispiel die dringenden Anfragen eines Kunden, mit eigener Reihenfolge. **Neu**, **Meine**, **Wartet auf den Kunden** und **Zuzuordnen** gibt es immer. Jede Person findet darin nur Anfragen von Projekten, die sie sieht.
+7. **Service-Desk** > **Servicezeiten**: innerhalb welcher Zeit Sie antworten und lösen. Fügen Sie zuerst **Servicestunden** hinzu: die Woche, die Zeitzone, die Feiertage einer Region und eigene Tage, zum Beispiel bis Mittag am 24. Dezember. Ohne den Abwesenheitskalender tragen Sie Feiertage als eigene Tage ein. Dann **Zielzeiten hinzufügen**: Minuten bis zur ersten Antwort und bis zur Lösung je Priorität, für alle Kunden, für einen Kunden oder für einen Vertrag. Der Vertrag geht dem Kunden vor, der Kunde allen; ein Vertrag zählt, wenn er am Tag des Eingangs läuft. Eine Zielzeit von 60 Minuten bei Service bis 16:00 heißt: Was am Freitag um 15:30 eingeht, ist am Montag um 08:30 fällig. Offene Anfragen behalten die Zielzeiten, mit denen sie eingegangen sind. Ohne Zielzeiten gilt nichts als verspätet. Dafür braucht es das Recht **Reaktionszeiten verwalten**. Kunden sehen nie Zielzeiten.
 
 Personen eines Kunden erreichen nur das Portal. Sie sehen nie Notizen, Kommentare, Schätzungen, Preise, Dateien des Vorgangs oder andere Kunden. Zum Prüfen öffnen Sie **Administration** > **Benutzer** und sehen das Programm mit den Augen dieser Person.
 

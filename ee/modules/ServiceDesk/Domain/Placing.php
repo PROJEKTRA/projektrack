@@ -20,7 +20,7 @@ use Modules\Work\Contracts\Tasks;
  */
 final readonly class Placing
 {
-    public function __construct(private ProjectDirectory $projects, private Tasks $tasks, private Robot $robot, private History $history, private Desk $desk, private Notices $notices, private AuditLog $audit) {}
+    public function __construct(private ProjectDirectory $projects, private Tasks $tasks, private Robot $robot, private History $history, private Desk $desk, private Notices $notices, private AuditLog $audit, private Clocks $clocks) {}
 
     /**
      * Projects of the customer in which the person may make tasks, with their packages.
@@ -116,6 +116,7 @@ final readonly class Placing
             // What the customer reads stays while the conversation is further than a new task.
             $public = in_array($locked->public_status, ['received', 'solved'], true) ? $this->desk->publicOf($facts['workflow_id'], $facts['status'], $facts['category']) : $locked->public_status;
             $locked->update(['issue_id' => $task, 'project_id' => $projectId, 'task_gone' => false, 'public_status' => $public, 'solved_at' => $public === 'solved' ? $locked->solved_at : null]);
+            $this->clocks->start($locked);
             $this->history->add($locked, 'placed', $actor, ['project' => $this->projects->projects([$projectId])[$projectId]['name'] ?? '', 'task' => $facts['key']]);
         }, 3);
         $request->refresh();

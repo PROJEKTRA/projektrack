@@ -29,7 +29,7 @@ final readonly class Requests
     /** Steps of a task that show in the history of the request. */
     private const array STEPS = ['work.moved', 'work.changed', 'work.commented'];
 
-    public function __construct(private Desk $desk, private Placing $placing, private Tasks $tasks, private History $history, private MessageFiles $files, private Notices $notices, private AuditLog $audit, private ContactDirectory $contacts) {}
+    public function __construct(private Desk $desk, private Placing $placing, private Tasks $tasks, private History $history, private MessageFiles $files, private Notices $notices, private AuditLog $audit, private ContactDirectory $contacts, private Clocks $clocks) {}
 
     /**
      * A request a contact wrote in the portal.
@@ -50,6 +50,7 @@ final readonly class Requests
                 if ($given['body'] !== null || $given['files'] !== []) {
                     $this->write($request, 'customer', $requester, $given['body'], $given['files'], null);
                 }
+                $this->clocks->start($request);
                 $this->history->add($request, 'arrived', $requester, ['channel' => 'portal']);
                 $this->audit->record('servicedesk.request_arrived', $request, ['channel' => 'portal'], $requester);
 
@@ -87,6 +88,7 @@ final readonly class Requests
                     'channel' => $given['channel'], 'public_status' => 'received', 'arrived_at' => $given['called_at'], 'sent_key' => $key,
                 ]);
                 ServiceMessage::query()->create(['service_request_id' => $request->id, 'side' => 'customer', 'author_id' => $by['requester_id'], 'author_name' => $by['requester_name'], 'body' => $given['body'], 'written_at' => $given['called_at']]);
+                $this->clocks->start($request);
                 $this->history->add($request, 'arrived', $actor, ['channel' => $given['channel']]);
                 $this->audit->record('servicedesk.request_arrived', $request, ['channel' => $given['channel']], $actor);
 
