@@ -10,7 +10,8 @@
 #
 # Every service has limits for memory, processors and processes, so one that fails does not take the others with it;
 # each has a value here, and .env can name another (S-1949). They are upper limits, not what a service needs.
-# Every image is named with its digest; the weekly update of libraries renews them.
+# Every image is named with its digest, so a repaired one comes with the next release: copy these files with each one.
+# The weekly audit (audit.yml) tells which one has to be renewed.
 
 name: ${COMPOSE_PROJECT_NAME:-projektrack}
 

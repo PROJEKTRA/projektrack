@@ -107,6 +107,10 @@ for _ in $(seq 1 30); do
 done
 check 'the Projektrack proxy publishes no port' test -z "$(docker port "$(docker compose ps -q proxy)")"
 check 'the application trusts both proxies' test "$(docker compose exec -T app printenv TRUSTED_PROXIES)" = "172.31.240.10,${EDGE_IP}"
+# The scheduler as well: it writes the report the administrator sees (S-1950).
+for service in app scheduler; do
+    check "${service}: knows the networks of gateways, that of the edge proxy too" test "$(docker compose exec -T "${service}" printenv PROXY_NETWORKS)" = 172.31.240.0/24,172.31.250.0/24,fc00::/7
+done
 
 say 'Headers and answers through the edge proxy'
 login_headers="$(curl_edge -o /dev/null -D - "https://${DOMAIN}/login")"

@@ -131,3 +131,20 @@ it('needs nothing new in the .env of an installation from before (S-1949, S-1950
     preg_match_all('/\$\{(\w+):\?/', (string) file_get_contents(base_path('deploy/docker/compose.yaml')), $needed);
     expect(array_values(array_unique($needed[1])))->toEqualCanonicalizing(['PROJEKTRACK_IMAGE', 'APP_KEY', 'PROJEKTRACK_DOMAIN', 'DB_PASSWORD', 'DB_MIGRATOR_PASSWORD', 'REDIS_PASSWORD', 'PROXY_IP', 'ACME_EMAIL', 'BACKUP_AGE_RECIPIENT', 'BACKUP_HMAC_KEY', 'PROJEKTRACK_SUBNET', 'PROJEKTRACK_IP_RANGE']);
 });
+
+it('tests the database that is shipped, and looks at every image of the stack each week (S-1949)', function () {
+    $images = [];
+    foreach (['deploy/docker/compose.yaml', 'deploy/edge/compose.yaml'] as $file) {
+        foreach (dockerServices($file) as $service) {
+            if (preg_match('/^\$\{(\w+)_IMAGE:-(.+)\}$/', $service['image'], $m) === 1) {
+                // Both proxies are the same image, so one look is enough.
+                expect($images[$m[1]] ?? $m[2])->toBe($m[2]);
+                $images[$m[1]] = $m[2];
+            }
+        }
+    }
+    $audit = Yaml::parseFile(base_path('.github/workflows/audit.yml'))['jobs']['images']['strategy']['matrix']['name'];
+    expect($audit)->toEqualCanonicalizing(array_keys($images));
+    preg_match_all('/mariadb:\S+/', (string) file_get_contents(base_path('.github/workflows/ci.yml')), $tested);
+    expect(array_values(array_unique($tested[0])))->toBe([$images['MARIADB']]);
+});

@@ -75,8 +75,13 @@ function headerProblems(url: string, headers: Header, type: string): string[] {
     if (headers['via'] !== undefined) {
         problems.push(`${url}: Via present`);
     }
-    if (/\d/.test(headers['server'] ?? '')) {
-        problems.push(`${url}: Server header has a version`);
+    // The server of the browser tests names itself; the finished stack must not (S-1951).
+    if (
+        process.env.CRAWL_URL
+            ? headers['server'] !== undefined
+            : /\d/.test(headers['server'] ?? '')
+    ) {
+        problems.push(`${url}: Server header ${headers['server']}`);
     }
     if (type.includes('text/html')) {
         const csp = headers['content-security-policy'] ?? '';

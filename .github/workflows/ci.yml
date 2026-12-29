@@ -147,7 +147,8 @@ jobs:
               --health-interval=5s --health-timeout=5s --health-retries=20
           - name: MariaDB 11.4
             connection: mariadb
-            image: mariadb:11.4@sha256:221c31c85c2243416cd7067326bc803694243bcf1d1edd3e655bee3e3124a476
+            # The one that is shipped (deploy/docker/compose.yaml).
+            image: mariadb:11.4@sha256:a106fece95d9c406df814614fb6c7922df0687a04b38810c794223e12758eca0
             port: 3306
             user: root
             health: >-
@@ -498,7 +499,7 @@ jobs:
     if: github.event_name != 'pull_request'
     name: Docker Compose stack (secrets, headers, rights, backup and restore)
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -555,6 +556,22 @@ jobs:
       - name: Update, refuse, fail and roll back
         run: bash tests/docker/update.sh
 
+  # S-1949, S-1950: an installation of an earlier release gets the Docker files of this commit.
+  docker-existing:
+    if: github.event_name != 'pull_request'
+    name: Docker Compose stack of an earlier release with the new files
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      # With the tags: the files of the earlier release come from one.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Renew the files, start, update and renew the edge proxy
+        run: bash tests/docker/existing.sh
+
   # Performance budget: 100,000 time entries on MariaDB.
   performance:
     if: github.event_name != 'pull_request'
@@ -563,7 +580,7 @@ jobs:
     timeout-minutes: 30
     services:
       db:
-        image: mariadb:11.4@sha256:221c31c85c2243416cd7067326bc803694243bcf1d1edd3e655bee3e3124a476
+        image: mariadb:11.4@sha256:a106fece95d9c406df814614fb6c7922df0687a04b38810c794223e12758eca0
         env:
           MARIADB_ROOT_PASSWORD: secret
           MARIADB_DATABASE: projektrack
@@ -785,6 +802,7 @@ jobs:
         docker,
         docker-crawl,
         docker-update,
+        docker-existing,
         performance,
         security-static,
         security-dynamic,

@@ -6,8 +6,10 @@
 # check secrets, headers, health, workers and database rights, take a backup
 # and restore it into a second, empty stack (the restore drill). Then limits
 # and rights of the parts (S-1949), and visitors over IPv6 (S-1950) from a
-# network namespace of their own. Needs Docker with Compose v2, curl, and sudo
-# for the namespace; runs from the repository root.
+# network namespace of their own, a full cache, and a Docker that hands every
+# visitor over IPv6 on with its own address. Needs Docker with Compose v2, curl,
+# jq, and sudo for the namespace and for the settings of Docker; runs from the
+# repository root.
 set -Eeuo pipefail
 
 cd "$(dirname "$0")/../../deploy/docker"
@@ -47,6 +49,9 @@ cleanup() {
     second --profile restore down -v --remove-orphans >/dev/null 2>&1 || true
     if [[ -d backups ]]; then
         as_root 'rm -rf /backups/* /backups/.[!.]*' 2>/dev/null || true
+    fi
+    if [[ -e "${work}/daemon.json" ]]; then
+        sudo -n cp "${work}/daemon.json" /etc/docker/daemon.json && sudo -n systemctl restart docker || true
     fi
     sudo -n rm -rf "${work}"
     rm -rf .env backup-identity.txt backups
@@ -196,8 +201,9 @@ for service in proxy app worker scheduler backup db redis; do
 done
 check 'a value of .env replaces a limit' bash -c 'JOB_MEMORY=600m docker compose config worker | grep -q "mem_limit: \"629145600\""'
 for service in db redis; do
-    check "${service}: no right at all" bash -c 'docker compose exec -T "$1" cat /proc/1/status | grep -Eq "^CapEff:[[:space:]]0+$"' _ "${service}"
+    check "${service}: no right at all" bash -c 'docker compose exec -T "$1" cat /proc/1/status | grep -Eq "^CapBnd:[[:space:]]0+$"' _ "${service}"
     check "${service}: not root" bash -c '[[ "$(docker compose exec -T "$1" id -u)" != 0 ]]' _ "${service}"
+    check "${service}: its file system is read-only" test "$(docker inspect --format '{{.HostConfig.ReadonlyRootfs}}' "$(compose ps -q "${service}")")" = true
     check "${service}: cannot write outside its folders" bash -c '! docker compose exec -T "$1" sh -c "touch /usr/local/probe || touch /etc/probe || touch /var/probe" 2>/dev/null' _ "${service}"
 done
 check 'db: writes to its data and its folder for temporary files' compose exec -T db sh -c 'touch /tmp/probe /var/lib/mysql/probe && rm /tmp/probe /var/lib/mysql/probe'
@@ -273,12 +279,14 @@ say 'The address of a visitor, over IPv4 and IPv6 (S-1950)'
 sudo -n ip netns add ci-visitor
 sudo -n ip link add ci-host type veth peer name ci-guest netns ci-visitor
 sudo -n ip addr add 198.51.100.1/24 dev ci-host
-sudo -n ip -6 addr add 2001:db8::1/64 dev ci-host nodad
+# A /48 on the way, so visitors come from several networks of /64.
+sudo -n ip -6 addr add 2001:db8::1/48 dev ci-host nodad
 sudo -n ip link set ci-host up
 in_visitor() { sudo -n ip netns exec ci-visitor "$@"; }
 in_visitor ip link set lo up
 in_visitor ip addr add 198.51.100.25/24 dev ci-guest
-for address in 25 66; do in_visitor ip -6 addr add "2001:db8::${address}/64" dev ci-guest nodad; done
+OFFICE=2001:db8:0:25::1
+for address in "${OFFICE}" $(seq -f '2001:db8:0:66::%g' 1 25); do in_visitor ip -6 addr add "${address}/48" dev ci-guest nodad; done
 in_visitor ip link set ci-guest up
 # visit <own address> <curl options ...>
 visit() {
@@ -314,18 +322,40 @@ compose up -d
 wait_healthy compose app
 for _ in $(seq 1 30); do [[ "$(curl_https -o /dev/null -w '%{http_code}' "https://${DOMAIN}/login")" == 200 ]] && break; sleep 2; done
 check 'compose.ipv6.yaml gives the network IPv6' test "$(docker network inspect --format '{{.EnableIPv6}}' projektrack_frontend)" = true
-check 'over IPv6: a sign-in works' test "$(sign_in 2001:db8::25 admin@example.test "${password}")" = 200
-check 'over IPv6: the audit log names the visitor' test "$(last_sign_in)" = 2001:db8::25
+check 'over IPv6: a sign-in works' test "$(sign_in "${OFFICE}" admin@example.test "${password}")" = 200
+check 'over IPv6: the audit log names the visitor' test "$(last_sign_in)" = "${OFFICE}"
 check 'with IPv6: a sign-in over IPv4 works' test "$(sign_in 198.51.100.25 admin@example.test "${password}")" = 200
 check 'with IPv6: the audit log names the visitor over IPv4' test "$(last_sign_in)" = 198.51.100.25
-for _ in $(seq 1 25); do locked="$(sign_in 2001:db8::66 somebody@example.test wrong)"; [[ "${locked}" == 429 ]] && break; done
-check 'wrong passwords lock out their own address' test "${locked}" = 429
-check 'and no other one; an address somebody claims is not believed' test "$(sign_in 2001:db8::25 admin@example.test "${password}" -H 'X-Forwarded-For: 2001:db8::66' -H 'Forwarded: for="[2001:db8::66]"')" = 200
-check 'the audit log names the real address' test "$(last_sign_in)" = 2001:db8::25
+# Another address and another name each time, so only the limit for the network can end it. All within its minute.
+for number in $(seq 1 25); do locked="$(sign_in "2001:db8:0:66::${number}" "somebody${number}@example.test" wrong)"; [[ "${locked}" == 429 ]] && break; done
+check 'wrong passwords from ever new addresses lock out their network of /64' test "${locked}" = 429
+check 'and no other one; an address somebody claims is not believed' test "$(sign_in "${OFFICE}" admin@example.test "${password}" -H 'X-Forwarded-For: 2001:db8:0:66::1' -H 'Forwarded: for="[2001:db8:0:66::1]"')" = 200
+check 'the audit log names the real address' test "$(last_sign_in)" = "${OFFICE}"
 check 'the application trusts the proxy only' test "$(compose exec -T app printenv TRUSTED_PROXIES)" = 172.31.240.10
 found="$(compose exec -T app php artisan projektrack:doctor 2>&1 || true)"
 check 'the system check runs' test "$(grep -c '^OK ' <<<"${found}")" -gt 5
-check 'and names no address of a gateway' bash -c '! grep -q "(172\.31\.240\.1)" <<<"$1"' _ "${found}"
+check 'and names no address of a gateway' bash -c '! grep -Eq "\((172\.31\.240\.1|f[cd][0-9a-f:]+)\)" <<<"$1"' _ "${found}"
+for service in app scheduler; do
+    check "${service}: knows the networks of gateways" test "$(compose exec -T "${service}" printenv PROXY_NETWORKS)" = 172.31.240.0/24,fc00::/7
+done
+
+say 'A full cache refuses to write and drops nothing (S-1949)'
+cache() { compose exec -T redis valkey-cli "$@"; }
+cache SET ci:lock held EX 3600 >/dev/null
+check 'the limit of the cache is below that of its part' test "$(cache CONFIG GET maxmemory | tail -n 1 | tr -d '\r')" = 268435456
+# Ordinary writes of 1 MB each, more than fit.
+filled="$(compose exec -T redis sh -c 'for number in $(seq 1 300); do head -c 1048576 /dev/zero | tr "\0" x | valkey-cli -x SET "ci:fill:${number}" 2>&1; done' | tail -n 1 || true)"
+check 'a write over the limit is refused' grep -q OOM <<<"${filled}"
+# Time for it to write its file anew, which needs memory too.
+sleep 30
+check 'the cache was neither ended nor started again' test "$(docker inspect --format '{{.State.Running}} {{.State.OOMKilled}} {{.RestartCount}}' "$(compose ps -q redis)")" = 'true false 0'
+check 'what was there is still there' test "$(cache GET ci:lock | tr -d '\r')" = held
+check 'the system check says so' grep -q REDIS_MAXMEMORY <<<"$(compose exec -T app php artisan projektrack:doctor --external="https://${DOMAIN}" 2>&1 || true)"
+compose restart redis >/dev/null
+check 'with all of it, it starts again' wait_healthy compose redis
+check 'and still knows what was there' test "$(cache GET ci:lock | tr -d '\r')" = held
+compose exec -T redis sh -c 'for number in $(seq 1 300); do echo "DEL ci:fill:${number}"; done | valkey-cli' >/dev/null
+check 'with room again a sign-in works' test "$(sign_in "${OFFICE}" admin@example.test "${password}")" = 200
 
 say 'Errors of the proxy itself'
 compose stop app >/dev/null
@@ -334,6 +364,21 @@ check 'application down: 502' grep -q '^HTTP/[0-9.]* 502' <<<"${down_headers}"
 check 'application down: X-Robots-Tag' grep -qi '^x-robots-tag: noindex' <<<"${down_headers}"
 check 'application down: no Server header' no_header server "${down_headers}"
 check 'application down: no Via header' no_header via "${down_headers}"
+
+say 'A Docker that hands visitors over IPv6 on with its own address is named (S-1950)'
+[[ -e /etc/docker/daemon.json ]] || echo '{}' | sudo -n tee /etc/docker/daemon.json >/dev/null
+cp /etc/docker/daemon.json "${work}/daemon.json"
+jq '. + {"ip6tables": false}' "${work}/daemon.json" | sudo -n tee /etc/docker/daemon.json >/dev/null
+sudo -n systemctl restart docker
+compose down
+compose up -d
+wait_healthy compose app
+for _ in $(seq 1 30); do [[ "$(curl_https -o /dev/null -w '%{http_code}' "https://${DOMAIN}/login")" == 200 ]] && break; sleep 2; done
+check 'a sign-in over IPv6 works' test "$(sign_in "${OFFICE}" admin@example.test "${password}")" = 200
+between="$(last_sign_in)"
+echo "The application saw ${between}."
+check 'the application sees a gateway' grep -Eq '^(172\.31\.240\.1|f[cd][0-9a-f:]+)$' <<<"${between}"
+check 'the system check names it' grep -qF "(${between})" <<<"$(compose exec -T scheduler php artisan projektrack:doctor 2>&1 || true)"
 
 say "Result: ${failures} failed"
 [[ ${failures} -eq 0 ]]
