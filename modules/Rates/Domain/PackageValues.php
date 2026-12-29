@@ -33,6 +33,11 @@ final class PackageValues implements WorkValues
         return ['sales' => $this->permissions->allows($user, 'rates.view_sales', $projectId), 'cost' => $this->permissions->allows($user, 'rates.view_cost', $projectId)];
     }
 
+    public function seesCostInSums(User $user, string $projectId): bool
+    {
+        return $this->permissions->allows($user, 'rates.view_cost_sums', $projectId);
+    }
+
     public function byWorkPackage(string|array $projectIds, string $currency, ?string $from = null, ?string $to = null): array
     {
         $query = DB::query()->fromSub($this->time->approvedQuery($projectIds, $from, $to), 't')

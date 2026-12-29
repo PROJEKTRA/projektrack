@@ -14,6 +14,7 @@ use Modules\Projects\Contracts\BookedTime;
 use Modules\Projects\Contracts\LateBookings;
 use Modules\Projects\Contracts\PeopleMinutes;
 use Modules\Timesheets\Contracts\BookingRoles;
+use Modules\Timesheets\Contracts\PeoplePrivacy;
 use Modules\Timesheets\Contracts\WorkedTime;
 
 /**
@@ -82,6 +83,23 @@ final class EntryTotals implements ApprovedMinutes, BookedTime, LateBookings, Pe
         }
 
         return $totals;
+    }
+
+    public function workers(string $projectId): array
+    {
+        $people = [];
+        foreach (TimeEntry::query()->where('project_id', $projectId)->where('status', 'approved')->select(['work_package_id', 'user_id'])->distinct()->toBase()->get() as $row) {
+            if (is_string($row->work_package_id ?? null) && is_string($row->user_id ?? null)) {
+                $people[$row->work_package_id][] = $row->user_id;
+            }
+        }
+
+        return $people;
+    }
+
+    public function least(): int
+    {
+        return app(PeoplePrivacy::class)->least();
     }
 
     public function byRole(array $contractIds, ?string $from, ?string $to): array

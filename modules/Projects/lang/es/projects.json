@@ -648,5 +648,7 @@
     "figure.budget_left_formula": "Presupuesto en dinero menos presupuesto usado.",
     "figure.expenses_passed_on": "Gastos en el presupuesto",
     "figure.expenses_passed_on_formula": "Gastos aprobados que paga el cliente, en la moneda del proyecto.",
-    "validation.attributes.expenses_in_cost_from": "día desde el que los gastos cuentan como coste"
+    "validation.attributes.expenses_in_cost_from": "día desde el que los gastos cuentan como coste",
+    "figures.cost_and_margin": "Coste y margen",
+    "figures.few_people": "pocas personas"
 }

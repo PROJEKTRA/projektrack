@@ -96,9 +96,13 @@ final class Figures
     {
         $contracts = array_values([...$contracts]);
         $sees = $this->sees($user, $project->id);
+        // Cost in sums only (S-2038): counted as for everybody else, then what tells of one person is taken out.
+        $inSums = $sees['sales'] && ! $sees['cost'] && $this->values->seesCostInSums($user, $project->id);
+        $sees['cost'] = $sees['cost'] || $inSums;
         $read = $this->read([$project->id => $project], [$project->id => $contracts], [$project->id => $sees], null, null);
+        $figures = $this->count($project, array_values([...$packages]), $contracts, $sees, $user->can('projects.budget.view', $project), $read, $sees['invoices'] ? $this->billed->byWorkPackage($project->id, $project->currency) : []);
 
-        return $this->count($project, array_values([...$packages]), $contracts, $sees, $user->can('projects.budget.view', $project), $read, $sees['invoices'] ? $this->billed->byWorkPackage($project->id, $project->currency) : []);
+        return $inSums ? CostInSums::of($figures, $this->people->workers($project->id), $this->people->least()) : $figures;
     }
 
     /**
@@ -456,7 +460,8 @@ final class Figures
                 $all = array_all($list, fn (array $row): bool => is_int($row['margin_minor'] ?? null));
                 $sum += self::margin($all ? $sum['sales_minor'] ?? 0 : null, ($sum['cost_minor'] ?? 0) + ($sum['purchased_minor'] ?? 0));
             }
-            $result[$id] = $sum;
+            // Where one of them may not say its cost, all of them together do not either (S-2038).
+            $result[$id] = array_any($list, fn (array $row): bool => isset($row['few_people'])) ? CostInSums::few($sum) : $sum;
         }
 
         return $result;

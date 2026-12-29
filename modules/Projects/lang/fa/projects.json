@@ -648,5 +648,7 @@
     "figure.budget_left_formula": "بودجه پولی منهای بودجه مصرف‌شده.",
     "figure.expenses_passed_on": "هزینه‌ها در بودجه",
     "figure.expenses_passed_on_formula": "هزینه‌های تأییدشده‌ای که مشتری می‌پردازد، به ارز پروژه.",
-    "validation.attributes.expenses_in_cost_from": "روزی که از آن هزینه‌ها حساب می‌شوند"
+    "validation.attributes.expenses_in_cost_from": "روزی که از آن هزینه‌ها حساب می‌شوند",
+    "figures.cost_and_margin": "هزینه و حاشیه سود",
+    "figures.few_people": "افراد کم"
 }

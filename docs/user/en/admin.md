@@ -230,6 +230,8 @@ Companies in the United States also have **Absences > Overtime for payroll**: bo
 1. Switch **Quotes** on in **Admin > Modules**. The data of your company comes from the settings of the invoices.
 2. In **Admin > Settings** set how many days a new quote is valid and its closing text, for example the terms of payment.
 
+The right **See cost in sums** (`rates.view_cost_sums`) is for a project lead who should steer by cost but not learn what one person costs. No role has it at the start; give it to a role or a project role. The project then shows cost and margin where at least 3 people worked, or the number set in **Who sees figures of people**. Where fewer worked it says that few people worked there, and so does a second work package when the hidden one could be worked out from the sum. Contracts, the list of figures and lists of entries stay without cost.
+
 Costs, margin and the costing (XLSX) are only for people with the permission `rates.view_cost`. By default administrators, controllers and project leads see all quotes.
 
 <!-- help: Expenses::Rates -->

@@ -184,7 +184,7 @@ it('counts only projects the person may open, and never those of another company
 it('has every figure a page of a project shows', function () {
     $known = array_keys(ProjectFigures::fields());
     // Counts of what a sum leaves out, and what is not known: notes to a figure, no figures.
-    $notes = ['without_planned_cost', 'unpriced_minutes', 'invoices_left_out', 'own_expenses_other', 'expenses_not_counted'];
+    $notes = ['without_planned_cost', 'unpriced_minutes', 'invoices_left_out', 'own_expenses_other', 'expenses_not_counted', 'few_people'];
     $schema = (new ReflectionClassConstant(ProjectApiController::class, 'WHOLE'))->getValue();
     expect(array_values(array_diff(array_keys($schema['properties']), $known, $notes)))->toBe([]);
     $this->actingAs($this->site->lejla->fresh());

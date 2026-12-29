@@ -178,5 +178,7 @@
     "assistant.project": "Project",
     "assistant.not_hour": "The price is for a day or a month, not for an hour: enter what one hour costs.",
     "assistant.rate": "Rate per hour, without tax",
-    "assistant.with_tax": "The rate includes tax, but here it is without it: enter it without tax."
+    "assistant.with_tax": "The rate includes tax, but here it is without it: enter it without tax.",
+    "rights.view_cost_sums": "See cost in sums",
+    "rights.view_cost_sums_help": "See cost and margin of a project and its work packages only where at least 3 people have approved time in the sum. Never entries, names or rates, so nobody learns what one person earns. Whoever has the right to see all cost does not need it. Also needs the right to see sales values."
 }

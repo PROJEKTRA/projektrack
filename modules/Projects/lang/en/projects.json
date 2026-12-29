@@ -648,5 +648,7 @@
     "figure.budget_left_formula": "Budget of money less budget used.",
     "figure.expenses_passed_on": "Expenses in the budget",
     "figure.expenses_passed_on_formula": "Approved expenses the customer pays, in the currency of the project.",
-    "validation.attributes.expenses_in_cost_from": "day from which expenses count as cost"
+    "validation.attributes.expenses_in_cost_from": "day from which expenses count as cost",
+    "figures.cost_and_margin": "Cost and margin",
+    "figures.few_people": "few people"
 }

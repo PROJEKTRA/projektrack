@@ -648,5 +648,7 @@
     "figure.budget_left_formula": "Novčani budžet manje iskorišteni budžet.",
     "figure.expenses_passed_on": "Troškovi u budžetu",
     "figure.expenses_passed_on_formula": "Odobreni troškovi koje klijent plaća, u valuti projekta.",
-    "validation.attributes.expenses_in_cost_from": "dan od kojeg troškovi ulaze u trošak"
+    "validation.attributes.expenses_in_cost_from": "dan od kojeg troškovi ulaze u trošak",
+    "figures.cost_and_margin": "Trošak i marža",
+    "figures.few_people": "malo osoba"
 }

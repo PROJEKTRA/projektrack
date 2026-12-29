@@ -18,6 +18,9 @@ interface WorkValues
     /** @return array{sales: bool, cost: bool} which values the user may see in the project */
     public function sees(User $user, string $projectId): array;
 
+    /** Whether the user may see cost where enough people stand behind a sum (S-2038). */
+    public function seesCostInSums(User $user, string $projectId): bool;
+
     /**
      * Frozen values in the currency given, per work package: the valued
      * minutes summed by the database per rate, each sum rounded once as an

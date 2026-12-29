@@ -47994,6 +47994,10 @@
                                                             "null"
                                                         ]
                                                     },
+                                                    "few_people": {
+                                                        "type": "integer",
+                                                        "description": "1 in the place of cost and margin, for who sees cost in sums only, while too few people worked there (S-2038)."
+                                                    },
                                                     "including_children": {
                                                         "type": "object",
                                                         "properties": {
@@ -48077,6 +48081,10 @@
                                                                     "integer",
                                                                     "null"
                                                                 ]
+                                                            },
+                                                            "few_people": {
+                                                                "type": "integer",
+                                                                "description": "1 in the place of cost and margin, for who sees cost in sums only, while too few people worked there (S-2038)."
                                                             },
                                                             "booked_minutes": {
                                                                 "type": "integer"
@@ -48344,6 +48352,10 @@
                                                         "integer",
                                                         "null"
                                                     ]
+                                                },
+                                                "few_people": {
+                                                    "type": "integer",
+                                                    "description": "1 in the place of cost and margin, for who sees cost in sums only, while too few people worked there (S-2038)."
                                                 },
                                                 "booked_minutes": {
                                                     "type": "integer"
@@ -49832,6 +49844,10 @@
                                                         "null"
                                                     ]
                                                 },
+                                                "few_people": {
+                                                    "type": "integer",
+                                                    "description": "1 in the place of cost and margin, for who sees cost in sums only, while too few people worked there (S-2038)."
+                                                },
                                                 "booked_minutes": {
                                                     "type": "integer"
                                                 },
@@ -50000,6 +50016,10 @@
                                                             "null"
                                                         ]
                                                     },
+                                                    "few_people": {
+                                                        "type": "integer",
+                                                        "description": "1 in the place of cost and margin, for who sees cost in sums only, while too few people worked there (S-2038)."
+                                                    },
                                                     "including_children": {
                                                         "type": "object",
                                                         "properties": {
@@ -50083,6 +50103,10 @@
                                                                     "integer",
                                                                     "null"
                                                                 ]
+                                                            },
+                                                            "few_people": {
+                                                                "type": "integer",
+                                                                "description": "1 in the place of cost and margin, for who sees cost in sums only, while too few people worked there (S-2038)."
                                                             },
                                                             "booked_minutes": {
                                                                 "type": "integer"

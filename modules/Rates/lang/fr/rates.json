@@ -178,5 +178,7 @@
     "assistant.project": "Projet",
     "assistant.not_hour": "Le prix vaut pour un jour ou un mois, pas pour une heure : saisissez le prix d'une heure.",
     "assistant.rate": "Taux horaire, hors taxe",
-    "assistant.with_tax": "Le taux comprend la taxe, mais ici il est hors taxe : saisissez-le hors taxe."
+    "assistant.with_tax": "Le taux comprend la taxe, mais ici il est hors taxe : saisissez-le hors taxe.",
+    "rights.view_cost_sums": "Voir le coût en sommes",
+    "rights.view_cost_sums_help": "Voir le coût et la marge d'un projet et de ses lots seulement si au moins 3 personnes ont du temps approuvé dans la somme. Jamais de saisies, de noms ni de taux : personne n'apprend ce que gagne une personne. Inutile pour qui voit tous les coûts. Demande aussi le droit de voir les valeurs de vente."
 }

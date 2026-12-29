@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { formatMoney, formatNumber } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { formatHours } from '@/lib/hours';
-import { againstPlan, costAgainstPlan } from '../figures';
+import { againstPlan, costAgainstPlan, fewPeople } from '../figures';
 import type { Figure } from '../figures';
 import type { ProjectDetails } from '../types';
 
@@ -73,7 +73,19 @@ const groups = computed<Figure[][]>(() => {
                 : []),
         ],
         cost === undefined
-            ? []
+            ? s.few_people
+                ? [
+                      fewPeople(),
+                      ...(s.purchased_minor
+                          ? [
+                                figure(
+                                    'purchased_in_it',
+                                    money(s.purchased_minor),
+                                ),
+                            ]
+                          : []),
+                  ]
+                : []
             : [
                   figure(
                       'cost_total',

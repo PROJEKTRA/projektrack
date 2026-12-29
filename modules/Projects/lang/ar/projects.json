@@ -648,5 +648,7 @@
     "figure.budget_left_formula": "الميزانية المالية ناقص المستخدمة.",
     "figure.expenses_passed_on": "المصروفات ضمن الميزانية",
     "figure.expenses_passed_on_formula": "المصروفات المعتمدة التي يدفعها العميل بعملة المشروع.",
-    "validation.attributes.expenses_in_cost_from": "اليوم الذي تحسب منه المصروفات ضمن التكلفة"
+    "validation.attributes.expenses_in_cost_from": "اليوم الذي تحسب منه المصروفات ضمن التكلفة",
+    "figures.cost_and_margin": "التكلفة والهامش",
+    "figures.few_people": "عدد قليل من الأشخاص"
 }

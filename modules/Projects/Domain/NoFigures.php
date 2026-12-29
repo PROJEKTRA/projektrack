@@ -17,6 +17,11 @@ use Modules\Projects\Contracts\WorkValues;
  */
 final class NoFigures implements ApprovedMinutes, BilledWork, WorkValues
 {
+    public function seesCostInSums(User $user, string $projectId): bool
+    {
+        return false;
+    }
+
     public function sees(User $user, string $projectId): array
     {
         return ['sales' => false, 'cost' => false];

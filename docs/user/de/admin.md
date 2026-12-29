@@ -232,6 +232,8 @@ Firmen in den USA haben außerdem **Abwesenheiten > Überstunden für die Lohnab
 1. Schalten Sie **Angebote** unter **Admin > Module** ein. Die Daten Ihrer Firma kommen aus den Einstellungen der Rechnungen.
 2. Legen Sie unter **Admin > Einstellungen** fest, wie viele Tage ein neues Angebot gilt, und den Schlusstext, zum Beispiel die Zahlungsbedingungen.
 
+Das Recht **Kosten in Summen sehen** (`rates.view_cost_sums`) ist für eine Projektleitung, die nach Kosten steuern, aber nicht erfahren soll, was eine Person kostet. Am Anfang hat es keine Rolle; geben Sie es einer Rolle oder Projektrolle. Das Projekt zeigt dann Kosten und Marge, wo mindestens 3 Personen gearbeitet haben, oder so viele, wie unter **Wer Zahlen von Personen sieht** eingestellt ist. Wo weniger gearbeitet haben, steht, dass es wenige Personen waren, ebenso bei einem zweiten Arbeitspaket, wenn sich das verborgene aus der Summe berechnen ließe. Verträge, die Liste der Kennzahlen und Listen von Einträgen bleiben ohne Kosten.
+
 Kosten, Marge und die Kalkulation (XLSX) sind nur für Personen mit dem Recht `rates.view_cost`. Administratoren, Controller und Projektleiter sehen in der Voreinstellung alle Angebote.
 
 <!-- help: Expenses::Rates -->

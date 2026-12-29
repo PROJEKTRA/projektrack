@@ -178,5 +178,7 @@
     "assistant.project": "Projekt",
     "assistant.not_hour": "Der Preis gilt für einen Tag oder Monat, nicht für eine Stunde: Tragen Sie ein, was eine Stunde kostet.",
     "assistant.rate": "Satz je Stunde, ohne Steuer",
-    "assistant.with_tax": "Der Satz enthält die Steuer, hier steht er ohne sie: Bitte ohne Steuer eintragen."
+    "assistant.with_tax": "Der Satz enthält die Steuer, hier steht er ohne sie: Bitte ohne Steuer eintragen.",
+    "rights.view_cost_sums": "Kosten in Summen sehen",
+    "rights.view_cost_sums_help": "Kosten und Marge eines Projekts und seiner Arbeitspakete nur dort sehen, wo mindestens 3 Personen freigegebene Zeit in der Summe haben. Nie Einträge, Namen oder Sätze, so erfährt niemand, was eine einzelne Person verdient. Wer alle Kosten sehen darf, braucht es nicht. Braucht auch das Recht, Verkaufswerte zu sehen."
 }

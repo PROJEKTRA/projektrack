@@ -178,5 +178,7 @@
     "assistant.project": "Proyecto",
     "assistant.not_hour": "El precio es por día o por mes, no por hora: introduzca lo que cuesta una hora.",
     "assistant.rate": "Tarifa por hora, sin impuesto",
-    "assistant.with_tax": "La tarifa incluye el impuesto, pero aquí va sin él: introdúzcala sin impuesto."
+    "assistant.with_tax": "La tarifa incluye el impuesto, pero aquí va sin él: introdúzcala sin impuesto.",
+    "rights.view_cost_sums": "Ver el coste en sumas",
+    "rights.view_cost_sums_help": "Ver el coste y el margen de un proyecto y sus paquetes solo donde al menos 3 personas tienen tiempo aprobado en la suma. Nunca registros, nombres ni tarifas, así nadie sabe lo que gana una persona. Quien puede ver todo el coste no lo necesita. También necesita el permiso de ver valores de venta."
 }
