@@ -7,6 +7,7 @@ import { Head, Link, usePage } from '@inertiajs/vue3';
 import { Package } from '@lucide/vue';
 import { ref } from 'vue';
 import ProductController from '@/actions/Modules/Product/Http/ProductController';
+import RoadmapController from '@/actions/Modules/Product/Http/RoadmapController';
 import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
 import { Badge } from '@/components/ui/badge';
@@ -47,6 +48,11 @@ const creating = ref(false);
                 :title="$t('product:title')"
                 :description="$t('product:description')"
             />
+            <Button v-if="products.length > 1" variant="secondary" as-child>
+                <Link :href="RoadmapController.index()">{{
+                    $t('product:roadmap.of_all')
+                }}</Link>
+            </Button>
             <Button
                 v-if="may.manage && products.length"
                 data-test="create-product"

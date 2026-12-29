@@ -16,6 +16,8 @@ use Modules\Product\Http\ProductApiController;
 use Modules\Product\Http\ProductController;
 use Modules\Product\Http\ReleaseApiController;
 use Modules\Product\Http\ReleaseController;
+use Modules\Product\Http\RoadmapApiController;
+use Modules\Product\Http\RoadmapController;
 
 /*
  * E19: the pages and the endpoints of a product. Each action is one method for both, so each stands here once. What a
@@ -52,9 +54,14 @@ $initiatives = [
     ['post', '{product}/initiatives', 'store', 'initiatives.store', $manage],
     ['get', '{product}/initiatives/{initiative}', 'initiative', 'initiatives.show', $view],
     ['put', '{product}/initiatives/{initiative}', 'update', 'initiatives.update', $manage],
+    ['put', '{product}/initiatives/{initiative}/place', 'place', 'initiatives.place', $manage],
     ['put', '{product}/initiatives/{initiative}/items', 'items', 'initiatives.items', $manage],
     ['delete', '{product}/initiatives/{initiative}', 'destroy', 'initiatives.destroy', $manage],
     ['delete', '{product}/initiatives/{initiative}/deleted', 'restore', 'initiatives.restore', $manage],
+];
+
+$roadmap = [
+    ['get', 'roadmap', 'index', 'roadmap', $view],
 ];
 
 $goals = [
@@ -67,6 +74,7 @@ $goals = [
 ];
 
 $pages = [
+    [RoadmapController::class, RoadmapApiController::class, $roadmap],
     [GoalController::class, GoalApiController::class, $goals],
     [ProductController::class, ProductApiController::class, $products],
     [ReleaseController::class, ReleaseApiController::class, $releases],

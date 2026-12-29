@@ -2457,5 +2457,9 @@
     "audit.action.product.goal_changed": "Ziel eines Produkts: abgeschlossen oder wieder geöffnet",
     "audit.action.product.goal_created": "Ziel eines Produkts: angelegt",
     "audit.action.product.goal_deleted": "Ziel eines Produkts: gelöscht",
-    "audit.object.product_goals": "Ziel eines Produkts"
+    "audit.object.product_goals": "Ziel eines Produkts",
+    "gantt.back": "{name} steht wieder am alten Platz.",
+    "gantt.kept": "{name}: {days}.",
+    "gantt.moved": "{name}: {days}. Enter behält es, Escape nimmt es zurück.",
+    "keys.gantt_month": "Gewählten Balken um einen Monat verschieben, Enter behält es"
 }

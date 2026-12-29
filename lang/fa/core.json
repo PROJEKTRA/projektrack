@@ -2457,5 +2457,9 @@
     "audit.action.product.goal_changed": "هدف محصول: بسته یا دوباره باز شد",
     "audit.action.product.goal_created": "هدف محصول: ساخته شد",
     "audit.action.product.goal_deleted": "هدف محصول: حذف شد",
-    "audit.object.product_goals": "هدف محصول"
+    "audit.object.product_goals": "هدف محصول",
+    "gantt.back": "{name} به جای خود برگشت.",
+    "gantt.kept": "{name}: {days}.",
+    "gantt.moved": "{name}: {days}. Enter نگه می‌دارد و Escape برمی‌گرداند.",
+    "keys.gantt_month": "جابه‌جایی نوار به اندازه یک ماه، Enter نگه می‌دارد"
 }

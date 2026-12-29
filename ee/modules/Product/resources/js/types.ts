@@ -57,6 +57,10 @@ export type Release = {
     progress: Progress;
 };
 
+export type RoadmapRelease = Release & {
+    product: Named & { color: string };
+};
+
 export type Goal = {
     id: string;
     parent_id: string | null;
@@ -71,8 +75,15 @@ export type Goal = {
     progress: Progress;
 };
 
+/** The columns of a roadmap without days. */
+export const HORIZONS = ['now', 'next', 'later'] as const;
+
 export type Initiative = {
     id: string;
+    product: Named & { color: string };
+    horizon: 'now' | 'next' | 'later';
+    /** What its days say against the column. */
+    hint: 'begins' | 'ended' | null;
     goal: Named | null;
     title: string;
     description: string | null;

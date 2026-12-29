@@ -2457,5 +2457,9 @@
     "audit.action.product.goal_changed": "Cilj proizvoda: zaključen ili ponovo otvoren",
     "audit.action.product.goal_created": "Cilj proizvoda: kreiran",
     "audit.action.product.goal_deleted": "Cilj proizvoda: izbrisan",
-    "audit.object.product_goals": "Cilj proizvoda"
+    "audit.object.product_goals": "Cilj proizvoda",
+    "gantt.back": "{name} je opet gdje je i bila.",
+    "gantt.kept": "{name}: {days}.",
+    "gantt.moved": "{name}: {days}. Enter zadržava, Escape vraća.",
+    "keys.gantt_month": "Pomjeri izabranu traku za mjesec, Enter zadržava"
 }

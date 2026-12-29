@@ -2457,5 +2457,9 @@
     "audit.action.product.goal_changed": "Goal of a product: closed or opened again",
     "audit.action.product.goal_created": "Goal of a product: created",
     "audit.action.product.goal_deleted": "Goal of a product: deleted",
-    "audit.object.product_goals": "Goal of a product"
+    "audit.object.product_goals": "Goal of a product",
+    "gantt.back": "{name} is back where it was.",
+    "gantt.kept": "{name}: {days}.",
+    "gantt.moved": "{name}: {days}. Enter keeps it, Escape takes it back.",
+    "keys.gantt_month": "Move the chosen bar by a month, Enter keeps it"
 }

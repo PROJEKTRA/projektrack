@@ -19,6 +19,8 @@ use Modules\Product\Domain\Initiative;
 use Modules\Product\Domain\Initiatives;
 use Modules\Product\Domain\Product;
 use Modules\Product\Domain\Products;
+use Modules\Product\Domain\Release;
+use Modules\Product\Domain\ReleasePlan;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Work\Domain\Issue;
@@ -115,11 +117,16 @@ function pdDone(Issue $task): void
 /** @param array<string, mixed> $values */
 function pdInitiative(Product $product, string $title, array $values = []): Initiative
 {
-    return app(Initiatives::class)->save($product, null, ['title' => $title, 'description' => null, 'goal_id' => null, 'responsible_id' => null, 'state' => 'planned', 'starts_on' => null, 'ends_on' => null, ...$values], test()->selma);
+    return app(Initiatives::class)->save($product, null, ['title' => $title, 'description' => null, 'goal_id' => null, 'responsible_id' => null, 'state' => 'planned', 'starts_on' => null, 'ends_on' => null, 'horizon' => 'later', ...$values], test()->selma);
 }
 
 /** @return array<string, mixed> an initiative as Selma reads it, or somebody else */
 function pdInitiativeRow(Initiative $initiative, ?User $user = null): array
 {
     return app(Initiatives::class)->read(Product::query()->findOrFail($initiative->product_id), [$initiative->refresh()->load('items')], $user ?? test()->selma)[0];
+}
+
+function pdRelease(string $version = '1.4', array $more = []): Release
+{
+    return app(ReleasePlan::class)->save(test()->product, null, ['name' => 'Order App', 'version' => $version, 'description' => null, 'state' => 'planned', 'starts_on' => '2027-03-01', 'planned_on' => '2027-04-30', ...$more], test()->selma);
 }

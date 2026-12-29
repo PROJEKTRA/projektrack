@@ -25,8 +25,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class ReleaseController extends Screen
 {
-    private const array ROW = ['type' => 'object', 'required' => ['id', 'label', 'state', 'progress'], 'properties' => [
-        'id' => self::TEXT, 'label' => self::TEXT, 'name' => self::TEXT, 'version' => self::NULLABLE, 'description' => self::NULLABLE, 'state' => ['type' => 'string', 'enum' => Release::STATES],
+    public const array ROW = ['type' => 'object', 'required' => ['id', 'label', 'state', 'progress'], 'properties' => [
+        'id' => self::TEXT, 'product' => self::NAMED, 'label' => self::TEXT, 'name' => self::TEXT, 'version' => self::NULLABLE, 'description' => self::NULLABLE, 'state' => ['type' => 'string', 'enum' => Release::STATES],
         'starts_on' => self::DAY, 'planned_on' => self::DAY, 'released_on' => self::DAY, 'late' => self::FLAG, 'progress' => self::PROGRESS,
     ]];
 

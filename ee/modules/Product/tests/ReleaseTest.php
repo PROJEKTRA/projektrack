@@ -29,11 +29,6 @@ beforeEach(function () {
     $this->product = pdProduct();
 });
 
-function pdRelease(string $version = '1.4', array $more = []): Release
-{
-    return app(ReleasePlan::class)->save(test()->product, null, ['name' => 'Order App', 'version' => $version, 'description' => null, 'state' => 'planned', 'starts_on' => '2027-03-01', 'planned_on' => '2027-04-30', ...$more], test()->selma);
-}
-
 /** How many tasks a release counts, as a person reads it. */
 function pdCount(Release $release, ?User $user = null): int
 {

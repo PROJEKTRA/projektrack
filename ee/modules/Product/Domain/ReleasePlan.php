@@ -20,7 +20,7 @@ use Modules\Work\Contracts\ProductTasks;
  * @phpstan-import-type Shown from Progress
  *
  * @phpstan-type Values array{name: string, version: string|null, description: string|null, state: string, starts_on: string|null, planned_on: string|null}
- * @phpstan-type Row array{id: string, label: string, name: string, version: string|null, description: string|null, state: string, starts_on: string|null, planned_on: string|null, released_on: string|null, late: bool, progress: Shown}
+ * @phpstan-type Row array{id: string, product: array{id: string, name: string, color: string}, label: string, name: string, version: string|null, description: string|null, state: string, starts_on: string|null, planned_on: string|null, released_on: string|null, late: bool, progress: Shown}
  */
 final class ReleasePlan
 {
@@ -140,7 +140,7 @@ final class ReleasePlan
         $today = Access::today();
 
         return array_map(fn (Release $r): array => [
-            'id' => $r->id, 'label' => $r->label(), 'name' => $r->name, 'version' => $r->version, 'description' => $r->description, 'state' => $r->state,
+            'id' => $r->id, 'product' => ['id' => $product->id, 'name' => $product->name, 'color' => $product->color], 'label' => $r->label(), 'name' => $r->name, 'version' => $r->version, 'description' => $r->description, 'state' => $r->state,
             'starts_on' => $r->starts_on?->toDateString(), 'planned_on' => $r->planned_on?->toDateString(), 'released_on' => $r->released_on?->toDateString(),
             'late' => $r->open() && $r->planned_on !== null && $r->planned_on->toDateString() < $today,
             'progress' => $this->progress->of($product, $figures[$r->id] ?? [], $user),

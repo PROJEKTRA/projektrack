@@ -2457,5 +2457,9 @@
     "audit.action.product.goal_changed": "Objetivo de un producto: cerrado o abierto de nuevo",
     "audit.action.product.goal_created": "Objetivo de un producto: creado",
     "audit.action.product.goal_deleted": "Objetivo de un producto: borrado",
-    "audit.object.product_goals": "Objetivo de un producto"
+    "audit.object.product_goals": "Objetivo de un producto",
+    "gantt.back": "{name} vuelve a estar donde estaba.",
+    "gantt.kept": "{name}: {days}.",
+    "gantt.moved": "{name}: {days}. Intro lo mantiene, Escape lo deshace.",
+    "keys.gantt_month": "Mover la barra un mes, Intro la mantiene"
 }

@@ -237,6 +237,17 @@ Otvorite proizvod, zatim **Ciljevi**. Cilj kaže šta proizvod treba postići.
 
 Stranica epika ili zadatka pokazuje inicijativu kojoj pripada.
 
+<!-- help: Product::Roadmap -->
+## Pokažite plan kao mapu puta
+
+Otvorite proizvod, zatim **Mapa puta**. Stranica **Proizvodi** ima mapu puta svih proizvoda.
+
+1. **Vremenska linija** pokazuje inicijative kao trake, a izdanja kao oznake, po mjesecima ili kvartalima. Traku pomjerite ili rastegnite mišem. Tastaturom: dođite na traku, strelicom je pomjerite za mjesec (uz Shift samo njen kraj), zatim Enter da ostane ili Escape da se vrati. **Promijeni dane** otvara isto kao obrazac.
+2. Inicijative bez dana stoje na listi **Bez dana**. **Odredi dane** ih stavlja na vremensku liniju.
+3. **Sada, sljedeće, kasnije** pokazuje smjer bez obećanih dana. Karticu pomjerite mišem, prstom ili preko **Premjesti**. Izaberite redove po cilju, proizvodu, timu ili osobi. Inicijativa dva tima stoji u oba reda, a u broju iznad kolone broji se jednom.
+4. Kolona se bira ručno. Kad dani kažu nešto drugo, kartica to napiše, a ništa se ne pomjera samo.
+5. Filteri i izgled stranice mogu se sačuvati pod **Sačuvani pogledi**, za vas ili za sve.
+
 <!-- help: Product::Releases Product::Release -->
 ## Planirajte izdanje i stavite zadatke u njega
 

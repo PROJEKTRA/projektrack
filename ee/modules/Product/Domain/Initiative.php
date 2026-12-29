@@ -28,15 +28,19 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property string $state
  * @property CarbonInterface|null $starts_on
  * @property CarbonInterface|null $ends_on
+ * @property string $horizon now, next or later, set by hand
+ * @property int $position order inside the column, over all products
  * @property CarbonInterface|null $deleted_at
  * @property-read Collection<int, InitiativeItem> $items
  */
-#[Fillable(['product_id', 'goal_id', 'title', 'description', 'responsible_id', 'state', 'starts_on', 'ends_on'])]
+#[Fillable(['product_id', 'goal_id', 'title', 'description', 'responsible_id', 'state', 'starts_on', 'ends_on', 'horizon', 'position'])]
 class Initiative extends Model
 {
     use BelongsToTenant, HasUlids, SoftDeletes;
 
     public const array STATES = ['planned', 'in_progress', 'done', 'dropped'];
+
+    public const array HORIZONS = ['now', 'next', 'later'];
 
     protected $table = 'product_initiatives';
 

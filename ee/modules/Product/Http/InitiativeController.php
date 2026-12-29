@@ -27,13 +27,14 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class InitiativeController extends Screen
 {
-    private const array ROW = ['type' => 'object', 'required' => ['id', 'title', 'state', 'progress'], 'properties' => [
-        'id' => self::TEXT, 'goal' => self::NAMED, 'title' => self::TEXT, 'description' => self::NULLABLE, 'state' => ['type' => 'string', 'enum' => Initiative::STATES], 'starts_on' => self::DAY, 'ends_on' => self::DAY,
+    public const array ROW = ['type' => 'object', 'required' => ['id', 'title', 'state', 'progress'], 'properties' => [
+        'id' => self::TEXT, 'product' => self::NAMED, 'horizon' => ['type' => 'string', 'enum' => Initiative::HORIZONS, 'description' => 'Set by hand; the days do not move it.'], 'position' => self::NUMBER, 'hint' => [...self::NULLABLE, 'description' => 'What the days say against the horizon: begins or ended.'],
+        'goal' => self::NAMED, 'title' => self::TEXT, 'description' => self::NULLABLE, 'state' => ['type' => 'string', 'enum' => Initiative::STATES], 'starts_on' => self::DAY, 'ends_on' => self::DAY,
         'responsible' => self::NAMED, 'projects' => ['type' => 'array', 'items' => self::NAMED], 'progress' => self::PROGRESS, 'over' => [...self::FLAG, 'description' => 'The last day of its tasks is after the planned end.'],
     ]];
 
     private const array INPUT = ['type' => 'object', 'required' => ['title', 'state'], 'properties' => [
-        'title' => ['type' => 'string', 'maxLength' => 255], 'description' => self::NULLABLE, 'goal_id' => self::NULLABLE, 'responsible_id' => self::NULLABLE, 'state' => ['type' => 'string', 'enum' => Initiative::STATES], 'starts_on' => self::DAY, 'ends_on' => self::DAY,
+        'title' => ['type' => 'string', 'maxLength' => 255], 'description' => self::NULLABLE, 'goal_id' => self::NULLABLE, 'responsible_id' => self::NULLABLE, 'state' => ['type' => 'string', 'enum' => Initiative::STATES], 'starts_on' => self::DAY, 'ends_on' => self::DAY, 'horizon' => ['type' => 'string', 'enum' => Initiative::HORIZONS],
     ]];
 
     #[ApiOperation(summary: 'Initiatives of a product with what is done of their work, and those deleted in the last 90 days for who may bring them back.', scope: 'product:read', permission: 'product.view', response: ['type' => 'object', 'required' => ['initiatives', 'deleted'], 'properties' => ['initiatives' => ['type' => 'array', 'items' => self::ROW], 'deleted' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'title' => self::TEXT, 'deleted_at' => self::TEXT]]]]], tag: 'product')]
@@ -82,6 +83,23 @@ class InitiativeController extends Screen
         return $this->done(toast: 'product:toast.saved');
     }
 
+    #[ApiOperation(summary: 'Move an initiative on the roadmap: other days, another horizon, or another place in it ("before" names the initiative it stands before; without it, it goes to the end). What is not sent stays.', scope: 'product:write', permission: 'product.manage', response: self::DONE, request: ['type' => 'object', 'properties' => ['horizon' => ['type' => 'string', 'enum' => Initiative::HORIZONS], 'before' => self::NULLABLE, 'starts_on' => self::DAY, 'ends_on' => self::DAY]], tag: 'product')]
+    public function place(Request $request, string $product, string $initiative, Access $access, Initiatives $initiatives): Response
+    {
+        $user = $this->currentUser($request);
+        $model = $access->changeable($product, $user);
+        $request->validate(['horizon' => ['sometimes', Rule::in(Initiative::HORIZONS)], 'before' => ['nullable', 'string', 'ulid'], 'starts_on' => ['nullable', 'date_format:Y-m-d'], 'ends_on' => ['nullable', 'date_format:Y-m-d']]);
+        $values = $request->has('horizon') ? ['horizon' => $request->string('horizon')->toString()] : [];
+        foreach (['starts_on', 'ends_on'] as $day) {
+            if ($request->has($day)) {
+                $values[$day] = self::text($request, $day);
+            }
+        }
+        $initiatives->place($model, $initiatives->find($model, $initiative), $values, self::text($request, 'before'), $user);
+
+        return $this->done(toast: 'product:toast.saved');
+    }
+
     #[ApiOperation(summary: 'Put epics and tasks into an initiative, or take them out. An epic stands for its tasks. What is in another initiative is refused at the field "move", until "move" is true. A task the token user may not open is treated as one that is not there.', scope: 'product:write', permission: 'product.manage', response: self::DONE, request: ['type' => 'object', 'properties' => ['add' => self::IDS, 'remove' => self::IDS, 'move' => self::FLAG]], tag: 'product')]
     public function items(Request $request, string $product, string $initiative, Access $access, Initiatives $initiatives): Response
     {
@@ -126,12 +144,12 @@ class InitiativeController extends Screen
     {
         $request->validate([
             'title' => ['required', 'string', 'max:255'], 'description' => ['nullable', 'string', 'max:20000'], 'goal_id' => ['nullable', 'string', 'ulid'], 'responsible_id' => ['nullable', 'string', 'ulid'], 'state' => ['required', Rule::in(Initiative::STATES)],
-            'starts_on' => ['nullable', 'date_format:Y-m-d'], 'ends_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
+            'starts_on' => ['nullable', 'date_format:Y-m-d'], 'ends_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:starts_on'], 'horizon' => ['sometimes', Rule::in(Initiative::HORIZONS)],
         ], ['ends_on.after_or_equal' => __('product:errors.end_before_start')], ['title' => __('product:field.title'), 'starts_on' => __('product:field.starts_on'), 'ends_on' => __('product:field.ends_on')]);
 
         return [
             'title' => (string) self::text($request, 'title'), 'description' => self::text($request, 'description'), 'goal_id' => self::text($request, 'goal_id'), 'responsible_id' => self::text($request, 'responsible_id'), 'state' => $request->string('state')->toString(),
-            'starts_on' => self::text($request, 'starts_on'), 'ends_on' => self::text($request, 'ends_on'),
+            'starts_on' => self::text($request, 'starts_on'), 'ends_on' => self::text($request, 'ends_on'), 'horizon' => $request->string('horizon', 'later')->toString(),
         ];
     }
 }

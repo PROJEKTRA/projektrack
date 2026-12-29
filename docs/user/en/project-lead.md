@@ -237,6 +237,17 @@ An **epic** holds tasks of one project. An **initiative** is a large plan with e
 
 The page of an epic or a task shows the initiative it belongs to.
 
+<!-- help: Product::Roadmap -->
+## Show the plan as a roadmap
+
+Open a product, then **Roadmap**. The page **Products** has the roadmap of all products.
+
+1. **Line of time** shows initiatives as bars and releases as marks, by month or by quarter. Move or stretch a bar with the mouse. With the keyboard: put the focus on a bar, press an arrow key to move it by a month (with Shift only its end), then Enter to keep it or Escape to take it back. **Change days** opens the same as a form.
+2. Initiatives without days stand in the list **Without days**. **Set days** puts them on the line of time.
+3. **Now, next, later** shows a direction without promising days. Move a card with the mouse, with a finger, or with **Move**. Choose lanes by goal, product, team or person. An initiative of two teams stands in both lanes and counts once in the number above.
+4. The column is set by hand. When the days say something else, the card says so, and nothing is moved by itself.
+5. Filters and the look of the page can be kept under **Saved views**, for you or for all.
+
 <!-- help: Product::Releases Product::Release -->
 ## Plan a release and put tasks into it
 

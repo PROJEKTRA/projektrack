@@ -9,6 +9,7 @@ namespace Modules\Product;
 
 use App\DataReset\DataAreas;
 use App\Models\Tenant;
+use App\SavedViews\ListSource;
 use App\Tenancy\TenantContext;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Artisan;
@@ -16,6 +17,7 @@ use Illuminate\Support\ServiceProvider;
 use Modules\Product\Domain\Access;
 use Modules\Product\Domain\Initiatives;
 use Modules\Product\Domain\ReleasesOfTasks;
+use Modules\Product\Http\RoadmapViews;
 use Modules\Work\Contracts\Releases;
 
 /**
@@ -28,6 +30,7 @@ class ProductServiceProvider extends ServiceProvider
         $this->app->scoped(Access::class);
         // The module Work asks for the releases of a task (ADR-0014).
         $this->app->bind(Releases::class, ReleasesOfTasks::class);
+        $this->app->tag([RoadmapViews::class], ListSource::TAG);
     }
 
     public function boot(): void

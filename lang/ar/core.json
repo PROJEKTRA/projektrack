@@ -2457,5 +2457,9 @@
     "audit.action.product.goal_changed": "هدف منتج: أُنهي أو فُتح من جديد",
     "audit.action.product.goal_created": "هدف منتج: أُنشئ",
     "audit.action.product.goal_deleted": "هدف منتج: حُذف",
-    "audit.object.product_goals": "هدف منتج"
+    "audit.object.product_goals": "هدف منتج",
+    "gantt.back": "عاد {name} إلى مكانه.",
+    "gantt.kept": "{name}: {days}.",
+    "gantt.moved": "{name}: {days}. مفتاح Enter يثبته و Escape يعيده.",
+    "keys.gantt_month": "نقل الشريط المختار شهرًا، و Enter يثبته"
 }

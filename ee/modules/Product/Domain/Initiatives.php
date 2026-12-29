@@ -11,6 +11,7 @@ use App\Audit\AuditLog;
 use App\Models\User;
 use App\Support\Lists;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Work\Contracts\Figures;
@@ -22,18 +23,21 @@ use Modules\Work\Contracts\ProductTasks;
  *
  * @phpstan-import-type Shown from Progress
  *
- * @phpstan-type Values array{goal_id: string|null, title: string, description: string|null, responsible_id: string|null, state: string, starts_on: string|null, ends_on: string|null}
- * @phpstan-type Row array{id: string, goal: array{id: string, name: string}|null, title: string, description: string|null, state: string, starts_on: string|null, ends_on: string|null, responsible: array{id: string, name: string}|null, projects: list<array{id: string, name: string}>, progress: Shown, over: bool}
+ * @phpstan-type Values array{goal_id: string|null, title: string, description: string|null, responsible_id: string|null, state: string, starts_on: string|null, ends_on: string|null, horizon: string}
+ * @phpstan-type Row array{id: string, product: array{id: string, name: string, color: string}, horizon: string, position: int, hint: string|null, goal: array{id: string, name: string}|null, title: string, description: string|null, state: string, starts_on: string|null, ends_on: string|null, responsible: array{id: string, name: string}|null, projects: list<array{id: string, name: string}>, progress: Shown, over: bool}
  */
 final class Initiatives
 {
     /** How long a deleted one can be brought back, as a deleted task. */
     public const int KEEP_DELETED_DAYS = 90;
 
+    /** What begins within these days is no longer "later", and what begins after them is not "now". */
+    private const int SOON_DAYS = 30;
+
     /** What one initiative holds at most. */
     private const int MOST = 500;
 
-    private const array NOTED = ['title', 'goal_id', 'description', 'responsible_id', 'state', 'starts_on', 'ends_on'];
+    private const array NOTED = ['title', 'goal_id', 'description', 'responsible_id', 'state', 'starts_on', 'ends_on', 'horizon'];
 
     public function __construct(private readonly Access $access, private readonly History $history, private readonly AuditLog $audit, private readonly ProductTasks $tasks, private readonly Figures $figures, private readonly Progress $progress) {}
 
@@ -54,6 +58,9 @@ final class Initiatives
             $made = $initiative === null;
             $initiative ??= new Initiative(['product_id' => $product->id]);
             $initiative->fill($values);
+            if ($initiative->isDirty('horizon')) {
+                $initiative->position = self::last($initiative->horizon) + 1;
+            }
             $this->history->save('initiative', $initiative, self::NOTED, $actor);
             if ($made) {
                 $this->audit->record('product.initiative_created', $initiative, ['title' => $initiative->title, 'product' => $product->key], $actor);
@@ -61,6 +68,63 @@ final class Initiatives
 
             return $initiative;
         });
+    }
+
+    /**
+     * Puts it into another column, to another place in the column, or on other days.
+     *
+     * @param  array{horizon?: string, starts_on?: string|null, ends_on?: string|null}  $values
+     * @param  string|null  $before  the initiative it stands before; null for the end of the column
+     */
+    public function place(Product $product, Initiative $initiative, array $values, ?string $before, User $actor): void
+    {
+        DB::transaction(function () use ($product, $initiative, $values, $before, $actor): void {
+            // One after the other: two people at the board do not give one place twice.
+            Product::query()->orderBy('id')->lockForUpdate()->get(['id']);
+            $initiative = $this->find($product, $initiative->id)->fill($values);
+            if ($initiative->starts_on !== null && $initiative->ends_on !== null && $initiative->ends_on->lessThan($initiative->starts_on)) {
+                $this->refuse('ends_on', 'end_before_start');
+            }
+            $this->history->save('initiative', $initiative, self::NOTED, $actor);
+            if (! isset($values['horizon'])) {
+                return;
+            }
+            $column = Lists::strings(Initiative::query()->where('horizon', $initiative->horizon)->whereKeyNot($initiative->id)->orderBy('position')->orderBy('id')->pluck('id'));
+            $at = $before === null ? false : array_search($before, $column, true);
+            array_splice($column, $at === false ? count($column) : $at, 0, [$initiative->id]);
+            $positions = Initiative::query()->whereIn('id', $column)->pluck('position', 'id');
+            foreach ($column as $n => $id) {
+                if ($positions[$id] !== $n + 1) {
+                    Initiative::query()->whereKey($id)->toBase()->update(['position' => $n + 1]);
+                }
+            }
+        }, 3);
+    }
+
+    private static function last(string $horizon): int
+    {
+        $last = Initiative::query()->where('horizon', $horizon)->max('position');
+
+        return is_numeric($last) ? (int) $last : 0;
+    }
+
+    /** What the days say against the column, which is set by hand: "begins" or "ended"; null when they agree. */
+    private static function hint(Initiative $i, string $today): ?string
+    {
+        $start = $i->starts_on?->toDateString();
+        $soon = Carbon::parse($today)->addDays(self::SOON_DAYS)->toDateString();
+        if (in_array($i->state, ['done', 'dropped'], true)) {
+            return null;
+        }
+        if ($i->ends_on !== null && $i->ends_on->toDateString() < $today) {
+            return 'ended';
+        }
+
+        return $start !== null && match ($i->horizon) {
+            'now' => $start > $soon,
+            'next' => $start <= $today,
+            default => $start <= $soon,
+        } ? 'begins' : null;
     }
 
     /**
@@ -211,13 +275,15 @@ final class Initiatives
         }
         $figures = $this->figures->of($sets);
         $goals = self::goals($product);
+        $today = Access::today();
         $people = $this->access->names(array_map(fn (Initiative $i): ?string => $i->responsible_id, $initiatives));
 
-        return array_map(function (Initiative $i) use ($product, $figures, $goals, $people, $user): array {
+        return array_map(function (Initiative $i) use ($product, $figures, $goals, $people, $today, $user): array {
             $progress = $this->progress->of($product, $figures[$i->id] ?? [], $user);
 
             return [
-                'id' => $i->id, 'goal' => isset($goals[(string) $i->goal_id]) ? ['id' => (string) $i->goal_id, 'name' => $goals[(string) $i->goal_id]] : null, 'title' => $i->title, 'description' => $i->description, 'state' => $i->state, 'starts_on' => $i->starts_on?->toDateString(), 'ends_on' => $i->ends_on?->toDateString(),
+                'id' => $i->id, 'product' => ['id' => $product->id, 'name' => $product->name, 'color' => $product->color], 'horizon' => $i->horizon, 'position' => $i->position, 'hint' => self::hint($i, $today),
+                'goal' => isset($goals[(string) $i->goal_id]) ? ['id' => (string) $i->goal_id, 'name' => $goals[(string) $i->goal_id]] : null, 'title' => $i->title, 'description' => $i->description, 'state' => $i->state, 'starts_on' => $i->starts_on?->toDateString(), 'ends_on' => $i->ends_on?->toDateString(),
                 'responsible' => $i->responsible_id === null ? null : ['id' => $i->responsible_id, 'name' => $people[$i->responsible_id] ?? ''],
                 'projects' => $this->access->projects($i->items->pluck('project_id')->unique(), $user),
                 'progress' => $progress,

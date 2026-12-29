@@ -2457,5 +2457,9 @@
     "audit.action.product.goal_changed": "Objectif d'un produit : conclu ou rouvert",
     "audit.action.product.goal_created": "Objectif d'un produit : créé",
     "audit.action.product.goal_deleted": "Objectif d'un produit : supprimé",
-    "audit.object.product_goals": "Objectif d'un produit"
+    "audit.object.product_goals": "Objectif d'un produit",
+    "gantt.back": "{name} est revenu à sa place.",
+    "gantt.kept": "{name} : {days}.",
+    "gantt.moved": "{name} : {days}. Entrée conserve, Échap annule.",
+    "keys.gantt_month": "Déplacer la barre d’un mois, Entrée conserve"
 }

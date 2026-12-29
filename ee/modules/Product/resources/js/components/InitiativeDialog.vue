@@ -13,6 +13,7 @@ import TextareaField from '@/components/TextareaField.vue';
 import TextField from '@/components/TextField.vue';
 import { t } from '@/i18n/strings';
 import type { Errors, Initiative, Named } from '../types';
+import { HORIZONS } from '../types';
 
 const props = defineProps<{
     productId: string;
@@ -30,6 +31,7 @@ const form = useForm({
     state: 'planned',
     starts_on: '',
     ends_on: '',
+    horizon: 'later',
 });
 const errors = computed(() => form.errors as Errors);
 
@@ -46,6 +48,7 @@ watch(
             form.state = i?.state ?? 'planned';
             form.starts_on = i?.starts_on ?? '';
             form.ends_on = i?.ends_on ?? '';
+            form.horizon = i?.horizon ?? 'later';
         }
     },
     { immediate: true },
@@ -126,6 +129,18 @@ const people = computed(() => {
             :label="$t('product:field.responsible')"
             :errors="errors"
             :options="people"
+        />
+        <SelectField
+            v-model="form.horizon"
+            name="horizon"
+            :label="$t('product:field.horizon')"
+            :errors="errors"
+            :options="
+                HORIZONS.map((h) => ({
+                    value: h,
+                    text: $t(`product:horizon.${h}`),
+                }))
+            "
         />
         <SelectField
             v-model="form.goal_id"

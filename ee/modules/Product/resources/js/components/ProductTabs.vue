@@ -8,6 +8,7 @@ import GoalController from '@/actions/Modules/Product/Http/GoalController';
 import InitiativeController from '@/actions/Modules/Product/Http/InitiativeController';
 import ProductController from '@/actions/Modules/Product/Http/ProductController';
 import ReleaseController from '@/actions/Modules/Product/Http/ReleaseController';
+import RoadmapController from '@/actions/Modules/Product/Http/RoadmapController';
 import ModuleTabs from '@/components/ModuleTabs.vue';
 import { t } from '@/i18n/strings';
 
@@ -29,6 +30,13 @@ const items = computed(() => [
         key: 'initiatives',
         text: t('product:tab.initiatives'),
         href: InitiativeController.index.url(props.product.id),
+    },
+    {
+        key: 'roadmap',
+        text: t('product:roadmap.title'),
+        href: RoadmapController.index.url({
+            query: { product: props.product.id },
+        }),
     },
     {
         key: 'releases',

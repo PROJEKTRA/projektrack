@@ -238,6 +238,17 @@ Ein **Epic** hält Vorgänge eines Projekts zusammen. Eine **Initiative** ist ei
 
 Die Seite eines Epics oder Vorgangs zeigt die Initiative, zu der er gehört.
 
+<!-- help: Product::Roadmap -->
+## Den Plan als Roadmap zeigen
+
+Öffnen Sie ein Produkt, dann **Roadmap**. Die Seite **Produkte** hat die Roadmap aller Produkte.
+
+1. Die **Zeitleiste** zeigt Initiativen als Balken und Releases als Marken, nach Monaten oder Quartalen. Verschieben oder dehnen Sie einen Balken mit der Maus. Mit der Tastatur: Gehen Sie auf den Balken, verschieben Sie ihn mit einer Pfeiltaste um einen Monat (mit Umschalt nur sein Ende), dann Enter zum Behalten oder Escape zum Zurücknehmen. **Tage ändern** öffnet dasselbe als Formular.
+2. Initiativen ohne Tage stehen in der Liste **Ohne Tage**. **Tage festlegen** setzt sie auf die Zeitleiste.
+3. **Jetzt, als Nächstes, später** zeigt eine Richtung, ohne Tage zu versprechen. Verschieben Sie eine Karte mit der Maus, mit dem Finger oder über **Verschieben**. Wählen Sie Zeilen nach Ziel, Produkt, Team oder Person. Eine Initiative zweier Teams steht in beiden Zeilen und zählt in der Zahl darüber einmal.
+4. Die Spalte wird von Hand gewählt. Sagen die Tage etwas anderes, schreibt es die Karte, und nichts verschiebt sich von selbst.
+5. Filter und Ansicht lassen sich unter **Gespeicherte Ansichten** behalten, für Sie oder für alle.
+
 <!-- help: Product::Releases Product::Release -->
 ## Ein Release planen und Vorgänge aufnehmen
 
