@@ -244,6 +244,7 @@
     "assistant.adds": "El tiempo se suma a lo que ya está registrado allí ese día.",
     "assistant.no_time": "Indique un tiempo.",
     "assistant.booked": "Tiempo registrado el {date}",
+    "kept.approved": "Tiempo aprobado",
     "week.waits": "Enviado: {hours}. Pendiente de aprobación.",
     "tasks.none_open": "No tiene tareas abiertas asignadas. Escriba una clave o palabras del título para encontrar otra."
 }

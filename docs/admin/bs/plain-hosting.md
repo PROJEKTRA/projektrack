@@ -155,7 +155,9 @@ Kada se izda faktura, storno ili knjižno odobrenje, njegov PDF (i XML e-fakture
 
 ## Noviji ZIP
 
-Na običnom hostingu još nema automatskog ažuriranja.
+Od verzije 0.31 s MySQL-om ili MariaDB-om: **Administracija** > **Ažuriranja** > **Ažuriraj sada**, bez komandne linije. Ako ne uspije, prethodna verzija sama ponovo radi s podacima od prije. Povratak unutar 24 sata: `php artisan projektrack:update:back`; tada se gubi sve što je uneseno nakon ažuriranja. Koraci, povratak bez komandne linije i šta učiniti kad i povratak ne uspije: [uputstvo na engleskom](../plain-hosting.md#update).
+
+Ručno, na primjer s PostgreSQL-om ili starijom verzijom od 0.31:
 
 1. Provjerite potpisano izdanje iz starog foldera (`docs/admin/releases.md`), zatim `php artisan projektrack:backup` i kopirajte datoteku van servera.
 2. `php artisan down`

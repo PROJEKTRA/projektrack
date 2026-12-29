@@ -153,9 +153,76 @@ When an invoice, cancellation or credit note is issued, its PDF (and the XML of 
 - Projektrack never deletes these files and refuses to delete a record before its last day. A company with stored originals cannot be deleted from the database. Deleting after the last day is a documented, logged step by the operator, never automatic.
 - Keep `storage/app` in the backup and copy it on every move (see above).
 
-## Newer ZIP
+## New versions and security notices
 
-There is no automatic update on plain hosting yet.
+**Administration** > **Updates** shows which version runs, newer versions with their notes, and security notices that concern yours. Only administrators of the operator see the page.
+
+- Off by default. When you switch it on, the program asks once a day for one signed file at `RELEASE_LIST_URL`. The request holds nothing about your installation: no name, no number, no version. The other side sees the address of your server, as with every request.
+- Without `RELEASE_LIST_URL`, or on a server without a way outside, put `versions.json` and `versions.json.sig` into `storage/releases` with the file manager. They are read in the same way.
+- A file that is not signed by the maker, or older than the one seen before, is not used, and the page says so. When nothing new came for 14 days, the page says since when.
+- A notice of high severity is a critical finding of the system check and goes to the administrators by e-mail, once.
+
+## Check a release
+
+Put `projektrack-X.Y.Z.zip`, `SHA256SUMS` and `SHA256SUMS.sig` into `storage/releases` with the file manager, without renaming them. Where looking for new versions is switched on and the list names the files, the program fetches them itself. **Administration** > **Updates** > **Check** lets the scheduler look at them; `php artisan projektrack:update:check` does the same in a shell. It says
+
+- whether the maker signed the release and nothing was changed since; nothing is unpacked before that,
+- whether it is newer than the version that runs and holds the modules of your edition,
+- what is missing on the server, each with what to do: space, the version and extensions of PHP for the web and for the scheduler, processes of its own (`proc_open`), folders that cannot be changed, the kind of database, a key for backups, the way of the server to its own address,
+- which files of the program were changed or added by hand; the update replaces them. A version before 0.31 has no list of its files, so the page says that it does not know.
+
+On PostgreSQL the update on the page is not possible; use the way by hand below.
+
+## Update
+
+### On the page
+
+From 0.31 on, for MySQL, MariaDB and SQLite. Folder, address and cron line stay as they are; no shell is needed. The database must belong to this program alone: the way back makes every table in it anew.
+
+1. Check the release (above). Solve what the page names.
+2. Is no key for backups set, the page offers to make it once. It writes the public half into `.env` and shows the secret half a single time: save the file and keep it away from the server. Without it nobody can read a backup.
+3. **Update now**, with your password. The scheduler begins within a minute:
+
+   | Step | What happens | Can people work? |
+   |---|---|---|
+   | prepare | The release is copied where nobody else can change it, checked once more and unpacked beside the program. | yes |
+   | backup | A backup as every night, into `storage/backups`. | yes |
+   | close | Everybody sees the page for maintenance, which names neither product nor version. | no |
+   | snapshot | The whole database goes into `storage/snapshots`, encrypted, is read back and counted. | no |
+   | exchange | The files of the version before move to `storage/update/old`, the new ones take their place. `.env`, `storage` and what you put beside the program (such as `public/.well-known`) stay. | no |
+   | migrate | The new version changes the database. | no |
+   | check | The update asks your address over the web until the new version answers, twice in a row. | no |
+
+   Then the pages open. Leave the page open: it goes on by itself.
+4. Look at the system check and at your work. Is all well, choose **All is well: delete the way back**. Otherwise it is deleted after 24 hours.
+
+Cron runs once a minute; while an update runs, the scheduler starts nothing else, and the installer and a second update are refused.
+
+**When something fails** the update takes itself back: the version before runs again with the data from before, and the administrators of the operator get an e-mail with the step. The log `storage/logs/update.log` says why. That also happens when the host ends the process or the power fails: the next run of the scheduler finds it.
+
+**When going back fails as well**, three times, the pages stay closed, so nobody writes into a half changed database. `storage/update/state.json` says what to do. Remove the cause (a full disk, a database that does not answer) and run `php storage/update/run.php back` in the folder of the program, or once as a cron line. Delete nothing in `storage/update` and `storage/snapshots` before that.
+
+### Go back afterwards
+
+For 24 hours, until you confirm the update:
+
+```bash
+php artisan projektrack:update:back
+```
+
+It says since when the new version runs and asks you to type the version you go back to. **Everything that was entered in any company since then is lost**: time, invoices, payments. Numbers of invoices issued since are given again, so take those invoices back with your clients first. E-mails stay sent; jobs that waited are not run again. Access that was taken away since then is back: check people, tokens and shared links. Afterwards the command names the entries of the audit log, the numbers, the issued invoices and the approved time, and says that they are the same as before the update.
+
+Without a shell: add a second cron line in the panel of your host, a few minutes from now, with the path of PHP and of your folder as in the line you have, and remove it afterwards.
+
+```text
+45 21 * * * cd /path/to/projektrack && /usr/bin/php artisan projektrack:update:back --to=0.31.0
+```
+
+`--to` answers the question; with another version than the one before, nothing happens.
+
+### By hand
+
+The only way on PostgreSQL, and the one for an installation older than 0.31 or a server that the check refuses.
 
 1. Verify a signed release from the old folder (`docs/admin/releases.md`), then `php artisan projektrack:backup` and copy the file off the server.
 2. `php artisan down`

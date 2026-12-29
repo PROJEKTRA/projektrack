@@ -76,6 +76,27 @@ The workflow refuses a tag that is not a version, a commit that is not on `main`
 
 GitHub cannot enforce branch or tag rules on this repository's plan. Anyone with write access can push to `main`, set tags and start builds. What protects existing instances is the key together with the review: nobody can give them an update they accept without a maintainer signing it.
 
+## The list of versions and security notices
+
+Installations show new versions and security notices under **Administration** > **Updates** from one signed file. It is made on the machine of the maintainer after each release, and for a security notice also without one:
+
+1. Add the release to `deploy/release/versions-source.json`, with its day. `files` is optional: the https address of the folder that holds the ZIP, `SHA256SUMS` and `SHA256SUMS.sig`, without a slash at the end.
+
+   ```
+   { "version": "0.31.1", "day": "2027-02-01", "files": "https://downloads.example.com/0.31.1" }
+   ```
+
+   A security notice has a number, a severity (`low`, `medium`, `high`, `critical`), the first version that is no longer concerned (`before`), optionally the first one that is (`from`), the version that repairs it and a text in English at least:
+
+   ```
+   { "number": "PT-2027-01", "severity": "high", "before": "0.31.1", "fixed_in": "0.31.1", "text": { "en": "...", "bs": "..." } }
+   ```
+
+2. `deploy/release/version-list.sh /path/to/release-signing.pem <output folder>` writes `versions.json` and `versions.json.sig`. The notes come from `resources/release-notes`.
+3. Put both files on the web server, under the address that installations have as `RELEASE_LIST_URL`. Who has no way outside puts them into `storage/releases` by hand.
+
+An installation uses the file only with a signature of a key it trusts, and never one that was made before the one it has seen. `high` and `critical` are critical findings of the system check, and the administrators of the operator get one e-mail.
+
 ## Skipping a release
 
 A finished release need not go live. It stays in Git as finished, on a branch `release-X.Y`, and the next release that goes live carries its changes; several in a row can be skipped. The owner decides which one goes live.

@@ -6,6 +6,18 @@ use Symfony\Component\Console\Input\ArgvInput;
 
 define('LARAVEL_START', microtime(true));
 
+// An update takes the turn of the scheduler, also when no file of the program is there any more (S-1879).
+// The lock says to the update which jobs still run.
+if (($_SERVER['argv'][1] ?? '') === 'schedule:run') {
+    if (is_file(__DIR__.'/storage/update/due') && is_file(__DIR__.'/storage/update/run.php')) {
+        require __DIR__.'/storage/update/run.php';
+    }
+    $turn = @fopen(__DIR__.'/storage/framework/schedule.lock', 'c');
+    if ($turn !== false && ! flock($turn, LOCK_SH | LOCK_NB, $busy) && $busy === 1) {
+        exit(0);
+    }
+}
+
 // Register the Composer autoloader...
 require __DIR__.'/vendor/autoload.php';
 

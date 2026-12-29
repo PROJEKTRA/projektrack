@@ -155,7 +155,9 @@ Wird eine Rechnung, ein Storno oder eine Gutschrift ausgestellt, wird ihr PDF (u
 
 ## Neueres ZIP
 
-Auf einfachem Hosting gibt es noch keine automatische Aktualisierung.
+Ab Version 0.31 mit MySQL oder MariaDB: **Verwaltung** > **Updates** > **Jetzt aktualisieren**, ohne Kommandozeile. Schlägt es fehl, läuft von selbst wieder die vorige Version mit den Daten von vorher. Zurück innerhalb von 24 Stunden: `php artisan projektrack:update:back`; dann geht alles verloren, was seit dem Update eingegeben wurde. Die Schritte, der Rückweg ohne Kommandozeile und was zu tun ist, wenn auch er scheitert: [Anleitung auf Englisch](../plain-hosting.md#update).
+
+Von Hand, zum Beispiel mit PostgreSQL oder einer älteren Version als 0.31:
 
 1. Prüfen Sie ein signiertes Release aus dem alten Ordner (`docs/admin/releases.md`), dann `php artisan projektrack:backup`, und kopieren Sie die Datei vom Server.
 2. `php artisan down`

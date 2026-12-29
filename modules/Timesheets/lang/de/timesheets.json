@@ -244,6 +244,7 @@
     "assistant.adds": "Die Zeit kommt zu dem hinzu, was dort an diesem Tag schon gebucht ist.",
     "assistant.no_time": "Geben Sie eine Zeit ein.",
     "assistant.booked": "Zeit gebucht am {date}",
+    "kept.approved": "Freigegebene Zeiten",
     "week.waits": "Eingereicht: {hours}. Wartet auf Genehmigung.",
     "tasks.none_open": "Ihnen ist keine offene Aufgabe zugewiesen. Geben Sie einen Schlüssel oder Wörter eines Titels ein, um eine andere zu finden."
 }

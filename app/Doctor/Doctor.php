@@ -239,7 +239,8 @@ final class Doctor
         }
     }
 
-    private function defaultBase(): string
+    /** The address of the operator, or the one from the settings. */
+    public function defaultBase(): string
     {
         $operator = $this->access->operatorTenant();
 
@@ -457,7 +458,7 @@ final class Doctor
      * MyISAM and other engines without transactions: a failed restore or
      * update cannot be taken back there. Only MySQL and MariaDB have them.
      */
-    private function transactions(): ?Finding
+    public function transactions(): ?Finding
     {
         $connection = DB::connection();
         if (! in_array($connection->getDriverName(), ['mysql', 'mariadb'], true)) {

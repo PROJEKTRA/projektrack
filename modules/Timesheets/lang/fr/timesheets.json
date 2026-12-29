@@ -244,6 +244,7 @@
     "assistant.adds": "Le temps s’ajoute à ce qui y est déjà saisi ce jour-là.",
     "assistant.no_time": "Indiquez une durée.",
     "assistant.booked": "Temps saisi le {date}",
+    "kept.approved": "Temps approuvé",
     "week.waits": "Soumis : {hours}. En attente d'approbation.",
     "tasks.none_open": "Aucune tâche ouverte ne vous est attribuée. Saisissez une clé ou des mots du titre pour en trouver une autre."
 }

@@ -236,6 +236,11 @@ jobs:
         if: matrix.db.connection != 'pgsql'
         run: bash tests/backup/round-trip.sh
 
+      # S-1878: the way back of an update, over a database that a bad one has changed half.
+      - name: Snapshot and way back on ${{ matrix.db.name }}
+        if: matrix.db.connection == 'mysql' || matrix.db.connection == 'mariadb'
+        run: bash tests/update/snapshot.sh
+
       # The migrations of this code over the data of the release that production runs now, on the real
       # server: the "Live version" of the QA report (S-1747, .github/scripts/check-skipped.sh), so a skipped
       # release does not shorten the way. The start is set here, not left to the default of the script: the
@@ -454,7 +459,7 @@ jobs:
     if: github.event_name != 'pull_request'
     name: Plain hosting (ZIP on Apache, cron, no other tools)
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -474,6 +479,10 @@ jobs:
 
       - name: Build, install, check
         run: bash tests/amp/install.sh dist
+
+      # S-1879, S-1880: from this ZIP to one with a higher version, then broken on purpose and killed in each step.
+      - name: Update on the page, and back, on MariaDB and MySQL
+        run: bash tests/amp/update.sh dist/projektrack-0.0.0-test.zip
 
       # Never a build of a fork.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

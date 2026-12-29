@@ -24,6 +24,7 @@ use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\SignInNetworkController;
 use App\Http\Controllers\Admin\StringController;
+use App\Http\Controllers\Admin\UpdateController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserTwoFactorController;
 use App\Http\Controllers\Auth\OauthController;
@@ -47,6 +48,7 @@ use App\Http\Controllers\StringBundleController;
 use App\Http\Controllers\TourController;
 use App\Http\Middleware\DataResetEnabled;
 use App\Http\Middleware\KeepFlash;
+use App\Http\Middleware\OperatorOnly;
 use App\Http\Middleware\SignUpHost;
 use App\SharedLinks\SharedLinks;
 use Illuminate\Auth\Middleware\RequirePassword;
@@ -259,6 +261,18 @@ Route::middleware(['auth', 'verified', 'permission:core.admin'])->group(function
     Route::get('admin/doctor', [DoctorController::class, 'index'])->name('admin.doctor.index');
     Route::post('admin/doctor', [DoctorController::class, 'store'])->middleware('throttle:6,1')->name('admin.doctor.store');
     Route::post('admin/doctor/mail', [DoctorController::class, 'mail'])->middleware('throttle:3,1')->name('admin.doctor.mail');
+});
+
+// Admin > Updates (S-1876, S-1877): of the whole installation, so everybody but the operator gets a 404, also instead of the question for the password.
+Route::middleware(['auth', 'verified', 'permission:core.admin', OperatorOnly::class])->prefix('admin/updates')->name('admin.updates.')->controller(UpdateController::class)->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::post('look', 'look')->middleware('throttle:10,1')->name('look');
+    Route::post('check', 'check')->middleware('throttle:10,1')->name('check');
+    Route::get('progress', 'progress')->middleware('throttle:60,1')->name('progress');
+    // Both change the installation for everybody: a fresh password, asked for this step alone.
+    Route::post('start', 'start')->middleware([RequirePassword::class, 'sensitive:updates', 'throttle:5,1'])->name('start');
+    Route::post('key', 'key')->middleware([RequirePassword::class, 'sensitive:updates', 'throttle:5,1'])->name('key');
+    Route::post('confirm', 'confirm')->middleware('throttle:10,1')->name('confirm');
 });
 
 // Admin > Modules (BL-071): switch modules of the tenant on and off, behind a fresh password.
