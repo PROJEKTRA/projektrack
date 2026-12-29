@@ -5427,6 +5427,13 @@
                                         "hidden": {
                                             "type": "boolean",
                                             "description": "The conditions ask for what the user may not know: they are left out, and so are the runs."
+                                        },
+                                        "wrong": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "type": "string"
+                                            },
+                                            "description": "What a rule saved earlier says that cannot be taken any more, for example a price nobody can read: the message by its place, such as \"steps.0.settings.price\". Empty when all is well."
                                         }
                                     }
                                 }
@@ -5616,6 +5623,13 @@
                                         "hidden": {
                                             "type": "boolean",
                                             "description": "The conditions ask for what the user may not know: they are left out, and so are the runs."
+                                        },
+                                        "wrong": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "type": "string"
+                                            },
+                                            "description": "What a rule saved earlier says that cannot be taken any more, for example a price nobody can read: the message by its place, such as \"steps.0.settings.price\". Empty when all is well."
                                         }
                                     }
                                 }
@@ -55239,6 +55253,20 @@
                                         "status": {
                                             "type": "string"
                                         },
+                                        "buyer": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "address": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
                                         "net_minor": {
                                             "type": "integer"
                                         },
@@ -55567,6 +55595,20 @@
                                         "status": {
                                             "type": "string"
                                         },
+                                        "buyer": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "address": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
                                         "net_minor": {
                                             "type": "integer"
                                         },
@@ -55768,6 +55810,20 @@
                                         },
                                         "status": {
                                             "type": "string"
+                                        },
+                                        "buyer": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "address": {
+                                                    "type": "string"
+                                                }
+                                            }
                                         },
                                         "net_minor": {
                                             "type": "integer"
@@ -57360,6 +57416,20 @@
                                         "status": {
                                             "type": "string"
                                         },
+                                        "buyer": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "address": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
                                         "net_minor": {
                                             "type": "integer"
                                         },
@@ -58473,6 +58543,20 @@
                                         "status": {
                                             "type": "string"
                                         },
+                                        "buyer": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "address": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
                                         "net_minor": {
                                             "type": "integer"
                                         },
@@ -59426,6 +59510,20 @@
                                         "status": {
                                             "type": "string"
                                         },
+                                        "buyer": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "address": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
                                         "net_minor": {
                                             "type": "integer"
                                         },
@@ -59634,7 +59732,7 @@
                                             "string",
                                             "null"
                                         ],
-                                        "description": "The value of \"seen\" of the quote as it was read. Required while the latest version is a draft (422 without); refused when the quote changed since."
+                                        "description": "The value of \"seen\" of the quote as it was read. Required while the latest version is a draft (422 without); 409 when something it seals changed since, with \"changed\": quote, customer, seller, tax, total or document."
                                     }
                                 }
                             }
@@ -64419,7 +64517,8 @@
                                         "locale",
                                         "name",
                                         "usable",
-                                        "saved_at"
+                                        "saved_at",
+                                        "unused_parts"
                                     ],
                                     "properties": {
                                         "id": {
@@ -64453,6 +64552,10 @@
                                                 "null"
                                             ],
                                             "format": "date-time"
+                                        },
+                                        "unused_parts": {
+                                            "type": "integer",
+                                            "description": "How many parts of the file nothing in the document refers to; no report gives them out."
                                         }
                                     }
                                 }

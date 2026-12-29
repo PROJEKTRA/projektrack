@@ -579,5 +579,7 @@
     "undo_move": "Verschieben rückgängig machen",
     "errors.wbs_moved": "Jemand hat inzwischen die Reihenfolge der Arbeitspakete geändert. Sie sehen jetzt die aktuelle Reihenfolge; nichts wurde verschoben.",
     "assistant.create_project": "Projekt anlegen",
-    "assistant.no_company": "Kein aktiver Kunde hat diesen Namen oder diese Nummer."
+    "assistant.no_company": "Kein aktiver Kunde hat diesen Namen oder diese Nummer.",
+    "errors.budget_hours": "Geben Sie Stunden wie 120 oder 37:30 ein, höchstens {max}.",
+    "errors.budget_amount": "Geben Sie einen Betrag wie 1234,50 ein, höchstens {max} und mit höchstens so vielen Nachkommastellen, wie die Währung hat."
 }

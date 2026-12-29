@@ -27,6 +27,7 @@ defineProps<{
         last_status: string | null;
         next_run: string | null;
         manage: boolean;
+        wrong: Record<string, string>;
     }[];
     canManage: boolean;
 }>();
@@ -111,6 +112,19 @@ function turn(id: string, enabled: boolean): void {
                             : $t('automation:turn_on')
                     }}</Button
                 >
+                <p
+                    v-for="(message, at) in r.wrong"
+                    :key="at"
+                    class="w-full text-sm text-destructive"
+                    data-test="wrong-step"
+                >
+                    {{ message }}
+                    <Link
+                        class="text-link underline underline-offset-4"
+                        :href="`${RuleController.show.url(r.id)}#${at.replace(/\.settings\.[^.]+$/, '')}`"
+                        >{{ $t('automation:to_step') }}</Link
+                    >
+                </p>
                 <p
                     class="flex w-full flex-wrap gap-x-4 text-sm text-muted-foreground"
                 >

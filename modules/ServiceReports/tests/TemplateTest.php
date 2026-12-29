@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\Sanctum;
 use Modules\Crm\Domain\Company;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
@@ -100,6 +101,12 @@ function tplFile(string $body, array $parts = [], string $attributes = ''): stri
         $types .= preg_match('~^word/(header|footer|comments|settings|styles|people)\d*\.xml$~', $part, $kind) === 1 ? "<Override PartName=\"/{$part}\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.{$kind[1]}+xml\"/>" : '';
     }
     $types .= '</Types>';
+    // The document refers to its header, styles and so on, as in every file an office program writes.
+    $refers = '';
+    foreach (preg_grep('~^word/(header|footer|comments|settings|styles|people)\d*\.xml$~', array_keys(array_diff_key($parts, ['word/document.xml' => 1]))) ?: [] as $i => $part) {
+        $refers .= '<Relationship Id="rId'.($i + 1).'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/'.preg_replace('/\d*\.xml$/', '', basename($part)).'" Target="'.basename($part).'"/>';
+    }
+    $parts += $refers === '' ? [] : ['word/_rels/document.xml.rels' => '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'.$refers.'</Relationships>'];
     $all = array_filter([
         '[Content_Types].xml' => $types,
         '_rels/.rels' => '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
@@ -475,6 +482,104 @@ it('does the same over the API', function () {
     $this->get("{$to}/starter/en")->assertOk();
     $this->deleteJson("{$to}/{$id}")->assertNoContent();
     $this->deleteJson("{$to}/{$id}")->assertNotFound();
+});
+
+/** @param array<string, string> $of the id of a relation => 'kind target' */
+function tplRels(array $of): string
+{
+    $relations = array_map(function (string $id, string $to): string {
+        [$kind, $target] = explode(' ', $to, 2);
+
+        return "<Relationship Id=\"{$id}\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/{$kind}\" Target=\"{$target}\"/>";
+    }, array_keys($of), $of);
+
+    return '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'.implode('', $relations).'</Relationships>';
+}
+
+/** The names in a list of content types and in every relation have a part each: an office program repairs a file where one is missing. */
+function tplWhole(string $bytes): void
+{
+    $parts = tplParts($bytes);
+    $names = array_map(strtolower(...), array_keys($parts));
+    preg_match_all('~PartName="/([^"]+)"~', $parts['[Content_Types].xml'], $types);
+    expect(array_diff(array_map(strtolower(...), $types[1]), $names))->toBe([]);
+    foreach ($parts as $name => $xml) {
+        if (str_ends_with($name, '.rels')) {
+            $folder = dirname($name, 2);
+            preg_match_all('~<Relationship (?![^>]*External)[^>]*Target="([^"#]+)"~', $xml, $targets);
+            foreach ($targets[1] as $target) {
+                $path = str_starts_with($target, '/') ? substr($target, 1) : ($folder === '.' ? '' : $folder.'/').$target;
+                expect($names)->toContain(strtolower((string) preg_replace('~[^/]+/\.\./|(?<=/)\./~', '', $path)));
+            }
+        }
+    }
+}
+
+it('gives the customer no part that nothing in the document refers to, and says how many there are (S-1947)', function () {
+    $says = fn (): string => session('inertia.flash_data')['toast']['message'];
+    tplSave(tplFile(tplBody(tplP('${seller}'))))->assertSessionHasNoErrors()->assertRedirect();
+    expect($says())->not->toContain('nothing in the document refers to');
+
+    $file = tplFile(tplBody(tplP('${seller}')), ['word/core.xml' => '<a>Mia</a>', 'word/extra.xml' => '<a>Mia</a>', 'word/_rels/document.xml.rels' => tplRels([]), 'word/_rels/core.xml.rels' => tplRels(['r1' => 'styles extra.xml'])]);
+    tplSave($file)->assertSessionHasNoErrors()->assertRedirect();
+    expect($says())->toContain('2 parts of the file that nothing in the document refers to are not given out.');
+    $docx = tplDocx(tplReport());
+    expect(array_keys(tplParts($docx)))->toEqualCanonicalizing(['[Content_Types].xml', '_rels/.rels', 'docProps/core.xml', 'word/_rels/document.xml.rels', 'word/document.xml'])
+        ->and(implode('', tplParts($docx)))->not->toContain('Mia');
+    tplWhole($docx);
+
+    $token = app(ApiTokens::class)->create($this->admin, 't', ['core:admin'], 30)['secret'];
+    app('auth')->forgetGuards();
+    $this->withToken($token)->post('/api/v1/service-reports/templates', ['file' => UploadedFile::fake()->createWithContent('ours.docx', $file)], ['Accept' => 'application/json'])->assertCreated()->assertJsonPath('unused_parts', 2);
+});
+
+it('follows relations however they are written, in circles, and never into what is left out (S-1947)', function () {
+    $w = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+    $types = tplParts(tplFile(tplBody(), ['word/header1.xml' => '<w/>', 'word/footer1.xml' => '<w/>', 'word/styles.xml' => '<w/>']))['[Content_Types].xml'];
+    $more = '<Default Extension="png" ContentType="image/png"/><Default Extension="odttf" ContentType="application/vnd.openxmlformats-officedocument.obfuscatedFont"/>';
+    tplSave(tplFile(tplBody(), [
+        '[Content_Types].xml' => str_replace('</Types>', $more.'<Override PartName="/word/HIDDEN.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/></Types>', substr($types, (int) strpos($types, '<Types'))),
+        // A relation of the package to a part the document does not know keeps nothing.
+        '_rels/.rels' => tplRels(['r1' => 'officeDocument /word/Document.xml', 'r2' => 'image word/hidden.xml']),
+        'word/document.xml' => null, 'word/Document.xml' => "<w:document {$w}><w:body>".tplBody().'<w:sectPr/></w:body></w:document>',
+        'word/_rels/document.xml.rels' => tplRels(['r1' => 'header HEADER1.xml', 'r2' => 'footer /word/footer1.xml', 'r3' => 'styles ../word/./styles.xml', 'r4' => 'fontTable fontTable.xml', 'r5' => 'comments comments.xml']),
+        'word/header1.xml' => "<w:hdr {$w}>".tplP('Head').'</w:hdr>', 'word/_rels/header1.xml.rels' => tplRels(['r1' => 'image media/image1.png', 'r2' => 'footer footer1.xml']),
+        'word/footer1.xml' => "<w:ftr {$w}>".tplP('Foot').'</w:ftr>', 'word/_rels/footer1.xml.rels' => tplRels(['r1' => 'header header1.xml']),
+        'word/styles.xml' => '<styles/>', 'word/fontTable.xml' => '<fonts/>', 'word/_rels/fontTable.xml.rels' => tplRels(['r1' => 'font fonts/font1.odttf']), 'word/fonts/font1.odttf' => 'font',
+        'word/media/image1.png' => 'picture', 'word/media/image2.png' => 'Mia', 'word/media/image3.png' => 'Mia', 'word/hidden.xml' => '<a>Mia</a>',
+        'word/comments.xml' => '<comments/>', 'word/_rels/comments.xml.rels' => tplRels(['r1' => 'image media/image3.png']),
+    ]))->assertSessionHasNoErrors();
+    $docx = tplDocx(tplReport());
+    $parts = tplParts($docx);
+    expect(array_keys($parts))->toEqualCanonicalizing([
+        '[Content_Types].xml', '_rels/.rels', 'docProps/core.xml', 'word/Document.xml', 'word/_rels/document.xml.rels', 'word/header1.xml', 'word/_rels/header1.xml.rels', 'word/footer1.xml', 'word/_rels/footer1.xml.rels',
+        'word/styles.xml', 'word/fontTable.xml', 'word/_rels/fontTable.xml.rels', 'word/fonts/font1.odttf', 'word/media/image1.png',
+    ])->and($parts['word/media/image1.png'])->toBe('picture')->and(implode('', $parts))->not->toContain('Mia')->not->toContain('hidden');
+    tplWhole($docx);
+});
+
+it('gives the customer nothing that stands beside the parts of the file (S-1947)', function () {
+    $path = (string) tempnam(sys_get_temp_dir(), 'tpl');
+    file_put_contents($path, tplFile(tplBody()));
+    $zip = new ZipArchive;
+    $zip->open($path);
+    $zip->setArchiveComment('By Mia');
+    $zip->setCommentName('word/document.xml', 'By Mia');
+    $zip->addFromString('Mia/', 'Mia');
+    $zip->close();
+    tplSave((string) file_get_contents($path))->assertSessionHasNoErrors();
+    unlink($path);
+    expect(tplDocx(tplReport()))->not->toContain('Mia');
+});
+
+it('lets nobody save a template who may only write reports, over the API too (S-1947)', function () {
+    $file = UploadedFile::fake()->createWithContent('ours.docx', tplFile(tplBody()));
+    $writer = tplUser('controller', 'Lena Lead');
+    expect(app(Permissions::class)->allows($writer, 'service_reports.generate', $this->project->id))->toBeTrue();
+    $this->actingAs($writer)->post('/service-reports/templates', ['file' => $file])->assertForbidden();
+    app()->forgetScopedInstances();
+    Sanctum::actingAs($writer, ['*']);
+    $this->post('/api/v1/service-reports/templates', ['file' => $file], ['Accept' => 'application/json'])->assertForbidden();
 });
 
 it('takes at most 200 placeholders, and writes them quickly', function () {

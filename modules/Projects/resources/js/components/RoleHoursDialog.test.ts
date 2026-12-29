@@ -19,7 +19,8 @@ vi.mock('@inertiajs/vue3', async () => {
                 ...values,
                 errors: {},
                 processing: false,
-                clearErrors: () => undefined,
+                clearErrors: () => (form.errors = {}),
+                setError: (errors: object) => (form.errors = errors),
                 transform: (fn: typeof shape) => {
                     shape = fn;
 
@@ -35,7 +36,7 @@ vi.mock('@inertiajs/vue3', async () => {
 vi.mock('@/i18n/strings', () => ({ t: (key: string) => key }));
 
 const stub = () => ({
-    props: ['name', 'modelValue', 'options'],
+    props: ['name', 'modelValue', 'options', 'errors'],
     emits: ['update:modelValue'],
     template: '<i />',
 });
@@ -95,6 +96,15 @@ describe('hours of job roles in a contract (S-1841)', () => {
                 { job_role_id: 'old', period: 'term', minutes: 600 },
                 { job_role_id: 'r1', period: 'month', minutes: 2250 },
             ],
+        });
+
+        // Six digits are no hours, and never 100000 minutes (S-1944).
+        field('1.minutes')?.vm.$emit('update:modelValue', '100000');
+        await nextTick();
+        await w.find('form').trigger('submit');
+        expect(sent).toHaveLength(1);
+        expect(field('1.minutes')?.props('errors')).toEqual({
+            'quotas.1.minutes': 'projects:errors.budget_hours',
         });
     });
 });

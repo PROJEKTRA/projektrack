@@ -72,6 +72,7 @@ function shift(index: number, by: number): void {
         <ol class="space-y-3">
             <li
                 v-for="(step, i) in steps"
+                :id="`${path}.${i}`"
                 :key="i"
                 class="grid gap-4 rounded-lg border p-4 sm:grid-cols-2"
                 data-test="step"

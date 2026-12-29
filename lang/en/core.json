@@ -2436,5 +2436,7 @@
     "sign_in_networks.own_missing": "Your own address {address} is not in the list. Add it, or you lock yourself out.",
     "sign_in_networks.invalid": "Enter an address such as 203.0.113.7 or a range such as 203.0.113.0/24.",
     "doctor.sign_in_networks_off.title": "The lists of sign-in networks count",
-    "doctor.sign_in_networks_off.fix": "SIGN_IN_ADDRESSES=off lets everybody sign in from everywhere. Correct the list under Admin > Sign-in networks, then take the line out of .env."
+    "doctor.sign_in_networks_off.fix": "SIGN_IN_ADDRESSES=off lets everybody sign in from everywhere. Correct the list under Admin > Sign-in networks, then take the line out of .env.",
+    "doctor.visitor_addresses.title": "Every visitor comes with an address of their own",
+    "doctor.visitor_addresses.fix": "Sign-ins came with the address of the network between the proxy and the application, so visitors cannot be told apart: one person with wrong passwords locks out the others, and a list of sign-in networks lets in everybody or nobody. See \"Visitors over IPv6\" in docs/admin/docker.md."
 }

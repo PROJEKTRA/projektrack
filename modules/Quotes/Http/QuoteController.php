@@ -448,7 +448,7 @@ class QuoteController extends Controller
     /** The fingerprint of what the person had on the screen ("seen"). */
     public static function seen(Request $request): ?string
     {
-        $request->validate(['seen' => ['nullable', 'string', 'regex:/^[0-9a-f]{64}\z/']]);
+        $request->validate(['seen' => ['nullable', 'string', 'regex:/^(?:[0-9a-f]{64}|[0-9a-f]{144})\z/']]);
 
         return $request->filled('seen') ? $request->string('seen')->toString() : null;
     }
@@ -790,10 +790,12 @@ class QuoteController extends Controller
         $percent = fn (int $ppm): string => (string) BigDecimal::ofUnscaledValue($ppm, 4)->strippedOfTrailingZeros();
 
         return [
-            'version' => $version->version, 'seen' => $quotes->seen($quote, $version), 'status' => $version->shownStatus($quotes->today()), 'valid_until' => $version->valid_until->toDateString(), 'intro' => $version->intro, 'closing' => $version->closing,
+            'version' => $version->version, 'seen' => $quotes->seen($quote, $version, $content), 'status' => $version->shownStatus($quotes->today()), 'valid_until' => $version->valid_until->toDateString(), 'intro' => $version->intro, 'closing' => $version->closing,
             'discount' => $percent($version->discount_ppm), 'subtotal_minor' => $sums['subtotal'], 'discount_minor' => $sums['discount'], 'net_minor' => $sums['net'],
             // With the lines the customer chose the tax is the matter of the invoice.
             'gross_minor' => $version->status === 'accepted' ? null : ($content['gross_minor'] ?? null),
+            // Whom it goes out to, as the document says it.
+            'buyer' => self::buyer($content['buyer'] ?? null),
             'decided_on' => $version->decided_on?->toDateString(), 'decided_name' => $version->decided_name, 'decision_note' => $version->decision_note, 'online' => self::online($version),
             'files' => self::filesOf($version),
             'problems' => array_map(fn (string $p): string => __("quotes:problem.{$p}"), $preview['problems'] ?? []),
@@ -806,6 +808,18 @@ class QuoteController extends Controller
             ])->all()),
             ...($costs ? ['cost_minor' => $sums['cost'], 'cost_missing' => $sums['cost_missing'], 'margin_minor' => $sums['net'] - $sums['cost']] : []),
         ];
+    }
+
+    /** @return array{name: string, address: string}|null */
+    private static function buyer(mixed $buyer): ?array
+    {
+        if (! is_array($buyer) || ! is_string($buyer['name'] ?? null)) {
+            return null;
+        }
+        $a = is_array($buyer['address'] ?? null) ? $buyer['address'] : [];
+        $text = fn (string $key): string => is_string($a[$key] ?? null) ? $a[$key] : '';
+
+        return ['name' => $buyer['name'], 'address' => implode(', ', array_filter([$text('line1'), $text('line2'), trim("{$text('postal_code')} {$text('city')}"), $text('region'), $text('country_code')]))];
     }
 
     /** @return array{recipient: string|null, name: string}|null whose link a decision came through: mailed to whom, or made by whom */

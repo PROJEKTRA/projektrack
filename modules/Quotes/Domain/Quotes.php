@@ -211,7 +211,10 @@ final class Quotes
             $locked = $this->lock($quote);
             $this->ensureOpen($locked);
             $latest = $locked->latest();
-            $this->ensureSeen($locked, $latest, $seen);
+            // Only the quote itself: a new address of the customer is no reason to lose what was typed.
+            if ($seen !== null && ! hash_equals($this->own($locked, $latest), substr($seen, 0, 64))) {
+                throw ValidationException::withMessages(['quote' => __('quotes:errors.changed')]);
+            }
             $known = $latest->lines()->get()->keyBy('id');
             $values = ['valid_until' => $data['valid_until'], 'discount_ppm' => $data['discount_ppm'], 'intro' => $data['intro'], 'closing' => $data['closing']];
             if ($latest->isDraft()) {
@@ -275,8 +278,33 @@ final class Quotes
         return SharedLink::query()->where('target_type', QuoteLink::TYPE)->whereIn('target_id', $quote->versions()->pluck('id'))->whereNull('revoked_at')->where('expires_at', '>', now())->exists();
     }
 
-    /** What a person saw of a version: every save gives the lines new ids. */
-    public function seen(Quote $quote, QuoteVersion $version): string
+    /** What sending seals beside the quote itself, by the part a person is told about; the day counts through the tax. */
+    private const array SEALED = [
+        'customer' => ['buyer'], 'seller' => ['seller'], 'tax' => ['groups', 'notices'], 'total' => ['subtotal_minor', 'discount_minor', 'net_minor', 'gross_minor'],
+        'document' => ['locale', 'format', 'currency', 'colors', 'design', 'labels'],
+    ];
+
+    /**
+     * What a person saw of a version. The first 64 characters are the quote itself (own()), all that saving asks for;
+     * a draft adds 16 for each part of SEALED, so that sending can say what changed (S-1946).
+     *
+     * @param  array<mixed>|null  $content  of preview(), where it is known already
+     */
+    public function seen(Quote $quote, QuoteVersion $version, ?array $content = null): string
+    {
+        $mark = $this->own($quote, $version);
+        if ($version->isDraft()) {
+            $content ??= $this->preview($quote, $version)['content'] ?? [];
+            foreach (self::SEALED as $keys) {
+                $mark .= substr(hash('sha256', CanonicalJson::encode(array_map(fn (string $key): mixed => $content[$key] ?? null, $keys))), 0, 16);
+            }
+        }
+
+        return $mark;
+    }
+
+    /** The quote itself: every save gives the lines new ids. */
+    private function own(Quote $quote, QuoteVersion $version): string
     {
         return hash('sha256', CanonicalJson::encode([
             $quote->title, $version->id, $version->status, $version->valid_until->toDateString(), $version->discount_ppm, $version->intro, $version->closing, $version->lines()->pluck('id')->all(),
@@ -392,7 +420,7 @@ final class Quotes
      * customer cannot accept what was replaced.
      *
      * @param  list<string>  $recipients  addresses that get it as a mail
-     * @param  string|null  $seen  seen() of what the person sends; refused when it changed since
+     * @param  string|null  $seen  seen() of what the person sends; refused with what changed since
      * @param  list<string>  $cc  get the PDF without a link to accept, as $bcc do
      * @param  list<string>  $bcc
      */
@@ -402,9 +430,10 @@ final class Quotes
             $locked = $this->lock($quote);
             $this->ensureOpen($locked);
             $version = $locked->latest();
-            $this->ensureSeen($locked, $version, $seen);
-            if ($version->isDraft()) {
-                $preview = $this->preview($locked, $version);
+            // Read once: what is compared is what is sealed.
+            $preview = $version->isDraft() ? $this->preview($locked, $version) : null;
+            $this->ensureSeen($this->seen($locked, $version, $preview['content'] ?? []), $seen);
+            if ($preview !== null) {
                 if ($preview['problems'] !== [] || $preview['content'] === null) {
                     throw ValidationException::withMessages(['quote' => array_map(fn (string $p): string => __("quotes:problem.{$p}"), $preview['problems'])]);
                 }
@@ -917,11 +946,16 @@ final class Quotes
         $draft->delete();
     }
 
-    private function ensureSeen(Quote $quote, QuoteVersion $version, ?string $seen): void
+    private function ensureSeen(string $now, ?string $seen): void
     {
-        if ($seen !== null && ! hash_equals($this->seen($quote, $version), $seen)) {
-            throw ValidationException::withMessages(['quote' => __('quotes:errors.changed')]);
+        if ($seen === null || hash_equals($now, $seen)) {
+            return;
         }
+        $split = fn (string $mark): array => [substr($mark, 0, 64), ...str_split(substr($mark, 64), 16)];
+        // A mark from before the update, or of a version that was sent since, does not say which part.
+        $parts = strlen($now) > 64 && strlen($seen) === strlen($now) ? array_values(array_intersect_key(['quote', ...array_keys(self::SEALED)], array_diff_assoc($split($now), $split($seen)))) : [];
+
+        throw QuoteChanged::of($parts);
     }
 
     private function lock(Quote $quote): Quote

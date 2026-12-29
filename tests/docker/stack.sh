@@ -4,8 +4,10 @@
 #
 # CI test of the Docker Compose stack (S-0923): start it as an operator would,
 # check secrets, headers, health, workers and database rights, take a backup
-# and restore it into a second, empty stack (the restore drill). Needs Docker
-# with Compose v2 and curl; runs from the repository root.
+# and restore it into a second, empty stack (the restore drill). Then limits
+# and rights of the parts (S-1949), and visitors over IPv6 (S-1950) from a
+# network namespace of their own. Needs Docker with Compose v2, curl, and sudo
+# for the namespace; runs from the repository root.
 set -Eeuo pipefail
 
 cd "$(dirname "$0")/../../deploy/docker"
@@ -13,9 +15,10 @@ cd "$(dirname "$0")/../../deploy/docker"
 DOMAIN=projektrack.localhost
 IMAGE=projektrack:ci
 SECOND=projektrack-restore
-MAILPIT_IMAGE=axllent/mailpit:v1.21.0
+MAILPIT_IMAGE=axllent/mailpit:v1.21.0@sha256:4d0fba94d7410f80317c0736185b6f3a966f227d078975768a2984289e072f02
 FORGED=19990101T000000Z
 failures=0
+work="$(mktemp -d)"
 
 say() { printf '\n== %s\n' "$*"; }
 ok() { printf 'ok    %s\n' "$*"; }
@@ -39,11 +42,13 @@ cleanup() {
         second logs --no-color --tail=100 || true
     fi
     docker rm -f ci-mailpit >/dev/null 2>&1 || true
-    compose down -v --remove-orphans >/dev/null 2>&1 || true
+    sudo -n ip netns del ci-visitor >/dev/null 2>&1 || true
+    compose --profile scan down -v --remove-orphans >/dev/null 2>&1 || true
     second --profile restore down -v --remove-orphans >/dev/null 2>&1 || true
     if [[ -d backups ]]; then
         as_root 'rm -rf /backups/* /backups/.[!.]*' 2>/dev/null || true
     fi
+    sudo -n rm -rf "${work}"
     rm -rf .env backup-identity.txt backups
 }
 trap cleanup EXIT
@@ -51,7 +56,7 @@ trap cleanup EXIT
 # Waits until a service reports healthy.
 wait_healthy() {
     local runner="$1" service="$2" state
-    for _ in $(seq 1 90); do
+    for _ in $(seq 1 "${3:-90}"); do
         state="$(${runner} ps -a --format '{{.Health}}' "${service}" 2>/dev/null | head -n 1)"
         [[ "${state}" == 'healthy' ]] && return 0
         sleep 2
@@ -146,7 +151,13 @@ check 'redirect carries X-Robots-Tag' grep -qi '^x-robots-tag: noindex' <<<"${re
 unknown="$(curl -s -o /dev/null -D - -H 'Host: unknown.example.test' http://127.0.0.1/)"
 check 'unknown host: 404' grep -q '^HTTP/[0-9.]* 404' <<<"${unknown}"
 check 'unknown host: X-Robots-Tag' grep -qi '^x-robots-tag: noindex' <<<"${unknown}"
-check 'HTTPS with another Host header is refused' bash -c '[[ "$1" != 200 ]]' _ "$(curl_https -o /dev/null -w '%{http_code}' -H 'Host: unknown.example.test' "https://${DOMAIN}/")"
+wrong_host="$(curl_https -D - -H 'Host: example.test' "https://${DOMAIN}/")"
+check 'HTTPS with another Host header: 421' grep -q '^HTTP/[0-9.]* 421' <<<"${wrong_host}"
+check 'another Host header: X-Robots-Tag with all six words' grep -qi '^x-robots-tag: noindex, nofollow, noarchive, nosnippet, noimageindex, notranslate' <<<"${wrong_host}"
+check 'another Host header: Referrer-Policy' grep -qi '^referrer-policy: no-referrer' <<<"${wrong_host}"
+check 'another Host header: no Server header' no_header server "${wrong_host}"
+check 'another Host header: no Via header' no_header via "${wrong_host}"
+check 'another Host header: no text' test -z "$(curl_https -H 'Host: example.test' "https://${DOMAIN}/")"
 
 check 'health from outside: 404' test "$(curl_https -o /dev/null -w '%{http_code}' "https://${DOMAIN}/health")" = 404
 check 'health inside the container: OK' test "$(compose exec -T app wget -q -O - http://127.0.0.1:8080/health)" = OK
@@ -175,6 +186,38 @@ check 'runtime account cannot delete from the audit log' refused 'DELETE FROM au
 check 'runtime account cannot update the audit log' refused 'UPDATE audit_log SET action = action'
 check 'runtime account cannot change the schema' refused 'CREATE TABLE probe (id INT)'
 check 'the app container has no migrations password' bash -c '! docker compose exec -T app env | grep -q "$1"' _ "${DB_MIGRATOR_PASSWORD}"
+
+say 'Limits and rights of each part (S-1949)'
+for service in proxy app worker scheduler backup db redis; do
+    limits="$(docker inspect --format '{{.HostConfig.Memory}} {{.HostConfig.NanoCpus}} {{.HostConfig.PidsLimit}}' "$(compose ps -q "${service}")")"
+    check "${service}: memory, processors and processes are limited" grep -Eq '^[1-9][0-9]* [1-9][0-9]* [1-9][0-9]*$' <<<"${limits}"
+done
+check 'a value of .env replaces a limit' bash -c 'JOB_MEMORY=600m docker compose config worker | grep -q "mem_limit: \"629145600\""'
+for service in db redis; do
+    check "${service}: no right at all" bash -c 'docker compose exec -T "$1" cat /proc/1/status | grep -Eq "^CapEff:[[:space:]]0+$"' _ "${service}"
+    check "${service}: not root" bash -c '[[ "$(docker compose exec -T "$1" id -u)" != 0 ]]' _ "${service}"
+    check "${service}: cannot write outside its folders" bash -c '! docker compose exec -T "$1" sh -c "touch /usr/local/probe || touch /etc/probe || touch /var/probe" 2>/dev/null' _ "${service}"
+done
+check 'db: writes to its data and its folder for temporary files' compose exec -T db sh -c 'touch /tmp/probe /var/lib/mysql/probe && rm /tmp/probe /var/lib/mysql/probe'
+check 'redis: writes to its data' compose exec -T redis sh -c 'touch /data/probe && rm /data/probe'
+
+worker="$(compose ps -q worker)"
+others() { docker inspect --format '{{.Name}} {{.State.StartedAt}} {{.RestartCount}}' $(compose ps -q proxy app scheduler backup db redis); }
+others_before="$(others)"
+: > "${work}/answers"
+(while true; do curl_https -o /dev/null -m 10 -w '%{http_code}\n' "https://${DOMAIN}/login" >> "${work}/answers" || true; sleep 0.5; done) &
+asking=$!
+greedy=0
+compose exec -T worker php -d memory_limit=-1 -r '$all = []; while (true) { $all[] = str_repeat("x", 1 << 20); }' >/dev/null 2>&1 || greedy=$?
+check 'a job over the memory of its part is ended by the system' test "${greedy}" = 137
+# The main process of the part, as when the system picks that one.
+sudo -n kill -9 "$(docker inspect --format '{{.State.Pid}}' "${worker}")"
+for _ in $(seq 1 30); do [[ "$(docker inspect --format '{{.State.Running}} {{.RestartCount}}' "${worker}")" == 'true 1' ]] && break; sleep 1; done
+check 'the part starts again by itself' test "$(docker inspect --format '{{.State.Running}} {{.RestartCount}}' "${worker}")" = 'true 1'
+kill "${asking}" 2>/dev/null || true
+wait "${asking}" 2>/dev/null || true
+check 'the sign-in page answered all the time' test "$(sort -u "${work}/answers")" = 200
+check 'no other part was started again' test "$(others)" = "${others_before}"
 
 say 'Backup'
 compose exec -T app sh -c 'mkdir -p storage/app/private && printf "restore drill\n" > storage/app/private/drill.txt'
@@ -211,6 +254,75 @@ check 'restored instance is healthy' test "$(second exec -T app wget -q -O - htt
 check 'restore refuses a non-empty instance' bash -c '
     PROJEKTRACK_SUBNET=172.31.241.0/24 PROJEKTRACK_IP_RANGE=172.31.241.128/25 PROXY_IP=172.31.241.10 COMPOSE_PROJECT_NAME="$1" \
         docker compose --profile restore run --rm -T restore restore "$2" 2>&1 | grep -q "not empty"' _ "${SECOND}" "${stamp}"
+
+say 'Virus scan of a large file within its limits (S-1949)'
+echo 'UPLOAD_CLAMD=tcp://clamav:3310' >> .env
+compose --profile scan up -d
+# The first start downloads the signatures.
+check 'the scanner becomes healthy' wait_healthy compose clamav 300
+wait_healthy compose app
+check 'a file of 25 MB is scanned' grep -q 'scan says clean' <<<"$(compose exec -T -e HOME=/tmp -e XDG_CONFIG_HOME=/tmp/config app php artisan tinker --execute="echo 'scan says '.app(App\Files\MalwareScan::class)->scan(random_bytes(25 * 1024 * 1024));" 2>&1)"
+check 'the scanner was not stopped for its memory' test "$(docker inspect --format '{{.State.OOMKilled}} {{.RestartCount}}' "$(compose --profile scan ps -q clamav)")" = 'false 0'
+compose --profile scan stop clamav >/dev/null
+sed -i '/^UPLOAD_CLAMD=/d' .env
+
+say 'The address of a visitor, over IPv4 and IPv6 (S-1950)'
+# Visitors of their own, not the host: a request of the host itself gets another address on the way.
+sudo -n ip netns add ci-visitor
+sudo -n ip link add ci-host type veth peer name ci-guest netns ci-visitor
+sudo -n ip addr add 198.51.100.1/24 dev ci-host
+sudo -n ip -6 addr add 2001:db8::1/64 dev ci-host nodad
+sudo -n ip link set ci-host up
+in_visitor() { sudo -n ip netns exec ci-visitor "$@"; }
+in_visitor ip link set lo up
+in_visitor ip addr add 198.51.100.25/24 dev ci-guest
+for address in 25 66; do in_visitor ip -6 addr add "2001:db8::${address}/64" dev ci-guest nodad; done
+in_visitor ip link set ci-guest up
+# visit <own address> <curl options ...>
+visit() {
+    local from="$1" to=198.51.100.1; shift
+    [[ "${from}" == *:* ]] && to='[2001:db8::1]'
+    in_visitor curl -sk -m 20 --interface "${from}" --resolve "${DOMAIN}:443:${to}" "$@"
+}
+# sign_in <own address> <e-mail> <password> [curl options]: the status of the answer.
+sign_in() {
+    local from="$1" mail="$2" password="$3" jar="${work}/jar" token; shift 3
+    sudo -n rm -f "${jar}"
+    visit "${from}" -c "${jar}" -o /dev/null "https://${DOMAIN}/login"
+    token="$(sudo -n awk '$6 == "XSRF-TOKEN" { print $7 }' "${jar}")"
+    visit "${from}" -b "${jar}" -o /dev/null -w '%{http_code}' -H 'Accept: application/json' -H "X-XSRF-TOKEN: $(printf '%b' "${token//%/\\x}")" \
+        --data-urlencode "email=${mail}" --data-urlencode "password=${password}" "$@" "https://${DOMAIN}/login"
+}
+last_sign_in() { compose exec -T -e MYSQL_PWD="${DB_PASSWORD}" db mariadb -uprojektrack -N projektrack -e "SELECT ip_address FROM audit_log WHERE action = 'auth.login' ORDER BY id DESC LIMIT 1"; }
+password="$(openssl rand -hex 16)"
+compose up -d
+wait_healthy compose app
+compose exec -T -e HOME=/tmp -e XDG_CONFIG_HOME=/tmp/config app php artisan tinker --execute="app(App\Tenancy\TenantContext::class)->run(App\Models\Tenant::query()->sole(), fn () => App\Models\User::query()->where('email', 'admin@example.test')->sole()->forceFill(['password' => '${password}'])->save());"
+
+check 'without IPv6 the network of the stack is IPv4 only' test "$(docker network inspect --format '{{.EnableIPv6}}' projektrack_frontend)" = false
+check 'without IPv6: a sign-in over IPv4 works' test "$(sign_in 198.51.100.25 admin@example.test "${password}")" = 200
+check 'without IPv6: the audit log names the visitor' test "$(last_sign_in)" = 198.51.100.25
+
+# As the guide says for an instance that runs already.
+sed -i 's/^PROJEKTRACK_IPV6=.*/PROJEKTRACK_IPV6=true/' .env
+docker rm -f ci-mailpit >/dev/null
+second --profile restore down -v >/dev/null 2>&1
+compose down
+compose up -d
+wait_healthy compose app
+for _ in $(seq 1 30); do [[ "$(curl_https -o /dev/null -w '%{http_code}' "https://${DOMAIN}/login")" == 200 ]] && break; sleep 2; done
+check 'over IPv6: a sign-in works' test "$(sign_in 2001:db8::25 admin@example.test "${password}")" = 200
+check 'over IPv6: the audit log names the visitor' test "$(last_sign_in)" = 2001:db8::25
+check 'with IPv6: a sign-in over IPv4 works' test "$(sign_in 198.51.100.25 admin@example.test "${password}")" = 200
+check 'with IPv6: the audit log names the visitor over IPv4' test "$(last_sign_in)" = 198.51.100.25
+for _ in $(seq 1 25); do locked="$(sign_in 2001:db8::66 somebody@example.test wrong)"; [[ "${locked}" == 429 ]] && break; done
+check 'wrong passwords lock out their own address' test "${locked}" = 429
+check 'and no other one; an address somebody claims is not believed' test "$(sign_in 2001:db8::25 admin@example.test "${password}" -H 'X-Forwarded-For: 2001:db8::66' -H 'Forwarded: for="[2001:db8::66]"')" = 200
+check 'the audit log names the real address' test "$(last_sign_in)" = 2001:db8::25
+check 'the application trusts the proxy only' test "$(compose exec -T app printenv TRUSTED_PROXIES)" = 172.31.240.10
+found="$(compose exec -T app php artisan projektrack:doctor 2>&1 || true)"
+check 'the system check runs' test "$(grep -c '^OK ' <<<"${found}")" -gt 5
+check 'and names no address of a gateway' bash -c '! grep -q "(172\.31\.240\.1)" <<<"$1"' _ "${found}"
 
 say 'Errors of the proxy itself'
 compose stop app >/dev/null

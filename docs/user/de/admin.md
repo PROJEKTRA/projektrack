@@ -150,6 +150,8 @@ Ein Kunde möchte den Leistungsnachweis in seiner eigenen Form? Öffnen Sie **Le
 
 Ein Nachweis nimmt die nächstliegende Vorlage: die seines Kunden in seiner Sprache, dann die des Kunden, die der Sprache und zuletzt die für alle. Die neue ersetzt die alte für dieselbe Wahl. Freigegebene Nachweise behalten ihre Dateien, auch wenn Sie die Vorlage ändern oder entfernen.
 
+Textverarbeitungen lassen manchmal Teile in einer Datei, auf die nichts im Dokument verweist, zum Beispiel aus einer älteren Fassung. Die Seite sagt, wie viele es sind. Kein Nachweis gibt sie heraus, auch nicht aus einer früher hochgeladenen Vorlage.
+
 Eine Vorlage gilt nur für die DOCX-Datei. Das PDF behält das Aussehen des Programms, und per E-Mail geht das PDF hinaus. Ein Nachweis über eine Person nimmt nie eine Vorlage.
 
 Abgelehnt werden Dateien mit Makros, Kommentaren oder nachverfolgten Änderungen, mit Bildern oder Feldern von anderswo und Dateien über 5 MB. Die Meldung sagt, was zu ändern ist.

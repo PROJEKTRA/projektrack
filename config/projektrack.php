@@ -28,6 +28,12 @@ return [
     'sign_in_addresses' => (string) env('SIGN_IN_ADDRESSES', 'on'),
 
     /*
+     * S-1950: the networks between the proxies and the application (ranges, comma-separated); compose.yaml sets it. No
+     * visitor lives there: who comes with such an address was handed on by the gateway, and so was everybody else.
+     */
+    'proxy_networks' => (string) env('PROXY_NETWORKS', ''),
+
+    /*
      * S-1838: the validator for e-invoices the operator runs beside Projektrack (ADR-0008), for example
      * http://127.0.0.1:8081. Every e-invoice is sent there before it is issued. Empty: only the own checks.
      */

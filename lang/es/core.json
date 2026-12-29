@@ -2436,5 +2436,7 @@
     "sign_in_networks.own_missing": "Su propia dirección {address} no está en la lista. Añádala, o se quedará fuera.",
     "sign_in_networks.invalid": "Introduzca una dirección como 203.0.113.7 o un rango como 203.0.113.0/24.",
     "doctor.sign_in_networks_off.title": "Las listas de redes de acceso cuentan",
-    "doctor.sign_in_networks_off.fix": "SIGN_IN_ADDRESSES=off permite a todos iniciar sesión desde cualquier lugar. Corrija la lista en Administración > Redes de acceso y quite después la línea de .env."
+    "doctor.sign_in_networks_off.fix": "SIGN_IN_ADDRESSES=off permite a todos iniciar sesión desde cualquier lugar. Corrija la lista en Administración > Redes de acceso y quite después la línea de .env.",
+    "doctor.visitor_addresses.title": "Cada visitante llega con su propia dirección",
+    "doctor.visitor_addresses.fix": "Hubo inicios de sesión con la dirección de la red entre el proxy y la aplicación, así que no se puede distinguir a los visitantes: una persona con contraseñas erróneas bloquea a las demás, y una lista de redes de acceso deja entrar a todos o a nadie. Consulte «Visitors over IPv6» en docs/admin/docker.md."
 }

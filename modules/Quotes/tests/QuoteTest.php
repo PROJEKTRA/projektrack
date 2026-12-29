@@ -86,6 +86,7 @@ use Modules\Rates\Domain\JobRole;
 use Modules\Rates\Domain\RateRule;
 use Modules\Rates\Domain\Rates;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use Tests\Support\TenantIsolation;
 
 /*
  * Quotes (S-0995 to S-0997): versions, costing, export, the decision of the
@@ -695,6 +696,77 @@ it('sends a draft only with what the person saw of it, on the page and over the 
     expect([$quote->latest()->version, $quote->latest()->status])->toBe([2, 'draft']);
     $this->postJson("/api/v1/quotes/{$quote->id}/send", quoteSeen($quote))->assertSuccessful();
     expect($quote->latest()->status)->toBe('sent');
+});
+
+it('sends as before when nothing changed, also a day later (S-1946)', function () {
+    $quote = quoteDraft();
+    $seen = quoteProps($quote)['version']['seen'];
+    $this->travelTo('2026-11-06 09:00:00');
+    // Signed in anew: the session of the day before is over.
+    $this->flushSession()->actingAs($this->admin);
+    $this->post("/quotes/{$quote->id}/send", ['seen' => $seen])->assertSessionHasNoErrors();
+    expect($quote->latest()->status)->toBe('sent');
+});
+
+it('does not send a quote when what it seals changed meanwhile, says what and shows it (S-1946)', function (Closure $change, string $said, array $parts, Closure $shown) {
+    $quote = quoteDraft();
+    $page = quoteProps($quote)['version'];
+    expect($page['buyer'])->toBe(['name' => 'Customer One', 'address' => 'Weg 2, 1000 Ort, DE'])->and($page['gross_minor'])->toBe(476_000);
+    $change();
+    app()->forgetScopedInstances();
+
+    $said = "Not sent: since you opened the quote, this changed: {$said}. Look at it as it is now, then send it.";
+    $this->post("/quotes/{$quote->id}/send", ['seen' => $page['seen'], 'recipients' => ['buyer@customer.test']])->assertSessionHasErrors(['quote' => $said]);
+    Sanctum::actingAs($this->admin, ['*']);
+    $this->postJson("/api/v1/quotes/{$quote->id}/send", ['seen' => $page['seen']])->assertStatus(409)->assertExactJson(['message' => $said, 'changed' => $parts]);
+    expect($quote->latest()->status)->toBe('draft')->and(QuoteDelivery::query()->count())->toBe(0);
+
+    // What was typed is not lost over it, and after a look it goes out as shown.
+    $this->actingAs($this->admin)->put("/quotes/{$quote->id}", [...quoteData(), 'seen' => $page['seen']])->assertSessionHasNoErrors();
+    $now = quoteProps($quote)['version'];
+    $shown($now);
+    $this->post("/quotes/{$quote->id}/send", ['seen' => $now['seen']])->assertSessionHasNoErrors();
+    expect($quote->latest()->content()['gross_minor'])->toBe($now['gross_minor'])->and($quote->latest()->content()['buyer']['name'])->toBe($now['buyer']['name']);
+})->with([
+    'the address of the customer' => [fn () => Address::query()->update(['line1' => 'Weg 9', 'city' => 'Neuort']), 'the customer', ['customer'], fn (array $v) => expect($v['buyer']['address'])->toBe('Weg 9, 1000 Neuort, DE')],
+    'the tax case' => [function (): void {
+        CompanyTaxProfile::query()->update(['tax_status' => 'eu_business', 'country_code' => 'AT', 'vat_id' => 'ATU12345678']);
+        Address::query()->update(['country_code' => 'AT']);
+    }, 'the customer, the tax, the total', ['customer', 'tax', 'total'], fn (array $v) => expect($v['gross_minor'])->toBe(400_000)],
+    'the own company' => [fn () => app(Settings::class)->save('invoices', ['street' => 'Teststr. 8'], test()->admin, true), 'your company data', ['seller'], fn (array $v) => expect($v['gross_minor'])->toBe(476_000)],
+    'the language of the document' => [fn () => Company::query()->update(['document_locale' => 'de']), 'language or look of the document', ['document'], fn (array $v) => expect($v['gross_minor'])->toBe(476_000)],
+]);
+
+it('names the quote itself when a colleague saved it, and refuses a mark from before the update (S-1946)', function () {
+    $quote = quoteDraft();
+    $seen = quoteProps($quote)['version']['seen'];
+    $this->put("/quotes/{$quote->id}", quoteData([quoteLine(['unit_price' => '50'])]))->assertSessionHasNoErrors();
+    Sanctum::actingAs($this->admin, ['*']);
+    $this->postJson("/api/v1/quotes/{$quote->id}/send", ['seen' => $seen])->assertStatus(409)->assertJsonPath('changed', ['quote', 'tax', 'total']);
+    $this->postJson("/api/v1/quotes/{$quote->id}/send", ['seen' => substr(quoteSeen($quote)['seen'], 0, 64)])->assertStatus(409)->assertJsonPath('changed', []);
+    expect($quote->latest()->status)->toBe('draft');
+});
+
+it('leaves a sent quote as it was sealed when the customer moves (S-1946)', function () {
+    $quote = quoteSent();
+    $sealed = $quote->latest()->snapshot;
+    $seen = quoteProps($quote)['version']['seen'];
+    Address::query()->update(['line1' => 'Weg 9']);
+    app()->forgetScopedInstances();
+    expect(quoteProps($quote)['version'])->toMatchArray(['seen' => $seen, 'buyer' => ['name' => 'Customer One', 'address' => 'Weg 2, 1000 Ort, DE']]);
+    // It may go out again as it is.
+    $this->post("/quotes/{$quote->id}/send", ['seen' => $seen, 'recipients' => ['buyer@customer.test']])->assertSessionHasNoErrors();
+    expect($quote->latest()->snapshot)->toBe($sealed);
+});
+
+it('answers 404 for sending a quote of another company (S-1946)', function () {
+    $quote = TenantIsolation::inOtherTenant(fn () => Quote::query()->create([
+        'number' => 'Q-1', 'title' => 'Other', 'currency' => 'EUR', 'created_by' => User::factory()->create()->id,
+        'company_id' => Company::query()->create(['number' => 'C-1', 'name' => 'Theirs', 'kind' => 'customer', 'status' => 'active', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf'])->id,
+    ]));
+    $this->post("/quotes/{$quote->getKey()}/send", ['seen' => str_repeat('0', 144)])->assertNotFound();
+    Sanctum::actingAs($this->admin, ['*']);
+    $this->postJson("/api/v1/quotes/{$quote->getKey()}/send", ['seen' => str_repeat('0', 144)])->assertNotFound();
 });
 
 it('drops an accidental next version and keeps the one the customer has', function () {

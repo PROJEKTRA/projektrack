@@ -579,5 +579,7 @@
     "undo_move": "Annuler le déplacement",
     "errors.wbs_moved": "Quelqu’un a modifié l’ordre des lots de travail entre-temps. Vous voyez maintenant l’ordre actuel ; rien n’a été déplacé.",
     "assistant.create_project": "Créer un projet",
-    "assistant.no_company": "Aucun client actif ne porte ce nom ou ce numéro."
+    "assistant.no_company": "Aucun client actif ne porte ce nom ou ce numéro.",
+    "errors.budget_hours": "Saisissez des heures comme 120 ou 37:30, au plus {max}.",
+    "errors.budget_amount": "Saisissez un montant comme 1234.50, au plus {max} et sans plus de décimales que n’en a la devise."
 }

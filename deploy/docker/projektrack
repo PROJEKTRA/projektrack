@@ -4,7 +4,7 @@
 #
 # Operations of a Docker Compose instance (S-0927), run on the host:
 #
-#   ./projektrack install --domain <host> --email <address> [--image <ref>]
+#   ./projektrack install --domain <host> --email <address> --release <folder> | --image <ref>
 #   ./projektrack backup
 #   ./projektrack restore <backup folder name>
 #   ./projektrack update <folder with the files of a release>

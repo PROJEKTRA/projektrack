@@ -40,10 +40,23 @@ updates:
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
 
-  # Monthly: every pull request is a whole CI run.
+  # The images are named with their digest (S-1949), so a repaired one comes only this way. One pull request each.
   - package-ecosystem: docker
     directory: /deploy/docker
     schedule:
-      interval: monthly
+      interval: weekly
     cooldown:
       default-days: 7
+    groups:
+      docker:
+        patterns: ['*']
+
+  - package-ecosystem: docker-compose
+    directories: [/deploy/docker, /deploy/edge]
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      docker-compose:
+        patterns: ['*']

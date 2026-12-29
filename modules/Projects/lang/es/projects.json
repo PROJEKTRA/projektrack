@@ -579,5 +579,7 @@
     "undo_move": "Deshacer el movimiento",
     "errors.wbs_moved": "Alguien cambió entre tanto el orden de los paquetes de trabajo. Ahora ve el orden actual; no se movió nada.",
     "assistant.create_project": "Crear un proyecto",
-    "assistant.no_company": "Ningún cliente activo tiene este nombre o número."
+    "assistant.no_company": "Ningún cliente activo tiene este nombre o número.",
+    "errors.budget_hours": "Introduzca horas como 120 o 37:30, como máximo {max}.",
+    "errors.budget_amount": "Introduzca un importe como 1234.50, como máximo {max} y con no más decimales de los que tiene la moneda."
 }

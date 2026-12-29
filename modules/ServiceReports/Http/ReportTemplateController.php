@@ -41,6 +41,8 @@ class ReportTemplateController extends Controller
         'saved_at' => ['type' => ['string', 'null'], 'format' => 'date-time'],
     ]];
 
+    private const array SAVED = [...self::ROW, 'required' => [...self::ROW['required'], 'unused_parts'], 'properties' => [...self::ROW['properties'], 'unused_parts' => ['type' => 'integer', 'description' => 'How many parts of the file nothing in the document refers to; no report gives them out.']]];
+
     private const array LIST = ['type' => 'object', 'required' => ['data', 'placeholders'], 'properties' => [
         'data' => ['type' => 'array', 'items' => self::ROW],
         'placeholders' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['name', 'meaning', 'required'], 'properties' => ['name' => ['type' => 'string'], 'meaning' => ['type' => 'string'], 'required' => ['type' => 'boolean']]]],
@@ -79,10 +81,13 @@ class ReportTemplateController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $template = $this->save($request)->load('file');
-        Inertia::flash('toast', $this->templates->unnamed($template)
-            ? ['type' => 'warning', 'message' => __('service_reports:template.saved').' '.__('service_reports:template.unnamed')]
-            : ['type' => 'success', 'message' => __('service_reports:template.saved')]);
+        $template = $this->templates->open($this->save($request)->load('file')->file);
+        $unused = $template->unused;
+        $notes = array_filter([
+            ReportTemplates::unnamed($template) ? __('service_reports:template.unnamed') : null,
+            $unused > 0 ? __('service_reports:template.unused', ['count' => $unused]) : null,
+        ]);
+        Inertia::flash('toast', ['type' => $notes === [] ? 'success' : 'warning', 'message' => implode(' ', [__('service_reports:template.saved'), ...$notes])]);
 
         return to_route('service_reports.templates.index');
     }
@@ -118,10 +123,12 @@ class ReportTemplateController extends Controller
         return response()->json(['data' => $this->rows($this->customers($this->currentUser($request))), 'placeholders' => $this->placeholders()]);
     }
 
-    #[ApiOperation(summary: 'Save an own DOCX template of service reports for a customer, a language, both or all. It replaces the one that was there for the same; approved reports keep their files.', scope: 'core:admin', permission: 'core.settings.manage', response: self::ROW, request: self::UPLOAD, requestType: 'multipart/form-data', status: 201, tag: 'service_reports')]
+    #[ApiOperation(summary: 'Save an own DOCX template of service reports for a customer, a language, both or all. It replaces the one that was there for the same; approved reports keep their files.', scope: 'core:admin', permission: 'core.settings.manage', response: self::SAVED, request: self::UPLOAD, requestType: 'multipart/form-data', status: 201, tag: 'service_reports')]
     public function apiStore(Request $request): JsonResponse
     {
-        return response()->json(self::row($this->save($request)->load('file')), 201);
+        $template = $this->save($request)->load('file');
+
+        return response()->json([...self::row($template), 'unused_parts' => $this->templates->open($template->file)->unused], 201);
     }
 
     #[ApiOperation(summary: 'Remove an own DOCX template of service reports; approved reports keep their files.', scope: 'core:admin', permission: 'core.settings.manage', status: 204, tag: 'service_reports', notFound: true)]
