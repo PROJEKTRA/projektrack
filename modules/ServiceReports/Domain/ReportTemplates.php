@@ -176,9 +176,9 @@ final readonly class ReportTemplates
     }
 
     /** Whether the file nowhere asks for the name of the company: it may stand in the letterhead as plain text. */
-    public function unnamed(ReportTemplate $template): bool
+    public static function unnamed(DocxTemplate $template): bool
     {
-        return array_intersect_key($this->open($template->file)->placeholders(), ['seller' => 1, 'signature' => 1]) === [];
+        return array_intersect_key($template->placeholders(), ['seller' => 1, 'signature' => 1]) === [];
     }
 
     private function drop(ReportTemplate $template, User $actor): void

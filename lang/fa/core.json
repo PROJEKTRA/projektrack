@@ -2183,6 +2183,11 @@
     "audit.action.einvoice_inbound.same_cost": "فاکتور دریافتی: مقایسه با یک هزینه",
     "audit.action.expenses.receipt_opened": "هزینه: باز کردن رسید",
     "audit.action.external_sharing.revoked_outside": "اشتراک‌گذاری خارجی: لغو پیوندها به نشانی‌های غیرمجاز",
+    "audit.action.core.sign_in_networks_changed": "ورود: شبکه‌های مجاز تغییر کرد",
+    "audit.action.core.key_changed": "نصب: کلید برنامه تغییر کرد",
+    "audit.action.backup.key_created": "نسخه پشتیبان: کلید رمزگذاری ساخته شد",
+    "audit.area.update": "به‌روزرسانی",
+    "audit.did.look_switched": "جستجوی نسخه‌های جدید روشن یا خاموش شد",
     "audit.action.install.backup_skipped": "به‌روزرسانی: انجام بدون نسخه پشتیبان",
     "audit.action.install.snapshot_trusted": "به‌روزرسانی: نسخه پشتیبان بیرون از برنامه، بررسی‌نشده",
     "audit.action.invoices.cancelled": "فاکتور: لغو",
@@ -2434,6 +2439,8 @@
     "sign_in_networks.internal_help": "نشانی شما از یک شبکه داخلی است. اگر سرور از اینترنت هم در دسترس باشد، شاید همه از همین نشانی دیده شوند و فهرست جلوی کسی را نگیرد. در این صورت گرداننده باید نخست پروکسی را در TRUSTED_PROXIES نام ببرد.",
     "doctor.sign_in_networks_off.title": "فهرست‌های شبکه‌های ورود برقرارند",
     "doctor.sign_in_networks_off.fix": "SIGN_IN_ADDRESSES=off به همه اجازه ورود از هر جا می‌دهد. فهرست را در مدیریت > شبکه‌های ورود درست کنید و سپس این خط را از ‎.env بردارید.",
+    "doctor.visitor_addresses.title": "هر بازدیدکننده با نشانی خودش می‌آید",
+    "doctor.visitor_addresses.fix": "ورودهایی با نشانی شبکهٔ میان پروکسی و برنامه رسیده است، پس بازدیدکنندگان از هم جدا نمی‌شوند: یک نفر با گذرواژه‌های نادرست دیگران را قفل می‌کند و فهرست شبکه‌های ورود همه یا هیچ‌کس را راه می‌دهد. «Visitors over IPv6» را در docs/admin/docker.md ببینید.",
     "doctor.sign_in_networks_proxy.title": "فهرست شبکه‌های ورود فقط با پروکسی نام‌برده کار می‌کند",
     "doctor.sign_in_networks_proxy.fix": "TRUSTED_PROXIES هر تماس‌گیرنده‌ای را پروکسی می‌داند؛ پس هر بازدیدکننده می‌تواند هر نشانی را در سرآیند بنویسد و فهرست شبکه‌های ورود را دور بزند. دقیقاً نشانی پروکسی خود را بنویسید، یا اگر پروکسی ندارید خالی بگذارید."
 }

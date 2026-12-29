@@ -29,12 +29,14 @@ Priprema novog servera korak po korak (host, DNS, edge proxy, e-mail, staging): 
 
 ## Prva instalacija
 
-1. Nabavite image. Provjerite prvo potpisano izdanje (`docs/admin/releases.md`) i koristite image naveden u njegovoj datoteci `image.txt`. Dok ono ne postoji, izgradite image iz korijena repozitorija: `docker build -f deploy/docker/Dockerfile -t projektrack:local .`
+1. Nabavite izdanje. Raspakujte provjereni ZIP (`docs/admin/releases.md`) i stavite `SHA256SUMS`, `SHA256SUMS.sig` i `projektrack-X.Y.Z.image.txt` istog izdanja u prazan folder. Dok potpisano izdanje ne postoji, izgradite image iz korijena repozitorija: `docker build -f deploy/docker/Dockerfile -t projektrack:local .`
 2. U `deploy/docker/` jednom upišite tajne vrijednosti:
 
    ```
-   ./setup.sh --domain app.example.com --email ops@example.com --image projektrack:local
+   ./setup.sh --domain app.example.com --email ops@example.com --release /put/do/foldera
    ```
+
+   Skripta provjerava potpis ključevima iz ZIP-a (`resources/release/public-keys.txt`) i uzima image koji je tamo naveden. Ako image ne odgovara svom potpisu, ništa se ne upisuje i ništa se ne pokreće. Image koji ste sami izgradili nema potpis: navedite ga sa `--image projektrack:local` umjesto `--release`.
 
    Time nastaju `.env` i `backup-identity.txt` (oboje čitljivo samo vama) i folder `backups/`. Svaka tajna vrijednost se generiše; skripta odbija prepisati postojeći `.env`. Ako se mreža `172.31.240.0/24` već koristi na hostu, dodajte `--network 10.99.7` (prva tri dijela slobodne privatne /24 mreže). Gradite iz čistog checkouta: sve u folderu što nije isključeno završava u imageu.
 3. Upišite mail server u redove `MAIL_` datoteke `.env`. Zadan je implicitni TLS na portu 465 (`MAIL_SCHEME=smtps`). Ako server ne dosiže port 465 (neki provajderi ga blokiraju na novim serverima), koristite STARTTLS: `MAIL_SCHEME=smtp` i `MAIL_PORT=587`, i zadržite `MAIL_REQUIRE_TLS=true`, da se mail odbije umjesto da ode čitljiv kad se ponuda TLS-a ukloni usput. `projektrack:tenant:create` odbija rad dok mail server nije postavljen.
@@ -53,7 +55,16 @@ Priprema novog servera korak po korak (host, DNS, edge proxy, e-mail, staging): 
 
 Certifikat se objavljuje u dnevnicima Certificate Transparency; izaberite ime hosta koje se ne može lako pogoditi (infrastrukturni profili, odjeljak 7).
 
-Objavite samo A zapis, bez AAAA zapisa. Mreža servisa je IPv4. Docker bi IPv6 posjetioce prosljeđivao s jednom zajedničkom internom adresom, pa bi ih ograničenja prijave sve brojala kao jednog posjetioca. Lista mreža za prijavu u kojoj je ta adresa tada bi ih sve pustila.
+Server s IPv6: prije nego što objavite AAAA zapis, pogledajte [Posjetioci preko IPv6](#posjetioci-preko-ipv6).
+
+## Posjetioci preko IPv6
+
+Ograničenja prijave, revizijski dnevnik i mreže za prijavu trebaju stvarnu adresu svakog posjetioca. Uz `PROJEKTRACK_IPV6=true` u `.env` mreža servisa ima i IPv6, pa posjetilac preko IPv6 zadržava vlastitu adresu. `setup.sh` upisuje `true` kada server ima izlaz na internet preko IPv6, inače `false`. Tada pored A zapisa objavite i AAAA zapis.
+
+- **Instanca koja već radi:** postavite `PROJEKTRACK_IPV6=true` u `.env`, zatim `docker compose down` i `docker compose up -d`: Docker mijenja mrežu samo kada je ponovo napravi. Vaši podaci ostaju. Iza edge proxyja umjesto toga postavite `EDGE_IPV6=true` u `deploy/edge/.env`. Njegova mreža `edge` može se ponovo napraviti samo dok je ne koristi nijedna druga aplikacija, pa prvo pokrenite `docker compose down` u folderu svake aplikacije, zatim u `deploy/edge/`, i pokrenite ih obrnutim redom.
+- **Server bez IPv6, ili IPv6 isključen u Dockeru** (`"ip6tables": false` u `/etc/docker/daemon.json`): ostavite `false` i objavite samo A zapis, bez AAAA zapisa. Docker bi posjetioce preko IPv6 prosljeđivao s jednom adresom svog gatewaya: jedna osoba s pogrešnim lozinkama zaključala bi sve ostale, a lista mreža za prijavu pustila bi sve ili nikoga.
+
+Provjera sistema upozorava kada je prijava u posljednjem danu stigla s adresom internih mreža (`PROXY_NETWORKS`, postavlja ih `compose.yaml`), a dok i vaša adresa stiže tako, mreže za prijavu se ne mogu uključiti. Aplikacija vjeruje samo proxyju (`PROXY_IP`, a u edge načinu i `EDGE_PROXY_IP`) kada navodi adresu posjetioca, jednako preko IPv4 i IPv6; ono što posjetilac sam upiše u takvo zaglavlje ne vrijedi ništa.
 
 ## Više aplikacija na jednom serveru (edge proxy)
 
@@ -61,7 +72,7 @@ Zadano servisi zauzimaju portove 80 i 443. Da bi Projektrack radio na `app.examp
 
 Na novom Ubuntu hostu (zahtjevi kao gore):
 
-1. DNS: A zapis za svako ime hosta (na primjer `app.example.com` i `other.example.com`) koji pokazuje na host. Bez AAAA zapisa, kao gore.
+1. DNS: A zapis za svako ime hosta (na primjer `app.example.com` i `other.example.com`) koji pokazuje na host. Za IPv6 pogledajte [Posjetioci preko IPv6](#posjetioci-preko-ipv6).
 2. Jednom pokrenite edge servise, u `deploy/edge/`:
 
    ```
@@ -87,6 +98,31 @@ Druga instanca Projektracka na istom hostu: druga kopija izdanja u vlastitom fol
 Upozorenje: postavite `COMPOSE_PROJECT_NAME` u `.env` druge instance prije njenog prvog `docker compose up`. Bez njega druga instanca koristi ime projekta `projektrack` i preuzima kontejnere i volumene zadane instance.
 
 Postojeća instanca prelazi u edge način ovako: oslobodite portove sa `docker compose stop proxy` u `deploy/docker/`, uradite korake 2 i 3, u njen `.env` dodajte tri reda `COMPOSE_FILE`, `EDGE_PROXY_IP` i `EDGE_ALIAS` kako ih piše `setup.sh --edge` i u `deploy/docker/` pokrenite `docker compose up -d`.
+
+## Ograničenja i prava svakog dijela
+
+Svaki dio smije koristiti samo toliko memorije, procesora i procesa. Dio koji želi više zaustavlja se i sam ponovo pokreće, a ostali rade dalje. Vrijednosti su gornje granice koje odgovaraju serveru s 4 GB; da promijenite neku, upišite red u `.env` i pokrenite `docker compose up -d`.
+
+| Dio | Memorija | Procesori | Procesi |
+|---|---|---|---|
+| `proxy` | `PROXY_MEMORY=256m` | `PROXY_CPUS=1` | `PROXY_PIDS=200` |
+| `app` | `APP_MEMORY=1536m` | `APP_CPUS=2` | `APP_PIDS=300` |
+| `worker`, `scheduler`, `migrate`, `backup`, `restore`, `snapshot`, svaki | `JOB_MEMORY=512m` | `JOB_CPUS=1` | `JOB_PIDS=200` |
+| `db` | `DB_MEMORY=1g` | `DB_CPUS=2` | `DB_PIDS=500` |
+| `redis` | `REDIS_MEMORY=512m` | `REDIS_CPUS=1` | `REDIS_PIDS=100` |
+| `clamav` | `CLAMAV_MEMORY=4g` | `CLAMAV_CPUS=1` | `CLAMAV_PIDS=200` |
+| `validator` | `VALIDATOR_MEMORY=1g` | `VALIDATOR_CPUS=1` | `VALIDATOR_PIDS=200` |
+| `edge` (u `deploy/edge/.env`) | `EDGE_MEMORY=256m` | `EDGE_CPUS=1` | `EDGE_PIDS=200` |
+
+Server s jednim procesorom: Docker odbija više procesora nego što ih ima, pa postavite `APP_CPUS=1` i `DB_CPUS=1`.
+
+Prava koja ostaju, i zašto:
+
+- `proxy` i `edge`: `NET_BIND_SERVICE`, da odgovaraju na portovima 80 i 443.
+- `clamav`: `CHOWN`, `SETGID` i `SETUID`; pokreće se kao root i predaje rad svom korisniku.
+- Svi ostali, i baza i keš: nijedno. Ne pokreću se kao root, nijedan dio ne može kasnije dobiti pravo, i u njihov datotečni sistem se ne može pisati. Baza piše samo u svoje podatke, svoj folder za privremene datoteke i folder svog socketa, a keš samo u svoje podatke.
+
+Svaki image je naveden sa svojim digestom, pa niko ne može podmetnuti drugi.
 
 ## E-fakture po službenim pravilima
 
@@ -222,6 +258,12 @@ Ako neki korak ne uspije, naredba vraća snimak, pokreće prethodnu verziju, pro
 
 Ako je nova verzija ispravna, ali se neki servis nakon toga ne pokrene, povratka više nema, jer su korisnici možda već upisali podatke; naredba to kaže.
 
+### Prije ažuriranja na 0.31
+
+- **Kopirajte nove datoteke iz `deploy/docker/`** (i `deploy/edge/`) iz provjerenog ZIP-a izdanja, prije ili poslije ažuriranja. Ograničenja, mala prava baze i keša, digesti i IPv6 su u tim datotekama; `./projektrack update` zamjenjuje samo image. Bez njih sve radi kao i do sada. Zatim pokrenite `docker compose up -d`, što dijelove pravi ponovo s vašim podacima.
+- **Vaš `.env` ostaje kakav jeste.** Svaka nova postavka ima vrijednost i bez njega. Vlastiti `CADDY_IMAGE`, `MARIADB_IMAGE`, `VALKEY_IMAGE`, `CLAMAV_IMAGE` ili `VALIDATOR_IMAGE` i dalje važi; bez njega dobijate image s digestom.
+- **Posjetioci preko IPv6:** pogledajte [Posjetioci preko IPv6](#posjetioci-preko-ipv6). Ostaje isključeno dok ga ne uključite.
+
 ### Prije ažuriranja na 0.24
 
 - **Izbrisani zadaci i komentari trajno se uklanjaju.** Od 0.24 uklanjaju se 90 dana nakon brisanja. Prvo pokretanje, u noći nakon ažuriranja, uklanja sve što je izbrisano prije više od 90 dana, ma koliko staro bilo. To se ne može poništiti. Treba li nekome još izbrisani zadatak ili komentar? Kopirajte s hosta backup napravljen prije ažuriranja, jer se stariji folderi uklanjaju nakon 14 dana; samo tamo još postoji. Zadaci s knjiženim vremenom zadržavaju broj i naslov, ali gube opis, komentare i datoteke.
@@ -261,7 +303,7 @@ Skener je na vlastitoj mreži kojoj se pridružuju web aplikacija, worker i sche
 
 | Naredba | Šta radi |
 |---|---|
-| `./projektrack install --domain ... --email ... --image ...` | Upisuje tajne vrijednosti (`setup.sh`) |
+| `./projektrack install --domain ... --email ... --release <folder>` | Provjerava potpis imagea i upisuje tajne vrijednosti (`setup.sh`) |
 | `./projektrack backup` | Jedan šifrovani backup odmah |
 | `./projektrack restore <backup>` | Vraća backup u praznu instancu i pokreće je |
 | `./projektrack update <folder>` | Ažuriranje s automatskim povratkom |

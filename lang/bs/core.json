@@ -2183,6 +2183,11 @@
     "audit.action.einvoice_inbound.same_cost": "Ulazna faktura: poređenje s troškom",
     "audit.action.expenses.receipt_opened": "Trošak: otvaranje računa",
     "audit.action.external_sharing.revoked_outside": "Vanjsko dijeljenje: opoziv linkova za nedozvoljene adrese",
+    "audit.action.core.sign_in_networks_changed": "Prijava: dozvoljene mreže promijenjene",
+    "audit.action.core.key_changed": "Instalacija: ključ aplikacije promijenjen",
+    "audit.action.backup.key_created": "Backup: ključ za šifriranje napravljen",
+    "audit.area.update": "Nadogradnja",
+    "audit.did.look_switched": "traženje novih verzija uključeno ili isključeno",
     "audit.action.install.backup_skipped": "Ažuriranje: izvršeno bez backupa",
     "audit.action.install.snapshot_trusted": "Ažuriranje: backup izvan aplikacije, bez provjere",
     "audit.action.invoices.cancelled": "Faktura: storniranje",
@@ -2434,6 +2439,8 @@
     "sign_in_networks.internal_help": "Vaša adresa pripada internoj mreži. Ako se server može otvoriti i s interneta, možda svi izgledaju kao da dolaze s te adrese, pa lista nikoga ne zadržava. Tada operater prvo mora navesti proxy u TRUSTED_PROXIES.",
     "doctor.sign_in_networks_off.title": "Liste mreža za prijavu važe",
     "doctor.sign_in_networks_off.fix": "SIGN_IN_ADDRESSES=off dozvoljava svima prijavu odakle god. Ispravite listu pod Administracija > Mreže za prijavu, zatim uklonite taj red iz .env.",
+    "doctor.visitor_addresses.title": "Svaki posjetilac dolazi sa svojom adresom",
+    "doctor.visitor_addresses.fix": "Prijave su stigle s adresom mreže između proxyja i aplikacije, pa se posjetioci ne mogu razlikovati: jedna osoba s pogrešnim lozinkama zaključava ostale, a lista mreža za prijavu pušta sve ili nikoga. Pogledajte „Posjetioci preko IPv6“ u docs/admin/bs/docker.md.",
     "doctor.sign_in_networks_proxy.title": "Lista mreža za prijavu važi samo s imenovanim proxyjem",
     "doctor.sign_in_networks_proxy.fix": "TRUSTED_PROXIES svakoga ko se javi smatra proxyjem, pa posjetilac može u zaglavlje upisati bilo koju adresu i zaobići liste mreža za prijavu. Navedite baš adresu svog proxyja ili ostavite prazno ako ga nema."
 }

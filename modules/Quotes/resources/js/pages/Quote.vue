@@ -688,6 +688,11 @@ function errorsOf(form: { errors: unknown }) {
                 ><bdi>{{ version.decision_note }}</bdi></span
             >
         </p>
+        <p v-if="version.buyer" class="text-sm" data-test="quote-buyer">
+            {{ $t('quotes:buyer') }}
+            <bdi>{{ version.buyer.name }}</bdi>,
+            <bdi>{{ version.buyer.address }}</bdi>
+        </p>
         <p v-if="version.intro" class="text-sm whitespace-pre-line">
             <bdi>{{ version.intro }}</bdi>
         </p>
@@ -939,6 +944,27 @@ function errorsOf(form: { errors: unknown }) {
         :processing="send.processing"
         @submit="sendNow"
     >
+        <div
+            v-if="errorsOf(send).quote"
+            class="space-y-1 rounded-lg border p-3 text-sm sm:col-span-2"
+            data-test="send-changed"
+        >
+            <InputError :message="errorsOf(send).quote" />
+            <template v-if="version.buyer">
+                <p>
+                    <bdi>{{ version.buyer.name }}</bdi>
+                </p>
+                <p>
+                    <bdi>{{ version.buyer.address }}</bdi>
+                </p>
+            </template>
+            <p v-if="version.gross_minor !== null">
+                {{ $t('quotes:tax') }}
+                <bdi>{{ money(version.gross_minor - version.net_minor) }}</bdi>,
+                {{ $t('quotes:gross') }}
+                <bdi>{{ money(version.gross_minor) }}</bdi>
+            </p>
+        </div>
         <p v-if="recipients.length === 0" class="text-sm sm:col-span-2">
             {{ $t('quotes:recipients_none') }}
         </p>
@@ -1020,7 +1046,6 @@ function errorsOf(form: { errors: unknown }) {
             </p>
             <InputError :message="errorsOf(send).message" />
         </div>
-        <InputError class="sm:col-span-2" :message="errorsOf(send).quote" />
     </FormDialog>
 
     <FormDialog

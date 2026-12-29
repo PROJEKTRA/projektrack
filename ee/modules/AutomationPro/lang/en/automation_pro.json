@@ -163,5 +163,6 @@
     "rights.connections_manage": "Manage connections of rules",
     "rights.connections_manage_help": "Set up other systems that rules may call or that may start a rule, with their secret keys. Does not include writing the rules.",
     "rights.send": "Let rules send outside",
-    "rights.send_help": "Own rules may send mails to addresses outside the company and pass data on to other systems. Also needs \"Create and change rules\"."
+    "rights.send_help": "Own rules may send mails to addresses outside the company and pass data on to other systems. Also needs \"Create and change rules\".",
+    "errors.price_unread": "The price cannot be read. An amount has at most two digits after the point, for example 450.00."
 }

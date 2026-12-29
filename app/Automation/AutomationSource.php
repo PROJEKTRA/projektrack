@@ -17,10 +17,11 @@ use Illuminate\Validation\ValidationException;
  * for a rule it does as the person the rule belongs to, with the same checks
  * as for that person at the screen.
  *
- * Keys are kept in the rules of companies, so they never change.
+ * Keys are kept in the rules of companies, so they never change. An "amount" is kept with a point, or holds words
+ * that are filled in later; what can be read is up to wrong().
  *
  * @phpstan-type Option array{value: string, text: string}
- * @phpstan-type Setting array{key: string, label: string, name?: string, kind: 'text'|'long'|'number'|'decimal'|'choice'|'choices'|'query'|'steps', required: bool, options?: list<Option>, words?: false, range?: array{min: string, max: string, digits: int, error: string}}
+ * @phpstan-type Setting array{key: string, label: string, name?: string, kind: 'text'|'long'|'number'|'decimal'|'amount'|'choice'|'choices'|'query'|'steps', required: bool, options?: list<Option>, words?: false, range?: array{min: string, max: string, digits: int, error: string}}
  * @phpstan-type Trigger array{key: string, label: string, items: string|null, permission: string, also?: list<string>, settings: list<Setting>, values: list<string>, manual?: bool}
  * @phpstan-type Action array{key: string, label: string, items: string|null, settings: list<Setting>}
  * @phpstan-type Field array{key: string, label: string, kind: 'money'|'number'|'choices', unit?: int, options?: list<Option>}
@@ -152,7 +153,8 @@ abstract class AutomationSource
     }
 
     /**
-     * What does not fit together in the settings of a step, asked when the rule is saved.
+     * What does not fit together in the settings of a step, asked when the rule is saved, and again wherever a rule
+     * from before is shown.
      *
      * @param  array<string, mixed>  $settings
      * @return array{0: string, 1: string}|null setting and message

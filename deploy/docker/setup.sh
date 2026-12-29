@@ -7,8 +7,12 @@
 # the backup key pair: the public key goes into .env, the private key into
 # backup-identity.txt, which belongs off this host (see docs/admin/docker.md).
 #
-#   ./setup.sh --domain app.example.com --email ops@example.com [--image <ref>]
+#   ./setup.sh --domain app.example.com --email ops@example.com --release <folder>
+#   ./setup.sh --domain app.example.com --email ops@example.com --image <ref>
 #
+# --release: a folder with SHA256SUMS, SHA256SUMS.sig and projektrack-X.Y.Z.image.txt of a release. The image named
+# there is used after the signature was checked with the keys beside this script (S-1949). --image is for an image of
+# your own; one of the maker is taken only with --release.
 # --edge: behind the shared edge proxy of deploy/edge (compose.edge.yaml);
 # --edge-ip <address> is its address in the network "edge" (172.31.250.10).
 set -Eeuo pipefail
@@ -20,6 +24,8 @@ fail() { echo "setup: $*" >&2; exit 1; }
 domain=''
 email=''
 image="${PROJEKTRACK_IMAGE:-projektrack:local}"
+repository="${PROJEKTRACK_REPOSITORY:-ghcr.io/projektra/projektrack}"
+release=''
 # Frontend network: the proxy has a fixed address below the range Docker
 # hands out dynamically, so no other container can ever take it.
 prefix='172.31.240'
@@ -31,6 +37,7 @@ while [[ $# -gt 0 ]]; do
         --domain) domain="${2:-}"; shift 2 ;;
         --email) email="${2:-}"; shift 2 ;;
         --image) image="${2:-}"; shift 2 ;;
+        --release) release="${2:-}"; [[ -d "${release}" ]] || fail 'Give --release as the folder with the files of the release.'; shift 2 ;;
         --network) prefix="${2:-}"; shift 2 ;;
         --edge) edge=1; shift ;;
         --edge-ip) edge_ip="${2:-}"; shift 2 ;;
@@ -50,6 +57,9 @@ fi
 subnet="${prefix}.0/24"
 ip_range="${prefix}.128/25"
 proxy_ip="${prefix}.10"
+# With IPv6 on the server, visitors over IPv6 keep their own address (S-1950).
+ipv6=false
+if [[ -n "$(ip -6 route show default 2>/dev/null || true)" ]]; then ipv6=true; fi
 
 domain="${domain,,}"
 [[ "${domain}" =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$ ]] || fail 'Give the host name with --domain, for example app.example.com.'
@@ -60,6 +70,29 @@ domain="${domain,,}"
 command -v docker >/dev/null || fail 'Docker is not installed.'
 
 umask 077
+
+if [[ -n "${release}" ]]; then
+    [[ -f ../release/verify.sh && -f ../../resources/release/public-keys.txt ]] \
+        || fail 'The check needs deploy/release/ and resources/release/ of the release ZIP, in the same places as there. Nothing was started.'
+    command -v openssl >/dev/null || fail 'openssl is needed to check the signature. Nothing was started.'
+    # A private copy, so nothing changes between the check and its use.
+    copy="$(mktemp -d)"
+    trap 'rm -rf "${copy}"' EXIT
+    names=("${release}"/projektrack-*.image.txt)
+    [[ ${#names[@]} -eq 1 && -f "${names[0]}" && -f "${release}/SHA256SUMS" && -f "${release}/SHA256SUMS.sig" ]] \
+        || fail 'The folder must hold SHA256SUMS, SHA256SUMS.sig and the image.txt of exactly one release.'
+    cp "${names[0]}" "${release}/SHA256SUMS" "${release}/SHA256SUMS.sig" "${copy}/"
+    file="${names[0]##*/}"
+    ../release/verify.sh "${copy}" ../../resources/release/public-keys.txt "${file}" >/dev/null 2>&1 \
+        || fail 'The image is not from the maker: the release is not signed by a trusted key, or it was changed. Nothing was started.'
+    image="$(cat "${copy}/${file}")"
+    [[ "${image}" == "${repository}@sha256:"* && "${image##*@sha256:}" =~ ^[0-9a-f]{64}$ ]] \
+        || fail "The release names no image of ${repository}. Nothing was started."
+elif [[ "${image}" == "${repository}" || "${image}" == "${repository}"[:@]* ]]; then
+    fail 'The signature of this image was not checked. Give the folder of its release with --release (docs/admin/docker.md). Nothing was started.'
+else
+    echo "setup: ${image} is taken as an image of your own; no signature was checked." >&2
+fi
 
 # Letters and digits only, so no value needs quoting anywhere.
 secret() { LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom 2>/dev/null | head -c "${1:-40}" || true; }
@@ -102,6 +135,8 @@ BACKUP_HMAC_KEY=${backup_hmac_key}
 PROJEKTRACK_SUBNET=${subnet}
 PROJEKTRACK_IP_RANGE=${ip_range}
 PROXY_IP=${proxy_ip}
+# true when the server has IPv6: visitors keep their own address (docs/admin/docker.md, "Visitors over IPv6").
+PROJEKTRACK_IPV6=${ipv6}
 
 # Who may ask GET /health (addresses or CIDR ranges, comma-separated).
 HEALTH_ALLOWED_IPS=127.0.0.1

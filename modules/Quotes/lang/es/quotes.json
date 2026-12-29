@@ -356,5 +356,13 @@
     "assistant.draft": "Se crea un borrador. No se envía nada. El programa fija el número, la validez y el impuesto.",
     "no_lines": "Este presupuesto aún no tiene partidas.",
     "add_lines": "Añadir partidas",
-    "tax": "Impuesto"
+    "tax": "Impuesto",
+    "buyer": "Para:",
+    "errors.changed_parts": "No enviado: desde que abrió la oferta ha cambiado: {parts}. Revísela como está ahora y luego envíela.",
+    "changed.quote": "la propia oferta",
+    "changed.customer": "el cliente",
+    "changed.seller": "los datos de su empresa",
+    "changed.tax": "el impuesto",
+    "changed.total": "el total",
+    "changed.document": "el idioma o el aspecto del documento"
 }

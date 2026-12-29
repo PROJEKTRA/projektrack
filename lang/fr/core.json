@@ -2183,6 +2183,11 @@
     "audit.action.einvoice_inbound.same_cost": "Facture fournisseur : comparaison avec une dépense",
     "audit.action.expenses.receipt_opened": "Dépense : justificatif ouvert",
     "audit.action.external_sharing.revoked_outside": "Partage externe : révocation des liens vers des adresses non autorisées",
+    "audit.action.core.sign_in_networks_changed": "Connexion : réseaux autorisés modifiés",
+    "audit.action.core.key_changed": "Installation : clé de l'application modifiée",
+    "audit.action.backup.key_created": "Sauvegarde : clé de chiffrement créée",
+    "audit.area.update": "Mise à jour",
+    "audit.did.look_switched": "recherche de nouvelles versions activée ou désactivée",
     "audit.action.install.backup_skipped": "Mise à jour : effectuée sans sauvegarde",
     "audit.action.install.snapshot_trusted": "Mise à jour : sauvegarde hors de l’application, non vérifiée",
     "audit.action.invoices.cancelled": "Facture : annulation",
@@ -2434,6 +2439,8 @@
     "sign_in_networks.internal_help": "Votre adresse appartient à un réseau interne. Si le serveur est aussi accessible depuis Internet, tout le monde semble peut-être venir de cette adresse et la liste n’arrête personne. L’exploitant doit alors d’abord nommer le proxy dans TRUSTED_PROXIES.",
     "doctor.sign_in_networks_off.title": "Les listes des réseaux de connexion comptent",
     "doctor.sign_in_networks_off.fix": "SIGN_IN_ADDRESSES=off laisse tout le monde se connecter de partout. Corrigez la liste sous Administration > Réseaux de connexion, puis retirez la ligne de .env.",
+    "doctor.visitor_addresses.title": "Chaque visiteur arrive avec sa propre adresse",
+    "doctor.visitor_addresses.fix": "Des connexions sont arrivées avec l'adresse du réseau entre le proxy et l'application ; les visiteurs ne peuvent donc pas être distingués : une personne avec de mauvais mots de passe bloque les autres, et une liste de réseaux de connexion laisse entrer tout le monde ou personne. Voir « Visitors over IPv6 » dans docs/admin/docker.md.",
     "doctor.sign_in_networks_proxy.title": "Une liste de réseaux de connexion ne vaut qu’avec un proxy nommé",
     "doctor.sign_in_networks_proxy.fix": "TRUSTED_PROXIES prend quiconque appelle pour un proxy : un visiteur peut écrire n’importe quelle adresse dans l’en-tête et contourner les listes de réseaux de connexion. Nommez exactement l’adresse de votre proxy, ou laissez vide s’il n’y en a pas."
 }

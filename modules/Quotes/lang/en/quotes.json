@@ -356,5 +356,13 @@
     "assistant.draft": "A draft is made. Nothing is sent. The program sets the number, the validity and the tax.",
     "no_lines": "This quote has no items yet.",
     "add_lines": "Add items",
-    "tax": "Tax"
+    "tax": "Tax",
+    "buyer": "To:",
+    "errors.changed_parts": "Not sent: since you opened the quote, this changed: {parts}. Look at it as it is now, then send it.",
+    "changed.quote": "the quote itself",
+    "changed.customer": "the customer",
+    "changed.seller": "your company data",
+    "changed.tax": "the tax",
+    "changed.total": "the total",
+    "changed.document": "language or look of the document"
 }

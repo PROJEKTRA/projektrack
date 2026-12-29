@@ -163,5 +163,6 @@
     "rights.connections_manage": "Upravljanje vezama za pravila",
     "rights.connections_manage_help": "Podešavanje drugih sistema koje pravila smiju pozvati ili koji smiju pokrenuti pravilo, s njihovim tajnim ključevima. Pisanje samih pravila nije uključeno.",
     "rights.send": "Slanje izvan firme iz pravila",
-    "rights.send_help": "Vlastita pravila smiju slati e-mailove na adrese izvan firme i prosljeđivati podatke drugim sistemima. Potrebno je i pravo „Kreiranje i izmjena pravila“."
+    "rights.send_help": "Vlastita pravila smiju slati e-mailove na adrese izvan firme i prosljeđivati podatke drugim sistemima. Potrebno je i pravo „Kreiranje i izmjena pravila“.",
+    "errors.price_unread": "Cijena se ne može pročitati. Iznos ima najviše dvije cifre iza zareza, na primjer 450,00."
 }

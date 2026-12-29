@@ -171,5 +171,6 @@
     "rights.run_manual": "Ručno pokretanje pravila",
     "rights.run_manual_help": "Pokretanje pravila na zadatku, ako je pravilo za to napravljeno. Ono radi s pravima osobe kojoj pripada, pa može uraditi više od osobe koja ga pokrene.",
     "rights.logs_view": "Pregled izvršavanja pravila",
-    "rights.logs_view_help": "Prikazuje kada se pravilo izvršilo, šta je uradilo i šta nije uspjelo. Potrebno je i pravo „Pregled pravila“."
+    "rights.logs_view_help": "Prikazuje kada se pravilo izvršilo, šta je uradilo i šta nije uspjelo. Potrebno je i pravo „Pregled pravila“.",
+    "to_step": "Idi na korak"
 }

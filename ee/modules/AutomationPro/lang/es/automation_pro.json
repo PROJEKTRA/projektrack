@@ -163,5 +163,6 @@
     "rights.connections_manage": "Gestionar conexiones de reglas",
     "rights.connections_manage_help": "Configurar otros sistemas a los que las reglas pueden llamar o que pueden iniciar una regla, con sus claves secretas. No incluye escribir las reglas.",
     "rights.send": "Enviar al exterior con reglas",
-    "rights.send_help": "Las reglas propias pueden enviar correos a direcciones ajenas a la empresa y pasar datos a otros sistemas. También requiere «Crear y modificar reglas»."
+    "rights.send_help": "Las reglas propias pueden enviar correos a direcciones ajenas a la empresa y pasar datos a otros sistemas. También requiere «Crear y modificar reglas».",
+    "errors.price_unread": "El precio no se puede leer. Un importe tiene como máximo dos cifras decimales, por ejemplo 450.00."
 }

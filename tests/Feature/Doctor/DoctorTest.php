@@ -20,6 +20,7 @@ use App\Models\User;
 use App\Notifications\TestMail;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
+use Illuminate\Http\Request as HttpRequest;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -575,4 +576,31 @@ it('turns a finding source that throws into one critical finding and still runs 
         expect(__('core:doctor.finding_source.title', [], $locale))->not->toBe('core:doctor.finding_source.title')
             ->and(__('core:doctor.finding_source.fix', [], $locale))->not->toBe('core:doctor.finding_source.fix');
     }
+});
+
+it('warns while sign-ins come from the address of the gateway, and only who runs the server learns it (S-1950)', function () {
+    workingScanner();
+    fakeInstance();
+    config(['projektrack.proxy_networks' => '172.31.240.0/24', 'trustedproxy.proxies' => '172.31.240.10']);
+    $admin = doctorAdmin();
+    $from = function (string $visitor) use ($admin): void {
+        $this->withServerVariables(['REMOTE_ADDR' => '172.31.240.10', 'HTTP_X_FORWARDED_FOR' => $visitor])->post(route('login.store'), ['email' => $admin->email, 'password' => 'wrong']);
+        HttpRequest::setTrustedProxies([], HttpRequest::HEADER_X_FORWARDED_FOR);
+    };
+    $check = fn (): Finding => collect(app(Doctor::class)->run(DOCTOR_BASE))->firstOrFail('check', 'visitor_addresses');
+    $from('2001:db8::25');
+    expect(AuditEntry::query()->where('action', 'auth.login_failed')->sole()->ip_address)->toBe('2001:db8::25')
+        ->and($check()->ok)->toBeTrue();
+    $from('172.31.240.1');
+    expect($check())->ok->toBeFalse()->severity->toBe(Finding::WARNING)->detail->toBe('172.31.240.1')
+        ->and(__($check()->fix()))->toContain('docs/admin/bs/docker.md');
+
+    $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1'])->actingAs($admin)->get('/admin/doctor')->assertOk()->assertSee('172.31.240.1');
+    $amra = User::factory()->withTwoFactor()->create();
+    app(RoleManager::class)->assign($amra, Role::query()->where('key', 'employee')->firstOrFail());
+    app()->forgetScopedInstances();
+    $this->actingAs($amra)->get('/admin/doctor')->assertForbidden()->assertDontSee('172.31.240.1');
+    // The day after it is gone, once the server hands on the real addresses.
+    $this->travel(25)->hours();
+    expect($check()->ok)->toBeTrue();
 });

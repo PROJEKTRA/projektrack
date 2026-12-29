@@ -356,5 +356,13 @@
     "assistant.draft": "Un brouillon est créé. Rien n’est envoyé. Le programme fixe le numéro, la validité et la taxe.",
     "no_lines": "Ce devis n'a pas encore de lignes.",
     "add_lines": "Ajouter des lignes",
-    "tax": "Taxe"
+    "tax": "Taxe",
+    "buyer": "À :",
+    "errors.changed_parts": "Non envoyé : depuis que vous avez ouvert l’offre, ceci a changé : {parts}. Vérifiez-la telle qu’elle est maintenant, puis envoyez-la.",
+    "changed.quote": "l’offre elle-même",
+    "changed.customer": "le client",
+    "changed.seller": "les données de votre entreprise",
+    "changed.tax": "la taxe",
+    "changed.total": "le total",
+    "changed.document": "la langue ou l’aspect du document"
 }

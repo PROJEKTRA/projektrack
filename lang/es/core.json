@@ -2183,6 +2183,11 @@
     "audit.action.einvoice_inbound.same_cost": "Factura recibida: comparación con un gasto",
     "audit.action.expenses.receipt_opened": "Gasto: recibo abierto",
     "audit.action.external_sharing.revoked_outside": "Uso compartido externo: revocación de enlaces a direcciones no permitidas",
+    "audit.action.core.sign_in_networks_changed": "Inicio de sesión: redes permitidas modificadas",
+    "audit.action.core.key_changed": "Instalación: clave de la aplicación modificada",
+    "audit.action.backup.key_created": "Copia de seguridad: clave de cifrado creada",
+    "audit.area.update": "Actualización",
+    "audit.did.look_switched": "búsqueda de nuevas versiones activada o desactivada",
     "audit.action.install.backup_skipped": "Actualización: realizada sin copia de seguridad",
     "audit.action.install.snapshot_trusted": "Actualización: copia de seguridad fuera de la aplicación, no comprobada",
     "audit.action.invoices.cancelled": "Factura: anulación",
@@ -2434,6 +2439,8 @@
     "sign_in_networks.internal_help": "Su dirección pertenece a una red interna. Si el servidor también es accesible desde Internet, quizá todos parezcan venir de esta dirección y la lista no detiene a nadie. En ese caso, el operador debe indicar primero el proxy en TRUSTED_PROXIES.",
     "doctor.sign_in_networks_off.title": "Las listas de redes de acceso cuentan",
     "doctor.sign_in_networks_off.fix": "SIGN_IN_ADDRESSES=off permite a todos iniciar sesión desde cualquier lugar. Corrija la lista en Administración > Redes de acceso y quite después la línea de .env.",
+    "doctor.visitor_addresses.title": "Cada visitante llega con su propia dirección",
+    "doctor.visitor_addresses.fix": "Hubo inicios de sesión con la dirección de la red entre el proxy y la aplicación, así que no se puede distinguir a los visitantes: una persona con contraseñas erróneas bloquea a las demás, y una lista de redes de acceso deja entrar a todos o a nadie. Consulte «Visitors over IPv6» en docs/admin/docker.md.",
     "doctor.sign_in_networks_proxy.title": "Una lista de redes de acceso solo vale con un proxy indicado",
     "doctor.sign_in_networks_proxy.fix": "TRUSTED_PROXIES toma por proxy a cualquiera que llame, así que un visitante puede escribir cualquier dirección en la cabecera y eludir las listas de redes de acceso. Indique exactamente la dirección de su proxy, o déjelo vacío si no hay ninguno."
 }

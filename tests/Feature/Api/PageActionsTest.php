@@ -72,7 +72,7 @@ const PA_ONLY_PAGES = [
     // Nobody else is asked for a secret, and what leaves for a provider of AI is chosen by a person.
     'admin.integrations.providers.store' => 'secret of a provider', 'einvoice_inbound.mailbox.' => 'password of a mailbox', 'ai.providers.store' => 'secret of a provider', 'ai.providers.update' => 'secret of a provider', 'ai.providers.destroy' => 'providers of AI', 'ai.providers.try' => 'a question to a provider',
     'ai.update' => 'what is sent to a provider', 'ai.uses.update' => 'what is sent to a provider',
-    'admin.license.store' => 'the license of the installation', 'admin.license.trial' => 'the trial of the installation', 'admin.addresses.primary' => 'the main address of the company', 'admin.sign_in_networks.update' => 'from where people get in', 'admin.data_reset.' => 'wiping data (S-1743)',
+    'admin.license.store' => 'the license of the installation', 'admin.license.trial' => 'the trial of the installation', 'admin.addresses.primary' => 'the main address of the company', 'admin.sign_in_networks.update' => 'from where people get in', 'admin.data_reset.' => 'wiping data (S-1743)', 'admin.updates.' => 'the software of the installation, changed by a person (S-1878)',
     'crm.companies.vat_check' => 'a question to a public office, asked by a person',
     // No action of its own, or an address that is none of the pages.
     'start.skip' => 'hints of the start page', 'invoices.live_sample' => 'picture beside the form',

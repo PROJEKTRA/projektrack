@@ -43,7 +43,7 @@ It checks the signature with the release keys shipped with the running release, 
 
 ## Verify an image before running it
 
-Verify `projektrack-X.Y.Z.image.txt` as above (`sha256sum -c` then names it), and run the image by the digest in that file. An update does both: `./projektrack update <folder>` (`docs/admin/docker.md`).
+Verify `projektrack-X.Y.Z.image.txt` as above (`sha256sum -c` then names it), and run the image by the digest in that file. A first installation and an update do both: `./projektrack install --release <folder>` and `./projektrack update <folder>` (`docs/admin/docker.md`).
 
 ## Release key (maintainers)
 

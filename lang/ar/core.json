@@ -2183,6 +2183,11 @@
     "audit.action.einvoice_inbound.same_cost": "الفاتورة الواردة: مقارنة مع مصروف",
     "audit.action.expenses.receipt_opened": "المصروف: فتح الإيصال",
     "audit.action.external_sharing.revoked_outside": "المشاركة الخارجية: إبطال الروابط إلى عناوين غير مسموح بها",
+    "audit.action.core.sign_in_networks_changed": "تسجيل الدخول: تغيير الشبكات المسموح بها",
+    "audit.action.core.key_changed": "التثبيت: تغيير مفتاح التطبيق",
+    "audit.action.backup.key_created": "النسخة الاحتياطية: إنشاء مفتاح التشفير",
+    "audit.area.update": "التحديث",
+    "audit.did.look_switched": "تشغيل البحث عن الإصدارات الجديدة أو إيقافه",
     "audit.action.install.backup_skipped": "التحديث: تنفيذ دون نسخة احتياطية",
     "audit.action.install.snapshot_trusted": "التحديث: نسخة احتياطية خارج التطبيق دون تحقق",
     "audit.action.invoices.cancelled": "الفاتورة: إلغاء",
@@ -2434,6 +2439,8 @@
     "sign_in_networks.internal_help": "ينتمي عنوانك إلى شبكة داخلية. إذا كان الوصول إلى الخادم ممكنًا من الإنترنت أيضًا، فقد يبدو الجميع كأنهم يأتون من هذا العنوان ولا تمنع القائمة أحدًا. عندئذ على المشغّل أن يذكر الوكيل أولًا في TRUSTED_PROXIES.",
     "doctor.sign_in_networks_off.title": "قوائم شبكات تسجيل الدخول سارية",
     "doctor.sign_in_networks_off.fix": "يسمح SIGN_IN_ADDRESSES=off للجميع بتسجيل الدخول من أي مكان. صحّح القائمة في الإدارة > شبكات تسجيل الدخول، ثم أزل السطر من ‎.env.",
+    "doctor.visitor_addresses.title": "كل زائر يصل بعنوانه الخاص",
+    "doctor.visitor_addresses.fix": "وصلت عمليات تسجيل دخول بعنوان الشبكة الواقعة بين الوكيل والتطبيق، فلا يمكن تمييز الزوار: شخص واحد بكلمات مرور خاطئة يقفل الباب على الآخرين، وقائمة شبكات تسجيل الدخول تُدخل الجميع أو لا أحد. انظر \"Visitors over IPv6\" في docs/admin/docker.md.",
     "doctor.sign_in_networks_proxy.title": "لا تسري قائمة شبكات تسجيل الدخول إلا مع وكيل مذكور",
     "doctor.sign_in_networks_proxy.fix": "يعدّ TRUSTED_PROXIES كل من يتصل وكيلًا، فيستطيع أي زائر كتابة أي عنوان في الترويسة وتجاوز قوائم شبكات تسجيل الدخول. اذكر عنوان وكيلك بالذات، أو اتركه فارغًا إن لم يوجد وكيل."
 }

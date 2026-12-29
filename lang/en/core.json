@@ -2183,6 +2183,11 @@
     "audit.action.einvoice_inbound.same_cost": "Incoming invoice: comparison with an expense",
     "audit.action.expenses.receipt_opened": "Expense: receipt opened",
     "audit.action.external_sharing.revoked_outside": "External sharing: links to addresses not allowed revoked",
+    "audit.action.core.sign_in_networks_changed": "Sign-in: allowed networks changed",
+    "audit.action.core.key_changed": "Installation: application key changed",
+    "audit.action.backup.key_created": "Backup: key for encrypting created",
+    "audit.area.update": "Update",
+    "audit.did.look_switched": "look for new versions switched on or off",
     "audit.action.install.backup_skipped": "Update: made without a backup",
     "audit.action.install.snapshot_trusted": "Update: backup outside the application, not checked",
     "audit.action.invoices.cancelled": "Invoice: cancelled",
@@ -2434,6 +2439,8 @@
     "sign_in_networks.internal_help": "Your address is one of an internal network. If the server can also be reached from the internet, everybody may seem to come from this address, and the list keeps nobody out. Then the operator has to name the proxy in TRUSTED_PROXIES first.",
     "doctor.sign_in_networks_off.title": "The lists of sign-in networks count",
     "doctor.sign_in_networks_off.fix": "SIGN_IN_ADDRESSES=off lets everybody sign in from everywhere. Correct the list under Admin > Sign-in networks, then take the line out of .env.",
+    "doctor.visitor_addresses.title": "Every visitor comes with an address of their own",
+    "doctor.visitor_addresses.fix": "Sign-ins came with the address of the network between the proxy and the application, so visitors cannot be told apart: one person with wrong passwords locks out the others, and a list of sign-in networks lets in everybody or nobody. See \"Visitors over IPv6\" in docs/admin/docker.md.",
     "doctor.sign_in_networks_proxy.title": "A list of sign-in networks counts only with a proxy that is named",
     "doctor.sign_in_networks_proxy.fix": "TRUSTED_PROXIES takes everybody who calls for a proxy, so a visitor can write any address into the header and get around the lists of sign-in networks. Name exactly the address of your proxy, or leave it empty when there is none."
 }

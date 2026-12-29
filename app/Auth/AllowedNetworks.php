@@ -76,13 +76,20 @@ final readonly class AllowedNetworks
         return preg_match('/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i', $ip, $v4) === 1 ? $v4[1] : $ip;
     }
 
+    /** Whether an address belongs to the networks of the proxies (PROXY_NETWORKS): that of a gateway, and of no visitor (S-1950). */
+    public static function between(string $ip): bool
+    {
+        return IpUtils::checkIp($ip, array_filter(array_map(trim(...), explode(',', config()->string('projektrack.proxy_networks')))));
+    }
+
     /**
      * Whether a proxy stands between, and the server cannot tell people apart by their address: it is not named in
-     * TRUSTED_PROXIES, or so many are named there that a visitor could write any address into the header.
+     * TRUSTED_PROXIES, or so many are named there that a visitor could write any address into the header, or the gateway
+     * of the network hands everybody on under its own address.
      */
     public static function hidden(Request $request): bool
     {
-        if (self::believesAnybody()) {
+        if (self::believesAnybody() || self::between(self::address($request))) {
             return true;
         }
         $forwarded = $request->headers->has('X-Forwarded-For') || $request->headers->has('Forwarded') || $request->headers->has('X-Real-IP');

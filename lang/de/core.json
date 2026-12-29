@@ -2183,6 +2183,11 @@
     "audit.action.einvoice_inbound.same_cost": "Eingangsrechnung: Abgleich mit einer Auslage",
     "audit.action.expenses.receipt_opened": "Auslage: Beleg geöffnet",
     "audit.action.external_sharing.revoked_outside": "Externes Teilen: Widerruf der Links an nicht erlaubte Adressen",
+    "audit.action.core.sign_in_networks_changed": "Anmeldung: erlaubte Netzwerke geändert",
+    "audit.action.core.key_changed": "Installation: Anwendungsschlüssel geändert",
+    "audit.action.backup.key_created": "Sicherung: Schlüssel zum Verschlüsseln erstellt",
+    "audit.area.update": "Aktualisierung",
+    "audit.did.look_switched": "Suche nach neuen Versionen ein- oder ausgeschaltet",
     "audit.action.install.backup_skipped": "Update: ohne Sicherung durchgeführt",
     "audit.action.install.snapshot_trusted": "Update: Sicherung außerhalb der Anwendung, nicht geprüft",
     "audit.action.invoices.cancelled": "Rechnung: Stornierung",
@@ -2434,6 +2439,8 @@
     "sign_in_networks.internal_help": "Ihre Adresse gehört zu einem internen Netz. Ist der Server auch aus dem Internet erreichbar, scheinen vielleicht alle von dieser Adresse zu kommen, und die Liste hält niemanden fern. Dann muss der Betreiber zuerst den Proxy in TRUSTED_PROXIES nennen.",
     "doctor.sign_in_networks_off.title": "Die Listen der Netze für die Anmeldung gelten",
     "doctor.sign_in_networks_off.fix": "SIGN_IN_ADDRESSES=off lässt alle von überall anmelden. Berichtigen Sie die Liste unter Verwaltung > Netze für die Anmeldung und nehmen Sie die Zeile dann aus .env.",
+    "doctor.visitor_addresses.title": "Jeder Besucher kommt mit seiner eigenen Adresse",
+    "doctor.visitor_addresses.fix": "Anmeldungen kamen mit der Adresse des Netzes zwischen Proxy und Anwendung, Besucher lassen sich also nicht unterscheiden: Eine Person mit falschen Passwörtern sperrt die anderen aus, und eine Liste der Netze für die Anmeldung lässt alle oder niemanden hinein. Siehe „Besucher über IPv6“ in docs/admin/de/docker.md.",
     "doctor.sign_in_networks_proxy.title": "Eine Liste der Netze für die Anmeldung gilt nur mit einem genannten Proxy",
     "doctor.sign_in_networks_proxy.fix": "TRUSTED_PROXIES hält jeden, der anfragt, für einen Proxy. Ein Besucher kann also jede Adresse in die Kopfzeile schreiben und die Listen der Netze umgehen. Nennen Sie genau die Adresse Ihres Proxys, oder lassen Sie den Wert leer, wenn es keinen gibt."
 }
