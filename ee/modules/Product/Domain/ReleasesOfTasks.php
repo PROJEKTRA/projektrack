@@ -61,6 +61,16 @@ final class ReleasesOfTasks implements Releases
         return $initiative === null ? null : ['id' => $initiative->id, 'name' => $initiative->title, 'href' => route('product.initiatives.show', [$initiative->product_id, $initiative->id], false)];
     }
 
+    public function idea(string $issueId): ?array
+    {
+        $idea = $this->shown() ? Idea::query()->where('issue_id', $issueId)->oldest('id')->first() : null;
+
+        return $idea === null ? null : [
+            'name' => $idea->title, 'votes' => IdeaVote::query()->where('idea_id', $idea->id)->count(), 'customers' => IdeaRequest::query()->where('idea_id', $idea->id)->distinct()->count('company_id'),
+            'href' => route('product.ideas.show', [$idea->product_id, $idea->id], false),
+        ];
+    }
+
     public function order(string $projectId): ?array
     {
         $product = $this->shown() ? Product::query()->where('state', 'active')->whereIn('id', ProductProject::query()->where('project_id', $projectId)->select('product_id'))->first() : null;

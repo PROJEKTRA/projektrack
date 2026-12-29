@@ -306,3 +306,5 @@ Ko smije odlučivati o idejama postavlja stanje: nova, razmatra se, planirana, u
 **Odgovorite na ideju**: otvorite je i pritisnite **Odluči**. Izaberite stanje i napišite odgovor; odbijena ideja ga mora imati. Prozor pokazuje ko će saznati: osobe iz firme dobijaju obavijest, a kontakti koji su tražili dobijaju mail na jeziku svog klijenta. Isključite kontakt koji ga ne treba dobiti. Mail sadrži naslov, stanje i odgovor, i ništa drugo.
 
 **Interna napomena** je drugo polje. Čitaju je samo oni koji odlučuju o idejama i nije ni u jednom mailu. Kad je ideja urađena, objavljene bilješke izdanja mogu poslužiti kao odgovor.
+
+**Pretvori u posao**: od ideje pravi epik, zadatak ili inicijativu. Naslov i tekst se preuzimaju, a možete ih prije toga izmijeniti. **Poveži posao** pokazuje na zadatak koji već postoji. Ideja i posao se zatim međusobno prikazuju: zadatak kaže iz koje je ideje i koliko glasova ona ima, a nikad koji je klijent tražio. Stanje ideje se mijenja samo ako to označite.

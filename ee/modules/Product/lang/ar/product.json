@@ -406,5 +406,18 @@
     "notice.idea.new": "{name} ردّ على الفكرة \"{title}\"",
     "notice.idea.planned": "{name}: الفكرة \"{title}\" مخطط لها",
     "notice.idea_label": "رد على فكرة اقترحتها أو صوّتُّ لها",
-    "validation.attributes.answer": "الرد"
+    "validation.attributes.answer": "الرد",
+    "errors.idea_taken": "تحولت هذه الفكرة إلى شيء آخر.",
+    "errors.task": "لا مهمة كهذه في مشاريع هذا المنتج.",
+    "field.work": "العمل",
+    "idea.as_initiative": "مبادرة للمنتج",
+    "idea.link": "ربط بعمل",
+    "idea.make": "تحويلها إلى عمل",
+    "idea.plan": "جعل الفكرة \"مخطط لها\"؛ ويصل إشعار لمن اقترحها أو صوّت لها",
+    "idea.type": "نوع المهمة",
+    "idea.unlink": "فصل",
+    "idea.unlink_ask": "يبقى العمل، لكن لا يعرض أحدهما الآخر بعد ذلك. متابعة؟",
+    "idea.where": "أين",
+    "idea.work": "العمل الناتج عن هذه الفكرة",
+    "idea.work.there": "مرتبط"
 }

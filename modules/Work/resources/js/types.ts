@@ -81,6 +81,13 @@ export type Details = Row & {
     sprint: Named | null;
     /** The plan of a product that holds the task or its epic. */
     initiative?: (Named & { href: string }) | null;
+    /** The idea of a product it was made of. */
+    idea?: {
+        name: string;
+        votes: number;
+        customers: number;
+        href: string;
+    } | null;
     parent: { id: string; key: string; title: string } | null;
     children: Row[];
     transitions: {

@@ -509,6 +509,32 @@ function value(field: string, text: string | null): string {
                                 >
                             </dd>
                         </div>
+                        <div v-if="issue.idea">
+                            <dt class="text-muted-foreground">
+                                {{ $t('work:field.idea') }}
+                            </dt>
+                            <dd>
+                                <Link
+                                    :href="issue.idea.href"
+                                    class="underline underline-offset-4"
+                                    ><bdi>{{ issue.idea.name }}</bdi></Link
+                                >
+                                <span class="block text-muted-foreground"
+                                    >{{
+                                        $t('work:idea_votes', {
+                                            n: issue.idea.votes,
+                                        })
+                                    }}<template v-if="issue.idea.customers"
+                                        >,
+                                        {{
+                                            $t('work:idea_customers', {
+                                                n: issue.idea.customers,
+                                            })
+                                        }}</template
+                                    ></span
+                                >
+                            </dd>
+                        </div>
                         <div
                             v-for="f in issue.fields.filter(
                                 (x) => x.text !== '',

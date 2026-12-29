@@ -306,3 +306,5 @@ Whoever may decide about ideas sets the state: new, considered, planned, done or
 **Answer an idea**: open it and press **Decide**. Choose the state and write the answer; an idea that is declined needs one. The window shows who hears of it: people of the company get a notice, and contacts who asked get a mail in the language of their customer. Untick a contact who should not get one. The mail holds the title, the state and the answer, nothing else.
 
 The **internal note** is a second field. Only those who decide about ideas read it, and it is in no mail. When an idea is done, the published notes of a release can be taken as the answer.
+
+**Make it work**: turns an idea into an epic, a task or an initiative. Title and text are taken over, and you can change them first. **Link work** points to a task that is there already. The idea and the work then show each other: the task says from which idea it is and how many votes that has, never which customer asked. The state of the idea changes only when you tick the box.

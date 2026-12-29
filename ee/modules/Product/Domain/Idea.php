@@ -24,9 +24,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $author_id
  * @property string|null $answer everybody who asked reads it
  * @property string|null $internal_note stays with those who decide
+ * @property string|null $issue_id the task or epic it became
+ * @property string|null $initiative_id the initiative it became
  * @property CarbonInterface $created_at
  */
-#[Fillable(['product_id', 'title', 'description', 'state', 'author_id', 'answer', 'internal_note'])]
+#[Fillable(['product_id', 'title', 'description', 'state', 'author_id', 'answer', 'internal_note', 'issue_id', 'initiative_id'])]
 class Idea extends Model
 {
     use BelongsToTenant, HasUlids;

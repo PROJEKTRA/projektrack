@@ -647,5 +647,8 @@
     "errors.release_part": "تنتقل المهمة الفرعية مع مهمتها إلى الإصدار.",
     "field.size": "الحجم",
     "field.initiative": "المبادرة",
-    "backlog.product_order": "ترتيب {name}"
+    "backlog.product_order": "ترتيب {name}",
+    "field.idea": "من فكرة",
+    "idea_customers": "{n, plural, zero {لم يطلبها عميل} one {طلبها عميل واحد} two {طلبها عميلان} few {طلبها # عملاء} many {طلبها # عميلًا} other {طلبها # عميل}}",
+    "idea_votes": "{n, plural, zero {لا أصوات} one {صوت واحد} two {صوتان} few {# أصوات} many {# صوتًا} other {# صوت}}"
 }

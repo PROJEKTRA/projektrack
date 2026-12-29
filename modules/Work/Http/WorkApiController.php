@@ -66,6 +66,7 @@ class WorkApiController extends Controller
 
     private const array DETAILS = ['type' => 'object', 'required' => ['id', 'key', 'title', 'status', 'transitions'], 'properties' => [
         ...self::ROW['properties'], 'description' => self::NULLABLE, 'reporter' => self::NAMED, 'start_date' => self::NULLABLE, 'created_at' => self::TEXT, 'resolved_at' => self::NULLABLE, 'work_package' => self::NAMED, 'sprint' => self::NAMED,
+        'idea' => ['type' => ['object', 'null'], 'description' => 'The idea of a product the task was made of, with its votes and how many customers asked. Missing where the token user sees no products.', 'properties' => ['name' => self::TEXT, 'votes' => ['type' => 'integer'], 'customers' => ['type' => 'integer'], 'href' => self::TEXT]],
         'initiative' => ['type' => ['object', 'null'], 'description' => 'The initiative of a product that holds the task or its epic. Missing where the token user sees no products.', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'href' => self::TEXT]],
         'parent' => ['type' => ['object', 'null'], 'properties' => ['id' => self::TEXT, 'key' => self::TEXT, 'title' => self::TEXT]], 'children' => self::ROWS,
         'transitions' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['key' => self::TEXT, 'name' => self::TEXT, 'to' => self::TEXT, 'comment' => ['type' => 'boolean'], 'missing' => self::TEXTS]]],

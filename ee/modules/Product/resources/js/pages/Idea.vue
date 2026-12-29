@@ -3,13 +3,15 @@
     Proprietary. Not part of the Community Edition.
 -->
 <script setup lang="ts">
-import { Head, router, useForm } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { computed, ref, watch } from 'vue';
 import IdeaController from '@/actions/Modules/Product/Http/IdeaController';
+import InitiativeController from '@/actions/Modules/Product/Http/InitiativeController';
 import ProductController from '@/actions/Modules/Product/Http/ProductController';
 import FormDialog from '@/components/FormDialog.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { formatDateTime, formatNumber } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import AskedBy from '../components/AskedBy.vue';
@@ -18,7 +20,9 @@ import DecideDialog from '../components/DecideDialog.vue';
 import IdeaDialog from '../components/IdeaDialog.vue';
 import ProductHead from '../components/ProductHead.vue';
 import StateBadge from '../components/StateBadge.vue';
+import TaskPicker from '../components/TaskPicker.vue';
 import VoteButton from '../components/VoteButton.vue';
+import WorkDialog from '../components/WorkDialog.vue';
 import type { Change, Errors, Heading, Idea, Named } from '../types';
 
 const props = defineProps<{
@@ -37,7 +41,21 @@ const props = defineProps<{
         change: boolean;
         manage: boolean;
         customers: boolean;
+        /** May write the plan of the product, and so an initiative. */
+        plan: boolean;
     };
+    work: {
+        kind: 'task' | 'initiative';
+        id: string;
+        key: string | null;
+        title: string;
+        state: string;
+    } | null;
+    projects: {
+        id: string;
+        name: string;
+        types: { id: string; name: string; level: number }[];
+    }[];
     customers: Named[];
     /** Published notes of the latest releases, to answer with. */
     notes: { release: string; texts: Record<string, string> }[];
@@ -77,6 +95,32 @@ const deciding = ref(false);
 const naming = ref(false);
 const who = useForm({ company_id: '', contact_id: '' });
 const upload = useForm<{ file: File | null }>({ file: null });
+
+const making = ref(false);
+const linking = ref(false);
+const picked = ref<string[]>([]);
+const there = useForm({ task_id: '', plan: false });
+// One idea becomes one thing: the last one that was ticked counts.
+watch(picked, (now) => {
+    if (now.length > 1) {
+        picked.value = now.slice(-1);
+    }
+});
+
+function openLink(): void {
+    there.reset();
+    there.clearErrors();
+    picked.value = [];
+    linking.value = true;
+}
+
+function link(): void {
+    there.task_id = picked.value[0] ?? '';
+    there.put(IdeaController.link.url(at.value), {
+        ...stay,
+        onSuccess: () => (linking.value = false),
+    });
+}
 
 function openNaming(): void {
     who.reset();
@@ -264,6 +308,66 @@ function remove(url: string, ask: string): void {
                 class="space-y-3 self-start rounded-card border bg-card p-5 text-sm"
                 :aria-label="$t('product:idea.asked')"
             >
+                <template v-if="work || (active && may.manage)">
+                    <h3 class="font-medium">{{ $t('product:idea.work') }}</h3>
+                    <p v-if="work" class="space-y-1" data-test="work">
+                        <Link
+                            :href="
+                                work.kind === 'task'
+                                    ? `/tasks/${work.id}`
+                                    : InitiativeController.initiative.url([
+                                          product.id,
+                                          work.id,
+                                      ])
+                            "
+                            class="block underline underline-offset-4"
+                            ><bdi v-if="work.key">{{ work.key }}&nbsp;</bdi
+                            ><bdi>{{ work.title }}</bdi></Link
+                        >
+                        <span class="text-muted-foreground"
+                            ><bdi>{{
+                                work.kind === 'task'
+                                    ? work.state
+                                    : $t(
+                                          `product:initiative.state.${work.state}`,
+                                      )
+                            }}</bdi></span
+                        >
+                    </p>
+                    <div
+                        v-if="active && may.manage"
+                        class="flex flex-wrap gap-2 pb-2"
+                    >
+                        <template v-if="!work">
+                            <Button
+                                v-if="projects.length || may.plan"
+                                size="sm"
+                                data-test="make-work"
+                                @click="making = true"
+                                >{{ $t('product:idea.make') }}</Button
+                            >
+                            <Button
+                                size="sm"
+                                variant="secondary"
+                                data-test="link-work"
+                                @click="openLink"
+                                >{{ $t('product:idea.link') }}</Button
+                            >
+                        </template>
+                        <Button
+                            v-else
+                            size="sm"
+                            variant="ghost"
+                            @click="
+                                remove(
+                                    IdeaController.unlink.url(at),
+                                    'product:idea.unlink_ask',
+                                )
+                            "
+                            >{{ $t('product:idea.unlink') }}</Button
+                        >
+                    </div>
+                </template>
                 <h3 class="font-medium">{{ $t('product:idea.asked') }}</h3>
                 <p data-test="asked-count">
                     {{ $t('product:idea.asked_by', { n: idea.customers }) }}
@@ -328,6 +432,37 @@ function remove(url: string, ask: string): void {
             :idea="idea"
             :customers="[]"
         />
+        <WorkDialog
+            v-if="may.manage"
+            v-model:open="making"
+            :product-id="product.id"
+            :idea="idea"
+            :projects="projects"
+            :plan="may.plan"
+        />
+        <FormDialog
+            v-model:open="linking"
+            :title="$t('product:idea.link')"
+            :save="$t('core:common.save')"
+            :processing="there.processing"
+            @submit="link"
+        >
+            <TaskPicker
+                v-if="linking"
+                v-model="picked"
+                class="sm:col-span-2"
+                :product-id="product.id"
+                :error="(there.errors as Errors).task_id"
+            />
+            <label
+                v-if="['new', 'considered'].includes(idea.state)"
+                class="flex items-center gap-2 text-sm sm:col-span-2"
+                ><Checkbox
+                    :model-value="there.plan"
+                    @update:model-value="there.plan = $event === true"
+                />{{ $t('product:idea.plan') }}</label
+            >
+        </FormDialog>
         <DecideDialog
             v-if="may.manage"
             v-model:open="deciding"

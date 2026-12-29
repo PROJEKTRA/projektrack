@@ -37,6 +37,11 @@ final class NoReleases implements Releases
         return null;
     }
 
+    public function idea(string $issueId): null
+    {
+        return null;
+    }
+
     public function order(string $projectId): null
     {
         return null;

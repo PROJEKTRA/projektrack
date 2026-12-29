@@ -36,6 +36,13 @@ interface Releases
     public function initiative(array $issueIds): ?array;
 
     /**
+     * The idea a task or an epic was made of; null when there is none to see. Customers are a number, never a name.
+     *
+     * @return array{name: string, votes: int, customers: int, href: string}|null
+     */
+    public function idea(string $issueId): ?array;
+
+    /**
      * Where the open tasks of a project can take over the order of a product; null when there is none to see.
      *
      * @return array{name: string, href: string}|null

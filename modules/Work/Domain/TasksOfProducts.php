@@ -132,6 +132,20 @@ final class TasksOfProducts implements ProductTasks
         return array_values($this->read($this->access->visible(self::effective($this->types->ofLevels(Issue::query(), 0, 1), $releaseId), $user)->orderBy('project_id')->orderBy('rank')->limit(self::MOST)));
     }
 
+    public function types(string $projectId): array
+    {
+        $offered = array_filter($this->types->offered($projectId), fn (IssueType $t): bool => $t->level >= 0);
+
+        return array_values(array_map(fn (IssueType $t): array => ['id' => $t->id, 'name' => $this->types->name($t), 'level' => $t->level], $offered));
+    }
+
+    public function create(string $projectId, string $typeId, string $title, ?string $description, User $actor): string
+    {
+        abort_unless($this->access->may($actor, 'work.create', $projectId), 403);
+
+        return $this->issues->create($projectId, ['title' => $title, 'description' => $description, 'issue_type_id' => $typeId], [], $actor)->id;
+    }
+
     public function finished(string $releaseId, User $user): array
     {
         $found = $this->access->visible(self::effective($this->types->ofLevels(Issue::query()->where('status_category', 'done'), 0), $releaseId), $user)->with('labels')->orderBy('project_id')->orderBy('rank')->orderBy('id')->get();

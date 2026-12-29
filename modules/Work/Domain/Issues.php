@@ -25,6 +25,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Work\Contracts\Releases;
+use Modules\Work\Contracts\TaskDeleted;
 use Modules\Workflow\Contracts\Workflow;
 use Modules\Workflow\Contracts\Workflows;
 
@@ -343,6 +344,7 @@ final class Issues
             $this->note($issue, 'deleted', null, null, $actor);
             $this->audit->record('work.issue_deleted', $issue, ['no' => $issue->no, 'project' => $issue->project_id], $actor);
             $issue->delete();
+            event(new TaskDeleted($issue->id, $actor->id));
             DB::afterCommit(fn () => Cache::forget(IssueReader::labelsKey($issue->project_id)));
         }, 3);
     }

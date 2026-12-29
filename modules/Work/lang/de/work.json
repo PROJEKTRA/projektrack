@@ -647,5 +647,8 @@
     "errors.release_part": "Eine Teilaufgabe geht mit ihrem Vorgang in ein Release.",
     "field.size": "Größe",
     "field.initiative": "Initiative",
-    "backlog.product_order": "Reihenfolge von {name}"
+    "backlog.product_order": "Reihenfolge von {name}",
+    "field.idea": "Aus einer Idee",
+    "idea_customers": "{n, plural, one {von # Kunden gewünscht} other {von # Kunden gewünscht}}",
+    "idea_votes": "{n, plural, =0 {keine Stimmen} one {# Stimme} other {# Stimmen}}"
 }

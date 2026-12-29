@@ -406,5 +406,18 @@
     "notice.idea.new": "{name}: odgovor na ideju \"{title}\"",
     "notice.idea.planned": "{name}: ideja \"{title}\" je planirana",
     "notice.idea_label": "Odgovor na ideju koju sam predložio ili za koju sam glasao",
-    "validation.attributes.answer": "odgovor"
+    "validation.attributes.answer": "odgovor",
+    "errors.idea_taken": "Od ove ideje je već nastalo nešto drugo.",
+    "errors.task": "U projektima ovog proizvoda nema takvog zadatka.",
+    "field.work": "Posao",
+    "idea.as_initiative": "Inicijativa proizvoda",
+    "idea.link": "Poveži posao",
+    "idea.make": "Pretvori u posao",
+    "idea.plan": "Postavi ideju na \"planirana\"; ko je predložio ili glasao dobija obavijest",
+    "idea.type": "Vrsta zadatka",
+    "idea.unlink": "Razdvoji",
+    "idea.unlink_ask": "Posao ostaje, samo se više ne prikazuju međusobno. Nastaviti?",
+    "idea.where": "Gdje",
+    "idea.work": "Posao iz ove ideje",
+    "idea.work.there": "povezano"
 }

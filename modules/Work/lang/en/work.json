@@ -647,5 +647,8 @@
     "errors.release_part": "A sub-task goes with its task into a release.",
     "field.size": "Size",
     "field.initiative": "Initiative",
-    "backlog.product_order": "Order of {name}"
+    "backlog.product_order": "Order of {name}",
+    "field.idea": "From an idea",
+    "idea_customers": "{n, plural, one {asked for by # customer} other {asked for by # customers}}",
+    "idea_votes": "{n, plural, =0 {no votes} one {# vote} other {# votes}}"
 }

@@ -406,5 +406,18 @@
     "notice.idea.new": "{name} به ایده \"{title}\" پاسخ داد",
     "notice.idea.planned": "{name}: ایده \"{title}\" برنامه‌ریزی شد",
     "notice.idea_label": "پاسخ به ایده‌ای که پیشنهاد داده یا به آن رأی داده‌ام",
-    "validation.attributes.answer": "پاسخ"
+    "validation.attributes.answer": "پاسخ",
+    "errors.idea_taken": "این ایده پیش‌تر به چیز دیگری تبدیل شده است.",
+    "errors.task": "چنین وظیفه‌ای در پروژه‌های این محصول نیست.",
+    "field.work": "کار",
+    "idea.as_initiative": "یک ابتکار محصول",
+    "idea.link": "پیوند با کار",
+    "idea.make": "تبدیل به کار",
+    "idea.plan": "ایده «برنامه‌ریزی‌شده» شود؛ پیشنهاددهنده و رأی‌دهندگان اعلان می‌گیرند",
+    "idea.type": "نوع وظیفه",
+    "idea.unlink": "جدا کردن",
+    "idea.unlink_ask": "کار می‌ماند، فقط دیگر یکدیگر را نشان نمی‌دهند. ادامه؟",
+    "idea.where": "کجا",
+    "idea.work": "کار برآمده از این ایده",
+    "idea.work.there": "پیوندشده"
 }

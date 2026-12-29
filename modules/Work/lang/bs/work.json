@@ -647,5 +647,8 @@
     "errors.release_part": "Podzadatak ide u izdanje zajedno sa svojim zadatkom.",
     "field.size": "Veličina",
     "field.initiative": "Inicijativa",
-    "backlog.product_order": "Redoslijed: {name}"
+    "backlog.product_order": "Redoslijed: {name}",
+    "field.idea": "Iz ideje",
+    "idea_customers": "{n, plural, one {tražio # klijent} few {tražila # klijenta} other {tražilo # klijenata}}",
+    "idea_votes": "{n, plural, =0 {bez glasova} one {# glas} few {# glasa} other {# glasova}}"
 }

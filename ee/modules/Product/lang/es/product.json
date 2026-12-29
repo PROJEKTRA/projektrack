@@ -406,5 +406,18 @@
     "notice.idea.new": "{name} respondió a la idea \"{title}\"",
     "notice.idea.planned": "{name}: la idea \"{title}\" está planificada",
     "notice.idea_label": "Respuesta a una idea que propuse o voté",
-    "validation.attributes.answer": "respuesta"
+    "validation.attributes.answer": "respuesta",
+    "errors.idea_taken": "Esta idea ya se convirtió en otra cosa.",
+    "errors.task": "No hay tal tarea en los proyectos de este producto.",
+    "field.work": "Trabajo",
+    "idea.as_initiative": "Una iniciativa del producto",
+    "idea.link": "Vincular trabajo",
+    "idea.make": "Convertir en trabajo",
+    "idea.plan": "Poner la idea en \"planificada\"; quienes la propusieron o votaron reciben un aviso",
+    "idea.type": "Tipo de tarea",
+    "idea.unlink": "Separar",
+    "idea.unlink_ask": "El trabajo se queda, solo dejan de mostrarse mutuamente. ¿Continuar?",
+    "idea.where": "Dónde",
+    "idea.work": "Trabajo de esta idea",
+    "idea.work.there": "vinculado"
 }

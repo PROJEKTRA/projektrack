@@ -20,6 +20,7 @@ use Modules\Product\Domain\History;
 use Modules\Product\Domain\Idea;
 use Modules\Product\Domain\IdeaAnswers;
 use Modules\Product\Domain\Ideas;
+use Modules\Product\Domain\IdeaWork;
 use Modules\Product\Domain\ReleaseNotes;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -36,6 +37,10 @@ class IdeaController extends Screen
     private const array ROWS = ['type' => 'object', 'required' => ['ideas'], 'properties' => ['ideas' => ['type' => 'array', 'items' => self::ROW]]];
 
     private const array WRITTEN = ['title' => ['type' => 'string', 'maxLength' => 200], 'description' => self::NULLABLE];
+
+    private const array DOES = ['type' => ['object', 'null'], 'description' => 'What the idea became; null as well when the token user may not open it.', 'properties' => ['kind' => ['type' => 'string', 'enum' => ['task', 'initiative']], 'id' => self::TEXT, 'key' => self::NULLABLE, 'title' => self::TEXT, 'state' => self::TEXT]];
+
+    private const array WORK = ['type' => 'object', 'required' => ['work'], 'properties' => ['work' => self::DOES]];
 
     private const array ASKED = ['company_id' => self::TEXT, 'contact_id' => self::NULLABLE];
 
@@ -86,10 +91,10 @@ class IdeaController extends Screen
 
     #[ApiOperation(summary: 'One idea with its files, who asked and what changed. Names of customers only for who may see customers; everybody else gets the number. The internal note and the mails that went out only for who decides.', scope: 'product:read', permission: 'product.view', response: ['type' => 'object', 'required' => ['idea', 'asked', 'files', 'history'], 'properties' => [
         'idea' => self::ROW, 'asked' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'company_id' => self::TEXT, 'company' => self::TEXT, 'contact' => self::NULLABLE]]],
-        'files' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'size' => self::NUMBER, 'own' => self::FLAG]]], 'history' => self::HISTORY,
+        'files' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'size' => self::NUMBER, 'own' => self::FLAG]]], 'history' => self::HISTORY, 'work' => self::DOES,
         'inside' => ['type' => 'object', 'description' => 'Only for who decides about ideas.', 'properties' => ['internal_note' => self::NULLABLE, 'mails' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['to' => self::TEXT, 'state' => self::STATE, 'at' => self::TEXT, 'status' => ['type' => 'string', 'enum' => ['queued', 'sent', 'failed']]]]]]],
     ]], tag: 'product')]
-    public function idea(Request $request, string $product, string $idea, Access $access, Ideas $ideas, IdeaAnswers $answers, ReleaseNotes $notes, History $history): Page|Response
+    public function idea(Request $request, string $product, string $idea, Access $access, Ideas $ideas, IdeaAnswers $answers, IdeaWork $work, ReleaseNotes $notes, History $history): Page|Response
     {
         $user = $this->currentUser($request);
         $model = $access->product($product, $user);
@@ -98,9 +103,9 @@ class IdeaController extends Screen
         $manage = $access->may($user, 'product.ideas.manage');
 
         return $this->show('Product::Idea', [
-            'idea' => $ideas->read([$one], $user)[0], 'asked' => $ideas->asked($one, $user), 'files' => $ideas->files($one, $user), 'history' => $history->of($one->id, $user),
+            'idea' => $ideas->read([$one], $user)[0], 'asked' => $ideas->asked($one, $user), 'files' => $ideas->files($one, $user), 'history' => $history->of($one->id, $user), 'work' => $work->of($one, $user),
             ...($manage ? ['inside' => ['internal_note' => $one->internal_note, 'mails' => $answers->mails($one, $user)]] : []),
-        ], ['product' => $access->heading($model), 'may' => ['submit' => $submit, 'change' => $ideas->mayChange($one, $user), 'manage' => $manage, 'customers' => $ideas->seesCustomers($user)], 'notes' => $manage ? $notes->latest($model) : [], 'customers' => $submit ? $ideas->customers($user) : []]);
+        ], ['product' => $access->heading($model), 'may' => ['submit' => $submit, 'change' => $ideas->mayChange($one, $user), 'manage' => $manage, 'customers' => $ideas->seesCustomers($user), 'plan' => $access->may($user, 'product.manage')], 'notes' => $manage ? $notes->latest($model) : [], 'projects' => $manage ? $work->projects($model, $user) : [], 'customers' => $submit ? $ideas->customers($user) : []]);
     }
 
     #[ApiOperation(summary: 'Change title and text of an idea: the own one while it is new, or any with the right to decide.', scope: 'product:write', permission: 'product.ideas.submit', response: self::DONE, request: ['type' => 'object', 'required' => ['title'], 'properties' => self::WRITTEN], tag: 'product')]
@@ -134,6 +139,38 @@ class IdeaController extends Screen
         $told = $answers->decide($model, $one, $request->string('state')->toString(), self::text($request, 'answer'), $request->has('internal_note') ? self::text($request, 'internal_note') : $one->internal_note, $contacts, $user);
 
         return $this->done($told, 'product:toast.saved');
+    }
+
+    #[ApiOperation(summary: 'Make work of an idea: a task or an epic in a project of the product, or an initiative when no project is given. Needs the right to create tasks in the project, or to manage the product. An idea that has work already answers with that. "plan" sets a new or considered idea to planned.', scope: 'product:write', permission: 'product.ideas.manage', response: self::WORK, status: 201, request: ['type' => 'object', 'required' => ['title'], 'properties' => ['project_id' => self::NULLABLE, 'type_id' => self::NULLABLE, 'title' => ['type' => 'string', 'maxLength' => 200], 'description' => self::NULLABLE, 'plan' => self::FLAG]], tag: 'product')]
+    public function make(Request $request, string $product, string $idea, Access $access, Ideas $ideas, IdeaWork $work): Response
+    {
+        $user = $this->currentUser($request);
+        $model = $access->changeable($product, $user, 'product.ideas.manage');
+        $one = $ideas->find($model, $idea);
+        $request->validate([...self::rules(), 'project_id' => ['nullable', 'string', 'ulid'], 'type_id' => ['nullable', 'required_with:project_id', 'string', 'ulid'], 'plan' => ['sometimes', 'boolean']]);
+        $made = $work->make($model, $one, self::text($request, 'project_id'), self::text($request, 'type_id'), $request->string('title')->trim()->toString(), self::text($request, 'description'), $request->boolean('plan'), $user);
+
+        return $this->done(['work' => $made], 'product:toast.saved', status: 201);
+    }
+
+    #[ApiOperation(summary: 'Link an idea to a task or an epic of the product that is there already.', scope: 'product:write', permission: 'product.ideas.manage', response: self::WORK, request: ['type' => 'object', 'required' => ['task_id'], 'properties' => ['task_id' => self::TEXT, 'plan' => self::FLAG]], tag: 'product')]
+    public function link(Request $request, string $product, string $idea, Access $access, Ideas $ideas, IdeaWork $work): Response
+    {
+        $user = $this->currentUser($request);
+        $model = $access->changeable($product, $user, 'product.ideas.manage');
+        $one = $ideas->find($model, $idea);
+        $request->validate(['task_id' => ['required', 'string', 'ulid'], 'plan' => ['sometimes', 'boolean']]);
+
+        return $this->done(['work' => $work->link($model, $one, $request->string('task_id')->toString(), $request->boolean('plan'), $user)], 'product:toast.saved');
+    }
+
+    #[ApiOperation(summary: 'Take an idea and its work apart. The work stays.', scope: 'product:write', permission: 'product.ideas.manage', response: self::DONE, tag: 'product')]
+    public function unlink(Request $request, string $product, string $idea, Access $access, Ideas $ideas, IdeaWork $work): Response
+    {
+        $user = $this->currentUser($request);
+        $work->unlink($ideas->find($access->changeable($product, $user, 'product.ideas.manage'), $idea), $user);
+
+        return $this->done(toast: 'product:toast.saved');
     }
 
     #[ApiOperation(summary: 'Delete an idea with its votes and files.', scope: 'product:write', permission: 'product.ideas.manage', response: self::DONE, tag: 'product')]

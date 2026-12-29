@@ -72,6 +72,12 @@ interface ProductTasks
      */
     public function inRelease(string $releaseId, User $user): array;
 
+    /** @return list<array{id: string, name: string, level: int}> what a new task of the project can be: epics (1) and tasks (0) */
+    public function types(string $projectId): array;
+
+    /** Makes a task or an epic; for a person who may do so in the project ({@see TaskChoices::projects()}). */
+    public function create(string $projectId, string $typeId, string $title, ?string $description, User $actor): string;
+
     /**
      * The finished tasks of a release the person may open, for its notes.
      *

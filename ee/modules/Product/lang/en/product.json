@@ -406,5 +406,18 @@
     "notice.idea.new": "{name} answered the idea \"{title}\"",
     "notice.idea.planned": "{name}: the idea \"{title}\" is planned",
     "notice.idea_label": "An idea I suggested or voted for is answered",
-    "validation.attributes.answer": "answer"
+    "validation.attributes.answer": "answer",
+    "errors.idea_taken": "This idea has become something else already.",
+    "errors.task": "There is no such task in the projects of this product.",
+    "field.work": "Work",
+    "idea.as_initiative": "An initiative of the product",
+    "idea.link": "Link work",
+    "idea.make": "Make it work",
+    "idea.plan": "Set the idea to \"planned\"; those who suggested or voted get a notice",
+    "idea.type": "Kind of task",
+    "idea.unlink": "Take apart",
+    "idea.unlink_ask": "The work stays, only the two do not show each other any more. Go on?",
+    "idea.where": "Where",
+    "idea.work": "Work from this idea",
+    "idea.work.there": "linked"
 }

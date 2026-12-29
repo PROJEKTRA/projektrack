@@ -647,5 +647,8 @@
     "errors.release_part": "زیروظیفه همراه وظیفه خود به نسخه می‌رود.",
     "field.size": "اندازه",
     "field.initiative": "ابتکار",
-    "backlog.product_order": "ترتیب {name}"
+    "backlog.product_order": "ترتیب {name}",
+    "field.idea": "از یک ایده",
+    "idea_customers": "{n, plural, one {درخواست # مشتری} other {درخواست # مشتری}}",
+    "idea_votes": "{n, plural, =0 {بدون رأی} one {# رأی} other {# رأی}}"
 }

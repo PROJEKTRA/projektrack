@@ -647,5 +647,8 @@
     "errors.release_part": "Una subtarea va con su tarea a una versión.",
     "field.size": "Talla",
     "field.initiative": "Iniciativa",
-    "backlog.product_order": "Orden de {name}"
+    "backlog.product_order": "Orden de {name}",
+    "field.idea": "De una idea",
+    "idea_customers": "{n, plural, one {pedido por # cliente} many {pedido por # clientes} other {pedido por # clientes}}",
+    "idea_votes": "{n, plural, =0 {sin votos} one {# voto} many {# votos} other {# votos}}"
 }

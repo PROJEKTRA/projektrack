@@ -406,5 +406,18 @@
     "notice.idea.new": "{name} hat auf die Idee \"{title}\" geantwortet",
     "notice.idea.planned": "{name}: Die Idee \"{title}\" ist geplant",
     "notice.idea_label": "Antwort auf eine Idee, die ich vorgeschlagen oder für die ich gestimmt habe",
-    "validation.attributes.answer": "Antwort"
+    "validation.attributes.answer": "Antwort",
+    "errors.idea_taken": "Aus dieser Idee ist schon etwas anderes geworden.",
+    "errors.task": "In den Projekten dieses Produkts gibt es keinen solchen Vorgang.",
+    "field.work": "Arbeit",
+    "idea.as_initiative": "Eine Initiative des Produkts",
+    "idea.link": "Arbeit verknüpfen",
+    "idea.make": "Arbeit daraus machen",
+    "idea.plan": "Idee auf \"geplant\" setzen; wer sie vorschlug oder dafür stimmte, bekommt eine Mitteilung",
+    "idea.type": "Art des Vorgangs",
+    "idea.unlink": "Trennen",
+    "idea.unlink_ask": "Die Arbeit bleibt, nur zeigen sich beide nicht mehr gegenseitig. Weiter?",
+    "idea.where": "Wo",
+    "idea.work": "Arbeit aus dieser Idee",
+    "idea.work.there": "verknüpft"
 }

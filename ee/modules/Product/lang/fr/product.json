@@ -406,5 +406,18 @@
     "notice.idea.new": "{name} a répondu à l’idée « {title} »",
     "notice.idea.planned": "{name} : l’idée « {title} » est prévue",
     "notice.idea_label": "Réponse à une idée que j’ai proposée ou soutenue",
-    "validation.attributes.answer": "réponse"
+    "validation.attributes.answer": "réponse",
+    "errors.idea_taken": "Cette idée est déjà devenue autre chose.",
+    "errors.task": "Il n’y a pas de telle tâche dans les projets de ce produit.",
+    "field.work": "Travail",
+    "idea.as_initiative": "Une initiative du produit",
+    "idea.link": "Lier un travail",
+    "idea.make": "En faire un travail",
+    "idea.plan": "Passer l’idée à « prévue » ; ceux qui l’ont proposée ou votée sont prévenus",
+    "idea.type": "Type de tâche",
+    "idea.unlink": "Séparer",
+    "idea.unlink_ask": "Le travail reste, mais les deux ne se montrent plus l’un l’autre. Continuer ?",
+    "idea.where": "Où",
+    "idea.work": "Travail issu de cette idée",
+    "idea.work.there": "lié"
 }

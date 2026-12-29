@@ -12,6 +12,7 @@ use App\Ai\UseCases;
 use App\Automation\Automations;
 use App\DataReset\DataAreas;
 use App\Models\Tenant;
+use App\Models\User;
 use App\Notifications\NoticeGuard;
 use App\Privacy\ContactRecords;
 use App\Privacy\PersonalRecords;
@@ -19,10 +20,12 @@ use App\SavedViews\ListSource;
 use App\Tenancy\TenantContext;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Product\Domain\Access;
 use Modules\Product\Domain\ContactIdeas;
 use Modules\Product\Domain\IdeaGuard;
+use Modules\Product\Domain\IdeaWork;
 use Modules\Product\Domain\Initiatives;
 use Modules\Product\Domain\PersonalIdeas;
 use Modules\Product\Domain\ProductAutomation;
@@ -30,6 +33,7 @@ use Modules\Product\Domain\ReleaseNotes;
 use Modules\Product\Domain\ReleasesOfTasks;
 use Modules\Product\Http\RoadmapViews;
 use Modules\Work\Contracts\Releases;
+use Modules\Work\Contracts\TaskDeleted;
 
 /**
  * Products over several projects: goals, roadmap, releases, backlog and ideas (E19, Business edition).
@@ -54,6 +58,7 @@ class ProductServiceProvider extends ServiceProvider
         $this->app->make(Automations::class)->add('product', ProductAutomation::class);
         // Makes sentences out of titles when the company has switched it on; a person publishes (S-2065).
         $this->app->make(UseCases::class)->add(new UseCase(ReleaseNotes::AI, 'customer', ['texts']));
+        Event::listen(TaskDeleted::class, fn (TaskDeleted $event) => $this->app->make(IdeaWork::class)->deleted($event->issueId, User::query()->find($event->actorId)));
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         // Also where the module is switched off: what was deleted ends all the same.

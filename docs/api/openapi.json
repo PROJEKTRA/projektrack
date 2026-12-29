@@ -48619,6 +48619,37 @@
                                                 }
                                             }
                                         },
+                                        "work": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "What the idea became; null as well when the token user may not open it.",
+                                            "properties": {
+                                                "kind": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "task",
+                                                        "initiative"
+                                                    ]
+                                                },
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "key": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "title": {
+                                                    "type": "string"
+                                                },
+                                                "state": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
                                         "inside": {
                                             "type": "object",
                                             "description": "Only for who decides about ideas.",
@@ -49878,6 +49909,406 @@
                     }
                 },
                 "x-permission": "product.ideas.submit",
+                "parameters": [
+                    {
+                        "name": "product",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "idea",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
+        "/api/v1/products/{product}/ideas/{idea}/work": {
+            "post": {
+                "operationId": "api.v1.product.ideas.make",
+                "tags": [
+                    "product"
+                ],
+                "summary": "Make work of an idea: a task or an epic in a project of the product, or an initiative when no project is given. Needs the right to create tasks in the project, or to manage the product. An idea that has work already answers with that. \"plan\" sets a new or considered idea to planned.",
+                "x-scope": "product:write",
+                "responses": {
+                    "201": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "work"
+                                    ],
+                                    "properties": {
+                                        "work": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "What the idea became; null as well when the token user may not open it.",
+                                            "properties": {
+                                                "kind": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "task",
+                                                        "initiative"
+                                                    ]
+                                                },
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "key": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "title": {
+                                                    "type": "string"
+                                                },
+                                                "state": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "product.ideas.manage",
+                "parameters": [
+                    {
+                        "name": "product",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "idea",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "title"
+                                ],
+                                "properties": {
+                                    "project_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "type_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "title": {
+                                        "type": "string",
+                                        "maxLength": 200
+                                    },
+                                    "description": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "plan": {
+                                        "type": "boolean"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "operationId": "api.v1.product.ideas.link",
+                "tags": [
+                    "product"
+                ],
+                "summary": "Link an idea to a task or an epic of the product that is there already.",
+                "x-scope": "product:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "work"
+                                    ],
+                                    "properties": {
+                                        "work": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "What the idea became; null as well when the token user may not open it.",
+                                            "properties": {
+                                                "kind": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "task",
+                                                        "initiative"
+                                                    ]
+                                                },
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "key": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "title": {
+                                                    "type": "string"
+                                                },
+                                                "state": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "product.ideas.manage",
+                "parameters": [
+                    {
+                        "name": "product",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "idea",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "task_id"
+                                ],
+                                "properties": {
+                                    "task_id": {
+                                        "type": "string"
+                                    },
+                                    "plan": {
+                                        "type": "boolean"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "api.v1.product.ideas.unlink",
+                "tags": [
+                    "product"
+                ],
+                "summary": "Take an idea and its work apart. The work stays.",
+                "x-scope": "product:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "done"
+                                    ],
+                                    "properties": {
+                                        "done": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "product.ideas.manage",
                 "parameters": [
                     {
                         "name": "product",
@@ -76191,6 +76622,27 @@
                                                 }
                                             }
                                         },
+                                        "idea": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The idea of a product the task was made of, with its votes and how many customers asked. Missing where the token user sees no products.",
+                                            "properties": {
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "votes": {
+                                                    "type": "integer"
+                                                },
+                                                "customers": {
+                                                    "type": "integer"
+                                                },
+                                                "href": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
                                         "initiative": {
                                             "type": [
                                                 "object",
@@ -80145,6 +80597,27 @@
                                                 }
                                             }
                                         },
+                                        "idea": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The idea of a product the task was made of, with its votes and how many customers asked. Missing where the token user sees no products.",
+                                            "properties": {
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "votes": {
+                                                    "type": "integer"
+                                                },
+                                                "customers": {
+                                                    "type": "integer"
+                                                },
+                                                "href": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
                                         "initiative": {
                                             "type": [
                                                 "object",
@@ -81073,6 +81546,27 @@
                                                     "type": "string"
                                                 },
                                                 "name": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
+                                        "idea": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The idea of a product the task was made of, with its votes and how many customers asked. Missing where the token user sees no products.",
+                                            "properties": {
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "votes": {
+                                                    "type": "integer"
+                                                },
+                                                "customers": {
+                                                    "type": "integer"
+                                                },
+                                                "href": {
                                                     "type": "string"
                                                 }
                                             }
@@ -82846,6 +83340,27 @@
                                                 }
                                             }
                                         },
+                                        "idea": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The idea of a product the task was made of, with its votes and how many customers asked. Missing where the token user sees no products.",
+                                            "properties": {
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "votes": {
+                                                    "type": "integer"
+                                                },
+                                                "customers": {
+                                                    "type": "integer"
+                                                },
+                                                "href": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
                                         "initiative": {
                                             "type": [
                                                 "object",
@@ -84421,6 +84936,27 @@
                                                 }
                                             }
                                         },
+                                        "idea": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The idea of a product the task was made of, with its votes and how many customers asked. Missing where the token user sees no products.",
+                                            "properties": {
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "votes": {
+                                                    "type": "integer"
+                                                },
+                                                "customers": {
+                                                    "type": "integer"
+                                                },
+                                                "href": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
                                         "initiative": {
                                             "type": [
                                                 "object",
@@ -85385,6 +85921,27 @@
                                                     "type": "string"
                                                 },
                                                 "name": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
+                                        "idea": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The idea of a product the task was made of, with its votes and how many customers asked. Missing where the token user sees no products.",
+                                            "properties": {
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "votes": {
+                                                    "type": "integer"
+                                                },
+                                                "customers": {
+                                                    "type": "integer"
+                                                },
+                                                "href": {
                                                     "type": "string"
                                                 }
                                             }
