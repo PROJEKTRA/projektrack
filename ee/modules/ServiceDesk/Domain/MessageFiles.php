@@ -9,10 +9,13 @@ namespace Modules\ServiceDesk\Domain;
 
 use App\Authorization\UserType;
 use App\Files\FileStore;
+use App\Files\ScanRefused;
 use App\I18n\Formats;
 use App\Models\StoredFile;
 use App\Models\User;
+use Closure;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /** Files of messages between customer and company (S-1973). Files of the task are never among them. */
@@ -52,13 +55,34 @@ final readonly class MessageFiles
                 $stored = $this->store->store($file, 'attachments', $author, 'files');
             } catch (ValidationException $e) {
                 // Says which one, of the ten.
-                throw ValidationException::withMessages(['files' => $file->getClientOriginalName().': '.$e->validator->errors()->first()]);
+                $text = FileStore::safeName($file->getClientOriginalName()).': '.$e->validator->errors()->first();
+                throw $e instanceof ScanRefused ? $e->saying('files', $text) : ValidationException::withMessages(['files' => $text]);
             }
             ServiceMessageFile::query()->create(['service_message_id' => $message->id, 'file_id' => $stored->id]);
         }
     }
 
-    public function remove(ServiceMessage $message, User $actor): void
+    /**
+     * Saves a message with its files, all or nothing. That a file was refused as malware stays in the audit log all the
+     * same: staff have to learn that an account sends it.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $save
+     * @return T
+     */
+    public function saving(User $author, Closure $save): mixed
+    {
+        try {
+            return DB::transaction($save, 3);
+        } catch (ScanRefused $refused) {
+            $this->store->noteRefusal($refused, $author);
+
+            throw $refused;
+        }
+    }
+
+    public function remove(ServiceMessage $message, ?User $actor): void
     {
         foreach ($message->files()->get() as $file) {
             $this->store->delete($file, $actor);

@@ -39,7 +39,7 @@ final readonly class Requests
         // The key of a form belongs to who sent it: nobody reaches the request of somebody else with it.
         $key = self::key($given['sent_key'], $requester);
         try {
-            $request = $this->sent($key) ?? DB::transaction(function () use ($given, $requester, $key): ServiceRequest {
+            $request = $this->sent($key) ?? $this->files->saving($requester, function () use ($given, $requester, $key): ServiceRequest {
                 $request = ServiceRequest::query()->create([
                     'number' => $this->desk->nextNumber(), 'company_id' => $given['company_id'], 'contact_id' => $given['contact_id'], 'requester_id' => $requester->id,
                     'request_type_id' => $given['type']?->id, 'only_requester' => $given['type']->only_requester ?? false, 'subject' => $given['subject'], 'answers' => $given['answers'] === [] ? null : $given['answers'],
@@ -52,7 +52,7 @@ final readonly class Requests
                 $this->audit->record('servicedesk.request_arrived', $request, ['channel' => 'portal'], $requester);
 
                 return $request;
-            }, 3);
+            });
         } catch (UniqueConstraintViolationException $e) {
             // Sent twice at the same moment.
             return $this->sent($key) ?? throw $e;
@@ -75,7 +75,7 @@ final readonly class Requests
         }
         $waited = false;
         try {
-            DB::transaction(function () use ($request, $customer, $body, $files, $key, &$waited): void {
+            $this->files->saving($customer, function () use ($request, $customer, $body, $files, $key, &$waited): void {
                 $locked = ServiceRequest::query()->lockForUpdate()->findOrFail($request->id);
                 $this->write($locked, 'customer', $customer, $body, $files, $key);
                 $this->history->add($locked, 'answered', $customer);
@@ -85,7 +85,7 @@ final readonly class Requests
                     $this->history->add($locked, 'public_status', $customer, ['to' => 'in_work']);
                 }
                 $this->audit->record('servicedesk.message_arrived', $locked, [], $customer);
-            }, 3);
+            });
         } catch (UniqueConstraintViolationException) {
             return;
         }
@@ -102,7 +102,7 @@ final readonly class Requests
      */
     public function reply(ServiceRequest $request, User $actor, string $body, array $files, bool $wait, ?string $seen): ServiceMessage
     {
-        $message = DB::transaction(function () use ($request, $actor, $body, $files, $wait, $seen): ServiceMessage {
+        $message = $this->files->saving($actor, function () use ($request, $actor, $body, $files, $wait, $seen): ServiceMessage {
             $locked = ServiceRequest::query()->lockForUpdate()->findOrFail($request->id);
             $last = ServiceMessage::query()->where('service_request_id', $locked->id)->orderByDesc('written_at')->orderByDesc('id')->value('id');
             if ($last !== null && $last !== $seen) {
@@ -117,7 +117,7 @@ final readonly class Requests
             $this->audit->record('servicedesk.message_sent', $locked, ['wait' => $wait], $actor);
 
             return $message;
-        }, 3);
+        });
         $this->notices->replied($request->refresh(), $message);
 
         return $message;

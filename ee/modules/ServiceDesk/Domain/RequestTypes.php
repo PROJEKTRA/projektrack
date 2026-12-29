@@ -8,6 +8,7 @@
 namespace Modules\ServiceDesk\Domain;
 
 use App\Audit\AuditLog;
+use App\Files\FileStore;
 use App\I18n\TenantLanguages;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
@@ -136,7 +137,7 @@ final readonly class RequestTypes
             if ($q['kind'] === 'file') {
                 $list = array_values(array_filter(is_array($files[$q['id']] ?? null) ? $files[$q['id']] : [], fn (mixed $f): bool => $f instanceof UploadedFile));
                 $sent = [...$sent, ...$list];
-                [$text, $raw] = [implode(', ', array_map(fn (UploadedFile $f): string => $f->getClientOriginalName(), $list)), null];
+                [$text, $raw] = [implode(', ', array_map(fn (UploadedFile $f): string => FileStore::safeName($f->getClientOriginalName()), $list)), null];
             } else {
                 [$text, $raw] = $this->read($q, $value, $locale);
             }

@@ -8,6 +8,7 @@
 use App\Authorization\Permissions;
 use App\Authorization\RoleManager;
 use App\Automation\Causation;
+use App\Files\MalwareScan;
 use App\Models\AuditEntry;
 use App\Models\ProjectRole;
 use App\Models\Role;
@@ -2323,4 +2324,16 @@ it('keeps the sum after a returned day, a timer, time kept without a network and
     expect(weekEntries())->toBe([[105, 90]]);
     $this->delete("/tasks/{$task->id}/time/".IssueTime::query()->orderBy('id')->firstOrFail()->id)->assertRedirect();
     expect(weekEntries())->toBe([[45, 30]]);
+});
+
+it('keeps in the audit log that a file for a task was refused as malware', function () {
+    $task = workIssue('Server');
+    [$ours, $theirs] = stream_socket_pair(PHP_OS_FAMILY === 'Windows' ? STREAM_PF_INET : STREAM_PF_UNIX, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+    fwrite($theirs, "stream: Win.Test.Synthetic FOUND\0");
+    stream_socket_shutdown($theirs, STREAM_SHUT_WR);
+    app()->bind(MalwareScan::class, fn (): MalwareScan => new MalwareScan('unix:///fake', 5, fn () => $ours));
+    $this->actingAs($this->member)->post("/tasks/{$task->id}/files", ['file' => UploadedFile::fake()->createWithContent('note.txt', 'hello')])->assertSessionHasErrors('file');
+
+    expect(AuditEntry::query()->where('action', 'files.refused')->sole()->actor_id)->toBe($this->member->id)
+        ->and(IssueFile::query()->exists())->toBeFalse()->and(StoredFile::query()->exists())->toBeFalse();
 });
