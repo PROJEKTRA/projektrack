@@ -6,12 +6,16 @@
 import { computed } from 'vue';
 import { t } from '@/i18n/strings';
 import { formatDecimal } from '@/lib/decimal';
+import { formatHours } from '@/lib/hours';
 import type { Progress } from '../types';
 
 /** Work done of all work: the words say it, the bar only shows it. */
 const props = defineProps<{ progress: Progress }>();
 
-const amount = (value: string) => formatDecimal(value);
+const amount = (value: string) =>
+    props.progress.unit === 'minutes'
+        ? formatHours(Number(value))
+        : formatDecimal(value);
 const text = computed(() =>
     props.progress.count === 0
         ? t('product:progress.none')
@@ -40,6 +44,14 @@ const text = computed(() =>
                 :style="{ inlineSize: `${progress.percent}%` }"
             ></div>
         </div>
+        <p v-if="progress.missing" class="text-muted-foreground">
+            <slot name="missing">{{
+                $t('product:progress.from', {
+                    with: progress.count - progress.missing,
+                    count: progress.count,
+                })
+            }}</slot>
+        </p>
         <p v-if="progress.beyond" class="text-xs text-muted-foreground">
             {{ $t('product:progress.beyond') }}
         </p>

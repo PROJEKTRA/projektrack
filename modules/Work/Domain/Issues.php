@@ -33,7 +33,7 @@ use Modules\Workflow\Contracts\Workflows;
  * in their history and a word to the people it concerns. The caller checks
  * the permissions; the workflow decides on every move.
  *
- * @phpstan-type Values array{title?: string, description?: string|null, issue_type_id?: string, parent_id?: string|null, priority?: string, assignee_id?: string|null, reporter_id?: string, work_package_id?: string|null, sprint_id?: string|null, release_id?: string|null, points?: string|null, estimate_minutes?: int|null, start_date?: string|null, due_date?: string|null}
+ * @phpstan-type Values array{title?: string, description?: string|null, issue_type_id?: string, parent_id?: string|null, priority?: string, assignee_id?: string|null, reporter_id?: string, work_package_id?: string|null, sprint_id?: string|null, release_id?: string|null, points?: string|null, size?: string|null, estimate_minutes?: int|null, start_date?: string|null, due_date?: string|null}
  */
 final class Issues
 {
@@ -103,7 +103,7 @@ final class Issues
      */
     public function create(string $projectId, array $values, array $labels, User $actor, ?array $own = null): Issue
     {
-        $values = ['description' => null, 'parent_id' => null, 'priority' => 'normal', 'assignee_id' => null, 'work_package_id' => null, 'sprint_id' => null, 'release_id' => null, 'points' => null, 'estimate_minutes' => null, 'start_date' => null, 'due_date' => null, ...$values];
+        $values = ['description' => null, 'parent_id' => null, 'priority' => 'normal', 'assignee_id' => null, 'work_package_id' => null, 'sprint_id' => null, 'release_id' => null, 'points' => null, 'size' => null, 'estimate_minutes' => null, 'start_date' => null, 'due_date' => null, ...$values];
         $values['reporter_id'] ??= $actor->id;
         $projectKey = $this->project($projectId)->id;
         $issue = DB::transaction(function () use ($projectId, $projectKey, $values, $labels, $actor, $own): Issue {
@@ -535,7 +535,7 @@ final class Issues
     public function present(Issue $issue, ?string $comment = null): array
     {
         return [
-            'assignee' => $issue->assignee_id !== null, 'estimate' => $issue->estimate_minutes !== null || $issue->points !== null,
+            'assignee' => $issue->assignee_id !== null, 'estimate' => $issue->estimate_minutes !== null || $issue->points !== null || $issue->size !== null,
             'due_date' => $issue->due_date !== null, 'work_package' => $issue->work_package_id !== null, 'comment' => trim((string) $comment) !== '',
             'children_done' => Issue::query()->where('parent_id', $issue->id)->where('status_category', '!=', 'done')->doesntExist(),
             'description' => trim((string) $issue->description) !== '', 'start_date' => $issue->start_date !== null, 'sprint' => $issue->sprint_id !== null,

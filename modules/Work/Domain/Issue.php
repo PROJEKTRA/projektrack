@@ -38,6 +38,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property string|null $sprint_id
  * @property string|null $release_id of a product, kept also while that module is off (ADR-0014)
  * @property string|null $points
+ * @property string|null $size XS to XL, for products that count in sizes
  * @property int|null $estimate_minutes
  * @property CarbonInterface|null $start_date
  * @property CarbonInterface|null $due_date
@@ -49,12 +50,14 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property CarbonInterface|null $deleted_at
  * @property-read Collection<int, IssueLabel> $labels
  */
-#[Fillable(['project_id', 'no', 'issue_type_id', 'parent_id', 'title', 'title_unread', 'description', 'workflow_id', 'status', 'status_category', 'priority', 'assignee_id', 'reporter_id', 'work_package_id', 'sprint_id', 'release_id', 'points', 'estimate_minutes', 'start_date', 'due_date', 'rank', 'resolved_at', 'lock_version'])]
+#[Fillable(['project_id', 'no', 'issue_type_id', 'parent_id', 'title', 'title_unread', 'description', 'workflow_id', 'status', 'status_category', 'priority', 'assignee_id', 'reporter_id', 'work_package_id', 'sprint_id', 'release_id', 'points', 'size', 'estimate_minutes', 'start_date', 'due_date', 'rank', 'resolved_at', 'lock_version'])]
 class Issue extends Model implements ProjectScoped
 {
     use BelongsToTenant, HasUlids, SoftDeletes;
 
     public const array PRIORITIES = ['highest', 'high', 'normal', 'low', 'lowest'];
+
+    public const array SIZES = ['XS', 'S', 'M', 'L', 'XL'];
 
     public function scopedProjectId(): string
     {

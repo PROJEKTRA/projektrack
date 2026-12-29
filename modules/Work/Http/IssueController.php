@@ -655,6 +655,7 @@ class IssueController extends Controller
             'issue_type_id' => [$new ? 'required' : 'sometimes', 'string', 'ulid'], 'priority' => ['sometimes', Rule::in(Issue::PRIORITIES)],
             'parent_id' => $id, 'assignee_id' => $id, 'reporter_id' => ['sometimes', 'string', 'ulid'], 'work_package_id' => $id, 'sprint_id' => $id, 'release_id' => $id,
             'points' => ['sometimes', 'nullable', 'numeric', 'decimal:0,1', 'min:0', 'max:9999'], 'estimate_minutes' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:6000000'],
+            'size' => ['sometimes', 'nullable', Rule::in(Issue::SIZES)],
             'start_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'], 'due_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'labels' => ['sometimes', 'list', 'max:50'], 'labels.*' => ['string', 'max:40'],
         ], [], ['title' => __('work:field.title'), 'parent_id' => __('work:field.parent')])->validate();

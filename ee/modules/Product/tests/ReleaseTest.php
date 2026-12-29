@@ -41,7 +41,7 @@ function pdCount(Release $release, ?User $user = null): int
 }
 
 it('plans a release over two projects and writes the change into the history of both tasks', function () {
-    $app = pdTask($this->app_, 'Login');
+    $app = pdTask($this->app_, 'Login', ['points' => '3']);
     $back = pdTask($this->backend, 'Tokens');
     $this->actingAs($this->selma)->post("/products/{$this->product->id}/releases", ['name' => 'Order App', 'version' => '1.4', 'state' => 'planned', 'starts_on' => '2027-03-01', 'planned_on' => '2027-04-30'])->assertSessionHasNoErrors();
     $release = Release::query()->sole();
@@ -123,7 +123,7 @@ it('answers the same for a task one may not open and for one that is not there',
     }
     // Neither the title nor that there is one, until the company shows whole figures.
     $this->get("/products/{$this->product->id}/releases/{$release->id}")->assertDontSee('Secret plan')->assertInertia(fn (AssertableInertia $p) => $p->has('tasks', 0)->where('release.progress.count', 0)->where('release.progress.beyond', false));
-    app(Settings::class)->save('product', ['whole_figures' => true], $this->selma);
+    app(Settings::class)->save('product', ['whole_figures' => true], $this->selma, only: true);
     app()->forgetScopedInstances();
     $this->get("/products/{$this->product->id}/releases/{$release->id}")->assertDontSee('Secret plan')->assertInertia(fn (AssertableInertia $p) => $p->has('tasks', 0)->where('release.progress.count', 1)->where('release.progress.beyond', true));
 });

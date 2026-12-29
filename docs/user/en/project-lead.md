@@ -212,6 +212,8 @@ A **product** (Business edition) gathers the projects of all teams that build it
 
 Everybody with the right "View products" sees every product. Of its projects each person reads only those they may open.
 
+**What a product counts in**: under **Edit product** choose points, sizes XS to XL, hours or the number of tasks. All sums of the product use it. A change changes no task, and points never become hours. The company sets how many points a size counts, under Settings. Where a product counts in sizes, its tasks have a field **Size**. A sum says from how many tasks it comes; **Show those without an estimate** lists the others.
+
 <!-- help: Product::Releases Product::Release -->
 ## Plan a release and put tasks into it
 

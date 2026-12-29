@@ -213,6 +213,8 @@ Ein **Produkt** (Edition Business) bündelt die Projekte aller Teams, die es bau
 
 Wer das Recht "Produkte ansehen" hat, sieht jedes Produkt. Von dessen Projekten liest jede Person nur die, die sie öffnen darf.
 
+**Worin ein Produkt zählt**: Wählen Sie unter **Produkt bearbeiten** Punkte, Größen XS bis XL, Stunden oder die Anzahl der Vorgänge. Alle Summen des Produkts nutzen dieses Maß. Eine Änderung ändert keinen Vorgang, und aus Punkten werden nie Stunden. Wie viele Punkte eine Größe zählt, legt die Firma in den Einstellungen fest. Zählt ein Produkt in Größen, haben seine Vorgänge ein Feld **Größe**. Eine Summe sagt, aus wie vielen Vorgängen sie kommt; **Die ohne Schätzung zeigen** listet die anderen.
+
 <!-- help: Product::Releases Product::Release -->
 ## Ein Release planen und Vorgänge aufnehmen
 

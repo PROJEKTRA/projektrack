@@ -644,5 +644,6 @@
     "assistant.no_status": "Cette tâche ne peut pas recevoir ce statut maintenant, ou il faut pour cela compléter sa page.",
     "field.release": "Version",
     "errors.release": "Cette version n’est pas ouverte aux tâches de ce projet.",
-    "errors.release_part": "Une sous-tâche suit sa tâche dans une version."
+    "errors.release_part": "Une sous-tâche suit sa tâche dans une version.",
+    "field.size": "Taille"
 }

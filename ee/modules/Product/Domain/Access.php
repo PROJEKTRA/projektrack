@@ -62,10 +62,10 @@ final class Access
         return in_array($permission, $this->permissions->anywhere($user), true);
     }
 
-    /** @return array{id: string, key: string, name: string, state: string, color: string} a product as its pages head it */
+    /** @return array{id: string, key: string, name: string, state: string, color: string, measure: string} a product as its pages head it */
     public function heading(Product $product): array
     {
-        return ['id' => $product->id, 'key' => $product->key, 'name' => $product->name, 'state' => $product->state, 'color' => $product->color];
+        return ['id' => $product->id, 'key' => $product->key, 'name' => $product->name, 'state' => $product->state, 'color' => $product->color, 'measure' => $product->measure];
     }
 
     /** @return list<string>|null projects whose name the person may know; null for every one */

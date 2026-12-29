@@ -13,7 +13,7 @@ use App\Models\User;
  * Tasks for the module with products (ADR-0014). Every method asks for the rights of the person itself, except where
  * it says otherwise; a task the person may not open is treated as one that is not there.
  *
- * @phpstan-type Row array{id: string, key: string, title: string, project_id: string, project: string, type: string, level: int, parent_id: string|null, release_id: string|null, status_name: string, category: string, assignee: string|null, points: string|null, minutes: int|null, due_date: string|null}
+ * @phpstan-type Row array{id: string, key: string, title: string, project_id: string, project: string, type: string, level: int, parent_id: string|null, release_id: string|null, status_name: string, category: string, assignee: string|null, points: string|null, size: string|null, minutes: int|null, due_date: string|null}
  */
 interface ProductTasks
 {

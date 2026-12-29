@@ -262,6 +262,7 @@ const facts = computed(() => {
                 ? null
                 : formatHours(i.estimate_minutes),
         ],
+        ['size', i.size],
         ['points', i.points ? formatDecimal(String(i.points)) : null],
         ['start_date', i.start_date ? formatDay(i.start_date) : null],
         ['due_date', i.due_date ? formatDay(i.due_date) : null],

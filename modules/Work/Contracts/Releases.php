@@ -18,6 +18,9 @@ interface Releases
     /** @return list<array{id: string, name: string}> open releases a task of the project can go to */
     public function choices(string $projectId): array;
 
+    /** Whether the product of the project counts in sizes, so that its tasks are asked for one (S-1939). */
+    public function sized(string $projectId): bool;
+
     /**
      * @param  list<string>  $ids
      * @return array<string, string> id => name

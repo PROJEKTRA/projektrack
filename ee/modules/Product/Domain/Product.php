@@ -24,9 +24,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $responsible_id
  * @property string $state active or closed
  * @property string $color
+ * @property string $measure what its sums count (S-1939)
  * @property-read Collection<int, ProductProject> $projects
  */
-#[Fillable(['name', 'key', 'description', 'responsible_id', 'state', 'color'])]
+#[Fillable(['name', 'key', 'description', 'responsible_id', 'state', 'color', 'measure'])]
 class Product extends Model
 {
     use BelongsToTenant, HasUlids;

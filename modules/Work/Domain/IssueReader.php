@@ -30,14 +30,14 @@ use Modules\Workflow\Contracts\Workflows;
  * Tasks as people read them: with names in place of ids.
  *
  * @phpstan-type Named array{id: string, name: string}
- * @phpstan-type Row array{id: string, key: string, title: string, project_id: string, project: string, type_id: string, type: string, level: int, parent_id: string|null, status: string, status_name: string, category: string, column: string, priority: string, assignee: Named|null, sprint_id: string|null, points: string|null, estimate_minutes: int|null, start_date: string|null, due_date: string|null, release?: Named|null, labels: list<string>, updated_at: string, version: int}
+ * @phpstan-type Row array{id: string, key: string, title: string, project_id: string, project: string, type_id: string, type: string, level: int, parent_id: string|null, status: string, status_name: string, category: string, column: string, priority: string, assignee: Named|null, sprint_id: string|null, points: string|null, estimate_minutes: int|null, start_date: string|null, due_date: string|null, release?: Named|null, size?: string|null, labels: list<string>, updated_at: string, version: int}
  */
 final class IssueReader
 {
     /** What a row of a list needs. The description can be long, and the backlog has two thousand rows (BL-181). */
     private const array LISTED = [
         'id', 'project_id', 'no', 'title', 'issue_type_id', 'workflow_id', 'status', 'status_category', 'parent_id', 'priority', 'assignee_id',
-        'sprint_id', 'release_id', 'points', 'estimate_minutes', 'start_date', 'due_date', 'updated_at', 'lock_version',
+        'sprint_id', 'release_id', 'points', 'size', 'estimate_minutes', 'start_date', 'due_date', 'updated_at', 'lock_version',
     ];
 
     /** @var array<string, string> project id => short name */
@@ -181,7 +181,7 @@ final class IssueReader
                 'priority' => $i->priority, 'assignee' => $assigneeId === null ? null : ['id' => $assigneeId, 'name' => $people[$assigneeId] ?? ''],
                 'sprint_id' => $i->sprint_id, 'points' => self::points($i->points), 'estimate_minutes' => $i->estimate_minutes, 'start_date' => $day($i, 'start_date'), 'due_date' => $day($i, 'due_date'),
                 // Only where there are releases; one that is gone for good has no name and is as none.
-                ...($releases === null ? [] : ['release' => isset($releases[(string) $i->release_id]) ? ['id' => (string) $i->release_id, 'name' => $releases[(string) $i->release_id]] : null]),
+                ...($releases === null ? [] : ['size' => $i->size, 'release' => isset($releases[(string) $i->release_id]) ? ['id' => (string) $i->release_id, 'name' => $releases[(string) $i->release_id]] : null]),
                 'labels' => $labels[$id] ?? [], 'checks' => $checks[$id] ?? null, 'updated_at' => $time($i), 'version' => $i->lock_version,
             ];
         }
@@ -306,6 +306,7 @@ final class IssueReader
             'packages' => array_map(fn (array $p): array => ['id' => $p['id'], 'name' => "{$p['code']} {$p['name']}"], $this->projects->outline([$projectId])[$projectId]['packages'] ?? []),
             'sprints' => array_values(Sprint::query()->where('project_id', $projectId)->where('state', '!=', 'closed')->orderBy('state')->orderBy('id')->get()->map(fn (Sprint $s): array => ['id' => $s->id, 'name' => $s->name])->all()),
             ...($this->releases->shown() ? ['releases' => $this->releases->choices($projectId)] : []),
+            ...($this->releases->sized($projectId) ? ['sizes' => Issue::SIZES] : []),
             'parents' => array_values($parents->map(fn (Issue $i): array => ['id' => $i->id, 'name' => $this->key($i).' '.$i->title, 'level' => $this->types->find($i->issue_type_id)->level ?? 0])->all()),
             // Kept for a while, as every page of the project asks for it; a new label is there at once (Issues::setLabels).
             'labels' => Lists::strings(Cache::remember(self::labelsKey($projectId), 600, fn (): array => IssueLabel::query()->whereIn('issue_id', Issue::query()->where('project_id', $projectId)->select('id'))->distinct()->orderBy('name')->limit(200)->pluck('name')->all())),
@@ -404,7 +405,7 @@ final class IssueReader
     /** @return list<array{id: string, at: string, by: string, field: string, name: string|null, old: string|null, new: string|null}> newest first, at most 200; "name" is that of a field of the company */
     private function history(Issue $issue, User $user): array
     {
-        $events = IssueEvent::query()->where('issue_id', $issue->id)->whereNotIn('field', ['status_category', ...($this->releases->shown() ? [] : ['release_id'])])->orderByDesc('occurred_at')->orderByDesc('id')->limit(200)->get();
+        $events = IssueEvent::query()->where('issue_id', $issue->id)->whereNotIn('field', ['status_category', ...($this->releases->shown() ? [] : ['release_id', 'size'])])->orderByDesc('occurred_at')->orderByDesc('id')->limit(200)->get();
         $ids = fn (string ...$fields): array => Lists::strings($events->whereIn('field', $fields)->flatMap(fn (IssueEvent $e): array => [$e->old_value, $e->new_value])->filter()->unique());
         $people = $this->names([...$events->pluck('actor_id'), ...$ids('assignee_id', 'reporter_id')]);
         $sprints = Sprint::query()->whereIn('id', $ids('sprint_id'))->pluck('name', 'id');

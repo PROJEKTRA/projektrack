@@ -45180,6 +45180,15 @@
                                                             "indigo"
                                                         ]
                                                     },
+                                                    "measure": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "points",
+                                                            "sizes",
+                                                            "minutes",
+                                                            "count"
+                                                        ]
+                                                    },
                                                     "responsible": {
                                                         "type": [
                                                             "object",
@@ -45361,6 +45370,16 @@
                                             "indigo"
                                         ]
                                     },
+                                    "measure": {
+                                        "type": "string",
+                                        "enum": [
+                                            "points",
+                                            "sizes",
+                                            "minutes",
+                                            "count"
+                                        ],
+                                        "description": "What sums of the product count. Changing it changes no task."
+                                    },
                                     "projects": {
                                         "type": "array",
                                         "items": {
@@ -45434,6 +45453,15 @@
                                                         "teal",
                                                         "gray",
                                                         "indigo"
+                                                    ]
+                                                },
+                                                "measure": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "points",
+                                                        "sizes",
+                                                        "minutes",
+                                                        "count"
                                                     ]
                                                 },
                                                 "responsible": {
@@ -45655,6 +45683,16 @@
                                             "gray",
                                             "indigo"
                                         ]
+                                    },
+                                    "measure": {
+                                        "type": "string",
+                                        "enum": [
+                                            "points",
+                                            "sizes",
+                                            "minutes",
+                                            "count"
+                                        ],
+                                        "description": "What sums of the product count. Changing it changes no task."
                                     },
                                     "projects": {
                                         "type": "array",
@@ -45977,7 +46015,7 @@
                                                     },
                                                     "progress": {
                                                         "type": "object",
-                                                        "description": "Work done and all work in the measure of the product (\"unit\"), as decimal text or whole minutes. \"percent\" is rounded down, and null where nothing can be counted. \"missing\" is how many of the \"count\" tasks have no estimate. Only projects the token user may open are counted, unless the company shows whole figures; then \"beyond\" says that others are in it.",
+                                                        "description": "Work done and all work in the measure of the product (\"unit\": points, sizes as points, minutes or count), as decimal text or whole minutes. \"first\" and \"last\" are days of the tasks. \"percent\" is rounded down, and null where nothing can be counted. \"missing\" is how many of the \"count\" tasks have no estimate. Only projects the token user may open are counted, unless the company shows whole figures; then \"beyond\" says that others are in it.",
                                                         "properties": {
                                                             "unit": {
                                                                 "type": "string"
@@ -46002,6 +46040,20 @@
                                                             },
                                                             "missing": {
                                                                 "type": "integer"
+                                                            },
+                                                            "first": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ],
+                                                                "format": "date"
+                                                            },
+                                                            "last": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ],
+                                                                "format": "date"
                                                             },
                                                             "beyond": {
                                                                 "type": "boolean"
@@ -46299,7 +46351,7 @@
                                                 },
                                                 "progress": {
                                                     "type": "object",
-                                                    "description": "Work done and all work in the measure of the product (\"unit\"), as decimal text or whole minutes. \"percent\" is rounded down, and null where nothing can be counted. \"missing\" is how many of the \"count\" tasks have no estimate. Only projects the token user may open are counted, unless the company shows whole figures; then \"beyond\" says that others are in it.",
+                                                    "description": "Work done and all work in the measure of the product (\"unit\": points, sizes as points, minutes or count), as decimal text or whole minutes. \"first\" and \"last\" are days of the tasks. \"percent\" is rounded down, and null where nothing can be counted. \"missing\" is how many of the \"count\" tasks have no estimate. Only projects the token user may open are counted, unless the company shows whole figures; then \"beyond\" says that others are in it.",
                                                     "properties": {
                                                         "unit": {
                                                             "type": "string"
@@ -46324,6 +46376,20 @@
                                                         },
                                                         "missing": {
                                                             "type": "integer"
+                                                        },
+                                                        "first": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ],
+                                                            "format": "date"
+                                                        },
+                                                        "last": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ],
+                                                            "format": "date"
                                                         },
                                                         "beyond": {
                                                             "type": "boolean"
@@ -46395,6 +46461,12 @@
                                                         ]
                                                     },
                                                     "points": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "size": {
                                                         "type": [
                                                             "string",
                                                             "null"
@@ -47078,6 +47150,12 @@
                                                         ]
                                                     },
                                                     "points": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "size": {
                                                         "type": [
                                                             "string",
                                                             "null"
@@ -68245,6 +68323,21 @@
                                                             "null"
                                                         ]
                                                     },
+                                                    "size": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "XS",
+                                                            "S",
+                                                            "M",
+                                                            "L",
+                                                            "XL",
+                                                            null
+                                                        ],
+                                                        "description": "A rough estimate for products that count in sizes. Read only where the token user sees products."
+                                                    },
                                                     "estimate_minutes": {
                                                         "type": [
                                                             "integer",
@@ -69553,6 +69646,21 @@
                                                 "null"
                                             ]
                                         },
+                                        "size": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "XS",
+                                                "S",
+                                                "M",
+                                                "L",
+                                                "XL",
+                                                null
+                                            ],
+                                            "description": "A rough estimate for products that count in sizes. Read only where the token user sees products."
+                                        },
                                         "estimate_minutes": {
                                             "type": [
                                                 "integer",
@@ -69783,6 +69891,21 @@
                                                             "null"
                                                         ]
                                                     },
+                                                    "size": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "XS",
+                                                            "S",
+                                                            "M",
+                                                            "L",
+                                                            "XL",
+                                                            null
+                                                        ],
+                                                        "description": "A rough estimate for products that count in sizes. Read only where the token user sees products."
+                                                    },
                                                     "estimate_minutes": {
                                                         "type": [
                                                             "integer",
@@ -69970,6 +70093,21 @@
                                                                     "string",
                                                                     "null"
                                                                 ]
+                                                            },
+                                                            "size": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ],
+                                                                "enum": [
+                                                                    "XS",
+                                                                    "S",
+                                                                    "M",
+                                                                    "L",
+                                                                    "XL",
+                                                                    null
+                                                                ],
+                                                                "description": "A rough estimate for products that count in sizes. Read only where the token user sees products."
                                                             },
                                                             "estimate_minutes": {
                                                                 "type": [
@@ -70383,6 +70521,21 @@
                                             "null"
                                         ]
                                     },
+                                    "size": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "enum": [
+                                            "XS",
+                                            "S",
+                                            "M",
+                                            "L",
+                                            "XL",
+                                            null
+                                        ],
+                                        "description": "A rough estimate for products that count in sizes. Read only where the token user sees products."
+                                    },
                                     "estimate_minutes": {
                                         "type": [
                                             "integer",
@@ -70619,6 +70772,21 @@
                                                             "string",
                                                             "null"
                                                         ]
+                                                    },
+                                                    "size": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "XS",
+                                                            "S",
+                                                            "M",
+                                                            "L",
+                                                            "XL",
+                                                            null
+                                                        ],
+                                                        "description": "A rough estimate for products that count in sizes. Read only where the token user sees products."
                                                     },
                                                     "estimate_minutes": {
                                                         "type": [
@@ -70890,6 +71058,21 @@
                                                             "string",
                                                             "null"
                                                         ]
+                                                    },
+                                                    "size": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "XS",
+                                                            "S",
+                                                            "M",
+                                                            "L",
+                                                            "XL",
+                                                            null
+                                                        ],
+                                                        "description": "A rough estimate for products that count in sizes. Read only where the token user sees products."
                                                     },
                                                     "estimate_minutes": {
                                                         "type": [
@@ -73399,6 +73582,21 @@
                                                 "null"
                                             ]
                                         },
+                                        "size": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "XS",
+                                                "S",
+                                                "M",
+                                                "L",
+                                                "XL",
+                                                null
+                                            ],
+                                            "description": "A rough estimate for products that count in sizes. Read only where the token user sees products."
+                                        },
                                         "estimate_minutes": {
                                             "type": [
                                                 "integer",
@@ -73629,6 +73827,21 @@
                                                             "null"
                                                         ]
                                                     },
+                                                    "size": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "XS",
+                                                            "S",
+                                                            "M",
+                                                            "L",
+                                                            "XL",
+                                                            null
+                                                        ],
+                                                        "description": "A rough estimate for products that count in sizes. Read only where the token user sees products."
+                                                    },
                                                     "estimate_minutes": {
                                                         "type": [
                                                             "integer",
@@ -73816,6 +74029,21 @@
                                                                     "string",
                                                                     "null"
                                                                 ]
+                                                            },
+                                                            "size": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ],
+                                                                "enum": [
+                                                                    "XS",
+                                                                    "S",
+                                                                    "M",
+                                                                    "L",
+                                                                    "XL",
+                                                                    null
+                                                                ],
+                                                                "description": "A rough estimate for products that count in sizes. Read only where the token user sees products."
                                                             },
                                                             "estimate_minutes": {
                                                                 "type": [
@@ -74268,6 +74496,21 @@
                                                 "null"
                                             ]
                                         },
+                                        "size": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "XS",
+                                                "S",
+                                                "M",
+                                                "L",
+                                                "XL",
+                                                null
+                                            ],
+                                            "description": "A rough estimate for products that count in sizes. Read only where the token user sees products."
+                                        },
                                         "estimate_minutes": {
                                             "type": [
                                                 "integer",
@@ -74498,6 +74741,21 @@
                                                             "null"
                                                         ]
                                                     },
+                                                    "size": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "XS",
+                                                            "S",
+                                                            "M",
+                                                            "L",
+                                                            "XL",
+                                                            null
+                                                        ],
+                                                        "description": "A rough estimate for products that count in sizes. Read only where the token user sees products."
+                                                    },
                                                     "estimate_minutes": {
                                                         "type": [
                                                             "integer",
@@ -74685,6 +74943,21 @@
                                                                     "string",
                                                                     "null"
                                                                 ]
+                                                            },
+                                                            "size": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ],
+                                                                "enum": [
+                                                                    "XS",
+                                                                    "S",
+                                                                    "M",
+                                                                    "L",
+                                                                    "XL",
+                                                                    null
+                                                                ],
+                                                                "description": "A rough estimate for products that count in sizes. Read only where the token user sees products."
                                                             },
                                                             "estimate_minutes": {
                                                                 "type": [
@@ -75093,6 +75366,21 @@
                                             "number",
                                             "null"
                                         ]
+                                    },
+                                    "size": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "enum": [
+                                            "XS",
+                                            "S",
+                                            "M",
+                                            "L",
+                                            "XL",
+                                            null
+                                        ],
+                                        "description": "A rough estimate for products that count in sizes. Read only where the token user sees products."
                                     },
                                     "estimate_minutes": {
                                         "type": [
@@ -75959,6 +76247,21 @@
                                                 "null"
                                             ]
                                         },
+                                        "size": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "XS",
+                                                "S",
+                                                "M",
+                                                "L",
+                                                "XL",
+                                                null
+                                            ],
+                                            "description": "A rough estimate for products that count in sizes. Read only where the token user sees products."
+                                        },
                                         "estimate_minutes": {
                                             "type": [
                                                 "integer",
@@ -76189,6 +76492,21 @@
                                                             "null"
                                                         ]
                                                     },
+                                                    "size": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "XS",
+                                                            "S",
+                                                            "M",
+                                                            "L",
+                                                            "XL",
+                                                            null
+                                                        ],
+                                                        "description": "A rough estimate for products that count in sizes. Read only where the token user sees products."
+                                                    },
                                                     "estimate_minutes": {
                                                         "type": [
                                                             "integer",
@@ -76376,6 +76694,21 @@
                                                                     "string",
                                                                     "null"
                                                                 ]
+                                                            },
+                                                            "size": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ],
+                                                                "enum": [
+                                                                    "XS",
+                                                                    "S",
+                                                                    "M",
+                                                                    "L",
+                                                                    "XL",
+                                                                    null
+                                                                ],
+                                                                "description": "A rough estimate for products that count in sizes. Read only where the token user sees products."
                                                             },
                                                             "estimate_minutes": {
                                                                 "type": [
@@ -77471,6 +77804,21 @@
                                                 "null"
                                             ]
                                         },
+                                        "size": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "XS",
+                                                "S",
+                                                "M",
+                                                "L",
+                                                "XL",
+                                                null
+                                            ],
+                                            "description": "A rough estimate for products that count in sizes. Read only where the token user sees products."
+                                        },
                                         "estimate_minutes": {
                                             "type": [
                                                 "integer",
@@ -77701,6 +78049,21 @@
                                                             "null"
                                                         ]
                                                     },
+                                                    "size": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "XS",
+                                                            "S",
+                                                            "M",
+                                                            "L",
+                                                            "XL",
+                                                            null
+                                                        ],
+                                                        "description": "A rough estimate for products that count in sizes. Read only where the token user sees products."
+                                                    },
                                                     "estimate_minutes": {
                                                         "type": [
                                                             "integer",
@@ -77888,6 +78251,21 @@
                                                                     "string",
                                                                     "null"
                                                                 ]
+                                                            },
+                                                            "size": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ],
+                                                                "enum": [
+                                                                    "XS",
+                                                                    "S",
+                                                                    "M",
+                                                                    "L",
+                                                                    "XL",
+                                                                    null
+                                                                ],
+                                                                "description": "A rough estimate for products that count in sizes. Read only where the token user sees products."
                                                             },
                                                             "estimate_minutes": {
                                                                 "type": [
@@ -78376,6 +78754,21 @@
                                                 "null"
                                             ]
                                         },
+                                        "size": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "XS",
+                                                "S",
+                                                "M",
+                                                "L",
+                                                "XL",
+                                                null
+                                            ],
+                                            "description": "A rough estimate for products that count in sizes. Read only where the token user sees products."
+                                        },
                                         "estimate_minutes": {
                                             "type": [
                                                 "integer",
@@ -78606,6 +78999,21 @@
                                                             "null"
                                                         ]
                                                     },
+                                                    "size": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "XS",
+                                                            "S",
+                                                            "M",
+                                                            "L",
+                                                            "XL",
+                                                            null
+                                                        ],
+                                                        "description": "A rough estimate for products that count in sizes. Read only where the token user sees products."
+                                                    },
                                                     "estimate_minutes": {
                                                         "type": [
                                                             "integer",
@@ -78793,6 +79201,21 @@
                                                                     "string",
                                                                     "null"
                                                                 ]
+                                                            },
+                                                            "size": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ],
+                                                                "enum": [
+                                                                    "XS",
+                                                                    "S",
+                                                                    "M",
+                                                                    "L",
+                                                                    "XL",
+                                                                    null
+                                                                ],
+                                                                "description": "A rough estimate for products that count in sizes. Read only where the token user sees products."
                                                             },
                                                             "estimate_minutes": {
                                                                 "type": [

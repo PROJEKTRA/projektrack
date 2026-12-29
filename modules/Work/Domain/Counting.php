@@ -16,11 +16,11 @@ use Modules\Work\Contracts\Figures;
  * @phpstan-import-type Sum from Figures
  * @phpstan-import-type Figure from Figures
  *
- * @phpstan-type State array{project_id: string, points: string|null, minutes: int|null, category: string}
+ * @phpstan-type State array{project_id: string, points: string|null, size: string|null, minutes: int|null, category: string, days: list<string>}
  */
 final class Counting implements Figures
 {
-    private const array READ = ['id', 'project_id', 'issue_type_id', 'parent_id', 'release_id', 'points', 'estimate_minutes', 'status_category'];
+    private const array READ = ['id', 'project_id', 'issue_type_id', 'parent_id', 'release_id', 'points', 'size', 'estimate_minutes', 'status_category', 'start_date', 'due_date'];
 
     /** More ids than this in one question are too many for some databases. */
     private const int AT_ONCE = 1000;
@@ -78,7 +78,7 @@ final class Counting implements Figures
     /** @return State */
     private static function state(Issue $task): array
     {
-        return ['project_id' => $task->project_id, 'points' => $task->points, 'minutes' => $task->estimate_minutes, 'category' => $task->status_category];
+        return ['project_id' => $task->project_id, 'points' => $task->points, 'size' => $task->size, 'minutes' => $task->estimate_minutes, 'category' => $task->status_category, 'days' => array_values(array_filter([$task->start_date?->toDateString(), $task->due_date?->toDateString()]))];
     }
 
     /**
@@ -87,13 +87,17 @@ final class Counting implements Figures
      */
     private static function figures(array $states): array
     {
-        $none = ['count' => 0, 'tenths' => 0, 'minutes' => 0, 'with_points' => 0, 'with_minutes' => 0];
+        $none = ['count' => 0, 'tenths' => 0, 'minutes' => 0, 'sizes' => [], 'with_points' => 0, 'with_minutes' => 0];
         $by = [];
         foreach ($states as $s) {
-            $figure = $by[$s['project_id']] ?? ['all' => $none, 'done' => $none];
+            $figure = $by[$s['project_id']] ?? ['all' => $none, 'done' => $none, 'first' => null, 'last' => null];
             $figure['all'] = self::add($figure['all'], $s);
             if ($s['category'] === 'done') {
                 $figure['done'] = self::add($figure['done'], $s);
+            }
+            foreach ($s['days'] as $day) {
+                $figure['first'] = min($figure['first'] ?? $day, $day);
+                $figure['last'] = max($figure['last'] ?? $day, $day);
             }
             $by[$s['project_id']] = $figure;
         }
@@ -108,8 +112,13 @@ final class Counting implements Figures
      */
     private static function add(array $sum, array $s): array
     {
+        $sizes = $sum['sizes'];
+        if ($s['size'] !== null) {
+            $sizes[$s['size']] = ($sizes[$s['size']] ?? 0) + 1;
+        }
+
         return [
-            'count' => $sum['count'] + 1, 'tenths' => $sum['tenths'] + self::tenths($s['points']), 'minutes' => $sum['minutes'] + ($s['minutes'] ?? 0),
+            'count' => $sum['count'] + 1, 'tenths' => $sum['tenths'] + self::tenths($s['points']), 'minutes' => $sum['minutes'] + ($s['minutes'] ?? 0), 'sizes' => $sizes,
             'with_points' => $sum['with_points'] + ($s['points'] === null ? 0 : 1), 'with_minutes' => $sum['with_minutes'] + ($s['minutes'] === null ? 0 : 1),
         ];
     }

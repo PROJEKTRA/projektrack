@@ -38,13 +38,13 @@ abstract class Screen extends Controller
 
     protected const array NAMED = ['type' => ['object', 'null'], 'properties' => ['id' => self::TEXT, 'name' => self::TEXT]];
 
-    protected const array PROGRESS = ['type' => 'object', 'description' => 'Work done and all work in the measure of the product ("unit"), as decimal text or whole minutes. "percent" is rounded down, and null where nothing can be counted. "missing" is how many of the "count" tasks have no estimate. Only projects the token user may open are counted, unless the company shows whole figures; then "beyond" says that others are in it.', 'properties' => [
-        'unit' => ['type' => 'string'], 'all' => self::TEXT, 'done' => self::TEXT, 'percent' => ['type' => ['integer', 'null']], 'count' => self::NUMBER, 'done_count' => self::NUMBER, 'missing' => self::NUMBER, 'beyond' => self::FLAG,
+    protected const array PROGRESS = ['type' => 'object', 'description' => 'Work done and all work in the measure of the product ("unit": points, sizes as points, minutes or count), as decimal text or whole minutes. "first" and "last" are days of the tasks. "percent" is rounded down, and null where nothing can be counted. "missing" is how many of the "count" tasks have no estimate. Only projects the token user may open are counted, unless the company shows whole figures; then "beyond" says that others are in it.', 'properties' => [
+        'unit' => ['type' => 'string'], 'all' => self::TEXT, 'done' => self::TEXT, 'percent' => ['type' => ['integer', 'null']], 'count' => self::NUMBER, 'done_count' => self::NUMBER, 'missing' => self::NUMBER, 'first' => self::DAY, 'last' => self::DAY, 'beyond' => self::FLAG,
     ]];
 
     protected const array TASK = ['type' => 'object', 'required' => ['id', 'key', 'title', 'project_id'], 'properties' => [
         'id' => self::TEXT, 'key' => self::TEXT, 'title' => self::TEXT, 'project_id' => self::TEXT, 'project' => self::TEXT, 'type' => self::TEXT, 'level' => [...self::NUMBER, 'description' => '1 is an epic, 0 a task.'], 'parent_id' => self::NULLABLE, 'release_id' => self::NULLABLE,
-        'status_name' => self::TEXT, 'category' => ['type' => 'string', 'enum' => ['todo', 'in_progress', 'done']], 'assignee' => self::NULLABLE, 'points' => self::NULLABLE, 'minutes' => ['type' => ['integer', 'null']], 'due_date' => self::DAY,
+        'status_name' => self::TEXT, 'category' => ['type' => 'string', 'enum' => ['todo', 'in_progress', 'done']], 'assignee' => self::NULLABLE, 'points' => self::NULLABLE, 'size' => self::NULLABLE, 'minutes' => ['type' => ['integer', 'null']], 'due_date' => self::DAY,
     ]];
 
     protected const array HISTORY = ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'at' => self::TEXT, 'by' => self::TEXT, 'field' => self::TEXT, 'old' => self::NULLABLE, 'new' => self::NULLABLE]]];

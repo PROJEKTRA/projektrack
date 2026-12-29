@@ -212,6 +212,8 @@ Kad vas pravilo pita za odobrenje, dobijate obavijest i vidite to na početnoj s
 
 Ko ima pravo "Pregledati proizvode", vidi svaki proizvod. Od njegovih projekata svako čita samo one koje smije otvoriti.
 
+**U čemu proizvod broji**: pod **Uredi proizvod** izaberite bodove, veličine XS do XL, sate ili broj zadataka. Svi zbirovi proizvoda koriste tu mjeru. Promjena ne mijenja nijedan zadatak, a bodovi nikad ne postaju sati. Firma u Postavkama određuje koliko bodova vrijedi koja veličina. Gdje proizvod broji u veličinama, zadaci imaju polje **Veličina**. Zbir kaže iz koliko zadataka dolazi; **Prikaži one bez procjene** nabraja ostale.
+
 <!-- help: Product::Releases Product::Release -->
 ## Planirajte izdanje i stavite zadatke u njega
 

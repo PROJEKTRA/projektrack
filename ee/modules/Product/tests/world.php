@@ -90,11 +90,11 @@ function pdUser(string $name, array $rights, array $in = []): User
 }
 
 /** @param list<Project>|null $projects null for App and Backend */
-function pdProduct(string $name = 'Order App', string $key = 'ORD', ?array $projects = null): Product
+function pdProduct(string $name = 'Order App', string $key = 'ORD', ?array $projects = null, string $measure = 'points'): Product
 {
     $ids = array_map(fn (Project $p): string => $p->id, $projects ?? [test()->app_, test()->backend]);
 
-    return app(Products::class)->save(null, ['name' => $name, 'key' => $key, 'description' => null, 'responsible_id' => test()->selma->id, 'color' => 'blue'], $ids, test()->selma);
+    return app(Products::class)->save(null, ['name' => $name, 'key' => $key, 'description' => null, 'responsible_id' => test()->selma->id, 'color' => 'blue', 'measure' => $measure], $ids, test()->selma);
 }
 
 /** @param array<string, mixed> $values */

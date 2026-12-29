@@ -10,10 +10,11 @@ namespace Modules\Work\Contracts;
 /**
  * How much work there is and how much of it is done, counted in one place for all (ADR-0014). Epics and sub-tasks do
  * not count, as in a sprint. The answers are by project, because not everybody may open each of them. Points are
- * whole tenths and time is whole minutes: no float, and no measure is turned into another.
+ * whole tenths, time is whole minutes and sizes are counted by size: no float, and no measure is turned into another.
+ * "first" and "last" are the first and the last day among the starts and due days of the tasks.
  *
- * @phpstan-type Sum array{count: int, tenths: int, minutes: int, with_points: int, with_minutes: int}
- * @phpstan-type Figure array{all: Sum, done: Sum}
+ * @phpstan-type Sum array{count: int, tenths: int, minutes: int, sizes: array<string, int>, with_points: int, with_minutes: int}
+ * @phpstan-type Figure array{all: Sum, done: Sum, first: string|null, last: string|null}
  */
 interface Figures
 {

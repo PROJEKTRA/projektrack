@@ -22,6 +22,11 @@ final class NoReleases implements Releases
         return [];
     }
 
+    public function sized(string $projectId): bool
+    {
+        return false;
+    }
+
     public function names(array $ids): array
     {
         return [];

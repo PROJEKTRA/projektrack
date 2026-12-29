@@ -55,6 +55,7 @@ function values() {
         work_package_id: i?.work_package?.id ?? '',
         sprint_id: i?.sprint_id ?? props.sprintId ?? '',
         release_id: i?.release?.id ?? '',
+        size: i?.size ?? '',
         points: i?.points ?? '',
         estimate: i?.estimate_minutes ? formatHours(i.estimate_minutes) : '',
         start_date: i?.start_date ?? '',
@@ -162,10 +163,11 @@ function save(): void {
         return;
     }
 
-    const request = form.transform(({ release_id, ...data }) => ({
+    const request = form.transform(({ release_id, size, ...data }) => ({
         ...data,
         // Who sees no releases sends none, so that none is taken away.
         ...(loaded.value?.releases ? { release_id } : {}),
+        ...(loaded.value?.sizes ? { size } : {}),
         points: data.points.trim().replace(',', '.'),
         estimate_minutes: minutes,
         labels: data.labels.split(',').filter((l) => l.trim() !== ''),
@@ -323,6 +325,17 @@ const errors = computed(
                 :label="$t('work:field.estimate')"
                 :errors="errors"
                 autocomplete="off"
+            />
+            <SelectField
+                v-if="loaded.sizes"
+                v-model="form.size"
+                name="size"
+                :label="$t('work:field.size')"
+                :errors="errors"
+                :options="[
+                    { value: '', text: $t('work:none') },
+                    ...loaded.sizes.map((s) => ({ value: s, text: s })),
+                ]"
             />
             <TextField
                 v-model="form.points"

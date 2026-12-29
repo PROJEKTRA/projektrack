@@ -54,10 +54,12 @@ class WorkApiController extends Controller
     // "away" is the last day of an approved absence that covers today, for those who may see it.
     private const array PEOPLE = ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'away' => ['type' => ['string', 'null'], 'format' => 'date'], 'told' => ['type' => 'boolean', 'description' => 'Whether the person may see the tasks of the project, and so hears of a mention.']]]];
 
+    private const array SIZE = ['type' => ['string', 'null'], 'enum' => [...Issue::SIZES, null], 'description' => 'A rough estimate for products that count in sizes. Read only where the token user sees products.'];
+
     private const array ROW = ['type' => 'object', 'required' => ['id', 'key', 'title', 'project_id', 'status', 'category', 'version'], 'properties' => [
         'id' => self::TEXT, 'key' => self::TEXT, 'title' => self::TEXT, 'project_id' => self::TEXT, 'project' => self::TEXT, 'type_id' => self::TEXT, 'type' => self::TEXT, 'level' => ['type' => 'integer'], 'parent_id' => self::NULLABLE,
         'status' => self::TEXT, 'status_name' => self::TEXT, 'category' => ['type' => 'string', 'enum' => ['todo', 'in_progress', 'done']], 'column' => self::TEXT, 'priority' => ['type' => 'string', 'enum' => Issue::PRIORITIES],
-        'assignee' => self::NAMED, 'sprint_id' => self::NULLABLE, 'release' => [...self::NAMED, 'description' => 'The release of a product. Missing where the token user sees no releases.'], 'points' => self::NULLABLE, 'estimate_minutes' => ['type' => ['integer', 'null']], 'due_date' => self::NULLABLE, 'labels' => self::TEXTS, 'checks' => ['type' => ['object', 'null'], 'properties' => ['done' => ['type' => 'integer'], 'total' => ['type' => 'integer']]], 'updated_at' => self::TEXT, 'version' => ['type' => 'integer'],
+        'assignee' => self::NAMED, 'sprint_id' => self::NULLABLE, 'release' => [...self::NAMED, 'description' => 'The release of a product. Missing where the token user sees no releases.'], 'points' => self::NULLABLE, 'size' => self::SIZE, 'estimate_minutes' => ['type' => ['integer', 'null']], 'due_date' => self::NULLABLE, 'labels' => self::TEXTS, 'checks' => ['type' => ['object', 'null'], 'properties' => ['done' => ['type' => 'integer'], 'total' => ['type' => 'integer']]], 'updated_at' => self::TEXT, 'version' => ['type' => 'integer'],
     ]];
 
     private const array ROWS = ['type' => 'array', 'items' => self::ROW];
@@ -78,7 +80,7 @@ class WorkApiController extends Controller
 
     private const array FIELDS = [
         'title' => self::TEXT, 'description' => self::NULLABLE, 'issue_type_id' => self::TEXT, 'parent_id' => self::NULLABLE, 'priority' => ['type' => 'string', 'enum' => Issue::PRIORITIES], 'assignee_id' => self::NULLABLE, 'reporter_id' => self::TEXT,
-        'work_package_id' => self::NULLABLE, 'sprint_id' => self::NULLABLE, 'release_id' => self::NULLABLE, 'points' => ['type' => ['number', 'null']], 'estimate_minutes' => ['type' => ['integer', 'null']], 'start_date' => self::NULLABLE, 'due_date' => self::NULLABLE, 'labels' => self::TEXTS,
+        'work_package_id' => self::NULLABLE, 'sprint_id' => self::NULLABLE, 'release_id' => self::NULLABLE, 'points' => ['type' => ['number', 'null']], 'size' => self::SIZE, 'estimate_minutes' => ['type' => ['integer', 'null']], 'start_date' => self::NULLABLE, 'due_date' => self::NULLABLE, 'labels' => self::TEXTS,
         'fields' => ['type' => 'object', 'description' => 'Own fields of the company by id: a text, a number, a date, the id of a choice or a person, or a list of ids; null empties one.', 'additionalProperties' => true],
     ];
 

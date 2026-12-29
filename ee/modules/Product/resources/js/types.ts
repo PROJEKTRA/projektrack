@@ -11,6 +11,7 @@ export type Product = {
     description: string | null;
     state: 'active' | 'closed';
     color: string;
+    measure: string;
     responsible: Named | null;
     projects: Named[];
 };
@@ -26,6 +27,9 @@ export type Progress = {
     /** Tasks without an estimate. */
     missing: number;
     /** Work in projects the reader cannot open is counted too. */
+    /** First and last day among its tasks. */
+    first: string | null;
+    last: string | null;
     beyond: boolean;
 };
 
@@ -35,6 +39,7 @@ export type Heading = {
     name: string;
     state: string;
     color: string;
+    measure: string;
 };
 
 export type Release = {
@@ -67,6 +72,7 @@ export type Task = {
     category: string;
     assignee: string | null;
     points: string | null;
+    size: string | null;
     minutes: number | null;
     due_date: string | null;
 };

@@ -20,6 +20,7 @@ const props = defineProps<{
     projects: Named[];
     people: Named[];
     colors: string[];
+    measures: string[];
     /** Who is proposed as responsible for a new one. */
     self: string;
 }>();
@@ -31,6 +32,7 @@ const form = useForm({
     description: '',
     responsible_id: '',
     color: 'blue',
+    measure: 'points',
     projects: [] as string[],
 });
 const errors = computed(() => form.errors as Errors);
@@ -48,6 +50,7 @@ watch(open, (now) => {
         ? (props.product.responsible?.id ?? '')
         : props.self;
     form.color = props.product?.color ?? props.colors[0] ?? 'blue';
+    form.measure = props.product?.measure ?? 'points';
     form.projects = [];
 });
 
@@ -124,6 +127,19 @@ const people = computed(() => [
                 colors.map((c) => ({
                     value: c,
                     text: $t(`product:color.${c}`),
+                }))
+            "
+        />
+        <SelectField
+            v-model="form.measure"
+            name="measure"
+            :label="$t('product:field.measure')"
+            :hint="$t('product:field.measure_hint')"
+            :errors="errors"
+            :options="
+                measures.map((m) => ({
+                    value: m,
+                    text: $t(`product:measure.${m}`),
                 }))
             "
         />

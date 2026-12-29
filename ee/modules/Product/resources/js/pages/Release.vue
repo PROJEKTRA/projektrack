@@ -96,6 +96,18 @@ function takeUp(): void {
     });
 }
 
+/** Whether a task has an estimate in the measure of the product. */
+const estimated = (task: Task) =>
+    ({ points: task.points, sizes: task.size, minutes: task.minutes })[
+        props.product.measure
+    ] !== null;
+const onlyMissing = ref(false);
+const shown = computed(() =>
+    onlyMissing.value
+        ? props.tasks.filter((x) => x.level !== 1 && !estimated(x))
+        : props.tasks,
+);
+
 const own = (task: Task) => task.release_id === props.release.id;
 const through = (task: Task) =>
     task.release_id === null ? t('product:release.through_epic') : null;
@@ -174,7 +186,22 @@ const now = (task: Task) =>
         >
             {{ release.description }}
         </p>
-        <ProgressBar class="max-w-xl" :progress="release.progress" />
+        <div class="flex max-w-xl flex-wrap items-end gap-3">
+            <ProgressBar class="min-w-60 flex-1" :progress="release.progress" />
+            <Button
+                v-if="release.progress.missing"
+                size="sm"
+                variant="secondary"
+                :aria-pressed="onlyMissing"
+                data-test="show-missing"
+                @click="onlyMissing = !onlyMissing"
+                >{{
+                    onlyMissing
+                        ? $t('product:release.show_all')
+                        : $t('product:release.show_missing')
+                }}</Button
+            >
+        </div>
 
         <section class="space-y-3" :aria-label="$t('product:tasks.title')">
             <div
@@ -200,7 +227,7 @@ const now = (task: Task) =>
             <TaskRows
                 v-if="tasks.length"
                 v-model="chosen"
-                :tasks="tasks"
+                :tasks="shown"
                 :tick="running && may.tasks ? own : undefined"
                 :note="through"
             />

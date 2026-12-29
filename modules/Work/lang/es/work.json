@@ -644,5 +644,6 @@
     "assistant.no_status": "La tarea no puede recibir este estado ahora, o falta algo que se indica en su página.",
     "field.release": "Versión",
     "errors.release": "Esta versión no está abierta para tareas de este proyecto.",
-    "errors.release_part": "Una subtarea va con su tarea a una versión."
+    "errors.release_part": "Una subtarea va con su tarea a una versión.",
+    "field.size": "Talla"
 }

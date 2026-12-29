@@ -13,16 +13,23 @@ use Modules\Work\Contracts\Figures;
 use Modules\Work\Contracts\ProductTasks;
 
 /**
- * What a person reads of figures that Work counted (ADR-0014): added up over the projects they may open, or over all
- * when the company says so.
+ * What a person reads of figures that Work counted (ADR-0014): in the measure of the product (S-1939), added up over
+ * the projects they may open, or over all when the company says so. No measure is turned into another.
  *
  * @phpstan-import-type Figure from Figures
  * @phpstan-import-type Sum from Figures
  *
- * @phpstan-type Shown array{unit: string, all: string, done: string, percent: int|null, count: int, done_count: int, missing: int, beyond: bool}
+ * @phpstan-type Weighed array{all: int, done: int, count: int, done_count: int, with: int, first: string|null, last: string|null}
+ * @phpstan-type Kept array{unit: string, projects: array<string, Weighed>}
+ * @phpstan-type Shown array{unit: string, all: string, done: string, percent: int|null, count: int, done_count: int, missing: int, first: string|null, last: string|null, beyond: bool}
  */
 final class Progress
 {
+    /** What a product can count in: points, sizes with a number of points each, hours, or the number of tasks. */
+    public const array MEASURES = ['points', 'sizes', 'minutes', 'count'];
+
+    private const array NOTHING = ['all' => 0, 'done' => 0, 'count' => 0, 'done_count' => 0, 'with' => 0, 'first' => null, 'last' => null];
+
     public function __construct(private readonly ProductTasks $tasks, private readonly Settings $settings) {}
 
     /** Whether everybody reads the whole figure, also of projects they cannot open. */
@@ -32,59 +39,87 @@ final class Progress
     }
 
     /**
-     * @template T
+     * Figures in the measure of the product, still by project: this can be kept for good.
      *
-     * @param  array<string, T>  $by  project => anything counted by project
-     * @return array<string, T> what the person may read of it
+     * @param  array<string, Figure>  $by  project => figure
+     * @return Kept
      */
-    public function readable(array $by, User $user): array
+    public function keep(Product $product, array $by): array
     {
-        $seen = $this->tasks->projectIds($user);
+        $unit = $product->measure;
 
-        return $seen === null || $this->whole() ? $by : array_intersect_key($by, array_flip($seen));
+        return ['unit' => $unit, 'projects' => array_map(fn (array $f): array => [
+            'all' => $this->amount($unit, $f['all']), 'done' => $this->amount($unit, $f['done']), 'count' => $f['all']['count'], 'done_count' => $f['done']['count'],
+            'with' => match ($unit) {
+                'points' => $f['all']['with_points'],
+                'sizes' => array_sum($f['all']['sizes']),
+                'minutes' => $f['all']['with_minutes'],
+                default => $f['all']['count'],
+            },
+            'first' => $f['first'], 'last' => $f['last'],
+        ], $by)];
     }
 
     /**
-     * @param  array<string, Figure>  $by  project => figure
+     * @param  Kept  $kept
      * @return Shown percent is null where there is no work, or none with an estimate; "beyond" says that work the person cannot open is counted
      */
-    public function of(Product $product, array $by, User $user): array
+    public function read(array $kept, User $user): array
     {
-        $by = $this->readable($by, $user);
-        [$all, $done] = [self::sum(array_column($by, 'all')), self::sum(array_column($by, 'done'))];
-        [$unit, $a, $d, $with] = match ($product->measure ?? 'count') {
-            default => ['count', $all['count'], $done['count'], $all['count']],
-        };
         $seen = $this->tasks->projectIds($user);
+        $by = $kept['projects'];
+        if ($seen !== null && ! $this->whole()) {
+            $by = array_intersect_key($by, array_flip($seen));
+        }
+        $sum = self::NOTHING;
+        foreach ($by as $w) {
+            $sum = [
+                'all' => $sum['all'] + $w['all'], 'done' => $sum['done'] + $w['done'], 'count' => $sum['count'] + $w['count'], 'done_count' => $sum['done_count'] + $w['done_count'], 'with' => $sum['with'] + $w['with'],
+                'first' => min($sum['first'] ?? $w['first'], $w['first'] ?? $sum['first']), 'last' => max($sum['last'], $w['last']),
+            ];
+        }
 
         return [
-            'unit' => $unit, 'all' => self::text($unit, $a), 'done' => self::text($unit, $d),
+            'unit' => $kept['unit'], 'all' => self::text($kept['unit'], $sum['all']), 'done' => self::text($kept['unit'], $sum['done']),
             // Rounded down: 100 only when nothing is left.
-            'percent' => $a === 0 ? null : intdiv($d * 100, $a),
-            'count' => $all['count'], 'done_count' => $done['count'], 'missing' => $all['count'] - $with,
+            'percent' => $sum['all'] === 0 ? null : intdiv($sum['done'] * 100, $sum['all']),
+            'count' => $sum['count'], 'done_count' => $sum['done_count'], 'missing' => $sum['count'] - $sum['with'], 'first' => $sum['first'], 'last' => $sum['last'],
             'beyond' => $seen !== null && array_diff(array_keys($by), $seen) !== [],
         ];
     }
 
     /**
-     * @param  array<array-key, Sum>  $sums
-     * @return Sum
+     * @param  array<string, Figure>  $by  project => figure
+     * @return Shown
      */
-    public static function sum(array $sums): array
+    public function of(Product $product, array $by, User $user): array
     {
-        $total = ['count' => 0, 'tenths' => 0, 'minutes' => 0, 'with_points' => 0, 'with_minutes' => 0];
-        foreach ($sums as $sum) {
-            foreach ($total as $key => $value) {
-                $total[$key] = $value + $sum[$key];
-            }
-        }
-
-        return $total;
+        return $this->read($this->keep($product, $by), $user);
     }
 
-    /** Tenths as "3" or "2.5"; everything else is whole. */
+    /** @param Sum $sum */
+    private function amount(string $unit, array $sum): int
+    {
+        return match ($unit) {
+            'points' => $sum['tenths'],
+            'minutes' => $sum['minutes'],
+            'sizes' => array_sum(array_map(fn (string $size, int $n): int => $n * $this->tenthsOf($size), array_keys($sum['sizes']), $sum['sizes'])),
+            default => $sum['count'],
+        };
+    }
+
+    /** How many points a size counts, set by the company. */
+    private function tenthsOf(string $size): int
+    {
+        $points = $this->settings->get('product.size_'.strtolower($size));
+        [$whole, $part] = [...explode('.', is_string($points) ? $points : '0', 2), ''];
+
+        return (int) $whole * 10 + (int) substr($part.'0', 0, 1);
+    }
+
+    /** Points and sizes are kept in tenths: "3" or "2.5"; everything else is whole. */
     public static function text(string $unit, int $amount): string
     {
-        return $unit === 'points' ? intdiv($amount, 10).($amount % 10 === 0 ? '' : '.'.$amount % 10) : (string) $amount;
+        return in_array($unit, ['points', 'sizes'], true) ? intdiv($amount, 10).($amount % 10 === 0 ? '' : '.'.$amount % 10) : (string) $amount;
     }
 }

@@ -38,6 +38,11 @@ final class ReleasesOfTasks implements Releases
         return ReleasePlan::open($product);
     }
 
+    public function sized(string $projectId): bool
+    {
+        return $this->shown() && $this->productOf($projectId)?->measure === 'sizes';
+    }
+
     public function names(array $ids): array
     {
         $names = [];

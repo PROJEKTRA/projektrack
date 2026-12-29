@@ -133,11 +133,12 @@ final class TasksOfProducts implements ProductTasks
     {
         $found = $query->get();
         $releases = $found->pluck('release_id', 'id');
+        $sizes = $found->pluck('size', 'id');
         $rows = [];
         foreach ($this->reader->rows($found) as $r) {
             $rows[$r['id']] = [
                 'id' => $r['id'], 'key' => $r['key'], 'title' => $r['title'], 'project_id' => $r['project_id'], 'project' => $r['project'], 'type' => $r['type'], 'level' => $r['level'], 'parent_id' => $r['parent_id'], 'release_id' => is_string($releases[$r['id']]) ? $releases[$r['id']] : null,
-                'status_name' => $r['status_name'], 'category' => $r['category'], 'assignee' => $r['assignee']['name'] ?? null, 'points' => $r['points'], 'minutes' => $r['estimate_minutes'], 'due_date' => $r['due_date'],
+                'status_name' => $r['status_name'], 'category' => $r['category'], 'assignee' => $r['assignee']['name'] ?? null, 'points' => $r['points'], 'size' => is_string($sizes[$r['id']]) ? $sizes[$r['id']] : null, 'minutes' => $r['estimate_minutes'], 'due_date' => $r['due_date'],
             ];
         }
 

@@ -40,6 +40,7 @@ export type Row = {
     sprint_id: string | null;
     /** Only where the company has products; no field at all without them. */
     release?: Named | null;
+    size?: string | null;
     points: string | null;
     estimate_minutes: number | null;
     start_date: string | null;
@@ -59,6 +60,8 @@ export type Options = {
     sprints: Named[];
     /** Releases of the product of the project; missing where there are none to see. */
     releases?: Named[];
+    /** Where the product of the project counts in sizes. */
+    sizes?: string[];
     parents: (Named & { level: number })[];
     labels: string[];
     priorities: string[];

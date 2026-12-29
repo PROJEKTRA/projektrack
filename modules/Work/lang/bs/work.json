@@ -644,5 +644,6 @@
     "assistant.no_status": "Zadatak sada ne može dobiti ovaj status ili za to treba još nešto što se unosi na njegovoj stranici.",
     "field.release": "Izdanje",
     "errors.release": "Ovo izdanje nije otvoreno za zadatke ovog projekta.",
-    "errors.release_part": "Podzadatak ide u izdanje zajedno sa svojim zadatkom."
+    "errors.release_part": "Podzadatak ide u izdanje zajedno sa svojim zadatkom.",
+    "field.size": "Veličina"
 }
