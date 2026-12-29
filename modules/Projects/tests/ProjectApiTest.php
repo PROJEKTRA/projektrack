@@ -128,8 +128,17 @@ it('closes a project by API and keeps the day (S-1867)', function () {
     $project = paProject();
     $this->travelTo('2027-04-02 09:00:00');
     $this->putJson("/api/v1/projects/{$project->id}", ['status' => 'closed'], paToken($this->selma))->assertOk()->assertJsonPath('status', 'closed');
-    expect($project->refresh()->only(['status']))->toBe(['status' => 'closed'])
+    expect($project->refresh()->only(['status']))->toBe(['status' => 'closed'])->and($project->closed_at?->toDateString())->toBe('2027-04-02')
         ->and(AuditEntry::query()->where('action', 'projects.project.updated')->where('subject_id', $project->id)->sole()->contextData()['fields'])->toContain('status');
+});
+
+it('forgets the day when a closed project is opened again by API (S-1867)', function () {
+    $project = paProject();
+    $token = paToken($this->selma);
+    $this->putJson("/api/v1/projects/{$project->id}", ['status' => 'closed'], $token)->assertOk();
+    expect($project->refresh()->closed_at)->not->toBeNull();
+    $this->putJson("/api/v1/projects/{$project->id}", ['status' => 'active'], $token)->assertOk();
+    expect($project->refresh()->closed_at)->toBeNull();
 });
 
 it('adds people to a project by API and takes them out (S-1867)', function () {
