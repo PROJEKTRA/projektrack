@@ -2431,5 +2431,7 @@
     "sign_in_networks.own_missing": "عنوانك {address} ليس في القائمة. أضفه وإلا منعت نفسك من الدخول.",
     "sign_in_networks.invalid": "أدخل عنوانًا مثل 203.0.113.7 أو نطاقًا مثل 203.0.113.0/24.",
     "doctor.sign_in_networks_off.title": "قوائم شبكات تسجيل الدخول سارية",
-    "doctor.sign_in_networks_off.fix": "يسمح SIGN_IN_ADDRESSES=off للجميع بتسجيل الدخول من أي مكان. صحّح القائمة في الإدارة > شبكات تسجيل الدخول، ثم أزل السطر من ‎.env."
+    "doctor.sign_in_networks_off.fix": "يسمح SIGN_IN_ADDRESSES=off للجميع بتسجيل الدخول من أي مكان. صحّح القائمة في الإدارة > شبكات تسجيل الدخول، ثم أزل السطر من ‎.env.",
+    "doctor.visitor_addresses.title": "كل زائر يصل بعنوانه الخاص",
+    "doctor.visitor_addresses.fix": "وصلت عمليات تسجيل دخول بعنوان الشبكة الواقعة بين الوكيل والتطبيق، فلا يمكن تمييز الزوار: شخص واحد بكلمات مرور خاطئة يقفل الباب على الآخرين، وقائمة شبكات تسجيل الدخول تُدخل الجميع أو لا أحد. انظر \"Visitors over IPv6\" في docs/admin/docker.md."
 }

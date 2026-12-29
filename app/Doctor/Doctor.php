@@ -10,6 +10,7 @@ namespace App\Doctor;
 use App\Auth\AllowedNetworks;
 use App\Files\MalwareScan;
 use App\Http\Middleware\SetSecurityHeaders;
+use App\Models\AuditEntry;
 use App\Models\StoredFile;
 use App\Models\Tenant;
 use App\Tenancy\SignUps;
@@ -121,6 +122,12 @@ final class Doctor
 
         if (AllowedNetworks::switchedOff()) {
             $findings[] = new Finding('sign_in_networks_off', Finding::WARNING, false);
+        }
+        // Visitors who arrive with the address of the gateway cannot be told apart (S-1950).
+        if (config()->string('projektrack.proxy_networks') !== '') {
+            $gateway = AuditEntry::query()->withoutGlobalScopes()->whereIn('tenant_id', Tenant::query()->select('id'))->whereIn('action', ['auth.login', 'auth.login_failed'])
+                ->where('occurred_at', '>=', now()->subDay())->whereNotNull('ip_address')->distinct()->get(['ip_address'])->first(fn (AuditEntry $entry): bool => AllowedNetworks::between((string) $entry->ip_address))?->ip_address;
+            $findings[] = new Finding('visitor_addresses', Finding::WARNING, $gateway === null, $gateway);
         }
 
         $page = $this->get($base.'/login');

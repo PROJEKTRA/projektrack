@@ -2431,5 +2431,7 @@
     "sign_in_networks.own_missing": "Vaša adresa {address} nije na listi. Dodajte je, inače sami sebi zatvarate pristup.",
     "sign_in_networks.invalid": "Unesite adresu, na primjer 203.0.113.7, ili opseg, na primjer 203.0.113.0/24.",
     "doctor.sign_in_networks_off.title": "Liste mreža za prijavu važe",
-    "doctor.sign_in_networks_off.fix": "SIGN_IN_ADDRESSES=off dozvoljava svima prijavu odakle god. Ispravite listu pod Administracija > Mreže za prijavu, zatim uklonite taj red iz .env."
+    "doctor.sign_in_networks_off.fix": "SIGN_IN_ADDRESSES=off dozvoljava svima prijavu odakle god. Ispravite listu pod Administracija > Mreže za prijavu, zatim uklonite taj red iz .env.",
+    "doctor.visitor_addresses.title": "Svaki posjetilac dolazi sa svojom adresom",
+    "doctor.visitor_addresses.fix": "Prijave su stigle s adresom mreže između proxyja i aplikacije, pa se posjetioci ne mogu razlikovati: jedna osoba s pogrešnim lozinkama zaključava ostale, a lista mreža za prijavu pušta sve ili nikoga. Pogledajte „Posjetioci preko IPv6“ u docs/admin/bs/docker.md."
 }

@@ -177,3 +177,39 @@ it('is for who may change the settings, with a password just entered', function 
     $this->answersConfirmations = false;
     $this->actingAs($this->emir)->put('/admin/sign-in-networks', ['networks' => []])->assertRedirect(route('password.confirm'));
 });
+
+/** A visit as the proxy of the stack hands it on (S-1950): believed is the address the proxy adds, over IPv6 as over IPv4. */
+function anThrough(string $visitor, string $claimed = ''): mixed
+{
+    config(['trustedproxy.proxies' => '172.31.240.10', 'projektrack.proxy_networks' => '172.31.240.0/24']);
+
+    return test()->withServerVariables(['REMOTE_ADDR' => '172.31.240.10', 'HTTP_X_FORWARDED_FOR' => ltrim("{$claimed}, {$visitor}", ', ')]);
+}
+
+it('names the real address of a visitor over IPv6, whatever the visitor claims (S-1950)', function () {
+    anThrough('2001:db8::25', '198.51.100.9');
+    anSignIn($this->emir->email, 'wrong');
+    Request::setTrustedProxies([], Request::HEADER_X_FORWARDED_FOR);
+    expect(AuditEntry::query()->where('action', 'auth.login_failed')->sole()->ip_address)->toBe('2001:db8::25');
+});
+
+it('locks out the address with wrong passwords and no other one (S-1950)', function () {
+    anThrough('2001:db8::66');
+    for ($i = 0; $i < 25; $i++) {
+        anSignIn("nobody{$i}@example.test", 'wrong');
+    }
+    anSignIn('nobody@example.test', 'wrong')->assertTooManyRequests();
+    anThrough('2001:db8::25');
+    anSignIn($this->emir->email)->assertRedirect(route('two-factor.login'));
+    Request::setTrustedProxies([], Request::HEADER_X_FORWARDED_FOR);
+});
+
+it('does not switch the list on while the gateway hands visitors on under its own address (S-1950)', function () {
+    $this->actingAs($this->emir)->withSession(['auth.password_confirmed_at' => time()]);
+    anThrough('172.31.240.1');
+    $this->get('/admin/sign-in-networks')->assertOk()->assertInertia(fn ($page) => $page->where('hidden', true));
+    $this->put('/admin/sign-in-networks', ['networks' => [['network' => '172.31.240.1', 'name' => 'x']]])->assertSessionHasErrors(['networks' => __('core:sign_in_networks.proxy')]);
+    anThrough('2001:db8::25');
+    $this->get('/admin/sign-in-networks')->assertOk()->assertInertia(fn ($page) => $page->where('hidden', false)->where('own', '2001:db8::25'));
+    Request::setTrustedProxies([], Request::HEADER_X_FORWARDED_FOR);
+});
