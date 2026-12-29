@@ -15,8 +15,8 @@ import PublicBadge from './PublicBadge.vue';
 const props = defineProps<{
     rows: RequestRow[];
     caption: string;
-    /** The queue the way goes on through. */
-    queue: string;
+    /** The queue or the filters the way goes on through. */
+    address: Record<string, string>;
     /** Whether the person works on requests. */
     take: boolean;
 }>();
@@ -111,7 +111,7 @@ useShortcuts({
                             data-row-link
                             :href="
                                 DeskController.show.url(r.id, {
-                                    query: { queue },
+                                    query: address,
                                 })
                             "
                             ><bdi>{{ r.subject }}</bdi></Link

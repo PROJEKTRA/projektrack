@@ -109,7 +109,7 @@ it('counts and lists only requests of projects the person sees', function () {
 
 it('says on the first day that there is nothing yet and leads to the settings those who may set them', function () {
     $this->actingAs($this->amra)->get('/service-desk')->assertInertia(fn (AssertableInertia $p) => $p->where('first', true)->where('may.settings', true)->where('queue', 'new'));
-    $this->actingAs($this->selma)->get('/service-desk')->assertInertia(fn (AssertableInertia $p) => $p->where('first', true)->where('may.settings', false)->where('may.queues', false)->where('choices', null));
+    $this->actingAs($this->selma)->get('/service-desk')->assertInertia(fn (AssertableInertia $p) => $p->where('first', true)->where('may.settings', false)->where('may.queues', false));
     ($this->ask)($this->lena, 'Fault');
     $this->actingAs($this->selma)->get('/service-desk')->assertInertia(fn (AssertableInertia $p) => $p->where('first', false));
 });

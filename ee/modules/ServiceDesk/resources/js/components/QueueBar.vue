@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import type { Queue } from '../types';
 
 /** The queues with how many requests of each the person sees (S-1897). */
-defineProps<{ queues: Queue[]; current: string }>();
+defineProps<{ queues: Queue[]; current: string | null }>();
 </script>
 
 <template>

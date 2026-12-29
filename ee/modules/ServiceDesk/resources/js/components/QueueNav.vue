@@ -13,7 +13,7 @@ import type { QueuePlace } from '../types';
 const props = defineProps<{ queue: QueuePlace }>();
 
 const to = (id: string) =>
-    DeskController.show.url(id, { query: { queue: props.queue.key } });
+    DeskController.show.url(id, { query: props.queue.address });
 const go = (id: string | null) => id && router.visit(to(id));
 
 useShortcuts({
@@ -38,7 +38,7 @@ useShortcuts({
     >
         <Link
             class="text-link underline-offset-4 hover:underline"
-            :href="DeskController.index.url({ query: { queue: queue.key } })"
+            :href="DeskController.index.url({ query: queue.address })"
             data-test="to-queue"
             >{{ $t('servicedesk:queues.back', { queue: queue.name }) }}</Link
         >

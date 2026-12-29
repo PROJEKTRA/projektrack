@@ -2194,6 +2194,7 @@
     "audit.action.servicedesk.queue_changed": "Service-Desk: Warteschlange geändert",
     "audit.action.servicedesk.queue_deleted": "Service-Desk: Warteschlange entfernt",
     "audit.action.servicedesk.contact_changed": "Service-Desk: Kontakt einer Anfrage hinzugefügt",
+    "audit.action.servicedesk.exported": "Service-Desk: Anfragen exportiert",
     "audit.action.signoff.commented": "Kundenabnahme: Rückgabe mit Kommentar",
     "audit.action.licensing.plan.retired": "Lizenztarif: nicht mehr angeboten",
     "audit.action.licensing.plan.offered": "Lizenztarif: Aufnahme ins Angebot",

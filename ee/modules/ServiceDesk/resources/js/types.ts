@@ -44,6 +44,8 @@ export type Queue = {
 /** Where a request stands in the queue somebody came from; no position once it has left. */
 export type QueuePlace = {
     key: string;
+    /** The queue, or the filters of a list. */
+    address: Record<string, string>;
     name: string;
     previous: string | null;
     next: string | null;

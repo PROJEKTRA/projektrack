@@ -2194,6 +2194,7 @@
     "audit.action.servicedesk.queue_changed": "Service desk: queue changed",
     "audit.action.servicedesk.queue_deleted": "Service desk: queue removed",
     "audit.action.servicedesk.contact_changed": "Service desk: contact of a request added",
+    "audit.action.servicedesk.exported": "Service desk: requests exported",
     "audit.action.signoff.commented": "Customer sign-off: sent back with a comment",
     "audit.action.licensing.plan.retired": "License plan: no longer offered",
     "audit.action.licensing.plan.offered": "License plan: offered",

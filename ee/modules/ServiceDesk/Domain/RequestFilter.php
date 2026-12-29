@@ -9,8 +9,11 @@ namespace Modules\ServiceDesk\Domain;
 
 use App\Authorization\UserType;
 use App\Models\User;
+use App\Support\Contains;
+use App\Support\Lists;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Validation\Rule;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Work\Contracts\Tasks;
@@ -54,6 +57,34 @@ final readonly class RequestFilter
     }
 
     /**
+     * What an address of the list can hold (S-1979): q: number, customer, who asked, or a word; older: than this many days; sort.
+     *
+     * @return array<string, list<mixed>>
+     */
+    public function listRules(): array
+    {
+        return [...$this->rules(), 'q' => ['string', 'max:100'], 'older' => ['integer', 'between:1,366'], 'sort' => [Rule::in(self::SORTS)]];
+    }
+
+    /** The number somebody typed as R-1042, r1042 or 1042. */
+    public static function number(string $term): ?int
+    {
+        return preg_match('/^(?:R-?)?(\d{1,9})\z/i', trim($term), $m) === 1 ? (int) $m[1] : null;
+    }
+
+    /**
+     * Requests with a word both sides may read: the number, the subject and the messages.
+     *
+     * @param  Builder<ServiceRequest>  $query
+     */
+    public static function said(Builder $query, string $term): void
+    {
+        $query->where('number', self::number($term) ?? 0)
+            ->orWhere(fn (Builder $q) => Contains::where($q, 'subject', $term))
+            ->orWhereIn('id', ServiceMessage::query()->where(fn (Builder $q) => Contains::where($q, 'body', $term))->select('service_request_id'));
+    }
+
+    /**
      * @param  Builder<ServiceRequest>  $query
      * @param  array<string, string>  $by
      * @return Builder<ServiceRequest>
@@ -64,6 +95,19 @@ final readonly class RequestFilter
             if (isset($by[$part])) {
                 $query->where($part, $by[$part]);
             }
+        }
+        if (isset($by['q'])) {
+            $term = trim($by['q']);
+            $query->where(fn (Builder $any) => $any
+                ->where(fn (Builder $q) => self::said($q, $term))
+                ->orWhereIn('company_id', $this->companies->search($term))
+                ->orWhere(fn (Builder $q) => Contains::where($q, 'requester_name', $term))
+                ->orWhereIn('requester_id', User::query()->where('user_type', UserType::Portal)->where(fn (Builder $q) => Contains::where($q, 'name', $term))->select('id'))
+                // Notes and the title of the task: only staff search here.
+                ->orWhere(fn (Builder $task) => $task->where('task_gone', false)->whereIn('issue_id', $this->tasks->matching(['text' => $term]))));
+        }
+        if (isset($by['older'])) {
+            $query->where('arrived_at', '<', now()->subDays((int) $by['older']));
         }
         if (isset($by['status'])) {
             $query->whereIn('public_status', explode(',', $by['status']));
@@ -107,18 +151,21 @@ final readonly class RequestFilter
     }
 
     /**
-     * What the person can choose from in a filter: names of projects and people only from projects they see.
+     * What the person can choose from in a filter: names of projects, people and, without the right to see customers, of
+     * customers only from what they see.
      *
+     * @param  Builder<ServiceRequest>  $requests  those the person sees
      * @return array{companies: list<array{id: string, name: string}>, kinds: list<array{id: string, name: string}>, projects: list<array{id: string, name: string}>, people: list<array{id: string, name: string}>, priorities: list<string>}
      */
-    public function choices(User $user): array
+    public function choices(User $user, Builder $requests): array
     {
         $seen = $this->tasks->projectIds($user);
+        $known = $user->can('crm.view') ? null : Lists::strings($requests->distinct()->pluck('company_id'));
         $projects = array_values(array_filter($this->projects->active(), fn (array $p): bool => $seen === null || in_array($p['id'], $seen, true)));
         $members = array_merge(...array_values(array_map(fn (array $o): array => $o['members'], $this->projects->outline(array_column($projects, 'id')))));
 
         return [
-            'companies' => array_map(fn (array $c): array => ['id' => $c['id'], 'name' => $c['name']], $this->companies->choices()),
+            'companies' => array_values(array_map(fn (array $c): array => ['id' => $c['id'], 'name' => $c['name']], array_filter($this->companies->choices(), fn (array $c): bool => $known === null || in_array($c['id'], $known, true)))),
             'kinds' => array_values(RequestType::query()->orderBy('sort_order')->orderBy('id')->get()->map(fn (RequestType $t): array => ['id' => $t->id, 'name' => $this->desk->text($t->name)])->all()),
             'projects' => array_map(fn (array $p): array => ['id' => $p['id'], 'name' => "{$p['number']} {$p['name']}"], $projects),
             'people' => array_values(User::query()->whereIn('id', array_values(array_unique([$user->id, ...$members])))->whereNull('deactivated_at')->whereNot('user_type', UserType::Portal)->orderBy('name')->get(['id', 'name'])->map(fn (User $u): array => ['id' => $u->id, 'name' => $u->name])->all()),

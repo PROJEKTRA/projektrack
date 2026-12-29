@@ -38,7 +38,7 @@ const show = (take: boolean) =>
         props: {
             rows: [row('1', 'Emir'), row('2', null), row('3', null)],
             caption: 'New',
-            queue: 'new',
+            address: { queue: 'new' },
             take,
         },
         global: { mocks: { $t: (key: string) => key } },

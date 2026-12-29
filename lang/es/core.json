@@ -2194,6 +2194,7 @@
     "audit.action.servicedesk.queue_changed": "Centro de servicio: cola cambiada",
     "audit.action.servicedesk.queue_deleted": "Centro de servicio: cola quitada",
     "audit.action.servicedesk.contact_changed": "Centro de servicio: contacto de una solicitud añadido",
+    "audit.action.servicedesk.exported": "Centro de servicio: solicitudes exportadas",
     "audit.action.signoff.commented": "Aprobación del cliente: devolución con comentario",
     "audit.action.licensing.plan.retired": "Plan de licencia: retirada de la oferta",
     "audit.action.licensing.plan.offered": "Plan de licencia: puesta a la venta",

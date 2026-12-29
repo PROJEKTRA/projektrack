@@ -45,7 +45,7 @@ interface Tasks
      * The ids of tasks for a query of the module that asks, such as whereIn('issue_id', ...). Whose projects it may
      * be is not asked here.
      *
-     * @param  array{assignee?: string, priorities?: list<string>}  $by  assignee: a person, or "none" for tasks nobody holds
+     * @param  array{assignee?: string, priorities?: list<string>, text?: string}  $by  assignee: a person, or "none" for tasks nobody holds; text: in the title, the description or a comment
      */
     public function matching(array $by): Builder;
 

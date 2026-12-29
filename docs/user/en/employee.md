@@ -195,9 +195,11 @@ If the module **Service desk** is on and you may see it, **Service desk** shows 
 
 If somebody else has answered while you were writing, you see that answer first and then send yours again. A file of the customer goes to the files of the task with **Add to the task**; files of the task never go to the customer by themselves.
 
+**Search** finds a request by its number, the customer, who asked, or a word in the subject, the messages and the internal notes; so does the search of the program, where R-1042 leads straight to it. **More filters** narrows the list down, for example to one customer and **Older than** 7 days. Keep such a list under a name and put it on your start page. **Export** writes what is shown into a file.
+
 **To be placed** lists requests of customers without a project. Open one, choose project and work package, and **Put into a project**. **History** shows who did what and when.
 
-Keys: **j** and **k** go to the next request and the one before, in the list and on a request. **t** takes it, **r** replies to the customer, **m** writes an internal note, **b** books time, **o** opens the task. **?** shows all keys.
+Keys: **/** goes to the search. **j** and **k** go to the next request and the one before, in the list and on a request. **t** takes it, **r** replies to the customer, **m** writes an internal note, **b** books time, **o** opens the task. **?** shows all keys.
 
 <!-- help: Work::Tasks -->
 ## Find tasks

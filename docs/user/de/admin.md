@@ -297,7 +297,7 @@ Personen eines Kunden erreichen nur das Portal. Sie sehen nie Notizen, Kommentar
 
 **Konto schließen** meldet die Person sofort ab. Die Anfragen bleiben beim Kunden; wählen Sie, wer ab jetzt die Antworten bekommt. Wenn Sie einen Kunden archivieren, schließen sich alle seine Konten; das Programm fragt vorher. Ein Kontakt mit einer neuen Adresse meldet sich mit der alten an, bis Sie die neue einladen.
 
-Ein Text, der nicht in einer Nachricht stehen darf, zum Beispiel ein Passwort, wird auf der Seite der Anfrage mit **Text entfernen** gelöscht. Beide Seiten lesen dann, wann er entfernt wurde. Dafür braucht es das Recht **Portal einrichten**.
+Ein Text, der nicht in einer Nachricht stehen darf, zum Beispiel ein Passwort, wird auf der Seite der Anfrage mit **Text entfernen** gelöscht. Beide Seiten lesen dann, wann er entfernt wurde. Dafür braucht es das Recht **Portal und Warteschlangen einrichten**.
 
 <!-- help: AutomationPro::Connections -->
 ## Andere Systeme verbinden

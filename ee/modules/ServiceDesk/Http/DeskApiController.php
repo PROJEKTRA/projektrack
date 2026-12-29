@@ -8,11 +8,13 @@
 namespace Modules\ServiceDesk\Http;
 
 use App\Api\ApiOperation;
+use App\Audit\AuditLog;
 use App\Files\FileStore;
 use App\Http\Controllers\Controller;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\ServiceDesk\Domain\Placing;
 use Modules\ServiceDesk\Domain\Queues;
@@ -53,12 +55,22 @@ class DeskApiController extends Controller
 
     private const array DONE = ['type' => 'object', 'required' => ['done'], 'properties' => ['done' => ['type' => 'boolean']]];
 
-    #[ApiOperation(summary: 'Requests of customers you see, 50 per page ("page"), in the order of the queue. "queue": new (the usual: nobody has them yet), mine, waiting, open, solved, unplaced for those without a project, which needs servicedesk.agent, or the key of a queue of the company.', scope: 'servicedesk:read', permission: 'servicedesk.view_queues', response: ['type' => 'object', 'required' => ['data', 'page', 'pages', 'total'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => self::ROW]], 'page' => ['type' => 'integer'], 'pages' => ['type' => 'integer'], 'total' => ['type' => 'integer']]], tag: 'servicedesk')]
-    public function index(Request $request, RequestReader $reader, Queues $queues): JsonResponse
+    #[ApiOperation(summary: 'Requests of customers you see, 50 per page ("page"), in the order of the queue. "queue": new (the usual: nobody has them yet), mine, waiting, open, solved, unplaced for those without a project, which needs servicedesk.agent, or the key of a queue of the company. With one of the filters it is all requests you see that fit: "q" (number, customer, who asked, or a word in subject, messages and notes), company_id, request_type_id, project_id, priority and status (several with commas), assignee (me, none or an id), older (days), sort (oldest, newest, priority).', scope: 'servicedesk:read', permission: 'servicedesk.view_queues', response: ['type' => 'object', 'required' => ['data', 'page', 'pages', 'total'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => self::ROW]], 'page' => ['type' => 'integer'], 'pages' => ['type' => 'integer'], 'total' => ['type' => 'integer']]], tag: 'servicedesk')]
+    public function index(Request $request, RequestReader $reader, Queues $queues, RequestFilter $filter, RequestViews $views): JsonResponse
     {
-        [, $page] = DeskController::listed($request, $queues, $this->currentUser($request));
+        $user = $this->currentUser($request);
+        $request->validate(array_map(fn (array $rule): array => ['sometimes', ...$rule], $filter->listRules()));
+        [, $page] = DeskController::listed($request, $queues, $views->fit($request->query(), $user, ''), $user);
 
         return response()->json(['data' => $reader->rows($page->getCollection()), 'page' => $page->currentPage(), 'pages' => $page->lastPage(), 'total' => $page->total()]);
+    }
+
+    #[ApiOperation(summary: 'The requests of a queue or of a filter as a file, with the columns of the page: "format" is xlsx (the usual) or csv, the rest as in the list. At most 10 000.', scope: 'servicedesk:read', permission: 'servicedesk.view_queues', response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'], tag: 'servicedesk')]
+    public function export(Request $request, RequestReader $reader, Queues $queues, RequestFilter $filter, RequestViews $views, AuditLog $audit, TenantContext $tenant): Response
+    {
+        $request->validate(array_map(fn (array $rule): array => ['sometimes', ...$rule], $filter->listRules()));
+
+        return DeskController::exported($request, $reader, $queues, $views, $audit, $tenant, $this->currentUser($request));
     }
 
     #[ApiOperation(summary: 'The queues of the service desk, each with the number of requests in it that you see.', scope: 'servicedesk:read', permission: 'servicedesk.view_queues', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => [...self::QUEUE, 'count' => ['type' => 'integer']]]]]], tag: 'servicedesk')]

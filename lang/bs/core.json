@@ -2194,6 +2194,7 @@
     "audit.action.servicedesk.queue_changed": "Servisni centar: red promijenjen",
     "audit.action.servicedesk.queue_deleted": "Servisni centar: red uklonjen",
     "audit.action.servicedesk.contact_changed": "Servisni centar: dodan kontakt zahtjeva",
+    "audit.action.servicedesk.exported": "Servisni centar: zahtjevi izvezeni",
     "audit.action.signoff.commented": "Potvrda klijenta: vraćanje s komentarom",
     "audit.action.licensing.plan.retired": "Plan licence: povlačenje iz ponude",
     "audit.action.licensing.plan.offered": "Plan licence: stavljanje u ponudu",

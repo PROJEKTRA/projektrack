@@ -196,9 +196,11 @@ Wenn das Modul **Service-Desk** an ist und Sie es sehen dürfen, zeigt **Service
 
 Hat jemand anderes geantwortet, während Sie schreiben, sehen Sie zuerst diese Antwort und senden Ihre dann noch einmal. Eine Datei des Kunden kommt mit **Zum Vorgang legen** zu den Dateien des Vorgangs; Dateien des Vorgangs gehen nie von selbst an den Kunden.
 
+**Suche** findet eine Anfrage nach Nummer, Kunde, anfragender Person oder einem Wort in Betreff, Nachrichten und internen Notizen; ebenso die Suche des Programms, in der R-1042 direkt zu ihr führt. Weitere Filter grenzen die Liste ein, zum Beispiel auf einen Kunden und **Älter als** 7 Tage. Speichern Sie eine solche Liste unter einem Namen und legen Sie sie auf Ihre Startseite. Der Export schreibt in eine Datei, was angezeigt wird.
+
 **Zuzuordnen** zeigt Anfragen von Kunden ohne Projekt. Öffnen Sie eine, wählen Sie Projekt und Arbeitspaket, dann **Einem Projekt zuordnen**. **Verlauf** zeigt, wer wann was getan hat.
 
-Tasten: **j** und **k** führen zur nächsten und zur vorigen Anfrage, in der Liste und auf einer Anfrage. **t** übernimmt sie, **r** antwortet dem Kunden, **m** schreibt eine interne Notiz, **b** bucht Zeit, **o** öffnet den Vorgang. **?** zeigt alle Tasten.
+Tasten: **/** führt zur Suche. **j** und **k** führen zur nächsten und zur vorigen Anfrage, in der Liste und auf einer Anfrage. **t** übernimmt sie, **r** antwortet dem Kunden, **m** schreibt eine interne Notiz, **b** bucht Zeit, **o** öffnet den Vorgang. **?** zeigt alle Tasten.
 
 <!-- help: Work::Tasks -->
 ## Vorgänge finden

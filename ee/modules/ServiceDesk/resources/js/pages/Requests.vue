@@ -11,18 +11,23 @@ import DeskController from '@/actions/Modules/ServiceDesk/Http/DeskController';
 import SettingsController from '@/actions/Modules/ServiceDesk/Http/SettingsController';
 import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
+import SavedViews from '@/components/SavedViews.vue';
 import { Button } from '@/components/ui/button';
 import { t } from '@/i18n/strings';
+import type { SavedViewsBar } from '@/types/savedViews';
 import DeskTabs from '../components/DeskTabs.vue';
 import QueueBar from '../components/QueueBar.vue';
 import QueueDialog from '../components/QueueDialog.vue';
+import RequestFilters from '../components/RequestFilters.vue';
 import RequestTable from '../components/RequestTable.vue';
 import type { Choices, Queue, RequestRow } from '../types';
 
 const props = defineProps<{
     queues: Queue[];
-    /** The one that is open. */
-    queue: string;
+    /** The one that is open; null for a list by filters. */
+    queue: string | null;
+    filters: Record<string, string>;
+    saved: SavedViewsBar;
     requests: {
         rows: RequestRow[];
         page: number;
@@ -31,8 +36,7 @@ const props = defineProps<{
     };
     /** Nobody has asked anything yet. */
     first: boolean;
-    /** Null for who may not add queues. */
-    choices: Choices | null;
+    choices: Choices;
     may: { settings: boolean; types: boolean; queues: boolean; take: boolean };
 }>();
 
@@ -48,8 +52,12 @@ defineOptions({
 });
 
 const current = computed(() => props.queues.find((q) => q.key === props.queue));
+/** What is shown, as the address says it. */
+const address = computed<Record<string, string>>(() =>
+    props.queue === null ? props.filters : { queue: props.queue },
+);
 const to = (page: number) =>
-    DeskController.index.url({ query: { queue: props.queue, page } });
+    DeskController.index.url({ query: { ...address.value, page } });
 
 const dialog = ref(false);
 const editing = ref<Queue | null>(null);
@@ -103,6 +111,15 @@ function edit(queue: Queue | null): void {
             </template>
         </QueueBar>
 
+        <template v-if="!first">
+            <SavedViews :saved="saved" :address="filters" />
+            <RequestFilters
+                :filters="filters"
+                :choices="choices"
+                :shown="address"
+            />
+        </template>
+
         <EmptyState
             v-if="first"
             :icon="Inbox"
@@ -126,13 +143,27 @@ function edit(queue: Queue | null): void {
         <EmptyState
             v-else-if="requests.rows.length === 0"
             :icon="Inbox"
-            :title="$t('servicedesk:empty.queue')"
-        />
+            :title="
+                $t(
+                    queue === null
+                        ? 'servicedesk:find.nothing'
+                        : 'servicedesk:empty.queue',
+                )
+            "
+        >
+            <Button v-if="queue === null" as-child variant="outline"
+                ><Link
+                    :href="DeskController.index.url()"
+                    data-test="nothing-clear"
+                    >{{ $t('core:list.clear') }}</Link
+                ></Button
+            >
+        </EmptyState>
         <section v-else class="space-y-3">
             <RequestTable
                 :rows="requests.rows"
-                :caption="current?.name ?? ''"
-                :queue="queue"
+                :caption="current?.name ?? $t('servicedesk:find.found')"
+                :address="address"
                 :take="may.take"
             />
             <nav
@@ -164,7 +195,7 @@ function edit(queue: Queue | null): void {
     </div>
 
     <QueueDialog
-        v-if="choices"
+        v-if="may.queues"
         v-model:open="dialog"
         :queue="editing"
         :choices="choices"

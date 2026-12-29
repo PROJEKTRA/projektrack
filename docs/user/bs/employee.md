@@ -195,9 +195,11 @@ Ako je modul **Servisni centar** uključen i smijete ga vidjeti, **Servisni cent
 
 Ako je neko drugi odgovorio dok ste pisali, prvo vidite taj odgovor, a zatim ponovo šaljete svoj. Datoteka klijenta ide među datoteke zadatka s **Dodaj uz zadatak**; datoteke zadatka nikad same ne idu klijentu.
 
+**Pretraga** pronalazi zahtjev po broju, klijentu, osobi koja ga je poslala ili riječi u temi, porukama i internim bilješkama; isto radi i pretraga programa, gdje R-1042 vodi pravo na njega. Dodatni filteri sužavaju listu, na primjer na jednog klijenta i **Stariji od** 7 dana. Sačuvajte takvu listu pod nazivom i stavite je na početnu stranicu. Izvoz upisuje u datoteku ono što je prikazano.
+
 **Za svrstavanje** prikazuje zahtjeve klijenata bez projekta. Otvorite zahtjev, izaberite projekat i radni paket, pa **Svrstaj u projekat**. **Historija** pokazuje ko je šta i kada uradio.
 
-Tipke: **j** i **k** vode na sljedeći i prethodni zahtjev, u listi i na samom zahtjevu. **t** ga preuzima, **r** odgovara klijentu, **m** piše internu bilješku, **b** knjiži vrijeme, **o** otvara zadatak. **?** prikazuje sve tipke.
+Tipke: **/** vodi u pretragu. **j** i **k** vode na sljedeći i prethodni zahtjev, u listi i na samom zahtjevu. **t** ga preuzima, **r** odgovara klijentu, **m** piše internu bilješku, **b** knjiži vrijeme, **o** otvara zadatak. **?** prikazuje sve tipke.
 
 <!-- help: Work::Tasks -->
 ## Pronađite zadatke

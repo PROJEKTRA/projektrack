@@ -63,6 +63,18 @@ final readonly class Queues
         return array_map(fn (array $q): array => [...$q, 'count' => $this->filter->apply($this->reader->seen($user), $q['filter'], $user)->count()], $this->all($user));
     }
 
+    /**
+     * What an address asks for: its filters across all queues (S-1979), else the queue it names, else what is new.
+     *
+     * @param  array<string, string>  $filters
+     * @return Queue
+     */
+    public function asked(array $filters, ?string $key, User $user): array
+    {
+        return $filters === [] ? $this->find($key ?? 'new', $user)
+            : ['key' => '', 'name' => __('servicedesk:find.found'), 'filter' => array_diff_key($filters, ['sort' => '']), 'sort' => $filters['sort'] ?? 'newest', 'own' => false];
+    }
+
     /** @return Queue */
     public function find(string $key, User $user): array
     {
@@ -84,21 +96,18 @@ final readonly class Queues
      * Where a request stands in a queue, and what is before and after it. One that has left the queue, because
      * somebody took it for example, keeps its place in the order, so that the way goes on from there.
      *
-     * @return array{key: string, name: string, previous: string|null, next: string|null, position: int|null, total: int}|null null for a queue that is not there
+     * @param  Queue  $queue
+     * @return array{key: string, name: string, previous: string|null, next: string|null, position: int|null, total: int}
      */
-    public function around(string $key, ServiceRequest $request, User $user): ?array
+    public function around(array $queue, ServiceRequest $request, User $user): array
     {
-        $queue = array_find($this->all($user), fn (array $q): bool => $q['key'] === $key);
-        if ($queue === null) {
-            return null;
-        }
         $inside = Lists::strings($this->requests($queue, $user)->limit(self::WALK)->pluck('id'));
         $ids = in_array($request->id, $inside, true) ? $inside
             : Lists::strings($this->filter->order(ServiceRequest::query()->whereIn('id', [...$inside, $request->id]), $queue['sort'])->pluck('id'));
         $at = (int) array_search($request->id, $ids, true);
 
         return [
-            'key' => $key, 'name' => $queue['name'], 'previous' => $ids[$at - 1] ?? null, 'next' => $ids[$at + 1] ?? null,
+            'key' => $queue['key'], 'name' => $queue['name'], 'previous' => $ids[$at - 1] ?? null, 'next' => $ids[$at + 1] ?? null,
             'position' => $ids === $inside ? $at + 1 : null, 'total' => count($inside),
         ];
     }

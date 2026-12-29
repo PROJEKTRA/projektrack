@@ -12,6 +12,7 @@ use App\Http\Controllers\Controller;
 use App\I18n\TenantLanguages;
 use App\Models\AppNotification;
 use App\Models\StoredFile;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\URL;
@@ -24,6 +25,7 @@ use Modules\ServiceDesk\Domain\MailStops;
 use Modules\ServiceDesk\Domain\MessageFiles;
 use Modules\ServiceDesk\Domain\People;
 use Modules\ServiceDesk\Domain\PortalNotice;
+use Modules\ServiceDesk\Domain\RequestFilter;
 use Modules\ServiceDesk\Domain\Requests;
 use Modules\ServiceDesk\Domain\RequestType;
 use Modules\ServiceDesk\Domain\RequestTypes;
@@ -46,8 +48,10 @@ class PortalController extends Controller
     {
         $companies = $this->visitor->companies();
         $mine = $request->query('show') === 'mine';
+        $find = $request->query('q');
+        $find = is_string($find) ? mb_substr(trim($find), 0, 100) : '';
         // Open ones first, the newest above.
-        $page = ($mine ? $this->visitor->mine() : $this->visitor->requests())->orderByRaw("case when public_status = 'solved' then 1 else 0 end")->orderByDesc('arrived_at')->orderByDesc('id')->paginate(self::PER_PAGE)->withQueryString();
+        $page = ($mine ? $this->visitor->mine() : $this->visitor->requests())->when($find !== '', fn (Builder $q) => $q->where(fn (Builder $any) => RequestFilter::said($any, $find)))->orderByRaw("case when public_status = 'solved' then 1 else 0 end")->orderByDesc('arrived_at')->orderByDesc('id')->paginate(self::PER_PAGE)->withQueryString();
         $names = People::names($page->getCollection()->pluck('requester_id')->all());
 
         return Inertia::render('ServiceDesk::portal/Home', [
@@ -56,7 +60,7 @@ class PortalController extends Controller
             'show' => array_any($this->visitor->ties(), fn ($tie): bool => $tie->sees_all) ? ($mine ? 'mine' : 'all') : null,
             'severalCompanies' => count($companies) > 1, 'hasCompany' => $companies !== [],
             'requests' => array_values($page->getCollection()->map(fn (ServiceRequest $r): array => [...$this->row($r), 'requester' => $names[(string) $r->requester_id] ?? $r->requester_name ?? ''])->all()),
-            'page' => $page->currentPage(), 'pages' => $page->lastPage(),
+            'find' => $find, 'page' => $page->currentPage(), 'pages' => $page->lastPage(),
             'news' => array_values(AppNotification::query()->where('user_id', $this->visitor->user()->id)->where('type', PortalNotice::TYPE)->whereNull('read_at')
                 ->whereIn('subject_id', $this->visitor->requests()->select('id')->toBase())->orderByDesc('id')->limit(10)->get()
                 ->map(fn (AppNotification $n): array => ['id' => $n->id, 'text' => __($n->data['message'], $n->data['args'] ?? []), 'url' => $n->data['url'] ?? null, 'at' => $n->created_at?->toIso8601String()])->all()),

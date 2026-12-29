@@ -295,7 +295,7 @@ Osobe klijenta mogu otvoriti samo portal. Nikad ne vide bilješke, komentare, pr
 
 **Zatvori nalog** odmah odjavljuje osobu. Zahtjevi ostaju kod klijenta; izaberite ko od sada dobija odgovore. Kada arhivirate klijenta, zatvaraju se svi njegovi nalozi; program prije toga pita. Kontakt koji dobije drugu adresu i dalje se prijavljuje starom dok ne pozovete novu.
 
-Tekst koji ne smije stajati u poruci, npr. lozinka, uklanja se na stranici zahtjeva s **Ukloni tekst**. Obje strane tada čitaju kada je uklonjen. Za to je potrebno pravo **Postavljanje portala**.
+Tekst koji ne smije stajati u poruci, npr. lozinka, uklanja se na stranici zahtjeva s **Ukloni tekst**. Obje strane tada čitaju kada je uklonjen. Za to je potrebno pravo **Postavljanje portala i redova**.
 
 <!-- help: AutomationPro::Connections -->
 ## Povežite druge sisteme

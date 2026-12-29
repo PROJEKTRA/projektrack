@@ -2194,6 +2194,7 @@
     "audit.action.servicedesk.queue_changed": "مركز الخدمة: تغيّرت قائمة انتظار",
     "audit.action.servicedesk.queue_deleted": "مركز الخدمة: أُزيلت قائمة انتظار",
     "audit.action.servicedesk.contact_changed": "مركز الخدمة: أُضيفت جهة اتصال لطلب",
+    "audit.action.servicedesk.exported": "مركز الخدمة: صُدّرت الطلبات",
     "audit.action.signoff.commented": "اعتماد العميل: إعادة مع تعليق",
     "audit.action.licensing.plan.retired": "باقة الترخيص: سحب من العرض",
     "audit.action.licensing.plan.offered": "باقة الترخيص: طرح للبيع",

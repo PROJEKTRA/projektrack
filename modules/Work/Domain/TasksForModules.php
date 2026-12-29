@@ -8,6 +8,8 @@
 namespace Modules\Work\Domain;
 
 use App\Models\User;
+use App\Support\Contains;
+use Illuminate\Database\Eloquent\Builder as Eloquent;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -65,6 +67,13 @@ final readonly class TasksForModules implements Tasks
         }
         if (isset($by['priorities'])) {
             $query->whereIn('priority', $by['priorities']);
+        }
+        if (isset($by['text'])) {
+            $query->where(function (Eloquent $any) use ($by): void {
+                Contains::where($any, 'title', $by['text']);
+                $any->orWhere(fn (Eloquent $q) => Contains::where($q, 'description', $by['text']))
+                    ->orWhereIn('id', IssueComment::query()->where(fn (Eloquent $q) => Contains::where($q, 'body', $by['text']))->select('issue_id'));
+            });
         }
 
         return $query->toBase();

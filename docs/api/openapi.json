@@ -64437,7 +64437,7 @@
                 "tags": [
                     "servicedesk"
                 ],
-                "summary": "Requests of customers you see, 50 per page (\"page\"), in the order of the queue. \"queue\": new (the usual: nobody has them yet), mine, waiting, open, solved, unplaced for those without a project, which needs servicedesk.agent, or the key of a queue of the company.",
+                "summary": "Requests of customers you see, 50 per page (\"page\"), in the order of the queue. \"queue\": new (the usual: nobody has them yet), mine, waiting, open, solved, unplaced for those without a project, which needs servicedesk.agent, or the key of a queue of the company. With one of the filters it is all requests you see that fit: \"q\" (number, customer, who asked, or a word in subject, messages and notes), company_id, request_type_id, project_id, priority and status (several with commas), assignee (me, none or an id), older (days), sort (oldest, newest, priority).",
                 "x-scope": "servicedesk:read",
                 "responses": {
                     "200": {
@@ -64721,6 +64721,60 @@
                         }
                     }
                 }
+            }
+        },
+        "/api/v1/service-desk/requests/export": {
+            "get": {
+                "operationId": "api.v1.service_desk.export",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "The requests of a queue or of a filter as a file, with the columns of the page: \"format\" is xlsx (the usual) or csv, the rest as in the list. At most 10 000.",
+                "x-scope": "servicedesk:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/octet-stream": {
+                                "schema": {
+                                    "type": "string",
+                                    "contentMediaType": "application/octet-stream"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.view_queues"
             }
         },
         "/api/v1/service-desk/requests/{item}": {

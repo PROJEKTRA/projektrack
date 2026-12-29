@@ -295,7 +295,7 @@ People of a customer reach only the portal. They never see notes, comments, esti
 
 **Close account** signs the person out at once. The requests stay with the customer; choose who gets the answers from now on. When you archive a customer, all its accounts close; the program asks before. A contact that gets another address keeps signing in with the old one until you invite the new one.
 
-A text that must not stand in a message, such as a password, is removed on the page of the request with **Remove text**. Both sides then read when it was removed. This needs the right **Set up the portal**.
+A text that must not stand in a message, such as a password, is removed on the page of the request with **Remove text**. Both sides then read when it was removed. This needs the right **Set up the portal and the queues**.
 
 <!-- help: AutomationPro::Connections -->
 ## Connect other systems

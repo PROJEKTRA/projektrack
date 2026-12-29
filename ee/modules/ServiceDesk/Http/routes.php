@@ -23,6 +23,7 @@ use Modules\ServiceDesk\Http\StopController;
 Route::middleware(['web', 'auth', 'verified', 'module:servicedesk'])->prefix('service-desk')->name('service_desk.')->group(function () {
     Route::controller(DeskController::class)->middleware('permission:servicedesk.view_queues')->group(function () {
         Route::get('/', 'index')->name('index');
+        Route::get('export', 'export')->middleware('throttle:20,1')->name('export');
         Route::prefix('queues')->name('queues.')->middleware('permission:servicedesk.portal.manage')->group(function () {
             Route::post('/', 'storeQueue')->name('store');
             Route::put('{queue}', 'updateQueue')->whereUlid('queue')->name('update');
@@ -97,6 +98,7 @@ Route::prefix('api/v1/service-desk')->name('api.v1.service_desk.')
     ->group(function () {
         Route::controller(DeskApiController::class)->middleware('permission:servicedesk.view_queues')->group(function () {
             Route::get('requests', 'index')->middleware('scope:servicedesk:read')->name('index');
+            Route::get('requests/export', 'export')->middleware(['scope:servicedesk:read', 'throttle:20,1'])->name('export');
             Route::post('requests', 'store')->middleware(['scope:servicedesk:write', 'permission:servicedesk.agent', 'throttle:60,1'])->name('store');
             Route::prefix('queues')->name('queues.')->group(function () {
                 Route::get('/', 'queues')->middleware('scope:servicedesk:read')->name('index');

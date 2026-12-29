@@ -7,15 +7,20 @@
 
 namespace Modules\ServiceDesk\Http;
 
+use App\Audit\AuditLog;
 use App\Files\FileStore;
 use App\Http\Controllers\Controller;
+use App\I18n\Strings;
 use App\Models\StoredFile;
 use App\Models\User;
+use App\SavedViews\SavedViews;
+use App\Support\TextTable;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -41,40 +46,44 @@ use Modules\ServiceDesk\Domain\ServiceRequest;
 use Modules\Work\Contracts\Tasks;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/** Requests of customers for staff (S-1896, S-1994, S-1897, S-1972). */
+/** Requests of customers for staff (S-1896, S-1994, S-1897, S-1972, S-1979). */
 class DeskController extends Controller
 {
     public const int PER_PAGE = 50;
 
+    private const int EXPORT = 10_000;
+
     /** Queues are for everybody: who sets up the service desk adds them. */
     public const string QUEUES = 'servicedesk.portal.manage';
 
-    public function index(Request $request, RequestReader $reader, Queues $queues, RequestFilter $filter): Response
+    public function index(Request $request, RequestReader $reader, Queues $queues, RequestFilter $filter, RequestViews $views, SavedViews $saved): Response
     {
         $user = $this->currentUser($request);
-        [$queue, $page] = self::listed($request, $queues, $user);
+        $filters = $views->fit($request->query(), $user, '');
+        [$queue, $page] = self::listed($request, $queues, $filters, $user);
 
         return Inertia::render('ServiceDesk::Requests', [
-            'queues' => $queues->counted($user), 'queue' => $queue['key'],
+            'queues' => $queues->counted($user), 'queue' => $queue['key'] ?: null, 'filters' => (object) $filters, 'saved' => $saved->bar('requests', $user, $request),
             'requests' => ['rows' => $reader->rows($page->getCollection()), 'page' => $page->currentPage(), 'pages' => $page->lastPage(), 'total' => $page->total()],
             // Nobody has asked anything yet: the page says how to begin.
             'first' => ServiceRequest::query()->doesntExist(),
-            'choices' => $user->can(self::QUEUES) ? $filter->choices($user) : null,
+            'choices' => $filter->choices($user, $reader->seen($user)),
             'may' => ['settings' => $user->can('servicedesk.portal.manage'), 'types' => $user->can('servicedesk.request_types.manage'), 'queues' => $user->can(self::QUEUES), 'take' => $user->can(RequestReader::AGENT)],
         ]);
     }
 
-    public function show(Request $request, string $item, RequestReader $reader, Placing $placing, Queues $queues, ContactDirectory $contacts): Response
+    public function show(Request $request, string $item, RequestReader $reader, Placing $placing, Queues $queues, ContactDirectory $contacts, RequestViews $views): Response
     {
         $user = $this->currentUser($request);
         $model = $reader->find($item, $user);
-        $key = $request->query('queue');
+        $filters = $views->fit($request->query(), $user, '');
+        $list = self::key($request, $queues, $user);
 
         return Inertia::render('ServiceDesk::Request', [
             'request' => $reader->details($model, $user),
             'projects' => $model->unplaced() && $user->can(RequestReader::AGENT) ? $placing->choices($model->company_id, $user) : null,
-            // Only for who came from a queue: the way on through it.
-            'queue' => is_string($key) ? $queues->around($key, $model, $user) : null,
+            // Only for who came from a queue or a list: the way on through it.
+            'queue' => $filters === [] && $list === null ? null : [...$queues->around($queues->asked($filters, $list, $user), $model, $user), 'address' => $filters ?: ['queue' => $list]],
             // Only while nobody knows who asked.
             'contacts' => $model->contact_id === null && $user->can(RequestReader::AGENT) ? self::named($contacts->of($model->company_id)) : null,
         ]);
@@ -110,6 +119,17 @@ class DeskController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('servicedesk:toast.saved')]);
 
         return back();
+    }
+
+    public function export(Request $request, RequestReader $reader, Queues $queues, RequestViews $views, AuditLog $audit, TenantContext $tenant): HttpResponse|RedirectResponse
+    {
+        try {
+            return self::exported($request, $reader, $queues, $views, $audit, $tenant, $this->currentUser($request));
+        } catch (ValidationException $e) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => $e->getMessage()]);
+
+            return back();
+        }
     }
 
     public function take(Request $request, string $item, RequestReader $reader, Tasks $tasks): RedirectResponse
@@ -186,6 +206,35 @@ class DeskController extends Controller
         return back();
     }
 
+    /** The queue or the list as a file, with the columns it shows (S-1979). */
+    public static function exported(Request $request, RequestReader $reader, Queues $queues, RequestViews $views, AuditLog $audit, TenantContext $tenant, User $user): HttpResponse
+    {
+        $format = $request->query('format') === 'csv' ? 'csv' : 'xlsx';
+        $filters = $views->fit($request->query(), $user, '');
+        $key = $request->query('queue');
+        $found = $queues->requests($queues->asked($filters, is_string($key) ? $key : null, $user), $user)->limit(self::EXPORT + 1)->get();
+        if ($found->count() > self::EXPORT) {
+            throw ValidationException::withMessages(['format' => __('core:list.too_many', ['count' => self::EXPORT])]);
+        }
+        $zone = self::zone($user, $tenant);
+        $rows = [];
+        foreach ($found->chunk(500) as $some) {
+            foreach ($reader->rows($some) as $r) {
+                $rows[] = [
+                    $r['number'], $r['subject'], $r['type'] ?? '', $r['company'], $r['requester'], __("work:priority.{$r['priority']}"), __("servicedesk:portal.status.{$r['public_status']}"),
+                    $r['task'] === null ? __('servicedesk:unplaced') : $r['task']['assignee'] ?? __('servicedesk:unassigned'), CarbonImmutable::parse($r['arrived_at'])->setTimezone($zone)->format('Y-m-d H:i'),
+                ];
+            }
+        }
+        // Which filters, never what was searched for: that can be a name.
+        $names = array_keys($filters);
+        sort($names);
+        $audit->record('servicedesk.exported', null, ['format' => $format, 'count' => count($rows), 'filters' => $names], $user);
+        $head = array_map(fn (string $c): string => __("servicedesk:field.{$c}"), ['number', 'subject', 'kind', 'company', 'requester', 'priority', 'status', 'assignee', 'arrived']);
+
+        return TextTable::response('requests-'.now($zone)->toDateString(), $format, $head, $rows, app(Strings::class)->direction(app()->getLocale()) === 'rtl');
+    }
+
     private function saved(?string $queue): RedirectResponse
     {
         Inertia::flash('toast', ['type' => 'success', 'message' => __('servicedesk:toast.saved')]);
@@ -193,11 +242,22 @@ class DeskController extends Controller
         return to_route('service_desk.index', $queue === null ? [] : ['queue' => $queue]);
     }
 
-    /** @return array{0: array{key: string, name: string, filter: array<string, string>, sort: string, own: bool}, 1: LengthAwarePaginator<int, ServiceRequest>} the queue of the address, else what nobody has yet */
-    public static function listed(Request $request, Queues $queues, User $user): array
+    /** The queue an address names, when it is there for the person. */
+    private static function key(Request $request, Queues $queues, User $user): ?string
     {
         $key = $request->query('queue');
-        $queue = $queues->find(is_string($key) ? $key : 'new', $user);
+
+        return is_string($key) && in_array($key, array_column($queues->all($user), 'key'), true) ? $key : null;
+    }
+
+    /**
+     * @param  array<string, string>  $filters
+     * @return array{0: array{key: string, name: string, filter: array<string, string>, sort: string, own: bool}, 1: LengthAwarePaginator<int, ServiceRequest>}
+     */
+    public static function listed(Request $request, Queues $queues, array $filters, User $user): array
+    {
+        $key = $request->query('queue');
+        $queue = $queues->asked($filters, is_string($key) ? $key : null, $user);
 
         return [$queue, $queues->requests($queue, $user)->paginate(self::PER_PAGE)->withQueryString()];
     }
