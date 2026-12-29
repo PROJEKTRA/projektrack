@@ -14,7 +14,7 @@ import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/i18n/formats';
-import { t } from '@/i18n/strings';
+import { hasString, t } from '@/i18n/strings';
 import { postDownload } from '@/lib/requestJson';
 
 type Entry = {
@@ -93,8 +93,31 @@ const actorOptions = computed(() => [
 ]);
 const actionOptions = computed(() => [
     { value: '', text: t('core:audit.page.all_actions') },
-    ...props.actions.map((a) => ({ value: a, text: a })),
+    ...props.actions
+        .map((a) => ({ value: a, text: actionWords(a) }))
+        .sort((a, b) => a.text.localeCompare(b.text)),
 ]);
+
+/**
+ * What happened, in words: the text of the whole key, or its area and what was done,
+ * cut where both have a text (the longest area wins). A key without words stays as it is.
+ */
+function actionWords(key: string): string {
+    if (hasString(`core:audit.action.${key}`)) {
+        return t(`core:audit.action.${key}`);
+    }
+
+    for (let cut = key.length - 1; cut > 0; cut--) {
+        const area = `core:audit.area.${key.slice(0, cut)}`;
+        const did = `core:audit.did.${key.slice(cut + 1)}`;
+
+        if (/[._]/.test(key[cut]) && hasString(area) && hasString(did)) {
+            return t('core:audit.page.words', { area: t(area), did: t(did) });
+        }
+    }
+
+    return key;
+}
 
 function apply(): void {
     router.get(
@@ -149,17 +172,14 @@ const columns = [
 // The id is long and only needed in full to copy: the label keeps its end, where ULIDs differ.
 const ID_SHOWN = 8;
 
-function subjectLabel(subject: NonNullable<Entry['subject']>): string {
-    if (!subject.id) {
-        return subject.type;
-    }
+function shortId(id: string): string {
+    return id.length > ID_SHOWN ? `…${id.slice(-ID_SHOWN)}` : id;
+}
 
-    const id =
-        subject.id.length > ID_SHOWN
-            ? `…${subject.id.slice(-ID_SHOWN)}`
-            : subject.id;
+function subjectWords(type: string): string {
+    const id = `core:audit.object.${type}`;
 
-    return `${subject.type} ${id}`;
+    return hasString(id) ? t(id) : type;
 }
 
 function subjectTitle(subject: NonNullable<Entry['subject']>): string {
@@ -341,19 +361,32 @@ function actorName(entry: Entry): string {
                                 >{{ actorName(e) }}</bdi
                             >
                         </td>
-                        <td class="px-4 py-2 whitespace-nowrap">
-                            <code dir="ltr" class="font-mono text-xs">{{
-                                e.action
-                            }}</code>
+                        <td class="px-4 py-2">
+                            <bdi
+                                v-if="actionWords(e.action) !== e.action"
+                                class="block"
+                                >{{ actionWords(e.action) }}</bdi
+                            >
+                            <code
+                                dir="ltr"
+                                class="font-mono text-xs whitespace-nowrap text-muted-foreground"
+                                >{{ e.action }}</code
+                            >
                         </td>
                         <td class="px-4 py-2 text-muted-foreground">
-                            <code
+                            <span
                                 v-if="e.subject"
-                                dir="ltr"
-                                class="font-mono text-xs"
                                 :title="subjectTitle(e.subject)"
-                                >{{ subjectLabel(e.subject) }}</code
                             >
+                                <bdi>{{ subjectWords(e.subject.type) }}</bdi>
+                                {{ ' ' }}
+                                <code
+                                    v-if="e.subject.id"
+                                    dir="ltr"
+                                    class="font-mono text-xs"
+                                    >{{ shortId(e.subject.id) }}</code
+                                >
+                            </span>
                         </td>
                     </tr>
                 </tbody>

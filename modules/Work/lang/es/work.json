@@ -634,5 +634,12 @@
     "samples.moving": "Hacer la mudanza",
     "samples.address": "Comunicar la nueva dirección",
     "errors.other_package": "El tiempo de esta tarea cuenta ahora en otro paquete de trabajo. Añádalo allí.",
-    "errors.not_seen": "Ya no ve esta tarea. Su tiempo solo se puede reducir."
+    "errors.not_seen": "Ya no ve esta tarea. Su tiempo solo se puede reducir.",
+    "assistant.create_task": "Crear una tarea",
+    "assistant.change_task": "Modificar una tarea",
+    "assistant.task": "Tarea",
+    "assistant.no_project": "No hay ningún proyecto con este nombre o número que usted pueda usar.",
+    "assistant.no_task": "Ninguna tarea coincide. Indíquela por su clave, por ejemplo PORT-12.",
+    "assistant.no_person": "No hay ninguna persona con este nombre a la que se pueda asignar esta tarea.",
+    "assistant.no_status": "La tarea no puede recibir este estado ahora, o falta algo que se indica en su página."
 }

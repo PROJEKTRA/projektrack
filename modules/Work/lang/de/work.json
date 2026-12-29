@@ -634,5 +634,12 @@
     "samples.moving": "Umziehen",
     "samples.address": "Neue Adresse allen mitteilen",
     "errors.other_package": "Die Zeit dieser Aufgabe zählt jetzt bei einem anderen Arbeitspaket. Tragen Sie sie dort ein.",
-    "errors.not_seen": "Sie sehen diesen Vorgang nicht mehr. Seine Zeit kann nur weniger werden."
+    "errors.not_seen": "Sie sehen diesen Vorgang nicht mehr. Seine Zeit kann nur weniger werden.",
+    "assistant.create_task": "Vorgang anlegen",
+    "assistant.change_task": "Vorgang ändern",
+    "assistant.task": "Vorgang",
+    "assistant.no_project": "Kein Projekt mit diesem Namen oder dieser Nummer, das Sie verwenden dürfen.",
+    "assistant.no_task": "Kein Vorgang passt. Nennen Sie sein Kürzel, zum Beispiel PORT-12.",
+    "assistant.no_person": "Keiner Person mit diesem Namen kann dieser Vorgang zugewiesen werden.",
+    "assistant.no_status": "Der Vorgang kann diesen Status jetzt nicht bekommen, oder es fehlt dafür etwas, das auf seiner Seite einzugeben ist."
 }

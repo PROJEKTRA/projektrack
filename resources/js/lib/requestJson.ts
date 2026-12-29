@@ -5,8 +5,15 @@
 
 export type JsonResult<T> =
     | { ok: true; data: T }
-    /** field: the first one that was refused. */
-    | { ok: false; message: string | null; field?: string };
+    /** field: the first one that was refused; errors: the first message of each. */
+    | {
+          ok: false;
+          message: string | null;
+          /** Not there when no answer came: what was asked for may have been done. */
+          status?: number;
+          field?: string;
+          errors?: Record<string, string>;
+      };
 
 export function xsrfToken(): string {
     const cookie = document.cookie
@@ -59,22 +66,28 @@ export async function postDownload(
 
 /** A small request outside page visits; the first validation message on refusal. */
 export async function requestJson<T>(
-    method: 'POST' | 'PUT',
+    method: 'GET' | 'POST' | 'PUT',
     url: string,
-    body: unknown,
+    body?: unknown,
 ): Promise<JsonResult<T>> {
+    let status: number | undefined;
+
     try {
         const response = await fetch(url, {
             method,
             credentials: 'same-origin',
             headers: {
-                'Content-Type': 'application/json',
+                // With a file the browser writes the type, with the boundary of the parts.
+                ...(body instanceof FormData
+                    ? {}
+                    : { 'Content-Type': 'application/json' }),
                 Accept: 'application/json',
                 'X-Requested-With': 'XMLHttpRequest',
                 'X-XSRF-TOKEN': xsrfToken(),
             },
-            body: JSON.stringify(body),
+            body: body instanceof FormData ? body : JSON.stringify(body),
         });
+        status = response.status;
         const data: unknown = await response.json();
 
         if (response.ok) {
@@ -85,10 +98,21 @@ export async function requestJson<T>(
 
         return {
             ok: false,
+            status,
             message: errors ? (Object.values(errors)[0]?.[0] ?? null) : null,
-            ...(errors ? { field: Object.keys(errors)[0] } : {}),
+            ...(errors
+                ? {
+                      field: Object.keys(errors)[0],
+                      errors: Object.fromEntries(
+                          Object.entries(errors).map(([name, [first]]) => [
+                              name,
+                              first ?? '',
+                          ]),
+                      ),
+                  }
+                : {}),
         };
     } catch {
-        return { ok: false, message: null };
+        return { ok: false, message: null, status };
     }
 }

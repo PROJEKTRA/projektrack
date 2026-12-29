@@ -175,6 +175,26 @@ export const USERS = {
         secret: 'LEAVEBYTHEHOURAA',
         locale: 'bs',
     },
+    p30: {
+        email: 'e2e-p30@example.test',
+        secret: 'ASSISTANTWORDSAA',
+        locale: 'bs',
+    },
+    p30doc: {
+        email: 'e2e-p30doc@example.test',
+        secret: 'ASSISTANTPAPERAA',
+        locale: 'bs',
+    },
+    p30photo: {
+        email: 'e2e-p30photo@example.test',
+        secret: 'ASSISTANTPHOTOAA',
+        locale: 'bs',
+    },
+    p30ar: {
+        email: 'e2e-p30ar@example.test',
+        secret: 'ASSISTANTRIGHTAA',
+        locale: 'ar',
+    },
     p29ar: {
         email: 'e2e-p29ar@example.test',
         secret: 'LEAVEFROMTHERIGH',
@@ -259,6 +279,17 @@ export const USERS = {
     qr: {
         email: 'e2e-qr@example.test',
         secret: 'PAYMENTQRCODEAAA',
+        locale: 'bs',
+    },
+    // From booked time to a paid invoice, by two people (time-to-paid.spec.ts).
+    worker: {
+        email: 'e2e-worker@example.test',
+        secret: 'BOOKSTIMEFORMEAA',
+        locale: 'bs',
+    },
+    approver: {
+        email: 'e2e-approver@example.test',
+        secret: 'APPROVESTIMEAAAA',
         locale: 'bs',
     },
     tour: {
@@ -374,17 +405,32 @@ export function seededVacationDay(): string {
 }
 
 /**
- * Switches the license and the module of supplier invoices on or off (E2eSeeder::business()).
+ * Switches the license and modules on or off (E2eSeeder::business()), without a name that of supplier invoices.
  * Off is what every other spec expects: the Community edition.
  */
-export function business(on: boolean): void {
+export function business(
+    on: boolean,
+    modules: readonly string[] = ['einvoice_inbound'],
+): void {
     const database = new DatabaseSync(E2E_ENV.DB_DATABASE, { timeout: 5_000 });
 
     try {
         const changed = [
             'update instance_licenses set is_active = ?',
-            "update tenant_modules set enabled = ? where module_key = 'einvoice_inbound'",
-        ].map((sql) => database.prepare(sql).run(on ? 1 : 0).changes);
+            ...modules.map(
+                () =>
+                    'update tenant_modules set enabled = ? where module_key = ?',
+            ),
+        ].map(
+            (sql, i) =>
+                database
+                    .prepare(sql)
+                    .run(
+                        ...(i === 0
+                            ? [on ? 1 : 0]
+                            : [on ? 1 : 0, modules[i - 1]]),
+                    ).changes,
+        );
 
         if (changed.some((rows) => Number(rows) !== 1)) {
             throw new Error('The seeded license or its module is missing.');

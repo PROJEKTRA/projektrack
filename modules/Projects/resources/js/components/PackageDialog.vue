@@ -260,6 +260,7 @@ function submit(): void {
             v-if="cost"
             v-model="form.planned_cost_minor"
             name="planned_cost_minor"
+            inputmode="decimal"
             :label="
                 $t('projects:field.planned_cost', {
                     currency: project.currency,

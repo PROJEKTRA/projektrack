@@ -4,7 +4,9 @@
 -->
 <script setup lang="ts">
 // The keys that work everywhere and those of this page: "?" on every page, and the menu of the help (S-1814).
+import { usePage } from '@inertiajs/vue3';
 import { useEventListener } from '@vueuse/core';
+import { computed } from 'vue';
 import {
     Dialog,
     DialogContent,
@@ -21,12 +23,16 @@ import {
 } from '@/lib/shortcuts';
 import type { KeyNote } from '@/lib/shortcuts';
 
-const everywhere: KeyNote[] = [
+const everywhere = computed((): KeyNote[] => [
     { keys: ['?'], text: 'core:keys.help' },
     { keys: ['Ctrl', 'K'], text: 'core:keys.search' },
+    // Only where AI is set up for it and the person may use it (S-1861).
+    ...(usePage().props.commandWindow
+        ? [{ keys: ['Ctrl', 'J'], text: 'core:keys.assistant' }]
+        : []),
     { keys: ['Ctrl', 'B'], text: 'core:keys.menu' },
     { keys: ['Esc'], text: 'core:keys.close' },
-];
+]);
 
 // Also when the single keys are switched off: here they are switched on again.
 useEventListener('keydown', (event: KeyboardEvent) => {

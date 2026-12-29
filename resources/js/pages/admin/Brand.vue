@@ -146,7 +146,8 @@ function save(): void {
                 v-if="logoUrl && !form.remove_logo"
                 :src="logoUrl"
                 alt=""
-                class="size-16 rounded-md border object-contain"
+                class="h-16 w-auto max-w-64 justify-self-start rounded-md border object-contain"
+                :class="{ 'bg-logo-ground p-1': form.logo_light }"
                 data-test="brand-logo"
             />
             <!-- The browser's own file field speaks its own language: a labelled button does the choosing. -->
@@ -206,7 +207,7 @@ function save(): void {
                     <img
                         :src="shownLogo"
                         :alt="$t('core:brand.logo_preview')"
-                        class="size-8 rounded-md object-contain"
+                        class="h-8 w-auto max-w-36 min-w-8 shrink-0 rounded-md object-contain"
                         :class="{ 'bg-logo-ground p-0.5': form.logo_light }"
                     />
                     <span class="truncate">{{

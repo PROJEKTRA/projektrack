@@ -14,6 +14,7 @@
     "exchange.date": "Datum",
     "exchange.fixed": "Fiksno: 1 EUR = 1,95583 BAM",
     "exchange.from": "Jedinica valute",
+    "exchange.large": "Pročitano kao 1 {from} = {rate} {to}. Ako je tačno, sačuvajte ponovo.",
     "exchange.new": "Novi kurs",
     "exchange.rate": "Kurs",
     "exchange.title": "Kursna lista",
@@ -171,5 +172,11 @@
     "cost_person": "Vrijednost vremena uzima radnu ulogu u kojoj je knjiženo. Trošak uzima radnu ulogu koju osoba ima u firmi.",
     "errors.sales_zero": "Prodajna cijena mora biti veća od 0. Rad koji se ne naplaćuje označite kao nenaplativ.",
     "errors.role_similar": "Već postoji radna uloga „{name}“.",
-    "roles.used.contract_quotas": "{count, plural, one {sati u # ugovoru} few {sati u # ugovora} other {sati u # ugovora}}"
+    "roles.used.contract_quotas": "{count, plural, one {sati u # ugovoru} few {sati u # ugovora} other {sati u # ugovora}}",
+    "assistant.add_rate": "Postavi cijenu sata projekta",
+    "assistant.no_project": "Takav projekat nije pronađen.",
+    "assistant.project": "Projekat",
+    "assistant.not_hour": "Cijena je za dan ili mjesec, a ne za sat: upišite koliko košta jedan sat.",
+    "assistant.rate": "Satnica, bez poreza",
+    "assistant.with_tax": "Satnica uključuje porez, a ovdje se unosi bez njega: unesite je bez poreza."
 }

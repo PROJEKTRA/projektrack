@@ -7,6 +7,7 @@
 
 namespace Modules\Absences;
 
+use App\Assistant\Actions;
 use App\Authorization\StandIns;
 use App\Automation\Automations;
 use App\Dashboard\Dashboard;
@@ -32,6 +33,7 @@ use Modules\Absences\Domain\UsualTimes;
 use Modules\Absences\Domain\UsualWeek;
 use Modules\Absences\Domain\WorkCalendar;
 use Modules\Absences\Domain\WorkingTimes;
+use Modules\Absences\Http\AskAbsence;
 use Modules\Absences\Http\TeamViews;
 use Modules\Timesheets\Contracts\DaysOff;
 use Modules\Timesheets\Contracts\PublicHolidays;
@@ -60,6 +62,7 @@ class AbsencesServiceProvider extends ServiceProvider
         $this->app->make(DataAreas::class)->add('time', ['absence_requests', 'absence_days', 'absence_allowances', 'absence_regions', 'absence_company_days', 'absence_working_times', 'absence_usual_weeks', 'absence_region_changes', 'absence_time_adjustments', 'absence_away_periods', 'absence_approvers', 'absence_pay_statuses']);
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
+        $this->app->make(Actions::class)->add(AskAbsence::class);
         Event::listen(PersonReturned::class, fn (PersonReturned $event) => $this->app->make(WorkingTimes::class)->returned($event));
         $this->app->make(Automations::class)->add('absences', AbsenceAutomation::class);
         // S-1787: the holidays of another country do not count here.

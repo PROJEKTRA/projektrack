@@ -7,6 +7,7 @@
 
 namespace Modules\Invoices;
 
+use App\Assistant\Actions;
 use App\Automation\Automations;
 use App\Backup\QueuedMails;
 use App\Dashboard\Dashboard;
@@ -83,8 +84,11 @@ use Modules\Invoices\Domain\SavedTextReader;
 use Modules\Invoices\Domain\Seller;
 use Modules\Invoices\Domain\Stock;
 use Modules\Invoices\Domain\VatStatus;
+use Modules\Invoices\Http\DraftInvoice;
 use Modules\Invoices\Http\InvoiceSearchSource;
+use Modules\Invoices\Http\InvoiceTime;
 use Modules\Invoices\Http\InvoiceViews;
+use Modules\Invoices\Http\SetUpSeller;
 use Modules\Projects\Contracts\BilledWork;
 use Modules\Projects\Contracts\ContractBilling;
 use Modules\Rates\Contracts\CurrencyRates;
@@ -133,6 +137,7 @@ class InvoicesServiceProvider extends ServiceProvider
         $this->app->make(DataAreas::class)->add('invoices', ['invoices', 'invoice_lines', 'invoice_times', 'invoice_payments', 'invoice_deliveries', 'invoice_originals', 'invoice_expenses', 'recurring_invoices', 'sales_tax_rates', 'invoice_designs', 'invoice_design_versions', 'document_looks', 'customer_looks', 'invoice_text_blocks', 'invoice_catalog_items', 'invoice_stock_movements'], ['customers', 'projects'], fn (): int => Invoice::query()->where('status', '!=', 'draft')->count());
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
+        $this->app->make(Actions::class)->add(InvoiceTime::class, DraftInvoice::class, SetUpSeller::class);
         Event::listen(SettingsSaving::class, CheckNumbering::class);
         Event::listen(SettingsSaving::class, CheckSellerData::class);
         Event::listen(SettingsSaving::class, CheckMailMonths::class);

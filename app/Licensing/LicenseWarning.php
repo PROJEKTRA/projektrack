@@ -55,8 +55,10 @@ final class LicenseWarning
         if ($message !== null) {
             return ['message' => $message, 'args' => []];
         }
-        foreach ([[UserType::Full, $license->fullSeats], [UserType::Light, $license->lightSeats]] as [$type, $seats]) {
-            $used = app(LicenseSeats::class)->used($type);
+        $full = app(LicenseSeats::class)->used(UserType::Full);
+        $light = app(LicenseSeats::class)->used(UserType::Light);
+        // A free Full seat costs more than a Light one, so it takes a Light user too.
+        foreach ([[$full, $license->fullSeats], [$light, $license->lightSeats + max(0, $license->fullSeats - $full)]] as [$used, $seats]) {
             if ($used > $seats) {
                 return ['message' => 'core:license.warning.seats', 'args' => ['used' => $used, 'seats' => $seats]];
             }

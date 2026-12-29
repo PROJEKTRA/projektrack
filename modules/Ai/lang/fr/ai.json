@@ -1,5 +1,5 @@
 {
-    "category.commands": "Commandes saisies dans la fenêtre de commande",
+    "category.commands": "Commandes saisies pour l'assistant",
     "category.customers": "Noms des clients",
     "category.hours": "Heures prévues et saisies",
     "category.rules": "Textes des règles, avec les données que la règle y insère",
@@ -113,5 +113,8 @@
     "rights.automate": "Utiliser l’IA dans les règles",
     "rights.automate_help": "Ajouter à une règle une étape avec l’IA, qui s’exécute ensuite d’elle-même. Nécessite aussi « Utiliser l’IA » et « Créer et modifier des règles ».",
     "rights.settings_manage": "Gérer les paramètres de l’IA",
-    "rights.settings_manage_help": "Activer l’IA, saisir les fournisseurs et leurs clés, décider quelles données peuvent leur être transmises, fixer des limites et voir l’utilisation."
+    "rights.settings_manage_help": "Activer l’IA, saisir les fournisseurs et leurs clés, décider quelles données peuvent leur être transmises, fixer des limites et voir l’utilisation.",
+    "category.documents": "Texte des documents donnés à l'assistant",
+    "category.pictures": "Photos et scans donnés à l'assistant",
+    "errors.pictures": "Ce modèle de « {name} » n'a pas accepté l'image. Choisissez pour cet usage un modèle qui lit les images."
 }

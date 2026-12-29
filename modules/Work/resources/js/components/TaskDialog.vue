@@ -204,7 +204,7 @@ const errors = computed(
     <FormDialog
         v-model:open="open"
         :title="issue ? $t('work:edit', { key: issue.key }) : $t('work:new')"
-        :save="issue ? $t('core:common.save') : $t('work:new')"
+        :save="issue ? $t('core:common.save') : loaded ? $t('work:new') : ''"
         :processing="form.processing"
         @submit="save"
     >
@@ -316,6 +316,7 @@ const errors = computed(
             <TextField
                 v-model="form.points"
                 name="points"
+                inputmode="decimal"
                 :label="$t('work:field.points')"
                 :errors="errors"
                 autocomplete="off"

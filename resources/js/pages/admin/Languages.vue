@@ -13,9 +13,10 @@ import {
     Power,
     Upload,
 } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import LanguageController from '@/actions/App/Http/Controllers/Admin/LanguageController';
 import StringController from '@/actions/App/Http/Controllers/Admin/StringController';
+import FileDrop from '@/components/FileDrop.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
@@ -87,6 +88,8 @@ const copyFrom = ref('');
 const copyDirection = ref<'ltr' | 'rtl'>('ltr');
 const deactivating = ref<Language | null>(null);
 const importing = ref<Language | null>(null);
+const importFile = ref<File | null>(null);
+watch(importing, () => (importFile.value = null));
 
 function openCopy(language: Language | null): void {
     const source = language ?? copySources.value[0];
@@ -547,6 +550,7 @@ const selectClass =
                 v-bind="LanguageController.import.form(importing.locale)"
                 class="space-y-6"
                 :options="{ preserveScroll: true }"
+                :transform="(data) => ({ ...data, file: importFile })"
                 @success="importing = null"
             >
                 <DialogHeader>
@@ -560,22 +564,15 @@ const selectClass =
                     }}</DialogDescription>
                 </DialogHeader>
 
-                <div class="grid gap-2">
-                    <Label for="import-file">{{
-                        $t('core:languages.import_file')
-                    }}</Label>
-                    <Input
-                        id="import-file"
-                        type="file"
-                        name="file"
-                        accept="application/json,.json"
-                        required
-                    />
-                    <InputError
-                        class="whitespace-pre-line"
-                        :message="errors.file"
-                    />
-                </div>
+                <FileDrop
+                    v-model="importFile"
+                    name="file"
+                    accept="application/json,.json"
+                    :label="$t('core:languages.import_file')"
+                    :help="$t('core:file.kinds', { kinds: 'JSON' })"
+                    :error="errors.file"
+                    class="whitespace-pre-line"
+                />
 
                 <DialogFooter class="gap-2">
                     <DialogClose as-child>

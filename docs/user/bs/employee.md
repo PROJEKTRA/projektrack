@@ -227,9 +227,24 @@ Cijela dokumentacija ima tri vodiča pod **Korak po korak**: od prvog klijenta d
 Pritisnite **Ctrl+K** (na Macu **Cmd+K**) ili dodirnite povećalo gore da otvorite pretragu. Upišite pojam: stranice menija i nekoliko radnji se odmah sužavaju, a od dva znaka nadalje pronalaze se i vaši klijenti i njihovi kontakti, projekti, zadaci, ponude i fakture, samo ono što smijete otvoriti. Kontakt se nalazi po imenu ili e-mail adresi i otvara klijenta. Strelice i **Enter** biraju, **Esc** zatvara.
 
 <!-- help: CommandWindow::CommandWindow -->
-## Komandni prozor
+## Asistent
 
-U izdanju Business, gdje je vaša firma za to podesila AI, meni i pretraga imaju **Komandni prozor**. Upišite jednu naredbu, na primjer "napravi zadatak u Portalu: provjeriti backup", "dodijeli PORT-12 Amaru" ili "napravi fakturu za Portal za januar", i izaberite **Predloži**. Vidite popunjen obrazac. Gdje odgovara više projekata, zadataka ili osoba, birate vi. Ništa se ne događa dok ne izaberete **Potvrdi**, i tada s vašim pravima: faktura je samo nacrt. Prozor nikad ništa ne izdaje, ne šalje, ne stornira i ne briše. Tekst koji upišete šalje se AI pružaocu vaše firme; vaši popisi i zapisi ne. Sve se i bez njega radi na svojoj stranici.
+U izdanju Business, gdje je vaša firma za to podesila AI, traka na vrhu svake stranice ima dugme asistenta. Otvaraju ga i **Ctrl** i **J**. Upišite šta želite, na primjer "tiket za Emira: obnoviti certifikat, do petka" ili "dva sata na web stranici jučer", i dodirnite strelicu ili pritisnite **Enter**. Možete tražiti više stvari odjednom.
+
+Za svaku stvar vidite jedan popunjen obrazac. Ispravite šta nije tačno, izaberite gdje odgovara više klijenata, projekata ili osoba, i izostavite šta ne želite. Ako je nađen pogrešan klijent ili projekat, u istom popisu su i ostali. Osoba koju ste imenovali izabrana je čim je projekat poznat; ako je u njemu nema, to piše ispod polja. Ništa se ne događa dok ne izaberete **Potvrdi**, i tada s vašim pravima. Ponuda ili faktura je samo nacrt, a porez i broj određuje program. Asistent nikad ništa ne izdaje, ne šalje, ne stornira, ne odobrava i ne briše: tada vam kaže na kojoj stranici to radite. Kad se odjavite, razgovor nestaje.
+
+Možete mu dati i dokument, spajalicom ili tako da ga prevučete na prozor:
+
+1. Dokument se čita u Projektracku. Još ništa se ne šalje.
+2. Izaberite čemu služi: novi klijent, projekat, zadaci, trošak, ponuda ili podaci vaše firme.
+3. Pročitajte tekst. On ide AI pružaocu koji je tu naveden: izbrišite ono što niko ne mora vidjeti. Zatim izaberite **Popuni obrasce**.
+4. Ispod svake vrijednosti vidite mjesto u dokumentu odakle je uzeta. Što nije nađeno ili se ne može sa sigurnošću pročitati ostaje prazno, s napomenom. Uporedite iznose, dane i brojeve.
+
+E-fakturu Projektrack sam tačno čita, a lista klijenata otvara uvoz: AI-ju se ništa ne šalje. Bankovni račun klijenta se nikad ne preuzima iz dokumenta. Podaci vaše firme popunjavaju se na stranici postavki i ostaju tek kad ih tamo sačuvate; status PDV-a uvijek birate sami.
+
+Fotografiju ili sken možete dati ako vaša firma dopušta slike. Sken unutar PDF-a nema teksta: umjesto toga ga fotografišite. Šalje se sama slika, sa svim što se na njoj vidi. Zatim pored slike vidite šta je pročitano. Uporedite to dvoje prije nego nastavite. Uz trošak se dokument čuva kao račun, osim ako isključite **Sačuvaj dokument kao račun**.
+
+AI pružaocu vaše firme šalje se ono što upišete i tekst koji ostavite; vaši popisi i zapisi ne. Sve se i bez asistenta radi na svojoj stranici.
 
 <!-- help: notifications/Index settings/Notifications settings/Profile settings/Appearance -->
 ## Obavijesti i profil

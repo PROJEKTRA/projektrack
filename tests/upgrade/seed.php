@@ -53,7 +53,12 @@ app(TenantContext::class)->run($tenant, function () use ($since): void {
     $work = ['description' => 'Consulting', 'quantity' => '3', 'unit' => 'hour', 'unit_price' => '99.99', 'rate_class' => 'standard'];
     $from = now()->startOfMonth()->subMonth()->toDateString();
     $to = now()->startOfMonth()->subDay()->toDateString();
-    $issued = $invoices->finalizeUnseen($invoices->draft($company->id, $from, $to, [$work], $user), $user);
+    $first = $invoices->draft($company->id, $from, $to, [$work], $user);
+    if ($since('0.17.0')) {
+        // The fiscal receipt number a seller in Bosnia and Herzegovina enters before issuing.
+        $invoices->setFiscalReference($first, 'BF-1000', null, $user);
+    }
+    $issued = $invoices->finalizeUnseen($first->refresh(), $user);
     $invoices->draft($company->id, $from, $to, [$work], $user);
 
     if ($since('0.13.0')) {

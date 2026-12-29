@@ -1,5 +1,5 @@
 {
-    "category.commands": "Befehle aus dem Befehlsfenster",
+    "category.commands": "Befehle an den Assistenten",
     "category.customers": "Namen von Kunden",
     "category.hours": "Geplante und gebuchte Stunden",
     "category.rules": "Texte von Regeln mit den Daten, die die Regel einsetzt",
@@ -113,5 +113,8 @@
     "rights.automate": "KI in Regeln verwenden",
     "rights.automate_help": "Einer Regel einen Schritt mit KI hinzufügen; er läuft dann von selbst. Braucht auch „KI verwenden“ und „Regeln erstellen und ändern“.",
     "rights.settings_manage": "KI-Einstellungen verwalten",
-    "rights.settings_manage_help": "KI einschalten, Anbieter und ihre Schlüssel eintragen, festlegen, welche Daten dorthin gehen dürfen, Grenzen setzen und die Nutzung sehen."
+    "rights.settings_manage_help": "KI einschalten, Anbieter und ihre Schlüssel eintragen, festlegen, welche Daten dorthin gehen dürfen, Grenzen setzen und die Nutzung sehen.",
+    "category.documents": "Text von Dokumenten, die dem Assistenten gegeben werden",
+    "category.pictures": "Fotos und Scans, die dem Assistenten gegeben werden",
+    "errors.pictures": "Dieses Modell von „{name}“ hat das Bild nicht angenommen. Wählen Sie für diesen Zweck ein Modell, das Bilder liest."
 }

@@ -173,6 +173,7 @@ function applyFilter(): void {
                     v-model="filtering[field.id]"
                     :name="`field.${field.id}`"
                     :type="field.type === 'date' ? 'date' : 'text'"
+                    :decimal="field.type === 'number'"
                     :label="field.name"
                     :maxlength="255"
                     :errors="{}"

@@ -23,6 +23,16 @@ final class Directory implements CompanyDirectory
             ->map(fn (Company $c): array => ['id' => $c->id, 'number' => $c->number, 'name' => $c->name])->all());
     }
 
+    public function currencies(): array
+    {
+        $currencies = [];
+        foreach (Company::query()->where('status', 'active')->get(['id', 'currency']) as $company) {
+            $currencies[$company->id] = $company->currency;
+        }
+
+        return $currencies;
+    }
+
     public function allNames(): array
     {
         return Lists::strings(Company::query()->pluck('name'));
@@ -153,5 +163,10 @@ final class Directory implements CompanyDirectory
         $company = Company::query()->find($id);
 
         return $company === null ? null : app(VatRegister::class)->hint($company, $vatId, $country, $day);
+    }
+
+    public function isVatId(string $vatId, string $country): bool
+    {
+        return VatId::isValid(VatId::normalize($vatId), $country);
     }
 }

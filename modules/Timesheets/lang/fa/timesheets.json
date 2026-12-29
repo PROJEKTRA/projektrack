@@ -238,5 +238,12 @@
     "quick.words.today": "امروز",
     "quick.words.yesterday": "دیروز",
     "quick.done": "{time} ثبت شد، {day}: {name}",
-    "quick.undone": "{time} پس گرفته شد."
+    "quick.undone": "{time} پس گرفته شد.",
+    "assistant.book_time": "ثبت زمان",
+    "assistant.no_package": "هیچ بستهٔ کاری با این نام نیست که بتوانید در این روز روی آن زمان ثبت کنید.",
+    "assistant.adds": "این زمان به آنچه در این روز آنجا ثبت شده افزوده می‌شود.",
+    "assistant.no_time": "زمانی وارد کنید.",
+    "assistant.booked": "زمان در {date} ثبت شد",
+    "week.waits": "ارسال‌شده: {hours}. در انتظار تأیید.",
+    "tasks.none_open": "هیچ وظیفهٔ بازی به شما واگذار نشده است. شناسه یا کلمه‌هایی از عنوان را بنویسید تا وظیفهٔ دیگری پیدا شود."
 }

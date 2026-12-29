@@ -238,5 +238,12 @@
     "quick.words.today": "heute",
     "quick.words.yesterday": "gestern",
     "quick.done": "{time} gebucht, {day}: {name}",
-    "quick.undone": "{time} zurückgenommen."
+    "quick.undone": "{time} zurückgenommen.",
+    "assistant.book_time": "Zeit buchen",
+    "assistant.no_package": "Kein Arbeitspaket, auf das Sie an diesem Tag buchen können, heißt so.",
+    "assistant.adds": "Die Zeit kommt zu dem hinzu, was dort an diesem Tag schon gebucht ist.",
+    "assistant.no_time": "Geben Sie eine Zeit ein.",
+    "assistant.booked": "Zeit gebucht am {date}",
+    "week.waits": "Eingereicht: {hours}. Wartet auf Genehmigung.",
+    "tasks.none_open": "Ihnen ist keine offene Aufgabe zugewiesen. Geben Sie einen Schlüssel oder Wörter eines Titels ein, um eine andere zu finden."
 }

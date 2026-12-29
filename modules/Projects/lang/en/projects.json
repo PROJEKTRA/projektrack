@@ -577,5 +577,7 @@
     "drag": "Drag to another place",
     "moved": "{name} is now {code}.",
     "undo_move": "Undo the move",
-    "errors.wbs_moved": "Somebody changed the order of the work packages meanwhile. You see the current order now; nothing was moved."
+    "errors.wbs_moved": "Somebody changed the order of the work packages meanwhile. You see the current order now; nothing was moved.",
+    "assistant.create_project": "Create a project",
+    "assistant.no_company": "No active customer has this name or number."
 }

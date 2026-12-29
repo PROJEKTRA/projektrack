@@ -227,5 +227,19 @@
     "history.kind": "Kind",
     "history.all_kinds": "All kinds",
     "history.year": "Year",
-    "history.all_years": "All years"
+    "history.all_years": "All years",
+    "assistant.create_company": "Add a customer",
+    "assistant.no_contact": "The contact is left out: you may not add contacts.",
+    "assistant.change_company": "This customer is there already",
+    "assistant.there": "Customer",
+    "assistant.there_same": "Nothing differs from what is stored.",
+    "assistant.there_differs": "What is stored stays unless you take the other value.",
+    "assistant.own": "This is your own company, not a customer.",
+    "assistant.other_name": "In the document it is called {name}: check that it is the same company.",
+    "assistant.other_country": "The document names another country. With it the tax changes too: change the address on the page of the customer.",
+    "assistant.vat_from_start": "A VAT number taken here also counts for days before today. If it is valid only from a certain day, enter it on the page of the customer.",
+    "assistant.several": "Several customers have this VAT number or this name and town. Look at them before you add another one.",
+    "assistant.other_town": "The town or the postal code is another one. If the customer moved to another country, change address and tax status on the page of the customer instead.",
+    "assistant.contact": "Contact",
+    "assistant.not_here": "Also named, but not changed here: {fields}. Check it on the page of the customer."
 }

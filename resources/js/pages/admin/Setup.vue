@@ -11,6 +11,7 @@ import SampleController from '@/actions/App/Http/Controllers/SampleController';
 import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
 import { t } from '@/i18n/strings';
+import { assistantOpen } from '@/lib/assistant';
 import type { Step } from '@/lib/steps';
 
 /*
@@ -22,6 +23,8 @@ const props = defineProps<{
     current: number;
     /** Sample data (S-1798): whether it is offered, and what of it is there. */
     samples: { offered: boolean; names: string[] };
+    /** The assistant can read the company data from a document (S-1865). */
+    papers: boolean;
 }>();
 
 const at = ref(props.current);
@@ -135,6 +138,22 @@ function skip(label: string): void {
                 >{{ $t('core:setup.next') }}</Button
             >
         </div>
+
+        <section
+            v-if="papers"
+            class="space-y-3 rounded-lg border p-4 text-sm"
+            data-test="setup-papers"
+        >
+            <p class="text-muted-foreground">
+                {{ $t('core:setup.papers_hint') }}
+            </p>
+            <Button
+                variant="secondary"
+                data-test="setup-papers-open"
+                @click="assistantOpen = true"
+                >{{ $t('core:setup.papers') }}</Button
+            >
+        </section>
 
         <section
             v-if="samples.offered || samples.names.length > 0"

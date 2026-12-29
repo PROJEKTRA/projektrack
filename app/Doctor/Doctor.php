@@ -89,6 +89,8 @@ final class Doctor
         if ($zone !== null) {
             $findings[] = new Finding('db_time_zone', Finding::WARNING, DatabaseTimeZone::isUtc($zone), $zone);
         }
+        // Amounts, dates and names of languages on documents come from the language data of the server.
+        $findings[] = new Finding('language_data', Finding::WARNING, app(LanguageData::class)->complete());
         // Invitations, invoices and resets need mail that leaves the server (BL-071).
         $findings[] = new Finding('mail', Finding::WARNING, ! in_array(config('mail.default'), ['log', 'array'], true) || $local);
         // Companies open workspaces themselves (S-1776): they have to accept the terms and the data processing agreement.

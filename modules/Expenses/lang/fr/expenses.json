@@ -176,5 +176,11 @@
     "approvals.by": "Approuvé par {by}",
     "approvals.by_for": "{by} pour {for}",
     "approvals.everything": "En attente et approuvées",
-    "approvals.only_waiting": "Seulement en attente"
+    "approvals.only_waiting": "Seulement en attente",
+    "assistant.enter_expense": "Saisir une dépense",
+    "assistant.no_project": "Aucun projet de ce nom n’accepte vos dépenses ce jour-là.",
+    "assistant.no_tax": "Aucun montant de taxe n'a été lu sur le justificatif. S'il en indique un, saisissez-le.",
+    "assistant.same": "Vous avez déjà une dépense de ce jour et de ce montant : vérifiez que ce n'est pas le même justificatif.",
+    "assistant.by_rate": "Les kilomètres et les jours sont payés au taux de l'entreprise : le montant indiqué est laissé de côté.",
+    "errors.rate_own": "Il n'y a pas de tarif pour ce jour. Ajoutez-le sur la page « Tarifs des dépenses »."
 }

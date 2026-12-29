@@ -17,6 +17,7 @@ import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
+import { formatDecimal } from '@/lib/decimal';
 import { rateClasses as classLabels } from '@/lib/rateClasses';
 
 interface Item {
@@ -322,7 +323,7 @@ function remove(): void {
                             {{ $t(`invoices:catalog.unit.${i.unit}`) }}
                         </td>
                         <td class="px-3 py-2 tabular-nums">
-                            <bdi>{{ i.unit_price }}</bdi>
+                            <bdi>{{ formatDecimal(i.unit_price, 2) }}</bdi>
                         </td>
                         <td class="px-3 py-2">{{ i.currency }}</td>
                         <td class="px-3 py-2">{{ i.locale }}</td>
@@ -333,9 +334,9 @@ function remove(): void {
                                 size="sm"
                                 class="min-h-10 min-w-10 tabular-nums"
                                 :data-test="`stock-${i.id}`"
-                                :aria-label="`${$t('invoices:stock.of', { name: i.name })}: ${i.stock}`"
+                                :aria-label="`${$t('invoices:stock.of', { name: i.name })}: ${formatDecimal(i.stock)}`"
                                 @click="openStock(i)"
-                                ><bdi>{{ i.stock }}</bdi></Button
+                                ><bdi>{{ formatDecimal(i.stock) }}</bdi></Button
                             >
                         </td>
                         <td class="px-3 py-2 text-end">
@@ -400,6 +401,7 @@ function remove(): void {
         <TextField
             v-model="form.unit_price"
             name="unit_price"
+            decimal
             :label="$t('invoices:catalog.price')"
             :errors="errors"
             required
@@ -456,7 +458,7 @@ function remove(): void {
         :description="
             stocked
                 ? $t('invoices:stock.now', {
-                      quantity: stocked.stock,
+                      quantity: formatDecimal(stocked.stock),
                       unit: $t(`invoices:catalog.unit.${stocked.unit}`),
                   })
                 : ''
@@ -482,6 +484,7 @@ function remove(): void {
         <TextField
             v-model="movement.quantity"
             name="quantity"
+            decimal
             :inputmode="movement.kind === 'receipt' ? 'decimal' : undefined"
             :label="$t('invoices:stock.quantity')"
             :errors="movementErrors"
@@ -532,7 +535,7 @@ function remove(): void {
                             {{ $t(`invoices:stock.kind.${m.kind}`) }}
                         </td>
                         <td class="py-1 pe-3 tabular-nums">
-                            <bdi>{{ m.quantity }}</bdi>
+                            <bdi>{{ formatDecimal(m.quantity) }}</bdi>
                         </td>
                         <td class="py-1">
                             <bdi>{{ m.note ?? m.reason }}</bdi>

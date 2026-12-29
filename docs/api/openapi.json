@@ -5946,7 +5946,7 @@
                 "tags": [
                     "automation"
                 ],
-                "summary": "Start a rule with the trigger \"by hand\" on an item.",
+                "summary": "Start a rule with the trigger \"by hand\" on an item. The log is empty for who may not see the runs of the rule.",
                 "x-scope": "automation:write",
                 "responses": {
                     "200": {
@@ -8535,13 +8535,317 @@
                 ]
             }
         },
-        "/api/v1/command-window/proposal": {
-            "post": {
-                "operationId": "api.v1.command_window.propose",
+        "/api/v1/command-window/documents": {
+            "get": {
+                "operationId": "api.v1.command_window.documents",
                 "tags": [
                     "ai"
                 ],
-                "summary": "Turn one typed command into a proposal. Nothing is changed. Only the typed text goes to the AI provider of the company. To carry a proposal out, call the action itself with the chosen option: create_task is POST /tasks/projects/{value} with title and issue_type_id (the type); assign_task is PATCH /tasks/{value} with assignee_id; invoice_time is POST /invoices/from-time with project_id, period_from and period_to; invoice_quote is POST /quotes/{value}/invoice. Then say what became of it with POST /ai/requests/{request}.",
+                "summary": "What a document can be given for, and to which AI provider its text would go; \"provider\" is null while the company does not allow documents.",
+                "x-scope": "command_window:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "provider",
+                                        "pictures",
+                                        "words",
+                                        "purposes"
+                                    ],
+                                    "properties": {
+                                        "provider": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "pictures": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The provider photos and scans go to; null while they are not allowed."
+                                        },
+                                        "words": {
+                                            "type": "boolean",
+                                            "description": "What the person adds in words goes along."
+                                        },
+                                        "purposes": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "value",
+                                                    "text"
+                                                ],
+                                                "properties": {
+                                                    "value": {
+                                                        "type": "string"
+                                                    },
+                                                    "text": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "ai.use"
+            },
+            "post": {
+                "operationId": "api.v1.command_window.documents.open",
+                "tags": [
+                    "ai"
+                ],
+                "summary": "Read the text of a document (PDF, DOCX, XLSX, CSV, text, contact card or e-invoice, or a photo, up to 10 MB). It is taken on this server, goes to nobody and is not kept. \"exact\": the program knows this kind of file, and \"url\" is where it is taken in; no model is needed. \"picture\": it has no text yet, see /command-window/documents/picture. \"table\": \"url\" is where a list of customers is imported.",
+                "x-scope": "command_window:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "kind",
+                                        "text",
+                                        "cut",
+                                        "url"
+                                    ],
+                                    "properties": {
+                                        "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                                "exact",
+                                                "table",
+                                                "text",
+                                                "picture"
+                                            ]
+                                        },
+                                        "text": {
+                                            "type": "string"
+                                        },
+                                        "cut": {
+                                            "type": "boolean",
+                                            "description": "The document is longer; only the beginning is here."
+                                        },
+                                        "url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "ai.use",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "file"
+                                ],
+                                "properties": {
+                                    "file": {
+                                        "type": "string",
+                                        "format": "binary"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/command-window/documents/picture": {
+            "post": {
+                "operationId": "api.v1.command_window.documents.picture",
+                "tags": [
+                    "ai"
+                ],
+                "summary": "Write down the text of a photo or scan (JPEG, PNG or WebP). The picture itself goes to the AI provider set for pictures, without the place and time it was taken. Its text can then be given to /command-window/documents/proposal.",
+                "x-scope": "command_window:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "request",
+                                        "text",
+                                        "cut"
+                                    ],
+                                    "properties": {
+                                        "request": {
+                                            "type": "string"
+                                        },
+                                        "text": {
+                                            "type": "string"
+                                        },
+                                        "cut": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "ai.use",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "file"
+                                ],
+                                "properties": {
+                                    "file": {
+                                        "type": "string",
+                                        "format": "binary"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/command-window/documents/proposal": {
+            "post": {
+                "operationId": "api.v1.command_window.documents.propose",
+                "tags": [
+                    "ai"
+                ],
+                "summary": "Turn the text of a document into filled forms for one purpose. The text goes to the AI provider of the company. The answer is that of /command-window/proposal; each field has in \"source\" the line it is from, and what does not stand in the document stays empty. Nothing is changed.",
                 "x-scope": "command_window:write",
                 "responses": {
                     "200": {
@@ -8554,11 +8858,148 @@
                                         "request",
                                         "outcome",
                                         "message",
-                                        "action",
-                                        "title",
-                                        "from",
-                                        "to",
-                                        "options"
+                                        "link",
+                                        "more",
+                                        "steps"
+                                    ],
+                                    "properties": {
+                                        "request": {
+                                            "type": "string"
+                                        },
+                                        "outcome": {
+                                            "type": "string"
+                                        },
+                                        "message": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "link": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ]
+                                        },
+                                        "more": {
+                                            "type": "boolean"
+                                        },
+                                        "steps": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "ai.use",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "text",
+                                    "purpose"
+                                ],
+                                "properties": {
+                                    "text": {
+                                        "type": "string",
+                                        "maxLength": 20000
+                                    },
+                                    "purpose": {
+                                        "type": "string",
+                                        "enum": [
+                                            "customer",
+                                            "project",
+                                            "tasks",
+                                            "expense",
+                                            "quote",
+                                            "company"
+                                        ]
+                                    },
+                                    "command": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 2000,
+                                        "description": "What the person adds in words."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/command-window/proposal": {
+            "post": {
+                "operationId": "api.v1.command_window.propose",
+                "tags": [
+                    "ai"
+                ],
+                "summary": "Turn a typed command into filled forms, one step for each thing it asks for. Nothing is changed. Only the typed text goes to the AI provider of the company. \"page\" may hold the ids of what the person is looking at. A step whose \"action\" is null says in \"message\" why it can not be done. A field whose choice hangs on another one has \"by\" and its options in \"options_by\"; \"chosen_by\" has the one that is certain and \"note_by\" what to know. The value \"@0\" stands for what the first step makes: put the id there that carrying it out gives. To carry a step out call /command-window/run. Then say what became of it with POST /ai/requests/{request}. A token needs the scopes of an action for it to be proposed.",
+                "x-scope": "command_window:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "request",
+                                        "outcome",
+                                        "message",
+                                        "link",
+                                        "more",
+                                        "steps"
                                     ],
                                     "properties": {
                                         "request": {
@@ -8579,74 +9020,188 @@
                                                 "null"
                                             ]
                                         },
-                                        "action": {
+                                        "link": {
                                             "type": [
-                                                "string",
+                                                "object",
                                                 "null"
                                             ],
-                                            "enum": [
-                                                "create_task",
-                                                "assign_task",
-                                                "invoice_time",
-                                                "invoice_quote",
-                                                null
-                                            ]
+                                            "properties": {
+                                                "url": {
+                                                    "type": "string"
+                                                },
+                                                "text": {
+                                                    "type": "string"
+                                                }
+                                            }
                                         },
-                                        "title": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
+                                        "more": {
+                                            "type": "boolean",
+                                            "description": "The command asked for more than 20 things."
                                         },
-                                        "from": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
-                                        "to": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
-                                        "options": {
+                                        "steps": {
                                             "type": "array",
                                             "items": {
                                                 "type": "object",
                                                 "required": [
-                                                    "value",
-                                                    "text",
-                                                    "type",
-                                                    "people"
+                                                    "action",
+                                                    "title",
+                                                    "name",
+                                                    "makes",
+                                                    "fields",
+                                                    "message",
+                                                    "note"
                                                 ],
                                                 "properties": {
-                                                    "value": {
-                                                        "type": "string"
-                                                    },
-                                                    "text": {
-                                                        "type": "string"
-                                                    },
-                                                    "type": {
+                                                    "action": {
                                                         "type": [
                                                             "string",
                                                             "null"
                                                         ]
                                                     },
-                                                    "people": {
+                                                    "title": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "name": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "makes": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "message": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "note": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "fields": {
                                                         "type": "array",
                                                         "items": {
                                                             "type": "object",
                                                             "required": [
+                                                                "name",
+                                                                "kind",
+                                                                "label",
                                                                 "value",
-                                                                "text"
+                                                                "required",
+                                                                "options",
+                                                                "by",
+                                                                "options_by",
+                                                                "chosen_by",
+                                                                "note_by",
+                                                                "source",
+                                                                "note"
                                                             ],
                                                             "properties": {
-                                                                "value": {
+                                                                "name": {
                                                                     "type": "string"
                                                                 },
-                                                                "text": {
+                                                                "kind": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "text",
+                                                                        "long",
+                                                                        "day",
+                                                                        "time",
+                                                                        "amount",
+                                                                        "duration",
+                                                                        "country",
+                                                                        "choice",
+                                                                        "yes",
+                                                                        "lines"
+                                                                    ]
+                                                                },
+                                                                "label": {
                                                                     "type": "string"
+                                                                },
+                                                                "value": {
+                                                                    "description": "Text, true or false, or for \"lines\" a list of description, quantity, unit and price; null where nothing was said."
+                                                                },
+                                                                "required": {
+                                                                    "type": "boolean"
+                                                                },
+                                                                "options": {
+                                                                    "type": "array",
+                                                                    "items": {
+                                                                        "type": "object",
+                                                                        "required": [
+                                                                            "value",
+                                                                            "text"
+                                                                        ],
+                                                                        "properties": {
+                                                                            "value": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "text": {
+                                                                                "type": "string"
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                },
+                                                                "by": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "options_by": {
+                                                                    "type": "object",
+                                                                    "additionalProperties": {
+                                                                        "type": "array",
+                                                                        "items": {
+                                                                            "type": "object",
+                                                                            "required": [
+                                                                                "value",
+                                                                                "text"
+                                                                            ],
+                                                                            "properties": {
+                                                                                "value": {
+                                                                                    "type": "string"
+                                                                                },
+                                                                                "text": {
+                                                                                    "type": "string"
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                },
+                                                                "chosen_by": {
+                                                                    "type": "object",
+                                                                    "additionalProperties": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "note_by": {
+                                                                    "type": "object",
+                                                                    "additionalProperties": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "source": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "note": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
                                                                 }
                                                             }
                                                         }
@@ -8713,7 +9268,140 @@
                                 "properties": {
                                     "command": {
                                         "type": "string",
-                                        "maxLength": 500
+                                        "maxLength": 2000
+                                    },
+                                    "page": {
+                                        "type": "object",
+                                        "properties": {
+                                            "project": {
+                                                "type": "string"
+                                            },
+                                            "issue": {
+                                                "type": "string"
+                                            },
+                                            "company": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/command-window/run": {
+            "post": {
+                "operationId": "api.v1.command_window.run",
+                "tags": [
+                    "ai"
+                ],
+                "summary": "Carry out one step a person has confirmed: its \"action\", and as \"values\" its fields by their names. The same rights and checks hold as on the page of that action; 422 names the field that is refused. A draft stays a draft: nothing is issued, sent, approved or deleted. The token also needs the scopes of the action, such as work:read and work:write.",
+                "x-scope": "command_window:write",
+                "responses": {
+                    "201": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "text",
+                                        "url"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "text": {
+                                            "type": "string"
+                                        },
+                                        "url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "ai.use",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "action",
+                                    "values"
+                                ],
+                                "properties": {
+                                    "action": {
+                                        "type": "string"
+                                    },
+                                    "values": {
+                                        "type": "object"
+                                    },
+                                    "document": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "description": "Only as multipart/form-data, with \"values\" as JSON text: kept as the receipt of an expense."
                                     }
                                 }
                             }
@@ -53908,7 +54596,7 @@
                                             "string",
                                             "null"
                                         ],
-                                        "description": "The value of \"seen\" the change starts from; refused when the quote changed since."
+                                        "description": "The value of \"seen\" of the quote as it was read. Required while the latest version is a draft (422 without); refused when the quote changed since."
                                     }
                                 }
                             }

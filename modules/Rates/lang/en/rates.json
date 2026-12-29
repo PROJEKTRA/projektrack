@@ -14,6 +14,7 @@
     "exchange.date": "Date",
     "exchange.fixed": "Fixed: 1 EUR = 1.95583 BAM",
     "exchange.from": "One unit of",
+    "exchange.large": "Read as 1 {from} = {rate} {to}. If this is right, save again.",
     "exchange.new": "New exchange rate",
     "exchange.rate": "Rate",
     "exchange.title": "Exchange rates",
@@ -171,5 +172,11 @@
     "cost_person": "The value of time takes the job role it was booked in. Its cost takes the job role the person has in the company.",
     "errors.sales_zero": "A sales rate must be above 0. Mark work that is not charged as not billable instead.",
     "errors.role_similar": "There is already the job role \"{name}\".",
-    "roles.used.contract_quotas": "{count, plural, one {hours in # contract} other {hours in # contracts}}"
+    "roles.used.contract_quotas": "{count, plural, one {hours in # contract} other {hours in # contracts}}",
+    "assistant.add_rate": "Set the hourly rate of a project",
+    "assistant.no_project": "No such project was found.",
+    "assistant.project": "Project",
+    "assistant.not_hour": "The price is for a day or a month, not for an hour: enter what one hour costs.",
+    "assistant.rate": "Rate per hour, without tax",
+    "assistant.with_tax": "The rate includes tax, but here it is without it: enter it without tax."
 }

@@ -8,6 +8,7 @@
 namespace Modules\EinvoiceInbound\Domain;
 
 use App\Domain\Money\Amount;
+use App\Support\BoundedPdfParser;
 use Brick\Math\Exception\MathException;
 use Brick\Math\RoundingMode;
 use Brick\Money\Money;
@@ -70,7 +71,7 @@ final class InvoiceReader
      */
     public function read(string $bytes): array
     {
-        $document = $this->load(str_starts_with(ltrim(substr($bytes, 0, 1024)), '%PDF') ? EmbeddedPdfParser::within(fn (): string => $this->embedded($bytes)) : $bytes);
+        $document = $this->load(str_starts_with(ltrim(substr($bytes, 0, 1024)), '%PDF') ? BoundedPdfParser::within(fn (): string => $this->embedded($bytes)) : $bytes);
         $root = $document->documentElement;
         $this->xpath = new DOMXPath($document);
         $this->sign = 1;
@@ -130,7 +131,7 @@ final class InvoiceReader
             $config = new Config;
             $config->setDecodeMemoryLimit(self::MAX_STREAM);
             $config->setRetainImageContent(false);
-            foreach ((new EmbeddedPdfParser($config, self::MAX_STREAMS))->parseContent($pdf)->getObjectsByType('Filespec') as $file) {
+            foreach ((new BoundedPdfParser($config, self::MAX_STREAMS))->parseContent($pdf)->getObjectsByType('Filespec') as $file) {
                 if (! $file instanceof PDFObject) {
                     continue;
                 }

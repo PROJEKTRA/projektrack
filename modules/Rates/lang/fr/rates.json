@@ -14,6 +14,7 @@
     "exchange.date": "Date",
     "exchange.fixed": "Fixe : 1 EUR = 1.95583 BAM",
     "exchange.from": "Une unité de",
+    "exchange.large": "Lu comme 1 {from} = {rate} {to}. Si c’est exact, enregistrez à nouveau.",
     "exchange.new": "Nouveau taux de change",
     "exchange.rate": "Taux",
     "exchange.title": "Taux de change",
@@ -171,5 +172,11 @@
     "cost_person": "La valeur du temps suit la fonction dans laquelle il a été saisi. Le coût suit la fonction que la personne occupe dans l’entreprise.",
     "errors.sales_zero": "Un tarif de vente doit être supérieur à 0. Marquez plutôt le travail non facturé comme non facturable.",
     "errors.role_similar": "La fonction « {name} » existe déjà.",
-    "roles.used.contract_quotas": "{count, plural, one {heures dans # contrat} many {heures dans # contrats} other {heures dans # contrats}}"
+    "roles.used.contract_quotas": "{count, plural, one {heures dans # contrat} many {heures dans # contrats} other {heures dans # contrats}}",
+    "assistant.add_rate": "Fixer le tarif horaire d'un projet",
+    "assistant.no_project": "Aucun projet de ce nom n'a été trouvé.",
+    "assistant.project": "Projet",
+    "assistant.not_hour": "Le prix vaut pour un jour ou un mois, pas pour une heure : saisissez le prix d'une heure.",
+    "assistant.rate": "Taux horaire, hors taxe",
+    "assistant.with_tax": "Le taux comprend la taxe, mais ici il est hors taxe : saisissez-le hors taxe."
 }

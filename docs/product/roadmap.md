@@ -109,7 +109,7 @@ AI is **optional and off by default**. No data reaches an AI provider until a te
 | 1.3 | **Knowledge:** wiki summaries, search answers with linked sources. |
 | 2.0 | **Agents:** multi-step tasks across modules via API and MCP server, within the user's permissions and with approval. |
 
-Proposed, release to be set by the owner (S-1723, edition Business): a command window with one typed command, one proposed action (create a task, assign a task, draft an invoice) and one confirmation. It is less than the agents of 2.0 and does not replace them.
+Since 0.17, from 0.30 as the assistant on every page (S-1723, S-1861 to S-1866, edition Business): typed commands, documents and photos become filled forms, and a person confirms each. It is less than the agents and does not replace them.
 
 ---
 

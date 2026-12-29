@@ -46,6 +46,8 @@ Rules:
 | API and service accounts | No | Non-interactive, cannot log in to the UI |
 
 - Counting: a user is "active" if enabled and not a portal or service account. The user type is derived from effective permissions, not from a free choice, so it cannot be gamed by labeling. Admins see the reason ("Full user because of permission invoices.finalize").
+- Since 0.30 the Light set holds `automation.run_manual`: every member of a project gets it with the project role, so without it nobody who works in a project could be a Light user (BL-085). What a rule does then runs with the rights of its owner.
+- A free seat of a Full user covers a Light user, so a license warns only when both together do not suffice.
 - Counts are per instance (self-hosted) or per tenant (SaaS). A multi-tenant self-hosted instance sums its tenants.
 
 ### 3. License token format

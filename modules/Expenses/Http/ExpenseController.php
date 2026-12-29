@@ -312,7 +312,10 @@ class ExpenseController extends Controller
     /** @return array{0: ExpenseData, 1: UploadedFile|null} */
     public static function input(Request $request): array
     {
-        $number = 'regex:/^\d{1,10}([.,]\d{1,3})?\z/';
+        // No more decimals than the currency has: "1.500" is no one and a half.
+        $currency = $request->input('currency');
+        $currency = is_string($currency) && $currency !== '' ? strtoupper($currency) : app(TenantContext::class)->current()->base_currency;
+        $number = 'regex:'.Amount::pattern(Amount::isCurrency($currency) ? $currency : null);
         /** @var array{project_id: string, type: string, spent_on: string, description: string, quantity?: string|null, rate_id?: string|null, amount?: string|null, tax?: string|null, currency?: string|null} $data */
         $data = Validator::make($request->all(), [
             'project_id' => ['required', 'ulid'], 'type' => ['required', Rule::in(Expense::TYPES)], 'spent_on' => ['required', 'date_format:Y-m-d', 'after:1999-12-31'], 'description' => ['required', 'string', 'max:191'],

@@ -63,7 +63,7 @@ it('is not given by a role: the operator grants the right, audited (S-1743)', fu
     $this->actingAs($this->admin)->get('/admin/data-reset')->assertForbidden();
 
     resetGrant();
-    $this->actingAs($this->admin)->get('/admin/data-reset')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->component('admin/DataReset', false)->has('areas')->has('people', 1)->where('preview', null));
+    $this->actingAs($this->admin)->get('/admin/data-reset')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->component('admin/DataReset', false)->has('areas')->has('people', 1)->where('counts', null));
     expect(AuditEntry::query()->where('action', 'data_reset.right_granted')->count())->toBe(1);
 });
 
@@ -73,7 +73,7 @@ it('counts per area what would go and what stays, keeps what a kept area needs, 
     Company::query()->create(['number' => 'C-00001', 'name' => 'Demo', 'kind' => 'customer', 'status' => 'active', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf']);
 
     $this->actingAs($this->admin)->post('/admin/data-reset/preview', ['keep_areas' => ['projects'], 'keep_users' => []])->assertRedirect('/admin/data-reset');
-    $preview = $this->get('/admin/data-reset')->inertiaProps('preview');
+    $preview = $this->get('/admin/data-reset')->inertiaProps('counts');
     $areas = collect($preview['areas'])->keyBy('key');
 
     expect($areas['projects']['reason'])->toBe('chosen')->and($areas['customers']['reason'])->toBe('needed')->and($areas['customers']['rows'])->toBeGreaterThanOrEqual(1)
@@ -96,7 +96,7 @@ it('keeps the reports area while there is an approved service report, also an ou
         app()->forgetScopedInstances();
         $this->actingAs($this->admin)->post('/admin/data-reset/preview', ['keep_areas' => [], 'keep_users' => []]);
 
-        return collect($this->get('/admin/data-reset')->inertiaProps('preview')['areas'])->keyBy('key')['reports']['reason'];
+        return collect($this->get('/admin/data-reset')->inertiaProps('counts')['areas'])->keyBy('key')['reports']['reason'];
     };
 
     expect($reason->call($this))->toBeNull();

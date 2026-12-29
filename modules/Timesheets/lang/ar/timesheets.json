@@ -238,5 +238,12 @@
     "quick.words.today": "اليوم",
     "quick.words.yesterday": "أمس, امس",
     "quick.done": "سُجّل {time}، {day}: {name}",
-    "quick.undone": "أُلغي {time}."
+    "quick.undone": "أُلغي {time}.",
+    "assistant.book_time": "تسجيل الوقت",
+    "assistant.no_package": "لا توجد حزمة عمل بهذا الاسم يمكنك التسجيل عليها في هذا اليوم.",
+    "assistant.adds": "يُضاف الوقت إلى ما هو مسجل هناك في هذا اليوم.",
+    "assistant.no_time": "أدخل وقتًا.",
+    "assistant.booked": "تم تسجيل الوقت بتاريخ {date}",
+    "week.waits": "تم التقديم: {hours}. بانتظار الموافقة.",
+    "tasks.none_open": "لا توجد مهمة مفتوحة مسندة إليك. اكتب رمزًا أو كلمات من العنوان للعثور على غيرها."
 }

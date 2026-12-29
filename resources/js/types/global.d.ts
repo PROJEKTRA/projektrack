@@ -36,7 +36,7 @@ declare module '@inertiajs/core' {
             unreadNotifications: number;
             /** Critical system check findings, for administrators (S-0988). */
             doctorAlerts: number | null;
-            /** AI is set up for the command window and this person may use it (S-1723). */
+            /** AI is set up for the assistant and this person may use it (S-1723). */
             commandWindow: boolean;
             /** May open Admin > License (S-0976). */
             licenseAccess: boolean;

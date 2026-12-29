@@ -9,6 +9,7 @@ namespace Modules\Projects;
 
 use App\Ai\UseCase;
 use App\Ai\UseCases;
+use App\Assistant\Actions;
 use App\Authorization\ProjectMemberships;
 use App\Automation\Automations;
 use App\Backup\QueuedMails;
@@ -89,6 +90,7 @@ use Modules\Projects\Domain\StatusReportDraft;
 use Modules\Projects\Domain\StatusReportFindings;
 use Modules\Projects\Domain\StatusReportRetention;
 use Modules\Projects\Domain\WorkPackage;
+use Modules\Projects\Http\CreateProject;
 use Modules\Projects\Http\PortfolioViews;
 use Modules\Rates\Contracts\JobRoleUse;
 
@@ -149,6 +151,7 @@ class ProjectsServiceProvider extends ServiceProvider
         $this->app->make(DataAreas::class)->add('projects', ['projects', 'project_members', 'contracts', 'contract_role_quotas', 'client_roundings', 'service_categories', 'work_packages', 'contract_budget_alerts', 'work_package_assignees', 'milestones', 'plan_dependencies', 'project_templates', 'project_fields', 'project_field_values', 'project_status_reports', 'project_status_report_deliveries', 'work_package_roles', 'project_checks'], ['customers'], fn (): int => StatusReport::query()->where('status', 'approved')->count());
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
+        $this->app->make(Actions::class)->add(CreateProject::class);
         $this->loadViewsFrom(__DIR__.'/resources/views', 'projects');
         Artisan::command('projektrack:status-reports:prune', function (): int {
             foreach (Tenant::query()->orderBy('id')->get() as $tenant) {

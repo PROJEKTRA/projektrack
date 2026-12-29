@@ -6,6 +6,34 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+## [0.30.0] „Đurđevak“ - 2026-12-28
+
+### Added
+
+- The assistant on every page (Business edition, was the command window): a button and Ctrl or Cmd and J. It fills forms for tasks, customers, projects, time, expenses, absences and drafts of quotes and invoices, up to 20 from one command, and a person confirms each (S-1861 to S-1863). REST: `POST /api/v1/command-window/proposal` answers with `steps`.
+- Documents for the assistant: PDF, Word, spreadsheet, text and contact card. The text is read on the server and shown before it is sent; the person chooses what it is for, and each value names its line. Received e-invoices and lists of customers go to where they are read without AI (S-1864). REST: `GET` and `POST /api/v1/command-window/documents`, `POST /api/v1/command-window/documents/proposal`.
+- The data of the own company from an old invoice or a letterhead, filled in on the page of the settings, which the first setup opens (S-1865).
+- Photos and scans for the assistant, with a use and a kind of data of their own, for models that read pictures (S-1866). REST: `POST /api/v1/command-window/documents/picture`.
+
+### Fixed
+
+- A photo taken upright on a phone was stored lying on its side, because its note which way is up was lost when the picture was made anew (S-1866).
+- Amounts typed by a person were read the English way, so "1.250" became 1.25 without a word. They are read, and shown in the fields, as the person writes amounts. The API still takes a point for decimals.
+- Documents and pages from the Docker image wrote amounts, dates and names of languages the English way, because the image did not hold the data of all languages. The build and the system check now look for them.
+- The export for the accounting, the profile, the first steps and the page to delete data had lost some of their fields, among them From and To.
+- Who only works in projects counted as a Full user of the license, because a project role lets them start rules by hand; now it is a Light user, and a free seat of a Full user covers a Light one (BL-085). The update counts them anew.
+- What a rule started by hand did, and why it failed, is told only to who may see its runs; the others learn whether it ran. REST: `log` in `POST /api/v1/automation/{rule}/start` is empty for them.
+- An exchange rate of 1000 or more is asked about once before it is saved, and rates stand without a sign between the thousands.
+- From testing the pages one by one: adding items to an empty quote and its tax; what waits for approval after a week is sent, and why a time was not taken; status and assignee of a task before its comments on a tablet; filters of the tasks that fold; the budget of a project in money; links to the parts of the settings; the audit log in words; choosing files in the language of the person; a way back from a page that is not there; a wide logo, long names and numbers of reports in tables.
+- A draft of a quote is sent only with the value `seen` of what the person saw of it, as an invoice is issued, so a look changed meanwhile is never sealed unseen. REST: `POST /api/v1/quotes/{quote}/send` answers 422 for a draft without `seen`.
+- A Word template in which a relation names the properties, the comments or another part that is left out under a name of its own is refused; one that is stored already stops its report with the reason until it is replaced.
+- A department that somebody deleted while it was saved takes no people, and a new department takes all people sent with it.
+- The copy of a copy of an invoice warns, like a first copy, when its hours were rounded and a cent changed (S-1857).
+
+### Security
+
+- Updated dependencies with published fixes: `egulias/email-validator` 4.0.7 and `nette/utils` 4.1.7. The forms refused such addresses before.
+
 ## [0.29.0] „Kadifa“ - 2026-12-28
 
 ### Added

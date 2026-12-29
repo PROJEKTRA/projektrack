@@ -238,5 +238,12 @@
     "quick.words.today": "aujourd’hui, aujourd'hui",
     "quick.words.yesterday": "hier",
     "quick.done": "{time} saisi, {day} : {name}",
-    "quick.undone": "{time} annulé."
+    "quick.undone": "{time} annulé.",
+    "assistant.book_time": "Saisir du temps",
+    "assistant.no_package": "Aucun lot de travail de ce nom n’accepte vos temps ce jour-là.",
+    "assistant.adds": "Le temps s’ajoute à ce qui y est déjà saisi ce jour-là.",
+    "assistant.no_time": "Indiquez une durée.",
+    "assistant.booked": "Temps saisi le {date}",
+    "week.waits": "Soumis : {hours}. En attente d'approbation.",
+    "tasks.none_open": "Aucune tâche ouverte ne vous est attribuée. Saisissez une clé ou des mots du titre pour en trouver une autre."
 }

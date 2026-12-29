@@ -384,5 +384,7 @@
     "validation.attributes.from_time": "hora de inicio",
     "validation.attributes.to_time": "hora de fin",
     "balance.day": "En este saldo un día son {hours}, la media de los días que trabaja. Las horas cuentan como la parte del día en que se tomaron.",
-    "time.recounted": "{count, plural, one {# ausencia se cuenta de nuevo y se avisa a la persona.} many {# ausencias se cuentan de nuevo y se avisa a la persona.} other {# ausencias se cuentan de nuevo y se avisa a la persona.}}"
+    "time.recounted": "{count, plural, one {# ausencia se cuenta de nuevo y se avisa a la persona.} many {# ausencias se cuentan de nuevo y se avisa a la persona.} other {# ausencias se cuentan de nuevo y se avisa a la persona.}}",
+    "assistant.ask_absence": "Solicitar una ausencia",
+    "assistant.no_hours": "Su empresa no tiene ausencias por horas. Pida un día entero o medio en la página de ausencias."
 }

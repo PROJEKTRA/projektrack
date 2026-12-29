@@ -7,6 +7,7 @@
 
 namespace Modules\Rates;
 
+use App\Assistant\Actions;
 use App\Dashboard\Dashboard;
 use App\DataReset\DataAreas;
 use App\Models\User;
@@ -35,6 +36,7 @@ use Modules\Rates\Domain\RateRule;
 use Modules\Rates\Domain\Rates;
 use Modules\Rates\Domain\RatesInForce;
 use Modules\Rates\Domain\StoredValues;
+use Modules\Rates\Http\AddRate;
 use Modules\Timesheets\Contracts\BookingRoles;
 use Modules\Timesheets\Contracts\RatesSetByHand;
 use Modules\Timesheets\Contracts\TimeApproved;
@@ -67,6 +69,7 @@ class RatesServiceProvider extends ServiceProvider
         $this->app->make(DataAreas::class)->add('time', ['time_entry_valuations', 'entry_rates']);
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
+        $this->app->make(Actions::class)->add(AddRate::class);
         $this->app->make(CompanyBasics::class)->lock('currency', fn (): bool => RateRule::query()->exists() || EntryRate::query()->exists());
         $this->app->make(Dashboard::class)->step('rates', 'rates:dashboard.step', fn (): string => route('rates.index', absolute: false), fn (): bool => RateRule::query()->exists());
         // Right after an invitation: the person's hourly rate and job role (BL-071).

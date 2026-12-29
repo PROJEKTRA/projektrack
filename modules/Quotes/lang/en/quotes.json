@@ -347,5 +347,14 @@
     "costing_read.other_version": "This costing is of version {file}, the quote is at version {quote}. Download the costing of the current version and change that.",
     "costing_read.changed": "The quote or the file changed after you looked. Check the changes again.",
     "look_saved": "The look of the quote was saved.",
-    "errors.look_sent": "This version was sent and keeps its look. Start a new version to change it."
+    "errors.look_sent": "This version was sent and keeps its look. Start a new version to change it.",
+    "assistant.draft_quote": "Quote draft",
+    "assistant.invoice_quote": "Invoice draft from an accepted quote",
+    "assistant.quote": "Quote",
+    "assistant.no_quote": "No accepted quote waiting for an invoice fits.",
+    "assistant.no_company": "No active customer has this name or number.",
+    "assistant.draft": "A draft is made. Nothing is sent. The program sets the number, the validity and the tax.",
+    "no_lines": "This quote has no items yet.",
+    "add_lines": "Add items",
+    "tax": "Tax"
 }

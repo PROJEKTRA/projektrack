@@ -29,6 +29,9 @@ use Illuminate\Support\Facades\DB;
 use Modules\Absences\Domain\AbsenceDay;
 use Modules\Absences\Domain\AbsenceRequest;
 use Modules\Absences\Domain\WorkingTime;
+use Modules\Ai\Domain\AiSetting;
+use Modules\Ai\Domain\Provider;
+use Modules\Ai\Domain\UseCaseSetting;
 use Modules\Bank\Domain\Accounts;
 use Modules\Crm\Domain\Companies;
 use Modules\Expenses\Domain\Expense;
@@ -97,6 +100,11 @@ class E2eSeeder extends Seeder
         // Pages of release 0.29: leave by the hour, departments, Word templates and looks.
         'p29' => ['email' => 'e2e-p29@example.test', 'secret' => 'LEAVEBYTHEHOURAA', 'locale' => 'bs'],
         'p29ar' => ['email' => 'e2e-p29ar@example.test', 'secret' => 'LEAVEFROMTHERIGH', 'locale' => 'ar'],
+        // Release 0.30: the assistant, also from right to left.
+        'p30' => ['email' => 'e2e-p30@example.test', 'secret' => 'ASSISTANTWORDSAA', 'locale' => 'bs'],
+        'p30doc' => ['email' => 'e2e-p30doc@example.test', 'secret' => 'ASSISTANTPAPERAA', 'locale' => 'bs'],
+        'p30photo' => ['email' => 'e2e-p30photo@example.test', 'secret' => 'ASSISTANTPHOTOAA', 'locale' => 'bs'],
+        'p30ar' => ['email' => 'e2e-p30ar@example.test', 'secret' => 'ASSISTANTRIGHTAA', 'locale' => 'ar'],
         'p16fa' => ['email' => 'e2e-p16fa@example.test', 'secret' => 'PAGEFIELDSADMINA', 'locale' => 'bs'],
         'p16fv' => ['email' => 'e2e-p16fv@example.test', 'secret' => 'PAGEFIELDSVIEWER', 'locale' => 'bs'],
         'p16pa' => ['email' => 'e2e-p16pa@example.test', 'secret' => 'PAGEPORTFOLIOADM', 'locale' => 'bs'],
@@ -150,6 +158,9 @@ class E2eSeeder extends Seeder
         'taxcase' => ['email' => 'e2e-taxcase@example.test', 'secret' => 'TAXCASEOFCLIENTA', 'locale' => 'bs'],
         'people' => ['email' => 'e2e-people@example.test', 'secret' => 'PERSONWHOLEAVESA', 'locale' => 'bs'],
         'guide' => ['email' => 'e2e-guide@example.test', 'secret' => 'GUIDEDTOURSTEPSA', 'locale' => 'bs'],
+        // From booked time to a paid invoice, by two people (tests/e2e/time-to-paid.spec.ts).
+        'worker' => ['email' => 'e2e-worker@example.test', 'secret' => 'BOOKSTIMEFORMEAA', 'locale' => 'bs'],
+        'approver' => ['email' => 'e2e-approver@example.test', 'secret' => 'APPROVESTIMEAAAA', 'locale' => 'bs'],
         // Release 0.27: rounding, history and the files of a quote of one customer (tests/e2e/customer-page.spec.ts).
         'customerpage' => ['email' => 'e2e-customerpage@example.test', 'secret' => 'CUSTOMERPAGEAAAA', 'locale' => 'bs'],
     ];
@@ -245,7 +256,9 @@ class E2eSeeder extends Seeder
             TimeEntry::query()->create(['user_id' => $users['status']->id, 'project_id' => $status->id, 'work_package_id' => $statusPackage->id, 'work_date' => now()->startOfMonth()->subDays(9)->toDateString(), 'duration_minutes' => 45, 'billable_minutes' => 45, 'description' => 'Open entry', 'status' => 'draft']);
 
             // Somebody who can book on the project enters expenses (S-0999).
-            ProjectMember::query()->create(['project_id' => $project->id, 'user_id' => $users['flow']->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_member')->firstOrFail()->id]);
+            foreach (['flow', 'p30photo'] as $key) {
+                ProjectMember::query()->create(['project_id' => $project->id, 'user_id' => $users[$key]->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_member')->firstOrFail()->id]);
+            }
 
             // Leads that project and may start others, but has no right over the whole company.
             app(RoleManager::class)->assign($users['copylead'], Role::query()->where('key', 'project_lead')->firstOrFail());
@@ -360,8 +373,18 @@ class E2eSeeder extends Seeder
         ], sodium_crypto_sign_secretkey($pair)));
         app()->forgetScopedInstances();
 
-        app(TenantModules::class)->enable('einvoice_inbound');
-        app(TenantModules::class)->disable('einvoice_inbound');
+        foreach (['ai', 'einvoice_inbound', 'command_window'] as $module) {
+            app(TenantModules::class)->enable($module);
+        }
+        // The model of the assistant is a small server inside its test (tests/e2e/assistant.spec.ts).
+        AiSetting::query()->create(['enabled' => true, 'redact' => true]);
+        $model = Provider::query()->create(['name' => 'E2E model', 'kind' => 'chat', 'url' => 'http://127.0.0.1:8129/v1', 'api_key' => null, 'model' => 'e2e', 'input_price' => 0, 'output_price' => 0]);
+        UseCaseSetting::query()->create(['use_case' => 'command_window.command', 'enabled' => true, 'provider_id' => $model->id, 'categories' => ['commands']]);
+        UseCaseSetting::query()->create(['use_case' => 'command_window.document', 'enabled' => true, 'provider_id' => $model->id, 'categories' => ['documents', 'commands']]);
+        UseCaseSetting::query()->create(['use_case' => 'command_window.picture', 'enabled' => true, 'provider_id' => $model->id, 'categories' => ['pictures']]);
+        foreach (['command_window', 'einvoice_inbound', 'ai'] as $module) {
+            app(TenantModules::class)->disable($module);
+        }
         DB::table('instance_licenses')->update(['is_active' => false]);
     }
 }

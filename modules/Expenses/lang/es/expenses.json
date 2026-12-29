@@ -176,5 +176,11 @@
     "approvals.by": "Aprobado por {by}",
     "approvals.by_for": "{by} en lugar de {for}",
     "approvals.everything": "En espera y aprobados",
-    "approvals.only_waiting": "Solo en espera"
+    "approvals.only_waiting": "Solo en espera",
+    "assistant.enter_expense": "Registrar un gasto",
+    "assistant.no_project": "Ningún proyecto con este nombre admite sus gastos ese día.",
+    "assistant.no_tax": "No se ha leído ningún importe de impuesto en el recibo. Si aparece, introdúzcalo.",
+    "assistant.same": "Ya tiene un gasto de este día e importe: compruebe que no sea el mismo recibo.",
+    "assistant.by_rate": "Los kilómetros y los días se pagan según la tarifa de la empresa: el importe indicado se ha omitido.",
+    "errors.rate_own": "No hay tarifa para este día. Añádala en la página «Tarifas de gastos»."
 }

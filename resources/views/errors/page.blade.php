@@ -25,6 +25,8 @@
             .status { font-size: 0.875rem; color: #737373; margin-block-end: 0.5rem; }
             h1 { font-size: 1.25rem; margin-block: 0 0.75rem; }
             p { line-height: 1.5; margin: 0; }
+            .back { margin-block-start: 1.5rem; }
+            a { color: inherit; }
             @media (prefers-color-scheme: dark) { body { background: #0a0a0a; color: #fafafa; } .status { color: #a3a3a3; } }
         </style>
     </head>
@@ -33,6 +35,9 @@
             <p class="status">{{ $status }}</p>
             <h1>{{ __('core:errors.'.$key.'.title') }}</h1>
             <p>{{ __('core:errors.'.$key.'.message') }}</p>
+            @if ($status === 404 || $status === 403)
+                <p class="back"><a href="/">{{ __('core:errors.back') }}</a></p>
+            @endif
         </main>
     </body>
 </html>

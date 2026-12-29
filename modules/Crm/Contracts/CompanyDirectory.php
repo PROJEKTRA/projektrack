@@ -18,6 +18,9 @@ interface CompanyDirectory
     /** @return list<array{id: string, number: string, name: string}> active customers by name */
     public function choices(): array;
 
+    /** @return array<string, string> the currency of each active customer, by its id */
+    public function currencies(): array;
+
     /** @return list<string> the names of all companies, also of those one no longer works with */
     public function allNames(): array;
 
@@ -104,4 +107,7 @@ interface CompanyDirectory
      * of that day (Y-m-d): "invalid", "differs", "unchecked" or null (S-1799).
      */
     public function vatIdHint(string $id, string $vatId, string $country, string $day): ?string;
+
+    /** Whether a VAT number has the form of its country, however it is spaced. */
+    public function isVatId(string $vatId, string $country): bool;
 }

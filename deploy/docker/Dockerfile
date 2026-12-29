@@ -12,7 +12,7 @@ FROM php:8.4-fpm-alpine AS base
 
 RUN set -eux; \
     apk upgrade --no-cache; \
-    apk add --no-cache icu-libs libzip libpng libjpeg-turbo libwebp freetype libpq; \
+    apk add --no-cache icu-libs icu-data-full libzip libpng libjpeg-turbo libwebp freetype libpq; \
     apk add --no-cache --virtual .build-deps $PHPIZE_DEPS linux-headers \
         icu-dev libzip-dev libpng-dev libjpeg-turbo-dev libwebp-dev freetype-dev postgresql-dev; \
     docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp; \
@@ -22,7 +22,8 @@ RUN set -eux; \
     apk del .build-deps; \
     rm -rf /tmp/pear ~/.pearrc; \
     php -m | grep -qi sodium; \
-    php -m | grep -qix pcntl
+    php -m | grep -qix pcntl; \
+    php -r '$f = new NumberFormatter("bs", NumberFormatter::DECIMAL); exit($f->format(1234.5) === "1.234,5" && Locale::getDisplayLanguage("de", "bs") === "njemački" ? 0 : 1);'
 
 # Dependencies and assets. The asset build runs artisan (route types), so it
 # needs PHP and Node in one stage; nothing of this stage but /app is kept.

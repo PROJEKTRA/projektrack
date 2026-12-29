@@ -29,16 +29,16 @@ Projektrack is AI native: AI capabilities are designed into every module through
 4. **Tenant-owned credentials.** Tenants configure providers in `ai_providers` with their own API keys or endpoints. Keys are encrypted with application-level envelope encryption (key outside the database), never returned by the API or UI after saving (only a fingerprint), rotatable, and their use is audited. Self-hosted endpoints pass the SSRF guard with an admin-maintained allowlist for internal addresses. PROJEKTRA does not proxy or resell model access in 1.0.
 
 5. **Request pipeline** for every call:
-   1. Check tenant switch, use case enabled, edition entitlement, and the caller's `ai.use` permission.
-   2. Check and reserve usage limits (requests, tokens, cost) for tenant, module and user; hard stop or warning per limit.
-   3. Assemble context through the module's context builder, which loads data **as the requesting user** (or rule identity), so policies and field permissions apply; hidden fields are never loaded.
-   4. Filter by `ai_policies`: data categories not allowed for this module are dropped; if a mandatory category is not allowed, the call is refused with a clear message.
-   5. Optional PII redaction: names, emails, phone numbers, addresses, IBANs and IDs are replaced with stable placeholders before sending and restored in the output where appropriate.
-   6. Render the prompt from the tenant's or system's prompt template in the target language.
-   7. Call the provider through the adapter with timeouts, retries and circuit breaker.
-   8. Validate structured output against the use case schema; invalid output is rejected, never partially applied.
-   9. Record `ai_requests` (metadata, hashes, tokens, cost, status) and an `audit_log` entry; optionally store encrypted payloads with a short retention (off by default).
-   10. Route the output: to an approval (`ai_approvals`) when the use case is customer-facing or financial, or apply directly only when the use case is low-risk and auto-run is allowed.
+    1. Check tenant switch, use case enabled, edition entitlement, and the caller's `ai.use` permission.
+    2. Check and reserve usage limits (requests, tokens, cost) for tenant, module and user; hard stop or warning per limit.
+    3. Assemble context through the module's context builder, which loads data **as the requesting user** (or rule identity), so policies and field permissions apply; hidden fields are never loaded.
+    4. Filter by `ai_policies`: data categories not allowed for this module are dropped; if a mandatory category is not allowed, the call is refused with a clear message.
+    5. Optional PII redaction: names, emails, phone numbers, addresses, IBANs and IDs are replaced with stable placeholders before sending and restored in the output where appropriate.
+    6. Render the prompt from the tenant's or system's prompt template in the target language.
+    7. Call the provider through the adapter with timeouts, retries and circuit breaker.
+    8. Validate structured output against the use case schema; invalid output is rejected, never partially applied.
+    9. Record `ai_requests` (metadata, hashes, tokens, cost, status) and an `audit_log` entry; optionally store encrypted payloads with a short retention (off by default).
+    10. Route the output: to an approval (`ai_approvals`) when the use case is customer-facing or financial, or apply directly only when the use case is low-risk and auto-run is allowed.
 
 6. **Risk classes and approval.** Each use case has a fixed risk class in its catalog entry: `internal_low` (classify, tag, summarize, route), `internal_content` (drafts that stay internal), `customer_facing` (replies, proposals, portal answers), `financial` (quote lines, invoice data, time bookings, payment matching, dunning texts). `customer_facing` and `financial` outputs always create an `ai_approvals` record and stay drafts until a person with the matching business permission approves, edits or rejects them; this cannot be disabled by settings. `internal_low` may auto-run per rule when the admin sets `allow_ai_auto_run`.
 
@@ -54,14 +54,14 @@ Projektrack is AI native: AI capabilities are designed into every module through
 
 12. **Release placement.**
 
-| Release | AI scope |
-|---|---|
-| 0.9 | No AI features. Data model and gateway contract defined; AI tables empty. |
-| 1.0 | Provider layer, admin settings, policies, limits, audit, fake provider; AI actions in automation rules (classify, summarize, extract, draft, translate); proposal drafts in quotes; time assist (description improvement, booking suggestions). |
-| 1.1 | Service desk triage, categorization, routing, reply drafts, automatic answers from the knowledge base for known request types (approval rules apply); finance assists: incoming invoice and receipt extraction and coding, payment matching, dunning texts. |
-| 1.2 | Controlling: budget and margin risk alerts, forecast explanations, plain-language questions turned into PQL and reports (shown as PQL for review before running). |
-| 1.3 | Knowledge: wiki summaries, search answers with linked sources (only from pages the user can read). |
-| 2.0 | Agents for multi-step tasks across modules through the API and MCP server, within the user's permissions, with a plan shown for approval and each financial or customer-facing step approved. |
+| Release | AI scope                                                                                                                                                                                                                                                    |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0.9     | No AI features. Data model and gateway contract defined; AI tables empty.                                                                                                                                                                                   |
+| 1.0     | Provider layer, admin settings, policies, limits, audit, fake provider; AI actions in automation rules (classify, summarize, extract, draft, translate); proposal drafts in quotes; time assist (description improvement, booking suggestions).             |
+| 1.1     | Service desk triage, categorization, routing, reply drafts, automatic answers from the knowledge base for known request types (approval rules apply); finance assists: incoming invoice and receipt extraction and coding, payment matching, dunning texts. |
+| 1.2     | Controlling: budget and margin risk alerts, forecast explanations, plain-language questions turned into PQL and reports (shown as PQL for review before running).                                                                                           |
+| 1.3     | Knowledge: wiki summaries, search answers with linked sources (only from pages the user can read).                                                                                                                                                          |
+| 2.0     | Agents for multi-step tasks across modules through the API and MCP server, within the user's permissions, with a plan shown for approval and each financial or customer-facing step approved.                                                               |
 
 Editions: the provider layer and basic assists are Community; AI actions in automation, proposal drafts, service desk, finance and controlling assists are Business.
 
@@ -75,18 +75,19 @@ Editions: the provider layer and basic assists are Community; AI actions in auto
 
 ## Alternatives considered
 
-| Alternative | Why not chosen |
-|---|---|
-| Single built-in provider | Simpler, but creates vendor lock-in, conflicts with data sovereignty for self-hosted customers and with tenants that mandate their own provider. |
-| PROJEKTRA-hosted AI proxy with bundled credits | Easier onboarding, but routes customer data through PROJEKTRA, adds cost and liability, and conflicts with "no external calls by default". May be offered later as an optional provider for SaaS. |
-| AI on by default with opt-out | Faster adoption, but violates C-04, GDPR expectations and customer trust. |
-| Each module integrating AI itself | Inconsistent policies, audit gaps, duplicated adapters. |
-| Generic third-party LLM orchestration framework | Adds a large dependency surface for limited benefit; our needs (policies, audit, approvals, limits) are product-specific. Thin adapters are sufficient. |
-| Storing full prompts and outputs always | Helpful for debugging, but increases personal data exposure; hashes plus opt-in short retention balance audit and privacy. |
+| Alternative                                     | Why not chosen                                                                                                                                                                                    |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Single built-in provider                        | Simpler, but creates vendor lock-in, conflicts with data sovereignty for self-hosted customers and with tenants that mandate their own provider.                                                  |
+| PROJEKTRA-hosted AI proxy with bundled credits  | Easier onboarding, but routes customer data through PROJEKTRA, adds cost and liability, and conflicts with "no external calls by default". May be offered later as an optional provider for SaaS. |
+| AI on by default with opt-out                   | Faster adoption, but violates C-04, GDPR expectations and customer trust.                                                                                                                         |
+| Each module integrating AI itself               | Inconsistent policies, audit gaps, duplicated adapters.                                                                                                                                           |
+| Generic third-party LLM orchestration framework | Adds a large dependency surface for limited benefit; our needs (policies, audit, approvals, limits) are product-specific. Thin adapters are sufficient.                                           |
+| Storing full prompts and outputs always         | Helpful for debugging, but increases personal data exposure; hashes plus opt-in short retention balance audit and privacy.                                                                        |
 
 ## Consequences
 
 Positive:
+
 - Nothing leaves the system without an explicit admin decision; every call is traceable.
 - Tenants keep control of providers, keys, costs and data categories.
 - Uniform safety rules (permissions, approvals, limits) for all modules and for automation.
@@ -94,6 +95,7 @@ Positive:
 - The 0.9 schema is ready; AI features are additive.
 
 Negative and risks:
+
 - Quality of AI features depends on the tenant's chosen model; the product must handle weak or slow models gracefully.
 - Redaction is heuristic and can miss personal data in free text; the admin UI states this clearly and policies remain the primary control.
 - Cost caps depend on maintained model price tables; prices are data and can be wrong until updated.
@@ -109,6 +111,13 @@ Status: proposed. The owner decided edition and commands on 21.12.2026; the rele
 - Use `command_window.command`, risk class financial, one data category of its own (`commands`): only the typed text is sent, no list of projects or people and no record content.
 - The model's answer is taken only in fixed shapes; names and numbers are matched on the server among what the person may see; the action of the module runs after confirmation with the person's rights and checks.
 - A file box from which AI sets up the system is not part of this and needs its own story and security review.
+
+Extended with 0.30 (E13, request of the owner of 26.12.2026). The window is now the assistant on every page.
+
+- Up to 20 filled forms from one command, for the actions modules offer through `App\Assistant\Action`. No action issues, sends, approves, pays or deletes.
+- Documents have a use of their own, `command_window.document`, with the category `documents`. The text is taken out on the server and shown before it is sent. The person chooses what the document is for; that choice alone decides which forms can be filled, never the document.
+- Pictures have a use of their own, `command_window.picture`, with the category `pictures`. A picture is only turned into text, which the person compares; from there it is a document. It is made anew (without place and time) and smaller before it is sent. Nothing on it can be hidden.
+- Both are off until an administrator allows them. The bank account of a customer and the VAT status are never taken from a document.
 
 ## Open questions
 

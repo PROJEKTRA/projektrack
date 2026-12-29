@@ -23,4 +23,7 @@ interface ClientTax
 
     /** The VAT number of the company itself, empty when it has none; a public register asks who wants to know (S-1799). */
     public function ownVatId(): string;
+
+    /** The legal name of the company itself, empty where it is not entered. */
+    public function ownName(): string;
 }

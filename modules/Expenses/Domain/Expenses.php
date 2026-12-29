@@ -350,6 +350,13 @@ final class Expenses
         return $file;
     }
 
+    /** Whether the person has an expense of the same day and amount: a receipt given twice. */
+    public function isThere(User $user, string $day, string $amount, string $currency): bool
+    {
+        return Amount::isCurrency($currency) && preg_match(Amount::pattern($currency), $amount) === 1
+            && Expense::query()->where('user_id', $user->id)->whereDate('spent_on', $day)->where('currency', $currency)->where('amount_minor', Money::of($amount, $currency)->getMinorAmount()->toInt())->exists();
+    }
+
     /**
      * @param  ExpenseData  $data
      * @param  Expense|null  $before  the expense as it was; on its own project and day it can be corrected after the project ended
@@ -369,7 +376,7 @@ final class Expenses
             $rates = $this->rates($data['spent_on'], $data['type']);
             $rate = $data['rate_id'] === null ? ($rates->count() === 1 ? $rates->first() : null) : $rates->firstWhere('id', $data['rate_id']);
             if ($rate === null) {
-                throw ValidationException::withMessages(['rate_id' => __('expenses:errors.rate')]);
+                throw ValidationException::withMessages(['rate_id' => __($user->can('expenses.types.manage') ? 'expenses:errors.rate_own' : 'expenses:errors.rate')]);
             }
             if ($data['quantity'] === null || trim($data['quantity'], '0.') === '') {
                 throw ValidationException::withMessages(['quantity' => __('expenses:errors.quantity')]);

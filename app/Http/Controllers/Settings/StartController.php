@@ -33,7 +33,7 @@ class StartController extends Controller
         }
 
         return Inertia::render('auth/Start', [
-            'name' => $user->name,
+            'personName' => $user->name,
             'locales' => $languages->options(),
             'timezones' => $formats->timezones(),
             'tenantTimezone' => $tenant->current()->timezone,

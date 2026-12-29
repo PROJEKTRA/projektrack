@@ -17,7 +17,7 @@ import InvoiceTabs from '../components/InvoiceTabs.vue';
 const props = defineProps<{
     from: string;
     to: string;
-    formats: string[];
+    fileTypes: string[];
     companies: { value: string; text: string }[];
     /** Only for companies in the United States. */
     salesTax:
@@ -105,7 +105,7 @@ function show(): void {
                 class="inline-flex gap-px overflow-hidden rounded-button bg-border"
             >
                 <Button
-                    v-for="format in formats"
+                    v-for="format in fileTypes"
                     :key="format"
                     as-child
                     variant="secondary"

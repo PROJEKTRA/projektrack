@@ -7,6 +7,7 @@
 
 namespace Modules\Expenses;
 
+use App\Assistant\Actions;
 use App\Dashboard\Dashboard;
 use App\DataReset\DataAreas;
 use App\Models\User;
@@ -29,6 +30,7 @@ use Modules\Expenses\Domain\PayeeAccounts;
 use Modules\Expenses\Domain\Payouts;
 use Modules\Expenses\Domain\PersonalExpenses;
 use Modules\Expenses\Domain\ProjectExpenses;
+use Modules\Expenses\Http\EnterExpense;
 use Modules\Expenses\Http\ExpenseViews;
 use Modules\Invoices\Contracts\BillableExpenses;
 use Modules\Invoices\Contracts\DocumentBasis;
@@ -60,6 +62,7 @@ class ExpensesServiceProvider extends ServiceProvider
         $this->app->make(DataAreas::class)->add('expenses', ['expense_rates', 'expenses', 'expense_payments', 'undone_expense_payments', 'expense_payee_accounts'], ['projects'], fn (): int => ExpensePayment::query()->count());
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
+        $this->app->make(Actions::class)->add(EnterExpense::class);
         // S-1787: amounts of the company, so its currency stays.
         $this->app->make(CompanyBasics::class)->lock('currency', fn (): bool => Expense::query()->exists());
         // Whether the tax on a receipt comes back depends on the country.

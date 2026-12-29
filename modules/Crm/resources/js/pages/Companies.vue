@@ -5,13 +5,14 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
 import { Plus } from '@lucide/vue';
-import { ref } from 'vue';
+import { onMounted, ref } from 'vue';
 import CompanyController from '@/actions/Modules/Crm/Http/CompanyController';
 import Heading from '@/components/Heading.vue';
 import ScrollCue from '@/components/ScrollCue.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { t, useStrings } from '@/i18n/strings';
+import { handedFile } from '@/lib/assistant';
 import { countryName } from '@/lib/countries';
 import CompanyDialog from '../components/CompanyDialog.vue';
 import ImportDialog from '../components/ImportDialog.vue';
@@ -53,6 +54,13 @@ const { locale } = useStrings();
 const open = ref(false);
 const importing = ref(false);
 const search = ref(props.search);
+
+// A list given to the assistant (S-1864) goes on here.
+onMounted(() => {
+    if (handedFile.value && props.form.can.create) {
+        importing.value = true;
+    }
+});
 
 function find(status: string): void {
     router.get(

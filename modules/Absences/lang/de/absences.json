@@ -384,5 +384,7 @@
     "validation.attributes.from_time": "Startzeit",
     "validation.attributes.to_time": "Endzeit",
     "balance.day": "In diesem Stand hat ein Tag {hours}, der Durchschnitt Ihrer Arbeitstage. Stunden zählen als Teil des Tages, an dem sie genommen wurden.",
-    "time.recounted": "{count, plural, one {# Abwesenheit zählt neu, und die Person erfährt davon.} other {# Abwesenheiten zählen neu, und die Person erfährt davon.}}"
+    "time.recounted": "{count, plural, one {# Abwesenheit zählt neu, und die Person erfährt davon.} other {# Abwesenheiten zählen neu, und die Person erfährt davon.}}",
+    "assistant.ask_absence": "Abwesenheit beantragen",
+    "assistant.no_hours": "Ihr Unternehmen hat keine Abwesenheit nach Stunden. Beantragen Sie einen ganzen oder halben Tag auf der Seite der Abwesenheiten."
 }

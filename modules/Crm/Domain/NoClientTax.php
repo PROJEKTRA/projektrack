@@ -20,4 +20,9 @@ final class NoClientTax implements ClientTax
     {
         return '';
     }
+
+    public function ownName(): string
+    {
+        return '';
+    }
 }

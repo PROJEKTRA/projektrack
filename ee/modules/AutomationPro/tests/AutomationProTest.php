@@ -301,7 +301,17 @@ it('asks AI only for who may, and nothing it wrote leaves without a person (PRD-
             return true;
         }
 
-        public function ask(User $user, string $useCase, array $data, string $task = '', ?string $locale = null, array $hide = [], ?string $rule = null): Answer
+        public function provider(string $useCase): ?string
+        {
+            return null;
+        }
+
+        public function sends(string $useCase, string $category): bool
+        {
+            return true;
+        }
+
+        public function ask(User $user, string $useCase, array $data, string $task = '', ?string $locale = null, array $hide = [], ?string $rule = null, ?string $picture = null): Answer
         {
             $this->asked[] = [$useCase, $data, $rule];
             $this->locales[] = $locale;
@@ -621,7 +631,17 @@ function proAi(string $says): void
             return true;
         }
 
-        public function ask(User $user, string $useCase, array $data, string $task = '', ?string $locale = null, array $hide = [], ?string $rule = null): Answer
+        public function provider(string $useCase): ?string
+        {
+            return null;
+        }
+
+        public function sends(string $useCase, string $category): bool
+        {
+            return true;
+        }
+
+        public function ask(User $user, string $useCase, array $data, string $task = '', ?string $locale = null, array $hide = [], ?string $rule = null, ?string $picture = null): Answer
         {
             return new Answer('01JD8QA2H6W4C8E0G2J4L6N8Q0', $this->says);
         }

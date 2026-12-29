@@ -255,6 +255,26 @@ it('still warns about a draft that was copied with rounded hours before (S-1857)
     expect(app(Invoices::class)->preview($copy->refresh())['warnings'])->toBe(['copy_rounded']);
 });
 
+it('warns about rounded hours also on the copy of a copy (retest of 0.29, F1)', function () {
+    $first = app(Invoices::class)->copy(cpTimed(), $this->controller);
+    $second = app(Invoices::class)->copy($first, $this->controller);
+    // Other hours and back: the minutes are gone, and 16.6667 hours at 150.00 are a cent more than 1000 minutes.
+    foreach (['16.5', '16.6667'] as $hours) {
+        $this->actingAs($this->controller)->put("/invoices/{$second->id}", ['service_from' => '2026-10-01', 'service_to' => '2026-10-31', 'lines' => cpSent($second, ['quantity' => $hours])])->assertSessionHasNoErrors();
+    }
+    expect($first->refresh()->net_minor)->toBe(250000)->and($second->refresh()->net_minor)->toBe(250001)
+        ->and(InvoiceLine::query()->where('invoice_id', $second->id)->sole()->billed_minutes)->toBeNull()
+        ->and(app(Invoices::class)->preview($second)['warnings'])->toBe(['copy_rounded']);
+});
+
+it('does not blame rounding for hours that a person added to the copy (review of 0.30)', function () {
+    $copy = app(Invoices::class)->copy(cpTimed(480, '100.0000', 80_000), $this->controller);
+    $line = InvoiceLine::query()->where('invoice_id', $copy->id)->sole();
+    $line->replicate()->forceFill(['position' => 2, 'description' => 'One day more', 'billed_minutes' => null])->save();
+    $copy->update(['net_minor' => 160_000]);
+    expect(app(Invoices::class)->preview($copy->refresh())['warnings'])->not->toContain('copy_rounded');
+});
+
 it('keeps the time exact when the copy changes its currency and back (S-1857)', function () {
     $this->company->update(['einvoice_format' => 'zugferd']);
     $copy = app(Invoices::class)->copy(cpTimed(2, '80.0000', 267), $this->controller);

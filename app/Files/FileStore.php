@@ -77,7 +77,7 @@ final class FileStore
     }
 
     /**
-     * The same checks for a file that is read before it is kept.
+     * The same checks for a file that is only read and never kept (S-1864).
      *
      * @return array{mime: string, contents: string, scan: string}
      *
@@ -215,6 +215,9 @@ final class FileStore
 
         if ($mime !== 'image/jpeg') {
             imagesavealpha($image, true);
+        } elseif (($turn = self::turned($contents)) !== 0 && $width * $height <= 20_000_000) {
+            // shortcut: a larger photo stays as it lies, turning it takes as much memory again.
+            $image = imagerotate($image, $turn, 0) ?: $image;
         }
 
         ob_start();
@@ -226,6 +229,27 @@ final class FileStore
         imagedestroy($image);
 
         return (string) ob_get_clean();
+    }
+
+    /** How far a photo has to be turned: phones save it lying and only note which way is up (S-1866). */
+    private static function turned(string $jpeg): int
+    {
+        $at = strpos(substr($jpeg, 0, 65_536), "Exif\0\0");
+        if ($at === false) {
+            return 0;
+        }
+        $tiff = substr($jpeg, $at + 6, 65_536);
+        [$short, $long] = str_starts_with($tiff, 'II') ? ['v', 'V'] : ['n', 'N'];
+        $read = fn (string $format, int $from, int $bytes): int => is_array($found = @unpack($format, substr($tiff, $from, $bytes))) && is_int($found[1] ?? null) ? $found[1] : 0;
+        $list = $read($long, 4, 4);
+        for ($i = 0; $i < min($read($short, $list, 2), 100); $i++) {
+            $entry = $list + 2 + $i * 12;
+            if ($read($short, $entry, 2) === 0x0112) {
+                return [3 => 180, 6 => -90, 8 => 90][$read($short, $entry + 8, 2)] ?? 0;
+            }
+        }
+
+        return 0;
     }
 
     /**

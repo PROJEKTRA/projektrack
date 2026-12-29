@@ -372,6 +372,7 @@ function remove(): void {
                     <TextField
                         v-model="form.quantity"
                         name="quantity"
+                        inputmode="decimal"
                         :label="$t(inMiles(`expenses:quantity.${form.type}`))"
                         :errors="errors"
                         required
@@ -390,13 +391,20 @@ function remove(): void {
                         "
                     />
                     <p v-else class="text-sm text-destructive">
-                        {{ $t('expenses:errors.rate') }}
+                        {{
+                            $t(
+                                tabs.manage
+                                    ? 'expenses:errors.rate_own'
+                                    : 'expenses:errors.rate',
+                            )
+                        }}
                     </p>
                 </template>
                 <template v-else>
                     <TextField
                         v-model="form.amount"
                         name="amount"
+                        inputmode="decimal"
                         :label="$t('expenses:field.amount_paid')"
                         :errors="errors"
                         required
@@ -410,6 +418,7 @@ function remove(): void {
                     <TextField
                         v-model="form.tax"
                         name="tax"
+                        inputmode="decimal"
                         :label="$t('expenses:field.tax')"
                         :hint="$t('expenses:hint.tax')"
                         :errors="errors"

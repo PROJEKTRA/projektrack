@@ -57,6 +57,11 @@ final class ClientTaxCase implements ClientTax
         return $this->writesDocuments() ? $this->seller->data(now($this->tenant->current()->timezone)->toDateString())['vat_id'] : '';
     }
 
+    public function ownName(): string
+    {
+        return $this->seller->data(now($this->tenant->current()->timezone)->toDateString())['name'];
+    }
+
     private function writesDocuments(): bool
     {
         return $this->modules->isEnabled('invoices') || $this->modules->isEnabled('quotes');

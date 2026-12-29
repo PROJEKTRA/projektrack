@@ -14,6 +14,7 @@
     "exchange.date": "تاریخ",
     "exchange.fixed": "ثابت: 1 EUR = 1.95583 BAM",
     "exchange.from": "یک واحد از",
+    "exchange.large": "به صورت 1 {from} = {rate} {to} خوانده شد. اگر درست است، دوباره ذخیره کنید.",
     "exchange.new": "نرخ تبدیل جدید",
     "exchange.rate": "نرخ",
     "exchange.title": "نرخ‌های تبدیل ارز",
@@ -171,5 +172,11 @@
     "cost_person": "ارزش زمان از نقشی پیروی می‌کند که با آن ثبت شده است. هزینه از نقش شغلی فرد در شرکت پیروی می‌کند.",
     "errors.sales_zero": "نرخ فروش باید بیشتر از 0 باشد. کاری را که دریافت نمی‌شود غیرقابل صورت‌حساب علامت بزنید.",
     "errors.role_similar": "نقش شغلی «{name}» از قبل وجود دارد.",
-    "roles.used.contract_quotas": "{count, plural, one {ساعت‌ها در # قرارداد} other {ساعت‌ها در # قرارداد}}"
+    "roles.used.contract_quotas": "{count, plural, one {ساعت‌ها در # قرارداد} other {ساعت‌ها در # قرارداد}}",
+    "assistant.add_rate": "تعیین نرخ ساعت یک پروژه",
+    "assistant.no_project": "چنین پروژه‌ای پیدا نشد.",
+    "assistant.project": "پروژه",
+    "assistant.not_hour": "قیمت برای یک روز یا ماه است، نه یک ساعت: بهای یک ساعت را وارد کنید.",
+    "assistant.rate": "نرخ ساعتی، بدون مالیات",
+    "assistant.with_tax": "نرخ شامل مالیات است، اما اینجا بدون آن نوشته می‌شود: آن را بدون مالیات وارد کنید."
 }

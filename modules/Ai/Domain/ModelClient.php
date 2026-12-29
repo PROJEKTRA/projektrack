@@ -44,12 +44,19 @@ class ModelClient
     }
 
     /**
+     * @param  string|null  $picture  a JPEG beside the text
      * @return array{text: string, in: int, out: int}
      *
      * @throws ModelFailed
      */
-    public function complete(Provider $provider, string $system, string $input): array
+    public function complete(Provider $provider, string $system, string $input, ?string $picture = null): array
     {
+        $content = $picture === null ? $input : [
+            $provider->kind === 'messages'
+                ? ['type' => 'image', 'source' => ['type' => 'base64', 'media_type' => 'image/jpeg', 'data' => base64_encode($picture)]]
+                : ['type' => 'image_url', 'image_url' => ['url' => 'data:image/jpeg;base64,'.base64_encode($picture)]],
+            ['type' => 'text', 'text' => $input],
+        ];
         $client = self::internal($provider->url) ? Http::timeout(self::SECONDS)->connectTimeout(5)->withoutRedirecting() : $this->public->client($provider->url, self::SECONDS);
         if (! $client instanceof PendingRequest) {
             throw new ModelFailed('address');
@@ -63,9 +70,9 @@ class ModelClient
         try {
             $response = $provider->kind === 'messages'
                 ? $client->withHeaders(['anthropic-version' => '2023-06-01', ...($key === null ? [] : ['x-api-key' => $key])])
-                    ->post("{$base}/messages", ['model' => $provider->model, 'max_tokens' => self::MAX_TOKENS, 'system' => $system, 'messages' => [['role' => 'user', 'content' => $input]]])
+                    ->post("{$base}/messages", ['model' => $provider->model, 'max_tokens' => self::MAX_TOKENS, 'system' => $system, 'messages' => [['role' => 'user', 'content' => $content]]])
                 : ($key === null ? $client : $client->withToken($key))
-                    ->post("{$base}/chat/completions", ['model' => $provider->model, 'max_completion_tokens' => self::MAX_TOKENS, 'messages' => [['role' => 'system', 'content' => $system], ['role' => 'user', 'content' => $input]]]);
+                    ->post("{$base}/chat/completions", ['model' => $provider->model, 'max_completion_tokens' => self::MAX_TOKENS, 'messages' => [['role' => 'system', 'content' => $system], ['role' => 'user', 'content' => $content]]]);
         } catch (ConnectionException|RequestException|TransferException) {
             throw new ModelFailed('unreachable', charged: $sent > 0);
         }
@@ -75,6 +82,8 @@ class ModelClient
                 in_array($response->status(), [401, 403], true) => 'key',
                 $response->status() === 404 => 'model',
                 $response->status() === 429 => 'busy',
+                // A model for text only refuses the form of the request.
+                $picture !== null && in_array($response->status(), [400, 415, 422], true) => 'pictures',
                 default => 'status',
             });
         }

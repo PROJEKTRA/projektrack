@@ -67,7 +67,7 @@ function qsAccepted(array $lines): Quote
     $quote = Quote::query()->orderByDesc('number')->firstOrFail();
     $data = array_map(fn (array $line): array => ['id' => null, 'kind' => 'material', 'job_role_id' => null, 'catalog_item_id' => $line[0]?->id, 'description' => $line[0]->name ?? 'Typed line', 'quantity' => $line[1], 'unit' => 'piece', 'unit_price' => '10', 'unit_cost' => null, 'discount' => '0', 'rate_class' => 'standard', 'choice' => 'included'], $lines);
     test()->put("/quotes/{$quote->id}", ['title' => 'Rollout', 'valid_until' => '2026-12-05', 'discount' => '0', 'intro' => '', 'closing' => '', 'lines' => $data])->assertSessionHasNoErrors();
-    test()->post("/quotes/{$quote->id}/send")->assertSessionHasNoErrors();
+    test()->post("/quotes/{$quote->id}/send", ['seen' => test()->get("/quotes/{$quote->id}")->inertiaProps('version.seen')])->assertSessionHasNoErrors();
     test()->post("/quotes/{$quote->id}/decision", ['decision' => 'accept', 'decided_on' => '2026-11-05', 'name' => 'Buyer', 'note' => null])->assertSessionHasNoErrors();
 
     return $quote->refresh();

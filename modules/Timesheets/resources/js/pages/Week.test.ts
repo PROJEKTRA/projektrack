@@ -357,4 +357,45 @@ describe('tasks in the week (S-1842)', () => {
         expect(sent[0]).toMatchObject({ minutes: 30, issue_id: '1' });
         expect(w.find('[data-test="undo"]').exists()).toBe(false);
     });
+
+    it('says that the week waits for somebody else once it is handed in, and names the days', () => {
+        expect(show(null).find('[data-test="week-waits"]').exists()).toBe(
+            false,
+        );
+        const w = show(null, [
+            {
+                id: 'e2',
+                work_package_id: 'p1',
+                date: day,
+                duration_minutes: 60,
+                billable_minutes: 60,
+                description: null,
+                status: 'submitted',
+                reject_reason: null,
+                correction: false,
+            },
+        ]);
+        expect(w.get('[data-test="week-waits"]').text()).toBe(
+            'timesheets:week.waits',
+        );
+        // 01.12.2026 is a Tuesday.
+        expect(w.get(`[data-test="weekday-${day}"]`).text()).toBe(
+            'timesheets:calendar.weekday.2',
+        );
+    });
+
+    it('says what is wrong with a cell also when the person has gone on', async () => {
+        const w = show(null);
+        const cell = w.get(`[data-test="cell-1-${day}"]`);
+        await cell.setValue('abc');
+        await cell.trigger('change');
+        await flushPromises();
+        expect(w.get('[data-test="not-stored"]').text()).toContain(
+            'timesheets:invalid',
+        );
+        await cell.setValue('1:30');
+        await cell.trigger('change');
+        await flushPromises();
+        expect(w.find('[data-test="not-stored"]').exists()).toBe(false);
+    });
 });

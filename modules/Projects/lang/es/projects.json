@@ -577,5 +577,7 @@
     "drag": "Arrastrar a otro lugar",
     "moved": "{name} es ahora {code}.",
     "undo_move": "Deshacer el movimiento",
-    "errors.wbs_moved": "Alguien cambió entre tanto el orden de los paquetes de trabajo. Ahora ve el orden actual; no se movió nada."
+    "errors.wbs_moved": "Alguien cambió entre tanto el orden de los paquetes de trabajo. Ahora ve el orden actual; no se movió nada.",
+    "assistant.create_project": "Crear un proyecto",
+    "assistant.no_company": "Ningún cliente activo tiene este nombre o número."
 }

@@ -1,5 +1,5 @@
 {
-    "category.commands": "Commands typed in the command window",
+    "category.commands": "Commands typed to the assistant",
     "category.customers": "Names of customers",
     "category.hours": "Planned and booked hours",
     "category.rules": "Texts of rules, with the data the rule fills in",
@@ -113,5 +113,8 @@
     "rights.automate": "Use AI in rules",
     "rights.automate_help": "Add a step with AI to a rule; it then runs by itself. Also needs \"Use AI\" and \"Create and change rules\".",
     "rights.settings_manage": "Manage AI settings",
-    "rights.settings_manage_help": "Switch AI on, enter providers and their keys, decide which data may go there, set limits and see the usage."
+    "rights.settings_manage_help": "Switch AI on, enter providers and their keys, decide which data may go there, set limits and see the usage.",
+    "category.documents": "Text of documents given to the assistant",
+    "category.pictures": "Photos and scans given to the assistant",
+    "errors.pictures": "This model of \"{name}\" did not take the picture. Choose a model that reads pictures for this use."
 }

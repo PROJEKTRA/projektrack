@@ -227,5 +227,19 @@
     "history.kind": "Art",
     "history.all_kinds": "Alle Arten",
     "history.year": "Jahr",
-    "history.all_years": "Alle Jahre"
+    "history.all_years": "Alle Jahre",
+    "assistant.create_company": "Kunde anlegen",
+    "assistant.no_contact": "Der Kontakt fehlt: Sie dürfen keine Kontakte anlegen.",
+    "assistant.change_company": "Diesen Kunden gibt es schon",
+    "assistant.there": "Kunde",
+    "assistant.there_same": "Nichts weicht vom Gespeicherten ab.",
+    "assistant.there_differs": "Das Gespeicherte bleibt, außer Sie übernehmen den anderen Wert.",
+    "assistant.own": "Das ist Ihre eigene Firma, kein Kunde.",
+    "assistant.other_name": "Im Dokument heißt er {name}: Prüfen Sie, ob es dieselbe Firma ist.",
+    "assistant.other_country": "Das Dokument nennt ein anderes Land. Damit ändert sich auch die Steuer: Ändern Sie die Adresse auf der Seite des Kunden.",
+    "assistant.vat_from_start": "Eine hier übernommene USt-IdNr. gilt auch für die Zeit vor heute. Gilt sie erst ab einem bestimmten Tag, tragen Sie sie auf der Seite des Kunden ein.",
+    "assistant.several": "Mehrere Kunden haben diese USt-IdNr. oder diesen Namen und Ort. Sehen Sie sie an, bevor Sie einen neuen anlegen.",
+    "assistant.other_town": "Ort oder Postleitzahl ist anders. Ist der Kunde in ein anderes Land gezogen, ändern Sie Adresse und Steuerstatus auf der Seite des Kunden.",
+    "assistant.contact": "Ansprechpartner",
+    "assistant.not_here": "Auch genannt, aber hier nicht geändert: {fields}. Prüfen Sie das auf der Seite des Kunden."
 }

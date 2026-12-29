@@ -59,6 +59,8 @@ vi.mock('@/i18n/formats', () => ({
         datePattern: null,
     }),
     formatDay: (date: string) => date,
+    formatNumber: (value: number, digits: number) => value.toFixed(digits),
+    numberLocale: () => 'en-GB',
     formatMoney: (minor: number, currency: string) => `${minor} ${currency}`,
 }));
 
@@ -184,9 +186,7 @@ describe('the margin page', () => {
         expect(wrapper.find('[data-test="rate-o1"]').text()).toBe(
             'rates:open.none',
         );
-        expect(wrapper.find('[data-test="rate-o2"]').text()).toBe(
-            '150.0000 BAM',
-        );
+        expect(wrapper.find('[data-test="rate-o2"]').text()).toBe('150.00 BAM');
 
         // An existing rate opens with its values.
         await wrapper.find('[data-test="set-rate-o2"]').trigger('click');
@@ -212,7 +212,7 @@ describe('the margin page', () => {
 
         expect(form.url).toBe('/rates/entries/o1');
         expect(form.sent).toEqual({
-            rate: '120,50',
+            rate: '120.50',
             currency: 'EUR',
             reason: 'Agreed with the customer for the night shift.',
         });

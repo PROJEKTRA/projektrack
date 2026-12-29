@@ -13,6 +13,7 @@ import TextField from '@/components/TextField.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDay, formatMoney, formatNumber } from '@/i18n/formats';
+import { formatDecimal } from '@/lib/decimal';
 import { t } from '@/i18n/strings';
 
 type Plan = {
@@ -255,7 +256,7 @@ const planErrors = computed(
             <ul class="text-sm">
                 <li v-for="p in plans" :key="p.id">
                     <bdi>{{
-                        `${p.name}: ${p.full_price} / ${p.light_price} ${p.currency}`
+                        `${p.name}: ${formatDecimal(p.full_price, 2)} / ${formatDecimal(p.light_price, 2)} ${p.currency}`
                     }}</bdi>
                     <Badge v-if="p.provider_product" variant="secondary">{{
                         $t('licensing:channel.checkout')
@@ -299,6 +300,7 @@ const planErrors = computed(
         <TextField
             v-model="prices.full_price"
             name="full_price"
+            inputmode="decimal"
             :label="$t('licensing:field.full_price')"
             :errors="priceErrors"
             required
@@ -306,6 +308,7 @@ const planErrors = computed(
         <TextField
             v-model="prices.light_price"
             name="light_price"
+            inputmode="decimal"
             :label="$t('licensing:field.light_price')"
             :errors="priceErrors"
             required
@@ -438,6 +441,7 @@ const planErrors = computed(
         <TextField
             v-model="plan.full_price"
             name="full_price"
+            inputmode="decimal"
             :label="$t('licensing:field.full_price')"
             :errors="planErrors"
             required
@@ -445,6 +449,7 @@ const planErrors = computed(
         <TextField
             v-model="plan.light_price"
             name="light_price"
+            inputmode="decimal"
             :label="$t('licensing:field.light_price')"
             :errors="planErrors"
             required
@@ -452,6 +457,7 @@ const planErrors = computed(
         <TextField
             v-model="plan.onboarding_price"
             name="onboarding_price"
+            inputmode="decimal"
             :label="$t('licensing:field.onboarding_price')"
             :errors="planErrors"
             required

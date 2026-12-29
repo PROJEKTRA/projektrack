@@ -14,6 +14,7 @@
     "exchange.date": "Datum",
     "exchange.fixed": "Fest: 1 EUR = 1,95583 BAM",
     "exchange.from": "Eine Einheit von",
+    "exchange.large": "Gelesen als 1 {from} = {rate} {to}. Wenn das stimmt, speichern Sie noch einmal.",
     "exchange.new": "Neuer Wechselkurs",
     "exchange.rate": "Kurs",
     "exchange.title": "Wechselkurse",
@@ -171,5 +172,11 @@
     "cost_person": "Der Wert einer Zeit folgt der Rolle, in der sie gebucht wurde. Die Kosten folgen der Rolle, die die Person in der Firma hat.",
     "errors.sales_zero": "Ein Verkaufssatz muss über 0 liegen. Markieren Sie Arbeit, die nicht berechnet wird, als nicht abrechenbar.",
     "errors.role_similar": "Es gibt bereits die Rolle „{name}“.",
-    "roles.used.contract_quotas": "{count, plural, one {Stunden in # Vertrag} other {Stunden in # Verträgen}}"
+    "roles.used.contract_quotas": "{count, plural, one {Stunden in # Vertrag} other {Stunden in # Verträgen}}",
+    "assistant.add_rate": "Stundensatz eines Projekts festlegen",
+    "assistant.no_project": "Ein solches Projekt wurde nicht gefunden.",
+    "assistant.project": "Projekt",
+    "assistant.not_hour": "Der Preis gilt für einen Tag oder Monat, nicht für eine Stunde: Tragen Sie ein, was eine Stunde kostet.",
+    "assistant.rate": "Satz je Stunde, ohne Steuer",
+    "assistant.with_tax": "Der Satz enthält die Steuer, hier steht er ohne sie: Bitte ohne Steuer eintragen."
 }

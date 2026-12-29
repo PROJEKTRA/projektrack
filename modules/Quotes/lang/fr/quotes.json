@@ -347,5 +347,14 @@
     "costing_read.other_version": "Ce calcul est celui de la version {file}, le devis en est à la version {quote}. Téléchargez le calcul de la version actuelle et modifiez-le.",
     "costing_read.changed": "L’offre ou le fichier a changé depuis votre vérification. Vérifiez à nouveau les modifications.",
     "look_saved": "L’aspect du devis a été enregistré.",
-    "errors.look_sent": "Cette version a été envoyée et garde son aspect. Commencez une nouvelle version pour le modifier."
+    "errors.look_sent": "Cette version a été envoyée et garde son aspect. Commencez une nouvelle version pour le modifier.",
+    "assistant.draft_quote": "Brouillon de devis",
+    "assistant.invoice_quote": "Brouillon de facture à partir d’un devis accepté",
+    "assistant.quote": "Devis",
+    "assistant.no_quote": "Aucun devis accepté en attente de facturation ne correspond.",
+    "assistant.no_company": "Aucun client actif ne porte ce nom ou ce numéro.",
+    "assistant.draft": "Un brouillon est créé. Rien n’est envoyé. Le programme fixe le numéro, la validité et la taxe.",
+    "no_lines": "Ce devis n'a pas encore de lignes.",
+    "add_lines": "Ajouter des lignes",
+    "tax": "Taxe"
 }

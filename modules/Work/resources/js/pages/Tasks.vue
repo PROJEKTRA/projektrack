@@ -625,13 +625,14 @@ const named = (list: Named[]) =>
             <Button
                 type="button"
                 variant="outline"
-                class="sm:hidden"
+                class="self-end"
                 :aria-expanded="moreFilters"
                 data-test="more-filters"
+                @keydown.enter.stop
                 @click="moreFilters = !moreFilters"
                 >{{ $t('work:filter.more', { count: setFilters }) }}</Button
             >
-            <div :class="moreFilters ? 'contents' : 'hidden sm:contents'">
+            <div :class="moreFilters ? 'contents' : 'hidden'">
                 <SelectField
                     v-model="filter.assignee"
                     name="assignee"

@@ -7,7 +7,7 @@
     "edition": "business",
     "vendor": "projektra",
     "requires": ["core", "ai", "projects"],
-    "optional": ["work", "invoices", "quotes"],
+    "optional": ["work", "invoices", "quotes", "crm", "timesheets", "expenses", "absences", "rates"],
     "permissions": [],
     "api_scopes": [
         {

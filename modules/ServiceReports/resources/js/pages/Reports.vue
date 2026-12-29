@@ -486,7 +486,9 @@ function submit(): void {
                 <tbody>
                     <tr v-for="r in reports" :key="r.id" class="border-t">
                         <td class="px-4 py-2">
-                            <bdi class="font-mono text-xs">{{ r.number }}</bdi>
+                            <bdi class="font-mono text-xs whitespace-nowrap">{{
+                                r.number
+                            }}</bdi>
                         </td>
                         <td class="px-4 py-2 tabular-nums">
                             <bdi>{{ r.version }}</bdi>

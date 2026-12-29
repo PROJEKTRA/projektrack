@@ -16,7 +16,8 @@ import Heading from '@/components/Heading.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
-import { formatDay, formatPlain } from '@/i18n/formats';
+import { formatDay } from '@/i18n/formats';
+import { formatDecimal } from '@/lib/decimal';
 import { t } from '@/i18n/strings';
 
 type Rule = {
@@ -108,8 +109,8 @@ function end(): void {
 
 const shown = (r: Rule) =>
     r.mode === 'percent'
-        ? `${formatPlain(Number(r.value))} %`
-        : `${r.value} ${r.currency}/h`;
+        ? `${formatDecimal(r.value)} %`
+        : `${formatDecimal(r.value, 2)} ${r.currency}/h`;
 </script>
 
 <template>
@@ -266,6 +267,7 @@ const shown = (r: Rule) =>
         <TextField
             v-model="form.value"
             name="value"
+            inputmode="decimal"
             :label="$t('rates:surcharge.value')"
             :errors="errors"
             required

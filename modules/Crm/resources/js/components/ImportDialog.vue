@@ -11,6 +11,7 @@ import FormDialog from '@/components/FormDialog.vue';
 import SelectField from '@/components/SelectField.vue';
 import { formatPlain } from '@/i18n/formats';
 import { t, useStrings } from '@/i18n/strings';
+import { handedFile } from '@/lib/assistant';
 import { countryName } from '@/lib/countries';
 import type { CompanyFormMeta } from '../types';
 
@@ -102,7 +103,9 @@ function forget(): void {
 watch(() => upload.file, forget);
 watch(open, (shown) => {
     if (shown) {
-        upload.file = null;
+        // A list given to the assistant (S-1864) is taken once.
+        upload.file = handedFile.value;
+        handedFile.value = null;
         forget();
     }
 });

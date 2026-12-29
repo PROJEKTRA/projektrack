@@ -285,7 +285,13 @@ You see who used AI, for what and at what cost. The texts are not kept. The inst
 
 With Advanced automation, the step **Ask AI** is offered to people with the right "AI in rules". Put **Ask for an approval** after it when its answer goes into an e-mail, a webhook or an invoice: otherwise the rule stops there.
 
-For the **Command window** (Business edition) switch on the module **Command window**, then under **What it is used for** the use of the same name with the data **Commands typed in the command window**.
+For the **Assistant** (Business edition) switch on the module **Assistant**, then under **What it is used for** each of these you want. The window of the assistant is there only with the first one: documents and pictures need it as well. Documents and pictures are off at first, also where the assistant was set up before:
+
+- **Assistant**: what people type. Data: **Commands typed to the assistant**.
+- **Assistant: documents**: the text of a document a person gives. The person sees the text and can shorten it before it is sent. The file itself is not sent and not kept, unless the person keeps a receipt with an expense.
+- **Assistant: photos and scans**: the picture itself is sent, because reading it is what the model does. Nothing on a picture can be hidden, whatever you chose above. It needs a model that reads pictures; most models for text alone answer with an error.
+
+The assistant can do nothing by itself. What a person confirms goes through the same checks and rights as on the page.
 
 <!-- help: admin/Modules -->
 ## Switch parts on and off

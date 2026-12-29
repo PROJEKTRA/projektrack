@@ -14,6 +14,7 @@
     "exchange.date": "التاريخ",
     "exchange.fixed": "ثابت: 1 EUR = 1.95583 BAM",
     "exchange.from": "وحدة واحدة من",
+    "exchange.large": "تمت القراءة على أنها 1 {from} = {rate} {to}. إذا كان ذلك صحيحًا، فاحفظ مرة أخرى.",
     "exchange.new": "سعر صرف جديد",
     "exchange.rate": "السعر",
     "exchange.title": "أسعار الصرف",
@@ -171,5 +172,11 @@
     "cost_person": "تتبع قيمة الوقت الدور الوظيفي الذي سُجّل به. وتتبع التكلفة الدور الوظيفي للشخص في الشركة.",
     "errors.sales_zero": "يجب أن يكون سعر البيع أكبر من 0. حدّد العمل غير المحصّل على أنه غير قابل للفوترة.",
     "errors.role_similar": "يوجد بالفعل الدور الوظيفي \"{name}\".",
-    "roles.used.contract_quotas": "{count, plural, zero {لا ساعات في عقود} one {ساعات في عقد واحد} two {ساعات في عقدين} few {ساعات في # عقود} many {ساعات في # عقدًا} other {ساعات في # عقد}}"
+    "roles.used.contract_quotas": "{count, plural, zero {لا ساعات في عقود} one {ساعات في عقد واحد} two {ساعات في عقدين} few {ساعات في # عقود} many {ساعات في # عقدًا} other {ساعات في # عقد}}",
+    "assistant.add_rate": "تحديد سعر الساعة لمشروع",
+    "assistant.no_project": "لم يُعثر على مثل هذا المشروع.",
+    "assistant.project": "المشروع",
+    "assistant.not_hour": "السعر ليوم أو لشهر وليس لساعة: أدخل تكلفة الساعة الواحدة.",
+    "assistant.rate": "سعر الساعة من دون ضريبة",
+    "assistant.with_tax": "السعر يشمل الضريبة لكنه يُكتب هنا من دونها: أدخله من دون ضريبة."
 }

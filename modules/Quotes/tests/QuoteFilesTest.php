@@ -69,7 +69,7 @@ function qfAdd(string $name = 'drawing.csv', string $text = 'a;b'): QuoteFile
 /** @param list<string> $to */
 function qfSend(array $to = [], array $with = []): void
 {
-    test()->post('/quotes/'.test()->quote->id.'/send', ['recipients' => $to, ...$with])->assertSessionHasNoErrors()->assertRedirect();
+    test()->post('/quotes/'.test()->quote->id.'/send', ['seen' => test()->get('/quotes/'.test()->quote->id)->inertiaProps('version.seen'), 'recipients' => $to, ...$with])->assertSessionHasNoErrors()->assertRedirect();
 }
 
 /** @return list<string> the names on the page of the quote */
@@ -231,7 +231,7 @@ it('neither sends nor offers a file the virus scan found infected, or one that w
     $file = qfAdd('bad.csv');
     qfAdd('good.csv', 'good');
     $file->file->update(['scan_status' => 'infected']);
-    $this->post("/quotes/{$this->quote->id}/send")->assertSessionHasErrors('quote');
+    $this->post("/quotes/{$this->quote->id}/send", ['seen' => $this->get("/quotes/{$this->quote->id}")->inertiaProps('version.seen')])->assertSessionHasErrors('quote');
     $file->file->update(['scan_status' => 'clean']);
     qfSend();
     $file->file->update(['scan_status' => 'infected']);
