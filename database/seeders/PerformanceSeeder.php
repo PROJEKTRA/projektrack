@@ -80,16 +80,16 @@ class PerformanceSeeder extends Seeder
         $contracts = [];
         $contractOf = [];
         for ($i = 1; $i <= self::PROJECTS; $i++) {
-            $rows[] = $project = [...$owned(), 'number' => "X-{$i}", 'name' => "Project {$i}", 'company_id' => $companies[$i % self::COMPANIES], 'status' => $i % 4 === 0 ? 'closed' : 'active', 'billing_model' => 'time_and_material', 'budget_minutes' => 60_000, 'currency' => 'BAM', 'amber_percent' => 90];
+            $rows[] = $project = [...$owned(), 'number' => "X-{$i}", 'name' => "Project {$i}", 'company_id' => $companies[$i % self::COMPANIES], 'status' => $i % 4 === 0 ? 'closed' : 'active', 'billing_model' => 'time_and_material', 'budget_minutes' => 60_000, 'budget_minor' => 8_000_000, 'currency' => 'BAM', 'amber_percent' => 90];
             $projects[] = $project['id'];
-            // Two contracts per project, for the totals per contract (S-0944, S-0945).
+            // Two contracts per project, for the totals per contract (S-0944, S-0945); in every fifth one the second has an agreed price (S-2046).
             $on = [];
             foreach (['A' => 30_000, 'B' => 20_000] as $key => $budget) {
-                $contracts[] = $contract = [...$owned(), 'project_id' => $project['id'], 'number' => "X-{$i}-{$key}", 'contract_type' => 'time_and_material', 'status' => 'active', 'budget_minutes' => $budget, 'rounding_minutes' => 15, 'minimum_minutes' => 0];
+                $contracts[] = $contract = [...$owned(), 'project_id' => $project['id'], 'number' => "X-{$i}-{$key}", 'contract_type' => $key === 'B' && $i % 5 === 0 ? 'fixed_price' : 'time_and_material', 'status' => 'active', 'budget_minutes' => $budget, 'rounding_minutes' => 15, 'minimum_minutes' => 0];
                 $on[] = $contract['id'];
             }
-            for ($p = 1; $p <= 5; $p++) {
-                // Packages 1 to 3 on the first contract, 4 on the second, 5 on none; each with a plan (S-0942).
+            for ($p = 1; $p <= 7; $p++) {
+                // Packages 1 to 3 on the first contract, 4 on the second, 5 on none; each with a plan (S-0942). Nobody works on 6 and 7 yet.
                 $wbs[] = $package = [...$owned(), 'project_id' => $project['id'], 'wbs_code' => (string) $p, 'path' => sprintf('%04d', $p), 'sort_order' => $p, 'name' => "Package {$p}", 'status' => 'open', 'percent_complete' => 0, 'billable' => true, 'contract_id' => $p <= 3 ? $on[0] : ($p === 4 ? $on[1] : null), 'planned_minutes' => 12_000, 'planned_cost_minor' => 800_000];
                 $packages[$project['id']][] = $package['id'];
                 $contractOf[$package['id']] = $package['contract_id'];
@@ -141,7 +141,9 @@ class PerformanceSeeder extends Seeder
         $snapshot = (string) json_encode(['lines' => [], 'groups' => [], 'notices' => []]);
         for ($i = 1; $i <= self::INVOICES; $i++) {
             $day = $today->subDays($i % 700)->toDateString();
-            $rows[] = $invoice = [...$owned(), 'kind' => 'invoice', 'status' => 'finalized', 'number' => sprintf('PERF-%05d', $i), 'company_id' => $companies[$i % self::COMPANIES], 'issue_date' => $day, 'service_from' => $day, 'service_to' => $day, 'due_date' => $day, 'currency' => 'BAM', 'locale' => 'en', 'net_minor' => 10_000, 'tax_minor' => 1_700, 'gross_minor' => 11_700, 'paid_minor' => $i % 3 === 0 ? 0 : 11_700, 'snapshot' => $snapshot, 'content_hash' => hash('sha256', $snapshot), 'finalized_at' => $now, 'finalized_by' => $me];
+            // Every fourth one is for the agreed price of a project.
+            $n = $i % 4 === 0 ? 5 * (1 + intdiv($i, 4) % intdiv(self::PROJECTS, 5)) : null;
+            $rows[] = $invoice = [...$owned(), 'project_id' => $n === null ? null : $projects[$n - 1], 'contract_number' => $n === null ? null : "X-{$n}-B", 'kind' => 'invoice', 'status' => 'finalized', 'number' => sprintf('PERF-%05d', $i), 'company_id' => $companies[($n ?? $i) % self::COMPANIES], 'issue_date' => $day, 'service_from' => $day, 'service_to' => $day, 'due_date' => $day, 'currency' => 'BAM', 'locale' => 'en', 'net_minor' => 10_000, 'tax_minor' => 1_700, 'gross_minor' => 11_700, 'paid_minor' => $i % 3 === 0 ? 0 : 11_700, 'snapshot' => $snapshot, 'content_hash' => hash('sha256', $snapshot), 'finalized_at' => $now, 'finalized_by' => $me];
             $invoices[] = $invoice['id'];
         }
         $this->insert('invoices', $rows);

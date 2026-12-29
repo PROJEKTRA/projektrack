@@ -27,6 +27,7 @@ const PAGES = [
     '/crm/companies',
     '/crm/companies?search=Customer%201',
     '/projects',
+    '/projects/portfolio',
     '/timesheets',
     '/timesheets/approvals',
     '/timesheets/periods',
