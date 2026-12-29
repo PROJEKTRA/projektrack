@@ -8,10 +8,12 @@
 namespace App\Branding;
 
 use App\Audit\AuditLog;
+use App\Authorization\UserType;
 use App\Models\BrandProfile;
 use App\Models\StoredFile;
 use App\Models\User;
 use App\Tenancy\TenantContext;
+use Closure;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -29,6 +31,8 @@ final class Brand
 
     /** @var array<string, array{name: string, primaryColor: string|null, logoFileId: string|null, faviconFileId: string|null, logoLight: bool, senderName: string, poweredBy: bool}> */
     private array $resolved = [];
+
+    private bool $customers = false;
 
     public function __construct(
         private readonly TenantContext $tenants,
@@ -53,7 +57,56 @@ final class Brand
 
     public function name(): string
     {
-        return $this->current()['name'];
+        return $this->outside() ? $this->forCustomers()['name'] : $this->current()['name'];
+    }
+
+    /**
+     * What a customer sees in the portal and in mails from it (S-1970, S-1975): the company, never the shipped
+     * name of the program nor the mark of its maker.
+     *
+     * @return array{name: string, logoUrl: string|null, logoLight: bool, licensorMark: bool, poweredBy: bool}
+     */
+    public function forCustomers(): array
+    {
+        $name = $this->profile()->product_name ?? null;
+
+        return [
+            'name' => $name !== null && $name !== '' ? $name : $this->tenants->current()->name,
+            'logoUrl' => $this->logoUrl(), 'logoLight' => $this->current()['logoLight'], 'licensorMark' => false, 'poweredBy' => $this->current()['poweredBy'],
+        ];
+    }
+
+    /**
+     * Builds and sends a mail to a customer with the brand of the company.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $do
+     * @return T
+     */
+    public function toCustomers(Closure $do): mixed
+    {
+        [$before, $this->customers] = [$this->customers, true];
+        try {
+            return $do();
+        } finally {
+            $this->customers = $before;
+        }
+    }
+
+    /** The name every mail comes from. */
+    public function senderName(): string
+    {
+        $own = $this->profile()->email_sender_name ?? null;
+
+        return ! $this->outside() || ($own !== null && $own !== '') ? $this->current()['senderName'] : $this->forCustomers()['name'];
+    }
+
+    private function outside(): bool
+    {
+        $user = auth()->user();
+
+        return $this->customers || $user instanceof User && $user->user_type === UserType::Portal && $this->tenants->has();
     }
 
     /**

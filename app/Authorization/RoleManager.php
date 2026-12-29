@@ -236,8 +236,9 @@ final class RoleManager
     {
         foreach ($this->catalog->roleDefaults($module) as $template => $permissions) {
             $role = Role::query()->where('template_key', $template)->first();
-            if ($role !== null && ! $role->is_portal) {
-                $this->grant($role, $permissions);
+            if ($role !== null) {
+                // Roles of customers take what the portal has, and nothing else (S-1990).
+                $this->grant($role, $role->is_portal ? array_values(array_filter($permissions, UserType::Portal->allows(...))) : $permissions);
             }
         }
 

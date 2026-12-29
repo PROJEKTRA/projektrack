@@ -16,6 +16,7 @@ import { loadStrings, setBrand, t } from '@/i18n/strings';
 import type { StringsMeta } from '@/i18n/strings';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
+import PortalLayout from '@/layouts/PortalLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import SharedLayout from '@/layouts/SharedLayout.vue';
 import { cspNonce } from '@/lib/csp';
@@ -87,7 +88,7 @@ async function boot(): Promise<void> {
     await createInertiaApp({
         title: (title) =>
             title ? `${title} - ${brandName.value}` : brandName.value,
-        layout: (name) => {
+        layout: (name, page) => {
             switch (true) {
                 case name === 'Welcome':
                     return null;
@@ -97,6 +98,9 @@ async function boot(): Promise<void> {
                 // What a module shows behind a shared link (S-0997).
                 case name.endsWith('::Shared'):
                     return SharedLayout;
+                // Whatever an account of a customer sees (S-1970).
+                case page?.props.portal === true:
+                    return PortalLayout;
                 case name.startsWith('settings/'):
                     return [AppLayout, SettingsLayout];
                 default:

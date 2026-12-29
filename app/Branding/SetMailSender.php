@@ -35,7 +35,7 @@ final class SetMailSender
         $address = $from[0] ?? null;
 
         if ($address instanceof Address) {
-            $event->message->from(new Address($address->getAddress(), $this->plan->free() ? Brand::instanceName() : $this->brand->current()['senderName']));
+            $event->message->from(new Address($address->getAddress(), $this->plan->free() ? Brand::instanceName() : $this->brand->senderName()));
         }
 
         return null;

@@ -272,7 +272,7 @@ final readonly class RoleAdministration
      */
     private function offered(): array
     {
-        return array_values(array_filter($this->catalog->keys(), fn (string $right): bool => ! in_array($right, self::WITHOUT_EFFECT, true)
+        return array_values(array_filter($this->catalog->keys(), fn (string $right): bool => ! in_array($right, [...self::WITHOUT_EFFECT, ...UserType::portalPermissions()], true)
             && $this->modules->isEnabled((string) $this->catalog->moduleOf($right))));
     }
 

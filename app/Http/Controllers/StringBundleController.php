@@ -26,7 +26,7 @@ use Illuminate\Http\JsonResponse;
  */
 final class StringBundleController
 {
-    public function __invoke(string $chain, string $version, TenantLanguages $languages, Strings $strings, bool $modules = false): JsonResponse
+    public function __invoke(string $chain, string $version, TenantLanguages $languages, Strings $strings, bool $modules = false, bool $portal = false): JsonResponse
     {
         $locales = $languages->locales();
         $requested = explode('.', $chain);
@@ -38,13 +38,13 @@ final class StringBundleController
         $canonical = $locales->chain(...$requested);
         abort_unless($canonical === $requested, 404);
 
-        $bundle = $strings->bundle($canonical, $modules);
+        $bundle = $strings->bundle($canonical, $modules, $portal);
         $current = $bundle['version'] === $version;
 
         // Texts after sign-in: the browser asks again each time (max-age=0 keeps
         // EnsureSessionIsValid from turning it into no-store), and the ETag
         // keeps that cheap. Never kept for a year like the public bundle (BL-033).
-        if ($modules) {
+        if ($modules || $portal) {
             if ($current && request()->header('If-None-Match') === '"'.$bundle['version'].'"') {
                 return response()->json([], 304)->setEtag($bundle['version'])->header('Cache-Control', 'private, no-cache, max-age=0');
             }
