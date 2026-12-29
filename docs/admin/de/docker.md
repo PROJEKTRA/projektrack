@@ -63,6 +63,8 @@ Anmeldelimits, Audit-Log und Anmeldenetze brauchen die echte Adresse jedes Besuc
 
 - **Eine Instanz, die schon läuft:** Führen Sie `docker compose down` aus, nehmen Sie die Zeile `COMPOSE_FILE=compose.yaml:compose.ipv6.yaml` in die `.env` auf, dann `docker compose up -d`: Docker ändert ein Netzwerk nur, wenn es neu angelegt wird. Ihre Daten bleiben. Hinter dem Edge-Proxy lassen Sie die `.env` der Instanz, wie sie ist, und nehmen dieselbe Zeile in `deploy/edge/.env` auf. Das Netzwerk `edge` lässt sich nur neu anlegen, solange keine andere Anwendung es nutzt: Führen Sie also zuerst `docker compose down` im Ordner jeder Anwendung aus, dann in `deploy/edge/`, ergänzen Sie die Zeile und starten Sie alles in umgekehrter Reihenfolge wieder. Um IPv6 wieder abzuschalten, tun Sie dasselbe ohne `:compose.ipv6.yaml`.
 - **Ein Server ohne IPv6, oder IPv6 ist in Docker abgeschaltet** (`"ip6tables": false` in `/etc/docker/daemon.json`): Lassen Sie `compose.ipv6.yaml` weg und veröffentlichen Sie nur einen A-Eintrag, keinen AAAA-Eintrag. Docker würde Besucher über IPv6 mit der einen Adresse seines Gateways weiterreichen: Eine Person mit falschen Passwörtern würde alle anderen aussperren, und eine Liste von Anmeldenetzen ließe alle oder niemanden hinein.
+- **Listen von Anmeldenetzen (Verwaltung > Netze für die Anmeldung):** Browser bevorzugen IPv6. Lässt eine Firma Personen nur von ihren IPv4-Adressen herein, ist das ganze Büro ausgesperrt, sobald der AAAA-Eintrag da ist. Bitten Sie deshalb zuerst jede Firma mit einer solchen Liste, ihr IPv6-Netz zu ergänzen, meist ein /56 oder /48 vom Anbieter; die Seite schlägt das /64 der Person vor, die sie öffnet. Eine einzelne IPv6-Adresse taugt nicht für die Liste, weil Geräte sie von selbst wechseln, oft täglich. Ist doch jemand ausgesperrt, siehe [Niemand kommt hinein, weil das Büro eine neue Adresse hat](#niemand-kommt-hinein-weil-das-büro-eine-neue-adresse-hat).
+- **Personen, die von innen mit IPv6-Adressen eines privaten Netzes kommen (`fc00::/7`):** Projektrack hält eine solche Adresse für das Gateway von Docker und warnt. Kommen Ihre Leute wirklich so, nennen Sie in der `.env` nur die Netzwerke von Docker, zum Beispiel `PROXY_NETWORKS=172.31.240.0/24` (im Edge-Modus auch `,172.31.250.0/24`); dann warnt die Systemprüfung nicht mehr.
 
 Die Systemprüfung warnt, wenn eine Anmeldung des letzten Tages mit einer Adresse der internen Netzwerke kam (`PROXY_NETWORKS`, von `compose.yaml` gesetzt), und solange Ihre eigene Adresse so ankommt, lassen sich die Anmeldenetze nicht einschalten. Die Anwendung glaubt nur dem Proxy (`PROXY_IP`, im Edge-Modus auch `EDGE_PROXY_IP`), wenn er die Adresse eines Besuchers nennt, über IPv4 und IPv6 gleichermaßen; was ein Besucher selbst in einen solchen Header schreibt, zählt nicht.
 
@@ -101,7 +103,7 @@ Eine bestehende Instanz wechselt so in den Edge-Modus: Geben Sie die Ports mit `
 
 ## Grenzen und Rechte jedes Teils
 
-Jeder Teil darf nur so viel Speicher, so viele Prozessoren und so viele Prozesse nutzen. Einer, der mehr will, wird beendet und startet von selbst neu, die anderen laufen weiter. Die Werte sind Obergrenzen, die auf einen Server mit 4 GB passen; um einen zu ändern, schreiben Sie die Zeile in die `.env` und führen `docker compose up -d` aus.
+Jeder Teil darf nur so viel Speicher, so viele Prozessoren und so viele Prozesse nutzen. Einer, der mehr will, wird beendet und startet von selbst neu, die anderen laufen weiter. Die Werte sind Obergrenzen, die auf einen Server mit 4 GB passen; um einen zu ändern, schreiben Sie die Zeile in die `.env` und führen `docker compose up -d` aus. Zusammen sind es etwa 4,75 GB, ohne `clamav`, `validator` und eine zweite Instanz: Die Grenzen halten einen Teil auf, der ausfällt, aber nicht mehrere, die im selben Moment wachsen. Halten Sie auf einem Server mit 4 GB, der auch die Testinstanz trägt, etwas Swap bereit, und sehen Sie ab und zu auf `docker stats`.
 
 | Teil | Speicher | Prozessoren | Prozesse |
 |---|---|---|---|
@@ -116,13 +118,15 @@ Jeder Teil darf nur so viel Speicher, so viele Prozessoren und so viele Prozesse
 
 Ein Server mit einem Prozessor: Docker lehnt mehr Prozessoren ab, als es gibt. Setzen Sie dann `APP_CPUS=1` und `DB_CPUS=1`.
 
+**Wenn der Cache voll ist.** Er nimmt höchstens `REDIS_MAXMEMORY` (256 MB), die Hälfte seines Teils, weil das Neuschreiben seiner Datei noch einmal so viel brauchen kann. Ist das erreicht, verwirft er nichts, weder Sperren der Anmeldung noch wartende Aufträge, nimmt aber nichts Neues an: Niemand kann sich anmelden, keine E-Mail und kein anderer Auftrag wird angenommen, und Seiten können fehlschlagen, bis wieder Platz ist. Die Systemprüfung warnt, wenn er zu vier Fünfteln voll ist. Für mehr Platz schreiben Sie beide Zeilen in die `.env`, zum Beispiel `REDIS_MEMORY=1g` und `REDIS_MAXMEMORY=512mb`, und führen `docker compose up -d` aus.
+
 Rechte, die bleiben, und warum:
 
 - `proxy` und `edge`: `NET_BIND_SERVICE`, um auf den Ports 80 und 443 zu antworten.
 - `clamav`: `CHOWN`, `SETGID` und `SETUID`; es startet als root und übergibt an seinen eigenen Benutzer.
 - Alle anderen, auch Datenbank und Cache: keine. Sie starten nicht als root, kein Teil kann später ein Recht dazubekommen, und ihr Dateisystem ist nicht beschreibbar. Die Datenbank schreibt nur in ihre Daten, in ihren Ordner für temporäre Dateien und in den ihres Sockets, der Cache nur in seine Daten.
 
-Jedes Image ist mit seinem Digest benannt, damit niemand ein anderes unterschieben kann.
+Jedes Image ist mit seinem Digest benannt, damit niemand ein anderes unterschieben kann. Das heißt auch, dass `docker compose pull` keinen reparierten Webserver, keine reparierte Datenbank und keinen reparierten Cache mehr bringt: Sie kommen mit den Dateien jedes Releases, siehe [Aktualisierungen](#aktualisierungen).
 
 ## E-Rechnungen nach den amtlichen Regeln
 
@@ -258,10 +262,14 @@ Scheitert ein Schritt, stellt der Befehl den Snapshot wieder her, startet die vo
 
 Ist die neue Version in Ordnung, aber ein Dienst startet danach nicht, gibt es kein Rollback mehr, weil Benutzer bereits Daten geschrieben haben können; der Befehl sagt das.
 
+**Kopieren Sie nach jeder Aktualisierung auch die Dateien.** Kopieren Sie `deploy/docker/` und `deploy/edge/` aus dem geprüften Release-ZIP über Ihre, und führen Sie `docker compose up -d` in jedem der beiden Ordner aus, den Sie nutzen, danach `docker compose restart proxy` (in `deploy/edge/`: `docker compose restart edge`), damit der Proxy seine neuen Dateien liest. Ihre `.env`, `backup-identity.txt`, `backups/` und Site-Dateien bleiben. Die Versionen von Webserver, Datenbank und Cache stehen in diesen Dateien, und `./projektrack update` ersetzt nur das Image von Projektrack: Wer die Dateien lässt, wie sie sind, behält jede Lücke, die in den anderen Teilen gefunden wird. Eigene Änderungen an `compose.yaml` gehören in eine eigene Datei, die `COMPOSE_FILE` ebenfalls nennt.
+
 ### Bevor Sie auf 0.31 aktualisieren
 
-- **Kopieren Sie die neuen Dateien aus `deploy/docker/`** (und `deploy/edge/`) aus dem geprüften Release-ZIP, vor oder nach der Aktualisierung. Die Grenzen, die wenigen Rechte von Datenbank und Cache, die Digests und IPv6 stehen in diesen Dateien; `./projektrack update` ersetzt nur das Image. Ohne sie läuft alles wie bisher. Führen Sie danach `docker compose up -d` aus; das legt die Teile mit Ihren Daten neu an.
-- **Ihre `.env` bleibt, wie sie ist.** Jede neue Einstellung hat auch ohne sie einen Wert. Ein eigenes `CADDY_IMAGE`, `MARIADB_IMAGE`, `VALKEY_IMAGE`, `CLAMAV_IMAGE` oder `VALIDATOR_IMAGE` gilt weiter; ohne eines bekommen Sie das Image mit Digest.
+- **Kopieren Sie die neuen Dateien aus `deploy/docker/`** (und `deploy/edge/`) aus dem geprüften Release-ZIP, am besten gleich nach der Aktualisierung; vorher geht es auch. Die Grenzen, die wenigen Rechte von Datenbank und Cache, die Digests und IPv6 stehen in diesen Dateien; `./projektrack update` ersetzt nur das Image. Ohne sie läuft alles wie bisher, aber nichts davon ist da, und die Systemprüfung bemerkt nicht, wenn Besucher mit der Adresse eines Gateways kommen. Führen Sie danach `docker compose up -d` aus; das legt die Teile mit Ihren Daten neu an.
+- **Ihre `.env` bleibt, wie sie ist.** Jede neue Einstellung hat auch ohne sie einen Wert. Ein eigenes `CADDY_IMAGE`, `MARIADB_IMAGE`, `VALKEY_IMAGE`, `CLAMAV_IMAGE` oder `VALIDATOR_IMAGE` gilt weiter; ohne eines bekommen Sie das Image mit Digest. Haben Sie `EDGE_SUBNET` in `deploy/edge/.env` geändert? Dann nehmen Sie dieselbe Zeile in die `.env` der Instanz auf, damit die Systemprüfung dieses Netzwerk kennt.
+- **Ein Server mit einem Prozessor:** Schreiben Sie `APP_CPUS=1` und `DB_CPUS=1` in die `.env`, bevor Sie `docker compose up -d` ausführen; Docker lehnt mehr Prozessoren ab, als es gibt.
+- **Ein Volume, das Sie einmal von Hand kopiert haben:** Datenbank und Cache starten nicht mehr als root und berichtigen daher den Besitzer ihrer Dateien nicht mehr. Startet einer von beiden nicht und nennt fehlende Rechte, geben Sie ihm seine Dateien zurück: `docker compose run --rm --no-deps --user 0:0 --cap-add CHOWN --cap-add DAC_OVERRIDE --entrypoint chown db -R mysql:mysql /var/lib/mysql`, und für den Cache dasselbe mit `redis -R valkey:valkey /data`.
 - **Besucher über IPv6:** siehe [Besucher über IPv6](#besucher-über-ipv6). Es bleibt aus, bis Sie es einschalten.
 
 ### Bevor Sie auf 0.24 aktualisieren
@@ -285,7 +293,7 @@ Der Snapshot enthält unverschlüsselte Daten, wie das Datenbank-Volume. Schlie�
 Die Namen `projektrack-update-snapshot`, `projektrack-update-migrate` und `projektrack_snapshot` enthalten den Projektnamen. Für eine Instanz mit `COMPOSE_PROJECT_NAME=<name>` in ihrer `.env` lauten sie `<name>-update-snapshot`, `<name>-update-migrate` und `<name>_snapshot`.
 
 Vorabversionen wie `0.9.0-rc1` gelten als älter als `0.9.0` und lassen sich wie jedes signierte Release installieren.
-Der Befehl aktualisiert die Dateien in `deploy/docker/` nicht selbst; nehmen Sie diese aus dem Release-ZIP, wenn dessen Hinweise es verlangen, nachdem Sie es geprüft haben (`docs/admin/releases.md`). Er ersetzt nur das Image (`PROJEKTRACK_IMAGE` in `.env`). Eine neue `compose.yaml` oder `clamd.conf` gelangt daher nur auf Ihre Instanz, wenn Sie sie selbst kopieren: Für das Release 0.16.0 ist das nötig, bevor `UPLOAD_CLAMD` und das Profil `scan` funktionieren (siehe unten). Denken Sie beim Kopieren an eigene Änderungen in `compose.yaml`.
+Der Befehl aktualisiert die Dateien in `deploy/docker/` nicht selbst; nehmen Sie diese nach jeder Aktualisierung aus dem geprüften Release-ZIP (siehe oben und `docs/admin/releases.md`). Er ersetzt nur das Image (`PROJEKTRACK_IMAGE` in `.env`). Eine neue `compose.yaml` oder `clamd.conf` gelangt daher nur auf Ihre Instanz, wenn Sie sie selbst kopieren: Für das Release 0.16.0 ist das nötig, bevor `UPLOAD_CLAMD` und das Profil `scan` funktionieren (siehe unten). Denken Sie beim Kopieren an eigene Änderungen in `compose.yaml`.
 
 ## Virenprüfung von Uploads (optional)
 

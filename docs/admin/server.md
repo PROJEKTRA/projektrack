@@ -404,7 +404,7 @@ cd /opt/projektrack/deploy/docker
 ./projektrack update /path/to/release
 ```
 
-The command checks the signature, takes a backup and a snapshot, enables maintenance mode, migrates, checks the health and rolls back automatically on failure: [Updates](docker.md#updates). A plain `docker compose up -d` with a newer image refuses pending migrations on a database that holds data. That is by design: it would migrate without a backup and without a way back.
+The command checks the signature, takes a backup and a snapshot, enables maintenance mode, migrates, checks the health and rolls back automatically on failure: [Updates](docker.md#updates). After it, copy the new `deploy/docker/` and, once for the host, `deploy/edge/` too and run `docker compose up -d` there, on staging first: the repaired web server, database and cache come with these files only. A plain `docker compose up -d` with a newer image refuses pending migrations on a database that holds data. That is by design: it would migrate without a backup and without a way back.
 
 Until the first signed release exists, an image built from the source tree (`docker build -f deploy/docker/Dockerfile -t projektrack:<commit> .` in `/opt/projektrack-src`) can replace the running one only if it brings no database changes: set `PROJEKTRACK_IMAGE` in `.env` and run `docker compose up -d`, again staging first.
 

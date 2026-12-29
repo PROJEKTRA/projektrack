@@ -404,7 +404,7 @@ cd /opt/projektrack/deploy/docker
 ./projektrack update /path/to/release
 ```
 
-Der Befehl prüft die Signatur, legt eine Sicherung und einen Snapshot an, schaltet den Wartungsmodus ein, migriert, prüft den Zustand und rollt bei einem Fehler automatisch zurück: [Aktualisierungen](docker.md#aktualisierungen). Ein einfaches `docker compose up -d` mit einem neueren Image verweigert ausstehende Migrationen auf einer Datenbank mit Daten. Das ist Absicht: Es würde ohne Sicherung und ohne Weg zurück migrieren.
+Der Befehl prüft die Signatur, legt eine Sicherung und einen Snapshot an, schaltet den Wartungsmodus ein, migriert, prüft den Zustand und rollt bei einem Fehler automatisch zurück: [Aktualisierungen](docker.md#aktualisierungen). Kopieren Sie danach auch das neue `deploy/docker/` und, einmal für den Host, `deploy/edge/`, und führen Sie dort `docker compose up -d` aus, zuerst auf Staging: Reparierter Webserver, reparierte Datenbank und reparierter Cache kommen nur mit diesen Dateien. Ein einfaches `docker compose up -d` mit einem neueren Image verweigert ausstehende Migrationen auf einer Datenbank mit Daten. Das ist Absicht: Es würde ohne Sicherung und ohne Weg zurück migrieren.
 
 Solange es kein signiertes Release gibt, kann ein aus dem Quellbaum gebautes Image (`docker build -f deploy/docker/Dockerfile -t projektrack:<commit> .` in `/opt/projektrack-src`) das laufende nur ersetzen, wenn es keine Datenbankänderungen mitbringt: `PROJEKTRACK_IMAGE` in `.env` setzen und `docker compose up -d` ausführen, auch hier zuerst auf Staging.
 

@@ -63,6 +63,8 @@ Sign-in limits, the audit log and the sign-in networks need the real address of 
 
 - **An instance that runs already:** run `docker compose down`, put the line `COMPOSE_FILE=compose.yaml:compose.ipv6.yaml` into `.env`, then `docker compose up -d`: Docker changes a network only when it makes it anew. Your data stays. Behind the edge proxy leave the `.env` of the instance as it is and put the same line into `deploy/edge/.env`. The network `edge` can be made anew only while no other application uses it, so first run `docker compose down` in the folder of each application, then in `deploy/edge/`, add the line, and start them again in the opposite order. To switch IPv6 off again, do the same without `:compose.ipv6.yaml`.
 - **A server without IPv6, or IPv6 switched off in Docker** (`"ip6tables": false` in `/etc/docker/daemon.json`): leave `compose.ipv6.yaml` out and publish an A record only, no AAAA record. Docker would pass visitors over IPv6 on with the one address of its own gateway: one person with wrong passwords would lock out all of them, and a list of sign-in networks would let in everybody or nobody.
+- **Lists of sign-in networks (Admin > Sign-in networks):** browsers prefer IPv6. If a company lets people in from its IPv4 addresses only, the whole office is shut out as soon as the AAAA record is there. So first ask every company with such a list to add its IPv6 network, usually a /56 or /48 from its provider; the page suggests the /64 of the person who looks. A single IPv6 address is no good in a list, because devices change it by themselves, often every day. If somebody is shut out all the same, see [Nobody gets in after the office got a new address](#nobody-gets-in-after-the-office-got-a-new-address).
+- **People who come from the inside with IPv6 addresses of a private network (`fc00::/7`):** Projektrack takes such an address for the gateway of Docker and warns. If your people really come with one, name only the networks of Docker in `.env`, for example `PROXY_NETWORKS=172.31.240.0/24` (in edge mode also `,172.31.250.0/24`), and the system check stays quiet.
 
 The system check warns when a sign-in of the last day came with an address of the internal networks (`PROXY_NETWORKS`, set by `compose.yaml`), and while your own address arrives like that, the sign-in networks cannot be switched on. The application believes only the proxy (`PROXY_IP`, and `EDGE_PROXY_IP` in edge mode) when it names the address of a visitor, over IPv4 and IPv6 alike; what a visitor writes into such a header counts for nothing.
 
@@ -101,7 +103,7 @@ An existing instance moves to edge mode like this: free the ports with `docker c
 
 ## Limits and rights of each part
 
-Every part may use only so much memory, so many processors and so many processes. One that wants more is stopped and started again by itself, and the others go on. The values are upper limits that fit a server with 4 GB; to change one, put the line into `.env` and run `docker compose up -d`.
+Every part may use only so much memory, so many processors and so many processes. One that wants more is stopped and started again by itself, and the others go on. The values are upper limits that fit a server with 4 GB; to change one, put the line into `.env` and run `docker compose up -d`. Together they come to about 4.75 GB, without `clamav`, `validator` and a second instance: the limits hold back one part that fails, but not several that grow at the same moment. On a server with 4 GB that also carries staging, keep some swap and look at `docker stats` now and then.
 
 | Part | Memory | Processors | Processes |
 |---|---|---|---|
@@ -116,13 +118,15 @@ Every part may use only so much memory, so many processors and so many processes
 
 A server with one processor: Docker refuses more processors than there are, so set `APP_CPUS=1` and `DB_CPUS=1`.
 
+**The cache when it is full.** It takes at most `REDIS_MAXMEMORY` (256 MB), half of its part, because writing its file anew can need as much again. When that is reached it drops nothing, neither locks of the sign-in nor waiting jobs, but takes nothing new: nobody can sign in, no mail and no other job is accepted, and pages can fail until there is room. The system check warns when it is four fifths full. For more room put both lines into `.env`, for example `REDIS_MEMORY=1g` and `REDIS_MAXMEMORY=512mb`, and run `docker compose up -d`.
+
 Rights that stay, and why:
 
 - `proxy` and `edge`: `NET_BIND_SERVICE`, to answer on the ports 80 and 443.
 - `clamav`: `CHOWN`, `SETGID` and `SETUID`; it starts as root and hands over to its own user.
 - All others, the database and the cache too: none. They do not start as root, no part can gain a right later, and their file system cannot be written. The database writes only to its data, its folder for temporary files and the folder of its socket, the cache only to its data.
 
-Every image is named with its digest, so nobody can put another one in its place.
+Every image is named with its digest, so nobody can put another one in its place. That also means that `docker compose pull` brings no repaired web server, database or cache any more: these come with the files of each release, see [Updates](#updates).
 
 ## E-invoices by the official rules
 
@@ -258,10 +262,14 @@ If a step fails, it restores the snapshot, starts the previous version, checks i
 
 If the new version is healthy but a service does not start afterwards, there is no rollback any more, because users may already have written data; the command says so.
 
+**After every update, copy the files too.** Copy `deploy/docker/` and `deploy/edge/` from the verified release ZIP over yours and run `docker compose up -d` in each of the two folders you use, then `docker compose restart proxy` (in `deploy/edge/`: `docker compose restart edge`), so that the proxy reads its new files. Your `.env`, `backup-identity.txt`, `backups/` and site files stay. The versions of the web server, the database and the cache are in these files, and `./projektrack update` replaces only the image of Projektrack: whoever leaves the files as they are keeps every hole that is found in the other parts. Own changes to `compose.yaml` belong into a file of their own that `COMPOSE_FILE` names as well.
+
 ### Before you update to 0.31
 
-- **Copy the new files of `deploy/docker/`** (and `deploy/edge/`) from the verified release ZIP, before or after the update. The limits, the few rights of the database and the cache, the digests and IPv6 are in these files; `./projektrack update` replaces the image only. Without them everything runs as before. Then run `docker compose up -d`, which makes the parts anew with your data.
-- **Your `.env` stays as it is.** Every new setting has a value without it. An own `CADDY_IMAGE`, `MARIADB_IMAGE`, `VALKEY_IMAGE`, `CLAMAV_IMAGE` or `VALIDATOR_IMAGE` still counts; without one you get the image with its digest.
+- **Copy the new files of `deploy/docker/`** (and `deploy/edge/`) from the verified release ZIP, best right after the update; before it works too. The limits, the few rights of the database and the cache, the digests and IPv6 are in these files; `./projektrack update` replaces the image only. Without them everything runs as before, but nothing of this is there, and the system check does not notice when visitors come with the address of a gateway. Then run `docker compose up -d`, which makes the parts anew with your data.
+- **Your `.env` stays as it is.** Every new setting has a value without it. An own `CADDY_IMAGE`, `MARIADB_IMAGE`, `VALKEY_IMAGE`, `CLAMAV_IMAGE` or `VALIDATOR_IMAGE` still counts; without one you get the image with its digest. Did you change `EDGE_SUBNET` in `deploy/edge/.env`? Then put the same line into the `.env` of the instance, so the system check knows that network.
+- **A server with one processor:** put `APP_CPUS=1` and `DB_CPUS=1` into `.env` before `docker compose up -d`; Docker refuses more processors than there are.
+- **A volume you once copied by hand:** the database and the cache no longer start as root, so they do not repair the owner of their files any more. If one of them does not start and names missing rights, give it its files back: `docker compose run --rm --no-deps --user 0:0 --cap-add CHOWN --cap-add DAC_OVERRIDE --entrypoint chown db -R mysql:mysql /var/lib/mysql`, and for the cache the same with `redis -R valkey:valkey /data`.
 - **Visitors over IPv6:** see [Visitors over IPv6](#visitors-over-ipv6). It stays off until you switch it on.
 
 ### Before you update to 0.24
@@ -285,7 +293,7 @@ The snapshot holds unencrypted data, like the database volume. Exclude the volum
 The names `projektrack-update-snapshot`, `projektrack-update-migrate` and `projektrack_snapshot` carry the project name. For an instance with `COMPOSE_PROJECT_NAME=<name>` in its `.env`, they are `<name>-update-snapshot`, `<name>-update-migrate` and `<name>_snapshot`.
 
 Pre-releases such as `0.9.0-rc1` count as older than `0.9.0` and can be installed like any signed release.
-The command does not update the files in `deploy/docker/` themselves; take those from the release ZIP when its notes say so, after verifying it (`docs/admin/releases.md`). It replaces the image only (`PROJEKTRACK_IMAGE` in `.env`). A new `compose.yaml` or `clamd.conf` therefore reaches your instance only when you copy it yourself: for the release 0.16.0 that is needed before `UPLOAD_CLAMD` and the profile `scan` work (see below). Keep your own changes to `compose.yaml` in mind when you copy.
+The command does not update the files in `deploy/docker/` themselves; take those from the verified release ZIP after each update (see above and `docs/admin/releases.md`). It replaces the image only (`PROJEKTRACK_IMAGE` in `.env`). A new `compose.yaml` or `clamd.conf` therefore reaches your instance only when you copy it yourself: for the release 0.16.0 that is needed before `UPLOAD_CLAMD` and the profile `scan` work (see below). Keep your own changes to `compose.yaml` in mind when you copy.
 
 ## Virus scan of uploads (optional)
 

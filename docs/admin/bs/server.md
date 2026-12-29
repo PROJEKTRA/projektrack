@@ -404,7 +404,7 @@ cd /opt/projektrack/deploy/docker
 ./projektrack update /path/to/release
 ```
 
-Naredba provjerava potpis, pravi backup i snimak, uključuje režim održavanja, migrira, provjerava stanje i pri grešci se automatski vraća: [Ažuriranja](docker.md#ažuriranja). Običan `docker compose up -d` s novijim imageom odbija migracije na čekanju na bazi koja sadrži podatke. To je namjerno: migrirao bi bez backupa i bez puta nazad.
+Naredba provjerava potpis, pravi backup i snimak, uključuje režim održavanja, migrira, provjerava stanje i pri grešci se automatski vraća: [Ažuriranja](docker.md#ažuriranja). Poslije nje kopirajte i novi `deploy/docker/` i, jednom za cijeli server, `deploy/edge/`, pa tamo pokrenite `docker compose up -d`, prvo na stagingu: popravljeni web server, baza i keš dolaze samo s tim datotekama. Običan `docker compose up -d` s novijim imageom odbija migracije na čekanju na bazi koja sadrži podatke. To je namjerno: migrirao bi bez backupa i bez puta nazad.
 
 Dok prvo potpisano izdanje ne postoji, image izgrađen iz izvornog koda (`docker build -f deploy/docker/Dockerfile -t projektrack:<commit> .` u `/opt/projektrack-src`) može zamijeniti pokrenuti samo ako ne donosi izmjene baze: postavite `PROJEKTRACK_IMAGE` u `.env` i pokrenite `docker compose up -d`, opet prvo na stagingu.
 
