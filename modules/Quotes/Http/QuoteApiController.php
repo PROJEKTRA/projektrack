@@ -23,6 +23,7 @@ use Modules\Quotes\Domain\CostingSheet;
 use Modules\Quotes\Domain\Deliveries;
 use Modules\Quotes\Domain\DeliveryNote;
 use Modules\Quotes\Domain\Quote;
+use Modules\Quotes\Domain\QuoteChanged;
 use Modules\Quotes\Domain\QuoteDoc;
 use Modules\Quotes\Domain\QuoteFiles;
 use Modules\Quotes\Domain\QuoteLine;
@@ -69,7 +70,7 @@ class QuoteApiController extends Controller
     /** All that the editor of a draft holds: saved, or only previewed. */
     private const array INPUT = ['type' => 'object', 'required' => ['title', 'valid_until', 'lines'], 'properties' => ['title' => ['type' => 'string'], 'valid_until' => ['type' => 'string', 'format' => 'date'], 'discount' => ['type' => ['string', 'null']], 'intro' => ['type' => ['string', 'null']], 'closing' => ['type' => ['string', 'null']], 'lines' => ['type' => 'array', 'items' => self::LINE], 'seen' => ['type' => ['string', 'null'], 'description' => 'The value of "seen" the change starts from; refused when the quote changed since.']]];
 
-    private const array DETAILS = ['type' => 'object', 'required' => ['id', 'number', 'version', 'status', 'lines'], 'properties' => ['id' => ['type' => 'string'], 'number' => ['type' => 'string'], 'title' => ['type' => 'string'], 'currency' => ['type' => 'string'], 'project_id' => ['type' => ['string', 'null']], 'version' => ['type' => 'integer'], 'seen' => ['type' => 'string'], 'status' => ['type' => 'string'], 'net_minor' => ['type' => 'integer'], 'lines' => ['type' => 'array', 'items' => self::LINE]]];
+    private const array DETAILS = ['type' => 'object', 'required' => ['id', 'number', 'version', 'status', 'lines'], 'properties' => ['id' => ['type' => 'string'], 'number' => ['type' => 'string'], 'title' => ['type' => 'string'], 'currency' => ['type' => 'string'], 'project_id' => ['type' => ['string', 'null']], 'version' => ['type' => 'integer'], 'seen' => ['type' => 'string'], 'status' => ['type' => 'string'], 'buyer' => ['type' => ['object', 'null'], 'properties' => ['name' => ['type' => 'string'], 'address' => ['type' => 'string']]], 'net_minor' => ['type' => 'integer'], 'lines' => ['type' => 'array', 'items' => self::LINE]]];
 
     #[ApiOperation(summary: 'The filtered quotes as a file ("format": csv or xlsx; filters as for the list), at most 5,000 rows, amounts in minor units. The export is audited.', scope: 'quotes:read', permission: 'quotes.view', response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'], tag: 'quotes')]
     public function export(Request $request, Quotes $quotes, CompanyDirectory $companies, TenantContext $tenant, AuditLog $audit): Response
@@ -164,13 +165,17 @@ class QuoteApiController extends Controller
         return response()->json(['removed' => ! $quotes->discard(Quote::query()->findOrFail($quote), $this->currentUser($request))]);
     }
 
-    #[ApiOperation(summary: 'Seal and offer the draft, and mail it: "recipients" (may be empty) get a link to accept it, "cc" and "bcc" the PDF only; at most 10 addresses in all. "subject" and "message" replace the standard text and may hold {number}, {title} and {seller}.', scope: 'quotes:write', permission: 'quotes.send', response: self::DETAILS, request: ['type' => 'object', 'properties' => ['recipients' => ['type' => 'array', 'items' => ['type' => 'string']], 'cc' => ['type' => 'array', 'items' => ['type' => 'string']], 'bcc' => ['type' => 'array', 'items' => ['type' => 'string']], 'subject' => ['type' => ['string', 'null']], 'message' => ['type' => ['string', 'null']], 'save_contacts' => ['type' => 'boolean', 'description' => 'Keep the recipients as contacts; needs crm.contacts.manage and crm:write.'], 'seen' => ['type' => ['string', 'null'], 'description' => 'The value of "seen" of the quote as it was read. Required while the latest version is a draft (422 without); refused when the quote changed since.']]], tag: 'quotes')]
+    #[ApiOperation(summary: 'Seal and offer the draft, and mail it: "recipients" (may be empty) get a link to accept it, "cc" and "bcc" the PDF only; at most 10 addresses in all. "subject" and "message" replace the standard text and may hold {number}, {title} and {seller}.', scope: 'quotes:write', permission: 'quotes.send', response: self::DETAILS, request: ['type' => 'object', 'properties' => ['recipients' => ['type' => 'array', 'items' => ['type' => 'string']], 'cc' => ['type' => 'array', 'items' => ['type' => 'string']], 'bcc' => ['type' => 'array', 'items' => ['type' => 'string']], 'subject' => ['type' => ['string', 'null']], 'message' => ['type' => ['string', 'null']], 'save_contacts' => ['type' => 'boolean', 'description' => 'Keep the recipients as contacts; needs crm.contacts.manage and crm:write.'], 'seen' => ['type' => ['string', 'null'], 'description' => 'The value of "seen" of the quote as it was read. Required while the latest version is a draft (422 without); 409 when something it seals changed since, with "changed": quote, customer, seller, tax, total or document.']]], tag: 'quotes')]
     public function send(Request $request, string $quote, Quotes $quotes, CompanyDirectory $companies): JsonResponse
     {
         $model = Quote::query()->findOrFail($quote);
         // A contact is a customer record: the token needs the right to write those.
         abort_if($request->boolean('save_contacts') && ! $this->currentUser($request)->tokenCan('crm:write'), 403);
-        QuoteController::dispatchQuote($request, $model, $quotes, $companies, $this->currentUser($request));
+        try {
+            QuoteController::dispatchQuote($request, $model, $quotes, $companies, $this->currentUser($request));
+        } catch (QuoteChanged $e) {
+            return response()->json(['message' => $e->getMessage(), 'changed' => $e->parts], 409);
+        }
 
         return response()->json($this->answer($request, $model, $quotes));
     }

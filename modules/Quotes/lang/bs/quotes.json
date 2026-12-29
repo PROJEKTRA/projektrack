@@ -356,5 +356,13 @@
     "assistant.draft": "Pravi se nacrt. Ništa se ne šalje. Broj, rok važenja i porez određuje program.",
     "no_lines": "Ova ponuda još nema stavki.",
     "add_lines": "Dodaj stavke",
-    "tax": "Porez"
+    "tax": "Porez",
+    "buyer": "Za:",
+    "errors.changed_parts": "Nije poslano: otkako ste otvorili ponudu, promijenilo se: {parts}. Pogledajte kako sada izgleda, pa je pošaljite.",
+    "changed.quote": "sama ponuda",
+    "changed.customer": "klijent",
+    "changed.seller": "podaci vaše firme",
+    "changed.tax": "porez",
+    "changed.total": "ukupni iznos",
+    "changed.document": "jezik ili izgled dokumenta"
 }
