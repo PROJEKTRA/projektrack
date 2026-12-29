@@ -113,3 +113,23 @@ it('keeps placing from who does not see the project or only reads', function () 
     $this->post("/service-desk/requests/{$request->id}/place", ['project_id' => $this->project->id])->assertForbidden();
     expect(ServiceRequest::query()->whereNotNull('issue_id')->exists())->toBeFalse();
 });
+
+it('makes no task by itself in a project that belongs to another customer now', function () {
+    deskRealNotices();
+    deskPlace($this->demo, $this->project->id);
+    $lead = deskUser('project_lead', 'Tarik Lead');
+    ProjectMember::query()->create(['project_id' => $this->project->id, 'user_id' => $lead->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_lead')->firstOrFail()->id]);
+    $this->project->update(['company_id' => $this->muster]);
+    app()->forgetScopedInstances();
+
+    expect(deskAsk($this->lena)->issue_id)->toBeNull()->and(Issue::query()->exists())->toBeFalse()
+        ->and(AppNotification::query()->where('user_id', $lead->id)->where('type', 'servicedesk.unplaced')->count())->toBe(1);
+});
+
+it('gives the task of a request only the requester may see a title that tells nothing', function () {
+    deskPlace($this->demo, $this->project->id);
+    $kind = deskKind('Matters of staff', [], ['only_requester' => true]);
+    $request = deskAsk($this->lena, 'My contract ends', ['request_type_id' => $kind->id]);
+
+    expect(Issue::query()->findOrFail($request->issue_id)->title)->toBe('Zahtjev R-1001')->and($request->subject)->toBe('My contract ends');
+});
