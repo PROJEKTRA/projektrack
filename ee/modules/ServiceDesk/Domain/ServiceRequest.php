@@ -28,7 +28,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property bool $only_requester
  * @property string $subject
  * @property list<array{label: string, value: string, field_id: string|null, raw: mixed}>|null $answers questions in the words of then; field_id and raw fill an own field of the task
- * @property string $channel portal or phone
+ * @property string $channel portal, or how staff heard of it: one of CHANNELS
  * @property string $public_status
  * @property string|null $issue_id
  * @property string|null $project_id of the task
@@ -42,6 +42,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class ServiceRequest extends Model
 {
     use BelongsToTenant, HasUlids;
+
+    /** How a request staff enter came to them (S-1972). */
+    public const array CHANNELS = ['phone', 'on_site', 'other'];
 
     public const array STATUSES = ['received', 'in_work', 'waiting', 'solved'];
 

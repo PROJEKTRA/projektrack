@@ -64,10 +64,19 @@ function edit(queue: Queue | null): void {
     <Head :title="$t('servicedesk:module_name')" />
 
     <div class="space-y-6 px-4 py-6">
-        <Heading
-            :title="$t('servicedesk:module_name')"
-            :description="$t('servicedesk:description')"
-        />
+        <div class="flex flex-wrap items-start justify-between gap-3">
+            <Heading
+                :title="$t('servicedesk:module_name')"
+                :description="$t('servicedesk:description')"
+            />
+            <Button v-if="may.take" as-child
+                ><Link
+                    :href="DeskController.create.url()"
+                    data-test="new-request"
+                    >{{ $t('servicedesk:enter.title') }}</Link
+                ></Button
+            >
+        </div>
         <DeskTabs
             current="requests"
             requests

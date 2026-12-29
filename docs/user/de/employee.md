@@ -178,7 +178,7 @@ Sie erfahren von Änderungen an Vorgängen, an denen Sie arbeiten oder die Sie a
 
 Bucht Ihre Firma Zeiten, hat der Vorgang einen Abschnitt **Zeit**: Geben Sie Tag und Stunden ein und klicken Sie auf **Zeit buchen**. Haben Sie im Projekt mehrere Rollen, wählen Sie eine unter **Rolle**; die übliche ist schon gewählt. Die Zeit geht in Ihre Zeiterfassung, auf das Arbeitspaket des Vorgangs. Dort reichen Sie sie mit dem Rest der Woche ein. **Entfernen** nimmt sie zurück, solange sie nicht eingereicht ist. Dann verschwindet auch der Name des Vorgangs aus dem Text im Stundenzettel, außer dort steht noch andere Zeit desselben Vorgangs. Was Sie selbst geschrieben haben, bleibt.
 
-<!-- help: ServiceDesk::Requests ServiceDesk::Request -->
+<!-- help: ServiceDesk::Requests ServiceDesk::Request ServiceDesk::Enter -->
 ## Anfragen von Kunden beantworten
 
 Wenn das Modul **Service-Desk** an ist und Sie es sehen dürfen, zeigt **Service-Desk** die Anfragen von Kunden in Ihren Projekten, nach Warteschlangen geordnet.
@@ -186,6 +186,7 @@ Wenn das Modul **Service-Desk** an ist und Sie es sehen dürfen, zeigt **Service
 - **Neu** ist, was noch niemand hat, das Älteste zuerst. **Meine** ist, was Sie haben, und bei **Wartet auf den Kunden** ist der Kunde am Zug. Die Zahl sagt, wie viele es jeweils sind.
 - **Übernehmen** macht Sie zuständig. Wählen zwei Personen dieselbe Anfrage, bekommt sie eine, und die andere liest, wer sie hat.
 - Öffnen Sie eine Anfrage aus einer Warteschlange und gehen Sie mit **Nächste Anfrage** weiter, ohne zur Liste zurückzukehren. Wenn Sie sie übernehmen, verlässt sie **Neu**, und der Weg geht von dort weiter.
+- **Neue Anfrage**: Tragen Sie eine Anfrage ein, während der Kunde am Telefon ist. Wählen Sie Kunde und Kontakt, schreiben Sie, was gesagt wurde, und setzen Sie die Zeit des Anrufs: von da an zählt die Anfrage. Ist die Person kein Kontakt, schreiben Sie ihren Namen und fügen den Kontakt später auf der Seite der Anfrage hinzu. Der Kunde liest sie im Portal mit dem Hinweis **vom Team eingetragen**.
 
 1. Öffnen Sie eine Anfrage. Oben stehen die Schritte ihres Vorgangs, zum Beispiel in den nächsten Status. Alles andere ist auf der Seite des Vorgangs: **Vorgang öffnen**.
 2. Der Teil **Anfrage des Kunden** zeigt, wer fragt, die Antworten des Formulars und alle Nachrichten.

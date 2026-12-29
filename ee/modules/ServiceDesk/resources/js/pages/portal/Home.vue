@@ -22,6 +22,7 @@ defineProps<{
         subject: string;
         status: string;
         arrived_at: string;
+        entered: boolean;
         company: string;
         kind: string | null;
         requester: string;
@@ -122,6 +123,9 @@ const to = (show: string | null, page: number) =>
                                 ><bdi>{{ r.requester }}</bdi> ·
                             </template>
                             <bdi>{{ formatDateTime(r.arrived_at) }}</bdi>
+                            <template v-if="r.entered">
+                                · {{ $t('servicedesk:portal.entered') }}
+                            </template>
                         </span>
                     </span>
                     <PublicBadge :status="r.status" />

@@ -64580,6 +64580,147 @@
                     }
                 },
                 "x-permission": "servicedesk.view_queues"
+            },
+            "post": {
+                "operationId": "api.v1.service_desk.store",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "Enter a request for a customer after a call. It counts from \"called_at\", local time of the person as 2027-02-15T09:10, never in the future; without it, from now. \"contact_id\" is a contact of the customer; without one, \"requester_name\" says who called. \"receipt\" tells the contact by mail that it has arrived. The same \"key\" sent twice is one request.",
+                "x-scope": "servicedesk:write",
+                "responses": {
+                    "201": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "number"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "number": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.agent",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "company_id",
+                                    "subject",
+                                    "body",
+                                    "channel"
+                                ],
+                                "properties": {
+                                    "company_id": {
+                                        "type": "string"
+                                    },
+                                    "contact_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "requester_name": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "request_type_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "subject": {
+                                        "type": "string"
+                                    },
+                                    "body": {
+                                        "type": "string"
+                                    },
+                                    "channel": {
+                                        "type": "string",
+                                        "enum": [
+                                            "phone",
+                                            "on_site",
+                                            "other"
+                                        ]
+                                    },
+                                    "called_at": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "receipt": {
+                                        "type": "boolean"
+                                    },
+                                    "key": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/service-desk/requests/{item}": {
@@ -64703,6 +64844,28 @@
                                                 "first",
                                                 "full"
                                             ]
+                                        },
+                                        "contact_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "channel": {
+                                            "type": "string",
+                                            "enum": [
+                                                "portal",
+                                                "phone",
+                                                "on_site",
+                                                "other"
+                                            ]
+                                        },
+                                        "entered_by": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Who of the company entered it for the customer."
                                         },
                                         "steps": {
                                             "type": "array",
@@ -64889,6 +65052,115 @@
                         }
                     }
                 ]
+            }
+        },
+        "/api/v1/service-desk/requests/{item}/contact": {
+            "put": {
+                "operationId": "api.v1.service_desk.contact",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "Say which contact of the customer asked, for a request that has none yet.",
+                "x-scope": "servicedesk:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "done"
+                                    ],
+                                    "properties": {
+                                        "done": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.agent",
+                "parameters": [
+                    {
+                        "name": "item",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "contact_id"
+                                ],
+                                "properties": {
+                                    "contact_id": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/service-desk/requests/{item}/files/{file}": {

@@ -177,7 +177,7 @@ You hear of changes to tasks you work on, created or commented. **Stop watching*
 
 If your company books time, the task has a section **Time**: enter the day and the hours and click **Book time**. If you have several job roles in the project, choose one under **Job role**; the usual one is already chosen. The time goes into your timesheet, on the work package of the task. You submit it there with the rest of the week. **Remove** takes it back as long as it was not submitted. The name of the task then leaves the text in your timesheet too, unless other time of the same task still stands there. What you wrote yourself stays.
 
-<!-- help: ServiceDesk::Requests ServiceDesk::Request -->
+<!-- help: ServiceDesk::Requests ServiceDesk::Request ServiceDesk::Enter -->
 ## Answer requests of customers
 
 If the module **Service desk** is on and you may see it, **Service desk** shows the requests of customers in your projects, sorted into queues.
@@ -185,6 +185,7 @@ If the module **Service desk** is on and you may see it, **Service desk** shows 
 - **New** is what nobody has yet, the oldest first. **Mine** is what you have, **Waiting for the customer** is where the next word is theirs. The number says how many are in each.
 - **Take it** makes you the assignee. If two people choose the same request, one gets it and the other reads who has it.
 - Open a request from a queue and go on with **Next request**, without going back to the list. When you take it, it leaves **New**, and the way goes on from there.
+- **New request**: enter a request while the customer is on the phone. Choose customer and contact, write what they said and set the time of the call: the request counts from then. If the caller is no contact, write their name and add the contact later on the page of the request. The customer reads it in the portal with the note **entered by the team**.
 
 1. Open a request. Above stand the steps of its task, such as moving it to the next status. Everything else is on the page of the task: **Open task**.
 2. The part **Request of the customer** shows who asked, the answers of the form and all messages.

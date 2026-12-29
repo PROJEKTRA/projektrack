@@ -59,6 +59,9 @@ export type RequestDetails = RequestRow & {
     only_requester: boolean;
     mails_stopped: boolean;
     staff_names: string;
+    channel: string;
+    /** Who of the team entered it for the customer. */
+    entered_by: string | null;
     /** Steps of the task the person can take now that ask for nothing more. */
     steps: { to: string; name: string }[];
     messages: {
@@ -81,6 +84,7 @@ export type RequestDetails = RequestRow & {
     may: {
         reply: boolean;
         take: boolean;
+        contact: boolean;
         place: boolean;
         note: boolean;
         remove: boolean;

@@ -10,8 +10,10 @@ namespace Modules\ServiceDesk\Http;
 use App\Api\ApiOperation;
 use App\Files\FileStore;
 use App\Http\Controllers\Controller;
+use App\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\ServiceDesk\Domain\Placing;
 use Modules\ServiceDesk\Domain\Queues;
 use Modules\ServiceDesk\Domain\RequestFilter;
@@ -40,6 +42,7 @@ class DeskApiController extends Controller
 
     private const array DETAILS = ['type' => 'object', 'required' => ['id', 'number', 'subject', 'public_status', 'messages', 'history'], 'properties' => [
         ...self::ROW, 'company_id' => self::TEXT, 'only_requester' => ['type' => 'boolean'], 'solved_at' => ['type' => ['string', 'null'], 'format' => 'date-time'], 'mails_stopped' => ['type' => 'boolean', 'description' => 'The contact stopped the mails about this request.'], 'staff_names' => ['type' => 'string', 'enum' => ['team', 'first', 'full']],
+        'contact_id' => self::NONE, 'channel' => ['type' => 'string', 'enum' => ['portal', ...ServiceRequest::CHANNELS]], 'entered_by' => ['type' => ['string', 'null'], 'description' => 'Who of the company entered it for the customer.'],
         'steps' => ['type' => 'array', 'description' => 'Steps of the task you can take now that ask for nothing more.', 'items' => ['type' => 'object', 'properties' => ['to' => self::TEXT, 'name' => self::TEXT]]],
         'answers' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['label' => self::TEXT, 'value' => self::TEXT]]],
         'messages' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'side' => ['type' => 'string', 'enum' => ['customer', 'staff']], 'author' => self::TEXT, 'body' => self::NONE, 'removed_at' => self::NONE, 'removed_by' => self::NONE, 'at' => self::AT, 'files' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'bytes' => ['type' => 'integer'], 'scanned' => ['type' => 'boolean']]]]]]],
@@ -87,6 +90,22 @@ class DeskApiController extends Controller
     public function take(Request $request, string $item, RequestReader $reader, Tasks $tasks): JsonResponse
     {
         DeskController::taken($item, $reader, $tasks, $this->currentUser($request));
+
+        return response()->json(['done' => true]);
+    }
+
+    #[ApiOperation(summary: 'Enter a request for a customer after a call. It counts from "called_at", local time of the person as 2027-02-15T09:10, never in the future; without it, from now. "contact_id" is a contact of the customer; without one, "requester_name" says who called. "receipt" tells the contact by mail that it has arrived. The same "key" sent twice is one request.', scope: 'servicedesk:write', permission: 'servicedesk.agent', response: ['type' => 'object', 'required' => ['id', 'number'], 'properties' => ['id' => self::TEXT, 'number' => self::TEXT]], status: 201, request: ['type' => 'object', 'required' => ['company_id', 'subject', 'body', 'channel'], 'properties' => ['company_id' => self::TEXT, 'contact_id' => self::NONE, 'requester_name' => self::NONE, 'request_type_id' => self::NONE, 'subject' => self::TEXT, 'body' => self::TEXT, 'channel' => ['type' => 'string', 'enum' => ServiceRequest::CHANNELS], 'called_at' => self::NONE, 'receipt' => ['type' => 'boolean'], 'key' => self::NONE]], tag: 'servicedesk')]
+    public function store(Request $request, Requests $requests, CompanyDirectory $companies, TenantContext $tenant): JsonResponse
+    {
+        $made = DeskController::entered($request, $requests, $companies, $tenant, $this->currentUser($request));
+
+        return response()->json(['id' => $made->id, 'number' => $made->label()], 201);
+    }
+
+    #[ApiOperation(summary: 'Say which contact of the customer asked, for a request that has none yet.', scope: 'servicedesk:write', permission: 'servicedesk.agent', response: self::DONE, request: ['type' => 'object', 'required' => ['contact_id'], 'properties' => ['contact_id' => self::TEXT]], tag: 'servicedesk')]
+    public function contact(Request $request, string $item, RequestReader $reader, Requests $requests): JsonResponse
+    {
+        DeskController::known($request, $item, $reader, $requests, $this->currentUser($request));
 
         return response()->json(['done' => true]);
     }

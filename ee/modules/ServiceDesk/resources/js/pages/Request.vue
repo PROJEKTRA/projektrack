@@ -9,6 +9,7 @@ import DeskController from '@/actions/Modules/ServiceDesk/Http/DeskController';
 import IssueController from '@/actions/Modules/Work/Http/IssueController';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
+import SelectField from '@/components/SelectField.vue';
 import TextareaField from '@/components/TextareaField.vue';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/i18n/formats';
@@ -26,6 +27,8 @@ const props = defineProps<{
     projects: PlaceProject[] | null;
     /** The queue the person came from, with the way on through it. */
     queue: QueuePlace | null;
+    /** Contacts of the customer, while the request belongs to none. */
+    contacts: { id: string; name: string }[] | null;
 }>();
 
 defineOptions({
@@ -73,6 +76,7 @@ function move(to: string): void {
     );
 }
 
+const contact = useForm({ contact_id: '' });
 const note = useForm({ body: '' });
 
 function keepNote(): void {
@@ -217,6 +221,34 @@ const step = (e: RequestDetails['history'][number]): string => {
         </form>
 
         <CustomerPart :request="request" here />
+
+        <form
+            v-if="contacts && contacts.length > 0"
+            class="space-y-3 rounded-lg border p-4"
+            data-test="contact-form"
+            @submit.prevent="
+                contact.put(DeskController.contact.url(request.id), stay)
+            "
+        >
+            <p class="text-sm">{{ $t('servicedesk:contact.hint') }}</p>
+            <SelectField
+                v-model="contact.contact_id"
+                name="contact_id"
+                required
+                :label="$t('servicedesk:enter.contact')"
+                :errors="contact.errors"
+                :options="[
+                    { value: '', text: t('servicedesk:portal.choose') },
+                    ...contacts.map((c) => ({ value: c.id, text: c.name })),
+                ]"
+            />
+            <Button
+                type="submit"
+                size="sm"
+                :disabled="contact.processing || contact.contact_id === ''"
+                >{{ $t('servicedesk:contact.add') }}</Button
+            >
+        </form>
 
         <form
             v-if="request.may.note"

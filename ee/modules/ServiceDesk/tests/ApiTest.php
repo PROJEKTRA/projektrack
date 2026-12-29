@@ -91,6 +91,7 @@ it('knows nothing of a request, a kind, a contact or an account of another compa
         ['get', "requests/{$foreign['request']}", []],
         ['post', "requests/{$foreign['request']}/messages", ['body' => 'Hello', 'seen' => $foreign['message']]],
         ['post', "requests/{$foreign['request']}/take", []],
+        ['put', "requests/{$foreign['request']}/contact", ['contact_id' => $this->contact->id]],
         ['put', "queues/{$foreign['queue']}", ['name' => 'x', 'filter' => [], 'sort' => 'oldest']],
         ['delete', "queues/{$foreign['queue']}", []],
         ['post', "requests/{$foreign['request']}/place", ['project_id' => $this->project->id]],

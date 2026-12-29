@@ -2193,6 +2193,7 @@
     "audit.action.servicedesk.queue_created": "میز خدمت: صف افزوده شد",
     "audit.action.servicedesk.queue_changed": "میز خدمت: صف تغییر کرد",
     "audit.action.servicedesk.queue_deleted": "میز خدمت: صف حذف شد",
+    "audit.action.servicedesk.contact_changed": "میز خدمت: رابط یک درخواست افزوده شد",
     "audit.action.signoff.commented": "تأیید مشتری: بازگرداندن همراه با نظر",
     "audit.action.licensing.plan.retired": "طرح مجوز: خروج از عرضه",
     "audit.action.licensing.plan.offered": "طرح مجوز: عرضه",

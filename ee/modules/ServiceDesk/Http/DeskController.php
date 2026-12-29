@@ -11,6 +11,8 @@ use App\Files\FileStore;
 use App\Http\Controllers\Controller;
 use App\Models\StoredFile;
 use App\Models\User;
+use App\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,6 +23,9 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Crm\Contracts\CompanyDirectory;
+use Modules\Crm\Contracts\ContactDirectory;
+use Modules\ServiceDesk\Domain\Desk;
 use Modules\ServiceDesk\Domain\MessageFiles;
 use Modules\ServiceDesk\Domain\People;
 use Modules\ServiceDesk\Domain\Placing;
@@ -28,13 +33,14 @@ use Modules\ServiceDesk\Domain\Queues;
 use Modules\ServiceDesk\Domain\RequestFilter;
 use Modules\ServiceDesk\Domain\RequestReader;
 use Modules\ServiceDesk\Domain\Requests;
+use Modules\ServiceDesk\Domain\RequestType;
 use Modules\ServiceDesk\Domain\ServiceMessage;
 use Modules\ServiceDesk\Domain\ServiceQueue;
 use Modules\ServiceDesk\Domain\ServiceRequest;
 use Modules\Work\Contracts\Tasks;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/** Requests of customers for staff (S-1896, S-1994, S-1897). */
+/** Requests of customers for staff (S-1896, S-1994, S-1897, S-1972). */
 class DeskController extends Controller
 {
     public const int PER_PAGE = 50;
@@ -57,7 +63,7 @@ class DeskController extends Controller
         ]);
     }
 
-    public function show(Request $request, string $item, RequestReader $reader, Placing $placing, Queues $queues): Response
+    public function show(Request $request, string $item, RequestReader $reader, Placing $placing, Queues $queues, ContactDirectory $contacts): Response
     {
         $user = $this->currentUser($request);
         $model = $reader->find($item, $user);
@@ -68,7 +74,41 @@ class DeskController extends Controller
             'projects' => $model->unplaced() && $user->can(RequestReader::AGENT) ? $placing->choices($model->company_id, $user) : null,
             // Only for who came from a queue: the way on through it.
             'queue' => is_string($key) ? $queues->around($key, $model, $user) : null,
+            // Only while nobody knows who asked.
+            'contacts' => $model->contact_id === null && $user->can(RequestReader::AGENT) ? self::named($contacts->of($model->company_id)) : null,
         ]);
+    }
+
+    /** The form for a request after a call (S-1972). */
+    public function create(Request $request, CompanyDirectory $companies, ContactDirectory $contacts, Desk $desk, TenantContext $tenant): Response
+    {
+        $choices = self::named($companies->choices());
+        $company = $request->query('company');
+        $company = is_string($company) && in_array($company, array_column($choices, 'id'), true) ? $company : null;
+
+        return Inertia::render('ServiceDesk::Enter', [
+            'companies' => $choices, 'company' => $company, 'contacts' => $company === null ? [] : self::named($contacts->of($company)),
+            'kinds' => array_values(RequestType::query()->where('active', true)->orderBy('sort_order')->orderBy('id')->get()->map(fn (RequestType $t): array => ['id' => $t->id, 'name' => $desk->text($t->name)])->all()),
+            'channels' => ServiceRequest::CHANNELS, 'now' => now(self::zone($this->currentUser($request), $tenant))->format('Y-m-d\TH:i'),
+        ]);
+    }
+
+    public function store(Request $request, Requests $requests, CompanyDirectory $companies, TenantContext $tenant, RequestReader $reader): RedirectResponse
+    {
+        $user = $this->currentUser($request);
+        $made = self::entered($request, $requests, $companies, $tenant, $user);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('servicedesk:toast.entered', ['number' => $made->label()])]);
+
+        // It may have gone into a project the person does not see.
+        return $reader->seen($user)->whereKey($made->id)->exists() ? to_route('service_desk.show', $made->id) : to_route('service_desk.index');
+    }
+
+    public function contact(Request $request, string $item, RequestReader $reader, Requests $requests): RedirectResponse
+    {
+        self::known($request, $item, $reader, $requests, $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('servicedesk:toast.saved')]);
+
+        return back();
     }
 
     public function take(Request $request, string $item, RequestReader $reader, Tasks $tasks): RedirectResponse
@@ -151,6 +191,58 @@ class DeskController extends Controller
         $queue = $queues->find(is_string($key) ? $key : 'new', $user);
 
         return [$queue, $queues->requests($queue, $user)->paginate(self::PER_PAGE)->withQueryString()];
+    }
+
+    /**
+     * @param  list<array{id: string, name: string}>  $list
+     * @return list<array{id: string, name: string}>
+     */
+    private static function named(array $list): array
+    {
+        return array_map(fn (array $x): array => ['id' => $x['id'], 'name' => $x['name']], $list);
+    }
+
+    private static function zone(User $user, TenantContext $tenant): string
+    {
+        return $user->timezone ?? $tenant->current()->timezone;
+    }
+
+    /** "called_at" is the local time of who enters it; without it the call is now. */
+    public static function entered(Request $request, Requests $requests, CompanyDirectory $companies, TenantContext $tenant, User $user): ServiceRequest
+    {
+        $kinds = RequestType::query()->where('active', true)->get();
+        $request->validate([
+            'company_id' => ['required', 'string', Rule::in(array_column($companies->choices(), 'id'))], 'contact_id' => ['nullable', 'string', 'max:26'], 'requester_name' => ['nullable', 'required_without:contact_id', 'string', 'max:150'],
+            'request_type_id' => ['nullable', 'string', Rule::in($kinds->pluck('id')->all())], 'subject' => ['required', 'string', 'max:200'], 'body' => ['required', 'string', 'max:10000'],
+            'channel' => ['required', Rule::in(ServiceRequest::CHANNELS)], 'called_at' => ['nullable', 'string', 'date_format:Y-m-d\TH:i'], 'receipt' => ['sometimes', 'boolean'], 'key' => ['nullable', 'string', 'max:64'],
+        ]);
+
+        return $requests->enter([
+            'company_id' => $request->string('company_id')->toString(), 'contact_id' => $request->string('contact_id')->toString() ?: null, 'requester_name' => $request->string('requester_name')->trim()->toString() ?: null,
+            'type' => $kinds->firstWhere('id', $request->string('request_type_id')->toString()), 'subject' => $request->string('subject')->trim()->toString(), 'body' => $request->string('body')->trim()->toString(),
+            'channel' => $request->string('channel')->toString(), 'called_at' => self::calledAt($request->string('called_at')->toString(), self::zone($user, $tenant)), 'receipt' => $request->boolean('receipt'), 'sent_key' => $request->string('key')->toString() ?: null,
+        ], $user);
+    }
+
+    private static function calledAt(string $local, string $zone): CarbonImmutable
+    {
+        if ($local === '') {
+            return CarbonImmutable::now();
+        }
+        $at = CarbonImmutable::createFromFormat('!Y-m-d\TH:i', $local, $zone);
+        // An hour the clock skipped reads differently once it is an instant.
+        if ($at === null || $at->format('Y-m-d\TH:i') !== $local || $at->isFuture() || $at < now()->subYear()) {
+            throw ValidationException::withMessages(['called_at' => __('servicedesk:errors.call_time')]);
+        }
+
+        return $at->utc();
+    }
+
+    public static function known(Request $request, string $item, RequestReader $reader, Requests $requests, User $user): void
+    {
+        $model = $reader->find($item, $user);
+        $request->validate(['contact_id' => ['required', 'string', 'max:26']]);
+        $requests->setContact($model, $request->string('contact_id')->toString(), $user);
     }
 
     /** @throws ValidationException naming who has it already */

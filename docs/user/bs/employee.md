@@ -177,7 +177,7 @@ Dobijate obavijesti o zadacima na kojima radite, koje ste kreirali ili komentari
 
 Ako vaša firma knjiži vrijeme, zadatak ima dio **Vrijeme**: unesite dan i sate i kliknite **Knjiži vrijeme**. Ako u projektu imate više radnih uloga, izaberite jednu pod **Radna uloga**; uobičajena je već izabrana. Vrijeme ide u vašu evidenciju, na radni paket zadatka. Tamo ga predajete s ostatkom sedmice. **Ukloni** ga vraća dok nije predato. Tada i naziv zadatka nestaje iz teksta u vašoj evidenciji, osim ako tamo još stoji drugo vrijeme istog zadatka. Ono što ste sami napisali ostaje.
 
-<!-- help: ServiceDesk::Requests ServiceDesk::Request -->
+<!-- help: ServiceDesk::Requests ServiceDesk::Request ServiceDesk::Enter -->
 ## Odgovorite na zahtjeve klijenata
 
 Ako je modul **Servisni centar** uključen i smijete ga vidjeti, **Servisni centar** prikazuje zahtjeve klijenata u vašim projektima, svrstane u redove.
@@ -185,6 +185,7 @@ Ako je modul **Servisni centar** uključen i smijete ga vidjeti, **Servisni cent
 - **Novi** su zahtjevi koje još niko nema, prvo najstariji. **Moji** su oni koje imate vi, a u **Čekaju klijenta** sljedeća riječ pripada klijentu. Broj govori koliko ih je u kojem redu.
 - **Preuzmi** vas postavlja za izvršioca. Ako dvoje izabere isti zahtjev, jedan ga dobija, a drugi čita ko ga ima.
 - Otvorite zahtjev iz reda i nastavite sa **Sljedeći zahtjev**, bez povratka na listu. Kada ga preuzmete, izlazi iz reda **Novi**, a put se nastavlja od tog mjesta.
+- **Novi zahtjev**: unesite zahtjev dok je klijent na telefonu. Izaberite klijenta i kontakt, napišite šta je rekao i odredite vrijeme poziva: zahtjev se računa od tada. Ako osoba koja zove nije kontakt, upišite njeno ime, a kontakt dodajte kasnije na stranici zahtjeva. Klijent ga čita na portalu uz napomenu **unio tim**.
 
 1. Otvorite zahtjev. Gore stoje koraci njegovog zadatka, na primjer prelazak u sljedeći status. Sve ostalo je na stranici zadatka: **Otvori zadatak**.
 2. Dio **Zahtjev klijenta** pokazuje ko pita, odgovore iz obrasca i sve poruke.

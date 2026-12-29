@@ -19,6 +19,7 @@ const props = defineProps<{
         subject: string;
         status: string;
         arrived_at: string;
+        entered: boolean;
         company: string;
         kind: string | null;
         requester: string;
@@ -71,6 +72,9 @@ function send(): void {
                 · <bdi>{{ request.kind }}</bdi></template
             >
             · <bdi>{{ formatDateTime(request.arrived_at) }}</bdi>
+            <template v-if="request.entered">
+                · {{ $t('servicedesk:portal.entered') }}
+            </template>
         </p>
     </header>
 

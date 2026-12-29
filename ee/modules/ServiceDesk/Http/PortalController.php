@@ -169,14 +169,14 @@ class PortalController extends Controller
         return to_route('portal.settings.edit');
     }
 
-    /** @return array{number: int, label: string, subject: string, status: string, arrived_at: string, company: string, kind: string|null} */
+    /** @return array{number: int, label: string, subject: string, status: string, arrived_at: string, entered: bool, company: string, kind: string|null} */
     private function row(ServiceRequest $r): array
     {
         $type = $r->request_type_id === null ? null : RequestType::query()->find($r->request_type_id);
 
         return [
             'number' => $r->number, 'label' => $r->label(), 'subject' => $r->subject, 'status' => $r->public_status, 'arrived_at' => $r->arrived_at->toIso8601String(),
-            'company' => $this->visitor->companies()[$r->company_id] ?? '', 'kind' => $type === null ? null : $this->desk->text($type->name),
+            'entered' => $r->entered_by !== null, 'company' => $this->visitor->companies()[$r->company_id] ?? '', 'kind' => $type === null ? null : $this->desk->text($type->name),
         ];
     }
 }

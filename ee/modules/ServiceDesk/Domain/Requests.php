@@ -10,10 +10,12 @@ namespace Modules\ServiceDesk\Domain;
 use App\Audit\AuditLog;
 use App\Automation\Happened;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Modules\Crm\Contracts\ContactDirectory;
 use Modules\Work\Contracts\TaskGone;
 use Modules\Work\Contracts\Tasks;
 
@@ -27,7 +29,7 @@ final readonly class Requests
     /** Steps of a task that show in the history of the request. */
     private const array STEPS = ['work.moved', 'work.changed', 'work.commented'];
 
-    public function __construct(private Desk $desk, private Placing $placing, private Tasks $tasks, private History $history, private MessageFiles $files, private Notices $notices, private AuditLog $audit) {}
+    public function __construct(private Desk $desk, private Placing $placing, private Tasks $tasks, private History $history, private MessageFiles $files, private Notices $notices, private AuditLog $audit, private ContactDirectory $contacts) {}
 
     /**
      * A request a contact wrote in the portal.
@@ -63,6 +65,59 @@ final readonly class Requests
         }
 
         return $request;
+    }
+
+    /**
+     * A request staff enter for a customer after a call or a talk (S-1972). It counts from the time of the call and
+     * reads in the portal as if the contact had written it.
+     *
+     * @param  array{company_id: string, contact_id: string|null, requester_name: string|null, type: RequestType|null, subject: string, body: string, channel: string, called_at: CarbonInterface, receipt: bool, sent_key: string|null}  $given
+     *
+     * @throws ValidationException
+     */
+    public function enter(array $given, User $actor): ServiceRequest
+    {
+        $by = $given['contact_id'] === null ? ['contact_id' => null, 'requester_id' => null, 'requester_name' => $given['requester_name']] : $this->asker($given['company_id'], $given['contact_id']);
+        $key = self::key($given['sent_key'], $actor);
+        try {
+            $request = $this->sent($key) ?? DB::transaction(function () use ($given, $by, $actor, $key): ServiceRequest {
+                $request = ServiceRequest::query()->create([
+                    ...$by, 'number' => $this->desk->nextNumber(), 'company_id' => $given['company_id'], 'entered_by' => $actor->id,
+                    'request_type_id' => $given['type']?->id, 'only_requester' => $given['type']->only_requester ?? false, 'subject' => $given['subject'],
+                    'channel' => $given['channel'], 'public_status' => 'received', 'arrived_at' => $given['called_at'], 'sent_key' => $key,
+                ]);
+                ServiceMessage::query()->create(['service_request_id' => $request->id, 'side' => 'customer', 'author_id' => $by['requester_id'], 'author_name' => $by['requester_name'], 'body' => $given['body'], 'written_at' => $given['called_at']]);
+                $this->history->add($request, 'arrived', $actor, ['channel' => $given['channel']]);
+                $this->audit->record('servicedesk.request_arrived', $request, ['channel' => $given['channel']], $actor);
+
+                return $request;
+            }, 3);
+        } catch (UniqueConstraintViolationException $e) {
+            return $this->sent($key) ?? throw $e;
+        }
+        if ($request->wasRecentlyCreated) {
+            $this->placing->auto($request);
+            if ($given['receipt']) {
+                $this->notices->received($request);
+            }
+        }
+
+        return $request;
+    }
+
+    /** The contact of a caller nobody knew becomes known later (S-1972). What was written stays under the name of then. */
+    public function setContact(ServiceRequest $request, string $contactId, User $actor): void
+    {
+        $by = $this->asker($request->company_id, $contactId);
+        DB::transaction(function () use ($request, $by, $actor): void {
+            $locked = ServiceRequest::query()->lockForUpdate()->findOrFail($request->id);
+            if ($locked->contact_id !== null) {
+                throw ValidationException::withMessages(['contact_id' => __('servicedesk:errors.has_contact')]);
+            }
+            $locked->update($by);
+            $this->history->add($locked, 'contact_changed', $actor);
+            $this->audit->record('servicedesk.contact_changed', $locked, ['contact_id' => $by['contact_id']], $actor);
+        });
     }
 
     /** @param list<UploadedFile> $files */
@@ -196,6 +251,24 @@ final readonly class Requests
         if ($solved) {
             $this->notices->solved($request->refresh());
         }
+    }
+
+    /**
+     * Who asked: the account of the contact when there is one, else the name.
+     *
+     * @return array{contact_id: string, requester_id: string|null, requester_name: string|null}
+     *
+     * @throws ValidationException when it is no contact of this customer
+     */
+    private function asker(string $companyId, string $contactId): array
+    {
+        $contact = $this->contacts->find($contactId);
+        if (($contact['company_id'] ?? null) !== $companyId) {
+            throw ValidationException::withMessages(['contact_id' => __('servicedesk:errors.contact_of')]);
+        }
+        $account = PortalAccount::query()->where('company_id', $companyId)->where('contact_id', $contactId)->whereNull('closed_at')->whereNotNull('confirmed_at')->value('user_id');
+
+        return ['contact_id' => $contactId, 'requester_id' => is_string($account) ? $account : null, 'requester_name' => is_string($account) ? null : $contact['name']];
     }
 
     /** @param list<UploadedFile> $files */

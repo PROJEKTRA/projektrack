@@ -126,6 +126,18 @@ function remove(id: string): void {
                 >
                 · <bdi>{{ formatDateTime(request.arrived_at) }}</bdi>
             </p>
+            <p
+                v-if="request.entered_by"
+                class="text-sm text-muted-foreground"
+                data-test="entered-by"
+            >
+                {{
+                    $t('servicedesk:enter.by', {
+                        channel: $t(`servicedesk:enter.way.${request.channel}`),
+                        name: request.entered_by,
+                    })
+                }}
+            </p>
             <p v-if="request.mails_stopped" class="text-sm" role="note">
                 {{ $t('servicedesk:mails_stopped') }}
             </p>
