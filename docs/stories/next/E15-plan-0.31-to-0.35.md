@@ -57,7 +57,7 @@ S-1885 to S-1892 of [E14](E14-platform-0.31.md), and:
 | S-1915 | Templates of rules and workflows for service                               | PRD-AUTO-05, PRD-WF-03 |
 | S-1916 | Requests in the history of a customer                                      | PRD-CRM-05             |
 
-With them BL-242, BL-244 and BL-246. 19 stories, the largest of the five releases. Cut: S-1892, S-1916, S-1912. Moved out: PRD-US-04 (needs a payment provider), what is left of PRD-AI-11 (0.36; papers are read since 0.30), automatic replies from the knowledge base (0.36).
+With them BL-242, BL-244 and BL-246, and BL-049 (update of a status by link) beside S-1909. BL-241 (approvals and requests without a network) goes to 0.36. 19 stories, the largest of the five releases. Cut: S-1892, S-1916, S-1912. Moved out: PRD-US-04 (needs a payment provider), what is left of PRD-AI-11 (0.36; papers are read since 0.30), automatic replies from the knowledge base (0.36).
 
 ## 0.34 Controlling, resources
 
