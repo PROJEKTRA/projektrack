@@ -104,6 +104,10 @@ it('S-1877 names what is missing on the server, each with what to do', function 
     'a PHP that is too new' => [fn (SmallSite $s) => $s->release('0.31.1', ['composer.json' => '{"require":{"php":">=8.0.0 <8.1"}}']), 'php'],
     'an extension' => [fn (SmallSite $s) => $s->release('0.31.1', ['composer.json' => '{"require":{"ext-nothere":"*"}}']), 'extension'],
     'another kind of database' => [fn () => config(['database.connections.'.DB::getDefaultConnection().'.driver' => 'sqlsrv']), 'database'],
+    'a database that is a file in a folder of the program' => [function (SmallSite $s) {
+        config(['database.connections.'.DB::getDefaultConnection().'.driver' => 'sqlite']);
+        DB::connection()->setDatabaseName($s->path('database/database.sqlite'));
+    }, 'database'],
     'no key for backups' => [fn () => config(['backup.public_key' => '']), 'backup_key'],
     'closed by hand' => [fn (SmallSite $s) => $s->write('storage/framework/down', '{}'), 'down'],
     'a storage elsewhere' => [function (SmallSite $s) {

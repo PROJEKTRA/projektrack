@@ -222,7 +222,10 @@ final class ReleaseCheck
     private function installation(array $schema): array
     {
         $problems = [];
-        if (! in_array(config('database.connections.'.config()->string('database.default').'.driver'), ['mysql', 'mariadb', 'sqlite'], true)) {
+        $driver = config('database.connections.'.config()->string('database.default').'.driver');
+        // A database that is a file in a folder of the program would change places with that folder.
+        $file = str_replace('\\', '/', $driver === 'sqlite' ? DB::connection()->getDatabaseName() : '');
+        if (! in_array($driver, ['mysql', 'mariadb', 'sqlite'], true) || (str_starts_with($file, $this->place->base.'/') && ! str_starts_with($file, $this->place->base.'/storage/'))) {
             $problems[] = $this->problem('database');
         }
         $tables = $this->doctor->transactions();

@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Audit\AuditAnchor;
 use App\Audit\AuditLog;
 use App\Audit\ChainVerifier;
 use App\Backup\BackupFile;
@@ -87,7 +88,9 @@ it('S-1878 writes the data of all companies, for the owner of the files only, an
 
 it('S-1878 makes the tables anew and fills them, whatever the new version did to them', function () {
     $before = wholeDatabase();
+    $anchors = app(AuditAnchor::class)->all();
     $kept = app(Snapshot::class)->make('one');
+    app(TenantContext::class)->run($this->tenant, fn () => app(AuditLog::class)->record('test.new_version'));
 
     Schema::table('users', fn ($table) => $table->renameColumn('name', 'full_name'));
     Schema::create('brand_new', fn ($table) => $table->id());
@@ -99,7 +102,8 @@ it('S-1878 makes the tables anew and fills them, whatever the new version did to
         // The numbering of ids goes on where it stood.
         ->and(DB::table('jobs')->insertGetId(['queue' => 'default', 'payload' => '{}', 'attempts' => 0, 'available_at' => 1, 'created_at' => 1]))->toBe(2)
         ->and(DB::table('cache')->count())->toBe(0);
-    // The chain of the audit log holds, also against the anchor outside the database.
+    // The chain of the audit log holds, also against the anchor outside the database: at once, not only after the next entry.
+    expect($anchors)->toHaveKey($this->tenant->id)->and(app(AuditAnchor::class)->all())->toBe($anchors);
     app(TenantContext::class)->run($this->tenant, fn () => app(AuditLog::class)->record('test.after'));
     expect(app(ChainVerifier::class)->verify($this->tenant->id)->intact)->toBeTrue();
 });

@@ -78,13 +78,14 @@ final class Snapshot
                 }
 
                 return DB::transaction(function () use ($zip, $work): array {
+                    $anchors = $this->anchor->all();
                     $tables = [];
                     foreach ($this->tables() as $table) {
                         $tables[$table] = ['sql' => $this->definition($table), ...$this->read($table, "{$work}/{$table}.jsonl")];
                         $zip->addFile("{$work}/{$table}.jsonl", "tables/{$table}.jsonl");
                     }
 
-                    return ['format' => 1, 'driver' => $this->isMysql() ? 'mysql' : 'sqlite', 'version' => config()->string('app.version'), 'tables' => $tables, 'sequences' => $this->sequences(), 'kept' => $this->kept()];
+                    return ['format' => 1, 'driver' => $this->isMysql() ? 'mysql' : 'sqlite', 'version' => config()->string('app.version'), 'tables' => $tables, 'sequences' => $this->sequences(), 'kept' => $this->kept(), 'anchors' => $anchors];
                 });
             });
             $zip->addFromString('manifest.json', json_encode($manifest, JSON_THROW_ON_ERROR));
@@ -163,8 +164,8 @@ final class Snapshot
             if ($worked) {
                 $this->afterWork();
             }
-            // Written since the snapshot; the next entry writes new ones.
-            $this->anchor->forgetAll();
+            // Those written since name entries that are gone.
+            $this->anchor->putBack($manifest['anchors']);
 
             return $manifest['kept'];
         } finally {
@@ -367,7 +368,7 @@ final class Snapshot
         fclose($in);
     }
 
-    /** @return array{driver: string, tables: array<string, array{sql: list<string>, rows: int, hash: string}>, sequences: array<string, int>, kept: array<string, string>} */
+    /** @return array{driver: string, tables: array<string, array{sql: list<string>, rows: int, hash: string}>, sequences: array<string, int>, kept: array<string, string>, anchors: array<string, string>} */
     private function open(string $id, string $work, string $file, ZipArchive $zip): array
     {
         BackupFile::decrypt($file, $work.'/opened.zip', (string) @file_get_contents($this->keyFile($id)));
@@ -379,7 +380,7 @@ final class Snapshot
             throw new RuntimeException('The snapshot is damaged.');
         }
 
-        /** @var array{driver: string, tables: array<string, array{sql: list<string>, rows: int, hash: string}>, sequences: array<string, int>, kept: array<string, string>} $manifest */
+        /** @var array{driver: string, tables: array<string, array{sql: list<string>, rows: int, hash: string}>, sequences: array<string, int>, kept: array<string, string>, anchors: array<string, string>} $manifest */
         return $manifest;
     }
 
