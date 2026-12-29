@@ -277,6 +277,8 @@ The figures count tasks of the projects you may open. If your company shows whol
 
 **The release is out**: choose **Release**, enter the real day (today or earlier) and say where the open tasks go. The page keeps how much was done of all that was planned, and how many days it was later or earlier. Later changes to tasks do not change that. By mistake? On the same day **Take back** opens the release again, with or without the tasks that were moved, as long as no notes are published.
 
+**Work day by day**: the page of a release shows all work and the work done for each day, so new work is seen and not only finished work. **What is left** turns the picture round, **Table** shows the numbers. After two weeks of finished work the page estimates an end from the pace of the last four weeks. When the release is out, the picture stays as it was that day.
+
 <!-- help: Product::Notes -->
 ## Write the notes of a release
 

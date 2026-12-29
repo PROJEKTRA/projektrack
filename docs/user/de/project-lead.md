@@ -278,6 +278,8 @@ Die Zahlen zählen Vorgänge der Projekte, die Sie öffnen dürfen. Zeigt Ihre F
 
 **Das Release ist draußen**: Wählen Sie **Veröffentlichen**, geben Sie den wirklichen Tag ein (heute oder früher) und sagen Sie, wohin die offenen Vorgänge gehen. Die Seite hält fest, wie viel von allem Geplanten erledigt war und um wie viele Tage es später oder früher kam. Spätere Änderungen an Vorgängen ändern das nicht. Aus Versehen? Am selben Tag öffnet **Zurücknehmen** das Release wieder, mit oder ohne die verschobenen Vorgänge, solange keine Notizen veröffentlicht sind.
 
+**Arbeit Tag für Tag**: Die Seite eines Releases zeigt die gesamte und die erledigte Arbeit für jeden Tag, so sieht man auch neue Arbeit und nicht nur erledigte. **Was übrig ist** dreht das Bild um, **Tabelle** zeigt die Zahlen. Nach zwei Wochen erledigter Arbeit schätzt die Seite ein Ende aus dem Tempo der letzten vier Wochen. Ist das Release draußen, bleibt das Bild, wie es an diesem Tag war.
+
 <!-- help: Product::Notes -->
 ## Die Notizen zu einem Release schreiben
 

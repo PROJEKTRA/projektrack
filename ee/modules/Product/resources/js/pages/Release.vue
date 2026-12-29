@@ -15,6 +15,7 @@ import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import { formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
+import BurnChart from '../components/BurnChart.vue';
 import ChangeList from '../components/ChangeList.vue';
 import ProductHead from '../components/ProductHead.vue';
 import ProgressBar from '../components/ProgressBar.vue';
@@ -299,6 +300,13 @@ const now = (task: Task) =>
                 {{ $t('product:release.no_tasks') }}
             </p>
         </section>
+
+        <BurnChart
+            v-if="release.state !== 'dropped'"
+            :key="`${release.state} ${tasks.length}`"
+            :product-id="product.id"
+            :release-id="release.id"
+        />
 
         <ChangeList :changes="history" kind="release" />
     </div>

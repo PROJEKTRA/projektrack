@@ -319,5 +319,20 @@
     "notes.version_of": "Versión {n}, {at}",
     "settings.internal_label": "Etiqueta de las tareas que no entran en las notas",
     "settings.internal_label_help": "Una tarea terminada con esta etiqueta no se ofrece para las notas.",
-    "toast.published": "Publicado"
+    "toast.published": "Publicado",
+    "burn.all": "Todo el trabajo",
+    "burn.day": "Día",
+    "burn.done": "Trabajo hecho",
+    "burn.down": "Lo que queda",
+    "burn.end": "Al ritmo de las últimas cuatro semanas terminaría el {day}. Es una estimación.",
+    "burn.failed": "No se pudo cargar el gráfico.",
+    "burn.left": "Trabajo restante",
+    "burn.nothing": "La versión aún no tiene trabajo que contar. Ponga tareas con estimación.",
+    "burn.table": "Tabla",
+    "burn.title": "El trabajo día a día",
+    "burn.up": "Todo y hecho",
+    "burn.why.done": "Todo está hecho.",
+    "burn.why.early": "Es pronto para estimar un final: hacen falta dos semanas de trabajo hecho.",
+    "burn.why.out": "Así estaba cuando salió la versión.",
+    "burn.why.still": "En las últimas cuatro semanas no se terminó nada, o muy poco para estimar."
 }

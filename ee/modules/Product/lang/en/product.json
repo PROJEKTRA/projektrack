@@ -319,5 +319,20 @@
     "notes.version_of": "Version {n}, {at}",
     "settings.internal_label": "Label of tasks that stay out of notes",
     "settings.internal_label_help": "A finished task with this label is not offered for the notes of a release.",
-    "toast.published": "Published"
+    "toast.published": "Published",
+    "burn.all": "All work",
+    "burn.day": "Day",
+    "burn.done": "Work done",
+    "burn.down": "What is left",
+    "burn.end": "At the pace of the last four weeks it would end on {day}. This is an estimate.",
+    "burn.failed": "The picture could not be loaded.",
+    "burn.left": "Work left",
+    "burn.nothing": "The release has no work to count yet. Put tasks with an estimate into it.",
+    "burn.table": "Table",
+    "burn.title": "Work day by day",
+    "burn.up": "All and done",
+    "burn.why.done": "Everything is done.",
+    "burn.why.early": "It is too early to estimate an end: that needs two weeks of finished work.",
+    "burn.why.out": "This is how it stood when the release went out.",
+    "burn.why.still": "Nothing was finished in the last four weeks, or too little for an estimate."
 }

@@ -277,6 +277,8 @@ Brojke broje zadatke projekata koje smijete otvoriti. Ako vaša firma prikazuje 
 
 **Izdanje je izašlo**: izaberite **Izdaj**, unesite stvarni dan (danas ili ranije) i recite gdje idu otvoreni zadaci. Stranica čuva koliko je završeno od svega planiranog i koliko dana je bilo kasnije ili ranije. Kasnije promjene zadataka to ne mijenjaju. Greškom? Isti dan **Vrati** ponovo otvara izdanje, sa zadacima koji su premješteni ili bez njih, dok bilješke nisu objavljene.
 
+**Posao iz dana u dan**: stranica izdanja pokazuje sav posao i završeni posao za svaki dan, pa se vidi i novi posao, a ne samo završeni. **Šta je ostalo** okreće sliku, **Tabela** pokazuje brojeve. Nakon dvije sedmice završenog posla stranica procjenjuje kraj prema tempu zadnje četiri sedmice. Kad je izdanje izašlo, slika ostaje kakva je bila tog dana.
+
 <!-- help: Product::Notes -->
 ## Napišite bilješke o izdanju
 

@@ -10,6 +10,8 @@ use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
 use Modules\Product\Http\BacklogApiController;
 use Modules\Product\Http\BacklogController;
+use Modules\Product\Http\BurnApiController;
+use Modules\Product\Http\BurnController;
 use Modules\Product\Http\GoalApiController;
 use Modules\Product\Http\GoalController;
 use Modules\Product\Http\InitiativeApiController;
@@ -73,6 +75,10 @@ $notes = [
     ['post', '{product}/releases/{release}/notes/proposal', 'propose', 'notes.propose', $manage],
 ];
 
+$burn = [
+    ['get', '{product}/releases/{release}/progress', 'days', 'releases.progress', $view],
+];
+
 $backlog = [
     ['get', '{product}/backlog', 'index', 'backlog.index', $view],
     ['put', '{product}/backlog/{issue}/place', 'move', 'backlog.move', $manage],
@@ -101,6 +107,7 @@ $pages = [
     [BacklogController::class, BacklogApiController::class, $backlog],
     [GoalController::class, GoalApiController::class, $goals],
     [ProductController::class, ProductApiController::class, $products],
+    [BurnController::class, BurnApiController::class, $burn],
     [NotesController::class, NotesApiController::class, $notes],
     [ReleaseController::class, ReleaseApiController::class, $releases],
     [InitiativeController::class, InitiativeApiController::class, $initiatives],

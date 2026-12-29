@@ -7,6 +7,8 @@
 
 namespace Modules\Work\Contracts;
 
+use Carbon\CarbonImmutable;
+
 /**
  * How much work there is and how much of it is done, counted in one place for all (ADR-0014). Epics and sub-tasks do
  * not count, as in a sprint. The answers are by project, because not everybody may open each of them. Points are
@@ -31,4 +33,13 @@ interface Figures
      * @return array<string, array<string, Figure>> release => project => figure
      */
     public function releases(array $releaseIds): array;
+
+    /**
+     * A release day by day, rebuilt backwards from the history of the tasks: who was in it at the end of each day, with
+     * the estimate and the state of that moment. A day ends as in the time zone of $until. At most 400 days.
+     *
+     * @param  string  $from  first day (Y-m-d)
+     * @return array<string, array<string, Figure>> day => project => figure, the oldest first
+     */
+    public function days(string $releaseId, CarbonImmutable $until, string $from): array;
 }

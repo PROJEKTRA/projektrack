@@ -67,17 +67,8 @@ final class Progress
     public function read(array $kept, User $user): array
     {
         $seen = $this->tasks->projectIds($user);
-        $by = $kept['projects'];
-        if ($seen !== null && ! $this->whole()) {
-            $by = array_intersect_key($by, array_flip($seen));
-        }
-        $sum = self::NOTHING;
-        foreach ($by as $w) {
-            $sum = [
-                'all' => $sum['all'] + $w['all'], 'done' => $sum['done'] + $w['done'], 'count' => $sum['count'] + $w['count'], 'done_count' => $sum['done_count'] + $w['done_count'], 'with' => $sum['with'] + $w['with'],
-                'first' => min($sum['first'] ?? $w['first'], $w['first'] ?? $sum['first']), 'last' => max($sum['last'], $w['last']),
-            ];
-        }
+        $by = $this->open($kept, $seen);
+        $sum = $this->sums($kept, $user);
 
         return [
             'unit' => $kept['unit'], 'all' => self::text($kept['unit'], $sum['all']), 'done' => self::text($kept['unit'], $sum['done']),
@@ -86,6 +77,36 @@ final class Progress
             'count' => $sum['count'], 'done_count' => $sum['done_count'], 'missing' => $sum['count'] - $sum['with'], 'first' => $sum['first'], 'last' => $sum['last'],
             'beyond' => $seen !== null && array_diff(array_keys($by), $seen) !== [],
         ];
+    }
+
+    /**
+     * The same as whole numbers, points in tenths.
+     *
+     * @param  Kept  $kept
+     * @return Weighed
+     */
+    public function sums(array $kept, User $user): array
+    {
+        $by = $this->open($kept, $this->tasks->projectIds($user));
+        $sum = self::NOTHING;
+        foreach ($by as $w) {
+            $sum = [
+                'all' => $sum['all'] + $w['all'], 'done' => $sum['done'] + $w['done'], 'count' => $sum['count'] + $w['count'], 'done_count' => $sum['done_count'] + $w['done_count'], 'with' => $sum['with'] + $w['with'],
+                'first' => min($sum['first'] ?? $w['first'], $w['first'] ?? $sum['first']), 'last' => max($sum['last'], $w['last']),
+            ];
+        }
+
+        return $sum;
+    }
+
+    /**
+     * @param  Kept  $kept
+     * @param  list<string>|null  $seen
+     * @return array<string, Weighed> the projects the person may read of
+     */
+    private function open(array $kept, ?array $seen): array
+    {
+        return $seen === null || $this->whole() ? $kept['projects'] : array_intersect_key($kept['projects'], array_flip($seen));
     }
 
     /**

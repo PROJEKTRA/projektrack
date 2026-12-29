@@ -319,5 +319,20 @@
     "notes.version_of": "Version {n}, {at}",
     "settings.internal_label": "Label der Vorgänge, die nicht in Notizen kommen",
     "settings.internal_label_help": "Ein erledigter Vorgang mit diesem Label wird nicht für die Notizen angeboten.",
-    "toast.published": "Veröffentlicht"
+    "toast.published": "Veröffentlicht",
+    "burn.all": "Gesamte Arbeit",
+    "burn.day": "Tag",
+    "burn.done": "Erledigte Arbeit",
+    "burn.down": "Was übrig ist",
+    "burn.end": "Im Tempo der letzten vier Wochen wäre es am {day} fertig. Das ist eine Schätzung.",
+    "burn.failed": "Das Bild konnte nicht geladen werden.",
+    "burn.left": "Übrige Arbeit",
+    "burn.nothing": "Das Release hat noch keine Arbeit zum Zählen. Nehmen Sie Vorgänge mit einer Schätzung hinein.",
+    "burn.table": "Tabelle",
+    "burn.title": "Arbeit Tag für Tag",
+    "burn.up": "Alles und erledigt",
+    "burn.why.done": "Alles ist erledigt.",
+    "burn.why.early": "Für eine Schätzung ist es zu früh: Dafür braucht es zwei Wochen erledigter Arbeit.",
+    "burn.why.out": "So stand es, als das Release herauskam.",
+    "burn.why.still": "In den letzten vier Wochen wurde nichts erledigt oder zu wenig für eine Schätzung."
 }

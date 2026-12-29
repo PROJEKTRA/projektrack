@@ -319,5 +319,20 @@
     "notes.version_of": "Version {n}, {at}",
     "settings.internal_label": "Étiquette des tâches absentes des notes",
     "settings.internal_label_help": "Une tâche terminée avec cette étiquette n’est pas proposée pour les notes.",
-    "toast.published": "Publié"
+    "toast.published": "Publié",
+    "burn.all": "Tout le travail",
+    "burn.day": "Jour",
+    "burn.done": "Travail fait",
+    "burn.down": "Ce qui reste",
+    "burn.end": "Au rythme des quatre dernières semaines, ce serait fini le {day}. C’est une estimation.",
+    "burn.failed": "L’image n’a pas pu être chargée.",
+    "burn.left": "Travail restant",
+    "burn.nothing": "La version n’a pas encore de travail à compter. Mettez-y des tâches estimées.",
+    "burn.table": "Tableau",
+    "burn.title": "Le travail jour après jour",
+    "burn.up": "Tout et fait",
+    "burn.why.done": "Tout est fait.",
+    "burn.why.early": "Il est trop tôt pour estimer une fin : il faut deux semaines de travail fait.",
+    "burn.why.out": "Voici la situation à la sortie de la version.",
+    "burn.why.still": "Rien n’a été fini ces quatre dernières semaines, ou trop peu pour estimer."
 }

@@ -27,7 +27,7 @@ final class ReleasePlan
 {
     private const array NOTED = ['name', 'version', 'description', 'state', 'starts_on', 'planned_on'];
 
-    public function __construct(private readonly History $history, private readonly AuditLog $audit, private readonly ProductTasks $tasks, private readonly Figures $figures, private readonly Progress $progress, private readonly ProductAutomation $automation, private readonly TenantContext $context) {}
+    public function __construct(private readonly History $history, private readonly AuditLog $audit, private readonly ProductTasks $tasks, private readonly Figures $figures, private readonly Progress $progress, private readonly ProductAutomation $automation, private readonly TenantContext $context, private readonly Burn $burn) {}
 
     public function find(Product $product, string $id): Release
     {
@@ -76,8 +76,9 @@ final class ReleasePlan
                 throw ValidationException::withMessages(['released_on' => __('product:errors.released_future')]);
             }
             $result = $this->progress->keep($product, $this->figures->releases([$release->id])[$release->id] ?? []);
+            $days = $this->burn->days($product, $release);
             $moved = $this->moveOpen($product, $release, $to, $actor);
-            $release->fill(['state' => 'released', 'released_on' => $day, 'closed_at' => now(), 'result' => $result, 'moved' => ['to' => $to, 'ids' => $moved]]);
+            $release->fill(['state' => 'released', 'released_on' => $day, 'closed_at' => now(), 'result' => $result, 'days' => $days, 'moved' => ['to' => $to, 'ids' => $moved]]);
             $this->history->save('release', $release, ['state', 'released_on'], $actor);
             $this->audit->record('product.released', $release, ['name' => $release->label(), 'product' => $product->key, 'day' => $day], $actor);
             $this->automation->released($product, $release, $actor->id);
@@ -101,7 +102,7 @@ final class ReleasePlan
             if ($tasks && $release->moved !== null) {
                 $this->tasks->bringBack($release->moved['ids'], $release->moved['to'], $release->id, $actor);
             }
-            $release->fill(['state' => 'in_progress', 'released_on' => null, 'closed_at' => null, 'result' => null, 'moved' => null]);
+            $release->fill(['state' => 'in_progress', 'released_on' => null, 'closed_at' => null, 'result' => null, 'days' => null, 'moved' => null]);
             $this->history->save('release', $release, ['state', 'released_on'], $actor);
             $this->audit->record('product.release_taken_back', $release, ['name' => $release->label(), 'product' => $product->key], $actor);
         }, 3);

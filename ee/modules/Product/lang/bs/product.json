@@ -319,5 +319,20 @@
     "notes.version_of": "Verzija {n}, {at}",
     "settings.internal_label": "Oznaka zadataka koji ne ulaze u bilješke",
     "settings.internal_label_help": "Završen zadatak s ovom oznakom se ne nudi za bilješke o izdanju.",
-    "toast.published": "Objavljeno"
+    "toast.published": "Objavljeno",
+    "burn.all": "Sav posao",
+    "burn.day": "Dan",
+    "burn.done": "Završen posao",
+    "burn.down": "Šta je ostalo",
+    "burn.end": "Tempom zadnje četiri sedmice završilo bi {day}. To je procjena.",
+    "burn.failed": "Slika se nije mogla učitati.",
+    "burn.left": "Preostali posao",
+    "burn.nothing": "Izdanje još nema posla za brojanje. Stavite u njega zadatke s procjenom.",
+    "burn.table": "Tabela",
+    "burn.title": "Posao iz dana u dan",
+    "burn.up": "Sve i završeno",
+    "burn.why.done": "Sve je završeno.",
+    "burn.why.early": "Prerano je za procjenu kraja: za to trebaju dvije sedmice završenog posla.",
+    "burn.why.out": "Ovako je bilo kad je izdanje izašlo.",
+    "burn.why.still": "U zadnje četiri sedmice ništa nije završeno, ili premalo za procjenu."
 }
