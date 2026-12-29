@@ -112,3 +112,11 @@ it('sends only the kinds the person keeps in the portal', function () {
     expect(($this->sent)())->toBe(0);
     $this->actingAs($this->lena)->get('/portal/settings')->assertInertia(fn (AssertableInertia $p) => $p->where('mails', ['solved']));
 });
+
+it('keeps the key of the link that stops mails out of the session', function () {
+    $path = deskStop();
+    auth()->logout();
+    session()->flush();
+    $this->get($path)->assertOk();
+    expect((string) json_encode(session()->all()))->not->toContain('service-desk');
+});

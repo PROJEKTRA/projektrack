@@ -7,7 +7,9 @@
 
 namespace Modules\ServiceDesk\Domain;
 
+use App\I18n\Strings;
 use App\Tenancy\BelongsToTenant;
+use App\Tenancy\TenantContext;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -49,6 +51,12 @@ class ServiceRequest extends Model
     public function label(): string
     {
         return "R-{$this->number}";
+    }
+
+    /** Words in place of the subject that tell nothing of it, in the language of the company. */
+    public function neutral(): string
+    {
+        return app(Strings::class)->get('servicedesk:neutral_subject', ['number' => $this->label()], app(TenantContext::class)->current()->default_locale);
     }
 
     /** Without a task it waits for a person to place it. */

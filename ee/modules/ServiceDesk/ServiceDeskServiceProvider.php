@@ -12,12 +12,16 @@ use App\Backup\QueuedMails;
 use App\DataReset\DataAreas;
 use App\Models\User;
 use App\Notifications\NoticeGuard;
+use App\Privacy\ContactRecords;
 use App\Privacy\PersonalRecords;
+use App\Users\PersonLeft;
+use App\Users\PersonReturned;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Crm\Contracts\ClientArchived;
 use Modules\Crm\Contracts\ClientPanel;
+use Modules\ServiceDesk\Domain\ContactRequests;
 use Modules\ServiceDesk\Domain\CustomerCard;
 use Modules\ServiceDesk\Domain\CustomerPart;
 use Modules\ServiceDesk\Domain\Desk;
@@ -40,6 +44,7 @@ class ServiceDeskServiceProvider extends ServiceProvider
         $this->app->bind(TaskPanel::class, CustomerPart::class);
         $this->app->bind(ClientPanel::class, CustomerCard::class);
         $this->app->tag([PersonalRequests::class], PersonalRecords::TAG);
+        $this->app->tag([ContactRequests::class], ContactRecords::TAG);
         $this->app->tag([QueuedCustomerMails::class], QueuedMails::TAG);
         $this->app->tag([RequestGuard::class], NoticeGuard::TAG);
     }
@@ -54,6 +59,9 @@ class ServiceDeskServiceProvider extends ServiceProvider
         Event::listen(Happened::class, fn (Happened $event) => $this->app->make(Requests::class)->onWork($event));
         Event::listen(TaskGone::class, fn (TaskGone $event) => $this->app->make(Requests::class)->onGone($event));
         Event::listen(ClientArchived::class, fn (ClientArchived $event) => $this->app->make(PortalAccounts::class)->closeAll($event->companyId, $event->actor));
+        // Also while the module is off: an access that ended stays ended.
+        Event::listen(PersonLeft::class, fn (PersonLeft $event) => $this->app->make(PortalAccounts::class)->personLeft($event->person, $event->by));
+        Event::listen(PersonReturned::class, fn (PersonReturned $event) => $this->app->make(PortalAccounts::class)->personReturned($event->person));
         Event::listen(PasswordReset::class, function (PasswordReset $event): void {
             // Only the link of an invitation: a reset of the password confirms no customer.
             if ($event->user instanceof User && config('fortify.passwords') === 'invites') {

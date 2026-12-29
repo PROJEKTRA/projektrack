@@ -497,11 +497,14 @@ final class Issues
 
     public function attach(Issue $issue, UploadedFile $upload, User $actor): IssueFile
     {
-        return DB::transaction(function () use ($issue, $upload, $actor): IssueFile {
+        // Before the transaction, which would take back the entry in the audit log that a file was refused as malware.
+        $checked = $this->files->check($upload, 'attachments', $actor, keep: true);
+
+        return DB::transaction(function () use ($issue, $upload, $actor, $checked): IssueFile {
             if (IssueFile::query()->where('issue_id', $issue->id)->count() >= self::MAX_FILES) {
                 throw ValidationException::withMessages(['file' => __('work:errors.files', ['limit' => self::MAX_FILES])]);
             }
-            $file = $this->files->store($upload, 'attachments', $actor);
+            $file = $this->files->store($upload, 'attachments', $actor, checked: $checked);
             $this->note($issue, 'file', null, $file->original_name, $actor);
 
             return IssueFile::query()->create(['issue_id' => $issue->id, 'file_id' => $file->id]);

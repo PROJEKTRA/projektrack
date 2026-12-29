@@ -67,6 +67,7 @@ Route::middleware(['web', 'auth', 'module:servicedesk', LeadStaffToDesk::class, 
         });
         Route::get('settings', 'settings')->name('settings.edit');
         Route::put('settings', 'saveSettings')->name('settings.update');
+        Route::post('second-step/later', 'declineSecondStep')->name('second_step.decline');
     });
     Route::controller(ConfirmController::class)->prefix('confirm/{account}')->whereUlid('account')->name('confirm.')->group(function () {
         Route::get('/', 'show')->name('show');

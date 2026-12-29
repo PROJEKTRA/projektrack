@@ -261,6 +261,7 @@
     "title": "Projekti",
     "top_level": "Najviši nivo",
     "errors.member_inactive": "Ova osoba je deaktivirana i ne može biti član projekta.",
+    "errors.member_customer": "Ovaj nalog pripada klijentu, pa ne može biti član projekta.",
     "view.label": "Prikaz radnih paketa",
     "view.list": "Lista",
     "view.board": "Ploča",

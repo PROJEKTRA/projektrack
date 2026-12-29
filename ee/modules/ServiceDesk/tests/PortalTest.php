@@ -5,6 +5,7 @@
  * Proprietary. Not part of the Community Edition.
  */
 
+use App\Files\MalwareScan;
 use App\I18n\Locales;
 use App\Models\AuditEntry;
 use App\Models\StoredFile;
@@ -217,4 +218,28 @@ it('answers 404 for every page of staff in this module, also when it stands in a
         $address = (string) preg_replace('/\{\w+\}/', $request->id, $address);
         expect($this->actingAs($this->lena)->call($page->methods()[0], "/{$address}")->getStatusCode())->toBe(404, $address);
     }
+});
+
+it('keeps in the audit log that a file with malware came from the portal, though nothing of the message is kept', function () {
+    $request = deskAsk($this->lena);
+    [$ours, $theirs] = stream_socket_pair(PHP_OS_FAMILY === 'Windows' ? STREAM_PF_INET : STREAM_PF_UNIX, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+    fwrite($theirs, "stream: Win.Test.Synthetic FOUND\0");
+    stream_socket_shutdown($theirs, STREAM_SHUT_WR);
+    app()->bind(MalwareScan::class, fn (): MalwareScan => new MalwareScan('unix:///fake', 5, fn () => $ours));
+    $this->actingAs($this->lena)->post('/portal/requests/1001/messages', ['body' => 'See picture', 'files' => [($this->png)('fault.png')]])
+        ->assertSessionHasErrors(['files' => 'fault.png: '.__('core:files.error_infected')]);
+
+    $entry = AuditEntry::query()->where('action', 'files.refused')->sole();
+    expect($entry->actor_id)->toBe($this->lena->id)->and((string) json_encode($entry->context))->toContain('infected')->not->toContain('fault')
+        ->and($request->messages()->count())->toBe(1)->and(StoredFile::query()->exists())->toBeFalse();
+});
+
+it('shows staff the name of a file without marks that disguise it', function () {
+    $kind = deskKind('Fault', [deskQuestion('file', 'Picture')]);
+    $question = $kind->questions[0]['id'];
+    $request = deskAsk($this->lena, 'Fault', ['request_type_id' => $kind->id, 'answer_files' => [$question => [($this->png)("fault\u{202E}gpj.png")]]]);
+    expect($request->answers[0]['value'])->toBe('faultgpj.png');
+
+    $refused = $this->actingAs($this->lena)->postJson("/portal/requests/{$request->number}/messages", ['files' => [UploadedFile::fake()->createWithContent("picture\u{202E}gnp.png", 'not a picture')]])->assertUnprocessable();
+    expect($refused->json('errors.files.0'))->toStartWith('picturegnp.png: ');
 });

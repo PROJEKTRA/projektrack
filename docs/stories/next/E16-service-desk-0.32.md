@@ -531,6 +531,8 @@ What exists: the reader of invoices by mail (`Mailboxes`, `Imap`, `MailMessage` 
 
 New: the parser reads text, ids and marks, beside the connection of S-1976; a lookup of contacts by address in the contract of Crm. A mail from a known contact becomes a request. Each mail counts once, by mailbox and id of the mail. Answers to a request are S-1999.
 
+Left by S-1982 for this story: `CustomerWords` hands out and erases by the account. A request or message that came by mail from a contact without an account is found by its address, and so is a mail that waits under "Unknown senders". Whoever builds this adds both to `CustomerWords::mailsTo` and `forgetMails`, with the scenario "Mails that wait" of S-1982 as the test. The same holds for a request that staff enter after a call (S-1972).
+
 ```gherkin
 Scenario: A new request
   Given Lena is the only contact with lena@example.com, at Demo d.o.o.
@@ -1241,6 +1243,8 @@ What exists: for people outside `ContactData` finds, hands out and erases by add
 
 New: the service desk speaks for its tables in both: requests, messages, files, mails that wait, account and its ties. The words of the person are removed; that a request existed, with its times and booked minutes, stays.
 
+Built on 29.12.2026, also for sent mails, the stop list, files, ends of ties and copies of the words in the task. Open: the scenario "Mails that wait", which needs the mailbox (S-1901).
+
 ```gherkin
 Scenario: The file
   When Amra asks for the data of lena@example.com
@@ -1656,6 +1660,8 @@ User story: As an administrator, I want limits on requests, messages and mails, 
 What exists: limits for sign-in, links and API in the application; 20 mails for each run, 200 files and 200 MB a day in the reader; one process of 300 seconds for each company.
 
 New: limits for each account (10 requests an hour, 60 messages an hour), for each sender by mail (20 a day for new requests) and for each company (500 mails a day); above the limit mails wait, they are not lost; a notice to the administrator once a day.
+
+From the security review of 29.12.2026 (L10): accounts of customers may add 100 MB a day each, and the whole company has 10,240 MB by default. Ten accounts fill that in about ten days, and then staff cannot upload either. This story gives the portal a share of its own (`config/uploads.php`, `MessageFiles`) and warns staff before it is full.
 
 ```gherkin
 Scenario: Usual work

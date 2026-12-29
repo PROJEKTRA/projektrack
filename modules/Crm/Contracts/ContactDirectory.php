@@ -19,4 +19,7 @@ interface ContactDirectory
 
     /** @return list<Person> contacts of the customer by name */
     public function of(string $companyId): array;
+
+    /** @return list<Person> contacts of all customers with exactly this address */
+    public function withAddress(string $email): array;
 }

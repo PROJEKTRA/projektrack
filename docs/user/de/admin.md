@@ -77,7 +77,7 @@ Das lässt sich nicht rückgängig machen. Ausgestellte Rechnungen, genehmigte L
 <!-- help: admin/ContactData -->
 ## Daten einer externen Person
 
-Ein Kontakt eines Kunden fragt, was Sie über ihn speichern, oder möchte entfernt werden? Diese Person hat kein Konto, deshalb suchen Sie nach der E-Mail-Adresse. Öffnen Sie **Benutzer** und wählen Sie **Daten einer externen Person**. Dafür brauchen Sie das Recht für Datenschutzanfragen (`core.data_requests.manage`) und eine Bestätigung Ihrer Identität.
+Ein Kontakt eines Kunden fragt, was Sie über ihn speichern, oder möchte entfernt werden? Suchen Sie nach der E-Mail-Adresse; es ist gleich, ob der Kontakt ein Konto im Kundenportal hat. Öffnen Sie **Benutzer** und wählen Sie **Daten einer externen Person**. Dafür brauchen Sie das Recht für Datenschutzanfragen (`core.data_requests.manage`) und eine Bestätigung Ihrer Identität.
 
 1. Geben Sie die **E-Mail-Adresse der Person** ein und wählen Sie **Suchen**. Die Seite zeigt je Bereich, was unter dieser Adresse gespeichert ist.
 2. Wählen Sie **Datei herunterladen** für ein ZIP mit einer lesbaren Datei je Bereich. Geben Sie es nur dieser Person.
@@ -85,7 +85,8 @@ Ein Kontakt eines Kunden fragt, was Sie über ihn speichern, oder möchte entfer
 
 - Was geht: der Kontakt bei Kunden und die Adresse an Links, Statusberichten und Angeboten, aus denen nichts wurde. Aus einem Angebot wurde nichts, wenn keine Version angenommen wurde und alle abgelehnt oder seit mehr als 90 Tagen abgelaufen sind. Offene Links für die Adresse enden.
 - Was als Nachweis bleibt: an wen Rechnungen, Mahnungen und offene oder angenommene Angebote gingen, mit ihren Links, wer um eine Freigabe gebeten wurde und was unterschrieben wurde.
-- Vor dem Entfernen warnt die Seite, wenn bei einem Kunden niemand mehr die Rechnungen bekäme, wenn eine Privatperson selbst Kunde ist und wenn ein Konto die Adresse nutzt. Das Konto bleibt unberührt.
+- Aus dem Kundenportal gehen auch das Konto, die Nachrichten, Antworten und Dateien der Person und die Adresse an E-Mails. Die Anfragen bleiben unter ihrer Nummer, mit "Ehemaliger Kontakt" und der gebuchten Zeit. Antworten Ihres Teams, Notizen und Texte zu gebuchter Zeit bleiben, ebenso Dateien, die jemand in den Vorgang kopiert hat.
+- Vor dem Entfernen warnt die Seite, wenn bei einem Kunden niemand mehr die Rechnungen bekäme, wenn eine Privatperson selbst Kunde ist und wenn jemand aus Ihrer Firma die Adresse nutzt. Das Konto einer Person Ihrer Firma bleibt unberührt. Für das Portal nennt sie noch offene Anfragen und Antworten, in denen der Name steht: Lesen Sie diese und entfernen Sie den Text, wenn nötig.
 
 Das Entfernen lässt sich nicht rückgängig machen. Der Name kann weiter auf Dokumenten, in Texten und in Sicherungen stehen. Nutzt die Person mehrere Adressen, suchen Sie nach jeder. Die Adresse steht weder in der Adresse einer Seite noch im Prüfprotokoll; das Protokoll hält fest, wer es wann getan hat, wie viele Einträge es in welchem Bereich waren und die Nummern der Kunden.
 
@@ -286,7 +287,7 @@ Gelöschte Vorgänge und Kommentare werden nach 90 Tagen endgültig entfernt. Ei
 
 Mit dem Modul **Service-Desk** stellen Kontakte Ihrer Kunden Anfragen in einem eigenen Portal. Jede Anfrage wird ein Vorgang, und Ihr Team beantwortet sie dort. Konten von Kunden kosten nichts: Sie zählen nicht als Personen Ihrer Lizenz.
 
-1. Öffnen Sie die Seite eines Kunden unter **Kunden**. Wählen Sie bei **Kundenportal** **Projekt festlegen**: Neue Anfragen dieses Kunden werden dort Vorgänge, im gewählten Arbeitspaket. Das Paket entscheidet, zu welchem Vertrag die Zeit gehört. Ohne Projekt warten Anfragen unter **Service-Desk**, bis jemand eines wählt.
+1. Öffnen Sie die Seite eines Kunden unter **Kunden**. Wählen Sie bei **Kundenportal** **Projekt festlegen**: Neue Anfragen dieses Kunden werden dort Vorgänge, im gewählten Arbeitspaket. Das Paket entscheidet, zu welchem Vertrag die Zeit gehört. Die Titel der Vorgänge lesen alle, die das Projekt sehen; am besten ist deshalb ein eigenes Projekt für Anfragen. Ohne Projekt warten Anfragen unter **Service-Desk**, bis jemand eines wählt.
 2. Wählen Sie neben einem Kontakt **Einladen**. Die Person bekommt eine E-Mail mit einem Link zum Festlegen des Passworts; er gilt 7 Tage. **Erneut senden** macht einen neuen Link und beendet den alten. Eine Adresse Ihrer Mitarbeitenden geht nicht.
 3. Ein Kontakt sieht nur die eigenen Anfragen. Setzen Sie **Sieht alle Anfragen des Kunden** für jemanden, der den Überblick braucht.
 4. **Service-Desk** > **Anfragearten**: Schreiben Sie für jede Art den Namen und bis zu 20 Fragen in den Sprachen Ihrer Kunden. Eine Frage kann ein eigenes Feld des Vorgangs füllen. **Wie der Kunde es sieht** zeigt das Formular vor dem Speichern. Ohne Arten bietet das Portal eine allgemeine Anfrage an.
@@ -294,7 +295,11 @@ Mit dem Modul **Service-Desk** stellen Kontakte Ihrer Kunden Anfragen in einem e
 
 Personen eines Kunden erreichen nur das Portal. Sie sehen nie Notizen, Kommentare, Schätzungen, Preise, Dateien des Vorgangs oder andere Kunden. Zum Prüfen öffnen Sie **Administration** > **Benutzer** und sehen das Programm mit den Augen dieser Person.
 
-**Konto schließen** meldet die Person sofort ab. Die Anfragen bleiben beim Kunden; wählen Sie, wer ab jetzt die Antworten bekommt. Wenn Sie einen Kunden archivieren, schließen sich alle seine Konten; das Programm fragt vorher. Ein Kontakt mit einer neuen Adresse meldet sich mit der alten an, bis Sie die neue einladen.
+Wer eingeladen hat, erfährt, wenn die Einladung angenommen wurde. Kontakten wird auf ihrer ersten Seite ein zweiter Schritt zum Anmelden angeboten; sie können **Jetzt nicht** wählen.
+
+**Konto schließen** meldet die Person sofort ab und beendet alle E-Mails. Die Anfragen bleiben beim Kunden; wählen Sie, wer ab jetzt die Antworten bekommt. Anfragen, die nur die anfragende Person sehen darf, werden nicht übergeben; das Programm sagt, wie viele es sind. Entfernen Sie einen Kontakt oder deaktivieren Sie das Konto unter **Benutzer**, enden Zugang und E-Mails ebenfalls. Ein unter **Benutzer** deaktiviertes Konto kann nur wieder einladen, wer Personen verwalten darf.
+
+Geht das Projekt eines Kunden an einen anderen Kunden, warten neue Anfragen unter **Service-Desk**, bis Sie ein Projekt wählen. Der Vorgang einer Anfrage, die nur die anfragende Person sehen darf, heißt "Anfrage" mit ihrer Nummer, denn den Titel lesen alle im Projekt. Wenn Sie einen Kunden archivieren, schließen sich alle seine Konten; das Programm fragt vorher. Ein Kontakt mit einer neuen Adresse meldet sich mit der alten an, bis Sie die neue einladen.
 
 Ein Text, der nicht in einer Nachricht stehen darf, zum Beispiel ein Passwort, wird auf der Seite der Anfrage mit **Text entfernen** gelöscht. Beide Seiten lesen dann, wann er entfernt wurde. Dafür braucht es das Recht **Portal einrichten**.
 

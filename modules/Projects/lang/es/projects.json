@@ -261,6 +261,7 @@
     "title": "Proyectos",
     "top_level": "Nivel superior",
     "errors.member_inactive": "Esta persona está desactivada y no puede unirse a un proyecto.",
+    "errors.member_customer": "Esta cuenta pertenece a un cliente, por eso no puede unirse a un proyecto.",
     "view.label": "Vista de los paquetes de trabajo",
     "view.list": "Lista",
     "view.board": "Tablero",

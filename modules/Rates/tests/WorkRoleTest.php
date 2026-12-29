@@ -293,3 +293,13 @@ it('does not tell the number of cost rates in the refusal to who may not see cos
     deleteRole($this->architect)->assertSessionHasErrors(['role' => __('rates:errors.role_in_use_hidden')]);
     expect(JobRole::query()->whereKey($this->architect->id)->exists())->toBeTrue();
 });
+
+it('offers neither accounts of customers nor the technical account for rates and work roles', function () {
+    $lena = User::factory()->create(['user_type' => 'portal', 'name' => 'Lena Synthetic']);
+    $robot = User::factory()->create(['user_type' => 'service', 'name' => 'Service desk']);
+    $this->actingAs($this->controller);
+    foreach (['/rates', '/rates/job-roles'] as $page) {
+        $people = array_column($this->get($page)->assertOk()->viewData('page')['props']['choices']['user'], 'value');
+        expect($people)->toContain($this->controller->id)->not->toContain($lena->id)->not->toContain($robot->id);
+    }
+});

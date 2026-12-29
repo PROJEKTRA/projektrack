@@ -3,15 +3,18 @@
     Proprietary. Not part of the Community Edition.
 -->
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import PortalController from '@/actions/Modules/ServiceDesk/Http/PortalController';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/i18n/formats';
+import { edit as security } from '@/routes/security';
 import PublicBadge from '../../components/PublicBadge.vue';
 
 /** What a customer asked, the open requests first (S-1895). */
 defineProps<{
     welcome: string;
+    /** Until the person has set one up or said no. */
+    offerSecondStep: boolean;
     /** Null for who sees only the own requests: there is nothing to choose. */
     show: 'all' | 'mine' | null;
     severalCompanies: boolean;
@@ -35,6 +38,13 @@ const to = (show: string | null, page: number) =>
     PortalController.index.url({
         query: { ...(show ? { show } : {}), page },
     });
+
+const later = () =>
+    router.post(
+        PortalController.declineSecondStep.url(),
+        {},
+        { preserveScroll: true },
+    );
 </script>
 
 <template>
@@ -43,6 +53,32 @@ const to = (show: string | null, page: number) =>
     <p class="break-words whitespace-pre-wrap" dir="auto" data-test="welcome">
         {{ welcome || $t('servicedesk:portal.welcome') }}
     </p>
+
+    <section
+        v-if="offerSecondStep"
+        class="space-y-3 rounded-lg border p-4 text-sm"
+        :aria-label="$t('servicedesk:portal.second_step.title')"
+        data-test="second-step"
+    >
+        <h2 class="font-medium">
+            {{ $t('servicedesk:portal.second_step.title') }}
+        </h2>
+        <p>{{ $t('servicedesk:portal.second_step.text') }}</p>
+        <div class="flex flex-wrap gap-2">
+            <Button as-child size="sm"
+                ><Link :href="security.url()" data-test="second-step-set-up">{{
+                    $t('servicedesk:portal.second_step.set_up')
+                }}</Link></Button
+            >
+            <Button
+                size="sm"
+                variant="outline"
+                data-test="second-step-later"
+                @click="later"
+                >{{ $t('servicedesk:portal.second_step.later') }}</Button
+            >
+        </div>
+    </section>
 
     <section
         v-if="news.length > 0"

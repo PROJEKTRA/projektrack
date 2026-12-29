@@ -63003,6 +63003,10 @@
                                                     "open_requests": {
                                                         "type": "integer"
                                                     },
+                                                    "private_requests": {
+                                                        "type": "integer",
+                                                        "description": "Those of the open requests only the requester may see. They are never handed over."
+                                                    },
                                                     "account": {
                                                         "type": [
                                                             "object",
@@ -63180,6 +63184,10 @@
                                                     "open_requests": {
                                                         "type": "integer"
                                                     },
+                                                    "private_requests": {
+                                                        "type": "integer",
+                                                        "description": "Those of the open requests only the requester may see. They are never handed over."
+                                                    },
                                                     "account": {
                                                         "type": [
                                                             "object",
@@ -63341,7 +63349,7 @@
                 "tags": [
                     "servicedesk"
                 ],
-                "summary": "Close the account of a contact for this customer. \"contact_id\" takes over the open requests.",
+                "summary": "Close the account of a contact for this customer. \"contact_id\" takes over the open requests, except those only the requester may see.",
                 "x-scope": "servicedesk:write",
                 "responses": {
                     "200": {
@@ -63390,6 +63398,10 @@
                                                     },
                                                     "open_requests": {
                                                         "type": "integer"
+                                                    },
+                                                    "private_requests": {
+                                                        "type": "integer",
+                                                        "description": "Those of the open requests only the requester may see. They are never handed over."
                                                     },
                                                     "account": {
                                                         "type": [
@@ -63604,6 +63616,10 @@
                                                     "open_requests": {
                                                         "type": "integer"
                                                     },
+                                                    "private_requests": {
+                                                        "type": "integer",
+                                                        "description": "Those of the open requests only the requester may see. They are never handed over."
+                                                    },
                                                     "account": {
                                                         "type": [
                                                             "object",
@@ -63814,6 +63830,10 @@
                                                     },
                                                     "open_requests": {
                                                         "type": "integer"
+                                                    },
+                                                    "private_requests": {
+                                                        "type": "integer",
+                                                        "description": "Those of the open requests only the requester may see. They are never handed over."
                                                     },
                                                     "account": {
                                                         "type": [

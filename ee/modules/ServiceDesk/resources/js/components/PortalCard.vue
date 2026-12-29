@@ -31,6 +31,8 @@ export type PortalContact = {
     } | null;
     other_address: boolean;
     open_requests: number;
+    /** Those of them that nobody else at the customer may read. */
+    private_requests: number;
 };
 
 const props = defineProps<{
@@ -259,8 +261,22 @@ const others = computed(() =>
         @update:open="(open) => !open && (closing = null)"
         @submit="close"
     >
+        <p
+            v-if="(closing?.private_requests ?? 0) > 0"
+            class="text-sm sm:col-span-2"
+            role="note"
+            data-test="private-stay"
+        >
+            {{
+                $t('servicedesk:card.close_private', {
+                    count: closing?.private_requests ?? 0,
+                })
+            }}
+        </p>
         <SelectField
-            v-if="(closing?.open_requests ?? 0) > 0"
+            v-if="
+                (closing?.open_requests ?? 0) > (closing?.private_requests ?? 0)
+            "
             v-model="closeForm.contact_id"
             class="sm:col-span-2"
             name="contact_id"

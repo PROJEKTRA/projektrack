@@ -10,6 +10,7 @@ namespace Modules\Projects\Domain;
 use App\Audit\AuditLog;
 use App\Authorization\Permissions;
 use App\Authorization\RoleManager;
+use App\Authorization\UserType;
 use App\Models\ProjectRole;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -38,6 +39,10 @@ final class Members
             // One of several places of a template: say which.
             throw_if($field !== 'user_id', ValidationException::withMessages([$field => __('projects:errors.member_role', ['role' => $role->label()])]));
             abort(403);
+        }
+        // The lists offer none of these: the project belongs to the company, not to an account of a customer.
+        if (in_array($person->user_type, [UserType::Portal, UserType::Service], true)) {
+            throw ValidationException::withMessages([$field => __('projects:errors.member_customer')]);
         }
         // A leaver joins no project (BL-071).
         if ($person->deactivated_at !== null) {

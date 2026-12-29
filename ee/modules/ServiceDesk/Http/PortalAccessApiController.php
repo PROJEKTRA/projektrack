@@ -24,7 +24,7 @@ class PortalAccessApiController extends Controller
 
     private const array CARD = ['type' => 'object', 'required' => ['contacts', 'places'], 'properties' => [
         'contacts' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => [
-            'contact_id' => self::NONE, 'name' => self::TEXT, 'email' => self::NONE, 'state' => ['type' => 'string', 'enum' => ['none', 'invited', 'active', 'closed']], 'other_address' => ['type' => 'boolean', 'description' => 'The contact has another address now than the account.'], 'open_requests' => ['type' => 'integer'],
+            'contact_id' => self::NONE, 'name' => self::TEXT, 'email' => self::NONE, 'state' => ['type' => 'string', 'enum' => ['none', 'invited', 'active', 'closed']], 'other_address' => ['type' => 'boolean', 'description' => 'The contact has another address now than the account.'], 'open_requests' => ['type' => 'integer'], 'private_requests' => ['type' => 'integer', 'description' => 'Those of the open requests only the requester may see. They are never handed over.'],
             'account' => ['type' => ['object', 'null'], 'properties' => ['id' => self::TEXT, 'email' => self::TEXT, 'sees_all' => ['type' => 'boolean'], 'invited_at' => ['type' => 'string', 'format' => 'date-time'], 'closed_at' => self::NONE]],
         ]]],
         'places' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['request_type_id' => self::NONE, 'project_id' => self::TEXT, 'work_package_id' => self::NONE, 'project' => self::TEXT, 'package' => self::NONE]]],
@@ -54,7 +54,7 @@ class PortalAccessApiController extends Controller
         return $this->card($request, $company, $card);
     }
 
-    #[ApiOperation(summary: 'Close the account of a contact for this customer. "contact_id" takes over the open requests.', scope: 'servicedesk:write', permission: 'servicedesk.portal.invite', response: self::CARD, request: ['type' => 'object', 'properties' => ['contact_id' => self::NONE]], tag: 'servicedesk')]
+    #[ApiOperation(summary: 'Close the account of a contact for this customer. "contact_id" takes over the open requests, except those only the requester may see.', scope: 'servicedesk:write', permission: 'servicedesk.portal.invite', response: self::CARD, request: ['type' => 'object', 'properties' => ['contact_id' => self::NONE]], tag: 'servicedesk')]
     public function close(Request $request, string $company, string $account, PortalAccounts $accounts, CustomerCard $card): JsonResponse
     {
         PortalAccessController::closed($request, $company, $account, $accounts, $this->currentUser($request));

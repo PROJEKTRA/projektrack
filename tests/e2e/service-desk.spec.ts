@@ -126,4 +126,13 @@ test('a request goes from the portal to the task and its answer back', async ({
         await portal.goto(path);
         await fits(portal, shot);
     }
+
+    // The second step to sign in is offered until the person says "not now" (S-1893).
+    await portal.goto('/portal');
+    await portal.getByTestId('second-step').getByRole('button').focus();
+    await portal.keyboard.press('Enter');
+    await expect(portal.getByTestId('second-step')).toHaveCount(0);
+    await portal.reload();
+    await expect(portal.locator('h1').first()).toBeVisible();
+    await expect(portal.getByTestId('second-step')).toHaveCount(0);
 });

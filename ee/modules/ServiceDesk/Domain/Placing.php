@@ -43,7 +43,8 @@ final readonly class Placing
         if ($place === null) {
             return;
         }
-        if (! in_array($place->project_id, array_column($this->projects->active(), 'id'), true)) {
+        // Also a project that belongs to another customer now: its time would land on the invoice of that one.
+        if (! array_any($this->projects->active(), fn (array $p): bool => $p['id'] === $place->project_id && $p['company_id'] === $request->company_id)) {
             // Only whoever changes the row tells: two requests at once are one notice.
             if (ServicePlace::query()->whereKey($place->id)->whereNull('told_at')->update(['told_at' => now()]) === 1) {
                 $this->notices->placeClosed($request, $place->project_id);
@@ -110,7 +111,8 @@ final readonly class Placing
                 }
             }
             $task = $this->tasks->create($projectId, [
-                'title' => $locked->subject, 'issue_type_id' => $type?->issue_type_id, 'priority' => $type->priority ?? 'normal', 'work_package_id' => $packageId, 'fields' => $fields,
+                // Everybody in the project reads the title of a task.
+                'title' => $locked->only_requester ? $locked->neutral() : $locked->subject, 'issue_type_id' => $type?->issue_type_id, 'priority' => $type->priority ?? 'normal', 'work_package_id' => $packageId, 'fields' => $fields,
             ], $author);
             $facts = $this->tasks->facts([$task])[$task];
             // What the customer reads stays while the conversation is further than a new task.

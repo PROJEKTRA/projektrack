@@ -196,7 +196,7 @@ final readonly class People
     public function change(User $actor, string $id, array $input): User
     {
         $person = User::query()->findOrFail($id);
-        abort_if($person->id === $actor->id || $person->user_type === UserType::Portal || $person->anonymized_at !== null, 403);
+        abort_if($person->id === $actor->id || in_array($person->user_type, [UserType::Portal, UserType::Service], true) || $person->anonymized_at !== null, 403);
         /** @var array{roles: list<string>, name?: string, email?: string} $data */
         $data = Validator::make(self::lower($input), [
             'roles' => ['present', 'list', 'max:10'], 'roles.*' => ['ulid', 'distinct'],
@@ -255,7 +255,7 @@ final readonly class People
     public function describe(User $actor, string $id, array $input): User
     {
         $person = User::query()->findOrFail($id);
-        abort_if($person->user_type === UserType::Portal || $person->anonymized_at !== null, 403);
+        abort_if(in_array($person->user_type, [UserType::Portal, UserType::Service], true) || $person->anonymized_at !== null, 403);
         $words = ['sometimes', 'list', 'max:30'];
         $word = ['required', 'string', 'max:60', 'not_regex:/[\r\n]/'];
         /** @var array{skills?: list<string>, languages?: list<string>} $data */
@@ -354,6 +354,7 @@ final readonly class People
             $this->sessions->endAll($locked);
             $this->links->revokeAllBy($locked, $actor);
             $this->audit->record('users.deactivated', $locked, [], $actor);
+            event(new PersonLeft($locked, $actor));
         });
     }
 

@@ -19,10 +19,12 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Laravel\Fortify\Features;
 use Modules\ServiceDesk\Domain\Desk;
 use Modules\ServiceDesk\Domain\MailStops;
 use Modules\ServiceDesk\Domain\MessageFiles;
 use Modules\ServiceDesk\Domain\People;
+use Modules\ServiceDesk\Domain\PortalAccount;
 use Modules\ServiceDesk\Domain\PortalNotice;
 use Modules\ServiceDesk\Domain\Requests;
 use Modules\ServiceDesk\Domain\RequestType;
@@ -52,6 +54,7 @@ class PortalController extends Controller
 
         return Inertia::render('ServiceDesk::portal/Home', [
             'welcome' => $this->desk->text($this->desk->settings()->welcome),
+            'offerSecondStep' => Features::canManageTwoFactorAuthentication() && ! $this->visitor->user()->hasEnabledTwoFactorAuthentication() && ! array_any($this->visitor->ties(), fn (PortalAccount $tie): bool => $tie->second_step_declined),
             // Only somebody who sees requests of colleagues can choose the own ones.
             'show' => array_any($this->visitor->ties(), fn ($tie): bool => $tie->sees_all) ? ($mine ? 'mine' : 'all') : null,
             'severalCompanies' => count($companies) > 1, 'hasCompany' => $companies !== [],
@@ -167,6 +170,14 @@ class PortalController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('servicedesk:portal.saved')]);
 
         return to_route('portal.settings.edit');
+    }
+
+    /** "Not now" is kept for all customers of the person; the page of the sign-in still has it. */
+    public function declineSecondStep(): RedirectResponse
+    {
+        PortalAccount::query()->where('user_id', $this->visitor->user()->id)->update(['second_step_declined' => true]);
+
+        return to_route('portal.home');
     }
 
     /** @return array{number: int, label: string, subject: string, status: string, arrived_at: string, company: string, kind: string|null} */

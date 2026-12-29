@@ -46,9 +46,7 @@ class PortalInvitation extends ResetPasswordLink
                 ->greeting($strings->get('servicedesk:portal.mail.greeting', $words, $locale))
                 ->line($strings->get($this->confirm === null ? 'servicedesk:portal.mail.invitation.body' : 'servicedesk:portal.mail.invitation.second', $words, $locale))
                 ->action($strings->get($this->confirm === null ? 'servicedesk:portal.mail.invitation.action' : 'servicedesk:portal.mail.invitation.confirm', [], $locale), $this->confirm === null ? $this->resetUrl($notifiable).'&invite=1' : url($this->confirm));
-            if ($this->confirm === null) {
-                $mail->line($strings->get('servicedesk:portal.mail.invitation.days', ['count' => InvitationLink::DAYS, ...$words], $locale));
-            }
+            $mail->line($strings->get('servicedesk:portal.mail.invitation.days', ['count' => InvitationLink::DAYS, ...$words], $locale));
 
             return $mail->salutation(is_string($words['brand']) ? $words['brand'] : '');
         });
