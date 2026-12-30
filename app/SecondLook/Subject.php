@@ -17,8 +17,9 @@ final readonly class Subject
      * @param  string  $mark  a hash of all the person has to look at
      * @param  int  $amountMinor  what counts for the limit; its sign does not
      * @param  string  $name  the number of the document, or what stands for it
-     * @param  list<string>  $authors  who wrote it and who changed it last
+     * @param  list<string>  $authors  who wrote it and who changed it
      * @param  array<string, mixed>  $details
+     * @param  int|null  $version  where a document has them
      */
     public function __construct(
         public string $module,
@@ -31,5 +32,6 @@ final readonly class Subject
         public string $url,
         public array $authors,
         public array $details = [],
+        public ?int $version = null,
     ) {}
 }

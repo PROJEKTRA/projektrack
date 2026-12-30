@@ -113,6 +113,9 @@ class E2eSeeder extends Seeder
         // Rules and service accounts of 0.33 (tests/e2e/rules.spec.ts), each user for one test.
         'p33' => ['email' => 'e2e-p33@example.test', 'secret' => 'RULESWITHOUTAMAN', 'locale' => 'bs'],
         'p33ar' => ['email' => 'e2e-p33ar@example.test', 'secret' => 'RULESFROMTHERIGH', 'locale' => 'ar'],
+        // Release 0.35: a product from its goal to a shared roadmap, also from right to left.
+        'p35' => ['email' => 'e2e-p35@example.test', 'secret' => 'PRODUCTWITHAGOAL', 'locale' => 'bs'],
+        'p35ar' => ['email' => 'e2e-p35ar@example.test', 'secret' => 'PRODUCTFROMRIGHT', 'locale' => 'ar'],
         'p16fa' => ['email' => 'e2e-p16fa@example.test', 'secret' => 'PAGEFIELDSADMINA', 'locale' => 'bs'],
         'p16fv' => ['email' => 'e2e-p16fv@example.test', 'secret' => 'PAGEFIELDSVIEWER', 'locale' => 'bs'],
         'p16pa' => ['email' => 'e2e-p16pa@example.test', 'secret' => 'PAGEPORTFOLIOADM', 'locale' => 'bs'],
@@ -381,7 +384,7 @@ class E2eSeeder extends Seeder
         ], sodium_crypto_sign_secretkey($pair)));
         app()->forgetScopedInstances();
 
-        foreach (['ai', 'einvoice_inbound', 'command_window', 'automation', 'automation_pro'] as $module) {
+        foreach (['ai', 'einvoice_inbound', 'command_window', 'automation', 'automation_pro', 'product'] as $module) {
             app(TenantModules::class)->enable($module);
         }
         // The model of the assistant is a small server inside its test (tests/e2e/assistant.spec.ts).
@@ -400,7 +403,7 @@ class E2eSeeder extends Seeder
         DB::table('portal_accounts')->insert($row(['user_id' => $anna->id, 'contact_id' => $contact->id, 'sees_all' => false, 'invited_by' => $desk->id, 'invited_at' => now(), 'confirmed_at' => now()]));
         DB::table('service_places')->insert($row(['project_id' => $project->id]));
 
-        foreach (['automation_pro', 'automation', 'command_window', 'einvoice_inbound', 'ai', 'servicedesk'] as $module) {
+        foreach (['product', 'automation_pro', 'automation', 'command_window', 'einvoice_inbound', 'ai', 'servicedesk'] as $module) {
             app(TenantModules::class)->disable($module);
         }
         DB::table('instance_licenses')->update(['is_active' => false]);

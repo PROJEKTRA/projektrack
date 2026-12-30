@@ -17,6 +17,8 @@ use Modules\Work\Contracts\Tasks;
 /**
  * Requests as staff see them. A request with a task is seen by whoever sees its project; one without has no project
  * to protect it and is seen only by who works on requests (ADR-0012).
+ *
+ * @phpstan-import-type Next from Clocks
  */
 final readonly class RequestReader
 {
@@ -26,21 +28,20 @@ final readonly class RequestReader
 
     public const string REPLY = 'servicedesk.reply_public';
 
-    public function __construct(private Tasks $tasks, private CompanyDirectory $companies, private Permissions $permissions, private Desk $desk, private History $history, private PortalAccounts $accounts) {}
+    public function __construct(private Tasks $tasks, private CompanyDirectory $companies, private Permissions $permissions, private Desk $desk, private History $history, private PortalAccounts $accounts, private Clocks $clocks) {}
 
-    /** @return Builder<ServiceRequest> requests with a task the person sees */
-    public function placed(User $user): Builder
+    /** @return Builder<ServiceRequest> every request the person sees: all lists, numbers and ways from one to the next start here */
+    public function seen(User $user): Builder
     {
-        $query = ServiceRequest::query()->whereNotNull('issue_id')->where('task_gone', false);
         $projects = $this->tasks->projectIds($user);
+        $agent = $this->permissions->allows($user, self::AGENT);
 
-        return $projects === null ? $query : $query->whereIn('project_id', $projects);
-    }
-
-    /** @return Builder<ServiceRequest> requests that wait for a project */
-    public function unplaced(): Builder
-    {
-        return ServiceRequest::query()->where(fn (Builder $q) => $q->whereNull('issue_id')->orWhere('task_gone', true));
+        return ServiceRequest::query()->where(fn (Builder $any) => $any
+            ->where(function (Builder $placed) use ($projects): void {
+                $placed->whereNotNull('issue_id')->where('task_gone', false);
+                $projects === null || $placed->whereIn('project_id', $projects);
+            })
+            ->when($agent, fn (Builder $q) => $q->orWhere(RequestFilter::unplaced(...))));
     }
 
     public function find(string $id, User $user): ServiceRequest
@@ -54,7 +55,7 @@ final readonly class RequestReader
 
     /**
      * @param  iterable<ServiceRequest>  $requests
-     * @return list<array{id: string, number: string, subject: string, company: string, requester: string, public_status: string, arrived_at: string, task: array{id: string, key: string, status: string, assignee: string|null}|null, type: string|null}>
+     * @return list<array{id: string, number: string, subject: string, company: string, requester: string, public_status: string, arrived_at: string, task: array{id: string, key: string, status: string, assignee: string|null, project_id: string}|null, type: string|null, priority: string, clock: Next|null}>
      */
     public function rows(iterable $requests): array
     {
@@ -67,13 +68,16 @@ final readonly class RequestReader
         $tasks = $this->tasks->facts(array_values(array_filter(array_map(fn (ServiceRequest $r): ?string => $r->unplaced() ? null : $r->issue_id, $list))));
         $types = RequestType::query()->whereIn('id', array_filter(array_map(fn (ServiceRequest $r): ?string => $r->request_type_id, $list)))->get()->keyBy('id');
 
-        return array_map(function (ServiceRequest $r) use ($companies, $names, $tasks, $types): array {
+        $clocks = $this->clocks->next(array_map(fn (ServiceRequest $r): string => $r->id, $list));
+
+        return array_map(function (ServiceRequest $r) use ($companies, $names, $tasks, $types, $clocks): array {
             $task = $tasks[(string) $r->issue_id] ?? null;
 
             return [
                 'id' => $r->id, 'number' => $r->label(), 'subject' => $r->subject, 'company' => $companies[$r->company_id] ?? '', 'requester' => $names[(string) $r->requester_id] ?? $r->requester_name ?? '',
                 'public_status' => $r->public_status, 'arrived_at' => $r->arrived_at->toIso8601String(), 'type' => $r->request_type_id === null ? null : $this->desk->text($types->get($r->request_type_id)->name ?? null),
-                'task' => $task === null ? null : ['id' => $task['id'], 'key' => $task['key'], 'status' => $task['status_name'], 'assignee' => $task['assignee']],
+                'task' => $task === null ? null : ['id' => $task['id'], 'key' => $task['key'], 'status' => $task['status_name'], 'assignee' => $task['assignee'], 'project_id' => $task['project_id']],
+                'priority' => $task['priority'] ?? $types->get((string) $r->request_type_id)->priority ?? 'normal', 'clock' => $clocks[$r->id] ?? null,
             ];
         }, $list);
     }
@@ -90,16 +94,34 @@ final readonly class RequestReader
 
         return [
             ...$this->rows([$request])[0],
-            'company_id' => $request->company_id, 'answers' => array_map(fn (array $a): array => ['label' => $a['label'], 'value' => $a['value']], $request->answers ?? []),
-            'only_requester' => $request->only_requester, 'solved_at' => $request->solved_at?->toIso8601String(),
-            'messages' => $this->messages($request), 'mails_stopped' => $address !== null && MailStops::silent($address, $request->id), 'history' => $this->history->of($request),
+            'company_id' => $request->company_id, 'contact_id' => $request->contact_id, 'channel' => $request->channel, 'entered_by' => People::names([$request->entered_by])[(string) $request->entered_by] ?? null, 'answers' => array_map(fn (array $a): array => ['label' => $a['label'], 'value' => $a['value']], $request->answers ?? []),
+            'only_requester' => $request->only_requester, 'solved_at' => $request->solved_at?->toIso8601String(), 'said_solved_at' => $request->said_solved_at?->toIso8601String(), 'follows' => $this->follows($request, $user),
+            'messages' => $this->messages($request), 'mails_stopped' => $address !== null && MailStops::silent($address, $request->id), 'nobody_reads' => $this->accounts->nobodyReads($request), 'history' => $this->history->of($request),
+            'time' => $this->tasks->time($task['id'] ?? null, $user), 'clocks' => $this->clocks->of($request),
+            'steps' => $task === null ? [] : $this->tasks->steps($task['id'], $user),
             'staff_names' => $this->desk->settings()->staff_names,
             'may' => [
                 'reply' => $this->permissions->allows($user, self::REPLY), 'place' => $request->unplaced() && $this->permissions->allows($user, self::AGENT),
+                'contact' => $request->contact_id === null && $this->permissions->allows($user, self::AGENT),
+                'take' => $task !== null && $task['assignee_id'] === null && $this->mayTake($task['project_id'], $user),
                 'note' => $task !== null && $this->tasks->may($user, 'work.comment', $task['project_id']), 'remove' => $this->permissions->allows($user, 'servicedesk.portal.manage'),
                 'attach' => $task !== null && $this->tasks->may($user, 'work.edit', $task['project_id']),
             ],
         ];
+    }
+
+    /** @return array{id: string|null, number: string}|null the closed request this one is about; an address only for who sees it */
+    private function follows(ServiceRequest $request, User $user): ?array
+    {
+        $before = $request->follows_id === null ? null : ServiceRequest::query()->find($request->follows_id);
+
+        return $before === null ? null : ['id' => $this->seen($user)->whereKey($before->id)->exists() ? $before->id : null, 'number' => $before->label()];
+    }
+
+    /** Whoever works on requests takes one that nobody holds, by the same rights as on the page of the task. */
+    public function mayTake(string $projectId, User $user): bool
+    {
+        return $this->permissions->allows($user, self::AGENT) && ($this->tasks->may($user, 'work.transition', $projectId) || $this->tasks->may($user, 'work.assign', $projectId));
     }
 
     /** @return list<array{id: string, side: string, author: string, body: string|null, removed_at: string|null, removed_by: string|null, at: string, files: list<array{id: string, name: string, bytes: int, scanned: bool}>}> */

@@ -177,19 +177,33 @@ You hear of changes to tasks you work on, created or commented. **Stop watching*
 
 If your company books time, the task has a section **Time**: enter the day and the hours and click **Book time**. If you have several job roles in the project, choose one under **Job role**; the usual one is already chosen. The time goes into your timesheet, on the work package of the task. You submit it there with the rest of the week. **Remove** takes it back as long as it was not submitted. The name of the task then leaves the text in your timesheet too, unless other time of the same task still stands there. What you wrote yourself stays.
 
-<!-- help: ServiceDesk::Requests ServiceDesk::Request -->
+<!-- help: ServiceDesk::Requests ServiceDesk::Request ServiceDesk::Enter -->
 ## Answer requests of customers
 
-If the module **Service desk** is on and you may see it, **Service desk** lists the requests of customers in your projects.
+If the module **Service desk** is on and you may see it, **Service desk** shows the requests of customers in your projects, sorted into queues.
 
-1. Open a request. It is a task like any other: take it over, change its status, book time.
+- **New** is what nobody has yet, the oldest first. **Mine** is what you have, **Waiting for the customer** is where the next word is theirs. The number says how many are in each.
+- **Take it** makes you the assignee. If two people choose the same request, one gets it and the other reads who has it.
+- Open a request from a queue and go on with **Next request**, without going back to the list. When you take it, it leaves **New**, and the way goes on from there.
+- **New request**: enter a request while the customer is on the phone. Choose customer and contact, write what they said and set the time of the call: the request counts from then. If the caller is no contact, write their name and add the contact later on the page of the request. The customer reads it in the portal with the note **entered by the team**.
+
+1. Open a request. Above stand the steps of its task, such as moving it to the next status. Everything else is on the page of the task: **Open task**.
 2. The part **Request of the customer** shows who asked, the answers of the form and all messages.
 3. **Reply to the customer** is read by the customer, in the portal and by mail. It cannot be changed or taken back; write a second reply to correct something. Tick **We wait for an answer of the customer** when you asked something.
-4. A comment of the task is an internal note. The customer never sees it.
+4. **Internal note** is a comment of the task. The customer never sees it.
+5. **Time**: type the minutes, for example 45, and **Book time**. They go into your timesheet, onto the work package of the request, and from there into the service report and the invoice, once. The report says "R-1042: Printer does not print", or your note instead of the subject. For a request that is only for who asked, it says only the number. While the request has no project, choose it here too: your minutes stay. The customer sees no time in the portal.
 
 If somebody else has answered while you were writing, you see that answer first and then send yours again. A file of the customer goes to the files of the task with **Add to the task**; files of the task never go to the customer by themselves.
 
-**Waits for a project** lists requests of customers without a project. Open one, choose project and work package, and **Put into a project**. **History** shows who did what and when.
+**Search** finds a request by its number, the customer, who asked, or a word in the subject, the messages and the internal notes; so does the search of the program, where R-1042 leads straight to it. **More filters** narrows the list down, for example to one customer and **Older than** 7 days. Keep such a list under a name and put it on your start page. **Export** writes what is shown into a file.
+
+**Time left**: if your company has set service times, a request shows how much time is left for the first reply and for the solution, and the list has the column **Next target**. What is due first stands at the top. Only the hours of service count. The first message to the customer ends the time for the first reply; an internal note does not. While the request waits for the customer, the time stands still, and it goes on when they answer. You get one notice before the time runs out and one when it has run out. A target that was missed stays missed, also when you solve the request later. If the priority changes, the new target counts, less the minutes used so far. Customers never see any of this.
+
+**The customer says so**: in the portal a customer can choose **It is solved**. The request closes and you get a notice. If the workflow asks for something before closing, such as a comment, the request stays with you with the note **Customer: solved** and its time stands still until you close the task. With **Not solved** the customer opens a closed request again: you have it again, and the time goes on where it stood. When that is no longer possible, the customer sends a new request, and it names the old one. A message after closing is kept, and the request stays closed; open the task again if there is more to do.
+
+**To be placed** lists requests of customers without a project. Open one, choose project and work package, and **Put into a project**. **History** shows who did what and when.
+
+Keys: **/** goes to the search. **j** and **k** go to the next request and the one before, in the list and on a request. **t** takes it, **r** replies to the customer, **m** writes an internal note, **b** books time, **o** opens the task. **?** shows all keys.
 
 <!-- help: Work::Tasks -->
 ## Find tasks

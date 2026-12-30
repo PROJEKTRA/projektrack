@@ -39,11 +39,19 @@ final readonly class Notices
     /** The customer wrote: whoever works on it hears of it. */
     public function answered(ServiceRequest $request, User $customer): void
     {
-        $task = $request->issue_id === null ? null : $this->tasks->facts([$request->issue_id])[$request->issue_id] ?? null;
-        $person = ($task['assignee_id'] ?? null) === null ? null : User::query()->whereNull('deactivated_at')->find($task['assignee_id']);
-        if ($person !== null && $this->permissions->allows($person, 'servicedesk.view_queues')) {
-            $person->notify(new StaffNotice('answered', $request->id, ['number' => $request->label(), 'name' => $customer->name]));
-        }
+        $this->holder($request)?->notify(new StaffNotice('answered', $request->id, ['number' => $request->label(), 'name' => $customer->name]));
+    }
+
+    /** The customer says that it is solved, or that it is not (S-1996). */
+    public function said(ServiceRequest $request, string $kind, User $customer): void
+    {
+        $this->holder($request)?->notify(new StaffNotice($kind, $request->id, ['number' => $request->label(), 'name' => $customer->name]));
+    }
+
+    /** The time for a reply or a solution runs out or has run out: whoever has the request hears of it, no customer (S-1900). */
+    public function target(ServiceRequest $request, string $kind): void
+    {
+        $this->holder($request)?->notify(new StaffNotice($kind, $request->id, ['number' => $request->label()]));
     }
 
     /** The project for the requests of a customer takes no more: who leads it hears of it, once. */
@@ -56,6 +64,15 @@ final readonly class Notices
                 'number' => $request->label(), 'project' => $this->projects->projects([$projectId])[$projectId]['name'] ?? '', 'company' => $this->companies->names([$request->company_id])[$request->company_id] ?? '',
             ]));
         }
+    }
+
+    /** Who has the task, as long as the person may see requests. */
+    private function holder(ServiceRequest $request): ?User
+    {
+        $task = $request->issue_id === null ? null : $this->tasks->facts([$request->issue_id])[$request->issue_id] ?? null;
+        $person = ($task['assignee_id'] ?? null) === null ? null : User::query()->whereNull('deactivated_at')->find($task['assignee_id']);
+
+        return $person !== null && $this->permissions->allows($person, 'servicedesk.view_queues') ? $person : null;
     }
 
     private function news(ServiceRequest $request, string $kind): void

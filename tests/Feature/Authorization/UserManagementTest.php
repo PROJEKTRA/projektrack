@@ -15,12 +15,12 @@ use App\Notifications\PasswordWasSet;
 use App\Notifications\ResetPasswordLink;
 use App\Users\People;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Inertia\Testing\AssertableInertia;
-use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /*
  * Admin > Users (QA-61): change name and address, send a password link,
@@ -236,8 +236,8 @@ it('never deletes the own account or a person out of reach', function () {
 
 it('changes nothing of the technical account: no role, no skill and no language', function () {
     $robot = User::factory()->create(['user_type' => 'service', 'deactivated_at' => now()]);
-    $this->put("/admin/users/{$robot->id}", ['roles' => [manageRole('employee')->id]])->assertForbidden();
-    $this->put("/admin/users/{$robot->id}", ['roles' => []])->assertForbidden();
-    expect(fn () => app(People::class)->describe($this->admin, $robot->id, ['skills' => ['PHP']]))->toThrow(HttpException::class)
+    $this->put("/admin/users/{$robot->id}", ['roles' => [manageRole('employee')->id]])->assertNotFound();
+    $this->put("/admin/users/{$robot->id}", ['roles' => []])->assertNotFound();
+    expect(fn () => app(People::class)->describe($this->admin, $robot->id, ['skills' => ['PHP']]))->toThrow(ModelNotFoundException::class)
         ->and($robot->refresh()->skills)->toBe([])->and(DB::table('user_roles')->where('user_id', $robot->id)->exists())->toBeFalse();
 });

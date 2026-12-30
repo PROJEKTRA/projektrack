@@ -12,7 +12,9 @@ use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Privacy\ContactData;
 use App\Tenancy\TenantContext;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
@@ -20,8 +22,10 @@ use Laravel\Sanctum\Sanctum;
 use Modules\Automation\Domain\Engine;
 use Modules\Automation\Domain\Heard;
 use Modules\Automation\Domain\PersonalRules;
+use Modules\Automation\Domain\Rules;
 use Modules\Automation\Domain\Run;
 use Modules\Crm\Domain\Company;
+use Modules\Crm\Domain\Contact;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Work\Domain\Issue;
@@ -195,4 +199,72 @@ it('gives the same over the API', function () {
     $rule = trialRule(['trigger' => 'invoices.finalized', 'steps' => [['do' => 'automation.notify', 'settings' => ['to' => ['owner'], 'text' => 'Hello']]]]);
     $this->postJson('/api/v1/automation/try', [...$rule, 'event' => $id])->assertOk()->assertJsonPath('holds', true);
     $this->postJson('/api/v1/automation/try/count', $rule)->assertOk()->assertJsonPath('ran', 1);
+});
+
+it('keeps no more than the newest thousand events of a trigger (S-2015, review)', function () {
+    trialInvoice(1_000);
+    $row = (array) DB::table('automation_heard')->first();
+    $ids = array_map(fn (int $n): string => sprintf('01KV%022d', $n), range(1, Heard::KEPT + 3));
+    foreach (array_chunk($ids, 100) as $some) {
+        DB::table('automation_heard')->insert(array_map(fn (string $id): array => [...$row, 'id' => $id, 'trigger' => 'automation_pro.hook'], $some));
+    }
+    app(Engine::class)->prune();
+    $kept = Heard::query()->where('trigger', 'automation_pro.hook')->orderBy('id')->pluck('id')->all();
+    expect(array_map(strtolower(...), $kept))->toBe(array_map(strtolower(...), array_slice($ids, 3)))->and(Heard::query()->where('trigger', 'invoices.finalized')->count())->toBe(1);
+});
+
+it('says whether the role is one of those asked for, and never which one a colleague has (S-2015, review)', function () {
+    $task = trialIssue('Printer');
+    $role = fn (string $key): Role => Role::query()->where('key', $key)->firstOrFail();
+    $event = trialEvents($this->lena, 'work.created', $this->project->id)[0]['id'];
+    $says = function (string $op, string $key) use ($event, $role): array {
+        $said = $this->postJson('/automation/try', trialRule(['project_id' => $this->project->id, 'event' => $event, 'conditions' => [['field' => 'role', 'op' => $op, 'value' => [$role($key)->id]]]]))->assertOk();
+        expect($said->getContent())->not->toContain($this->selma->id);
+
+        return [$said->json('holds'), $said->json('conditions.0.value')];
+    };
+    expect($says('is', 'employee'))->toBe([false, 'none of these'])->and($says('not', 'employee'))->toBe([true, 'none of these'])
+        ->and($says('is', 'admin'))->toBe([true, 'one of these'])->and($says('not', 'admin'))->toBe([false, 'one of these']);
+
+    // Nor does the log of a rule that did not run.
+    $rule = app(Rules::class)->save(null, 'Rule', $this->project->id, [...array_diff_key(trialRule(), ['name' => 1, 'project_id' => 1]), 'conditions' => [['field' => 'role', 'op' => 'is', 'value' => [$role('employee')->id]]]], null, $this->selma);
+    app(Rules::class)->switch($rule, true, $this->selma);
+    trialIssue('Second');
+    $tenant = app(TenantContext::class)->current();
+    Artisan::call('queue:work', ['--stop-when-empty' => true, '--memory' => 4096]);
+    app(TenantContext::class)->set($tenant);
+    $run = Run::query()->sole();
+    expect($run->status)->toBe('skipped')->and($run->log[0]['what'])->toContain('none of these');
+});
+
+it('forgets a contact of a client in what happened and in what rules did (S-1783, review)', function () {
+    Contact::query()->create(['company_id' => Company::query()->firstOrFail()->id, 'first_name' => 'Nora', 'last_name' => 'Neu', 'email_normalized' => 'nora@customer.test', 'invoice_recipient' => false]);
+    $tell = fn (string $by) => event(new Happened('invoices.finalized', null, null, null, values: ['invoice.number' => $by]));
+    foreach (['Nora Neu', 'mail of nora@customer.test', 'Nora Neumann'] as $by) {
+        $tell($by);
+    }
+    $rule = app(Rules::class)->save(null, 'Rule', null, array_diff_key(trialRule(), ['name' => 1, 'project_id' => 1]) + ['conditions' => []], null, $this->selma);
+    $made = fn (string $what, array $more = []): Run => Run::query()->create(['automation_rule_id' => $rule->id, 'version_no' => 1, 'status' => 'done', 'log' => [['do' => 'x', 'what' => $what, 'ok' => true]], 'finished_at' => now(), ...$more]);
+    $done = $made('Told: Nora Neu said yes', ['item' => 'Quote of Nora Neu']);
+    $waits = $made('Waits', ['status' => 'waiting', 'finished_at' => null, 'state' => ['values' => ['quote.decided_by' => 'Nora Neu']]]);
+    $other = $made('Told: Nora Neumann');
+    $long = $made('x', ['item' => str_repeat('a', 291).' Nora Neu']);
+
+    app()->setLocale('en');
+    $data = app(ContactData::class);
+    expect(array_column($data->found('nora@customer.test'), 'count', 'label'))->toHaveKey('Automation', 5);
+    $data->forget('nora@customer.test', $this->selma);
+    expect(Heard::query()->count())->toBe(1)
+        ->and($done->refresh()->log[0]['what'])->toStartWith('Told: ')->toEndWith(' said yes')->not->toContain('Neu')->and($done->item)->not->toContain('Neu')
+        // Not longer than its column, which only some databases refuse.
+        ->and(mb_strlen((string) $long->refresh()->item))->toBeLessThanOrEqual(300)->and($long->item)->not->toContain('Neu')
+        ->and($waits->refresh()->status)->toBe('stopped')->and($waits->state)->toBeNull()
+        ->and($other->refresh()->log[0]['what'])->toBe('Told: Nora Neumann');
+});
+
+it('does not take a contact with one name for a word of others (S-1783, review)', function () {
+    Contact::query()->create(['company_id' => Company::query()->firstOrFail()->id, 'first_name' => '', 'last_name' => 'Office', 'email_normalized' => 'office@customer.test', 'invoice_recipient' => false]);
+    event(new Happened('invoices.finalized', null, null, null, values: ['invoice.number' => 'Office 2027']));
+    app(ContactData::class)->forget('office@customer.test', $this->selma);
+    expect(Heard::query()->count())->toBe(1);
 });

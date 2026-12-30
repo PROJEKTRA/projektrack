@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Work\Contracts\Releases;
 use Modules\Work\Domain\Access;
 use Modules\Work\Domain\Board;
 use Modules\Work\Domain\Boards;
@@ -61,11 +62,11 @@ class BoardController extends Controller
         return back();
     }
 
-    public function backlog(Request $request, string $project, Access $access, IssueReader $reader): Response
+    public function backlog(Request $request, string $project, Access $access, IssueReader $reader, Releases $releases): Response
     {
         $user = $this->currentUser($request);
 
-        return Inertia::render('Work::Backlog', ['project' => $access->heading($project, $user), 'backlog' => $reader->backlog($project, $user, true), 'options' => $reader->options($project), 'mayDelete' => $access->may($user, 'work.delete', $project)]);
+        return Inertia::render('Work::Backlog', ['project' => $access->heading($project, $user), 'backlog' => $reader->backlog($project, $user, true), 'options' => $reader->options($project), 'mayDelete' => $access->may($user, 'work.delete', $project), 'product' => $access->may($user, 'work.edit', $project) ? $releases->order($project) : null]);
     }
 
     public function reports(Request $request, string $project, Access $access, Sprints $sprints): Response

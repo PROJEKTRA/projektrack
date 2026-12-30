@@ -30,6 +30,7 @@ import {
     LayoutGrid,
     ListChecks,
     ListTodo,
+    Package,
     Palette,
     UserRound,
     Receipt,
@@ -138,6 +139,16 @@ export function useMainNav() {
                           group: 'work' as const,
                           href: '/service-desk',
                           icon: Headset,
+                      },
+                  ]
+                : []),
+            ...(permissions.includes('product.view')
+                ? [
+                      {
+                          title: t('product:title'),
+                          group: 'work' as const,
+                          href: '/products',
+                          icon: Package,
                       },
                   ]
                 : []),

@@ -273,14 +273,27 @@ Rundung und Mindestabrechnung zählen einmal je Person, Arbeitspaket, Rolle, Tag
 Hat Ihre Firma einen Betrag festgelegt, geht ein Angebot oder eine Rechnung ab diesem Betrag erst hinaus, wenn eine zweite Person sie freigegeben hat. Darunter ändert sich nichts.
 
 1. Wählen Sie am Entwurf unter **Vier-Augen-Prüfung** **Um Freigabe bitten**. Alle, die freigeben dürfen, bekommen einen Hinweis und sehen es auf ihrer Startseite.
-2. Die andere Person öffnet den Entwurf und wählt **Freigeben**, oder **Ablehnen** mit einem Grund. Niemand gibt frei, was er geschrieben, zuletzt geändert oder wofür er um Freigabe gebeten hat.
+2. Die andere Person öffnet den Entwurf und wählt **Freigeben**, oder **Ablehnen** mit einem Grund. Niemand gibt frei, was er geschrieben, geändert oder wofür er um Freigabe gebeten hat; bei einem Angebot gilt das für alle seine Versionen. Haben alle mit diesem Recht am Entwurf gearbeitet, gibt ein Administrator einer weiteren Person das Recht.
 3. Nach der Freigabe senden Sie das Angebot oder stellen die Rechnung aus wie immer. Erst dann bekommt die Rechnung ihre Nummer.
 
-Eine Freigabe gilt genau für das, was gezeigt wurde. Ändert sich ein Preis, ein Text, der Steuerfall oder die Fälligkeit, bitten Sie noch einmal. Nur die Nummer des Fiskalbelegs darf danach ergänzt werden. Jede Freigabe gilt einmal.
+Eine Freigabe gilt genau für das, was gezeigt wurde. Ändert sich ein Preis, ein Text, der Steuerfall oder die Fälligkeit, bitten Sie noch einmal. Nur die Nummer des Fiskalbelegs darf danach ergänzt werden. Jede Freigabe gilt einmal. Sie läuft nicht ab und lässt sich nicht zurücknehmen: Überlegen Sie es sich anders, sagen Sie es der Person, die sendet, oder ändern Sie den Entwurf. Nach einer Ablehnung kann für denselben Entwurf erneut gefragt werden, auch jemand anderes; der Verlauf zeigt beide Antworten.
 
-Bei einem Angebot zählt alles, was der Kunde wählen könnte, ohne Steuer. Bei einer Rechnung zählt der Betrag mit Steuer vor dem Abzug von Anzahlungen. In einer Währung ohne heutigen Kurs ist die Freigabe immer nötig.
+Die Freigabe sagt, dass eine zweite Person das Dokument angesehen hat. Sie ist keine rechtliche oder steuerliche Prüfung.
 
-Ab dem Betrag brauchen sie auch Stornos, Korrekturen und Rechnungskorrekturen: Das Fenster sagt es und bietet **Um Freigabe bitten** an. Nach der Freigabe wiederholen Sie es mit demselben Grund und denselben Beträgen.
+Bei einem Angebot zählt alles, was der Kunde wählen könnte, ohne Steuer. Bei einer Rechnung zählt der Betrag mit Steuer vor dem Abzug von Anzahlungen. In einer Währung ohne Kurs aus den letzten 31 Tagen ist die Freigabe immer nötig. Vor dem Vergleich wird der Betrag gerundet wie auf dem Dokument.
+
+**Rabatte sieht der Betrag nicht.** Es zählt der Betrag nach allen Rabatten. Eine Rechnung über 10.000,00 mit 100 % Rabatt ergibt 0,00 und braucht keine Freigabe, ebenso eine mit einer Position von 10.000,00 und einer von -9.500,00. Will Ihre Firma bei großen Rabatten eine Vier-Augen-Prüfung, vereinbaren Sie das: Die Software fragt nicht danach.
+
+Die Beträge in einer Regel und in der Vier-Augen-Prüfung sind nicht immer dieselben:
+
+| Dokument | In der Bedingung einer Regel | In der Vier-Augen-Prüfung |
+|---|---|---|
+| Schlussrechnung über 2.340,00, Anzahlung von 1.170,00 abgezogen | 1.170,00 | 2.340,00 |
+| Gesendetes Angebot über 3.000,00 mit einer Option von 2.000,00 | 3.000,00 | 5.000,00 |
+
+Ein Angebot wird ohne Steuer gemessen, eine Rechnung mit Steuer. Gilt für beide der Betrag 1.000,00, braucht ein Angebot über 900,00 keine Freigabe, seine Rechnung über 1.053,00 aber schon.
+
+Ab dem Betrag brauchen sie auch Stornos, Korrekturen und Rechnungskorrekturen: Das Fenster sagt es und bietet **Um Freigabe bitten** an. Nach der Freigabe wiederholen Sie es mit demselben Grund und denselben Beträgen. Die Rechnungskorrekturen einer Rechnung zählen zusammen: Ab der, die mit den früheren den Betrag erreicht, braucht jede eine Freigabe.
 
 Eine wiederkehrende Rechnung wartet als Entwurf, und wer freigeben darf, wird sofort gefragt. Was vor dem Einschalten ausgestellt wurde, bleibt, wie es ist.
 

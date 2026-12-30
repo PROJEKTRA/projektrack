@@ -26,6 +26,8 @@ const props = defineProps<{
     open: string[];
     /** What the person did not finish; it takes a reason. */
     left: string[];
+    /** What goes with the name and what stays, of this person. */
+    told: string[];
     /** The company keeps the name until this day. */
     keptUntil: string | null;
     /** Why the name was removed, once it is. */
@@ -141,6 +143,16 @@ function anonymize(): void {
                         <p class="font-medium">{{ $t('core:privacy.left') }}</p>
                         <ul class="list-disc ps-5">
                             <li v-for="text in left" :key="text">{{ text }}</li>
+                        </ul>
+                    </div>
+                    <div
+                        v-if="told.length > 0"
+                        class="text-sm"
+                        data-test="person-told"
+                    >
+                        <p class="font-medium">{{ $t('core:privacy.told') }}</p>
+                        <ul class="list-disc ps-5">
+                            <li v-for="text in told" :key="text">{{ text }}</li>
                         </ul>
                     </div>
                     <p

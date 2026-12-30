@@ -117,6 +117,8 @@ final class Engine
         if (is_string($owner)) {
             return $this->pause($rule, $run, $owner);
         }
+        $happened = $this->definition->told($happened, $owner);
+        $run->about = $happened->about === null ? null : trim("{$happened->about['trigger']} {$happened->about['item']}");
 
         // What a rule writes can leave the organization: no text nobody has read, no calendar of a person (S-1773).
         return $this->withLocale(app(TenantLanguages::class)->official($owner->preferredLocale()), function () use ($rule, $version, $trigger, $owner, $run, $happened, $chain): Run {
@@ -275,6 +277,13 @@ final class Engine
 
     public function prune(): int
     {
+        // Nobody looks at more of them, and a hook that is called all day must not fill the table.
+        foreach (Heard::query()->distinct()->pluck('trigger') as $trigger) {
+            $last = Heard::query()->where('trigger', $trigger)->latest('id')->skip(Heard::KEPT - 1)->first(['id']);
+            if ($last !== null) {
+                Heard::query()->where('trigger', $trigger)->where('id', '<', $last->id)->toBase()->delete();
+            }
+        }
         $old = Run::query()->where('status', '!=', 'waiting')->where(fn (Builder $q) => $q->where('created_at', '<', now()->subDays(self::KEEP_DAYS))
             ->orWhere(fn (Builder $s) => $s->where('status', 'skipped')->where('created_at', '<', now()->subDays(self::KEEP_SKIPPED_DAYS))));
 
@@ -353,7 +362,7 @@ final class Engine
             try {
                 $source = $this->automations->source(explode('.', $step['do'])[0]) ?? throw ValidationException::withMessages(['do' => __('automation:errors.action')]);
                 // A step can be about an item that hangs together with the first one.
-                $at = isset($step['item']) ? new Happened($happened->trigger, $step['item'], $happened->projectId, $happened->actorId, $happened->facts, $happened->values, at: $happened->at) : $happened;
+                $at = isset($step['item']) ? new Happened($happened->trigger, $step['item'], $happened->projectId, $happened->actorId, $happened->facts, $happened->values, at: $happened->at, about: $happened->about) : $happened;
                 // Read anew for every step: the one before may have changed the item.
                 $values = $this->values($rule, $trigger, $at, $owner);
                 $outward = in_array($step['do'], $source->outward(), true);
@@ -380,6 +389,8 @@ final class Engine
                 $byAi = $written || $kept !== [] || in_array($mark, $words, true);
                 if ($asks) {
                     $settings['by_ai'] = $byAi;
+                    // Also where the steps are those of a service account.
+                    $settings['author'] = $rule->owner_id;
                     $settings['sends'] = $this->sends([...(is_array($settings['then'] ?? null) ? $settings['then'] : []), ...array_map(fn (array $s): array => ['for' => ($s['item'] ?? '') === $of, ...$s], $steps)], $values, $at, $owner);
                 }
                 // Of the texts a step writes only a title is a word for others; a choice of the author's own list is none of AI.
@@ -511,7 +522,7 @@ final class Engine
     /** @param array<string, string> $values words to add */
     private static function with(Happened $happened, array $values): Happened
     {
-        return new Happened($happened->trigger, $happened->itemId, $happened->projectId, $happened->actorId, $happened->facts, [...$happened->values, ...$values], at: $happened->at);
+        return new Happened($happened->trigger, $happened->itemId, $happened->projectId, $happened->actorId, $happened->facts, [...$happened->values, ...$values], at: $happened->at, about: $happened->about);
     }
 
     /**

@@ -129,6 +129,7 @@
     "word.week.hours": "Hours",
     "word.week.to": "Week to",
     "words": "Fill in:",
+    "words_customer": "The title of a task can hold words of a customer. Think of who reads what this rule writes.",
     "validation.attributes.query": "query",
     "validation.attributes.steps": "steps",
     "validation.attributes.trigger": "trigger",
@@ -172,6 +173,8 @@
     "rights.logs_view": "View runs of rules",
     "rights.logs_view_help": "See when a rule ran, what it did and what failed. Also needs \"View rules\".",
     "unknown": "not known",
+    "role_has": "one of these",
+    "role_not": "none of these",
     "skip.right": "Did not run: the owner of the rule may not see what happened.",
     "skip.query": "Did not run: the task does not fit \"{query}\".",
     "skip.condition": "Did not run: {field} {asked} does not hold, it was {value}.",
@@ -253,5 +256,8 @@
     "account_closed": "To change or switch on this rule you need the right to use service accounts and every right this account has.",
     "run.account": "Paused: the service account it runs as can no longer be used. Let the rule run as you, or as another account.",
     "errors.runs_as_company": "Only a rule of the whole company can run as a service account. Let it run as you first.",
-    "to_step": "Go to the step"
+    "to_step": "Go to the step",
+    "word.release.day": "Day of the release",
+    "word.release.name": "Release",
+    "word.release.product": "Product"
 }

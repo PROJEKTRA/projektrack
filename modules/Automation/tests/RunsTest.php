@@ -13,11 +13,14 @@ use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Sanctum\Sanctum;
 use Modules\Automation\Domain\Engine;
 use Modules\Automation\Domain\Rule;
+use Modules\Automation\Domain\Rules;
 use Modules\Automation\Domain\Run;
+use Modules\Automation\Domain\Runs;
 use Modules\Crm\Domain\Company;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
@@ -187,4 +190,70 @@ it('gives the same over the API', function () use ($comment) {
     app()->forgetScopedInstances();
     Sanctum::actingAs($this->tarik, ['automation:read']);
     $this->getJson('/api/v1/automation/runs')->assertForbidden();
+});
+
+/** @param array<string, mixed> $content */
+function runsChange(Rule $rule, ?string $project, array $content): void
+{
+    app(Rules::class)->save($rule->id, $rule->name, $project, ['trigger' => 'work.created', 'on' => [], 'query' => '', 'conditions' => [], 'steps' => [['do' => 'automation.notify', 'settings' => ['to' => ['owner'], 'text' => 'x']]], ...$content], app(Rules::class)->version($rule)->version_no, test()->amra);
+    app()->forgetScopedInstances();
+}
+
+it('judges a run by the rule as it was then (S-2013, review)', function (?string $from, ?string $to, array $was, array $is, bool $listed) {
+    app(TenantModules::class)->enable('absences');
+    // The lead decides on absences, without seeing the kind of them.
+    app(RoleManager::class)->grant(Role::query()->where('key', 'project_lead')->firstOrFail(), ['absences.approve', 'core.api_tokens.manage']);
+    app()->forgetScopedInstances();
+    $in = fn (?string $name): ?string => $name === null ? null : ($name === 'here' ? $this->project->id : $this->other->id);
+    $rule = app(Rules::class)->save(null, 'Money', $in($from), ['trigger' => 'work.created', 'on' => [], 'query' => '', 'conditions' => [], 'steps' => [['do' => 'automation.notify', 'settings' => ['to' => ['owner'], 'text' => 'x']]], ...$was], null, $this->amra);
+    $old = runsMade($rule, [['do' => 'automation.notify', 'what' => 'Told: 12.500,00', 'ok' => true]]);
+    runsChange($rule, $in($to), $is);
+    $new = runsMade($rule, [['do' => 'automation.notify', 'what' => 'Told: today', 'ok' => true]], ['version_no' => 2]);
+
+    $seen = runsSeen($this->lena);
+    expect(array_column($seen, 'id'))->toBe($listed ? [$new->id, $old->id] : [$new->id])->and(json_encode($seen))->toContain('Told: today')->not->toContain('12.500')
+        ->and(runsSeen($this->lena, "?run={$old->id}"))->toHaveCount($listed ? 1 : 0);
+    app()->forgetScopedInstances();
+    expect($this->get("/automation/{$rule->id}")->assertOk()->getContent())->toContain('Told: today')->not->toContain('12.500');
+    // Who may see both reads the old one with the trigger and the project of then.
+    $all = runsSeen($this->amra, "?run={$old->id}");
+    expect($all)->toHaveCount(1)->and($all[0]['log'][0]['what'])->toBe('Told: 12.500,00')->and($all[0]['project'])->toBe(match ($from) {
+        null => null, 'here' => 'Portal', default => 'Secret',
+    });
+
+    // The list of rules says nothing of a last run from elsewhere, and neither does the API.
+    $new->delete();
+    app()->forgetScopedInstances();
+    auth()->forgetGuards();
+    Sanctum::actingAs($this->lena->fresh(), ['automation:read']);
+    expect($this->getJson("/api/v1/automation/{$rule->id}/runs")->assertOk()->getContent())->not->toContain('12.500')
+        ->and($this->getJson('/api/v1/automation/runs')->assertOk()->getContent())->not->toContain('12.500');
+    app()->forgetScopedInstances();
+    $row = collect($this->flushSession()->actingAs($this->lena)->get('/automation')->inertiaProps('rules'))->firstWhere('id', $rule->id);
+    expect($row['last_run'] === null)->toBe(! $listed);
+})->with([
+    'was for the whole company' => [null, 'here', ['trigger' => 'invoices.finalized'], [], false],
+    'was in another project' => ['there', 'here', [], [], false],
+    'had another trigger' => ['here', 'here', ['trigger' => 'invoices.finalized'], [], true],
+    'had a condition' => ['here', 'here', ['trigger' => 'absences.requested', 'conditions' => [['field' => 'type', 'op' => 'is', 'value' => ['sick']]]], ['trigger' => 'absences.requested'], false],
+]);
+
+it('leads from a task to no run of a version the reader may not see (S-2013, review)', function () {
+    $rule = app(Rules::class)->save(null, 'Money', $this->other->id, ['trigger' => 'work.created', 'on' => [], 'query' => '', 'conditions' => [], 'steps' => [['do' => 'automation.notify', 'settings' => ['to' => ['owner'], 'text' => 'x']]]], null, $this->amra);
+    $old = runsMade($rule, []);
+    runsChange($rule, $this->project->id, []);
+    $new = runsMade($rule, [], ['version_no' => 2]);
+    $links = fn (User $user): array => array_keys(app(Runs::class)->links([$old->id, $new->id], $user));
+    expect($links($this->lena))->toBe([$new->id])->and($links($this->amra))->toEqualCanonicalizing([$old->id, $new->id]);
+});
+
+it('does not know after an update where the older versions of a rule belonged (S-2013, review)', function () {
+    $rule = app(Rules::class)->save(null, 'Money', $this->project->id, ['trigger' => 'work.created', 'on' => [], 'query' => '', 'conditions' => [], 'steps' => [['do' => 'automation.notify', 'settings' => ['to' => ['owner'], 'text' => 'x']]]], null, $this->amra);
+    runsChange($rule, $this->project->id, []);
+    runsRule('Everywhere', [['do' => 'work.comment', 'settings' => ['text' => 'x']]]);
+    $migration = require base_path('modules/Automation/Database/Migrations/2027_02_01_200100_add_about_and_project_to_automation_runs.php');
+    $migration->down();
+    expect(Schema::hasColumn('automation_rule_versions', 'scope'))->toBeFalse();
+    $migration->up();
+    expect(DB::table('automation_rule_versions')->orderBy('id')->pluck('scope')->all())->toBe([null, $this->project->id, 'company']);
 });

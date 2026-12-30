@@ -9,7 +9,11 @@ namespace Modules\Work\Domain;
 
 use App\Models\AppNotification;
 use App\Models\User;
+use App\Support\Contains;
+use Illuminate\Database\Eloquent\Builder as Eloquent;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Work\Contracts\TaskChoices;
 use Modules\Work\Contracts\Tasks;
@@ -18,7 +22,7 @@ use Modules\Workflow\Contracts\Workflows;
 /** Tasks for a module with a record of its own beside them. */
 final readonly class TasksForModules implements Tasks
 {
-    public function __construct(private Issues $issues, private IssueReader $reader, private IssueTypes $types, private Fields $fields, private Access $access, private Workflows $workflows, private TaskChoices $choices) {}
+    public function __construct(private Issues $issues, private IssueReader $reader, private IssueTypes $types, private Fields $fields, private Access $access, private Workflows $workflows, private TaskChoices $choices, private IssueTimes $times) {}
 
     public function create(string $projectId, array $task, User $author): string
     {
@@ -56,6 +60,31 @@ final readonly class TasksForModules implements Tasks
         return $facts;
     }
 
+    public function matching(array $by): Builder
+    {
+        $query = Issue::query()->select('id');
+        if (isset($by['assignee'])) {
+            $by['assignee'] === 'none' ? $query->whereNull('assignee_id') : $query->where('assignee_id', $by['assignee']);
+        }
+        if (isset($by['priorities'])) {
+            $query->whereIn('priority', $by['priorities']);
+        }
+        if (isset($by['text'])) {
+            $query->where(function (Eloquent $any) use ($by): void {
+                Contains::where($any, 'title', $by['text']);
+                $any->orWhere(fn (Eloquent $q) => Contains::where($q, 'description', $by['text']))
+                    ->orWhereIn('id', IssueComment::query()->where(fn (Eloquent $q) => Contains::where($q, 'body', $by['text']))->select('issue_id'));
+            });
+        }
+
+        return $query->toBase();
+    }
+
+    public function rank(string $column): Builder
+    {
+        return Issue::query()->selectRaw("case priority when 'highest' then 1 when 'high' then 2 when 'normal' then 3 when 'low' then 4 else 5 end")->whereColumn('issues.id', $column)->toBase();
+    }
+
     public function projectIds(User $user): ?array
     {
         return $this->access->projectIds($user);
@@ -77,6 +106,46 @@ final readonly class TasksForModules implements Tasks
         }
     }
 
+    public function take(string $id, User $user): ?string
+    {
+        return DB::transaction(function () use ($id, $user): ?string {
+            // Two at the same moment: the second waits here and then sees who has it.
+            $held = Issue::query()->lockForUpdate()->findOrFail($id)->assignee_id;
+            if ($held === null) {
+                $this->issues->change($id, ['assignee_id' => $user->id], null, null, $user);
+            }
+
+            return $held === $user->id ? null : $held;
+        }, 3);
+    }
+
+    public function steps(string $id, User $user): array
+    {
+        $issue = Issue::query()->find($id);
+        if ($issue === null) {
+            return [];
+        }
+        $statuses = array_column($this->workflows->find($issue->workflow_id)->transitions ?? [], 'to', 'key');
+
+        return array_map(fn (array $t): array => ['to' => $statuses[$t['key']], 'name' => $t['name']], $this->reader->steps($issue, $user));
+    }
+
+    public function time(?string $id, User $user): array
+    {
+        $issue = $id === null ? null : Issue::query()->find($id);
+
+        return [
+            'minutes' => $issue === null ? 0 : $this->times->sum($issue), 'book' => $this->times->open($user), 'today' => $this->times->today($user),
+            'roles' => $issue === null ? [] : $this->times->roles($this->times->package($issue), $user),
+        ];
+    }
+
+    public function book(string $id, string $date, int $minutes, ?string $note, ?string $jobRoleId, User $user): void
+    {
+        $issue = Issue::query()->findOrFail($id);
+        $this->times->book($issue, $this->reader->key($issue), $date, $minutes, $note, $user, $jobRoleId);
+    }
+
     public function attach(string $id, UploadedFile $file, User $actor): void
     {
         $this->issues->attach(Issue::query()->findOrFail($id), $file, $actor);
@@ -88,6 +157,7 @@ final readonly class TasksForModules implements Tasks
         if ($issue === null) {
             return;
         }
+        app(IssueTimes::class)->retitle($issue, $written, $title);
         $events = IssueEvent::query()->where('issue_id', $id)->where(fn ($q) => $q->where('field', 'title')->orWhere('field', 'like', 'field:%'))->get();
         $gone = ['title' => [$written]];
         foreach ($events as $event) {

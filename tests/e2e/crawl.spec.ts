@@ -408,6 +408,7 @@ const PROTECTED = [
     '/invoices/export',
     '/invoices/recurring',
     '/notifications',
+    '/products',
     '/projects',
     '/projects/portfolio',
     '/quotes',

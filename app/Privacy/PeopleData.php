@@ -79,7 +79,7 @@ final readonly class PeopleData
         };
     }
 
-    /** @return list<array{text: string, waits: bool}> */
+    /** @return list<array{text: string, waits: bool, told?: bool}> */
     public function open(User $person): array
     {
         $open = [];
@@ -137,9 +137,10 @@ final readonly class PeopleData
 
     /**
      * The account of a contact goes with the data of its address (S-1982): whoever asked named the address, and an
-     * account of the portal leaves no work of its own unfinished. Call it inside oneAtATime().
+     * account of the portal leaves no work of its own unfinished. Call it inside oneAtATime(). A prospect is erased
+     * without that: should somebody else get the same number at this moment, nothing is saved, and the next run does it.
      */
-    public function removeContact(User $person, User $by): void
+    public function removeContact(User $person, ?User $by): void
     {
         $locked = User::query()->whereKey($person->id)->lockForUpdate()->firstOrFail();
         if ($locked->user_type === UserType::Portal && $locked->anonymized_at === null) {
@@ -159,7 +160,7 @@ final readonly class PeopleData
             throw ValidationException::withMessages(['name' => __('core:privacy.wrong_name')]);
         }
         $until = $this->keptUntil($locked);
-        if ($reason === '' && ($until !== null || $this->open($locked) !== [])) {
+        if ($reason === '' && ($until !== null || array_filter($this->open($locked), fn (array $o): bool => ! ($o['told'] ?? false)) !== [])) {
             throw ValidationException::withMessages(['reason' => __('core:privacy.reason_needed')]);
         }
         // The reason stays in the audit log for good, so it must not hold what is removed.
@@ -170,7 +171,7 @@ final readonly class PeopleData
         return $this->blank($locked, $until, $reason, $by);
     }
 
-    private function blank(User $locked, ?string $until, string $reason, User $by): User
+    private function blank(User $locked, ?string $until, string $reason, ?User $by): User
     {
         $number = User::query()->whereNotNull('anonymized_at')->count() + 1;
         $former = __($locked->user_type === UserType::Portal ? 'core:privacy.former_contact' : 'core:privacy.former', ['number' => $number], $this->tenant->current()->default_locale);

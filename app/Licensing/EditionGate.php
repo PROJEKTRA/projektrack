@@ -41,6 +41,18 @@ final class EditionGate
         return $license !== null && $this->licenses->status()?->allowsUse() === true && $this->rank($license->edition) >= $this->rank($edition);
     }
 
+    /** The line of the maker may be switched off: Enterprise, or the add-on for it (ADR-0003, S-1884). */
+    public function whiteLabel(): bool
+    {
+        if ($this->allows(Edition::Enterprise)) {
+            return true;
+        }
+
+        return ! ($this->tenants->has() && $this->tenants->current()->max_users !== null)
+            && in_array('white_label', $this->licenses->current()->addons ?? [], true)
+            && $this->licenses->status()?->allowsUse() === true;
+    }
+
     private function rank(Edition $edition): int
     {
         return match ($edition) {

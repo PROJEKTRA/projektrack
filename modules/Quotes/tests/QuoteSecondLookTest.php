@@ -16,14 +16,19 @@ use App\Modules\TenantModules;
 use App\SecondLook\SecondLook;
 use App\SecondLook\SecondLookNeeded;
 use App\SecondLook\SecondLookNotice;
+use App\SecondLook\SecondLooks;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia;
+use Modules\Crm\Domain\Address;
 use Modules\Crm\Domain\Companies;
 use Modules\Quotes\Domain\Quote;
+use Modules\Quotes\Domain\QuoteFiles;
 use Modules\Quotes\Domain\Quotes;
+use Modules\Rates\Contracts\CurrencyRates;
 use Modules\Rates\Domain\ExchangeRate;
 
 /*
@@ -328,3 +333,150 @@ it('gives the new right once to who sees quotes as administrator or controller',
     $migration->up();
     expect($holds())->toBeFalse();
 });
+
+/** Whether an amount in minor units would need the yes today, with the rates of the company. */
+function lookNeeds(int $minor, string $currency): bool
+{
+    return app(SecondLooks::class)->needs('quotes', $minor, $currency, fn (string $from, string $to) => app(CurrencyRates::class)->on($from, $to, now()->toDateString()));
+}
+
+function lookRate(string $from, string $to, string $rate, string $day = '2027-03-01'): void
+{
+    ExchangeRate::query()->create(['from_currency' => $from, 'to_currency' => $to, 'rate' => $rate, 'rate_date' => $day, 'source' => 'manual', 'created_by' => test()->amra->id]);
+}
+
+/** @return array<string, mixed> what the audit log keeps of the newest entry of this kind */
+function lookLogged(string $action): array
+{
+    return AuditEntry::query()->where('action', $action)->orderByDesc('seq')->firstOrFail()->contextData();
+}
+
+it('keeps nothing longer than its column, which only some databases refuse', function () {
+    $quote = lookQuote('6000');
+    $look = lookAsk($quote, $this->selma);
+    // char(64), string(64), string(16), char(3) and string(16) of the table.
+    expect(strlen($look->mark))->toBe(64)->and(strlen($look->record_type))->toBeLessThanOrEqual(64)->and(strlen($look->action))->toBeLessThanOrEqual(16)
+        ->and(strlen($look->currency))->toBe(3)->and(strlen($look->status))->toBeLessThanOrEqual(16);
+});
+
+it('leaves the evidence of each step in the audit log, with the yes at the quote that was sent', function () {
+    $quote = lookQuote('3000', 'EUR');
+    lookFrom('5867.49');
+    $look = lookAsk($quote, $this->selma);
+    $terms = ['look' => $look->id, 'version' => 1, 'mark' => $look->mark, 'limit' => '5867.49', 'rate' => '1.95583'];
+    expect($look->version)->toBe(1)->and(lookLogged('quotes.second_look_asked'))->toMatchArray($terms);
+    lookAnswer($look, $this->amra, false, 'Emir asked for a discount')->assertSessionHasNoErrors();
+    expect(lookLogged('quotes.second_look_refused'))->toMatchArray($terms);
+
+    $look = lookAsk($quote, $this->selma);
+    lookAnswer($look, $this->tarik, true)->assertSessionHasNoErrors();
+    $terms['look'] = $look->id;
+    expect(lookLogged('quotes.second_look_given'))->toMatchArray($terms)->and(AuditEntry::query()->where('action', 'quotes.second_look_used')->count())->toBe(0);
+    // Another amount since: the use says what counted then.
+    lookFrom('5000');
+    lookSend($quote, $this->selma)->assertSessionHasNoErrors();
+    expect(lookLogged('quotes.second_look_used'))->toMatchArray([...$terms, 'limit' => '5000'])->and(lookLogged('quotes.sent')['look'])->toBe($look->id)
+        // The reason stays where it can be forgotten.
+        ->and(json_encode(AuditEntry::query()->get()->map(fn (AuditEntry $e): array => $e->contextData())))->not->toContain('discount');
+});
+
+it('says nothing of a yes where none was needed', function () {
+    lookSend(lookQuote('100'), $this->selma)->assertSessionHasNoErrors();
+    expect(lookLogged('quotes.sent'))->not->toHaveKey('look')->and(AuditEntry::query()->where('action', 'like', 'quotes.second_look%')->count())->toBe(0);
+});
+
+it('counts everybody who changed the quote as an author, not only the first and the last', function () {
+    $quote = lookQuote('6000');
+    app(Quotes::class)->save($quote, lookData([['unit_price' => '60000']]), $this->tarik, false);
+    app(Quotes::class)->save($quote, [...lookData([['unit_price' => '60000']]), 'closing' => 'A typo less'], $this->selma, false);
+    $look = lookAsk($quote, $this->selma);
+    Notification::assertNotSentTo($this->tarik, SecondLookNotice::class);
+    expect(lookPage($quote, $this->tarik)['looks']['answers'][0]['can_decide'])->toBeFalse();
+    lookAnswer($look, $this->tarik, true)->assertSessionHasErrors('second_look');
+    lookAnswer($look, $this->amra, true)->assertSessionHasNoErrors();
+    lookSend($quote, $this->selma)->assertSessionHasNoErrors();
+    // The next version starts from the same prices, so their author still does not approve them.
+    app(Quotes::class)->save($quote->refresh(), lookData([['unit_price' => '60000']]), $this->selma, false);
+    lookAnswer(lookAsk($quote, $this->selma), $this->tarik, true)->assertSessionHasErrors('second_look');
+});
+
+it('does not take who only read, mailed or answered for an author', function () {
+    $quote = lookQuote('6000');
+    test()->flushSession()->actingAs($this->tarik)->get("/quotes/{$quote->id}/pdf");
+    lookAnswer(lookAsk($quote, $this->selma), $this->tarik, false, 'Too low')->assertSessionHasNoErrors();
+    // Tarik said no, and may say yes to the changed one.
+    app(Quotes::class)->save($quote, lookData([['unit_price' => '7000']]), $this->selma, false);
+    lookAnswer(lookAsk($quote, $this->selma), $this->tarik, true)->assertSessionHasNoErrors();
+});
+
+it('compares what the document prints: rounded to the currency of the company', function (string $limit, int $minor, string $currency, bool $needs) {
+    lookFrom($limit);
+    lookRate('BAM', 'USD', '0.55');
+    lookRate('JPY', 'BAM', '0.012');
+    lookRate('KWD', 'BAM', '5.5');
+    expect(lookNeeds($minor, $currency))->toBe($needs);
+})->with([
+    '999.9963 prints as 1,000.00' => ['1000', 51_129, 'EUR', true],
+    '1,000.02' => ['1000', 51_130, 'EUR', true],
+    '999.98' => ['1000', 51_128, 'EUR', false],
+    '4,999.98' => ['5000', 255_645, 'EUR', false],
+    '5,000.00' => ['5000', 255_646, 'EUR', true],
+    'only the other direction is stored' => ['5000', 275_000, 'USD', true],
+    'a cent less' => ['5000', 274_999, 'USD', false],
+    'no digits' => ['1000', 100_000, 'JPY', true],
+    'three digits' => ['5500', 1_000_000, 'KWD', true],
+    'a fil less rounds down' => ['5500', 999_999, 'KWD', false],
+]);
+
+it('compares three digits in a company that counts with them', function () {
+    $this->tenant->update(['base_currency' => 'KWD']);
+    app(TenantContext::class)->set($this->tenant->refresh());
+    lookFrom('1000');
+    expect(lookNeeds(1_000_000, 'KWD'))->toBeTrue()->and(lookNeeds(999_999, 'KWD'))->toBeFalse();
+});
+
+it('takes a rate of the last 31 days, and none that is older', function () {
+    lookRate('CHF', 'BAM', '2', '2027-01-29');
+    expect(lookNeeds(1_000, 'CHF'))->toBeFalse();
+    $this->travelTo('2027-03-02 09:00:00');
+    expect(lookNeeds(1_000, 'CHF'))->toBeTrue();
+});
+
+it('counts a discount on the whole quote before it compares', function () {
+    $quote = lookQuote('3000');
+    app(Quotes::class)->save($quote, [...lookData([['unit_price' => '3000'], ['unit_price' => '2000', 'choice' => 'optional']]), 'discount_ppm' => 100_000], $this->selma, false);
+    expect(app(Quotes::class)->needsLook($quote->refresh(), $quote->latest()))->toBeFalse();
+    lookFrom('4500');
+    expect(app(Quotes::class)->needsLook($quote, $quote->latest()))->toBeTrue();
+});
+
+it('asks by the amount and the rate of the day it is sent, not of the day of the yes', function () {
+    lookRate('CHF', 'BAM', '2');
+    $quote = lookQuote('3000', 'CHF');
+    lookAnswer(lookAsk($quote, $this->selma), $this->amra, true)->assertSessionHasNoErrors();
+    // A yes is for the document: another rate or a lower amount does not end it.
+    lookRate('CHF', 'BAM', '3', '2027-03-02');
+    $this->travelTo('2027-03-02 09:00:00');
+    lookFrom('1000');
+    $small = lookQuote('400', 'CHF');
+    lookSend($small, $this->selma)->assertSessionHasErrors('second_look');
+    // The day stands in the quote through its tax only, so the yes still holds.
+    lookSend($quote, $this->selma)->assertSessionHasNoErrors();
+    // Above the new amount nobody has to answer any more, and the question is closed.
+    $look = lookAsk($small, $this->selma);
+    lookFrom('90000');
+    lookSend($small, $this->selma)->assertSessionHasNoErrors();
+    expect($look->refresh()->status)->toBe('replaced')->and($small->latest()->status)->toBe('sent');
+});
+
+it('needs a new yes when a file, the look or the address of the client changed', function (string $what) {
+    $quote = lookQuote('6000');
+    lookAnswer(lookAsk($quote, $this->selma), $this->amra, true)->assertSessionHasNoErrors();
+    match ($what) {
+        'file' => app(QuoteFiles::class)->add($quote, UploadedFile::fake()->createWithContent('plan.txt', 'A synthetic plan'), $this->selma),
+        'bank' => app(Settings::class)->save('invoices', ['iban' => 'BA391290079401028494', 'bank' => 'Demo bank'], $this->amra, only: true),
+        'address' => Address::query()->where('owner_id', $quote->company_id)->update(['line1' => 'Ulica 99']),
+    };
+    app()->forgetScopedInstances();
+    lookSend($quote, $this->selma)->assertSessionHasErrors('second_look');
+})->with(['file', 'bank', 'address']);

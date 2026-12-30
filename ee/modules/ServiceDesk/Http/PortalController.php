@@ -12,6 +12,7 @@ use App\Http\Controllers\Controller;
 use App\I18n\TenantLanguages;
 use App\Models\AppNotification;
 use App\Models\StoredFile;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\URL;
@@ -26,6 +27,7 @@ use Modules\ServiceDesk\Domain\MessageFiles;
 use Modules\ServiceDesk\Domain\People;
 use Modules\ServiceDesk\Domain\PortalAccount;
 use Modules\ServiceDesk\Domain\PortalNotice;
+use Modules\ServiceDesk\Domain\RequestFilter;
 use Modules\ServiceDesk\Domain\Requests;
 use Modules\ServiceDesk\Domain\RequestType;
 use Modules\ServiceDesk\Domain\RequestTypes;
@@ -48,8 +50,10 @@ class PortalController extends Controller
     {
         $companies = $this->visitor->companies();
         $mine = $request->query('show') === 'mine';
+        $find = $request->query('q');
+        $find = is_string($find) ? mb_substr(trim($find), 0, 100) : '';
         // Open ones first, the newest above.
-        $page = ($mine ? $this->visitor->mine() : $this->visitor->requests())->orderByRaw("case when public_status = 'solved' then 1 else 0 end")->orderByDesc('arrived_at')->orderByDesc('id')->paginate(self::PER_PAGE)->withQueryString();
+        $page = ($mine ? $this->visitor->mine() : $this->visitor->requests())->when($find !== '', fn (Builder $q) => $q->where(fn (Builder $any) => RequestFilter::said($any, $find)))->orderByRaw("case when public_status = 'solved' then 1 else 0 end")->orderByDesc('arrived_at')->orderByDesc('id')->paginate(self::PER_PAGE)->withQueryString();
         $names = People::names($page->getCollection()->pluck('requester_id')->all());
 
         return Inertia::render('ServiceDesk::portal/Home', [
@@ -59,19 +63,23 @@ class PortalController extends Controller
             'show' => array_any($this->visitor->ties(), fn ($tie): bool => $tie->sees_all) ? ($mine ? 'mine' : 'all') : null,
             'severalCompanies' => count($companies) > 1, 'hasCompany' => $companies !== [],
             'requests' => array_values($page->getCollection()->map(fn (ServiceRequest $r): array => [...$this->row($r), 'requester' => $names[(string) $r->requester_id] ?? $r->requester_name ?? ''])->all()),
-            'page' => $page->currentPage(), 'pages' => $page->lastPage(),
+            'find' => $find, 'page' => $page->currentPage(), 'pages' => $page->lastPage(),
             'news' => array_values(AppNotification::query()->where('user_id', $this->visitor->user()->id)->where('type', PortalNotice::TYPE)->whereNull('read_at')
                 ->whereIn('subject_id', $this->visitor->requests()->select('id')->toBase())->orderByDesc('id')->limit(10)->get()
                 ->map(fn (AppNotification $n): array => ['id' => $n->id, 'text' => __($n->data['message'], $n->data['args'] ?? []), 'url' => $n->data['url'] ?? null, 'at' => $n->created_at?->toIso8601String()])->all()),
         ]);
     }
 
-    public function create(RequestTypes $types): Response
+    public function create(Request $request, RequestTypes $types): Response
     {
+        $about = $this->about($request->query('about'));
+
         return Inertia::render('ServiceDesk::portal/New', [
             'kinds' => $types->offered(),
             'companies' => array_map(fn (string $id, string $name): array => ['id' => $id, 'name' => $name], array_keys($this->visitor->companies()), $this->visitor->companies()),
             'filesLimit' => MessageFiles::PER_MESSAGE,
+            // The closed request it is about; nothing for a number that is not theirs.
+            'about' => $about === null ? null : ['number' => $about->number, 'label' => $about->label(), 'subject' => $about->subject, 'company_id' => $about->company_id],
         ]);
     }
 
@@ -88,20 +96,25 @@ class PortalController extends Controller
             'body' => ['nullable', 'string', 'max:10000', Rule::requiredIf($kinds->isEmpty())],
             'answers' => ['sometimes', 'array'], 'answer_files' => ['sometimes', 'array'], 'answer_files.*' => ['list'], 'answer_files.*.*' => ['file'],
             'files' => ['sometimes', 'list'], 'files.*' => ['file'], 'key' => ['nullable', 'string', 'max:64'],
+            'about' => ['nullable', 'integer'],
         ]);
         $company = ($request->string('company_id')->toString() ?: array_key_first($ties)) ?? throw ValidationException::withMessages(['company_id' => __('servicedesk:portal.no_company')]);
+        $about = $this->about($request->input('about'));
+        if ($request->filled('about') && $about?->company_id !== $company) {
+            throw ValidationException::withMessages(['about' => __('servicedesk:portal.about_unknown')]);
+        }
         $type = $kinds->firstWhere('id', $request->string('request_type_id')->toString());
         [$answers, $sent] = $type === null ? [[], []] : $types->answers($type, $request->array('answers'), is_array($request->file('answer_files')) ? $request->file('answer_files') : []);
         $made = $requests->arrive([
             'company_id' => $company, 'contact_id' => $ties[$company]->contact_id, 'type' => $type, 'subject' => $request->string('subject')->trim()->toString(),
-            'body' => $request->string('body')->trim()->toString() ?: null, 'answers' => $answers, 'files' => [...$sent, ...DeskController::files($request->file('files'))], 'sent_key' => $request->string('key')->toString() ?: null,
+            'body' => $request->string('body')->trim()->toString() ?: null, 'answers' => $answers, 'files' => [...$sent, ...DeskController::files($request->file('files'))], 'sent_key' => $request->string('key')->toString() ?: null, 'follows_id' => $about?->id,
         ], $user);
         Inertia::flash('toast', ['type' => 'success', 'message' => __('servicedesk:portal.sent', ['number' => $made->label()])]);
 
         return to_route('portal.requests.show', $made->number);
     }
 
-    public function show(Request $request, int $number): Response
+    public function show(Request $request, int $number, Requests $requests): Response
     {
         $model = $this->visitor->request($number);
         $me = $this->visitor->user();
@@ -114,6 +127,8 @@ class PortalController extends Controller
         return Inertia::render('ServiceDesk::portal/Request', [
             'request' => [
                 ...$this->row($model), 'requester' => $names[(string) $model->requester_id] ?? $model->requester_name ?? '',
+                'said_solved' => $model->said_solved_at !== null,
+                'can' => ['solved' => $model->public_status !== 'solved' && $model->said_solved_at === null, 'again' => $requests->canOpen($model), 'new' => $model->public_status === 'solved' && ! $requests->canOpen($model)],
                 'answers' => array_map(fn (array $a): array => ['label' => $a['label'], 'value' => $a['value']], $model->answers ?? []),
                 'messages' => array_values($messages->map(fn (ServiceMessage $m): array => [
                     'id' => $m->id, 'side' => $m->side,
@@ -132,6 +147,25 @@ class PortalController extends Controller
         $files = DeskController::files($request->file('files'));
         $request->validate(['body' => ['nullable', 'string', 'max:10000', Rule::requiredIf($files === [])], 'files' => ['sometimes', 'list'], 'files.*' => ['file'], 'key' => ['nullable', 'string', 'max:64']]);
         $requests->answer($model, $this->visitor->user(), $request->string('body')->trim()->toString() ?: null, $files, $request->string('key')->toString() ?: null);
+
+        return to_route('portal.requests.show', $number);
+    }
+
+    /** It is solved: the customer closes the request (S-1996). */
+    public function solved(int $number, Requests $requests): RedirectResponse
+    {
+        $requests->solvedBy($this->visitor->request($number), $this->visitor->user());
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('servicedesk:portal.thanks')]);
+
+        return to_route('portal.requests.show', $number);
+    }
+
+    /** It is not: the request is open again. */
+    public function again(Request $request, int $number, Requests $requests): RedirectResponse
+    {
+        $model = $this->visitor->request($number);
+        $request->validate(['body' => ['required', 'string', 'max:10000'], 'key' => ['nullable', 'string', 'max:64']]);
+        $requests->again($model, $this->visitor->user(), $request->string('body')->trim()->toString(), $request->string('key')->toString() ?: null);
 
         return to_route('portal.requests.show', $number);
     }
@@ -180,14 +214,20 @@ class PortalController extends Controller
         return to_route('portal.home');
     }
 
-    /** @return array{number: int, label: string, subject: string, status: string, arrived_at: string, company: string, kind: string|null} */
+    /** A request of theirs, by its number. */
+    private function about(mixed $number): ?ServiceRequest
+    {
+        return is_numeric($number) ? $this->visitor->requests()->where('number', (int) $number)->first() : null;
+    }
+
+    /** @return array{number: int, label: string, subject: string, status: string, arrived_at: string, entered: bool, company: string, kind: string|null} */
     private function row(ServiceRequest $r): array
     {
         $type = $r->request_type_id === null ? null : RequestType::query()->find($r->request_type_id);
 
         return [
             'number' => $r->number, 'label' => $r->label(), 'subject' => $r->subject, 'status' => $r->public_status, 'arrived_at' => $r->arrived_at->toIso8601String(),
-            'company' => $this->visitor->companies()[$r->company_id] ?? '', 'kind' => $type === null ? null : $this->desk->text($type->name),
+            'entered' => $r->entered_by !== null, 'company' => $this->visitor->companies()[$r->company_id] ?? '', 'kind' => $type === null ? null : $this->desk->text($type->name),
         ];
     }
 }

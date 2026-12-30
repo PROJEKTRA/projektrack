@@ -265,6 +265,7 @@ const facts = computed(() => {
         ['reporter', i.reporter.name],
         ['priority', t(`work:priority.${i.priority}`)],
         ['sprint', i.sprint?.name],
+        ['release', i.release?.name],
         ['work_package', i.work_package?.name],
         [
             'estimate',
@@ -272,6 +273,7 @@ const facts = computed(() => {
                 ? null
                 : formatHours(i.estimate_minutes),
         ],
+        ['size', i.size],
         ['points', i.points ? formatDecimal(String(i.points)) : null],
         ['start_date', i.start_date ? formatDay(i.start_date) : null],
         ['due_date', i.due_date ? formatDay(i.due_date) : null],
@@ -502,6 +504,46 @@ function value(field: string, text: string | null): string {
                             </dt>
                             <dd>
                                 <bdi>{{ text }}</bdi>
+                            </dd>
+                        </div>
+                        <div v-if="issue.initiative">
+                            <dt class="text-muted-foreground">
+                                {{ $t('work:field.initiative') }}
+                            </dt>
+                            <dd>
+                                <Link
+                                    :href="issue.initiative.href"
+                                    class="underline underline-offset-4"
+                                    ><bdi>{{
+                                        issue.initiative.name
+                                    }}</bdi></Link
+                                >
+                            </dd>
+                        </div>
+                        <div v-if="issue.idea">
+                            <dt class="text-muted-foreground">
+                                {{ $t('work:field.idea') }}
+                            </dt>
+                            <dd>
+                                <Link
+                                    :href="issue.idea.href"
+                                    class="underline underline-offset-4"
+                                    ><bdi>{{ issue.idea.name }}</bdi></Link
+                                >
+                                <span class="block text-muted-foreground"
+                                    >{{
+                                        $t('work:idea_votes', {
+                                            n: issue.idea.votes,
+                                        })
+                                    }}<template v-if="issue.idea.customers"
+                                        >,
+                                        {{
+                                            $t('work:idea_customers', {
+                                                n: issue.idea.customers,
+                                            })
+                                        }}</template
+                                    ></span
+                                >
                             </dd>
                         </div>
                         <div

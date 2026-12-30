@@ -42,7 +42,40 @@ class AboutController extends Controller
                 ? ['product' => config()->string('brand.name'), 'licensor' => config()->string('licensor.short_name')]
                 : null,
             'licensor' => $licensor->details(),
+            'licenses' => ['program' => 'AGPL-3.0-only', 'commercial' => is_dir(base_path('ee/modules')), 'parts' => $this->parts()],
         ]);
+    }
+
+    /**
+     * The licenses of what others made and this program holds, from the lists
+     * it was built with. They stay in every edition (S-1884).
+     *
+     * @return list<array{license: string, names: list<string>}>
+     */
+    private function parts(): array
+    {
+        $parts = [];
+        foreach (['composer.lock' => 'name', 'package-lock.json' => null] as $file => $name) {
+            $list = json_decode((string) @file_get_contents(base_path($file)), true);
+            foreach (is_array($list) && is_array($list['packages'] ?? null) ? $list['packages'] : [] as $path => $package) {
+                // The first one of package-lock.json is this program.
+                if (! is_array($package) || $path === '' || ($package['dev'] ?? false) === true || ($package['devOptional'] ?? false) === true) {
+                    continue;
+                }
+                $license = implode(' / ', array_filter((array) ($package['license'] ?? null), is_string(...)));
+                $label = $name === null ? (string) preg_replace('#^.*node_modules/#', '', (string) $path) : ($package[$name] ?? null);
+                if ($license !== '' && is_string($label)) {
+                    $parts[$license][] = $label;
+                }
+            }
+        }
+        ksort($parts);
+
+        return array_map(function (string $license, array $names): array {
+            sort($names);
+
+            return ['license' => $license, 'names' => array_values(array_unique($names))];
+        }, array_keys($parts), $parts);
     }
 
     /**

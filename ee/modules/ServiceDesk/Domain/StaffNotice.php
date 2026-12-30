@@ -17,7 +17,12 @@ class StaffNotice extends AppNotice
 
     public function type(): string
     {
-        return "servicedesk.{$this->kind}";
+        // Kinds that are one choice in the settings of a person.
+        return match (true) {
+            str_starts_with($this->kind, 'target_') => 'servicedesk.target',
+            str_starts_with($this->kind, 'said_') => 'servicedesk.answered',
+            default => "servicedesk.{$this->kind}",
+        };
     }
 
     public function message(): string
