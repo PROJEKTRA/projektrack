@@ -23,15 +23,18 @@ use App\Users\PersonLeft;
 use App\Users\PersonReturned;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Crm\Contracts\ClientArchived;
 use Modules\Crm\Contracts\ClientPanel;
+use Modules\ServiceDesk\Contracts\PortalCustomers;
 use Modules\ServiceDesk\Domain\Clocks;
 use Modules\ServiceDesk\Domain\ContactRequests;
 use Modules\ServiceDesk\Domain\CustomerCard;
 use Modules\ServiceDesk\Domain\CustomerPart;
+use Modules\ServiceDesk\Domain\CustomersOfPortal;
 use Modules\ServiceDesk\Domain\Desk;
 use Modules\ServiceDesk\Domain\PersonalRequests;
 use Modules\ServiceDesk\Domain\PortalAccounts;
@@ -40,6 +43,7 @@ use Modules\ServiceDesk\Domain\RequestGuard;
 use Modules\ServiceDesk\Domain\RequestLabels;
 use Modules\ServiceDesk\Domain\Requests;
 use Modules\ServiceDesk\Domain\Visitor;
+use Modules\ServiceDesk\Http\LeadStaffToDesk;
 use Modules\ServiceDesk\Http\RequestSearchSource;
 use Modules\ServiceDesk\Http\RequestViews;
 use Modules\Work\Contracts\TaskGone;
@@ -53,6 +57,7 @@ class ServiceDeskServiceProvider extends ServiceProvider
     {
         $this->app->scoped(Desk::class);
         $this->app->scoped(Visitor::class);
+        $this->app->bind(PortalCustomers::class, CustomersOfPortal::class);
         $this->app->bind(TaskPanel::class, CustomerPart::class);
         $this->app->bind(TimeLabels::class, RequestLabels::class);
         $this->app->tag([RequestSearchSource::class], SearchSource::TAG);
@@ -70,6 +75,8 @@ class ServiceDeskServiceProvider extends ServiceProvider
         $this->app->make(DataAreas::class)->add('projects', ['service_requests', 'service_messages', 'service_message_files', 'service_events', 'service_mails', 'service_mail_stops', 'service_places', 'service_public_statuses', 'service_queues', 'service_hours', 'service_target_sets', 'service_clocks', 'request_types']);
         $this->app->make(DataAreas::class)->add('customers', ['portal_accounts']);
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
+        // For pages other modules add to the portal (S-2071).
+        $this->app->make(Router::class)->aliasMiddleware('portal.staff', LeadStaffToDesk::class);
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         Event::listen(Happened::class, fn (Happened $event) => $this->app->make(Requests::class)->onWork($event));
         Event::listen(TaskGone::class, fn (TaskGone $event) => $this->app->make(Requests::class)->onGone($event));

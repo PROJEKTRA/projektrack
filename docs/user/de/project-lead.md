@@ -342,4 +342,14 @@ Wer über Ideen entscheiden darf, setzt den Stand: neu, in Prüfung, geplant, er
 
 Die **interne Notiz** ist ein zweites Feld. Nur wer über Ideen entscheidet, liest sie, und sie steht in keiner Mail. Ist eine Idee erledigt, lassen sich die veröffentlichten Notizen eines Releases als Antwort übernehmen.
 
+**Ideen von Kunden**: Mit dem Modul **Service-Desk** können Kontakte Ihrer Kunden im Portal Ideen für ein Produkt senden. Drücken Sie auf der Seite der Ideen **Ideen von Kunden** und schalten Sie es für das Produkt ein. Dafür braucht es das Recht, über Ideen zu entscheiden.
+
+- Was ist was: Eine **Idee** ist ein Wunsch für das Produkt. Was nicht funktioniert, oder eine Frage, ist eine **Anfrage** und gehört in den Service-Desk. Das sagt auch das Portal den Kunden.
+- Bei einer Idee aus dem Portal steht der Kunde, für alle, die Kunden sehen dürfen. Alle dieses Kunden mit Zugang zum Portal lesen Text, Stand und Antwort. Die Worte eines Kunden ändert niemand.
+- Nennen Sie bei einer Idee Ihres Teams einen Kunden, sieht dieser davon nichts.
+- **Allen Kunden zeigen** auf der Seite einer Idee: Schreiben Sie einen Titel für außen. Alle Kunden im Portal lesen dann diesen Titel, den Stand und die Antwort und können die Idee unterstützen. Sie lesen nie den Text, die Dateien, die interne Notiz oder wer gefragt hat. Das Fenster zeigt, was sie lesen; achten Sie auf Namen, die andere nichts angehen.
+- Ob Kunden die Zahl der Stimmen sehen, gilt je Produkt. Ohne das sehen sie nur ihre eigene.
+- Einen neuen Stand und eine Antwort lesen Kunden im Portal, sobald Sie speichern. Ein Kontakt, der nur abgestimmt hat, steht für die Mail zur Wahl und ist nicht angekreuzt. Beenden Sie den Zugang eines Kontakts, bleiben seine Ideen und Stimmen, und er bekommt keine Mail mehr.
+- Von einem Konto kommen höchstens 10 Ideen in einer Stunde.
+
 **Arbeit daraus machen**: macht aus einer Idee ein Epic, einen Vorgang oder eine Initiative. Titel und Text werden übernommen, und Sie können sie vorher ändern. **Arbeit verknüpfen** zeigt auf einen Vorgang, den es schon gibt. Idee und Arbeit zeigen sich dann gegenseitig: Der Vorgang sagt, aus welcher Idee er kommt und wie viele Stimmen sie hat, nie welcher Kunde gefragt hat. Der Stand der Idee ändert sich nur, wenn Sie das Kästchen ankreuzen.

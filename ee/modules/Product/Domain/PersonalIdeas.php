@@ -34,5 +34,11 @@ final class PersonalIdeas implements PersonalRecords
         return [];
     }
 
-    public function forget(User $person, string $former): void {}
+    /** Ideas and votes stay. The words of a customer go: what stays is the title that was written for outside, or none (S-2071). */
+    public function forget(User $person, string $former): void
+    {
+        foreach (Idea::query()->where('author_id', $person->id)->whereNotNull('company_id')->get() as $idea) {
+            $idea->update(['title' => $idea->outside_title ?? __('product:idea.erased'), 'description' => null]);
+        }
+    }
 }

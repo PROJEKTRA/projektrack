@@ -163,6 +163,9 @@ The glossary fixes product terms in English (string source language), Bosnian (d
 | Dry run | Probno izvršavanje | Probelauf (Testmodus) | Running a rule so it only logs what it would do. | `automation` |
 | Customer portal | Portal za klijente | Kundenportal | White-labeled portal where portal users raise and follow requests and view documents. | `portal` |
 | Request type | Vrsta zahtjeva | Anfragetyp | Portal form type with its own fields and workflow. | `servicedesk` |
+| Idea | Ideja | Idee | A wish for a product, before it is work. It is written by the team or by a customer in the portal, collects votes and gets an answer. Not a request: that asks for help with something that is there. | `product` |
+| Title for outside | Naslov za van | Titel für außen | What all customers in the portal read instead of the title of an idea that is marked for them. | `product` |
+| Time of the team | Vrijeme tima | Zeit des Teams | The hours the people of a product have for a release until its planned day, beside the work that is open. A sum of the whole team, never of one person. | `product` |
 | Queue | Red čekanja | Warteschlange | Filtered list of tickets that a team works through. | `servicedesk` |
 | SLA | Ugovor o nivou usluge (SLA) | Service-Level-Vereinbarung (SLA) | Agreed response and resolution times per priority and contract, measured in business hours. | `sla` |
 | Business-hour calendar | Kalendar radnih sati | Geschäftszeitenkalender | Working hours and holidays used to measure SLA time. | `sla` |

@@ -53377,13 +53377,35 @@
                                                     },
                                                     "customers": {
                                                         "type": "integer",
-                                                        "description": "How many customers asked for it."
+                                                        "description": "How many customers asked for it or voted in the portal."
                                                     },
                                                     "author": {
-                                                        "type": "string"
+                                                        "type": "string",
+                                                        "description": "Not the name of a contact for who may not see customers."
                                                     },
                                                     "at": {
                                                         "type": "string"
+                                                    },
+                                                    "from_customer": {
+                                                        "type": "boolean",
+                                                        "description": "It was sent from the portal."
+                                                    },
+                                                    "company": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "The customer who sent it; null for who may not see customers."
+                                                    },
+                                                    "outside": {
+                                                        "type": "boolean",
+                                                        "description": "Every customer in the portal sees it by \"outside_title\", with state and answer."
+                                                    },
+                                                    "outside_title": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
                                                     }
                                                 }
                                             }
@@ -53391,6 +53413,21 @@
                                         "more": {
                                             "type": "boolean",
                                             "description": "There is another page."
+                                        },
+                                        "portal": {
+                                            "type": "object",
+                                            "description": "Whether the portal of customers is there, whether they send ideas for this product, and whether they see how many voted.",
+                                            "properties": {
+                                                "there": {
+                                                    "type": "boolean"
+                                                },
+                                                "open": {
+                                                    "type": "boolean"
+                                                },
+                                                "votes": {
+                                                    "type": "boolean"
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -53741,13 +53778,35 @@
                                                     },
                                                     "customers": {
                                                         "type": "integer",
-                                                        "description": "How many customers asked for it."
+                                                        "description": "How many customers asked for it or voted in the portal."
                                                     },
                                                     "author": {
-                                                        "type": "string"
+                                                        "type": "string",
+                                                        "description": "Not the name of a contact for who may not see customers."
                                                     },
                                                     "at": {
                                                         "type": "string"
+                                                    },
+                                                    "from_customer": {
+                                                        "type": "boolean",
+                                                        "description": "It was sent from the portal."
+                                                    },
+                                                    "company": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "The customer who sent it; null for who may not see customers."
+                                                    },
+                                                    "outside": {
+                                                        "type": "boolean",
+                                                        "description": "Every customer in the portal sees it by \"outside_title\", with state and answer."
+                                                    },
+                                                    "outside_title": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
                                                     }
                                                 }
                                             }
@@ -53881,13 +53940,35 @@
                                                 },
                                                 "customers": {
                                                     "type": "integer",
-                                                    "description": "How many customers asked for it."
+                                                    "description": "How many customers asked for it or voted in the portal."
                                                 },
                                                 "author": {
-                                                    "type": "string"
+                                                    "type": "string",
+                                                    "description": "Not the name of a contact for who may not see customers."
                                                 },
                                                 "at": {
                                                     "type": "string"
+                                                },
+                                                "from_customer": {
+                                                    "type": "boolean",
+                                                    "description": "It was sent from the portal."
+                                                },
+                                                "company": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The customer who sent it; null for who may not see customers."
+                                                },
+                                                "outside": {
+                                                    "type": "boolean",
+                                                    "description": "Every customer in the portal sees it by \"outside_title\", with state and answer."
+                                                },
+                                                "outside_title": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
                                                 }
                                             }
                                         },
@@ -53910,6 +53991,10 @@
                                                             "string",
                                                             "null"
                                                         ]
+                                                    },
+                                                    "voted": {
+                                                        "type": "boolean",
+                                                        "description": "Voted in the portal and did not ask: cannot be taken off."
                                                     }
                                                 }
                                             }
@@ -54359,7 +54444,15 @@
                                                     },
                                                     "reachable": {
                                                         "type": "boolean",
-                                                        "description": "Has a mail address."
+                                                        "description": "Has a mail address, and access to the portal was not ended."
+                                                    },
+                                                    "voted": {
+                                                        "type": "boolean",
+                                                        "description": "Voted in the portal and did not ask."
+                                                    },
+                                                    "ended": {
+                                                        "type": "boolean",
+                                                        "description": "The company ended the access to the portal."
                                                     }
                                                 }
                                             }
@@ -54954,13 +55047,138 @@
                 ]
             }
         },
+        "/api/v1/products/{product}/ideas/{idea}/outside": {
+            "put": {
+                "operationId": "api.v1.product.ideas.outside",
+                "tags": [
+                    "product"
+                ],
+                "summary": "Show an idea to every customer with access to the portal, by the \"title\" written for outside, with its state and answer; or take that back. Its text, its files and who asked are never shown to others.",
+                "x-scope": "product:share",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "done"
+                                    ],
+                                    "properties": {
+                                        "done": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "product.ideas.manage",
+                "parameters": [
+                    {
+                        "name": "product",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "idea",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "outside"
+                                ],
+                                "properties": {
+                                    "outside": {
+                                        "type": "boolean"
+                                    },
+                                    "title": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 200,
+                                        "description": "Needed to show it."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/products/{product}/ideas/{idea}/state": {
             "put": {
                 "operationId": "api.v1.product.ideas.decide",
                 "tags": [
                     "product"
                 ],
-                "summary": "Say what becomes of an idea. \"answer\" is read by everybody who asked, and needed for \"declined\"; without it there is none any more. \"internal_note\" stays with those who decide and stays as it is when it is not sent. People of the company get a notice when state or answer is new. \"contacts\" are those who asked and get the answer by mail; for them the token needs the scope product:share besides.",
+                "summary": "Say what becomes of an idea. \"answer\" is read by everybody who asked, and needed for \"declined\"; without it there is none any more. \"internal_note\" stays with those who decide and stays as it is when it is not sent. People of the company get a notice when state or answer is new. \"contacts\" are those who asked and get the answer by mail; for them, and for an idea that customers read in the portal, the token needs the scope product:share besides.",
                 "x-scope": "product:write",
                 "responses": {
                     "200": {
@@ -57217,6 +57435,119 @@
                                             "null"
                                         ],
                                         "format": "date"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/products/{product}/portal": {
+            "put": {
+                "operationId": "api.v1.product.ideas.portal",
+                "tags": [
+                    "product"
+                ],
+                "summary": "Open a product for ideas in the portal of customers, or close it. Every customer with access reads its name and the ideas marked for outside; \"votes\" shows them the number of votes too. Closed, customers still read what they sent themselves.",
+                "x-scope": "product:share",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "done"
+                                    ],
+                                    "properties": {
+                                        "done": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "product.ideas.manage",
+                "parameters": [
+                    {
+                        "name": "product",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "open",
+                                    "votes"
+                                ],
+                                "properties": {
+                                    "open": {
+                                        "type": "boolean"
+                                    },
+                                    "votes": {
+                                        "type": "boolean"
                                     }
                                 }
                             }

@@ -341,4 +341,14 @@ Ko smije odlučivati o idejama postavlja stanje: nova, razmatra se, planirana, u
 
 **Interna napomena** je drugo polje. Čitaju je samo oni koji odlučuju o idejama i nije ni u jednom mailu. Kad je ideja urađena, objavljene bilješke izdanja mogu poslužiti kao odgovor.
 
+**Ideje klijenata**: uz modul **Servisni centar** kontakti vaših klijenata mogu u portalu slati ideje za proizvod. Na stranici ideja pritisnite **Ideje klijenata** i uključite to za proizvod. Za to je potrebno pravo odlučivanja o idejama.
+
+- Šta je šta: **ideja** je želja za proizvod. Ono što ne radi, ili pitanje, jeste **zahtjev** i pripada Servisnom centru. To i portal kaže klijentima.
+- Uz ideju iz portala stoji njen klijent, za sve koji smiju vidjeti klijente. Svi iz te firme s pristupom portalu čitaju njen tekst, stanje i odgovor. Riječi klijenta niko ne mijenja.
+- Ako na ideji svog tima navedete klijenta, klijent od toga ne vidi ništa.
+- **Pokaži svim klijentima** na stranici ideje: napišite naslov za van. Svi klijenti u portalu tada čitaju taj naslov, stanje i odgovor i mogu podržati ideju. Nikad ne čitaju tekst, datoteke, internu napomenu ni ko je tražio. Prozor pokazuje šta čitaju; provjerite ima li u tome imena koja nisu za druge.
+- Da li klijenti vide broj glasova određuje se za svaki proizvod. Bez toga vide samo svoj glas.
+- Novo stanje i odgovor klijenti u portalu čitaju čim sačuvate. Kontakt koji je samo glasao nudi se za mail, ali nije označen. Kad kontaktu ukinete pristup, njegove ideje i glasovi ostaju, a mail mu više ne ide.
+- S jednog naloga može se poslati 10 ideja u jednom satu.
+
 **Pretvori u posao**: od ideje pravi epik, zadatak ili inicijativu. Naslov i tekst se preuzimaju, a možete ih prije toga izmijeniti. **Poveži posao** pokazuje na zadatak koji već postoji. Ideja i posao se zatim međusobno prikazuju: zadatak kaže iz koje je ideje i koliko glasova ona ima, a nikad koji je klijent tražio. Stanje ideje se mijenja samo ako to označite.

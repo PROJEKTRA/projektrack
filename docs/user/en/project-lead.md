@@ -341,4 +341,14 @@ Whoever may decide about ideas sets the state: new, considered, planned, done or
 
 The **internal note** is a second field. Only those who decide about ideas read it, and it is in no mail. When an idea is done, the published notes of a release can be taken as the answer.
 
+**Ideas from customers**: with the **Service desk** module, contacts of your customers can send ideas for a product in the portal. Press **Ideas from customers** on the page of the ideas and switch it on for the product. This takes the right to decide on ideas.
+
+- What is what: an **idea** is a wish for the product. Something that does not work, or a question, is a **request** and belongs to the service desk. The portal says this to customers too.
+- An idea from the portal shows its customer beside it, to everybody who may see customers. Everybody of this customer with access to the portal reads its text, state and answer. Nobody changes the words of a customer.
+- Naming a customer on an idea of your team shows them nothing.
+- **Show to all customers** on the page of an idea: write a title for outside. All customers in the portal then read this title, the state and the answer, and can support the idea. They never read the text, the files, the internal note or who asked. The window shows what they read; look for names that are not for others.
+- Whether customers see the number of votes is set for each product. Without it, they see only their own.
+- Customers read a new state and answer in the portal as soon as you save. A contact who only voted is offered for the mail and not ticked. When you end the access of a contact, their ideas and votes stay, and no mail goes to them any more.
+- One account can send 10 ideas within an hour.
+
 **Make it work**: turns an idea into an epic, a task or an initiative. Title and text are taken over, and you can change them first. **Link work** points to a task that is there already. The idea and the work then show each other: the task says from which idea it is and how many votes that has, never which customer asked. The state of the idea changes only when you tick the box.

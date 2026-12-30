@@ -19,6 +19,11 @@ const links = computed(() =>
     [
         { href: '/portal', text: t('servicedesk:portal.nav.requests') },
         { href: '/portal/new', text: t('servicedesk:portal.nav.new') },
+        // What modules add (S-2071).
+        ...((page.props.portalEntries ?? []) as {
+            href: string;
+            text: string;
+        }[]),
         {
             href: '/portal/settings',
             text: t('servicedesk:portal.nav.settings'),

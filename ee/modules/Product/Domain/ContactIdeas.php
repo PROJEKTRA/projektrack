@@ -29,7 +29,7 @@ final class ContactIdeas implements ContactRecords
     public function export(string $email): array
     {
         $rows = [];
-        foreach ($this->of($email) as $request) {
+        foreach ($this->of(IdeaRequest::class, $email) as $request) {
             $idea = Idea::query()->find($request->idea_id);
             if ($idea !== null) {
                 $rows[] = ['title' => $idea->title, 'state' => $idea->state];
@@ -44,17 +44,20 @@ final class ContactIdeas implements ContactRecords
 
     public function forget(string $email): void
     {
-        foreach ($this->of($email, true) as $request) {
-            $request->update(['contact_id' => null]);
+        foreach ([...$this->of(IdeaRequest::class, $email, true), ...$this->of(IdeaVote::class, $email, true)] as $row) {
+            $row->update(['contact_id' => null]);
         }
         OneAddress::rows(IdeaMail::query(), 'recipient', $email)->each(fn (IdeaMail $m) => $m->delete());
     }
 
-    /** @return list<IdeaRequest> those of the address; with $gone also those whose contact was removed already */
-    private function of(string $email, bool $gone = false): array
+    /**
+     * @param  class-string<IdeaRequest>|class-string<IdeaVote>  $of
+     * @return list<IdeaRequest|IdeaVote> those of the address; with $gone also those whose contact was removed already
+     */
+    private function of(string $of, string $email, bool $gone = false): array
     {
         $found = [];
-        foreach (IdeaRequest::query()->whereNotNull('contact_id')->lazyById(200) as $request) {
+        foreach ($of::query()->whereNotNull('contact_id')->lazyById(200) as $request) {
             $contact = $this->contacts->find((string) $request->contact_id);
             if ($contact === null ? $gone : mb_strtolower((string) $contact['email']) === $email) {
                 $found[] = $request;

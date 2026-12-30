@@ -2555,5 +2555,7 @@
     "audit.action.product.idea_changed": "O ideji odlučeno",
     "audit.action.product.idea_deleted": "Ideja obrisana",
     "doctor.sign_in_networks_proxy.title": "Lista mreža za prijavu važi samo s imenovanim proxyjem",
-    "doctor.sign_in_networks_proxy.fix": "TRUSTED_PROXIES svakoga ko se javi smatra proxyjem, pa posjetilac može u zaglavlje upisati bilo koju adresu i zaobići liste mreža za prijavu. Navedite baš adresu svog proxyja ili ostavite prazno ako ga nema."
+    "doctor.sign_in_networks_proxy.fix": "TRUSTED_PROXIES svakoga ko se javi smatra proxyjem, pa posjetilac može u zaglavlje upisati bilo koju adresu i zaobići liste mreža za prijavu. Navedite baš adresu svog proxyja ili ostavite prazno ako ga nema.",
+    "audit.action.product.idea_outside": "Ideja: prikazana klijentima ili više ne",
+    "audit.action.product.portal_changed": "Proizvod: ideje klijenata otvorene ili zatvorene"
 }

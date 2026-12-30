@@ -145,6 +145,34 @@ export type Idea = {
     customers: number;
     author: string;
     at: string;
+    /** Sent from the portal. */
+    from_customer: boolean;
+    /** Only for who may see customers. */
+    company: string | null;
+    /** Every customer in the portal sees it by its title for outside. */
+    outside: boolean;
+    outside_title: string | null;
+};
+
+/** An idea as a customer reads it in the portal (S-2071). */
+export type PortalIdea = {
+    id: string;
+    title: string;
+    state: (typeof IDEA_STATES)[number];
+    answer: string | null;
+    product: string;
+    /** Of the own customer: only then the rest is there. */
+    ours: boolean;
+    /** Takes votes. */
+    open: boolean;
+    voted: boolean;
+    /** Null when the product does not show it. */
+    votes: number | null;
+    by?: string;
+    at?: string;
+    /** Only for who belongs to several customers. */
+    company?: string;
+    description?: string | null;
 };
 /** A task or an epic as it stands in a plan. */
 export type Task = {

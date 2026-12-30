@@ -2555,5 +2555,7 @@
     "audit.action.product.idea_changed": "Idea decidida",
     "audit.action.product.idea_deleted": "Idea eliminada",
     "doctor.sign_in_networks_proxy.title": "Una lista de redes de acceso solo vale con un proxy indicado",
-    "doctor.sign_in_networks_proxy.fix": "TRUSTED_PROXIES toma por proxy a cualquiera que llame, así que un visitante puede escribir cualquier dirección en la cabecera y eludir las listas de redes de acceso. Indique exactamente la dirección de su proxy, o déjelo vacío si no hay ninguno."
+    "doctor.sign_in_networks_proxy.fix": "TRUSTED_PROXIES toma por proxy a cualquiera que llame, así que un visitante puede escribir cualquier dirección en la cabecera y eludir las listas de redes de acceso. Indique exactamente la dirección de su proxy, o déjelo vacío si no hay ninguno.",
+    "audit.action.product.idea_outside": "Idea: mostrada a clientes o ya no",
+    "audit.action.product.portal_changed": "Producto: ideas de clientes abiertas o cerradas"
 }
