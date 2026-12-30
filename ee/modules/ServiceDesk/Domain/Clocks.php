@@ -195,7 +195,7 @@ final readonly class Clocks
         $task = $this->task($request);
         $state = match (true) {
             $request->public_status === 'solved' => 'ended',
-            $request->public_status === 'waiting', $task !== null && $this->desk->pauses($task['workflow_id'], $task['status']) => 'paused',
+            $request->public_status === 'waiting', $request->said_solved_at !== null, $task !== null && $this->desk->pauses($task['workflow_id'], $task['status']) => 'paused',
             default => 'running',
         };
         foreach ($clocks as $clock) {

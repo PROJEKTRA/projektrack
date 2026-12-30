@@ -64982,6 +64982,32 @@
                                             ],
                                             "format": "date-time"
                                         },
+                                        "said_solved_at": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date-time",
+                                            "description": "The customer said it is solved, and the workflow asks staff for something before it closes."
+                                        },
+                                        "follows": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The closed request this one is about.",
+                                            "properties": {
+                                                "id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "number": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
                                         "mails_stopped": {
                                             "type": "boolean",
                                             "description": "The contact stopped the mails about this request."
@@ -66192,6 +66218,12 @@
                                             "type": "boolean",
                                             "description": "Accounts of customers need a second factor."
                                         },
+                                        "reopen_days": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 365,
+                                            "description": "Days after closing in which a customer can open a request again; 0 for never."
+                                        },
                                         "workflows": {
                                             "type": "array",
                                             "items": {
@@ -66323,6 +66355,12 @@
                                             "type": "boolean",
                                             "description": "Accounts of customers need a second factor."
                                         },
+                                        "reopen_days": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 365,
+                                            "description": "Days after closing in which a customer can open a request again; 0 for never."
+                                        },
                                         "workflows": {
                                             "type": "array",
                                             "items": {
@@ -66452,6 +66490,12 @@
                                     },
                                     "two_factor": {
                                         "type": "boolean"
+                                    },
+                                    "reopen_days": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 365,
+                                        "description": "Days after closing in which a customer can open a request again; 0 for never."
                                     }
                                 }
                             }
@@ -68214,6 +68258,12 @@
                                         "two_factor": {
                                             "type": "boolean",
                                             "description": "Accounts of customers need a second factor."
+                                        },
+                                        "reopen_days": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 365,
+                                            "description": "Days after closing in which a customer can open a request again; 0 for never."
                                         },
                                         "workflows": {
                                             "type": "array",

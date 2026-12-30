@@ -2199,6 +2199,8 @@
     "audit.action.servicedesk.hours_deleted": "میز خدمت: ساعت‌های خدمت حذف شد",
     "audit.action.servicedesk.targets_changed": "میز خدمت: مهلت‌ها تغییر کرد",
     "audit.action.servicedesk.targets_deleted": "میز خدمت: مهلت‌ها حذف شد",
+    "audit.action.servicedesk.said_solved": "میز خدمت: مشتری می‌گوید درخواست حل شده است",
+    "audit.action.servicedesk.said_again": "میز خدمت: مشتری درخواستی را دوباره باز کرد",
     "audit.action.signoff.commented": "تأیید مشتری: بازگرداندن همراه با نظر",
     "audit.action.licensing.plan.retired": "طرح مجوز: خروج از عرضه",
     "audit.action.licensing.plan.offered": "طرح مجوز: عرضه",

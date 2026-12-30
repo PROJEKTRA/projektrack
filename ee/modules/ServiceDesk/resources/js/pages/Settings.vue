@@ -11,6 +11,7 @@ import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextareaField from '@/components/TextareaField.vue';
+import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import { t } from '@/i18n/strings';
 import DeskTabs from '../components/DeskTabs.vue';
@@ -21,6 +22,7 @@ const props = defineProps<{
         staff_names: string;
         welcome: Record<string, string> | [];
         two_factor: boolean;
+        reopen_days: number;
         workflows: {
             id: string;
             name: string;
@@ -57,6 +59,7 @@ const texts = props.settings.welcome as Record<string, string>;
 const form = useForm({
     staff_names: props.settings.staff_names,
     two_factor: props.settings.two_factor,
+    reopen_days: String(props.settings.reopen_days),
     welcome: Object.fromEntries(
         props.locales.map((l) => [l.value, texts[l.value] ?? '']),
     ) as Record<string, string>,
@@ -131,6 +134,15 @@ const word = (workflow: string, status: string) =>
                     :errors="errors"
                 />
             </fieldset>
+            <TextField
+                v-model="form.reopen_days"
+                name="reopen_days"
+                inputmode="numeric"
+                required
+                :label="$t('servicedesk:settings.reopen_days')"
+                :hint="$t('servicedesk:settings.reopen_days_hint')"
+                :errors="errors"
+            />
             <label class="flex items-center gap-2 text-sm"
                 ><input
                     v-model="form.two_factor"

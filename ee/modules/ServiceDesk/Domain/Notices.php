@@ -42,6 +42,12 @@ final readonly class Notices
         $this->holder($request)?->notify(new StaffNotice('answered', $request->id, ['number' => $request->label(), 'name' => $customer->name]));
     }
 
+    /** The customer says that it is solved, or that it is not (S-1996). */
+    public function said(ServiceRequest $request, string $kind, User $customer): void
+    {
+        $this->holder($request)?->notify(new StaffNotice($kind, $request->id, ['number' => $request->label(), 'name' => $customer->name]));
+    }
+
     /** The time for a reply or a solution runs out or has run out: whoever has the request hears of it, no customer (S-1900). */
     public function target(ServiceRequest $request, string $kind): void
     {

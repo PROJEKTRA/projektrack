@@ -67,12 +67,16 @@ class PortalController extends Controller
         ]);
     }
 
-    public function create(RequestTypes $types): Response
+    public function create(Request $request, RequestTypes $types): Response
     {
+        $about = $this->about($request->query('about'));
+
         return Inertia::render('ServiceDesk::portal/New', [
             'kinds' => $types->offered(),
             'companies' => array_map(fn (string $id, string $name): array => ['id' => $id, 'name' => $name], array_keys($this->visitor->companies()), $this->visitor->companies()),
             'filesLimit' => MessageFiles::PER_MESSAGE,
+            // The closed request it is about; nothing for a number that is not theirs.
+            'about' => $about === null ? null : ['number' => $about->number, 'label' => $about->label(), 'subject' => $about->subject, 'company_id' => $about->company_id],
         ]);
     }
 
@@ -89,20 +93,25 @@ class PortalController extends Controller
             'body' => ['nullable', 'string', 'max:10000', Rule::requiredIf($kinds->isEmpty())],
             'answers' => ['sometimes', 'array'], 'answer_files' => ['sometimes', 'array'], 'answer_files.*' => ['list'], 'answer_files.*.*' => ['file'],
             'files' => ['sometimes', 'list'], 'files.*' => ['file'], 'key' => ['nullable', 'string', 'max:64'],
+            'about' => ['nullable', 'integer'],
         ]);
         $company = ($request->string('company_id')->toString() ?: array_key_first($ties)) ?? throw ValidationException::withMessages(['company_id' => __('servicedesk:portal.no_company')]);
+        $about = $this->about($request->input('about'));
+        if ($request->filled('about') && $about?->company_id !== $company) {
+            throw ValidationException::withMessages(['about' => __('servicedesk:portal.about_unknown')]);
+        }
         $type = $kinds->firstWhere('id', $request->string('request_type_id')->toString());
         [$answers, $sent] = $type === null ? [[], []] : $types->answers($type, $request->array('answers'), is_array($request->file('answer_files')) ? $request->file('answer_files') : []);
         $made = $requests->arrive([
             'company_id' => $company, 'contact_id' => $ties[$company]->contact_id, 'type' => $type, 'subject' => $request->string('subject')->trim()->toString(),
-            'body' => $request->string('body')->trim()->toString() ?: null, 'answers' => $answers, 'files' => [...$sent, ...DeskController::files($request->file('files'))], 'sent_key' => $request->string('key')->toString() ?: null,
+            'body' => $request->string('body')->trim()->toString() ?: null, 'answers' => $answers, 'files' => [...$sent, ...DeskController::files($request->file('files'))], 'sent_key' => $request->string('key')->toString() ?: null, 'follows_id' => $about?->id,
         ], $user);
         Inertia::flash('toast', ['type' => 'success', 'message' => __('servicedesk:portal.sent', ['number' => $made->label()])]);
 
         return to_route('portal.requests.show', $made->number);
     }
 
-    public function show(Request $request, int $number): Response
+    public function show(Request $request, int $number, Requests $requests): Response
     {
         $model = $this->visitor->request($number);
         $me = $this->visitor->user();
@@ -115,6 +124,8 @@ class PortalController extends Controller
         return Inertia::render('ServiceDesk::portal/Request', [
             'request' => [
                 ...$this->row($model), 'requester' => $names[(string) $model->requester_id] ?? $model->requester_name ?? '',
+                'said_solved' => $model->said_solved_at !== null,
+                'can' => ['solved' => $model->public_status !== 'solved' && $model->said_solved_at === null, 'again' => $requests->canOpen($model), 'new' => $model->public_status === 'solved' && ! $requests->canOpen($model)],
                 'answers' => array_map(fn (array $a): array => ['label' => $a['label'], 'value' => $a['value']], $model->answers ?? []),
                 'messages' => array_values($messages->map(fn (ServiceMessage $m): array => [
                     'id' => $m->id, 'side' => $m->side,
@@ -133,6 +144,25 @@ class PortalController extends Controller
         $files = DeskController::files($request->file('files'));
         $request->validate(['body' => ['nullable', 'string', 'max:10000', Rule::requiredIf($files === [])], 'files' => ['sometimes', 'list'], 'files.*' => ['file'], 'key' => ['nullable', 'string', 'max:64']]);
         $requests->answer($model, $this->visitor->user(), $request->string('body')->trim()->toString() ?: null, $files, $request->string('key')->toString() ?: null);
+
+        return to_route('portal.requests.show', $number);
+    }
+
+    /** It is solved: the customer closes the request (S-1996). */
+    public function solved(int $number, Requests $requests): RedirectResponse
+    {
+        $requests->solvedBy($this->visitor->request($number), $this->visitor->user());
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('servicedesk:portal.thanks')]);
+
+        return to_route('portal.requests.show', $number);
+    }
+
+    /** It is not: the request is open again. */
+    public function again(Request $request, int $number, Requests $requests): RedirectResponse
+    {
+        $model = $this->visitor->request($number);
+        $request->validate(['body' => ['required', 'string', 'max:10000'], 'key' => ['nullable', 'string', 'max:64']]);
+        $requests->again($model, $this->visitor->user(), $request->string('body')->trim()->toString(), $request->string('key')->toString() ?: null);
 
         return to_route('portal.requests.show', $number);
     }
@@ -171,6 +201,12 @@ class PortalController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('servicedesk:portal.saved')]);
 
         return to_route('portal.settings.edit');
+    }
+
+    /** A request of theirs, by its number. */
+    private function about(mixed $number): ?ServiceRequest
+    {
+        return is_numeric($number) ? $this->visitor->requests()->where('number', (int) $number)->first() : null;
     }
 
     /** @return array{number: int, label: string, subject: string, status: string, arrived_at: string, entered: bool, company: string, kind: string|null} */

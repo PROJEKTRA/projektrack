@@ -2199,6 +2199,8 @@
     "audit.action.servicedesk.hours_deleted": "Service-Desk: Servicestunden entfernt",
     "audit.action.servicedesk.targets_changed": "Service-Desk: Zielzeiten geändert",
     "audit.action.servicedesk.targets_deleted": "Service-Desk: Zielzeiten entfernt",
+    "audit.action.servicedesk.said_solved": "Service-Desk: Kunde sagt, eine Anfrage ist gelöst",
+    "audit.action.servicedesk.said_again": "Service-Desk: Kunde hat eine Anfrage wieder geöffnet",
     "audit.action.signoff.commented": "Kundenabnahme: Rückgabe mit Kommentar",
     "audit.action.licensing.plan.retired": "Lizenztarif: nicht mehr angeboten",
     "audit.action.licensing.plan.offered": "Lizenztarif: Aufnahme ins Angebot",

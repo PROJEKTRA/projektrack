@@ -95,7 +95,7 @@ final readonly class RequestReader
         return [
             ...$this->rows([$request])[0],
             'company_id' => $request->company_id, 'contact_id' => $request->contact_id, 'channel' => $request->channel, 'entered_by' => People::names([$request->entered_by])[(string) $request->entered_by] ?? null, 'answers' => array_map(fn (array $a): array => ['label' => $a['label'], 'value' => $a['value']], $request->answers ?? []),
-            'only_requester' => $request->only_requester, 'solved_at' => $request->solved_at?->toIso8601String(),
+            'only_requester' => $request->only_requester, 'solved_at' => $request->solved_at?->toIso8601String(), 'said_solved_at' => $request->said_solved_at?->toIso8601String(), 'follows' => $this->follows($request, $user),
             'messages' => $this->messages($request), 'mails_stopped' => $address !== null && MailStops::silent($address, $request->id), 'history' => $this->history->of($request),
             'time' => $this->tasks->time($task['id'] ?? null, $user), 'clocks' => $this->clocks->of($request),
             'steps' => $task === null ? [] : $this->tasks->steps($task['id'], $user),
@@ -108,6 +108,14 @@ final readonly class RequestReader
                 'attach' => $task !== null && $this->tasks->may($user, 'work.edit', $task['project_id']),
             ],
         ];
+    }
+
+    /** @return array{id: string|null, number: string}|null the closed request this one is about; an address only for who sees it */
+    private function follows(ServiceRequest $request, User $user): ?array
+    {
+        $before = $request->follows_id === null ? null : ServiceRequest::query()->find($request->follows_id);
+
+        return $before === null ? null : ['id' => $this->seen($user)->whereKey($before->id)->exists() ? $before->id : null, 'number' => $before->label()];
     }
 
     /** Whoever works on requests takes one that nobody holds, by the same rights as on the page of the task. */

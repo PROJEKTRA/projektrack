@@ -2771,7 +2771,7 @@ Built in 0.32 (S-1893 to S-1896, S-1970 to S-1994, ADR-0012), smaller than the t
 
 | Table | What it holds |
 |---|---|
-| service_desk_settings | One row for each tenant: next number of a request, how staff are named to customers, the greeting in each language. |
+| service_desk_settings | One row for each tenant: next number of a request, how staff are named to customers, the greeting in each language, days in which a customer can open a closed request again. |
 | portal_accounts | Ties an account of the type portal to one customer and one contact: invited, confirmed, closed, and whether it sees all requests. Unique `(tenant_id, user_id, company_id)`. Takes the place of `contacts.portal_user_id`. |
 | request_types | A kind of request: texts by language and up to 20 questions as JSON, type and priority of the task. |
 | service_places | Project and work package for the requests of a customer, for all kinds or for one. |
@@ -2780,7 +2780,7 @@ Built in 0.32 (S-1893 to S-1896, S-1970 to S-1994, ADR-0012), smaller than the t
 | service_hours | When the service works: time zone, seven days with their spans in minutes of the day, region of public holidays, own days. |
 | service_target_sets | Minutes to the first reply and the solution by priority, for all, a customer or a contract (`scope`). Unique `(tenant_id, scope)`. |
 | service_clocks | Two for each request with targets: target, minutes used before it was started last, since when it runs, when it warns and is due, when it was missed and when it ended. Counted, never ticked (ADR-0007, 13). |
-| service_requests | Number, customer, contact, requester, subject, answers with the question as it was worded, channel, public status, and the task (`issue_id`, null while it waits for a project). `agreement` keeps the targets it arrived with. Unique `(tenant_id, number)` and `(tenant_id, sent_key)`. |
+| service_requests | Number, customer, contact, requester, subject, answers with the question as it was worded, channel, public status, and the task (`issue_id`, null while it waits for a project). `agreement` keeps the targets it arrived with, `said_solved_at` when the customer said it is solved while staff still have something to enter, `follows_id` the closed request it is about. Unique `(tenant_id, number)` and `(tenant_id, sent_key)`. |
 | service_messages | What both sides wrote. Append-only: only the text can be removed, with who and when. Notes of staff are comments of the task and never here. |
 | service_message_files | Files of a message; the file itself is in `files`. |
 | service_events | History of a request for staff. Append-only, without texts of customers. |

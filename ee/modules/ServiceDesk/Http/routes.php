@@ -91,6 +91,8 @@ Route::middleware(['web', 'auth', 'module:servicedesk', LeadStaffToDesk::class, 
         Route::prefix('requests/{number}')->where(['number' => '[1-9]\d{0,8}'])->name('requests.')->group(function () {
             Route::get('/', 'show')->name('show');
             Route::post('messages', 'answer')->middleware('throttle:30,1')->name('answer');
+            Route::post('solved', 'solved')->middleware('throttle:30,1')->name('solved');
+            Route::post('again', 'again')->middleware('throttle:30,1')->name('again');
             Route::get('files/{file}', 'file')->whereUlid('file')->name('file');
             Route::get('files/{file}/download', 'download')->whereUlid('file')->name('download');
         });

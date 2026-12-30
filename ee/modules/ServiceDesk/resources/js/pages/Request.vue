@@ -133,6 +133,28 @@ const step = (e: RequestDetails['history'][number]): string => {
     <div class="max-w-4xl space-y-6 px-4 py-6">
         <QueueNav v-if="queue" :queue="queue" />
         <Heading :title="request.number" :description="request.company" />
+        <p
+            v-if="request.said_solved_at"
+            class="rounded-lg bg-primary/10 p-4 text-sm"
+            role="status"
+            data-test="said-solved"
+        >
+            {{
+                $t('servicedesk:said_solved', {
+                    at: formatDateTime(request.said_solved_at),
+                })
+            }}
+        </p>
+        <p v-if="request.follows" class="text-sm" data-test="follows">
+            {{ $t('servicedesk:follows') }}
+            <Link
+                v-if="request.follows.id"
+                class="text-link underline-offset-4 hover:underline"
+                :href="DeskController.show.url(request.follows.id)"
+                ><bdi>{{ request.follows.number }}</bdi></Link
+            >
+            <bdi v-else>{{ request.follows.number }}</bdi>
+        </p>
         <section
             v-if="request.task"
             class="space-y-3 text-sm"

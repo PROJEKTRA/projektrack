@@ -199,6 +199,8 @@ Ako je neko drugi odgovorio dok ste pisali, prvo vidite taj odgovor, a zatim pon
 
 **Preostalo vrijeme**: ako je vaša firma odredila vrijeme servisa, zahtjev pokazuje koliko je vremena ostalo za prvi odgovor i za rješenje, a lista ima kolonu **Sljedeći rok**. Na vrhu je ono čiji je rok najbliži. Računaju se samo sati rada servisa. Prva poruka klijentu završava vrijeme za prvi odgovor; interna bilješka ne. Dok zahtjev čeka klijenta, vrijeme miruje, a nastavlja se kada klijent odgovori. Dobijete jednu obavijest prije isteka i jednu kada vrijeme istekne. Probijen rok ostaje probijen, i kada zahtjev riješite kasnije. Ako se promijeni prioritet, vrijedi novi rok, umanjen za dosad iskorištene minute. Klijenti ništa od ovoga ne vide.
 
+**Klijent se izjasni**: klijent u portalu može izabrati **Riješeno je**. Zahtjev se zatvara, a vi dobijete obavijest. Ako tok rada prije zatvaranja nešto traži, npr. komentar, zahtjev ostaje kod vas uz napomenu **Klijent: riješeno**, a vrijeme miruje dok ne zatvorite zadatak. S **Nije riješeno** klijent ponovo otvara zatvoren zahtjev: opet je kod vas, a vrijeme nastavlja gdje je stalo. Kada to više nije moguće, klijent šalje novi zahtjev koji navodi stari. Poruka poslije zatvaranja se čuva, a zahtjev ostaje zatvoren; ako još ima posla, ponovo otvorite zadatak.
+
 **Za svrstavanje** prikazuje zahtjeve klijenata bez projekta. Otvorite zahtjev, izaberite projekat i radni paket, pa **Svrstaj u projekat**. **Historija** pokazuje ko je šta i kada uradio.
 
 Tipke: **/** vodi u pretragu. **j** i **k** vode na sljedeći i prethodni zahtjev, u listi i na samom zahtjevu. **t** ga preuzima, **r** odgovara klijentu, **m** piše internu bilješku, **b** knjiži vrijeme, **o** otvara zadatak. **?** prikazuje sve tipke.

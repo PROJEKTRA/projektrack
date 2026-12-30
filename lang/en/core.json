@@ -2199,6 +2199,8 @@
     "audit.action.servicedesk.hours_deleted": "Service desk: hours of service removed",
     "audit.action.servicedesk.targets_changed": "Service desk: targets changed",
     "audit.action.servicedesk.targets_deleted": "Service desk: targets removed",
+    "audit.action.servicedesk.said_solved": "Service desk: customer says a request is solved",
+    "audit.action.servicedesk.said_again": "Service desk: customer opened a request again",
     "audit.action.signoff.commented": "Customer sign-off: sent back with a comment",
     "audit.action.licensing.plan.retired": "License plan: no longer offered",
     "audit.action.licensing.plan.offered": "License plan: offered",

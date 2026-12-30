@@ -40,7 +40,7 @@ final class Desk
         return $number;
     }
 
-    /** @param array{staff_names: string, welcome: array<string, string>|null} $values */
+    /** @param array{staff_names: string, welcome: array<string, string>|null, reopen_days: int} $values */
     public function save(array $values, User $actor): void
     {
         DB::transaction(function () use ($values, $actor): void {

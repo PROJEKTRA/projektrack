@@ -69,13 +69,13 @@ class SettingsController extends Controller
         return $this->done('service_desk.settings.types.index');
     }
 
-    /** @return array{staff_names: string, welcome: array<string, string>, two_factor: bool, workflows: list<array{id: string, name: string, statuses: list<array{key: string, name: string, public_status: string, pauses: bool}>}>, public_statuses: list<string>} */
+    /** @return array{staff_names: string, welcome: array<string, string>, reopen_days: int, two_factor: bool, workflows: list<array{id: string, name: string, statuses: list<array{key: string, name: string, public_status: string, pauses: bool}>}>, public_statuses: list<string>} */
     public static function values(Desk $desk, Tasks $tasks): array
     {
         $settings = $desk->settings();
 
         return [
-            'staff_names' => $settings->staff_names, 'welcome' => $settings->welcome ?? [], 'two_factor' => self::customers()->requires_two_factor,
+            'staff_names' => $settings->staff_names, 'welcome' => $settings->welcome ?? [], 'reopen_days' => $settings->reopen_days, 'two_factor' => self::customers()->requires_two_factor,
             'workflows' => array_map(fn (array $w): array => ['id' => $w['id'], 'name' => $w['name'], 'statuses' => array_map(fn (array $s): array => ['key' => $s['key'], 'name' => $s['name'], 'public_status' => $desk->publicOf($w['id'], $s['key'], $s['category']), 'pauses' => $desk->pauses($w['id'], $s['key'])], $w['statuses'])], $tasks->workflows()),
             'public_statuses' => ServiceRequest::STATUSES,
         ];
@@ -83,9 +83,9 @@ class SettingsController extends Controller
 
     public static function saved(Request $request, Desk $desk, RoleManager $roles, TenantLanguages $languages, User $user): void
     {
-        $request->validate(['staff_names' => ['required', Rule::in(DeskSettings::STAFF_NAMES)], 'welcome' => ['present', 'array'], 'welcome.*' => ['nullable', 'string', 'max:1000'], 'two_factor' => ['required', 'boolean']]);
+        $request->validate(['staff_names' => ['required', Rule::in(DeskSettings::STAFF_NAMES)], 'welcome' => ['present', 'array'], 'welcome.*' => ['nullable', 'string', 'max:1000'], 'two_factor' => ['required', 'boolean'], 'reopen_days' => ['sometimes', 'integer', 'between:0,365']]);
         $welcome = self::texts($request->input('welcome'), $languages);
-        $desk->save(['staff_names' => $request->string('staff_names')->toString(), 'welcome' => $welcome === [] ? null : $welcome], $user);
+        $desk->save(['staff_names' => $request->string('staff_names')->toString(), 'welcome' => $welcome === [] ? null : $welcome, 'reopen_days' => $request->has('reopen_days') ? $request->integer('reopen_days') : $desk->settings()->reopen_days], $user);
         $roles->setTwoFactorRequired(self::customers(), $request->boolean('two_factor'), $user);
     }
 

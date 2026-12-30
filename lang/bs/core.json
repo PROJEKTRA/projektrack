@@ -2199,6 +2199,8 @@
     "audit.action.servicedesk.hours_deleted": "Servisni centar: radno vrijeme servisa uklonjeno",
     "audit.action.servicedesk.targets_changed": "Servisni centar: rokovi izmijenjeni",
     "audit.action.servicedesk.targets_deleted": "Servisni centar: rokovi uklonjeni",
+    "audit.action.servicedesk.said_solved": "Servisni centar: klijent kaže da je zahtjev riješen",
+    "audit.action.servicedesk.said_again": "Servisni centar: klijent je ponovo otvorio zahtjev",
     "audit.action.signoff.commented": "Potvrda klijenta: vraćanje s komentarom",
     "audit.action.licensing.plan.retired": "Plan licence: povlačenje iz ponude",
     "audit.action.licensing.plan.offered": "Plan licence: stavljanje u ponudu",

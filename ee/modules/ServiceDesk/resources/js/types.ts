@@ -115,6 +115,10 @@ export type RequestDetails = RequestRow & {
     answers: { label: string; value: string }[];
     only_requester: boolean;
     mails_stopped: boolean;
+    /** The customer said so; staff have something to do before it closes (S-1996). */
+    said_solved_at: string | null;
+    /** The closed request this one is about. */
+    follows: { id: string | null; number: string } | null;
     staff_names: string;
     channel: string;
     time: RequestTime;

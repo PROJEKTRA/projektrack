@@ -36,12 +36,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $entered_by
  * @property CarbonInterface $arrived_at
  * @property CarbonInterface|null $solved_at
+ * @property CarbonInterface|null $said_solved_at the customer said so, and the workflow asks staff for something first (S-1996)
+ * @property string|null $follows_id the closed request this one is about
  * @property string|null $sent_key
  * @property Agreement|null $agreement the targets it arrived with (S-1899)
  *
  * @phpstan-import-type Agreement from Targets
  */
-#[Fillable(['number', 'company_id', 'contact_id', 'requester_id', 'requester_name', 'request_type_id', 'only_requester', 'subject', 'answers', 'channel', 'public_status', 'issue_id', 'project_id', 'task_gone', 'entered_by', 'arrived_at', 'solved_at', 'sent_key', 'agreement'])]
+#[Fillable(['number', 'company_id', 'contact_id', 'requester_id', 'requester_name', 'request_type_id', 'only_requester', 'subject', 'answers', 'channel', 'public_status', 'issue_id', 'project_id', 'task_gone', 'entered_by', 'arrived_at', 'solved_at', 'sent_key', 'agreement', 'said_solved_at', 'follows_id'])]
 class ServiceRequest extends Model
 {
     use BelongsToTenant, HasUlids;
@@ -71,6 +73,6 @@ class ServiceRequest extends Model
 
     protected function casts(): array
     {
-        return ['number' => 'integer', 'only_requester' => 'boolean', 'answers' => 'array', 'agreement' => 'array', 'task_gone' => 'boolean', 'arrived_at' => 'datetime', 'solved_at' => 'datetime'];
+        return ['number' => 'integer', 'only_requester' => 'boolean', 'answers' => 'array', 'agreement' => 'array', 'task_gone' => 'boolean', 'arrived_at' => 'datetime', 'solved_at' => 'datetime', 'said_solved_at' => 'datetime'];
     }
 }
