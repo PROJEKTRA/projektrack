@@ -45,6 +45,9 @@ class PerformanceSeeder extends Seeder
     /** Tasks of the first project, the largest one. */
     private const int TASKS_OF_ONE = 10_000;
 
+    /** Releases of the product that has the first project: all of them open, so the figures of each are counted anew. */
+    private const int RELEASES = 5;
+
     public function run(): void
     {
         $this->call(E2eSeeder::class);
@@ -152,8 +155,49 @@ class PerformanceSeeder extends Seeder
         }
         $this->insert('invoice_times', $rows);
 
-        app(TenantContext::class)->run(Tenant::query()->findOrFail($tenant), fn () => $this->tasks($tenant, $projects, Lists::strings($people), $today, $owned));
+        $releases = $this->product($projects[0], $today, $owned);
+        app(TenantContext::class)->run(Tenant::query()->findOrFail($tenant), fn () => $this->tasks($tenant, $projects, Lists::strings($people), $today, $owned, $releases));
+        $this->initiatives($projects[0], $today, $owned);
         $this->changes($tenant, is_string($me) ? $me : '', $role, $packages, $owned);
+    }
+
+    /**
+     * A product with the large project (S-1933), by table: the source of the Community edition names no class of a
+     * commercial module. The license of the browser tests stays on, so the pages answer.
+     *
+     * @param  callable(): array<string, string>  $owned
+     * @return list<string> its releases
+     */
+    private function product(string $project, CarbonImmutable $today, callable $owned): array
+    {
+        DB::table('instance_licenses')->update(['is_active' => true]);
+        DB::table('tenant_modules')->where('module_key', 'product')->update(['enabled' => true]);
+        $this->insert('products', [$product = [...$owned(), 'name' => 'Product 1', 'key' => 'PERF', 'state' => 'active', 'color' => 'blue']]);
+        $this->insert('product_projects', [[...$owned(), 'product_id' => $product['id'], 'project_id' => $project]]);
+        $rows = [];
+        for ($i = 0; $i < self::RELEASES; $i++) {
+            $rows[] = [...$owned(), 'product_id' => $product['id'], 'name' => "Release {$i}", 'version' => "1.{$i}", 'state' => 'in_progress', 'starts_on' => $today->subDays((self::RELEASES - $i) * intdiv(700, self::RELEASES))->toDateString(), 'planned_on' => $today->addDays(($i + 1) * 30)->toDateString()];
+        }
+        $this->insert('product_releases', $rows);
+
+        return array_column($rows, 'id');
+    }
+
+    /**
+     * 40 initiatives under 10 goals with 4,000 tasks of the large project.
+     *
+     * @param  callable(): array<string, string>  $owned
+     */
+    private function initiatives(string $project, CarbonImmutable $today, callable $owned): void
+    {
+        $of = ['product_id' => DB::table('products')->where('key', 'PERF')->value('id')];
+        $days = ['starts_on' => $today->subDays(60)->toDateString(), 'ends_on' => $today->addDays(120)->toDateString()];
+        $goals = array_map(fn (int $i): array => [...$owned(), ...$of, ...$days, 'title' => "Goal {$i}", 'state' => 'open'], range(1, 10));
+        $this->insert('product_goals', $goals);
+        $rows = array_map(fn (int $i): array => [...$owned(), ...$of, ...$days, 'title' => "Initiative {$i}", 'state' => 'in_progress', 'horizon' => ['now', 'next', 'later'][$i % 3], 'position' => $i, 'goal_id' => $goals[$i % 10]['id']], range(1, 40));
+        $this->insert('product_initiatives', $rows);
+        $tasks = DB::table('issues')->where('project_id', $project)->orderByDesc('no')->limit(4_000)->pluck('id')->all();
+        $this->insert('product_initiative_items', array_map(fn (mixed $task, int $n): array => [...$owned(), 'initiative_id' => $rows[$n % 40]['id'], 'issue_id' => $task, 'project_id' => $project], $tasks, array_keys($tasks)));
     }
 
     /**
@@ -162,8 +206,9 @@ class PerformanceSeeder extends Seeder
      * @param  list<string>  $projects
      * @param  list<string>  $people
      * @param  callable(): array<string, string>  $owned
+     * @param  list<string>  $releases
      */
-    private function tasks(string $tenant, array $projects, array $people, CarbonImmutable $today, callable $owned): void
+    private function tasks(string $tenant, array $projects, array $people, CarbonImmutable $today, callable $owned, array $releases): void
     {
         $types = app(IssueTypes::class);
         $type = array_values(array_filter($types->all(), fn (IssueType $t): bool => $t->standard === 'task'))[0];
@@ -188,7 +233,7 @@ class PerformanceSeeder extends Seeder
             $ended = min($made->addDays(10), $today);
             $ranks[$project] = isset($ranks[$project]) ? Rank::after($ranks[$project]) : Rank::FIRST;
             $numbers[$project] = ($numbers[$project] ?? 0) + 1;
-            $rows[] = $task = [...$owned(), 'project_id' => $project, 'no' => $numbers[$project], 'issue_type_id' => $type->id, 'title' => ($i % 50 === 0 ? 'Backup of ' : 'Work on ')."part {$i}", 'description' => "What has to be done in part {$i}, and how it is checked.", 'workflow_id' => $workflow->id, 'status' => $status[$category], 'status_category' => $category, 'priority' => $priorities[$i % count($priorities)], 'assignee_id' => $people[$i % self::PEOPLE], 'reporter_id' => $people[($i + 7) % self::PEOPLE], 'start_date' => $made->toDateString(), 'due_date' => $made->addDays(10)->toDateString(), 'rank' => $ranks[$project], 'sprint_id' => $i < self::TASKS_OF_ONE && $category !== 'done' && $i % 3 === 0 ? $sprint['id'] : null, 'points' => 1 + $i % 8, 'resolved_at' => $category === 'done' ? $ended->toDateTimeString() : null, 'lock_version' => 1, 'created_at' => $made->toDateTimeString(), 'updated_at' => $ended->toDateTimeString()];
+            $rows[] = $task = [...$owned(), 'project_id' => $project, 'no' => $numbers[$project], 'issue_type_id' => $type->id, 'title' => ($i % 50 === 0 ? 'Backup of ' : 'Work on ')."part {$i}", 'description' => "What has to be done in part {$i}, and how it is checked.", 'workflow_id' => $workflow->id, 'status' => $status[$category], 'status_category' => $category, 'priority' => $priorities[$i % count($priorities)], 'assignee_id' => $people[$i % self::PEOPLE], 'reporter_id' => $people[($i + 7) % self::PEOPLE], 'start_date' => $made->toDateString(), 'due_date' => $made->addDays(10)->toDateString(), 'rank' => $ranks[$project], 'sprint_id' => $i < self::TASKS_OF_ONE && $category !== 'done' && $i % 3 === 0 ? $sprint['id'] : null, 'release_id' => $i < self::TASKS_OF_ONE ? $releases[intdiv($i * self::RELEASES, self::TASKS_OF_ONE)] : null, 'points' => 1 + $i % 8, 'resolved_at' => $category === 'done' ? $ended->toDateTimeString() : null, 'lock_version' => 1, 'created_at' => $made->toDateTimeString(), 'updated_at' => $ended->toDateTimeString()];
             if ($i % 3 === 0) {
                 $labels[] = [...$owned(), 'issue_id' => $task['id'], 'name' => 'label '.$i % 20];
             }
