@@ -177,6 +177,7 @@ test('a request goes from the portal to the task and its answer back', async ({
     }
     await staff.goto('/service-desk?queue=open');
     await staff.getByTestId('request-row').first().locator('a').first().click();
+    await expect(staff.getByTestId('history')).toBeVisible();
     await fits(staff, 'rtl-staff-request');
 
     await portal.goto('/portal/settings');
