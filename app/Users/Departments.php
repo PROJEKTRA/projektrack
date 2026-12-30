@@ -10,6 +10,7 @@ namespace App\Users;
 use App\Audit\AuditLog;
 use App\Authorization\UserType;
 use App\Models\User;
+use App\Modules\TenantModules;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -19,12 +20,13 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Departments (S-1855): people grouped to look at them together. They give no rights, neither to who is in one nor
- * to who leads it: only the utilization of the whole department is open to its lead (S-2036).
+ * Departments (S-1855): people grouped to look at them together. Who is in one gets no right from it. Its lead may see
+ * the utilization of the department, and of its people when the company shows single people (S-2036, S-2037), so nobody
+ * becomes lead by their own hand.
  */
 final readonly class Departments
 {
-    public function __construct(private AuditLog $audit) {}
+    public function __construct(private AuditLog $audit, private TenantModules $modules) {}
 
     /** @return list<array{id: string, name: string, lead_id: string|null, people: list<string>}> */
     public function all(): array
@@ -109,6 +111,15 @@ final readonly class Departments
         }
         if (array_diff($data['people'], $known) !== []) {
             throw ValidationException::withMessages(['people' => __('core:departments.unknown_person')]);
+        }
+
+        if ($data['lead_id'] === $actor->id && $this->modules->isEnabled('timesheets') && ! $actor->can('timesheets.view_utilization')) {
+            if ($department->lead_id !== $actor->id) {
+                throw ValidationException::withMessages(['lead_id' => __('core:departments.not_yourself')]);
+            }
+            if (User::query()->whereIn('id', $data['people'])->where(fn (Builder $q) => $q->whereNull('department_id')->orWhere('department_id', '!=', $department->id))->exists()) {
+                throw ValidationException::withMessages(['people' => __('core:departments.not_yourself')]);
+            }
         }
 
         try {

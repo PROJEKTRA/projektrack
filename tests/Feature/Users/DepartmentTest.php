@@ -12,6 +12,7 @@ use App\Models\AuditEntry;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Modules\TenantModules;
 use App\Privacy\AccountRecords;
 use App\Tenancy\TenantContext;
 use App\Users\Department;
@@ -215,4 +216,21 @@ it('shows the page before when the last person of a page is gone (review of 0.29
     expect(array_column($this->get($list)->assertOk()->inertiaProps('users.data'), 'id'))->toBe([$last->id]);
     $this->delete("/admin/users/{$last->id}")->assertSessionHasNoErrors()->assertRedirect($list);
     $this->get($list)->assertRedirect("/admin/users?department_id={$design->id}&page=1");
+});
+
+it('makes nobody the head of a department by their own hand without the right to see what the head sees', function () {
+    app(TenantModules::class)->enable('timesheets');
+    $refused = __('core:departments.not_yourself');
+    $this->post('/admin/departments', ['name' => 'Design', 'lead_id' => $this->admin->id, 'people' => [$this->amra->id]])->assertSessionHasErrors(['lead_id' => $refused]);
+    // Somebody else as head is a choice for others.
+    $this->post('/admin/departments', ['name' => 'Design', 'lead_id' => $this->emir->id, 'people' => [$this->amra->id]])->assertSessionHasNoErrors();
+    $design = Department::query()->sole();
+    $this->put("/admin/departments/{$design->id}", ['name' => 'Design', 'lead_id' => $this->admin->id, 'people' => [$this->amra->id]])->assertSessionHasErrors('lead_id');
+    // Made head by another person: the name may change, but nobody comes in by the own hand.
+    $design->forceFill(['lead_id' => $this->admin->id])->save();
+    $this->put("/admin/departments/{$design->id}", ['name' => 'Studio', 'lead_id' => $this->admin->id, 'people' => [$this->amra->id]])->assertSessionHasNoErrors();
+    $this->put("/admin/departments/{$design->id}", ['name' => 'Studio', 'lead_id' => $this->admin->id, 'people' => [$this->amra->id, $this->emir->id]])->assertSessionHasErrors(['people' => $refused]);
+    app(RoleManager::class)->grant(Role::query()->where('key', 'admin')->firstOrFail(), ['timesheets.view_utilization']);
+    app()->forgetScopedInstances();
+    $this->actingAs($this->admin->fresh())->put("/admin/departments/{$design->id}", ['name' => 'Studio', 'lead_id' => $this->admin->id, 'people' => [$this->amra->id, $this->emir->id]])->assertSessionHasNoErrors();
 });

@@ -29,9 +29,9 @@ final readonly class PrivacyOfPeople implements PeoplePrivacy
     {
         // Whatever is stored, only the two other words change how it starts.
         return match ($this->setting('people_figures')) {
-            self::OWN => self::OWN,
+            self::TEAMS => self::TEAMS,
             self::PEOPLE => self::PEOPLE,
-            default => self::TEAMS,
+            default => self::OWN,
         };
     }
 

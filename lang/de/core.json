@@ -2524,5 +2524,6 @@
     "figures.period_too_long": "Der Zeitraum ist zu lang. Auf einmal sind höchstens {months} Monate möglich.",
     "figures.unknown": "Es gibt keine Kennzahl \"{figure}\".",
     "figures.not_by": "Die Kennzahl \"{figure}\" gibt es nicht nach {by}.",
-    "figures.too_many": "Die Antwort hat mehr als {rows} Zeilen. Fragen Sie weniger Kennzahlen oder einen kürzeren Zeitraum ab."
+    "figures.too_many": "Die Antwort hat mehr als {rows} Zeilen. Fragen Sie weniger Kennzahlen oder einen kürzeren Zeitraum ab.",
+    "departments.not_yourself": "Sie können sich nicht selbst zur Leitung einer Abteilung machen oder Personen in Ihre eigene aufnehmen: Die Leitung kann die Auslastung des Teams sehen. Fragen Sie jemanden mit dem Recht, die Auslastung anderer zu sehen."
 }

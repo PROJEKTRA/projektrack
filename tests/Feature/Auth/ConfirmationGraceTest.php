@@ -424,6 +424,7 @@ it('marks exactly these routes as sensitive, and no route of the API', function 
     $expected = [
         'admin.addresses.primary',
         'admin.data_reset.preview', 'admin.data_reset.show',
+        'admin.departments.destroy', 'admin.departments.store', 'admin.departments.update',
         'admin.integrations.apps.destroy', 'admin.integrations.apps.store', 'admin.integrations.chat.destroy', 'admin.integrations.chat.store',
         'admin.integrations.providers.destroy', 'admin.integrations.providers.store',
         'admin.integrations.webhooks.destroy', 'admin.integrations.webhooks.store', 'admin.integrations.webhooks.update', 'admin.outside_people.remove',

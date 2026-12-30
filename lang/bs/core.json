@@ -2524,5 +2524,6 @@
     "figures.period_too_long": "Period je predug. Odjednom se može tražiti najviše {months} mjeseci.",
     "figures.unknown": "Pokazatelj „{figure}“ ne postoji.",
     "figures.not_by": "Pokazatelj „{figure}“ se ne može tražiti po: {by}.",
-    "figures.too_many": "Odgovor ima više od {rows} redova. Tražite manje pokazatelja ili kraći period."
+    "figures.too_many": "Odgovor ima više od {rows} redova. Tražite manje pokazatelja ili kraći period.",
+    "departments.not_yourself": "Ne možete sebe postaviti za rukovodioca odjela niti dodavati osobe u svoj odjel: rukovodilac može vidjeti iskorištenost tima. Obratite se osobi koja ima pravo vidjeti iskorištenost drugih."
 }

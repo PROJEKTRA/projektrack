@@ -2524,5 +2524,6 @@
     "figures.period_too_long": "La période est trop longue. {months} mois au plus peuvent être demandés à la fois.",
     "figures.unknown": "L'indicateur « {figure} » n'existe pas.",
     "figures.not_by": "L'indicateur « {figure} » ne peut pas être demandé par {by}.",
-    "figures.too_many": "La réponse dépasse {rows} lignes. Demandez moins d'indicateurs ou une période plus courte."
+    "figures.too_many": "La réponse dépasse {rows} lignes. Demandez moins d'indicateurs ou une période plus courte.",
+    "departments.not_yourself": "Vous ne pouvez pas vous nommer responsable d'un service ni ajouter des personnes au vôtre : le responsable peut voir le taux d'occupation de l'équipe. Adressez-vous à une personne qui a le droit de voir l'occupation des autres."
 }

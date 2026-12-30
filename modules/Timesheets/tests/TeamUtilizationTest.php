@@ -12,6 +12,7 @@ use App\Models\AuditEntry;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use App\Users\Department;
 use App\Users\Departments;
@@ -36,6 +37,7 @@ beforeEach(function () {
         $person->forceFill(['first_day' => '2027-03-08', 'last_day' => '2027-03-12'])->save();
     }
     $this->site->lejla->forceFill(['first_day' => '2020-01-01', 'last_day' => '2020-01-02'])->save();
+    app(Settings::class)->save('timesheets', ['people_figures' => 'teams'], $this->amra, only: true);
     $this->team = tuDepartment('Consulting', $this->site->emir, $this->amra, $this->site->selma);
     // Lejla looks and is in no department; whoever looks does not count.
     foreach (['admin', 'controller'] as $role) {
@@ -221,9 +223,17 @@ it('is there for the right and for who leads a department, and for nobody else',
     expect(DB::table('role_permissions')->where('permission_key', 'timesheets.view_utilization')->count())->toBe(2);
 });
 
-it('starts with teams: nobody sees the utilization of another person, whatever the rights', function () {
+it('starts with the own figures only, also for who leads a department', function () {
+    DB::table('settings')->where('key', 'timesheets.people_figures')->delete();
     tuExample();
-    expect(app(PeoplePrivacy::class)->step())->toBe('teams')->and(app(PeoplePrivacy::class)->least())->toBe(3);
+    $this->team->forceFill(['lead_id' => $this->site->selma->id])->save();
+    WebsiteExample::fresh();
+    expect(app(PeoplePrivacy::class)->step())->toBe('own')->and(app(PeoplePrivacy::class)->least())->toBe(3)
+        ->and(tuMarch('Consulting'))->toBe([])->and(tuMarch('Consulting', $this->site->selma))->toBe([]);
+});
+
+it('shows teams and no single person, whatever the rights, when teams are chosen', function () {
+    tuExample();
     $this->actingAs($this->amra->fresh())->get("/timesheets/utilization?user_id={$this->site->emir->id}")->assertNotFound();
     $rows = $this->get('/timesheets/utilization/teams')->assertOk()->inertiaProps('rows');
     expect(array_merge(...array_column($rows, 'people')))->toBe([])->and(json_encode($rows))->not->toContain('Emir');
@@ -265,7 +275,7 @@ it('lets only who manages the settings change it, tells everybody once, and hold
     // Now there is nothing of teams for anybody.
     WebsiteExample::fresh();
     expect(app(TeamUtilization::class)->of($this->amra->fresh())['rows'])->toBe([]);
-    app(TenantContext::class)->run(Tenant::factory()->create(), fn () => expect(app(PeoplePrivacy::class)->step())->toBe('teams'));
+    app(TenantContext::class)->run(Tenant::factory()->create(), fn () => expect(app(PeoplePrivacy::class)->step())->toBe('own'));
 });
 
 it('takes a target only for a department of the company', function () {

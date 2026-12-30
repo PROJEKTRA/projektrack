@@ -187,7 +187,7 @@ Route::prefix('v1')
             });
         });
 
-        // S-1855: departments, which give no rights.
+        // S-1855: departments.
         Route::middleware(['scope:core:people', 'permission:core.users.manage'])->prefix('departments')->name('departments.')->controller(DepartmentController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::middleware('throttle:60,1')->group(function () {

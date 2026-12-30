@@ -15,10 +15,10 @@ use App\Models\User;
  */
 interface PeoplePrivacy
 {
-    /** Only the own figures. */
+    /** Only the own figures. How every installation starts: the company switches more on itself. */
     public const string OWN = 'own';
 
-    /** Groups of enough people, without names. How every installation starts. */
+    /** Groups of enough people, without names. */
     public const string TEAMS = 'teams';
 
     /** Single people too, for those with the right. */

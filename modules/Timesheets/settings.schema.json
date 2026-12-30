@@ -19,7 +19,7 @@
         },
         "people_figures": {
             "type": "string",
-            "default": "teams",
+            "default": "own",
             "enum": ["own", "teams", "people"],
             "x-enum-labels": [
                 "timesheets:privacy.step.own",
