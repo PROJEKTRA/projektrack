@@ -1808,7 +1808,7 @@ it('reads the hours, the open entries and the late entries of the period with fo
     });
 
     $rows = psrPage($project->id)->assertOk()->json('props.reports');
-    $entries = count(array_filter($sql, fn (string $s): bool => str_starts_with($s, 'select') && (str_contains($s, '"time_entries"') || str_contains($s, '`time_entries`'))));
+    $entries = count(array_filter($sql, fn (string $s): bool => str_starts_with(ltrim($s, '('), 'select') && (str_contains($s, '"time_entries"') || str_contains($s, '`time_entries`'))));
 
     // The totals of the project once (booked, approved), then two sums, one count and one sum up to the end (with the late entries) per draft.
     expect($rows)->toHaveCount(4)->and($entries)->toBe(2 + 4 * 4)
