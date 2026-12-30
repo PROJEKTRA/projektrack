@@ -78,6 +78,20 @@ it('converts euros only where their value in marks stands on the document, and s
         ->and(app(IssuedIncome::class)->inCurrency('2027-03-01', '2027-03-31', 'EUR'))->toEqual(['amounts' => [['2027-03', 10_000]], 'other' => true, 'converted' => false]);
 });
 
+it('converts a cancellation as the document it takes back, so the pair comes to zero', function (string $first, string $second, int $sum) {
+    $euro = $this->site->invoice('100.00', null, '2027-03-10');
+    $this->travelTo('2027-03-12 09:00:00');
+    $back = app(Invoices::class)->cancel($euro->refresh(), $this->site->lejla, 'By mistake.');
+    foreach ([$euro->id => $first, $back->id => $second] as $id => $snapshot) {
+        DB::table('invoices')->where('id', $id)->update(['currency' => 'EUR', 'snapshot' => $snapshot]);
+    }
+    $found = app(IssuedIncome::class)->inCurrency('2027-03-01', '2027-03-31', 'BAM');
+    expect(array_sum(array_column($found['amounts'], 1)))->toBe(0)->and(count($found['amounts']))->toBe($sum);
+})->with([
+    'issued before the counter value was sealed' => ['{}', '{"counter":{"currency":"BAM","rate":"1.95583"}}', 0],
+    'both sealed' => ['{"counter":{"currency":"BAM","rate":"1.95583"}}', '{"counter":{"currency":"BAM","rate":"1.95583"}}', 2],
+]);
+
 it('counts nothing of another company', function () {
     $this->site->invoice('100.00', null, '2027-03-10');
     app(TenantContext::class)->run(Tenant::factory()->create(), function (): void {
