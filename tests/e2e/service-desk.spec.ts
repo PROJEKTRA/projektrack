@@ -137,12 +137,11 @@ test('a request goes from the portal to the task and its answer back', async ({
         staff.getByRole('row').filter({ hasText: CONTACT }),
     ).toContainText('Klijent');
 
-    // Mailboxes, right after the confirmation (S-1976).
+    // Mailboxes, right after the confirmation; without one yet, the form is open (S-1976).
     await staff.goto('/service-desk/settings/mailboxes');
-    await staff.getByTestId('add-mailbox').click();
     await expect(
-        staff.getByTestId('mailbox').locator('input').first(),
-    ).toBeFocused();
+        staff.getByTestId('mailbox').locator('[name="host"]'),
+    ).toBeVisible();
     await fits(staff, 'desk-mailbox');
 
     // From right to left.
