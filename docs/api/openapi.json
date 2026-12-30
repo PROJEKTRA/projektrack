@@ -58843,7 +58843,7 @@
                                             "type": "boolean",
                                             "description": "There is another page."
                                         },
-                                        "customer_portal": {
+                                        "customerPortal": {
                                             "type": "object",
                                             "description": "Whether the portal of customers is there, whether they send ideas for this product, and whether they see how many voted.",
                                             "properties": {

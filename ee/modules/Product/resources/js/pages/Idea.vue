@@ -60,7 +60,7 @@ const props = defineProps<{
         types: { id: string; name: string; level: number }[];
     }[];
     customers: Named[];
-    customer_portal: { there: boolean };
+    customerPortal: { there: boolean };
     /** Published notes of the latest releases, to answer with. */
     notes: { release: string; texts: Record<string, string> }[];
     /** Only for who decides. */
@@ -383,7 +383,7 @@ function remove(url: string, ask: string): void {
                     </div>
                 </template>
                 <OutsidePart
-                    v-if="may.manage && (idea.outside || customer_portal.there)"
+                    v-if="may.manage && (idea.outside || customerPortal.there)"
                     :product-id="product.id"
                     :idea="idea"
                     :active="active"

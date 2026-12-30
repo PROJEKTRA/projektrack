@@ -128,6 +128,7 @@ const add = () =>
                                   name: row.text,
                               })
                     "
+                    :placeholder="row.text ?? undefined"
                     :maxlength="60"
                     :errors="errors"
                     :required="row.text === null"

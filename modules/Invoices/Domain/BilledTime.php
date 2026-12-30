@@ -241,12 +241,14 @@ final class BilledTime implements BilledWork
         // One question for all months: the place of the month in the list, by the first day after it.
         $place = $starts === [] ? '0' : 'case '.str_repeat('when t.work_date < ? then ? ', count($starts)).'end';
         $ends = array_merge(...array_map(fn (int $i, CarbonImmutable $start): array => [$start->addMonth()->toDateString(), $i], array_keys($starts), $starts));
+        // $place is made of literals and question marks only.
+        // nosemgrep: semgrep.raw-sql-from-variables
         $rows = DB::query()->fromSub($this->time->approvedQuery($projectIds, ($starts[0] ?? null)?->toDateString(), ($starts[count($starts) - 1] ?? null)?->endOfMonth()->toDateString()), 't')
             ->leftJoinSub(self::held(), 'h', 'h.active_key', '=', 't.id')
             ->leftJoinSub($this->values->amounts('sales', $currency), 's', 's.time_entry_id', '=', 't.id')
             ->where(fn (Builder $q) => $q->whereNull('h.status')->orWhere('h.status', 'draft'))->where('t.billable_minutes', '!=', 0)
             ->select(['t.work_package_id', 't.contract_id', 's.rate'])
-            ->selectRaw("{$place} as month_place", $ends) // nosemgrep: semgrep.raw-sql-from-variables
+            ->selectRaw("{$place} as month_place", $ends)
             ->selectRaw('sum(t.billable_minutes) as minutes, sum(s.minutes_valued) as valued')
             ->selectRaw('sum(case when h.active_key is null then 0 else t.billable_minutes end) as drafted')
             ->selectRaw('sum(case when s.time_entry_id is null then t.billable_minutes else 0 end) as without_rate')

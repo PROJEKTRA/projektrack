@@ -99,7 +99,7 @@ DB_PASSWORD="$(env_value DB_PASSWORD)"
 DB_MIGRATOR_PASSWORD="$(env_value DB_MIGRATOR_PASSWORD)"
 
 say 'Start the stack'
-compose up -d
+compose up -d || { echo 'Once more: port 443 of a rented machine is taken for a moment now and then.'; sleep 30; compose up -d; }
 docker run -d --name ci-mailpit --network projektrack_backend --network-alias mailpit "${MAILPIT_IMAGE}" >/dev/null
 wait_healthy compose app
 for service in proxy worker scheduler backup db redis; do

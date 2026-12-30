@@ -243,7 +243,7 @@ it('shows the entry in the portal only where there is something, and no page wit
     app(TenantModules::class)->disable('servicedesk');
     app()->forgetScopedInstances();
     $this->get('/portal/ideas')->assertNotFound();
-    $this->actingAs($this->selma)->get("/products/{$this->product->id}/ideas")->assertInertia(fn (AssertableInertia $p) => $p->where('customer_portal.there', false));
+    $this->actingAs($this->selma)->get("/products/{$this->product->id}/ideas")->assertInertia(fn (AssertableInertia $p) => $p->where('customerPortal.there', false));
 });
 
 it('gives the pages to nobody of the company, and lets who looks as a contact change nothing', function () {

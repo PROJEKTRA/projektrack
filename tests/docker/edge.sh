@@ -84,7 +84,7 @@ say 'Edge stack with the example site file'
 # As an operator copies it; certificates from Caddy's own CA for the test name.
 sed -e "s/app\.example\.com/${DOMAIN}/g" -e "/^${DOMAIN} {/a tls internal" ../edge/sites/projektrack.caddy.example > "${SITE}"
 check 'the site file serves the test host' grep -q "^${DOMAIN} {" "${SITE}"
-edge up -d
+edge up -d || { echo 'Once more: port 443 of a rented machine is taken for a moment now and then.'; sleep 30; edge up -d; }
 
 say 'Projektrack in edge mode'
 ./setup.sh --domain "${DOMAIN}" --email ops@example.test --image "${v1}" --edge >/dev/null
