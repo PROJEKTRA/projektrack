@@ -201,19 +201,6 @@ Jeder Auftrag geht denselben Weg. Sie brauchen nicht immer alles: Nehmen Sie, wa
 
 **Beispiel:** Einen Monat später meldet Lena, dass ein Computer kein Netz hat. Emir übernimmt die Anfrage.
 
-<!-- help: #target ServiceDesk::Targets -->
-## Was sind Zielzeiten?
-
-**Was es ist:** Eine Zielzeit sagt, in welcher Zeit Sie eine Anfrage beantworten und lösen. Sie gehört zur Edition Business.
-
-**Wann Sie es brauchen:** Wenn Sie Kunden schnelle Hilfe versprechen. Unter **Servicezeiten** legen Sie Zielzeiten für alle Kunden, einen Kunden oder einen Vertrag fest.
-
-**Was ist der Unterschied:** Eine Zielzeit läuft ab dem Eingang einer Anfrage; ein Fälligkeitstag ist ein Tag, den Sie für einen Vorgang festlegen.
-
-**Wie es weitergeht:** Legen Sie zuerst die Servicestunden fest, denn nur darin zählt die Zeit.
-
-**Beispiel:** Demo d.o.o. arbeitet Montag bis Freitag von 8:00 bis 16:00 und antwortet binnen einer Stunde. Lena schreibt am Freitag um 15:30. Emir hat bis Montag um 8:30 Zeit.
-
 <!-- help: #rating ServiceDesk::RatingReport ServiceDesk::Request -->
 ## Was ist eine Bewertung?
 
@@ -226,6 +213,19 @@ Jeder Auftrag geht denselben Weg. Sie brauchen nicht immer alles: Nehmen Sie, wa
 **Wie es weitergeht:** Lesen Sie die niedrigen Bewertungen zuerst und rufen Sie den Kunden an.
 
 **Beispiel:** Lena gibt der Anfrage zum Computer ohne Netz 4 von 5 und schreibt "Schnell".
+
+<!-- help: #target ServiceDesk::Targets -->
+## Was sind Zielzeiten?
+
+**Was es ist:** Eine Zielzeit sagt, in welcher Zeit Sie eine Anfrage beantworten und lösen. Sie gehört zur Edition Business.
+
+**Wann Sie es brauchen:** Wenn Sie Kunden schnelle Hilfe versprechen. Unter **Servicezeiten** legen Sie Zielzeiten für alle Kunden, einen Kunden oder einen Vertrag fest.
+
+**Was ist der Unterschied:** Eine Zielzeit läuft ab dem Eingang einer Anfrage; ein Fälligkeitstag ist ein Tag, den Sie für einen Vorgang festlegen.
+
+**Wie es weitergeht:** Legen Sie zuerst die Servicestunden fest, denn nur darin zählt die Zeit.
+
+**Beispiel:** Demo d.o.o. arbeitet Montag bis Freitag von 8:00 bis 16:00 und antwortet binnen einer Stunde. Lena schreibt am Freitag um 15:30. Emir hat bis Montag um 8:30 Zeit.
 
 <!-- help: #time Timesheets::Week Timesheets::Day -->
 ## Was ist der Stundenzettel?
