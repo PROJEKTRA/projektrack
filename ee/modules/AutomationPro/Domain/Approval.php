@@ -10,6 +10,7 @@ namespace Modules\AutomationPro\Domain;
 use App\Tenancy\BelongsToTenant;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
@@ -37,7 +38,18 @@ class Approval extends Model
 {
     use BelongsToTenant, HasUlids;
 
+    /** Days after the answer; what was decided stays in the audit log. */
+    public const int KEEP_DAYS = 365;
+
     protected $table = 'automation_approvals';
+
+    /** Those that were answered long ago, or never and could not be any more, with their votes. */
+    public static function prune(): int
+    {
+        $before = now()->subDays(self::KEEP_DAYS);
+
+        return self::query()->where(fn (Builder $q) => $q->where(fn (Builder $d) => $d->where('status', '!=', 'open')->where('updated_at', '<', $before))->orWhere('due_at', '<', $before))->toBase()->delete();
+    }
 
     /** @return HasMany<Vote, $this> */
     public function votes(): HasMany

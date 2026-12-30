@@ -12,6 +12,7 @@ use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Privacy\ContactData;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +25,7 @@ use Modules\Automation\Domain\PersonalRules;
 use Modules\Automation\Domain\Rules;
 use Modules\Automation\Domain\Run;
 use Modules\Crm\Domain\Company;
+use Modules\Crm\Domain\Contact;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Work\Domain\Issue;
@@ -233,4 +235,36 @@ it('says whether the role is one of those asked for, and never which one a colle
     app(TenantContext::class)->set($tenant);
     $run = Run::query()->sole();
     expect($run->status)->toBe('skipped')->and($run->log[0]['what'])->toContain('none of these');
+});
+
+it('forgets a contact of a client in what happened and in what rules did (S-1783, review)', function () {
+    Contact::query()->create(['company_id' => Company::query()->firstOrFail()->id, 'first_name' => 'Nora', 'last_name' => 'Neu', 'email_normalized' => 'nora@customer.test', 'invoice_recipient' => false]);
+    $tell = fn (string $by) => event(new Happened('invoices.finalized', null, null, null, values: ['invoice.number' => $by]));
+    foreach (['Nora Neu', 'mail of nora@customer.test', 'Nora Neumann'] as $by) {
+        $tell($by);
+    }
+    $rule = app(Rules::class)->save(null, 'Rule', null, array_diff_key(trialRule(), ['name' => 1, 'project_id' => 1]) + ['conditions' => []], null, $this->selma);
+    $made = fn (string $what, array $more = []): Run => Run::query()->create(['automation_rule_id' => $rule->id, 'version_no' => 1, 'status' => 'done', 'log' => [['do' => 'x', 'what' => $what, 'ok' => true]], 'finished_at' => now(), ...$more]);
+    $done = $made('Told: Nora Neu said yes', ['item' => 'Quote of Nora Neu']);
+    $waits = $made('Waits', ['status' => 'waiting', 'finished_at' => null, 'state' => ['values' => ['quote.decided_by' => 'Nora Neu']]]);
+    $other = $made('Told: Nora Neumann');
+    $long = $made('x', ['item' => str_repeat('a', 291).' Nora Neu']);
+
+    app()->setLocale('en');
+    $data = app(ContactData::class);
+    expect(array_column($data->found('nora@customer.test'), 'count', 'label'))->toHaveKey('Automation', 5);
+    $data->forget('nora@customer.test', $this->selma);
+    expect(Heard::query()->count())->toBe(1)
+        ->and($done->refresh()->log[0]['what'])->toStartWith('Told: ')->toEndWith(' said yes')->not->toContain('Neu')->and($done->item)->not->toContain('Neu')
+        // Not longer than its column, which only some databases refuse.
+        ->and(mb_strlen((string) $long->refresh()->item))->toBeLessThanOrEqual(300)->and($long->item)->not->toContain('Neu')
+        ->and($waits->refresh()->status)->toBe('stopped')->and($waits->state)->toBeNull()
+        ->and($other->refresh()->log[0]['what'])->toBe('Told: Nora Neumann');
+});
+
+it('does not take a contact with one name for a word of others (S-1783, review)', function () {
+    Contact::query()->create(['company_id' => Company::query()->firstOrFail()->id, 'first_name' => '', 'last_name' => 'Office', 'email_normalized' => 'office@customer.test', 'invoice_recipient' => false]);
+    event(new Happened('invoices.finalized', null, null, null, values: ['invoice.number' => 'Office 2027']));
+    app(ContactData::class)->forget('office@customer.test', $this->selma);
+    expect(Heard::query()->count())->toBe(1);
 });

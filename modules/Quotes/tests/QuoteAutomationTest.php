@@ -6,15 +6,20 @@
  */
 
 use App\Authorization\RoleManager;
+use App\Automation\Happened;
 use App\Models\Role;
+use App\Models\SharedLink;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Privacy\ContactData;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia;
+use Modules\Automation\Domain\Heard;
 use Modules\Automation\Domain\Rule;
 use Modules\Automation\Domain\RuleNotice;
 use Modules\Automation\Domain\Rules;
@@ -22,6 +27,7 @@ use Modules\Automation\Domain\Run;
 use Modules\Crm\Domain\Companies;
 use Modules\Quotes\Domain\Quote;
 use Modules\Quotes\Domain\QuoteAutomation;
+use Modules\Quotes\Domain\QuoteLink;
 use Modules\Quotes\Domain\Quotes;
 use Modules\Quotes\Domain\QuoteVersion;
 
@@ -218,4 +224,17 @@ it('offers two templates that are off until a person switches them on', function
     $rule = app(Rules::class)->save(null, 'Ask', null, $ask['content'], null, $this->admin);
 
     expect($rule->refresh()->enabled)->toBeFalse();
+});
+
+it('forgets with a contact also the name given with an answer (S-1783, review)', function () {
+    $quote = offerSent('100');
+    $version = $quote->latest();
+    $link = SharedLink::query()->create(['created_by' => $this->admin->id, 'target_type' => QuoteLink::TYPE, 'target_id' => $version->id, 'actions' => ['view'], 'token' => str_repeat('a', 64), 'recipient' => 'nora@customer.test', 'expires_at' => now()->addMonth()]);
+    DB::table('quote_versions')->where('id', $version->id)->update(['status' => 'declined', 'decided_name' => 'Nora N. Neu', 'decided_link_id' => $link->id]);
+    event(new Happened('quotes.declined', null, null, null, values: ['quote.decided_by' => 'Nora N. Neu']));
+    event(new Happened('quotes.declined', null, null, null, values: ['quote.decided_by' => 'Emir Demo']));
+    $heard = fn (): int => Heard::query()->where('trigger', 'quotes.declined')->count();
+    expect($heard())->toBe(2);
+    app(ContactData::class)->forget('nora@customer.test', $this->admin);
+    expect($version->refresh()->decided_name)->toBeNull()->and($heard())->toBe(1);
 });

@@ -21,10 +21,12 @@ use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Privacy\ContactData;
 use App\Settings\Settings;
 use App\Support\PublicAddress;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -48,6 +50,7 @@ use Modules\AutomationPro\Domain\Connection;
 use Modules\AutomationPro\Domain\Connections;
 use Modules\AutomationPro\Domain\StepMail;
 use Modules\Crm\Domain\Company;
+use Modules\Crm\Domain\Contact;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
@@ -1182,4 +1185,38 @@ it('says nothing of an approval from before that does not know what it was about
     answerIt($this->boss, 'Task Printer', true);
     proWork();
     expect(Run::query()->where('automation_rule_id', $rule->id)->sole()->log[0]['what'])->toContain('About')->not->toContain('Printer');
+});
+
+it('forgets a contact of a client in approvals (S-1783, review)', function () {
+    Contact::query()->create(['company_id' => Company::query()->firstOrFail()->id, 'first_name' => 'Nora', 'last_name' => 'Neu', 'email_normalized' => 'nora@customer.test', 'invoice_recipient' => false]);
+    $ask = fn (string $subject, ?string $detail): Approval => app(Approvals::class)->ask($subject, null, [$this->boss->id], false, CarbonImmutable::now()->addDay(), $this->admin, $detail);
+    $named = $ask('Quote accepted by NORA NEU', 'Mail to nora@customer.test, says Nora Neu');
+    $other = $ask('Nora is a word and Neumann a name', null);
+    $data = app(ContactData::class);
+    app()->setLocale('en');
+    expect(array_column($data->found('nora@customer.test'), 'count', 'label'))->toHaveKey('Approvals', 1);
+    $data->forget('nora@customer.test', $this->admin);
+    expect("{$named->refresh()->subject} {$named->detail}")->not->toMatch('/nora/i')->toContain('Quote accepted by ')->toContain('Mail to ')
+        ->and($other->refresh()->subject)->toBe('Nora is a word and Neumann a name');
+});
+
+it('keeps an approval for a year after the answer (S-1889, review)', function () {
+    $ask = fn (string $subject): Approval => app(Approvals::class)->ask($subject, null, [$this->boss->id], false, CarbonImmutable::now()->addDays(3), $this->admin);
+    $ask('Old');
+    answerIt($this->boss, 'Old', true);
+    $this->travel(364)->days();
+    $ask('New');
+    answerIt($this->boss, 'New', false);
+    $ask('Open');
+    $clean = function (): array {
+        $tenant = app(TenantContext::class)->current();
+        Artisan::call('projektrack:automation:prune-approvals');
+        app(TenantContext::class)->set($tenant);
+
+        return Approval::query()->orderBy('id')->pluck('subject')->all();
+    };
+    expect($clean())->toBe(['Old', 'New', 'Open']);
+    $this->travel(2)->days();
+    expect($clean())->toBe(['New', 'Open'])->and(DB::table('automation_approval_votes')->count())->toBe(2);
+    expect(collect(app(Schedule::class)->events())->filter(fn ($e): bool => str_contains((string) $e->command, 'automation:prune-approvals')))->toHaveCount(1);
 });
