@@ -7,6 +7,7 @@
 
 namespace Modules\ServiceDesk\Domain;
 
+use App\Ai\Gateway;
 use App\Authorization\Permissions;
 use App\Models\StoredFile;
 use App\Models\User;
@@ -29,7 +30,7 @@ final readonly class RequestReader
 
     public const string REPLY = 'servicedesk.reply_public';
 
-    public function __construct(private Tasks $tasks, private CompanyDirectory $companies, private Permissions $permissions, private Desk $desk, private History $history, private PortalAccounts $accounts, private Clocks $clocks) {}
+    public function __construct(private Tasks $tasks, private CompanyDirectory $companies, private Permissions $permissions, private Desk $desk, private History $history, private PortalAccounts $accounts, private Clocks $clocks, private Gateway $gateway) {}
 
     /** @return Builder<ServiceRequest> every request the person sees: all lists, numbers and ways from one to the next start here */
     public function seen(User $user): Builder
@@ -108,7 +109,7 @@ final readonly class RequestReader
             'steps' => $task === null ? [] : $this->tasks->steps($task['id'], $user),
             'staff_names' => $this->desk->settings()->staff_names,
             'may' => [
-                'reply' => $this->permissions->allows($user, self::REPLY), 'place' => $request->unplaced() && $this->permissions->allows($user, self::AGENT),
+                'reply' => $reply = $this->permissions->allows($user, self::REPLY), 'draft' => $reply && $this->gateway->available($user, ReplyDraft::USE), 'place' => $request->unplaced() && $this->permissions->allows($user, self::AGENT),
                 'contact' => $request->contact_id === null && $this->permissions->allows($user, self::AGENT),
                 'take' => $task !== null && $task['assignee_id'] === null && $this->mayTake($task['project_id'], $user),
                 'note' => $task !== null && $this->tasks->may($user, 'work.comment', $task['project_id']), 'remove' => $this->permissions->allows($user, 'servicedesk.portal.manage'),

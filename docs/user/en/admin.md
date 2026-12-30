@@ -379,6 +379,8 @@ You see who used AI, for what and at what cost. The texts are not kept. The inst
 
 With Advanced automation, the step **Ask AI** is offered to people with the right "AI in rules". Put **Ask for an approval** after it when its answer goes into an e-mail, a webhook or an invoice: otherwise the rule stops there.
 
+With the service desk, the use **Draft of a reply to a customer** writes drafts that a person reads and sends. For it the messages of your customers go to the provider: say so in the privacy notice for your customers before you switch it on.
+
 For the **Assistant** (Business edition) switch on the module **Assistant**, then under **What it is used for** each of these you want. The window of the assistant is there only with the first one: documents and pictures need it as well. Documents and pictures are off at first, also where the assistant was set up before:
 
 - **Assistant**: what people type. Data: **Commands typed to the assistant**.

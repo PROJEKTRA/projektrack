@@ -18,6 +18,7 @@ use Illuminate\Http\Response;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\ServiceDesk\Domain\Placing;
 use Modules\ServiceDesk\Domain\Queues;
+use Modules\ServiceDesk\Domain\ReplyDraft;
 use Modules\ServiceDesk\Domain\RequestFilter;
 use Modules\ServiceDesk\Domain\RequestReader;
 use Modules\ServiceDesk\Domain\Requests;
@@ -144,6 +145,12 @@ class DeskApiController extends Controller
         $user = $this->currentUser($request);
 
         return response()->json($reader->details($reader->find($item, $user), $user));
+    }
+
+    #[ApiOperation(summary: 'Ask AI for a draft of the reply, in the language of the customer. Nothing is saved or sent: write what is right with POST messages. "say" is what the reply has to say. "sent" is what went to the provider, before names, addresses and numbers were hidden. Say with POST /ai/requests/{asked} whether the draft was used. Needs servicedesk:read too, ai.use of the person, and AI switched on for this use.', scope: 'ai:write', permission: RequestReader::REPLY, response: ['request' => 'string', 'text' => 'string', 'sent' => 'string', 'provider' => 'string'], request: ['say' => 'string'], tag: 'servicedesk')]
+    public function draft(Request $request, string $item, RequestReader $reader, ReplyDraft $draft): JsonResponse
+    {
+        return response()->json(DeskController::drafted($request, $item, $reader, $draft, $this->currentUser($request)));
     }
 
     #[ApiOperation(summary: 'Answer the customer. It cannot be changed or taken back. "seen" is the id of the last message you read: when somebody wrote meanwhile the answer is refused. "wait" shows "Waiting for you" to the customer; on a solved request it does nothing. With files as multipart/form-data.', scope: 'servicedesk:write', permission: 'servicedesk.reply_public', response: ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => self::TEXT]], status: 201, request: ['type' => 'object', 'required' => ['body'], 'properties' => ['body' => self::TEXT, 'wait' => ['type' => 'boolean'], 'seen' => self::NONE, 'files' => ['type' => 'array', 'items' => ['type' => 'string', 'contentMediaType' => 'application/octet-stream']]]], tag: 'servicedesk')]

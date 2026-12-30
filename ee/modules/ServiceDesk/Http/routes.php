@@ -6,6 +6,7 @@
  */
 
 use App\Http\Middleware\GuardApiRequest;
+use App\Http\Middleware\KeepFlash;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
 use Modules\ServiceDesk\Http\ConfirmController;
@@ -41,6 +42,8 @@ Route::middleware(['web', 'auth', 'verified', 'module:servicedesk'])->prefix('se
             Route::get('/', 'show')->name('show');
             Route::put('contact', 'contact')->middleware('permission:servicedesk.agent')->name('contact');
             Route::post('messages', 'reply')->middleware(['permission:servicedesk.reply_public', 'throttle:60,1'])->name('reply');
+            // A page waits for it while the person goes on; nothing of the request changes.
+            Route::post('draft', 'draft')->middleware(['permission:servicedesk.reply_public', 'throttle:20,1', KeepFlash::class])->name('draft');
             Route::delete('messages/{message}', 'removeText')->whereUlid('message')->middleware('permission:servicedesk.portal.manage')->name('messages.remove');
             Route::post('place', 'place')->middleware('permission:servicedesk.agent')->name('place');
             Route::post('take', 'take')->middleware('permission:servicedesk.agent')->name('take');
@@ -141,6 +144,7 @@ Route::prefix('api/v1/service-desk')->name('api.v1.service_desk.')
             Route::prefix('requests/{item}')->whereUlid('item')->group(function () {
                 Route::get('/', 'show')->middleware('scope:servicedesk:read')->name('show');
                 Route::post('messages', 'reply')->middleware(['scope:servicedesk:write', 'permission:servicedesk.reply_public', 'throttle:60,1'])->name('reply');
+                Route::post('draft', 'draft')->middleware(['scope:ai:write', 'scope:servicedesk:read', 'permission:servicedesk.reply_public', 'throttle:20,1'])->name('draft');
                 Route::delete('messages/{message}', 'removeText')->whereUlid('message')->middleware(['scope:servicedesk:write', 'permission:servicedesk.portal.manage'])->name('messages.remove');
                 Route::post('place', 'place')->middleware(['scope:servicedesk:write', 'permission:servicedesk.agent'])->name('place');
                 Route::put('contact', 'contact')->middleware(['scope:servicedesk:write', 'permission:servicedesk.agent'])->name('contact');

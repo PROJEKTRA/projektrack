@@ -295,7 +295,7 @@ Uz modul **Servisni centar** kontakti vaših klijenata šalju zahtjeve u vlastit
 
 **Prvi koraci servisnog centra** stoje iznad redova dok svaki korak nije završen ili preskočen: projekat za zahtjeve, vrste zahtjeva, e-mail sandučad, vrijeme servisa i prvi kontakt. Svaki korak vodi na svoju stranicu. Izaberite **Preskoči korak** za onaj koji vam ne treba, na primjer sandučad ako klijenti pišu samo na portalu; **Ponovo otvoriti** ga vraća. Kasnije koraci stoje pod **Servisni centar** > **Postavke portala**.
 
-Ako prvo želite razgledati, izaberite **Dodati primjer**: izmišljeni klijent sa tri vrste zahtjeva i četiri zahtjeva, označena sa **Primjer**. Niko ne dobija e-mail ni obavijest, nijedan rok ne teče, a vrste se ne nude na portalu. **Ukloniti primjer** ga uklanja; ono što koristite ili ste promijenili ostaje kao vaše i program ga navodi. Za primjer su potrebna prava za postavljanje portala, vrste zahtjeva i mijenjanje klijenata.
+Ako prvo želite razgledati, izaberite **Dodaj primjer**: izmišljeni klijent sa tri vrste zahtjeva i četiri zahtjeva, označena sa **Primjer**. Niko ne dobija e-mail ni obavijest, nijedan rok ne teče, a vrste se ne nude na portalu. **Ukloni primjer** ga uklanja; ono što koristite ili ste promijenili ostaje kao vaše i program ga navodi. Za primjer su potrebna prava za postavljanje portala, vrste zahtjeva i mijenjanje klijenata.
 
 1. Otvorite stranicu klijenta pod **Klijenti**. U dijelu **Portal za klijente** izaberite **Odredi projekat**: novi zahtjevi tog klijenta postaju zadaci u njemu, u radnom paketu koji izaberete. Paket određuje kojem ugovoru pripada vrijeme. Naslove zadataka čitaju svi koji vide projekat, zato je najbolje imati zaseban projekat za zahtjeve. Bez projekta zahtjevi čekaju pod **Servisni centar** > **Za svrstavanje** dok ga neko ne izabere.
 2. Pored kontakta izaberite **Pozovi**. Osoba dobija e-mail s linkom za postavljanje lozinke; važi 7 dana. **Pošalji ponovo** pravi novi link, a stari prestaje važiti. Adresa vaših zaposlenih ne može se koristiti.
@@ -378,6 +378,8 @@ Svaka izmjena postavki, modela i namjena svaki put traži potvrdu identiteta. **
 Vidite ko je koristio AI, za šta i po kojoj cijeni. Tekstovi se ne čuvaju. Uputstva modelu su tekstovi s nastavkom `_prompt` pod **Administracija** > **Jezici**.
 
 Uz naprednu automatizaciju korak **Pitaj AI** nudi se osobama s pravom "AI u pravilima". Stavite iza njega **Zatraži odobrenje** kad njegov odgovor ide u e-mail, webhook ili fakturu: inače pravilo tu staje.
+
+Uz servisni centar, namjena **Nacrt odgovora klijentu** piše nacrte koje osoba čita i šalje. Za to poruke vaših klijenata idu pružaocu: navedite to u obavijesti o privatnosti za klijente prije nego što je uključite.
 
 Za **Asistenta** (izdanje Business) uključite modul **Asistent**, a zatim pod **Za šta se koristi** sve što od ovoga želite. Prozor asistenta postoji samo uz prvu stavku: dokumenti i slike trebaju i nju. Dokumenti i slike su na početku isključeni i tamo gdje je asistent već ranije podešen:
 

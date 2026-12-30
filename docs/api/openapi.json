@@ -84316,6 +84316,102 @@
                 }
             }
         },
+        "/api/v1/service-desk/requests/{item}/draft": {
+            "post": {
+                "operationId": "api.v1.service_desk.draft",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "Ask AI for a draft of the reply, in the language of the customer. Nothing is saved or sent: write what is right with POST messages. \"say\" is what the reply has to say. \"sent\" is what went to the provider, before names, addresses and numbers were hidden. Say with POST /ai/requests/{asked} whether the draft was used. Needs servicedesk:read too, ai.use of the person, and AI switched on for this use.",
+                "x-scope": "ai:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "request": "string",
+                                    "text": "string",
+                                    "sent": "string",
+                                    "provider": "string"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.reply_public",
+                "parameters": [
+                    {
+                        "name": "item",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "say": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/service-desk/requests/{item}/files/{file}": {
             "get": {
                 "operationId": "api.v1.service_desk.files.show",

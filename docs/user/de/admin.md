@@ -381,6 +381,8 @@ Sie sehen, wer KI wofür und zu welchen Kosten verwendet hat. Die Texte werden n
 
 Mit der erweiterten Automatisierung wird der Schritt **KI fragen** Personen mit dem Recht "KI in Regeln" angeboten. Setzen Sie **Genehmigung einholen** dahinter, wenn seine Antwort in eine E-Mail, einen Webhook oder eine Rechnung geht: Sonst hält die Regel dort an.
 
+Mit dem Service-Desk schreibt die Verwendung **Entwurf einer Antwort an einen Kunden** Entwürfe, die ein Mensch liest und sendet. Dafür gehen die Nachrichten Ihrer Kunden an den Anbieter: Sagen Sie das im Datenschutzhinweis für Ihre Kunden, bevor Sie sie einschalten.
+
 Für den **Assistenten** (Edition Business) schalten Sie das Modul **Assistent** ein und dann unter **Wofür sie verwendet wird** alles, was Sie davon möchten. Das Fenster des Assistenten gibt es nur mit dem ersten Punkt: Dokumente und Bilder brauchen ihn auch. Dokumente und Bilder sind anfangs ausgeschaltet, auch wenn der Assistent schon früher eingerichtet wurde:
 
 - **Assistent**: was Personen eingeben. Daten: **Befehle an den Assistenten**.

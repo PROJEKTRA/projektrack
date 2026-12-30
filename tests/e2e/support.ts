@@ -200,6 +200,12 @@ export const USERS = {
         secret: 'ASSISTANTRIGHTAA',
         locale: 'ar',
     },
+    // The first day of the service desk (service-start.spec.ts).
+    deskstart: {
+        email: 'e2e-deskstart@example.test',
+        secret: 'FIRSTDAYOFDESKAA',
+        locale: 'bs',
+    },
     // Rules and service accounts (rules.spec.ts).
     p33: {
         email: 'e2e-p33@example.test',

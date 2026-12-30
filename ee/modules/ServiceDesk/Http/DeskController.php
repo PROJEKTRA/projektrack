@@ -18,6 +18,7 @@ use App\Support\TextTable;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -37,6 +38,7 @@ use Modules\ServiceDesk\Domain\MessageFiles;
 use Modules\ServiceDesk\Domain\People;
 use Modules\ServiceDesk\Domain\Placing;
 use Modules\ServiceDesk\Domain\Queues;
+use Modules\ServiceDesk\Domain\ReplyDraft;
 use Modules\ServiceDesk\Domain\RequestFilter;
 use Modules\ServiceDesk\Domain\RequestReader;
 use Modules\ServiceDesk\Domain\Requests;
@@ -168,6 +170,21 @@ class DeskController extends Controller
         $queues->delete(ServiceQueue::query()->findOrFail($queue), $this->currentUser($request));
 
         return $this->saved(null);
+    }
+
+    /** A draft of the reply by AI; nothing is saved or sent (S-2004). */
+    public function draft(Request $request, string $item, RequestReader $reader, ReplyDraft $draft): JsonResponse
+    {
+        return response()->json(self::drafted($request, $item, $reader, $draft, $this->currentUser($request)));
+    }
+
+    /** @return array{request: string, text: string, sent: string, provider: string} */
+    public static function drafted(Request $request, string $item, RequestReader $reader, ReplyDraft $draft, User $user): array
+    {
+        $model = $reader->find($item, $user);
+        $request->validate(['say' => ['required', 'string', 'max:2000']]);
+
+        return $draft->write($model, $request->string('say')->trim()->toString(), $user);
     }
 
     public function reply(Request $request, string $item, RequestReader $reader, Requests $requests): RedirectResponse

@@ -173,6 +173,8 @@ export type RequestDetails = RequestRow & {
     }[];
     may: {
         reply: boolean;
+        /** Ask AI for a draft of the reply (S-2004). */
+        draft: boolean;
         take: boolean;
         contact: boolean;
         place: boolean;

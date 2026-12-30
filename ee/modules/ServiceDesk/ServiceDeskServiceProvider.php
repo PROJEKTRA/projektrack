@@ -7,6 +7,8 @@
 
 namespace Modules\ServiceDesk;
 
+use App\Ai\UseCase;
+use App\Ai\UseCases;
 use App\Automation\Happened;
 use App\Backup\QueuedMails;
 use App\Dashboard\Dashboard;
@@ -49,6 +51,7 @@ use Modules\ServiceDesk\Domain\PersonalRequests;
 use Modules\ServiceDesk\Domain\PortalAccount;
 use Modules\ServiceDesk\Domain\PortalAccounts;
 use Modules\ServiceDesk\Domain\QueuedCustomerMails;
+use Modules\ServiceDesk\Domain\ReplyDraft;
 use Modules\ServiceDesk\Domain\RequestGuard;
 use Modules\ServiceDesk\Domain\RequestLabels;
 use Modules\ServiceDesk\Domain\RequestMailboxes;
@@ -92,6 +95,7 @@ class ServiceDeskServiceProvider extends ServiceProvider
         // What a data reset counts and keeps of this module (S-1743).
         $this->app->make(DataAreas::class)->add('projects', ['service_requests', 'service_messages', 'service_message_files', 'service_events', 'service_mails', 'service_mail_stops', 'service_places', 'service_public_statuses', 'service_queues', 'service_hours', 'service_target_sets', 'service_clocks', 'request_types', 'service_mailboxes', 'service_inbound_mails', 'service_inbound_files', 'service_blocked_senders']);
         $this->app->make(DataAreas::class)->add('customers', ['portal_accounts']);
+        $this->app->make(UseCases::class)->add(new UseCase(ReplyDraft::USE, 'customer', ['texts']));
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         $this->loadRoutesFrom(__DIR__.'/Http/mail-routes.php');
