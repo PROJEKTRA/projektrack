@@ -649,5 +649,6 @@
     "auto.template.start_hint": "Tres tareas para empezar. Cambie los títulos por lo que siempre hace primero.",
     "auto.template.start_kickoff": "Celebrar la reunión inicial",
     "auto.template.start_contacts": "Reunir contactos y accesos",
-    "auto.template.start_plan": "Acordar el plan y las fechas"
+    "auto.template.start_plan": "Acordar el plan y las fechas",
+    "waiting_approval": "Pendiente de aprobación"
 }

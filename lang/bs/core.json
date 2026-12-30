@@ -2512,5 +2512,6 @@
     "doctor.visitor_addresses.title": "Svaki posjetilac dolazi sa svojom adresom",
     "doctor.visitor_addresses.fix": "Prijave su stigle s adresom mreže između proxyja i aplikacije, pa se posjetioci ne mogu razlikovati: jedna osoba s pogrešnim lozinkama zaključava ostale, a lista mreža za prijavu pušta sve ili nikoga. Pogledajte „Posjetioci preko IPv6“ u docs/admin/bs/docker.md.",
     "doctor.sign_in_networks_proxy.title": "Lista mreža za prijavu važi samo s imenovanim proxyjem",
-    "doctor.sign_in_networks_proxy.fix": "TRUSTED_PROXIES svakoga ko se javi smatra proxyjem, pa posjetilac može u zaglavlje upisati bilo koju adresu i zaobići liste mreža za prijavu. Navedite baš adresu svog proxyja ili ostavite prazno ako ga nema."
+    "doctor.sign_in_networks_proxy.fix": "TRUSTED_PROXIES svakoga ko se javi smatra proxyjem, pa posjetilac može u zaglavlje upisati bilo koju adresu i zaobići liste mreža za prijavu. Navedite baš adresu svog proxyja ili ostavite prazno ako ga nema.",
+    "audit.action.automation_pro.approval_anew": "Automatizacija: odobrenje počelo ispočetka"
 }

@@ -182,7 +182,7 @@ Gebuchte Stunden enthalten auch Zeit, die noch nicht freigegeben ist, und Zeit, 
 
 Hat der Administrator die KI für Statusberichte eingeschaltet, hat ein Entwurf im Bearbeitungsdialog **Text vorschlagen**. Es füllt die noch leeren Felder Höhepunkte, Risiken und nächste Schritte aus den Zahlen, den Meilensteinen und dem Bericht davor; Text, den Sie geschrieben haben, bleibt, wie er ist, und nichts wird gespeichert, bevor Sie auf Speichern drücken. Der Bericht geht an Ihren Kunden, lesen und korrigieren Sie den Vorschlag deshalb immer, bevor Sie speichern und freigeben: Er kann falsch oder unvollständig sein. Die KI ist optional und jeder Vorschlag wird protokolliert.
 
-<!-- help: Automation::Rules Automation::Rule Automation::Runs AutomationPro::Approvals -->
+<!-- help: Automation::Rules Automation::Rule Automation::Runs AutomationPro::Approvals AutomationPro::Approval -->
 ## Regeln die Arbeit machen lassen
 
 Der Administrator schaltet das Modul Automatisierung ein. Öffnen Sie **Automatisierung > Neue Regel**.
@@ -214,3 +214,5 @@ Mit der **Erweiterten Automatisierung** hebt der Schritt **Einen Wert für spät
 Mit der **Erweiterten Automatisierung** und dem Modul Angebote legt der Schritt **Einen Angebotsentwurf machen** einen Entwurf für einen Kunden mit einer Position an: Text, Menge und Preis. Steuer und Texte kommen von der Firma, wie bei einem Angebot, das Sie selbst beginnen. Der Besitzer der Regel muss Angebote anlegen dürfen. Gesendet wird nichts: Eine Person öffnet den Entwurf, prüft ihn und sendet ihn.
 
 Fragt Sie eine Regel nach einer Genehmigung, bekommen Sie eine Nachricht und sehen es auf der Startseite. Öffnen Sie **Genehmigungen** und genehmigen Sie, oder lehnen Sie mit Begründung ab. Die Seite zeigt allen Gefragten die Texte, die nach einem Ja hinausgehen, mit Empfängern und Preisen; sie werden so gesendet, wie sie dort stehen, auch wenn jemand den Vorgang inzwischen ändert. Eine Genehmigung ist keine Prüfung durch eine zweite Person: Auch der Besitzer der Regel kann gefragt werden, bei einer Antwort der KI aber nicht, wenn noch jemand gefragt wird. Keine Antwort zählt als Nein.
+
+Eine Genehmigung kann in bis zu fünf Stufen fragen, eine nach der anderen: Wählen Sie im Schritt **Genehmigung einholen** bei den weiteren Stufen **Weitere hinzufügen** und geben Sie jeder ihre Personen und Tage. In einer Stufe genügt ein Ja, oder alle müssen zustimmen. Niemand wird gefragt, bevor er an der Reihe ist; ein Nein beendet alles. **Alle Stufen zeigen** zeigt, wer was gesagt hat und wer danach kommt. Ändert sich inzwischen etwas, das gesendet würde, beginnt eine Genehmigung mit mehreren Stufen von vorn, und wer schon gefragt war, liest warum. Wer die Regel ausgelöst hat, wird zur eigenen Anfrage nicht gefragt; nennt eine Stufe sonst niemanden, stoppt die Regel. Am Vorgang selbst steht nur **Wartet auf Genehmigung**, ohne Namen.

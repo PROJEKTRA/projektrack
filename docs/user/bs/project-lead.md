@@ -181,7 +181,7 @@ Evidentirani sati uključuju i vrijeme koje još nije odobreno i vrijeme vraćen
 
 Kada administrator uključi AI za izvještaje o stanju, nacrt u dijalogu za uređivanje ima **Predloži tekst**. Popunjava postignuća, rizike i sljedeće korake koji su još prazni, na osnovu brojki, prekretnica i prethodnog izvještaja; tekst koji ste napisali ostaje kakav jest i ništa se ne čuva dok ne pritisnete Sačuvaj. Izvještaj ide vašem klijentu, zato prijedlog uvijek pročitajte i ispravite prije nego što ga sačuvate i odobrite: može biti pogrešan ili nepotpun. AI je opcionalan i svaki prijedlog se bilježi.
 
-<!-- help: Automation::Rules Automation::Rule Automation::Runs AutomationPro::Approvals -->
+<!-- help: Automation::Rules Automation::Rule Automation::Runs AutomationPro::Approvals AutomationPro::Approval -->
 ## Neka pravila rade za vas
 
 Administrator uključuje modul Automatizacija. Otvorite **Automatizacija > Novo pravilo**.
@@ -213,3 +213,5 @@ Uz **Naprednu automatizaciju** korak **Zadržati vrijednost za kasnije korake** 
 Uz **Naprednu automatizaciju** i modul Ponude, korak **Napravi nacrt ponude** pravi nacrt za klijenta s jednom stavkom: tekst, količina i cijena. Porez i tekstove uzima od firme, kao i ponuda koju sami započnete. Vlasnik pravila mora smjeti praviti ponude. Ništa se ne šalje: osoba otvara nacrt, provjerava ga i šalje.
 
 Kad vas pravilo pita za odobrenje, dobijate obavijest i vidite to na početnoj stranici. Otvorite **Odobrenja** pa odobrite, ili odbijte uz razlog. Stranica svima koji su pitani pokazuje tekstove koji idu van nakon potvrde, s primaocima i cijenama; šalju se kako tu pišu, i kad neko u međuvremenu promijeni zadatak. Odobrenje nije provjera druge osobe: pitan može biti i vlasnik pravila, ali ne za odgovor AI ako je pitan još neko. Bez odgovora na vrijeme važi kao ne.
+
+Odobrenje može pitati u najviše pet koraka, jedan za drugim: u koraku **Zatraži odobrenje** kod daljnjih koraka izaberite **Dodaj još** i svakom dajte osobe i dane. U jednom koraku dovoljno je jedno da ili se moraju složiti svi. Niko nije pitan prije nego što dođe na red; jedno ne završava sve. **Prikaži sve korake** pokazuje ko je šta rekao i ko dolazi poslije. Ako se u međuvremenu promijeni nešto što bi se poslalo, odobrenje u više koraka počinje ispočetka, a već pitani pročitaju zašto. Ko je pokrenuo pravilo nije pitan o vlastitom zahtjevu; ako korak ne navodi nikog drugog, pravilo staje. Na samom zadatku stoji samo **Čeka odobrenje**, bez imena.

@@ -649,5 +649,6 @@
     "auto.template.start_hint": "Three tasks to begin with. Change their titles to what you always do first.",
     "auto.template.start_kickoff": "Hold the kickoff meeting",
     "auto.template.start_contacts": "Collect contacts and access",
-    "auto.template.start_plan": "Agree on the plan and the dates"
+    "auto.template.start_plan": "Agree on the plan and the dates",
+    "waiting_approval": "Waiting for approval"
 }

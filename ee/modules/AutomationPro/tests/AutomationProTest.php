@@ -107,12 +107,12 @@ function proWork(bool $due = false): void
 }
 
 /** @param array<string, mixed> $values */
-function proIssue(string $title, array $values = []): Issue
+function proIssue(string $title, array $values = [], ?User $by = null): Issue
 {
     $level = isset($values['parent_id']) ? 'subtask' : 'task';
     $type = array_find(app(IssueTypes::class)->all(), fn ($t) => $t->standard === $level)->id;
 
-    return app(Issues::class)->create(test()->project->id, ['title' => $title, 'issue_type_id' => $type, ...$values], [], test()->admin);
+    return app(Issues::class)->create(test()->project->id, ['title' => $title, 'issue_type_id' => $type, ...$values], [], $by ?? test()->admin);
 }
 
 /**
@@ -687,7 +687,8 @@ it('sends no answer of AI that somebody refused, and leaves the owner out where 
     // Somebody who left is nobody else to ask.
     proRule('work.created', [$ai, $ask(['owner', $this->boss->id], 'Left'), $mail]);
     $this->boss->forceFill(['deactivated_at' => now()])->save();
-    proIssue('Third');
+    // By somebody else: nobody approves their own request (S-1909).
+    proIssue('Third', by: $this->other);
     proWork();
     expect(Approval::query()->where('subject', 'Left')->sole()->votes()->pluck('user_id')->all())->toBe([$this->admin->id]);
 });

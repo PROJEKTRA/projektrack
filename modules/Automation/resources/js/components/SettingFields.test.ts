@@ -132,3 +132,81 @@ describe('the price in a rule (S-1944)', () => {
         expect(w.text()).toContain('p (KWD)');
     });
 });
+
+describe('a list of entries in a step (S-1909)', () => {
+    function steps(more: unknown[]) {
+        const values = reactive<Record<string, unknown>>({ more });
+        const w = mount(SettingFields, {
+            props: {
+                settings: [
+                    {
+                        key: 'more',
+                        label: 'more',
+                        kind: 'list',
+                        required: false,
+                        max: 2,
+                        each: [
+                            {
+                                key: 'asks',
+                                label: 'asks',
+                                kind: 'choice',
+                                required: false,
+                                none: 'team',
+                                options: [
+                                    { value: 'customer', text: 'Customer' },
+                                ],
+                            },
+                            {
+                                key: 'to',
+                                label: 'to',
+                                kind: 'text',
+                                required: true,
+                                when: ['asks', ['customer']],
+                            },
+                        ],
+                    },
+                ],
+                path: 'steps.0.settings',
+                errors: { 'steps.0.settings.more.0.to': 'Missing' },
+                trigger: {
+                    key: 'x',
+                    label: 'x',
+                    items: null,
+                    settings: [],
+                    fields: [],
+                    values: [],
+                    words: [],
+                },
+                actions: [],
+                modelValue: values,
+            },
+            global: { mocks: { $t: (key: string) => key } },
+        });
+
+        return { w, values };
+    }
+
+    it('adds entries up to the most there can be, and takes one away', async () => {
+        const { w, values } = steps([]);
+        await w.find('[data-test="add-entry"]').trigger('click');
+        await w.find('[data-test="add-entry"]').trigger('click');
+        expect(values.more).toEqual([
+            { asks: '', to: '' },
+            { asks: '', to: '' },
+        ]);
+        expect(w.find('[data-test="add-entry"]').exists()).toBe(false);
+        await w.find('[aria-label="automation:remove_entry"]').trigger('click');
+        expect(values.more).toHaveLength(1);
+    });
+
+    it('shows a field only with the choice it belongs to, and its error in its place', async () => {
+        const { w } = steps([{ asks: '', to: '' }]);
+        expect(w.find('textarea').exists()).toBe(false);
+        expect(w.text()).toContain('team');
+        expect(
+            steps([{ asks: 'customer', to: '' }])
+                .w.find('[data-test="entry"]')
+                .text(),
+        ).toContain('Missing');
+    });
+});

@@ -356,11 +356,12 @@ it('stands still when the account is deleted, and the name stays in the history'
 });
 
 it('is asked for nothing', function () {
-    $ask = [['do' => 'automation_pro.approve', 'settings' => ['subject' => 'Go?', 'who' => ['owner', $this->amra->id], 'mode' => 'all', 'days' => '2', 'then' => [], 'else' => []]]];
+    // Amra makes the task, so somebody else is asked (S-1909).
+    $ask = [['do' => 'automation_pro.approve', 'settings' => ['subject' => 'Go?', 'who' => ['owner', $this->selma->id], 'mode' => 'all', 'days' => '2', 'then' => [], 'else' => []]]];
     $rule = deskRule($ask);
     deskLends($rule, deskAccount());
     deskTask();
-    expect(Approval::query()->sole()->votes()->pluck('user_id')->all())->toBe([$this->amra->id]);
+    expect(Approval::query()->sole()->votes()->pluck('user_id')->all())->toBe([$this->selma->id]);
 });
 
 it('goes by the clock without a right to make rules', function () {

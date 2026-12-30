@@ -27,7 +27,8 @@ export type Setting = {
         | 'choice'
         | 'choices'
         | 'query'
-        | 'steps';
+        | 'steps'
+        | 'list';
     required: boolean;
     options?: Option[];
     /** No words can be filled in here. */
@@ -36,6 +37,13 @@ export type Setting = {
     keeps?: true;
     /** The setting whose choice says the currency of this amount. */
     currency_of?: string;
+    /** What an empty choice means. */
+    none?: string;
+    /** Counts only while the setting named first has one of these values. */
+    when?: [string, string[]];
+    /** How many entries a list can have, and what each of them holds. */
+    max?: number;
+    each?: Setting[];
 };
 
 /** What a condition can ask for where there is no query. */
@@ -130,10 +138,16 @@ export function blank(settings: Setting[]): Values {
     return Object.fromEntries(
         settings.map((s) => [
             s.key,
-            ['choices', 'steps'].includes(s.kind) ? [] : '',
+            ['choices', 'steps', 'list'].includes(s.kind) ? [] : '',
         ]),
     );
 }
+
+/** The settings that count with what is chosen in the others. */
+export const counting = (settings: Setting[], values: Values): Setting[] =>
+    settings.filter(
+        (s) => !s.when || s.when[1].includes(String(values[s.when[0]] ?? '')),
+    );
 
 /** The words of a trigger, and the values its steps keep, also those inside of other steps. */
 export function withKept(

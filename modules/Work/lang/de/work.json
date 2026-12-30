@@ -649,5 +649,6 @@
     "auto.template.start_hint": "Drei Vorgänge für den Anfang. Ändern Sie die Titel in das, was Sie immer zuerst tun.",
     "auto.template.start_kickoff": "Startgespräch führen",
     "auto.template.start_contacts": "Kontakte und Zugänge sammeln",
-    "auto.template.start_plan": "Plan und Termine abstimmen"
+    "auto.template.start_plan": "Plan und Termine abstimmen",
+    "waiting_approval": "Wartet auf Genehmigung"
 }

@@ -277,10 +277,24 @@ class RuleController extends Controller
         foreach ($missing as $key) {
             // Nobody left who may: then the settings stay without names.
             $action = $known[$key] ?? ['label' => 'automation:locked', 'items' => null, 'settings' => []];
-            $offered['actions'][] = ['key' => $key, 'label' => $action['label'], 'items' => $action['items'], 'settings' => array_map(fn (array $s): array => isset($s['options']) ? [...$s, 'options' => []] : $s, $action['settings']), 'locked' => true];
+            $offered['actions'][] = ['key' => $key, 'label' => $action['label'], 'items' => $action['items'], 'settings' => self::unnamed($action['settings']), 'locked' => true];
         }
 
         return $offered;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $settings
+     * @return list<array<string, mixed>> the same without the names of the choices, also inside of a list
+     */
+    private static function unnamed(array $settings): array
+    {
+        return array_map(function (array $s): array {
+            /** @var list<array<string, mixed>> $each */
+            $each = $s['each'] ?? [];
+
+            return [...$s, ...(isset($s['options']) ? ['options' => []] : []), ...($each === [] ? [] : ['each' => self::unnamed($each)])];
+        }, $settings);
     }
 
     /** @return list<array<string, mixed>> */

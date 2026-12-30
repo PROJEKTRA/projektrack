@@ -649,5 +649,6 @@
     "auto.template.start_hint": "Tri zadatka za početak. Promijenite naslove u ono što uvijek radite prvo.",
     "auto.template.start_kickoff": "Održati početni sastanak",
     "auto.template.start_contacts": "Prikupiti kontakte i pristupe",
-    "auto.template.start_plan": "Dogovoriti plan i rokove"
+    "auto.template.start_plan": "Dogovoriti plan i rokove",
+    "waiting_approval": "Čeka odobrenje"
 }

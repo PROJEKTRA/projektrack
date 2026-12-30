@@ -36,6 +36,8 @@ const props = defineProps<{
     options: Options;
     /** Automation rules this person may start on the task. */
     rules: Named[];
+    /** It waits for an approval; the way there only for who is part of it (S-1909). */
+    approval?: { url: string | null } | null;
     /** What the service desk adds for the request of a customer (S-1896). */
     panel?: Record<string, unknown> | null;
 }>();
@@ -334,6 +336,14 @@ function value(field: string, text: string | null): string {
                     <bdi v-else>{{ issue.title }}</bdi>
                 </h1>
                 <p class="flex flex-wrap gap-1">
+                    <Badge v-if="approval" data-test="waiting-approval">
+                        <Link v-if="approval.url" :href="approval.url">{{
+                            $t('work:waiting_approval')
+                        }}</Link>
+                        <template v-else>{{
+                            $t('work:waiting_approval')
+                        }}</template>
+                    </Badge>
                     <Badge
                         v-for="l in issue.labels"
                         :key="l"

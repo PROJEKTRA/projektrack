@@ -2512,5 +2512,6 @@
     "doctor.visitor_addresses.title": "Every visitor comes with an address of their own",
     "doctor.visitor_addresses.fix": "Sign-ins came with the address of the network between the proxy and the application, so visitors cannot be told apart: one person with wrong passwords locks out the others, and a list of sign-in networks lets in everybody or nobody. See \"Visitors over IPv6\" in docs/admin/docker.md.",
     "doctor.sign_in_networks_proxy.title": "A list of sign-in networks counts only with a proxy that is named",
-    "doctor.sign_in_networks_proxy.fix": "TRUSTED_PROXIES takes everybody who calls for a proxy, so a visitor can write any address into the header and get around the lists of sign-in networks. Name exactly the address of your proxy, or leave it empty when there is none."
+    "doctor.sign_in_networks_proxy.fix": "TRUSTED_PROXIES takes everybody who calls for a proxy, so a visitor can write any address into the header and get around the lists of sign-in networks. Name exactly the address of your proxy, or leave it empty when there is none.",
+    "audit.action.automation_pro.approval_anew": "Automation: approval began anew"
 }

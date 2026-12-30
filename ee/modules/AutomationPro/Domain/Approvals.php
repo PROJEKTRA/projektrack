@@ -8,69 +8,297 @@
 namespace Modules\AutomationPro\Domain;
 
 use App\Audit\AuditLog;
+use App\Automation\Automations;
 use App\Automation\Happened;
 use App\Automation\Woken;
 use App\I18n\TenantLanguages;
 use App\Models\User;
+use App\Support\Lists;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Approvals rules ask for (ADR-0007 point 12): one yes is enough, or all have
- * to agree; a single no refuses. Not answered in time counts as no.
+ * Approvals rules ask for (ADR-0007 point 12), in up to five steps one after the other (S-1909). In a step one yes is
+ * enough, or all have to agree; a single no refuses. Not answered in time counts as no. Only the people of the step
+ * that waits are asked: everybody else hears of it when it is their turn.
+ *
+ * @phpstan-import-type Step from Approval
+ *
+ * @phpstan-type More array{steps: list<Step>, item: array{0: string, 1: string}|null, started_by: string|null, written_by: string|null, seal: string}
  */
 final class Approvals
 {
     private const int MAX_PEOPLE = 20;
 
-    public function __construct(private readonly AuditLog $audit, private readonly TenantLanguages $languages) {}
+    public const int MAX_STEPS = 5;
 
-    /** @param list<string> $people */
-    public function ask(string $subject, ?string $link, array $people, bool $everybody, CarbonImmutable $due, User $as, ?string $detail = null, ?string $projectId = null, bool $byAi = false): Approval
+    /** Characters an approval shows; what goes out after it has to fit in. */
+    public const int MAX_SHOWN = 15000;
+
+    public function __construct(private readonly AuditLog $audit, private readonly TenantLanguages $languages, private readonly Automations $automations, private readonly Clock $clock) {}
+
+    /**
+     * @param  list<string>  $people  of the first step
+     * @param  More|null  $more  null for a question in one step that nothing else belongs to
+     */
+    public function ask(string $subject, ?string $link, array $people, bool $everybody, CarbonImmutable $due, User $as, ?string $detail = null, ?string $projectId = null, bool $byAi = false, ?array $more = null): Approval
     {
-        $users = User::query()->whereIn('id', $people)->whereNull('deactivated_at')->whereNotIn('user_type', ['portal', 'service'])->orderBy('id')->limit(self::MAX_PEOPLE)->get();
-        if ($users->isEmpty()) {
-            throw ValidationException::withMessages(['who' => __('automation:run.nobody')]);
-        }
-        $approval = DB::transaction(function () use ($subject, $link, $users, $everybody, $due, $as, $detail, $projectId, $byAi): Approval {
-            $approval = Approval::query()->create(['subject' => mb_substr($subject, 0, 255), 'detail' => $detail === '' ? null : $detail, 'link' => $link, 'asked_by' => $as->id, 'project_id' => $projectId, 'by_ai' => $byAi, 'everybody' => $everybody, 'status' => 'open', 'due_at' => $due]);
-            foreach ($users as $user) {
-                Vote::query()->create(['approval_id' => $approval->id, 'user_id' => $user->id]);
+        $steps = $more['steps'] ?? [['name' => '', 'ask' => 'team', 'who' => $people, 'everybody' => $everybody, 'days' => 0, 'to' => [], 'text' => '']];
+        // A step nobody can answer is said at once, not after the others have worked.
+        foreach ($steps as $step) {
+            if ($step['ask'] === 'team' && $this->active($step['who'])->isEmpty()) {
+                throw ValidationException::withMessages(['who' => __('automation:run.nobody')]);
             }
+        }
+        [$approval, $tell] = DB::transaction(function () use ($subject, $link, $everybody, $due, $as, $detail, $projectId, $byAi, $more, $steps): array {
+            $approval = Approval::query()->create([
+                'subject' => mb_substr($subject, 0, 255), 'detail' => $detail === '' ? null : $detail, 'link' => $link, 'asked_by' => $as->id, 'project_id' => $projectId, 'by_ai' => $byAi, 'everybody' => $everybody, 'status' => 'open', 'due_at' => $due,
+                'attempt' => 1, 'position' => 1, 'plan' => $steps, 'sends_hash' => $more['seal'] ?? null, 'item_type' => $more['item'][0] ?? null, 'item_id' => $more['item'][1] ?? null, 'started_by' => $more['started_by'] ?? null, 'written_by' => $more['written_by'] ?? null,
+            ]);
 
-            return $approval;
+            return [$approval, $this->begin($approval, 1, $due)];
         });
-        $users->each(fn (User $u) => $u->notify(new ApprovalNotice($approval->subject)));
+        self::tell($tell);
 
         return $approval;
     }
 
-    public function decide(string $id, bool $approved, ?string $comment, User $user): void
+    /** @param string|null $seen what the page showed, from Approval::seen(); null from a program that shows nothing */
+    public function decide(string $id, bool $approved, ?string $comment, User $user, ?string $seen = null): void
     {
-        $approval = DB::transaction(function () use ($id, $approved, $comment, $user): Approval {
+        [$approval, $tell, $anew] = DB::transaction(function () use ($id, $approved, $comment, $user, $seen): array {
             $approval = Approval::query()->lockForUpdate()->find($id);
-            $vote = $approval?->votes()->where('user_id', $user->id)->first();
+            $vote = $approval === null ? null : $this->voteOf($approval, $user);
             // Whoever was not asked learns nothing about it.
             abort_if($approval === null || $vote === null, 404);
-            if ($approval->status !== 'open' || $approval->due_at->isPast() || $vote->approved !== null) {
+            if (! $approval->waits() || $vote->approved !== null || $vote->attempt !== $approval->attempt || $vote->position !== $approval->position) {
                 throw ValidationException::withMessages(['approval' => __('automation_pro:errors.decided')]);
+            }
+            if ($seen !== null && ! hash_equals($approval->seen(), $seen)) {
+                throw ValidationException::withMessages(['approval' => __('automation_pro:errors.anew')]);
             }
             if (! $approved && trim((string) $comment) === '') {
                 throw ValidationException::withMessages(['comment' => __('automation_pro:errors.reason')]);
             }
-            $vote->update(['approved' => $approved, 'comment' => $comment, 'decided_at' => now()]);
-            if (! $approved || ! $approval->everybody || $approval->votes()->whereNull('approved')->doesntExist()) {
-                $approval->update(['status' => $approved ? 'approved' : 'refused']);
+            $again = $this->again($approval);
+            if ($again !== null) {
+                return [$approval, $again, true];
             }
-            $this->audit->record($approved ? 'automation_pro.approved' : 'automation_pro.refused', $approval, ['subject' => $approval->subject, 'status' => $approval->status], $user);
+            $vote->update(['approved' => $approved, 'comment' => $comment, 'decided_at' => now(), 'shown_hash' => $approval->shown()]);
+            $tell = $approved ? ($approval->everybody && $this->missing($approval)->exists() ? [] : $this->goOn($approval)) : $this->end($approval, 'refused');
+            $this->audit->record($approved ? 'automation_pro.approved' : 'automation_pro.refused', $approval, ['subject' => $approval->subject, 'status' => $approval->status, 'step' => $vote->position], $user);
 
-            return $approval;
+            return [$approval, $tell, false];
         }, 3);
+        self::tell($tell);
+        $this->over($approval, $user->id);
+        if ($anew) {
+            throw ValidationException::withMessages(['approval' => __('automation_pro:errors.anew')]);
+        }
+    }
+
+    /**
+     * Where the run that asked stands: an approval whose time is over is closed as a no; one with another step to come
+     * stays open, and the run goes on waiting.
+     */
+    public function close(string $id): Approval
+    {
+        [$approval, $late] = DB::transaction(function () use ($id): array {
+            $approval = Approval::query()->lockForUpdate()->findOrFail($id);
+            $late = $approval->status === 'open' && ! $approval->waits();
+            $late && $this->end($approval, 'expired');
+
+            return [$approval, $late];
+        }, 3);
+        if ($late) {
+            $this->raise($approval, null);
+        }
+
+        return $approval;
+    }
+
+    /** The item of open approvals was changed: what people agreed to may no longer be what is sent. */
+    public function changed(string $type, string $itemId): void
+    {
+        foreach (Lists::strings(Approval::query()->where('item_type', $type)->where('item_id', $itemId)->where('status', 'open')->pluck('id')) as $id) {
+            [$approval, $tell, $waited] = DB::transaction(function () use ($id): array {
+                $approval = Approval::query()->lockForUpdate()->findOrFail($id);
+                $waited = $approval->waits();
+
+                return [$approval, $waited ? $this->again($approval) ?? [] : [], $waited];
+            }, 3);
+            self::tell($tell);
+            $waited && $this->over($approval, null);
+        }
+    }
+
+    /** Somebody has no account any more: a step does not wait for them, and stops when nobody else is left. */
+    public function left(User $person): void
+    {
+        foreach (Lists::strings(Vote::query()->where('user_id', $person->id)->whereNull('approved')->distinct()->pluck('approval_id')) as $id) {
+            [$approval, $tell, $waited] = DB::transaction(function () use ($id): array {
+                $approval = Approval::query()->lockForUpdate()->findOrFail($id);
+                $tell = [];
+                $waited = $approval->waits();
+                if ($waited && $this->missing($approval)->doesntExist()) {
+                    $tell = $approval->turn()->where('approved', true)->exists() ? $this->goOn($approval) : $this->end($approval, 'stopped', 'nobody');
+                }
+
+                return [$approval, $tell, $waited];
+            }, 3);
+            self::tell($tell);
+            $waited && $this->over($approval, null);
+        }
+    }
+
+    /** @return Builder<Approval> asked of a person: what waits for them, or what they answered and what is over */
+    public function of(User $user, bool $open): Builder
+    {
+        $own = fn (Builder $q): Builder => $q->where('user_id', $user->id);
+        $waiting = fn (Builder $q): Builder => $q->where('status', 'open')->where('due_at', '>', now())->whereHas('votes', fn (Builder $v) => $own($v)->whereNull('approved')
+            ->whereColumn('automation_approval_votes.attempt', 'automation_approvals.attempt')->whereColumn('automation_approval_votes.position', 'automation_approvals.position'));
+
+        return Approval::query()->with('votes')->whereHas('votes', $own)->when($open, $waiting)->when(! $open, fn (Builder $q) => $q->whereNot($waiting))->orderByDesc('id');
+    }
+
+    /** @return Builder<Approval> those a rule of the person asks for, or that the person set off */
+    public function askedBy(User $user): Builder
+    {
+        return Approval::query()->with('votes')->where(fn (Builder $q) => $q->where('asked_by', $user->id)->orWhere('started_by', $user->id))->orderByDesc('id');
+    }
+
+    /** One approval, for who was asked and for who asks; for everybody else it is not there. */
+    public function find(string $id, User $user): Approval
+    {
+        $approval = Approval::query()->with('votes')->find($id);
+        abort_if($approval === null || ! $this->knows($approval, $user), 404);
+
+        return $approval;
+    }
+
+    /** @return array{url: string|null}|null whether an item waits for an approval; where, only for who is part of it */
+    public function waiting(string $type, string $itemId, User $user): ?array
+    {
+        $open = Approval::query()->where('item_type', $type)->where('item_id', $itemId)->where('status', 'open')->where('due_at', '>', now())->orderBy('id')->get();
+        $own = $open->first(fn (Approval $a): bool => $this->knows($a, $user));
+
+        return $open->isEmpty() ? null : ['url' => $own === null ? null : route('automation_pro.approvals.show', $own->id, false)];
+    }
+
+    /**
+     * The text people are shown: what goes out after a yes, and what AI wrote.
+     *
+     * @param  array<array-key, mixed>  $sends
+     */
+    public static function detail(array $sends, string $answer): string
+    {
+        $detail = implode("\n\n", array_filter($sends, fn (mixed $t): bool => is_string($t) && $t !== ''));
+
+        return $answer === '' ? $detail : trim(__('automation_pro:ai.written')."\n\n{$answer}\n\n{$detail}");
+    }
+
+    private function knows(Approval $approval, User $user): bool
+    {
+        return in_array($user->id, [$approval->asked_by, $approval->started_by], true) || $this->voteOf($approval, $user) !== null;
+    }
+
+    /** What the person is asked now, else what they were asked before. */
+    private function voteOf(Approval $approval, User $user): ?Vote
+    {
+        return $approval->turn()->where('user_id', $user->id)->first() ?? $approval->votes()->where('user_id', $user->id)->first();
+    }
+
+    /**
+     * Asks the people of a step.
+     *
+     * @param  list<string>  $told  people who hear in another way that it is their turn
+     * @return list<Closure(): mixed> what is told once this is saved
+     */
+    private function begin(Approval $approval, int $position, ?CarbonImmutable $due = null, array $told = []): array
+    {
+        $step = ($approval->plan ?? [])[$position - 1] ?? throw new \LogicException("No step {$position}.");
+        $due ??= $this->clock->after($step['days'] > 0 ? $step['days'] : 14, 'days');
+        $approval->update(['position' => $position, 'everybody' => $step['everybody'], 'due_at' => $due]);
+        $this->automations->paused()?->postpone("approval:{$approval->id}", $due);
+        $users = $this->active($step['who']);
+        if ($users->isEmpty()) {
+            return $this->end($approval, 'stopped', 'nobody');
+        }
+        foreach ($users as $user) {
+            Vote::query()->create(['approval_id' => $approval->id, 'user_id' => $user->id, 'attempt' => $approval->attempt, 'position' => $position]);
+        }
+
+        return array_values($users->reject(fn (User $u): bool => in_array($u->id, $told, true))->map(fn (User $u): Closure => fn () => $u->notify(new ApprovalNotice($approval->subject, $approval->id)))->all());
+    }
+
+    /** @return list<Closure(): mixed> */
+    private function goOn(Approval $approval): array
+    {
+        return $approval->position < count($approval->plan ?? []) ? $this->begin($approval, $approval->position + 1) : $this->end($approval, 'approved');
+    }
+
+    /**
+     * @param  'approved'|'refused'|'expired'|'stopped'  $status
+     * @return list<Closure(): mixed>
+     */
+    private function end(Approval $approval, string $status, ?string $why = null): array
+    {
+        $approval->update(['status' => $status, 'why' => $why]);
+
+        return [];
+    }
+
+    /**
+     * Begins with the first step when what would be sent is no longer what people were shown (S-1909). A question in
+     * one step keeps what it showed, and that is what goes out.
+     *
+     * @return list<Closure(): mixed>|null null while nothing has changed
+     */
+    private function again(Approval $approval): ?array
+    {
+        $plan = $approval->plan ?? [];
+        $now = count($plan) < 2 || $approval->sends_hash === null ? null : $this->automations->paused()?->renew("approval:{$approval->id}", $approval->sends_hash);
+        if ($now === null) {
+            return null;
+        }
+        $people = Lists::strings($approval->votes()->where('attempt', $approval->attempt)->distinct()->pluck('user_id'));
+        $approval->fill(['attempt' => $approval->attempt + 1, 'detail' => self::detail([...$now['sends'], ...$now['leaves']], $now['answer']), 'sends_hash' => $now['seal']]);
+        $this->audit->record('automation_pro.approval_anew', $approval, ['subject' => $approval->subject, 'attempt' => $approval->attempt]);
+        $told = array_values($this->active($people)->map(fn (User $u): Closure => fn () => $u->notify(new ApprovalNotice($approval->subject, $approval->id, 'anew')))->all());
+        if (mb_strlen((string) $approval->detail) > self::MAX_SHOWN) {
+            $approval->detail = null;
+
+            return [...$told, ...$this->end($approval, 'stopped', 'long')];
+        }
+
+        return [...$told, ...$this->begin($approval, 1, null, $people)];
+    }
+
+    /** @return Builder<Vote> answers the step still waits for; nobody waits for who has no account any more */
+    private function missing(Approval $approval): Builder
+    {
+        return $approval->turn()->getQuery()->whereNull('approved')->whereIn('user_id', User::query()->whereNull('deactivated_at')->select('id'));
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $people
+     * @return Collection<int, User> who can answer at all
+     */
+    private function active(array $people): Collection
+    {
+        return User::query()->whereIn('id', $people)->whereNull('deactivated_at')->whereNotIn('user_type', ['portal', 'service'])->orderBy('id')->limit(self::MAX_PEOPLE)->get();
+    }
+
+    /** The run goes on when there is an outcome, and other rules hear of it. */
+    private function over(Approval $approval, ?string $actorId): void
+    {
         if ($approval->status !== 'open') {
             event(new Woken("approval:{$approval->id}"));
-            $this->raise($approval, $user->id);
+            $approval->status === 'stopped' || $this->raise($approval, $actorId);
         }
     }
 
@@ -84,27 +312,11 @@ final class Approvals
         ]));
     }
 
-    /** The outcome for the rule that asked; whoever did not answer in time said no. */
-    public function close(string $id): Approval
+    /** @param list<Closure(): mixed> $tell */
+    private static function tell(array $tell): void
     {
-        $late = Approval::query()->whereKey($id)->where('status', 'open')->update(['status' => 'expired']) === 1;
-        $approval = Approval::query()->findOrFail($id);
-        if ($late) {
-            $this->raise($approval, null);
+        foreach ($tell as $say) {
+            $say();
         }
-
-        return $approval;
-    }
-
-    /** @return Builder<Approval> asked of a person */
-    public function of(User $user, bool $open): Builder
-    {
-        $waiting = fn (Builder $q): Builder => $q->where('status', 'open')->where('due_at', '>', now());
-
-        return Approval::query()->with('votes')
-            ->whereIn('id', Vote::query()->where('user_id', $user->id)->when($open, fn (Builder $q) => $q->whereNull('approved'))->select('approval_id'))
-            ->when($open, $waiting)
-            ->when(! $open, fn (Builder $q) => $q->where(fn (Builder $o) => $o->whereNot($waiting)->orWhereIn('id', Vote::query()->where('user_id', $user->id)->whereNotNull('approved')->select('approval_id'))))
-            ->orderByDesc('id');
     }
 }

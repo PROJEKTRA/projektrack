@@ -2512,5 +2512,6 @@
     "doctor.visitor_addresses.title": "Chaque visiteur arrive avec sa propre adresse",
     "doctor.visitor_addresses.fix": "Des connexions sont arrivées avec l'adresse du réseau entre le proxy et l'application ; les visiteurs ne peuvent donc pas être distingués : une personne avec de mauvais mots de passe bloque les autres, et une liste de réseaux de connexion laisse entrer tout le monde ou personne. Voir « Visitors over IPv6 » dans docs/admin/docker.md.",
     "doctor.sign_in_networks_proxy.title": "Une liste de réseaux de connexion ne vaut qu’avec un proxy nommé",
-    "doctor.sign_in_networks_proxy.fix": "TRUSTED_PROXIES prend quiconque appelle pour un proxy : un visiteur peut écrire n’importe quelle adresse dans l’en-tête et contourner les listes de réseaux de connexion. Nommez exactement l’adresse de votre proxy, ou laissez vide s’il n’y en a pas."
+    "doctor.sign_in_networks_proxy.fix": "TRUSTED_PROXIES prend quiconque appelle pour un proxy : un visiteur peut écrire n’importe quelle adresse dans l’en-tête et contourner les listes de réseaux de connexion. Nommez exactement l’adresse de votre proxy, ou laissez vide s’il n’y en a pas.",
+    "audit.action.automation_pro.approval_anew": "Automatisation : validation recommencée"
 }

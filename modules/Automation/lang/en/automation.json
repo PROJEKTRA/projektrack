@@ -256,5 +256,9 @@
     "to_step": "Go to the step",
     "locked": "A step you may not use",
     "locked_hint": "You may read this step but not use it. It stays as it is. To save the rule, somebody who may use the step has to do it, or the step has to be removed.",
-    "locked_choice": "Chosen; the name is for who may use this step"
+    "locked_choice": "Chosen; the name is for who may use this step",
+    "errors.many_entries": "At most {limit} are possible here.",
+    "add_entry": "Add another",
+    "entry": "No. {n}",
+    "remove_entry": "Remove no. {n}"
 }

@@ -2512,5 +2512,6 @@
     "doctor.visitor_addresses.title": "Jeder Besucher kommt mit seiner eigenen Adresse",
     "doctor.visitor_addresses.fix": "Anmeldungen kamen mit der Adresse des Netzes zwischen Proxy und Anwendung, Besucher lassen sich also nicht unterscheiden: Eine Person mit falschen Passwörtern sperrt die anderen aus, und eine Liste der Netze für die Anmeldung lässt alle oder niemanden hinein. Siehe „Besucher über IPv6“ in docs/admin/de/docker.md.",
     "doctor.sign_in_networks_proxy.title": "Eine Liste der Netze für die Anmeldung gilt nur mit einem genannten Proxy",
-    "doctor.sign_in_networks_proxy.fix": "TRUSTED_PROXIES hält jeden, der anfragt, für einen Proxy. Ein Besucher kann also jede Adresse in die Kopfzeile schreiben und die Listen der Netze umgehen. Nennen Sie genau die Adresse Ihres Proxys, oder lassen Sie den Wert leer, wenn es keinen gibt."
+    "doctor.sign_in_networks_proxy.fix": "TRUSTED_PROXIES hält jeden, der anfragt, für einen Proxy. Ein Besucher kann also jede Adresse in die Kopfzeile schreiben und die Listen der Netze umgehen. Nennen Sie genau die Adresse Ihres Proxys, oder lassen Sie den Wert leer, wenn es keinen gibt.",
+    "audit.action.automation_pro.approval_anew": "Automatisierung: Genehmigung neu begonnen"
 }

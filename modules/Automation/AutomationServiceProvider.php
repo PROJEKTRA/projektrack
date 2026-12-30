@@ -51,6 +51,7 @@ class AutomationServiceProvider extends ServiceProvider
         $automations->add('automation', BasicSteps::class);
         $automations->answerButtons(fn (string $module, string $itemId, string $projectId, User $user): array => $this->app->make(Rules::class)->buttons($module, $projectId, $user));
         $automations->answerRuns(fn (array $ids, User $user): array => $this->app->make(Runs::class)->links($ids, $user));
+        $automations->servePaused(fn (): Engine => $this->app->make(Engine::class));
         Event::listen(Happened::class, function (Happened $happened): void {
             if ($this->app->make(TenantContext::class)->has() && $this->app->make(TenantModules::class)->isEnabled('automation')) {
                 $this->app->make(Engine::class)->happened($happened);

@@ -256,5 +256,9 @@
     "to_step": "Zum Schritt",
     "locked": "Ein Schritt, den Sie nicht verwenden dürfen",
     "locked_hint": "Sie dürfen diesen Schritt lesen, aber nicht verwenden. Er bleibt, wie er ist. Speichern kann die Regel nur, wer den Schritt verwenden darf, oder der Schritt muss entfernt werden.",
-    "locked_choice": "Gewählt; den Namen sieht nur, wer den Schritt verwenden darf"
+    "locked_choice": "Gewählt; den Namen sieht nur, wer den Schritt verwenden darf",
+    "errors.many_entries": "Hier sind höchstens {limit} möglich.",
+    "add_entry": "Weitere hinzufügen",
+    "entry": "Nr. {n}",
+    "remove_entry": "Nr. {n} entfernen"
 }

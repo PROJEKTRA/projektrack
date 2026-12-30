@@ -181,7 +181,7 @@ Booked hours include time that is not yet approved and time returned for correct
 
 When the administrator has switched on AI for status reports, a draft has **Suggest text** in its edit dialog. It fills the highlights, risks and next steps that are still empty from the figures, the milestones and the report before; text you wrote stays as it is, and nothing is saved until you press Save. The report goes to your customer, so always read the suggestion and correct it before you save and approve: it may be wrong or incomplete. AI is optional and each suggestion is logged.
 
-<!-- help: Automation::Rules Automation::Rule Automation::Runs AutomationPro::Approvals -->
+<!-- help: Automation::Rules Automation::Rule Automation::Runs AutomationPro::Approvals AutomationPro::Approval -->
 ## Let rules do the work
 
 The administrator switches on the module Automation. Open **Automation > New rule**.
@@ -213,3 +213,5 @@ With **Advanced automation**, the step **Keep a value for later steps** holds a 
 With **Advanced automation** and the module Quotes, the step **Draft a quote** makes a draft for a customer with one line: text, quantity and price. It takes the tax and the texts of the company like a quote you start yourself. The owner of the rule must be allowed to create quotes. Nothing is sent: a person opens the draft, checks it and sends it.
 
 If a rule asks you for an approval, you get a notice and see it on the dashboard. Open **Approvals**, then approve, or refuse with a reason. The page shows everybody who is asked the texts that go out after a yes, with receivers and prices; they are sent as they stand there, also when somebody changes the task in the meantime. An approval is not a check by a second person: the owner of the rule can be asked too, but not about an answer of AI where somebody else is asked as well. No answer in time counts as no.
+
+An approval can ask in up to five steps, one after the other: in the step **Ask for an approval** choose **Add another** under the further steps, and give each its people and its days. In one step, one yes is enough or everybody has to agree. Nobody is asked before it is their turn; a no ends everything. **Show all steps** shows who said what and who comes after. When something that would be sent is changed in the meantime, an approval in several steps begins anew with the first, and those already asked read why. Whoever set the rule off is not asked about their own request; when a step names nobody else, the rule stops. The task itself shows only **Waiting for approval**, without names.
