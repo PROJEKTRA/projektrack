@@ -299,8 +299,7 @@ final class ProSteps extends AutomationSource
     {
         $steps = [];
         $type = $this->automations->itemsOf($happened->trigger);
-        // A step can be about a linked item of another project: its own project says who the customer is.
-        $project = ($happened->itemId === null ? null : $this->source($happened)->item($happened->itemId, $as))['project_id'] ?? ($type === 'work' && $happened->itemId !== null ? null : $happened->projectId);
+        $project = $this->projectOf($happened, $as);
         /** @var list<array<string, mixed>> $more */
         $more = is_array($settings['more'] ?? null) ? $settings['more'] : [];
         foreach ([$settings, ...$more] as $i => $step) {
@@ -401,6 +400,15 @@ final class ProSteps extends AutomationSource
         ]);
     }
 
+    /** A step can be about a linked item of another project: its own project says who the customer is and who may send. */
+    private function projectOf(Happened $happened, User $as): ?string
+    {
+        $type = $this->automations->itemsOf($happened->trigger);
+        $item = $happened->itemId === null || $type === null ? null : $this->automations->source($type)?->item($happened->itemId, $as);
+
+        return $item['project_id'] ?? ($type === 'work' && $happened->itemId !== null ? null : $happened->projectId);
+    }
+
     /** Whether the rules of a person may send mails and call other systems (AUT-12). */
     private function sends(User $user, ?string $projectId): bool
     {
@@ -409,7 +417,7 @@ final class ProSteps extends AutomationSource
 
     private function mail(string $to, string $subject, string $text, Happened $happened, User $as, bool $trial): Done
     {
-        abort_unless($this->sends($as, $happened->projectId), 403);
+        abort_unless($this->sends($as, $this->projectOf($happened, $as)), 403);
         $addresses = array_values(array_unique(array_filter(array_map(trim(...), explode(',', $to)), fn (string $a): bool => $a !== '')));
         if ($addresses === [] || count($addresses) > self::MAX_MAILS || array_any($addresses, fn (string $a): bool => filter_var($a, FILTER_VALIDATE_EMAIL) === false)) {
             throw ValidationException::withMessages(['to' => __('automation_pro:errors.mail_to', ['limit' => self::MAX_MAILS])]);
@@ -444,7 +452,7 @@ final class ProSteps extends AutomationSource
 
     private function webhook(string $target, string $text, Happened $happened, User $as, bool $trial): Done
     {
-        abort_unless($this->sends($as, $happened->projectId), 403);
+        abort_unless($this->sends($as, $this->projectOf($happened, $as)), 403);
         $connection = Connection::query()->where('direction', 'out')->find($target) ?? throw ValidationException::withMessages(['target' => __('automation:errors.choice')]);
         if (! $trial) {
             $answered = false;
