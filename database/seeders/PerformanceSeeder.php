@@ -7,7 +7,9 @@
 
 namespace Database\Seeders;
 
+use App\Authorization\RoleManager;
 use App\Models\ProjectRole;
+use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Settings\Settings;
@@ -61,8 +63,11 @@ class PerformanceSeeder extends Seeder
         $owned = fn (): array => ['id' => strtolower((string) Str::ulid()), 'tenant_id' => $tenant, 'created_at' => $now, 'updated_at' => $now];
         // The person who signs in books time like everybody else.
         $me = DB::table('users')->where('email', E2eSeeder::USERS['bs']['email'])->value('id');
-        // The page of the teams is closed until the company opens it.
-        app(TenantContext::class)->run(Tenant::query()->findOrFail($tenant), fn () => app(Settings::class)->save('timesheets', ['people_figures' => 'teams'], User::query()->whereKey($me)->sole(), only: true));
+        // The page of the teams is closed until the company opens it and gives somebody the right.
+        app(TenantContext::class)->run(Tenant::query()->findOrFail($tenant), function () use ($me): void {
+            app(Settings::class)->save('timesheets', ['people_figures' => 'teams'], User::query()->whereKey($me)->sole(), only: true);
+            app(RoleManager::class)->grant(Role::query()->where('key', Role::ADMIN)->sole(), ['timesheets.view_utilization']);
+        });
 
         $hash = DB::table('users')->where('id', $me)->value('password');
         $people = [$me];
