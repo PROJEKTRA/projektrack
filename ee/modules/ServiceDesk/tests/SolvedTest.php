@@ -182,3 +182,17 @@ it('lets nobody close, open or name a request of somebody else', function () {
         // The account that writes for customers never gets a task.
         ->and(Issue::query()->where('assignee_id', app(Robot::class)->account()->id)->exists())->toBeFalse();
 });
+
+it('keeps the assignee where a step gives the task to its reporter, who is the account that writes for customers', function () {
+    $definition = WorkflowDefinition::query()->findOrFail(Issue::query()->findOrFail($this->item->issue_id)->workflow_id);
+    $current = WorkflowVersion::query()->findOrFail($definition->current_version_id);
+    $content = $current->content;
+    $content['transitions'] = array_map(fn (array $step): array => [...$step, 'assign' => 'reporter'], $content['transitions']);
+    app(Definitions::class)->publish($definition->id, $definition->name, $content, [], $current->version_no, $this->amra);
+    app()->forgetScopedInstances();
+    // By staff and by the customer.
+    $this->actingAs($this->selma)->post("/tasks/{$this->item->issue_id}/move", ['status' => 'done'])->assertSessionHasNoErrors();
+    expect(Issue::query()->findOrFail($this->item->issue_id)->assignee_id)->toBe($this->selma->id);
+    ($this->again)()->assertSessionHasNoErrors();
+    expect(Issue::query()->findOrFail($this->item->issue_id)->assignee_id)->toBe($this->selma->id);
+});

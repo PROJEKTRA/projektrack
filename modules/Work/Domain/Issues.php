@@ -238,7 +238,7 @@ final class Issues
             $assignee = match ($way['assign']) {
                 // An account that only writes for others is nobody to give a task to.
                 'actor' => $actor->user_type === UserType::Service ? $issue->assignee_id : $actor->id,
-                'reporter' => $issue->reporter_id,
+                'reporter' => User::query()->whereKey($issue->reporter_id)->where('user_type', UserType::Service)->exists() ? $issue->assignee_id : $issue->reporter_id,
                 'none' => null,
                 default => $issue->assignee_id,
             };
