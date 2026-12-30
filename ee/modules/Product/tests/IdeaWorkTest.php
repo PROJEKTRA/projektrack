@@ -87,3 +87,11 @@ it('does not name customers in the task, only how many asked', function () {
     $text = $this->getJson('/api/v1/tasks/'.Issue::query()->sole()->id)->assertOk()->assertJsonPath('idea.customers', 1)->getContent();
     expect($text)->not->toContain('Weber')->not->toContain('Muster');
 });
+
+it('leaves the idea as it was where the person cannot open what it became', function () {
+    $this->postJson("{$this->url}/work", $this->make)->assertCreated();
+    $lena = pdUser('Lena', ['product.view', 'product.manage', 'product.ideas.manage'], [$this->backend]);
+    Sanctum::actingAs($lena, ['product:read', 'product:write']);
+    $this->postJson("{$this->url}/work", ['title' => 'Scanning', 'plan' => true])->assertNotFound();
+    expect($this->idea->refresh()->state)->toBe('new');
+});

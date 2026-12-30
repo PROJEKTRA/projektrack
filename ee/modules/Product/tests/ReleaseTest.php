@@ -10,6 +10,7 @@ use App\Models\ProjectRole;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Sanctum\Sanctum;
 use Modules\Product\Domain\Release;
@@ -184,4 +185,20 @@ it('knows a release only in its product', function () {
     $this->putJson("/api/v1/products/{$other->id}/releases/{$release->id}/dropped", ['to' => null])->assertNotFound();
     $this->getJson("/api/v1/products/{$this->product->id}/releases/{$release->id}")->assertOk()->assertJsonPath('release.label', 'Order App 1.4')->assertJsonMissingPath('others');
     $this->getJson("/api/v1/products/{$this->product->id}/releases")->assertOk()->assertJsonPath('releases.0.state', 'planned');
+});
+
+it('tells who may not see products nothing about a release or its product', function () {
+    $release = pdRelease();
+    app(RoleManager::class)->grantInProject(ProjectRole::query()->where('key', 'project_member')->firstOrFail(), ['work.edit']);
+    $lena = pdUser('Lena', ['projects.view'], [$this->website]);
+    $task = pdTask($this->website, 'Write texts');
+    $say = fn (string $id): string => (string) $this->patchJson("/api/v1/tasks/{$task->id}", ['release_id' => $id])->assertUnprocessable()->getContent();
+    Sanctum::actingAs($lena, ['work:read', 'work:write']);
+    $answer = $say($release->id);
+    expect($answer)->toBe($say((string) Str::ulid()))->not->toContain('Order App')->not->toContain('1.4');
+    // The same for an app that reads no products, whoever it works for.
+    Sanctum::actingAs($this->selma, ['work:read', 'work:write']);
+    expect($say($release->id))->toBe($answer);
+    Sanctum::actingAs($this->selma, ['work:read', 'work:write', 'product:read']);
+    expect($say($release->id))->toContain('Order App');
 });
