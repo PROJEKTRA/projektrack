@@ -46,12 +46,13 @@ class SendQuestion implements ShouldBeEncrypted, ShouldQueue
         $tenant = Tenant::query()->findOrFail($this->tenantId);
         $tenants->run($tenant, function () use ($tenant, $urls): void {
             $question = Question::query()->with('approval')->find($this->questionId);
-            if ($question === null || $question->mail_status !== 'queued') {
+            // Answered in the portal while the mail waited: the answer stands as it is.
+            if ($question === null || $question->mail_status !== 'queued' || $question->approved !== null) {
                 return;
             }
             $questions = app(Questions::class);
             $owner = User::query()->whereNull('deactivated_at')->find($question->approval->asked_by);
-            // Answered, begun anew, not a contact any more or not allowed any more while it waited.
+            // Begun anew, not a contact any more or not allowed any more while it waited.
             if ($owner === null || ! $questions->open($question, $question->approval) || ! $questions->stands($question) || ! app(ExternalSharing::class)->allows($question->recipient)) {
                 $question->update(['mail_status' => 'failed']);
 

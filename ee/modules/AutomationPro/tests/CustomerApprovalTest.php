@@ -235,20 +235,22 @@ it('ends the link when the contact is gone, and tells the owner of the rule', fu
     $company = Company::query()->findOrFail($this->demo);
     match ($how) {
         'removed' => app(Companies::class)->update($company, custCompany($company, fn (Contact $c): bool => $c->id !== $this->mia->id), $this->amra),
+        'another address' => app(Companies::class)->update($company, custCompany($company, fn (): bool => true, 'mia.new@example.com'), $this->amra),
+        'archived' => app(Companies::class)->update($company, ['company' => ['status' => 'archived']], $this->amra),
         'erased' => DB::transaction(fn () => array_map(fn (ContactRecords $r) => $r->forget('mia@example.com'), iterator_to_array(app()->tagged(ContactRecords::TAG)))),
     };
     expect(Approval::query()->sole()->status)->toBe('stopped')->and(SharedLink::query()->where('target_type', 'automation_question')->sole()->revoked_at)->not->toBeNull()->and(Run::query()->sole()->status)->toBe('failed');
     Notification::assertSentTo($this->amra, RuleNotice::class);
     custGuest();
     expect($this->get($url)->status())->toBeIn([404, 410]);
-})->with(['removed', 'erased']);
+})->with(['removed', 'another address', 'archived', 'erased']);
 
 /** @return array<string, mixed> what the form of a customer sends */
-function custCompany(Company $company, Closure $keeps): array
+function custCompany(Company $company, Closure $keeps, ?string $address = null): array
 {
     return [
         'company' => ['name' => $company->name, 'kind' => 'customer', 'document_locale' => 'en', 'currency' => 'EUR', 'payment_days' => 14, 'einvoice_format' => 'pdf'],
-        'contacts' => array_values($company->contacts()->get()->filter($keeps)->map(fn (Contact $c): array => ['id' => $c->id, 'first_name' => $c->first_name, 'last_name' => $c->last_name, 'email' => $c->email_normalized])->all()),
+        'contacts' => array_values($company->contacts()->get()->filter($keeps)->map(fn (Contact $c): array => ['id' => $c->id, 'first_name' => $c->first_name, 'last_name' => $c->last_name, 'email' => $address !== null && $c->email_normalized === 'mia@example.com' ? $address : $c->email_normalized])->all()),
     ];
 }
 
@@ -371,4 +373,15 @@ it('sends no question again after a restore', function () {
     $question = Question::query()->sole();
     dispatch_sync(new SendQuestion($question->tenant_id, $question->id));
     expect(custMails())->toHaveCount(1)->and($question->refresh()->mail_status)->toBe('failed');
+});
+
+it('sends no mail for a question that was answered in the portal before the mail left', function () {
+    custRule(custStep());
+    deskAsk($this->lena);
+    Question::query()->toBase()->update(['mail_status' => 'queued']);
+    $question = Question::query()->sole();
+    custGuest();
+    $this->actingAs($this->lena)->post("/portal/questions/{$question->id}", ['approved' => true, 'seen' => $question->shown_hash])->assertSessionHasNoErrors();
+    dispatch_sync(new SendQuestion($question->tenant_id, $question->id));
+    expect(custMails())->toHaveCount(1)->and($question->refresh()->approved)->toBeTrue()->and($question->via)->toBe('portal');
 });
