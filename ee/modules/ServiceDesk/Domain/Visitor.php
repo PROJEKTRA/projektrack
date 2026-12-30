@@ -120,8 +120,9 @@ final class Visitor
     /** @param Builder<ServiceRequest> $query */
     private function own(Builder $query, PortalAccount $tie): void
     {
-        // A private request stays with the account that asked: the contact can be somebody else by now.
+        // A private request stays with the account or the address that asked: the contact can be somebody else by now.
         $query->where(fn (Builder $q) => $q->where('requester_id', $tie->user_id)->orWhere(fn (Builder $c) => $c->where('contact_id', $tie->contact_id)
-            ->where(fn (Builder $any) => $any->where('only_requester', false)->orWhereNull('requester_id'))));
+            ->where(fn (Builder $any) => $any->where('only_requester', false)
+                ->orWhere(fn (Builder $asked) => $asked->whereNull('requester_id')->where(fn (Builder $by) => $by->whereNull('requester_email')->orWhereRaw('lower(requester_email) = ?', [mb_strtolower((string) $tie->user?->email)]))))));
     }
 }

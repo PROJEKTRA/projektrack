@@ -329,7 +329,7 @@ Kunden können auch an eine Adresse von Ihnen schreiben, zum Beispiel an ein Pos
 
 Bis zu 5 Postfächer werden alle 5 Minuten gelesen. Im Postfach ändert sich nichts. Ein Postfach, das für E-Rechnungen gelesen wird, geht hier nicht. Lässt sich ein Postfach 30 Minuten lang nicht lesen, bekommen alle mit diesem Recht eine Mitteilung, und eine weitere, wenn es wieder geht. Die Seite sagt, welcher Server ablehnt und warum.
 
-Die Mail eines Kontakts wird eine Anfrage seines Kunden. Der Absender bekommt eine Bestätigung, höchstens 5 in einer Stunde. Eine Mail über 15 MB wird nicht übernommen: Die Seite zeigt Absender und Betreff, und Sie lesen sie im Postfach. Programme, Dateien mit doppelter Endung und andere nicht erlaubte Dateien bleiben im Postfach; die Anfrage nennt sie mit dem Grund.
+Die Mail eines Kontakts wird eine Anfrage seines Kunden. Der Absender bekommt eine Bestätigung, höchstens 5 in einer Stunde. Eine Mail über 15 MB wird nicht übernommen: Die Seite zeigt Absender und Betreff, und Sie lesen sie im Postfach. Programme, Dateien mit doppelter Endung und andere nicht erlaubte Dateien bleiben im Postfach; die Anfrage nennt sie mit dem Grund. Das gilt auch für ein Bild mit mehr als 25 Megapixeln (20 bei PNG und WebP) und wenn die Bilder einer Mail zusammen mehr als 75 haben.
 
 Kann eine Mail an einen Kunden nicht zugestellt werden, geht die Meldung an die Adresse, von der Ihre Mails ausgehen. Damit sie an der Anfrage steht, tragen Sie diese Adresse hier als Postfach ein oder leiten Sie sie in eines weiter.
 

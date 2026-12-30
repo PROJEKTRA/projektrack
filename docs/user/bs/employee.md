@@ -213,7 +213,7 @@ Tipke: **/** vodi u pretragu. **j** i **k** vode na sljedeći i prethodni zahtje
 1. Otvorite e-mail i pročitajte zašto čeka. Adresa je ono što e-mail navodi; ne dokazuje ko ga je napisao.
 2. **Napravi zahtjev**: izaberite klijenta. Uz **Dodaj pošiljaoca kao kontakt** osoba dobija potvrdu i odgovore e-mailom. Za to je potrebno pravo izmjene kontakata. Ako e-mail navodi raniji zahtjev ovog klijenta, novi zahtjev pokazuje koji.
 3. **Dodaj zahtjevu**: unesite broj. Klijent tada čita tekst u tom zahtjevu.
-4. **Spam** ga sklanja. **Blokiraj** šalje sve dalje e-mailove te adrese, ili svih nepoznatih pošiljalaca njene domene, pravo u spam. Kontakti klijenata nikad se ne blokiraju preko domene. Pod **Blokirani** poništavate blokadu.
+4. **Spam** ga sklanja. **Blokiraj** šalje sve dalje e-mailove te adrese, ili svih nepoznatih pošiljalaca njene domene, pravo u spam. Kontakti klijenata nikad se ne blokiraju preko domene. Prije nego što blokirate adresu kontakta, stranica navodi njegovo ime. Pod **Blokirani** poništavate blokadu.
 5. Pet ili više e-mailova jednog pošiljaoca stoje zajedno, na primjer kad uređaj klijenta cijelu noć šalje alarme: prvi su postali zahtjevi, ostali čekaju. **Pogledaj ih** pokazuje svaki; **Ukloni sve iz ove grupe** uklanja ih jednom potvrdom. E-mailovi koji su u međuvremenu stigli ostaju, a u vašem sandučetu ostaju svi.
 
 O čemu niko ne odluči, uklanja se nakon 30 dana zajedno s datotekama. **Dnevnik** 90 dana pokazuje koji su e-mailovi stigli i šta je s njima bilo.

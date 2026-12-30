@@ -12,6 +12,7 @@ use App\Files\FileStore;
 use App\Files\MalwareScan;
 use App\Files\ScanRefused;
 use App\Models\User;
+use App\Privacy\OneAddress;
 use Carbon\CarbonInterface;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +28,8 @@ use Throwable;
  * What becomes of a mail (S-1901, S-1977, S-1999): a request, a message in one, or it waits for a person. Whatever a
  * mail says of its sender is a claim, so it opens nothing: it adds words to what the customer reads already, and
  * whatever does not fit together waits. First it is kept, then it is decided, so that nothing is lost on the way.
+ *
+ * @phpstan-type Way array{status: string, reason: string|null, company_id: string, contact_id: string|null, name: string, request_id: string|null}
  */
 final class IncomingMails
 {
@@ -35,7 +38,7 @@ final class IncomingMails
 
     private const int LOG_DAYS = 90;
 
-    /** Files of mails that wait, of all senders together in 24 hours. */
+    /** Files and text of mails that wait, of all senders together in 24 hours. */
     private const int STRANGERS_MB = 200;
 
     /** Points of a picture, and of all pictures of a mail: each is drawn anew, which takes 4 to 8 bytes and time for each point. */
@@ -73,7 +76,8 @@ final class IncomingMails
             if ($mail->kind === 'returned') {
                 $way['request_id'] = $this->care->returned($mail);
             }
-            if (! $this->keep($row, $mail, $key, $way)) {
+            $way = $this->keep($mailbox, $row, $mail, $key, $way);
+            if ($way === null) {
                 $row->delete();
 
                 return false;
@@ -121,9 +125,11 @@ final class IncomingMails
                 $this->companies->rememberContact($companyId, $email, $by, (string) $mail->sender);
             }
             // Whoever has this address at this customer is meant, also when nobody said so.
-            $contact ??= $email === '' ? null : array_find($this->contacts->withAddress($email), fn (array $c): bool => $c['company_id'] === $companyId);
+            $own = $email === '' ? null : array_find($this->contacts->withAddress($email), fn (array $c): bool => $c['company_id'] === $companyId);
+            $contact ??= $own;
 
-            return $this->request($mail, $companyId, $contact['id'] ?? null, $contact['name'] ?? '', $by, true);
+            // A contact who was only chosen did not write it.
+            return $this->request($mail, $companyId, $contact['id'] ?? null, $contact !== null && $contact['id'] === ($own['id'] ?? null) ? $contact['name'] : '', $by, true);
         });
     }
 
@@ -149,7 +155,7 @@ final class IncomingMails
      */
     public function emptyGroup(string $email, string $last, User $by): int
     {
-        $mails = InboundMail::query()->where('status', 'waiting')->where('email', $email)->where('id', '<=', $last)->get();
+        $mails = OneAddress::rows(InboundMail::query()->where('status', 'waiting')->where('id', '<=', $last), 'email', mb_strtolower($email));
         $mails->each($this->empty(...));
         // The audit log keeps no address.
         $mails->isEmpty() || $this->audit->record('servicedesk.mails_removed', null, ['count' => $mails->count()], $by);
@@ -162,7 +168,8 @@ final class IncomingMails
     {
         $email = $mail->email ?? throw ValidationException::withMessages(['mail' => __('servicedesk:mail.error.no_sender')]);
         DB::transaction(function () use ($email, $domain, $by): void {
-            $blocked = BlockedSender::query()->firstOrCreate($domain ? ['domain' => BlockedSender::domainOf($email)] : ['email' => $email], ['blocked_by' => $by->id]);
+            $blocked = $domain ? BlockedSender::query()->firstOrCreate(['domain' => BlockedSender::domainOf($email)], ['blocked_by' => $by->id])
+                : OneAddress::rows(BlockedSender::query(), 'email', $email)->first() ?? BlockedSender::query()->create(['email' => $email, 'blocked_by' => $by->id]);
             foreach (InboundMail::query()->where('status', 'waiting')->whereNotNull('email')->select(['id', 'email'])->get()->groupBy('email') as $address => $mails) {
                 $address = (string) $address;
                 if ($address === $email || ($domain && BlockedSender::blocks($address, $this->senders->isKnown($address)))) {
@@ -183,8 +190,13 @@ final class IncomingMails
     /** What nobody decided on goes after its time, the row of it later. */
     public function clean(): void
     {
-        InboundMail::query()->whereIn('status', ['waiting', 'spam', 'unreadable'])->where('created_at', '<', now()->subDays(self::KEEP_DAYS))->eachById($this->empty(...), 100);
-        InboundMail::query()->whereNotIn('status', ['waiting', 'spam', 'unreadable'])->where('created_at', '<', now()->subDays(self::LOG_DAYS))->delete();
+        try {
+            InboundMail::query()->whereIn('status', ['waiting', 'spam', 'unreadable'])->where('created_at', '<', now()->subDays(self::KEEP_DAYS))->eachById($this->empty(...), 100);
+            InboundMail::query()->whereNotIn('status', ['waiting', 'spam', 'unreadable'])->where('created_at', '<', now()->subDays(self::LOG_DAYS))->delete();
+        } catch (Throwable $e) {
+            // It stops neither the mails of this company nor those of the others.
+            self::tell($e);
+        }
     }
 
     /** Words, sender and files go; that a mail was there stays, so that it is not read again. */
@@ -194,14 +206,14 @@ final class IncomingMails
             foreach ($mail->files()->get() as $file) {
                 $this->store->delete($file, null);
             }
-            $mail->update(['status' => in_array($mail->status, ['waiting', 'spam', 'unreadable'], true) ? 'gone' : $mail->status, 'email' => null, 'sender' => null, 'subject' => null, 'body' => null, 'held_back' => null, 'mail_id' => null]);
+            $mail->update(['status' => in_array($mail->status, ['waiting', 'spam', 'unreadable'], true) ? 'gone' : $mail->status, 'email' => null, 'sender' => null, 'subject' => null, 'body' => null, 'text_bytes' => 0, 'held_back' => null, 'mail_id' => null]);
         });
     }
 
     /**
      * Where a mail goes by itself. In this order, and each step only makes it wait.
      *
-     * @return array{status: string, reason: string|null, company_id: string, contact_id: string|null, name: string, request_id: string|null}
+     * @return Way
      */
     private function way(ServiceMailbox $mailbox, WholeMail $mail): array
     {
@@ -256,13 +268,13 @@ final class IncomingMails
         return ['status' => 'request', 'reason' => null, 'request_id' => null, ...$contacts[0]];
     }
 
-    /** @return array{status: string, reason: string|null, company_id: string, contact_id: string|null, name: string, request_id: string|null} */
+    /** @return Way */
     private static function waits(string $why, ?string $requestId = null): array
     {
         return self::ends('waiting', $why, $requestId);
     }
 
-    /** @return array{status: string, reason: string|null, company_id: string, contact_id: string|null, name: string, request_id: string|null} */
+    /** @return Way */
     private static function ends(string $status, ?string $why = null, ?string $requestId = null): array
     {
         return ['status' => $status, 'reason' => $why, 'company_id' => '', 'contact_id' => null, 'name' => '', 'request_id' => $requestId];
@@ -271,42 +283,51 @@ final class IncomingMails
     /**
      * Keeps words and files. A mail that goes on by itself waits as well until it has arrived there.
      *
-     * @param  array{status: string, reason: string|null, request_id: string|null}  $way
-     * @return bool false when the virus scanner does not answer
+     * @param  Way  $way
+     * @return Way|null where it goes now, or null when the virus scanner does not answer
      */
-    private function keep(InboundMail $row, WholeMail $mail, string $key, array $way): bool
+    private function keep(ServiceMailbox $mailbox, InboundMail $row, WholeMail $mail, string $key, array $way): ?array
     {
-        $logged = in_array($way['status'], ['machine', 'returned'], true);
-        $goes = in_array($way['status'], ['request', 'message'], true);
-        $values = [
-            'mail_key' => $key, 'status' => $goes ? 'waiting' : $way['status'], 'reason' => $goes ? 'interrupted' : $way['reason'], 'kind' => $mail->kind, 'email' => $mail->from,
-            'sender' => mb_substr($mail->name, 0, 191), 'subject' => $mail->subject, 'sender_check' => mb_substr($mail->check, 0, 100) ?: null, 'mail_id' => $mail->id, 'service_request_id' => $way['request_id'],
-        ];
-        if ($logged) {
-            $row->update($values);
+        $values = ['mail_key' => $key, 'kind' => $mail->kind, 'email' => $mail->from, 'sender' => mb_substr($mail->name, 0, 191), 'subject' => $mail->subject, 'sender_check' => mb_substr($mail->check, 0, 100) ?: null, 'mail_id' => $mail->id];
+        if (in_array($way['status'], ['machine', 'returned'], true)) {
+            $row->update([...$values, 'status' => $way['status'], 'reason' => $way['reason'], 'service_request_id' => $way['request_id']]);
 
-            return true;
+            return $way;
         }
         $robot = $this->robot->account();
 
         try {
-            $this->files->saving($robot, fn () => $this->content($row, $mail, $values, $robot, $goes));
-        } catch (ScanRefused) {
-            return false;
-        }
+            return $this->files->saving($robot, function () use ($mailbox, $row, $mail, $values, $robot, $way): array {
+                $content = $this->content($row, $mail, $robot, self::goes($way));
+                // Looking into the files takes time. Whoever was erased until now is no contact any more; whoever is erased
+                // from now on finds this mail, because both hold the technical account.
+                $way = self::goes($way) ? $this->way($mailbox, $mail) : $way;
+                $row->update([...$values, ...$content, 'status' => self::goes($way) ? 'waiting' : $way['status'], 'reason' => self::goes($way) ? 'interrupted' : $way['reason'], 'service_request_id' => $way['request_id']]);
 
-        return true;
+                return $way;
+            });
+        } catch (ScanRefused) {
+            return null;
+        }
+    }
+
+    /** @param Way $way */
+    private static function goes(array $way): bool
+    {
+        return in_array($way['status'], ['request', 'message'], true);
     }
 
     /**
-     * @param  array<string, mixed>  $values
+     * @return array{body: string, text_bytes: int, bytes: int, held_back: list<array{name: string, why: string}>|null}
      *
      * @throws ScanRefused when the virus scanner does not answer: then nothing of the mail is kept
      */
-    private function content(InboundMail $row, WholeMail $mail, array $values, User $robot, bool $goes): void
+    private function content(InboundMail $row, WholeMail $mail, User $robot, bool $goes): array
     {
-
         $room = $this->room($mail->from, $goes);
+        // Strangers who sent too much today are still heard, but not at length.
+        $text = $goes || strlen($mail->text) <= $room ? $mail->text : mb_substr($mail->text, 0, MailWords::LENGTH);
+        $room -= $goes ? 0 : strlen($text);
         $held = array_map(fn (string $name): array => ['name' => FileStore::safeName($name), 'why' => 'count'], $mail->more);
         $bytes = 0;
         $points = 0;
@@ -326,10 +347,11 @@ final class IncomingMails
                 $held[] = ['name' => FileStore::safeName($file['name']), 'why' => $why];
             }
         }
-        if ($mail->cut) {
+        if ($mail->cut || $text !== $mail->text) {
             $held[] = ['name' => '', 'why' => 'cut'];
         }
-        $row->update([...$values, 'body' => $mail->text, 'held_back' => $held === [] ? null : $held, 'bytes' => $bytes]);
+
+        return ['body' => $text, 'text_bytes' => strlen($text), 'bytes' => $bytes, 'held_back' => $held === [] ? null : $held];
     }
 
     /** Bytes this mail may still bring: of its sender like an account of the portal, and of all who wait together. */
@@ -338,7 +360,9 @@ final class IncomingMails
         $today = fn () => InboundMail::query()->where('created_at', '>', now()->subDay());
         $own = MessageFiles::DAILY_MB * 1024 * 1024 - (int) $today()->where('email', $from)->sum('bytes');
 
-        return $goes ? $own : min($own, self::STRANGERS_MB * 1024 * 1024 - (int) $today()->whereIn('status', ['waiting', 'spam', 'gone'])->sum('bytes'));
+        $strangers = $today()->whereIn('status', ['waiting', 'spam', 'gone']);
+
+        return $goes ? $own : min($own, self::STRANGERS_MB * 1024 * 1024 - (int) (clone $strangers)->sum('bytes') - (int) $strangers->sum('text_bytes'));
     }
 
     /**
@@ -396,13 +420,14 @@ final class IncomingMails
         $mailbox = ServiceMailbox::query()->find($mail->mailbox_id);
         $type = $mailbox?->request_type_id === null ? null : RequestType::query()->find($mailbox->request_type_id);
         [$body, $quoted] = MailWords::split((string) $mail->body, false);
-        // The receipt goes only to who wrote, never to somebody who was chosen for the mail.
-        $origin = new MailOrigin($mail, $this->robot->account(), $name !== '' ? $name : ($mail->sender ?: $email), $email === '' ? null : $email, $body, $quoted, $by, $receipt && $this->senders->reaches($companyId, $contactId, $email) && self::receipts($email) < 5);
+        // The receipt goes only to who wrote, and the account wrote it only then: never somebody who was chosen for the mail.
+        $wrote = $email !== '' && $this->senders->reaches($companyId, $contactId, $email);
+        $origin = new MailOrigin($mail, $this->robot->account(), $name !== '' ? $name : ($mail->sender ?: $email), $email === '' ? null : $email, $body, $quoted, $by, $receipt && $wrote && self::receipts($email) < 5);
 
         // A mail with the key of a request that somebody made a new one of: staff read which one it was.
         $follows = $mail->service_request_id === null ? null : ServiceRequest::query()->where('company_id', $companyId)->whereKey($mail->service_request_id)->first()?->id;
 
-        return $this->requests->arrive(['company_id' => $companyId, 'contact_id' => $contactId, 'type' => $type, 'subject' => $origin->subject(), 'body' => $body === '' ? null : $body, 'answers' => [], 'files' => [], 'sent_key' => null, 'follows_id' => $follows], $this->senders->account($companyId, $contactId), $origin);
+        return $this->requests->arrive(['company_id' => $companyId, 'contact_id' => $contactId, 'type' => $type, 'subject' => $origin->subject(), 'body' => $body === '' ? null : $body, 'answers' => [], 'files' => [], 'sent_key' => null, 'follows_id' => $follows], $wrote ? $this->senders->account($companyId, $contactId) : null, $origin);
     }
 
     /** Two machines that write to each other end here. */

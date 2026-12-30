@@ -22,6 +22,9 @@ final readonly class MailIntake
 
     private const int MAX_MAIL = 15 * 1024 * 1024;
 
+    /** The mailbox is another one by now: nobody has to hear of that. */
+    private const string CHANGED = 'changed';
+
     /** Seconds for each mailbox; what is left waits for the next check. */
     private const int SECONDS = 40;
 
@@ -61,7 +64,9 @@ final readonly class MailIntake
         } else {
             // The server numbered its mails anew: those since the last check are looked through, and each known one is passed over.
             $uids = $imap->since((int) ($mailbox->checked_at ?? $mailbox->reads_from)->getTimestamp());
-            $mailbox->update(['uid_validity' => $inbox['validity'], 'last_uid' => ($uids[0] ?? $inbox['next']) - 1]);
+            if (! self::mark($mailbox, ($uids[0] ?? $inbox['next']) - 1, $inbox['validity'])) {
+                return [0, null];
+            }
         }
         $count = 0;
         $error = null;
@@ -77,7 +82,7 @@ final readonly class MailIntake
         }
         $imap->close();
 
-        return [$count, $error];
+        return [$count, $error === self::CHANGED ? null : $error];
     }
 
     /** @return string|null why the mail stays in the mailbox for now, and those after it */
@@ -91,17 +96,34 @@ final readonly class MailIntake
         $head = $raw === null ? (string) $imap->head($uid) : '';
         // First the mark, then the work: a mail that breaks something is not tried again and again, but shown.
         $before = $mailbox->last_uid;
-        $mailbox->update(['last_uid' => $uid]);
+        if (! self::mark($mailbox, $uid)) {
+            return self::CHANGED;
+        }
         $arrived = $at === null ? now() : Date::createFromTimestampUTC($at);
         if ($arrived->lt($mailbox->reads_from)) {
             return null;
         }
         if (! $this->mails->take($mailbox, $uid, $raw, $head, $arrived)) {
-            $mailbox->update(['last_uid' => $before]);
+            self::mark($mailbox, $before);
 
             return 'mail_scan';
         }
 
         return null;
+    }
+
+    /** Up to where it is read. Somebody may have changed the mailbox meanwhile: the number of one server says nothing at another. */
+    private static function mark(ServiceMailbox $mailbox, int $uid, ?int $validity = null): bool
+    {
+        $values = ['last_uid' => $uid, 'uid_validity' => $validity ?? $mailbox->uid_validity];
+        $same = ServiceMailbox::query()->whereKey($mailbox->id)->where('host', $mailbox->host)->where('username', $mailbox->username)->where('uid_validity', $mailbox->uid_validity);
+        // Asked and not counted: a database can count only rows that got another value.
+        if ((clone $same)->doesntExist()) {
+            return false;
+        }
+        $same->update($values);
+        $mailbox->forceFill($values)->syncOriginalAttributes(array_keys($values));
+
+        return true;
     }
 }

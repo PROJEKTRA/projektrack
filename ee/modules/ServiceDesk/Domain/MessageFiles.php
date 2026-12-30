@@ -80,7 +80,9 @@ final readonly class MessageFiles
             return DB::transaction(function () use ($author, $save): mixed {
                 // The access of a customer can end, and all their words be erased, while a message is on its way: it waits
                 // for that, and is not kept afterwards.
-                abort_if($author->user_type === UserType::Portal && User::query()->whereKey($author->id)->lockForUpdate()->firstOrFail()->deactivated_at !== null, 404);
+                // For a mail the technical account is held instead: an erasure waits until the mail stands, and finds it.
+                $locked = in_array($author->user_type, [UserType::Portal, UserType::Service], true) ? User::query()->whereKey($author->id)->lockForUpdate()->firstOrFail() : null;
+                abort_if($author->user_type === UserType::Portal && $locked->deactivated_at !== null, 404);
 
                 return $save();
             }, 3);

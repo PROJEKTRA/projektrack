@@ -327,7 +327,7 @@ Customers can also write to an address of yours, for example a mailbox only for 
 
 Up to 5 mailboxes are read every 5 minutes. Nothing in the mailbox is changed. A mailbox that is read for e-invoices cannot be used here. If a mailbox cannot be read for 30 minutes, everybody with this right gets a notice, and another one when it works again. The page says which server refuses and why.
 
-The mail of a contact becomes a request of its customer. The sender gets a receipt, at most 5 in an hour. A mail over 15 MB is not taken in: the page shows sender and subject, and you read it in the mailbox. Programs, files with a double ending and other files that are not allowed stay in the mailbox; the request names them with the reason.
+The mail of a contact becomes a request of its customer. The sender gets a receipt, at most 5 in an hour. A mail over 15 MB is not taken in: the page shows sender and subject, and you read it in the mailbox. Programs, files with a double ending and other files that are not allowed stay in the mailbox; the request names them with the reason. The same happens to a picture of more than 25 megapixels (20 for PNG and WebP), or when the pictures of one mail have more than 75 together.
 
 If a mail to a customer cannot be delivered, the notice about it goes to the address your mails leave from. To see it on the request, add this address here as a mailbox, or forward it to one.
 

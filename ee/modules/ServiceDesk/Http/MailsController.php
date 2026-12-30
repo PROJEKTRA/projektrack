@@ -51,7 +51,7 @@ class MailsController extends Controller
 
         return Inertia::render('ServiceDesk::Mail', [
             'mail' => $reader->details(self::find($mail), $user), 'companies' => array_map(fn (array $c): array => ['id' => $c['id'], 'name' => $c['name']], $companies->choices()),
-            'contacts' => Inertia::optional(fn (): array => $company !== '' && $companies->isActive($company) ? array_map(fn (array $c): array => ['id' => $c['id'], 'name' => $c['name'], 'email' => $c['email']], $contacts->of($company)) : []),
+            'contacts' => Inertia::optional(fn (): array => $company !== '' && $companies->isActive($company) ? array_map(fn (array $c): array => ['id' => $c['id'], 'name' => $c['name']], $contacts->of($company)) : []),
             'mayAddContact' => $user->can(self::CONTACTS),
         ]);
     }

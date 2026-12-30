@@ -91,11 +91,11 @@ final readonly class Limits
     /** @return array{used: int, share: int} */
     private function bytes(): array
     {
-        // Files by mail stand under the technical account.
+        // Files by mail stand under the technical account. The text of mails that wait counts too: strangers write it.
         $robot = $this->robot->find()?->id;
         $customers = User::query()->select('id')->where(fn ($q) => $q->where('user_type', UserType::Portal)->when($robot !== null, fn ($q) => $q->orWhere('id', $robot)));
 
-        return ['used' => (int) StoredFile::query()->whereIn('uploaded_by', $customers)->sum('size_bytes'), 'share' => intdiv(app(FileStore::class)->quotaMb() * self::MB * config()->integer('uploads.portal_share', 50), 100)];
+        return ['used' => (int) StoredFile::query()->whereIn('uploaded_by', $customers)->sum('size_bytes') + (int) InboundMail::query()->sum('text_bytes'), 'share' => intdiv(app(FileStore::class)->quotaMb() * self::MB * config()->integer('uploads.portal_share', 50), 100)];
     }
 
     /** @throws LimitReached */
