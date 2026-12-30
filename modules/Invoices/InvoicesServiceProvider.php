@@ -194,7 +194,8 @@ class InvoicesServiceProvider extends ServiceProvider
         });
         $this->app->make(Dashboard::class)->add('invoices', fn (User $user): array => $this->app->make(SecondLooks::class)->card('invoices', 'invoices', $user));
         $this->app->make(Dashboard::class)->chart('invoices', function (User $user): ?array {
-            if (! $user->can('invoices.view')) {
+            // Without a single issued document there is nothing to draw.
+            if (! $user->can('invoices.view') || Invoice::query()->where('status', '!=', 'draft')->doesntExist()) {
                 return null;
             }
             $tenant = $this->app->make(TenantContext::class)->current();
@@ -208,6 +209,11 @@ class InvoicesServiceProvider extends ServiceProvider
                 'href' => route('invoices.index', absolute: false),
                 'labels' => $months['labels'],
                 'series' => [['label' => 'invoices:dashboard.net', 'values' => $months['values']]],
+                'notes' => array_keys(array_filter([
+                    'invoices:dashboard.chart_note' => $months['any'],
+                    'core:dashboard.result_converted' => $months['converted'],
+                    ($months['converted'] ? 'core:dashboard.result_other_rest' : 'core:dashboard.result_other') => $months['other'],
+                ])),
             ];
         });
         // Income of the result of the period (S-1742): every issued document by its issue date, net and

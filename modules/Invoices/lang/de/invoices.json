@@ -439,6 +439,7 @@
     "scopes.read": "Rechnungen lesen und ausgestellte herunterladen",
     "docx": "Word",
     "dashboard.chart": "Fakturiert pro Monat (netto)",
+    "dashboard.chart_note": "Gutschriften und Stornos mindern den Monat, in dem sie ausgestellt wurden.",
     "dashboard.net": "Netto",
     "copy": "Kopieren",
     "correct": "Korrigieren",
