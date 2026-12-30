@@ -63,6 +63,12 @@ function tuPeople(int $count, int $minutes = 60): array
     }, range(1, $count));
 }
 
+/** The person has just confirmed the password. */
+function tuConfirmed(): array
+{
+    return ['auth.password_confirmed_at' => now()->getTimestamp()];
+}
+
 /** @return array<string, mixed> a month of the row of a department, or of the company, once March is over */
 function tuMarch(?string $name, ?User $as = null, string $month = '2027-03'): array
 {
@@ -225,7 +231,7 @@ it('starts with teams: nobody sees the utilization of another person, whatever t
 
 it('writes down once a day who looked at a single person, and tells that person', function () {
     tuExample();
-    $this->actingAs($this->amra->fresh())->put('/timesheets/privacy', ['step' => 'people', 'least' => 4])->assertSessionHasNoErrors();
+    $this->actingAs($this->amra->fresh())->withSession(tuConfirmed())->put('/timesheets/privacy', ['step' => 'people', 'least' => 4])->assertSessionHasNoErrors();
     $look = fn () => $this->actingAs($this->amra->fresh())->get("/timesheets/utilization?user_id={$this->site->emir->id}");
     expect($look()->assertOk()->inertiaProps())->toMatchArray(['person' => ['id' => $this->site->emir->id, 'name' => 'Emir'], 'looks' => []])->and($look()->inertiaProps('share.customer_minutes'))->toBe(24 * 60);
     $look()->assertOk();
@@ -247,7 +253,7 @@ it('lets only who manages the settings change it, tells everybody once, and hold
     $told = fn (): int => AppNotification::query()->where('type', 'timesheets.privacy_changed')->count();
     $this->actingAs($this->site->emir->fresh())->put('/timesheets/privacy', ['step' => 'people', 'least' => 3])->assertForbidden();
     expect($this->get('/timesheets/privacy')->assertOk()->inertiaProps())->toMatchArray(['step' => 'teams', 'least' => 3, 'canChange' => false]);
-    $this->actingAs($this->amra->fresh())->put('/timesheets/privacy', ['step' => 'people', 'least' => 2])->assertSessionHasErrors('people_least');
+    $this->actingAs($this->amra->fresh())->withSession(tuConfirmed())->put('/timesheets/privacy', ['step' => 'people', 'least' => 2])->assertSessionHasErrors('people_least');
     expect(app(PeoplePrivacy::class)->step())->toBe('teams')->and($told())->toBe(0);
     $this->put('/timesheets/privacy', ['step' => 'teams', 'least' => 5])->assertSessionHasNoErrors();
     expect($told())->toBe(0);
@@ -270,4 +276,13 @@ it('takes a target only for a department of the company', function () {
     $this->putJson($url, ['department_id' => $this->team->id, 'percent' => 101])->assertUnprocessable();
     $this->putJson($url, ['department_id' => $this->team->id, 'percent' => 60])->assertNoContent();
     expect(UtilizationTarget::query()->sole()->only(['scope', 'percent']))->toBe(['scope' => $this->team->id, 'percent' => 60]);
+});
+
+it('asks for the password before the privacy of people or a target changes, as for every setting', function () {
+    foreach (['/timesheets/privacy' => ['step' => 'people', 'least' => 3], '/timesheets/utilization/targets' => ['department_id' => null, 'percent' => 60]] as $url => $values) {
+        $this->actingAs($this->amra->fresh())->put($url, $values)->assertRedirect('/user/confirm-password');
+    }
+    expect(app(PeoplePrivacy::class)->step())->toBe('teams')->and(UtilizationTarget::query()->count())->toBe(0);
+    $this->withSession(tuConfirmed())->put('/timesheets/utilization/targets', ['department_id' => null, 'percent' => 60])->assertSessionHasNoErrors();
+    expect(UtilizationTarget::query()->sole()->percent)->toBe(60);
 });

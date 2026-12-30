@@ -8,6 +8,7 @@
 use App\Http\Middleware\GuardApiRequest;
 use App\Http\Middleware\KeepFlash;
 use App\Http\Middleware\SetLocale;
+use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 use Modules\Timesheets\Http\ApprovalController;
 use Modules\Timesheets\Http\OfflineController;
@@ -29,10 +30,10 @@ Route::middleware(['web', 'auth', 'verified', 'module:timesheets'])->prefix('tim
     Route::get('utilization', [UtilizationController::class, 'index'])->middleware('permission:timesheets.view')->name('utilization');
     // S-2036: who may see teams is asked in the controller, a department's lead needs no right.
     Route::get('utilization/teams', [UtilizationController::class, 'teams'])->middleware('permission:timesheets.view')->name('utilization.teams');
-    Route::put('utilization/targets', [UtilizationController::class, 'aim'])->middleware('permission:core.settings.manage')->name('utilization.aim');
+    Route::put('utilization/targets', [UtilizationController::class, 'aim'])->middleware(['permission:core.settings.manage', RequirePassword::class, 'sensitive:settings'])->name('utilization.aim');
     // S-2037: who sees figures of people.
     Route::get('privacy', [PrivacyController::class, 'index'])->middleware('permission:timesheets.view')->name('privacy');
-    Route::put('privacy', [PrivacyController::class, 'update'])->middleware('permission:core.settings.manage')->name('privacy.update');
+    Route::put('privacy', [PrivacyController::class, 'update'])->middleware(['permission:core.settings.manage', RequirePassword::class, 'sensitive:settings'])->name('privacy.update');
     // Time without a network (PRD-TIME-04).
     Route::middleware('permission:timesheets.book')->prefix('offline')->name('offline.')->controller(OfflineController::class)->group(function () {
         Route::get('/', 'page')->name('page');

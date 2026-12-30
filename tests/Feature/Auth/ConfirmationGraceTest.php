@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
 use App\Support\PublicAddress;
+use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Routing\Route as RouteDefinition;
 use Illuminate\Session\ArraySessionHandler;
 use Illuminate\Session\Store;
@@ -429,7 +430,7 @@ it('marks exactly these routes as sensitive, and no route of the API', function 
         'admin.project_roles.update', 'admin.roles.destroy', 'admin.roles.store', 'admin.roles.update',
         'admin.settings.update',
         'admin.sign_in_networks.update', 'admin.updates.key', 'admin.updates.start',
-        'admin.users.anonymize', 'admin.users.deactivate', 'admin.users.destroy', 'admin.users.invite', 'admin.users.list', 'admin.users.password_link', 'admin.users.reactivate',
+        'admin.users.anonymize', 'admin.users.days', 'admin.users.deactivate', 'admin.users.destroy', 'admin.users.invite', 'admin.users.list', 'admin.users.password_link', 'admin.users.reactivate',
         'admin.users.set_password', 'admin.users.store', 'admin.users.unlock', 'admin.users.update',
         'ai.providers.destroy', 'ai.providers.store', 'ai.providers.update', 'ai.update', 'ai.uses.update',
         'api-tokens.store',
@@ -439,6 +440,7 @@ it('marks exactly these routes as sensitive, and no route of the API', function 
         'invoices.cancel', 'invoices.confirm', 'invoices.correct', 'invoices.credit', 'invoices.design.qr.store', 'invoices.finalize', 'invoices.fiscal',
         'passkeys.start',
         'sso.connect',
+        'timesheets.privacy.update', 'timesheets.utilization.aim',
         'users.two-factor.reset',
         // The source of the Community edition has none of these.
         ...(is_dir(base_path('ee/modules')) ? ['automation_pro.accounts.destroy', 'automation_pro.accounts.store', 'automation_pro.accounts.update', 'automation_pro.connections.destroy', 'automation_pro.connections.store', 'einvoice_inbound.mailbox.remove', 'einvoice_inbound.mailbox.save'] : []),
@@ -462,8 +464,27 @@ it('closes to apps what asks for a confirmation on its page', function (string $
     ['api.v1.modules.enable', true], ['api.v1.addresses.store', true], ['api.v1.connections.apps.store', true], ['api.v1.connections.webhooks.store', true], ['api.v1.connections.chat.set', true],
     // The rule every approval bills by is set on the page of the settings (S-1836); the one of a customer on its page, without a confirmation.
     ['api.v1.projects.rounding.update', true], ['api.v1.projects.rounding.client.update', false],
+    // Who sees figures of people, and what they should reach (S-2036, S-2037).
+    ['api.v1.timesheets.privacy.update', true], ['api.v1.timesheets.utilization.aim', true],
     ['api.v1.audit.index', false], ['api.v1.external_sharing.revoke', false],
 ]);
+
+it('lets no page change a setting of the company without the password, only these', function () {
+    // A setting with a page of its own must not be a weaker door than the page of all settings: a new route lands here.
+    $open = collect(Route::getRoutes()->getRoutes())
+        ->filter(fn (RouteDefinition $r): bool => array_diff($r->methods(), ['GET', 'HEAD']) !== [] && ! str_starts_with((string) $r->getName(), 'api.')
+            && in_array('permission:core.settings.manage', $r->gatherMiddleware(), true) && ! in_array(RequirePassword::class, $r->gatherMiddleware(), true))
+        ->map(fn (RouteDefinition $r): string => (string) $r->getName())->sort()->values()->all();
+    expect($open)->toBe([
+        // Takes a link back, nothing more is shared.
+        'admin.external_sharing.revoke', 'admin.external_sharing.revoke_all',
+        'dashboard.steps.skip', 'dashboard.steps.undo',
+        // Only shows how an invoice would look.
+        'invoices.live_sample',
+        'projects.categories.update', 'projects.fields.update',
+        'setup.samples.destroy', 'setup.samples.store',
+    ]);
+});
 
 it('lets apps use only these routes of the administration and of data protection', function () {
     // A new route lands here: decide whether an app may use it (0.24).
