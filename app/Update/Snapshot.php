@@ -34,7 +34,7 @@ final class Snapshot
 
     private const string ID = '/\A[0-9A-Za-z-]{1,60}\z/';
 
-    public function __construct(private readonly Backups $backups, private readonly AuditAnchor $anchor) {}
+    public function __construct(private readonly Backups $backups, private readonly AuditAnchor $anchor, private readonly WorkSince $work) {}
 
     public static function folder(): string
     {
@@ -49,6 +49,12 @@ final class Snapshot
     public function keyFile(string $id): string
     {
         return self::folder().'/'.$this->id($id).'.key';
+    }
+
+    /** What was done since the update, while it is taken back by hand; encrypted. */
+    public function sinceFile(string $id): string
+    {
+        return self::folder().'/'.$this->id($id).'.since';
     }
 
     /**
@@ -78,13 +84,14 @@ final class Snapshot
                 }
 
                 return DB::transaction(function () use ($zip, $work): array {
+                    $anchors = $this->anchor->all();
                     $tables = [];
                     foreach ($this->tables() as $table) {
                         $tables[$table] = ['sql' => $this->definition($table), ...$this->read($table, "{$work}/{$table}.jsonl")];
                         $zip->addFile("{$work}/{$table}.jsonl", "tables/{$table}.jsonl");
                     }
 
-                    return ['format' => 1, 'driver' => $this->isMysql() ? 'mysql' : 'sqlite', 'version' => config()->string('app.version'), 'tables' => $tables, 'sequences' => $this->sequences(), 'kept' => $this->kept()];
+                    return ['format' => 1, 'driver' => $this->isMysql() ? 'mysql' : 'sqlite', 'version' => config()->string('app.version'), 'tables' => $tables, 'sequences' => $this->sequences(), 'kept' => $this->kept(), 'anchors' => $anchors];
                 });
             });
             $zip->addFromString('manifest.json', json_encode($manifest, JSON_THROW_ON_ERROR));
@@ -136,9 +143,11 @@ final class Snapshot
             if ($this->isMysql()) {
                 $this->endOthers();
             }
+            $since = $worked ? $this->work->read($this->sinceFile($id), fn (string $table): iterable => $this->rows($zip, $table)) : null;
             $this->plain(function () use ($zip, $manifest): void {
                 foreach ($this->tables() as $table) {
-                    DB::statement('DROP TABLE IF EXISTS '.$this->quoted($table));
+                    // A name takes no binding; it comes from the database itself and is quoted.
+                    DB::statement('DROP TABLE IF EXISTS '.$this->quoted($table)); // nosemgrep: semgrep.raw-sql-from-variables
                 }
                 foreach ($manifest['tables'] as $table => $told) {
                     foreach ($told['sql'] as $sql) {
@@ -160,11 +169,12 @@ final class Snapshot
                     }
                 }
             });
-            if ($worked) {
+            if ($since !== null) {
                 $this->afterWork();
+                $this->work->keepOut($this->sinceFile($id), $since);
             }
-            // Written since the snapshot; the next entry writes new ones.
-            $this->anchor->forgetAll();
+            // Those written since name entries that are gone.
+            $this->anchor->putBack($manifest['anchors']);
 
             return $manifest['kept'];
         } finally {
@@ -174,8 +184,18 @@ final class Snapshot
 
     public function forget(string $id): void
     {
-        foreach ([$this->file($id), $this->file($id).'.part', $this->keyFile($id)] as $file) {
+        foreach ([$this->file($id), $this->file($id).'.part', $this->keyFile($id), $this->sinceFile($id)] as $file) {
             @unlink($file);
+        }
+    }
+
+    /** The plain text of a backup or snapshot that was ended in the middle. */
+    public function sweep(): void
+    {
+        try {
+            $this->backups->release(null, $this->backups->workFolder());
+        } catch (RuntimeException) {
+            // A backup runs now: it has done this at its beginning.
         }
     }
 
@@ -201,17 +221,17 @@ final class Snapshot
 
     /**
      * Jobs and mails that waited then have run since: nothing is sent twice.
-     * Who stayed signed in signs in again.
+     * Who stayed signed in signs in again, and access that was given is given anew.
      */
     private function afterWork(): void
     {
         DB::transaction(function (): void {
-            foreach (['jobs', 'job_batches', 'password_reset_tokens'] as $table) {
+            foreach (['jobs', 'job_batches', 'password_reset_tokens', 'invitation_tokens'] as $table) {
                 if (Schema::hasTable($table)) {
                     DB::table($table)->delete();
                 }
             }
-            DB::table('users')->update(['remember_token' => null]);
+            $this->backups->endAccess();
             foreach (app()->tagged(QueuedMails::TAG) as $mails) {
                 /** @var QueuedMails $mails */
                 $mails->failAfterRestore();
@@ -244,7 +264,8 @@ final class Snapshot
         }
         foreach ($others() as $id) {
             try {
-                DB::statement('KILL '.$id);
+                // An int, and KILL takes no binding.
+                DB::statement('KILL '.$id); // nosemgrep: semgrep.raw-sql-from-variables
             } catch (Throwable) {
                 // Ended by itself in the meantime, or not ours to end: the next look says which.
             }
@@ -354,6 +375,14 @@ final class Snapshot
         }
     }
 
+    /** @return iterable<array<array-key, mixed>> */
+    private function rows(ZipArchive $zip, string $table): iterable
+    {
+        foreach ($this->lines($zip, $table) as $line) {
+            yield (array) json_decode($line, true, flags: JSON_THROW_ON_ERROR);
+        }
+    }
+
     /** @return iterable<string> */
     private function lines(ZipArchive $zip, string $table): iterable
     {
@@ -367,7 +396,7 @@ final class Snapshot
         fclose($in);
     }
 
-    /** @return array{driver: string, tables: array<string, array{sql: list<string>, rows: int, hash: string}>, sequences: array<string, int>, kept: array<string, string>} */
+    /** @return array{driver: string, tables: array<string, array{sql: list<string>, rows: int, hash: string}>, sequences: array<string, int>, kept: array<string, string>, anchors: array<string, string>} */
     private function open(string $id, string $work, string $file, ZipArchive $zip): array
     {
         BackupFile::decrypt($file, $work.'/opened.zip', (string) @file_get_contents($this->keyFile($id)));
@@ -379,7 +408,7 @@ final class Snapshot
             throw new RuntimeException('The snapshot is damaged.');
         }
 
-        /** @var array{driver: string, tables: array<string, array{sql: list<string>, rows: int, hash: string}>, sequences: array<string, int>, kept: array<string, string>} $manifest */
+        /** @var array{driver: string, tables: array<string, array{sql: list<string>, rows: int, hash: string}>, sequences: array<string, int>, kept: array<string, string>, anchors: array<string, string>} $manifest */
         return $manifest;
     }
 

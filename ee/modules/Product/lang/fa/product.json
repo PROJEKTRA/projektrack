@@ -374,7 +374,6 @@
     "idea.unask_ask": "این مشتری از ایده برداشته شود؟",
     "idea.vote_for": "{n, plural, one {رأی به {title}، # رأی} other {رأی به {title}، # رأی}}",
     "toast.idea_saved": "ایده با رأی شما ذخیره شد",
-    "validation.attributes.contact_id": "مخاطب",
     "errors.answer": "کسانی که خواسته‌اند آن را می‌خوانند: پاسخی بنویسید.",
     "errors.contacts": "یکی از مخاطبان این ایده را نخواسته یا نشانی ایمیل ندارد. چیزی فرستاده نشد.",
     "field.answer": "پاسخ",

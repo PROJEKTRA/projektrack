@@ -76,7 +76,7 @@ class ProductServiceProvider extends ServiceProvider
             }
         });
         Event::listen(TaskGone::class, fn (TaskGone $event) => $event->back ? null : $this->app->make(IdeaWork::class)->deleted($event->id, User::query()->find($event->actorId)));
-        $this->app->make(SharedLinkTargets::class)->register($this->app->make(RoadmapLink::class));
+        $this->callAfterResolving(SharedLinkTargets::class, fn (SharedLinkTargets $targets) => $targets->register($this->app->make(RoadmapLink::class)));
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         // Also where the module is switched off: what was deleted ends all the same.

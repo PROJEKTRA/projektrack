@@ -243,6 +243,7 @@
     "field.unit": "Unité",
     "field.unit_price": "Prix unitaire",
     "field.why": "Motif",
+    "field.credited_before": "Déjà crédité : {amount}",
     "finalize": "Émettre la facture",
     "finalize_confirm": "La facture reçoit son numéro et ne peut plus être modifiée.",
     "fiscal": "Numéro de ticket fiscal",
@@ -430,6 +431,7 @@
     "scopes.read": "Lire les factures et télécharger celles qui sont émises",
     "docx": "Word",
     "dashboard.chart": "Facturé par mois (HT)",
+    "dashboard.chart_note": "Les avoirs et annulations sont déduits du mois où ils ont été émis.",
     "dashboard.net": "HT",
     "copy": "Copier",
     "correct": "Corriger",
@@ -915,7 +917,10 @@
     "auto.template.drafts_hint": "Vous recevez un message pour chaque nouveau brouillon, pour n’en oublier aucun.",
     "auto.template.drafts_text": "Un brouillon pour '{{invoice.customer}}' de '{{invoice.amount}}' attend d’être vérifié et émis.",
     "rights.approve": "Approuver les factures des autres",
-    "rights.approve_help": "Donner ou refuser l’approbation qu’une facture, une annulation ou un avoir demande à partir du montant des paramètres. Personne n’approuve une facture qu’il a écrite ou modifiée en dernier. Demande aussi le droit de voir les factures.",
+    "rights.approve_help": "Donner ou refuser l’approbation qu’une facture, une annulation ou un avoir demande à partir du montant des paramètres. Personne n’approuve une facture qu’il a écrite ou modifiée. Demande aussi le droit de voir les factures.",
     "settings.approval_from": "Les factures demandent une deuxième personne à partir de ce montant",
-    "settings.approval_from_help": "Taxe comprise, dans la devise de l’entreprise, avant déduction des acomptes. Vide : pas d’approbation. Vaut aussi pour les annulations et les avoirs. Une facture dans une devise sans taux du jour la demande toujours. Au moins deux personnes doivent avoir le droit d’approuver les factures."
+    "settings.approval_from_help": "Taxe comprise, dans la devise de l’entreprise, avant déduction des acomptes. Vide : pas d’approbation. Vaut aussi pour les annulations et les avoirs ; les avoirs d’une même facture s’additionnent. Une facture dans une devise sans taux des 31 derniers jours la demande toujours. Au moins deux personnes doivent avoir le droit d’approuver les factures. L’approbation dit qu’une deuxième personne a regardé le document. Ce n’est pas un contrôle juridique ou fiscal.",
+    "errors.agreed_time": "{hours} heures approuvées de cette période sont sur des contrats à prix convenu. Elles ne sont pas facturées à l'heure : rédigez une facture pour le prix convenu.",
+    "warning.agreed_time": "{hours} heures approuvées de cette période ne sont pas sur ce brouillon, car leur contrat a un prix convenu.",
+    "warning.correction_credited": "Ce brouillon déduit des heures corrigées après leur facture, et cette facture a un avoir. Vérifiez que la même chose n'est pas rendue deux fois."
 }

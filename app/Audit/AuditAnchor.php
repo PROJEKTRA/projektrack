@@ -18,8 +18,9 @@ use Throwable;
  * account alone can delete the last entries and set the chain head back, and
  * the rest still verifies; the anchor then names an entry that is gone.
  *
- * It lives in storage/framework, which no backup contains. A restore and the
- * rollback of an update remove the anchors; the next entry writes new ones.
+ * It lives in storage/framework, which no backup contains. A restore removes
+ * the anchors; the next entry writes new ones. The way back of an update puts
+ * back those of the moment of its snapshot.
  */
 final class AuditAnchor
 {
@@ -107,6 +108,29 @@ final class AuditAnchor
         File::deleteDirectory($dir);
         if ($this->tenants() !== []) {
             throw new RuntimeException("Remove {$dir} by hand, or the audit check reports the restored log as cut.");
+        }
+    }
+
+    /** @return array<string, string> the anchors as they lie there, signed: tenant id => content */
+    public function all(): array
+    {
+        $all = [];
+        foreach ($this->tenants() as $tenantId) {
+            $all[$tenantId] = (string) file_get_contents($this->path($tenantId));
+        }
+
+        return $all;
+    }
+
+    /** @param array<string, string> $anchors of all(): these, and no others */
+    public function putBack(array $anchors): void
+    {
+        $this->forgetAll();
+        foreach ($anchors as $tenantId => $content) {
+            File::ensureDirectoryExists(dirname($this->path($tenantId)), 0o700);
+            if (@file_put_contents($this->path($tenantId), $content) !== strlen($content)) {
+                throw new RuntimeException('The anchors of the audit log could not be written.');
+            }
         }
     }
 

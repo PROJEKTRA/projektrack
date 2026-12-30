@@ -119,6 +119,22 @@ GET /api/v1/crm/companies?page=2&search=lipa
 
 Go on until `page` is `pages`. The endpoint says which filters a list knows and how long a page is.
 
+## Figures for a report
+
+Ask for figures instead of adding up entries yourself: then your report says what the pages say.
+
+`GET /api/v1/figures` lists what the token may ask for: the key, the unit, the name, how it is counted, and what it can be asked by. `GET /api/v1/figures/values` answers:
+
+```
+GET /api/v1/figures/values?figures=approved_minutes,margin&by=project&from=2027-01-01&to=2027-03-31
+```
+
+- `by` takes `project`, `customer`, `person` and `month`, also several with a comma. Without it the answer is by project.
+- Amounts are in the smallest unit and stand once for each currency. They are never added over currencies.
+- `state` is `known` or `not_known`. With `not_known` there is no value, and `missing` says how many entries lack a rate or a cost. Do not read it as zero.
+- Only projects the person may open count. A figure for which a right or a scope is missing is not in the list, and asking for it answers 403.
+- A question spans 120 months at most, by month or person 24.
+
 ## Web hooks
 
 With a web hook the program calls you when something happens. An administrator adds it on the page about connections, or you do it with `POST /api/v1/connections/webhooks`:

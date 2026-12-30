@@ -85,13 +85,13 @@ class RuleApiController extends Controller
         return response()->json(['id' => RuleController::save($request, null, $rules, $this->currentUser($request))->id], 201);
     }
 
-    #[ApiOperation(summary: 'Change a rule; the user becomes its owner. "version" is the one you started from.', scope: 'automation:write', permission: 'automation.manage', response: self::RULE, request: ['type' => 'object', 'required' => ['name', 'trigger', 'steps', 'version'], 'properties' => [...self::CONTENT, 'version' => ['type' => 'integer']]], tag: 'automation')]
+    #[ApiOperation(summary: 'Change a rule; the user becomes its owner. "version" is the one you started from. A rule that runs as a service account is closed to connected apps.', scope: 'automation:write', permission: 'automation.manage', response: self::RULE, request: ['type' => 'object', 'required' => ['name', 'trigger', 'steps', 'version'], 'properties' => [...self::CONTENT, 'version' => ['type' => 'integer']]], tag: 'automation')]
     public function update(Request $request, string $rule, Rules $rules): JsonResponse
     {
         return response()->json(RuleController::details(RuleController::save($request, $rule, $rules, $this->currentUser($request)), $rules, $this->currentUser($request)));
     }
 
-    #[ApiOperation(summary: 'Switch a rule on or off. On also ends a pause and makes the user its owner.', scope: 'automation:write', permission: 'automation.manage', response: self::ID, request: ['type' => 'object', 'required' => ['enabled'], 'properties' => ['enabled' => ['type' => 'boolean']]], tag: 'automation')]
+    #[ApiOperation(summary: 'Switch a rule on or off. On also ends a pause and makes the user its owner. A connected app can only switch off a rule that runs as a service account.', scope: 'automation:write', permission: 'automation.manage', response: self::ID, request: ['type' => 'object', 'required' => ['enabled'], 'properties' => ['enabled' => ['type' => 'boolean']]], tag: 'automation')]
     public function switch(Request $request, string $rule, Rules $rules): JsonResponse
     {
         RuleController::turn($request, $rule, $rules, $this->currentUser($request));
@@ -108,7 +108,7 @@ class RuleApiController extends Controller
         return response()->json(RuleController::details($rules->find($rule, $user), $rules, $user));
     }
 
-    #[ApiOperation(summary: 'Delete a rule with its runs.', scope: 'automation:write', permission: 'automation.manage', response: ['type' => 'object', 'properties' => ['deleted' => ['type' => 'boolean']]], tag: 'automation')]
+    #[ApiOperation(summary: 'Delete a rule with its runs. A rule that runs as a service account is closed to connected apps.', scope: 'automation:write', permission: 'automation.manage', response: ['type' => 'object', 'properties' => ['deleted' => ['type' => 'boolean']]], tag: 'automation')]
     public function destroy(Request $request, string $rule, Rules $rules): JsonResponse
     {
         $user = $this->currentUser($request);

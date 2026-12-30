@@ -15,6 +15,7 @@ import FileDrop from '@/components/FileDrop.vue';
 import PdfPreview from '@/components/PdfPreview.vue';
 import CountryField from '@/components/CountryField.vue';
 import FormDialog from '@/components/FormDialog.vue';
+import FieldHint from '@/components/FieldHint.vue';
 import Heading from '@/components/Heading.vue';
 import { showDecimal } from '@/lib/decimal';
 import InputError from '@/components/InputError.vue';
@@ -40,6 +41,7 @@ import { formatMinor } from '@/lib/money';
 import { rateClasses } from '@/lib/rateClasses';
 import { looked } from '@/lib/secondLook';
 import type { Looks } from '@/lib/secondLook';
+import type { Thing } from '@/lib/what';
 import DraftEditor from '../components/DraftEditor.vue';
 import EInvoiceCheck from '../components/EInvoiceCheck.vue';
 import TextBlocks from '../components/TextBlocks.vue';
@@ -836,6 +838,11 @@ function finishEdit(): void {
             <div>
                 <Heading
                     :title="`${$t(`invoices:document.${invoice.advance && invoice.kind === 'invoice' ? 'down_payment' : invoice.kind}`)} ${invoice.number ?? ''}`"
+                    :about="
+                        (invoice.advance && invoice.kind === 'invoice'
+                            ? 'down_payment'
+                            : invoice.kind) as Thing
+                    "
                     :description="invoice.company"
                 />
                 <p
@@ -1160,6 +1167,21 @@ function finishEdit(): void {
                         @click="guarded('correct')"
                         >{{ $t('invoices:correct') }}</Button
                     >
+                    <div
+                        v-if="
+                            can.cancel &&
+                            can.create &&
+                            invoice.kind === 'invoice' &&
+                            invoice.status !== 'cancelled'
+                        "
+                        class="flex items-center"
+                    >
+                        <FieldHint
+                            id="cancel-hint"
+                            :label="$t('invoices:cancel')"
+                            :text="$t('core:what.hint.cancel')"
+                        />
+                    </div>
                     <Button
                         v-if="canCopy"
                         variant="ghost"
@@ -1247,6 +1269,13 @@ function finishEdit(): void {
                         <bdi>{{ showDecimal(net) }} {{ answer.currency }}</bdi>
                     </li>
                 </ul>
+                <p v-if="answer.details.before">
+                    {{
+                        $t('invoices:field.credited_before', {
+                            amount: `${showDecimal(answer.details.before)} ${answer.currency}`,
+                        })
+                    }}
+                </p>
                 <p v-if="answer.details.reason" dir="auto">
                     {{ $t('invoices:field.why') }}: {{ answer.details.reason }}
                 </p>

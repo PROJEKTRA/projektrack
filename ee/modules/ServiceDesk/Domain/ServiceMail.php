@@ -23,10 +23,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $kind receipt, answer or solved
  * @property string $recipient
  * @property string $locale
- * @property string $status queued, sent or failed
+ * @property string $status queued, sent, failed or bounced
+ * @property string|null $reply_hash of the key its answer names
  * @property CarbonInterface|null $created_at
  */
-#[Fillable(['service_request_id', 'service_message_id', 'kind', 'recipient', 'locale', 'status'])]
+#[Fillable(['service_request_id', 'service_message_id', 'kind', 'recipient', 'locale', 'status', 'reply_hash'])]
 class ServiceMail extends Model
 {
     use BelongsToTenant, HasUlids;

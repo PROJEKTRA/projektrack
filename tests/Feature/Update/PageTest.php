@@ -12,6 +12,7 @@ use App\Models\AuditEntry;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Notifications\UpdateFailed;
+use App\Notifications\UpdateTakenBack;
 use App\Tenancy\TenantContext;
 use App\Update\Place;
 use App\Update\ReleaseCheck;
@@ -19,6 +20,7 @@ use App\Update\Snapshot;
 use App\Update\UpdateFindings;
 use App\Update\Updates;
 use App\Update\VersionList;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
@@ -31,6 +33,7 @@ require_once __DIR__.'/helpers.php';
 /* S-1878 to S-1880: what the page and the commands do around the process that exchanges the files (RunTest). */
 
 beforeEach(function () {
+    asideFromPostgresql();
     $this->site = SmallSite::make($this->app);
     config(['backup.public_key' => BackupFile::generateKeys()['public']]);
     Http::fake(['*' => Http::response('<html></html>')]);
@@ -158,17 +161,76 @@ it('S-1879 keeps the entry with version, day, who, how long and the result', fun
     $this->artisan('projektrack:update:step', ['step' => $step])->assertSuccessful();
     $this->site->state(['phase' => $action === 'finished' ? 'done' : 'failed', 'told' => true]);
     $this->actingAs($this->operator)->get('/admin/updates')->assertInertia(fn (AssertableInertia $page) => $page->has('history', 1)
-        ->where('history.0', fn ($entry): bool => array_intersect_key(collect($entry)->all(), $row) == $row && collect($entry)['who'] === test()->operator->name));
-    $told = $action === 'failed' ? 1 : 0;
-    Notification::assertCount($told);
-    if ($told === 1) {
-        Notification::assertSentTo($this->operator, UpdateFailed::class);
+        ->where('history.0', fn ($entry): bool => array_intersect_key(collect($entry)->all(), $row) == $row && collect($entry)['who'] === ($action === 'taken_back' ? 'On the server' : test()->operator->name)));
+    Notification::assertCount($step === 'report' ? 1 : 0);
+    if ($step === 'report') {
+        Notification::assertSentTo($this->operator, $action === 'failed' ? UpdateFailed::class : UpdateTakenBack::class);
     }
 })->with([
     ['finish', 'finished', [], ['result' => 'finished', 'from' => '0.31.0', 'to' => '0.31.1', 'minutes' => 4, 'closed' => 2]],
     ['report', 'failed', ['failed' => 'migrate'], ['result' => 'failed', 'step' => 'migrate']],
     ['report', 'taken_back', ['by_hand' => true], ['result' => 'taken_back']],
 ]);
+
+it('S-1878 tells each company what was undone, with the numbers, and names nobody', function () {
+    Notification::fake();
+    $id = finished($this->site, $this->operator);
+    $other = Tenant::factory()->create();
+    $selma = app(TenantContext::class)->run($other, fn () => updateOperator('bs'));
+    app(Updates::class)->takeBack();
+    // As put-back leaves it behind.
+    $tenant = $this->operator->tenant_id;
+    file_put_contents(app(Snapshot::class)->sinceFile($id), Crypt::encryptString(json_encode(['people' => [], 'numbers' => [$tenant => ['invoices' => ['R-7', 'R-8']]], 'audit' => [$tenant => ['seq' => 12, 'hash' => 'abc', 'kept' => 9]], 'unread' => []])));
+    $this->site->state(['phase' => 'failed']);
+    $this->artisan('projektrack:update:step', ['step' => 'report'])->assertSuccessful();
+
+    $entry = AuditEntry::query()->where('action', 'update.taken_back')->sole();
+    expect($entry->actor_id)->toBeNull()->and($entry->contextData())->toMatchArray(['by' => 'console', 'numbers' => ['invoices' => ['R-7', 'R-8']], 'entries_gone' => 3, 'last_seq' => 12, 'last_hash' => 'abc'])
+        ->and(app(TenantContext::class)->run($other, fn () => AuditEntry::query()->where('action', 'update.taken_back')->sole()->contextData()))->toMatchArray(['numbers' => []]);
+    $text = fn (User $to): string => stripslashes(implode(' ', Notification::sent($to, UpdateTakenBack::class)->sole()->toMail($to)->introLines));
+    expect($text($this->operator))->toContain('R-7, R-8')->toContain('0.31.0')->and($text($selma))->not->toContain('R-7')->toContain('nijedan broj');
+    expect(is_file(app(Snapshot::class)->sinceFile($id)))->toBeFalse();
+});
+
+it('S-1879 withdraws a request that nobody works on', function () {
+    askForUpdate($this->operator);
+    $lock = fopen($this->site->path('storage/update/lock'), 'c');
+    flock($lock, LOCK_EX);
+    $this->post('/admin/updates/withdraw');
+    expect(Updates::active(app(Place::class)))->toBeTrue();
+    fclose($lock);
+
+    $this->post('/admin/updates/withdraw')->assertRedirect();
+    expect(Updates::active(app(Place::class)))->toBeFalse()->and(is_file($this->site->path('storage/update/due')))->toBeFalse()
+        ->and(AuditEntry::query()->where('action', 'update.withdrawn')->sole()->contextData())->toEqual(['from' => '0.31.0', 'to' => '0.31.1']);
+    askForUpdate($this->operator);
+    expect($this->site->state()['phase'])->toBe('requested');
+});
+
+it('S-1878 asks for nothing and deletes nothing while an update works', function () {
+    $id = finished($this->site, $this->operator);
+    $lock = fopen($this->site->path('storage/update/lock'), 'c');
+    flock($lock, LOCK_EX);
+    $updates = app(Updates::class);
+    foreach ([fn () => $updates->request($this->operator, '0.31.2'), fn () => $updates->takeBack(), fn () => $updates->forget()] as $do) {
+        expect($do)->toThrow(RuntimeException::class);
+    }
+    $updates->forgetOld();
+    fclose($lock);
+    expect($this->site->state()['phase'])->toBe('done')->and(is_file(app(Snapshot::class)->file($id)))->toBeTrue();
+});
+
+it('S-1880 leaves no plain data of a step that was ended in the middle', function () {
+    app(Updates::class)->request($this->operator, '0.31.1');
+    $this->site->state(['phase' => 'failed', 'failed' => 'snapshot', 'started' => 1_000, 'finished' => 1_200]);
+    $left = storage_path('framework/backup-0011223344556677');
+    File::ensureDirectoryExists($left);
+    File::put($left.'/users.jsonl', 'synthetic');
+    $this->site->write('storage/logs/update.log', 'why');
+    $this->artisan('projektrack:update:step', ['step' => 'report'])->assertSuccessful();
+    // The mail says that the log tells why.
+    expect(is_dir($left))->toBeFalse()->and($this->site->read('storage/logs/update.log'))->toBe('why');
+});
 
 it('S-1880 writes a mail with the step that failed, without data or passwords', function (string $locale) {
     app(TenantContext::class)->run($this->operator->tenant, function () use ($locale) {
@@ -207,11 +269,15 @@ it('S-1878 goes back for 24 hours at most', function () {
 
 it('S-1878 deletes snapshot, key and the version before when the update is confirmed', function () {
     finished($this->site, $this->operator);
+    $this->site->write('storage/logs/update.log', 'what it said');
     // Until then no other update begins.
     expect(array_column(app(ReleaseCheck::class)->run(PHP_VERSION)['problems'], 'key'))->toContain('previous');
     $this->actingAs($this->operator)->get('/admin/updates')->assertInertia(fn (AssertableInertia $page) => $page->where('last.from', '0.31.0')->where('last.command', 'php artisan projektrack:update:back'));
-    $this->post('/admin/updates/confirm')->assertRedirect();
-    expect(glob(Snapshot::folder().'/*'))->toBe([])->and(is_dir($this->site->path('storage/update/old')))->toBeFalse()
+    // A session alone is not enough for that.
+    $this->post('/admin/updates/confirm');
+    expect(is_dir($this->site->path('storage/update/old')))->toBeTrue();
+    $this->withSession(['auth.password_confirmed_at' => time()])->post('/admin/updates/confirm')->assertRedirect();
+    expect(glob(Snapshot::folder().'/*'))->toBe([])->and(is_dir($this->site->path('storage/update/old')))->toBeFalse()->and(is_file($this->site->path('storage/logs/update.log')))->toBeFalse()
         ->and(AuditEntry::query()->where('action', 'update.confirmed')->count())->toBe(1)->and(app(Updates::class)->last())->toBeNull();
 });
 

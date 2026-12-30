@@ -158,6 +158,7 @@ function submit(): void {
             v-model="form.contract_type"
             name="contract_type"
             :label="$t('projects:field.contract_type')"
+            :hint="$t('core:what.hint.contract_type')"
             :errors="errors"
             :options="
                 types.map((value) => ({

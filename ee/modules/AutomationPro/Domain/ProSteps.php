@@ -56,12 +56,6 @@ final class ProSteps extends AutomationSource
     /** Values a rule keeps in one run. */
     private const int MAX_VALUES = 20;
 
-    /** Characters an approval shows; what goes out after it has to fit in. */
-    private const int MAX_SHOWN = 15000;
-
-    /** As kept: with a point, at most two digits after it. */
-    private const string PRICE = '/^\d{1,9}(?:\.\d{1,2})?\z/';
-
     public function __construct(
         private readonly Automations $automations,
         private readonly Clock $clock,
@@ -77,6 +71,7 @@ final class ProSteps extends AutomationSource
         private readonly TenantLanguages $languages,
         private readonly Permissions $permissions,
         private readonly QuoteStep $quotes,
+        private readonly Questions $questions,
     ) {}
 
     public function answers(): array
@@ -141,15 +136,26 @@ final class ProSteps extends AutomationSource
         }
         $people = array_values(User::query()->whereNull('deactivated_at')->whereNotIn('user_type', ['portal', 'service'])->orderBy('name')->get(['id', 'name'])->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all());
         $targets = $this->connections->choices('out');
-        $customers = $this->invoices($user) ? array_map(fn (array $c): array => ['value' => $c['id'], 'text' => $c['name']], app(CompanyDirectory::class)->choices()) : [];
+        // One step of an approval; what a rule from before says is its only one (S-1909).
+        $step = [
+            [...self::setting('step', 'text', false), 'words' => false],
+            // Asking a customer sends a mail out of the company, so it needs the same right (S-2000).
+            [...self::setting('asks', 'choice', false, $this->sends($user, $projectId) ? [['value' => 'customer', 'text' => __('automation_pro:asks.customer')]] : []), 'none' => 'automation_pro:asks.team'],
+            [...self::setting('who', 'choices', true, [...$roles, ...$people]), 'when' => ['asks', ['']]],
+            [...self::setting('contacts', 'text', false), 'words' => false, 'when' => ['asks', ['customer']]],
+            [...self::setting('question', 'long', true), 'when' => ['asks', ['customer']]],
+            self::setting('mode', 'choice', true, self::options('mode', ['one', 'all'])), self::setting('days', 'number', false),
+        ];
+        $customers = $this->invoices($user) ? StepPrice::customers() : [];
+        $price = [...self::setting('price', 'amount', true), 'currency_of' => 'customer'];
 
         return [
             self::action('if', 'work', [self::setting('query', 'query', true), self::setting('then', 'steps', false), self::setting('else', 'steps', false)]),
             self::action('each', 'work', [self::setting('relation', 'choice', true, $relations), self::setting('steps', 'steps', true)]),
             self::action('wait', null, [self::setting('unit', 'choice', true, self::options('unit', Clock::UNITS)), self::setting('amount', 'number', false)]),
             self::action('approve', null, [
-                self::setting('who', 'choices', true, [...$roles, ...$people]), self::setting('mode', 'choice', true, self::options('mode', ['one', 'all'])), self::setting('subject', 'text', true),
-                self::setting('days', 'number', false), self::setting('then', 'steps', false), self::setting('else', 'steps', false),
+                self::setting('subject', 'text', true), ...$step, [...self::setting('more', 'list', false), 'max' => Approvals::MAX_STEPS - 1, 'each' => $step],
+                self::setting('then', 'steps', false), self::setting('else', 'steps', false),
             ]),
             ...($this->ai->offered($user) ? [self::action('ai', null, [
                 self::setting('way', 'choice', true, array_map(fn (string $w): array => ['value' => $w, 'text' => (string) __("automation_pro:ai.way.{$w}")], AiStep::WAYS)), self::setting('text', 'long', true),
@@ -158,8 +164,8 @@ final class ProSteps extends AutomationSource
             ])] : []),
             ...($this->sends($user, $projectId) ? [self::action('mail', null, [self::setting('to', 'text', true), self::setting('subject', 'text', true), self::setting('text', 'long', true)])] : []),
             ...($targets === [] || ! $this->sends($user, $projectId) ? [] : [self::action('webhook', null, [self::setting('target', 'choice', true, $targets), self::setting('text', 'long', false)])]),
-            ...($customers === [] ? [] : [self::action('invoice', null, [self::setting('customer', 'choice', true, $customers), self::setting('line', 'text', true), self::setting('quantity', 'number', true), self::setting('price', 'amount', true)])]),
-            ...(($clients = $this->quotes->customers($user)) === [] ? [] : [self::action('quote', null, [self::setting('customer', 'choice', true, $clients), self::setting('title', 'text', true), self::setting('line', 'text', true), self::setting('quantity', 'number', true), self::setting('price', 'amount', true)])]),
+            ...($customers === [] ? [] : [self::action('invoice', null, [self::setting('customer', 'choice', true, $customers), self::setting('line', 'text', true), self::setting('quantity', 'number', true), $price])]),
+            ...(($clients = $this->quotes->customers($user)) === [] ? [] : [self::action('quote', null, [self::setting('customer', 'choice', true, $clients), self::setting('title', 'text', true), self::setting('line', 'text', true), self::setting('quantity', 'number', true), $price])]),
             self::action('keep', null, [[...self::setting('name', 'text', true), 'words' => false, 'keeps' => true], self::setting('text', 'long', true)]),
             self::action('note', null, [self::setting('text', 'text', true)]),
         ];
@@ -208,9 +214,13 @@ final class ProSteps extends AutomationSource
             return preg_match('/^[a-z_]{1,30}\z/', (string) $this->keeps($action, $settings)) === 1 ? null : ['name', (string) __('automation_pro:errors.keep_name')];
         }
         $price = is_string($settings['price'] ?? null) ? str_replace(',', '.', trim($settings['price'])) : '';
-
         // What a word fills in is looked at when the rule runs.
-        return in_array($action, ['automation_pro.invoice', 'automation_pro.quote'], true) && preg_match('/\{\{\s*[a-z_.]+\s*\}\}/', $price) !== 1 && preg_match(self::PRICE, $price) !== 1 ? ['price', (string) __('automation_pro:errors.price_unread')] : null;
+        if (! in_array($action, ['automation_pro.invoice', 'automation_pro.quote'], true) || preg_match('/\{\{\s*[a-z_.]+\s*\}\}/', $price) === 1) {
+            return null;
+        }
+        $problem = StepPrice::problem(is_string($settings['customer'] ?? null) ? $settings['customer'] : '', $price);
+
+        return $problem === null ? null : ['price', $problem];
     }
 
     public function act(string $action, array $settings, Happened $happened, User $as, bool $trial): Done
@@ -221,7 +231,7 @@ final class ProSteps extends AutomationSource
             'automation_pro.if' => $this->branch($text('query'), $settings, $happened, $as),
             'automation_pro.each' => $this->each($text('relation'), self::steps($settings, 'steps'), $happened, $as),
             'automation_pro.wait' => $this->wait($text('unit'), (int) $text('amount'), $as),
-            'automation_pro.approve' => $this->approve($settings, $text('mode') === 'all', $text('subject'), (int) $text('days'), $happened, $as, $trial),
+            'automation_pro.approve' => $this->approve($settings, $text('subject'), $happened, $as, $trial),
             'automation_pro.decided' => $this->decided($text('approval'), $settings, $happened),
             'automation_pro.ai' => $this->ai->take($text('way'), $text('text'), $text('about'), $text('language'), $as, $this->rule(), $trial),
             'automation_pro.mail' => $this->mail($text('to'), $text('subject'), $text('text'), $happened, $as, $trial),
@@ -264,52 +274,125 @@ final class ProSteps extends AutomationSource
         return new Done((string) __('automation_pro:did.wait', ['time' => $this->formats->for($as)->dateTime($until)]), [], $until);
     }
 
+    /** The questions a step puts to customers; whom they go to is asked of the contacts, so it is no text. */
+    public function leaves(string $action, array $settings): array
+    {
+        if ($action === 'automation_pro.decided') {
+            // As written in the rule, for the look whether a text has changed while the approval waits.
+            return is_array($settings['leaves'] ?? null) ? Lists::strings($settings['leaves']) : [];
+        }
+        if ($action !== 'automation_pro.approve') {
+            return [];
+        }
+        $texts = [];
+        foreach ([$settings, ...(is_array($settings['more'] ?? null) ? $settings['more'] : [])] as $step) {
+            if (is_array($step) && ($step['asks'] ?? '') === 'customer' && is_string($step['question'] ?? null)) {
+                $texts[] = $step['question'];
+            }
+        }
+
+        return $texts;
+    }
+
     /** @param array<string, mixed> $settings */
-    private function approve(array $settings, bool $everybody, string $subject, int $days, Happened $happened, User $as, bool $trial): Done
+    private function approve(array $settings, string $subject, Happened $happened, User $as, bool $trial): Done
+    {
+        $steps = [];
+        $type = $this->automations->itemsOf($happened->trigger);
+        // A step can be about a linked item of another project: its own project says who the customer is.
+        $project = ($happened->itemId === null ? null : $this->source($happened)->item($happened->itemId, $as))['project_id'] ?? ($type === 'work' && $happened->itemId !== null ? null : $happened->projectId);
+        /** @var list<array<string, mixed>> $more */
+        $more = is_array($settings['more'] ?? null) ? $settings['more'] : [];
+        foreach ([$settings, ...$more] as $i => $step) {
+            $text = fn (string $key): string => is_string($step[$key] ?? null) ? trim($step[$key]) : '';
+            $customer = $text('asks') === 'customer';
+            abort_if($customer && ! $this->sends($as, $project), 403);
+            $steps[] = [
+                'name' => $text('step'), 'ask' => $customer ? 'customer' : 'team', 'who' => $customer ? [] : $this->asked(is_array($step['who'] ?? null) ? $step['who'] : [], $happened, [$as->id, is_string($settings['author'] ?? null) ? $settings['author'] : ''], isset($settings['more']), $i),
+                'everybody' => $text('mode') === 'all', 'days' => (int) $text('days'), 'to' => $customer && ! $trial ? $this->questions->contacts($text('contacts'), $type, $happened->itemId, $project, $as) : [], 'text' => $customer ? $text('question') : '',
+            ];
+        }
+        $customers = array_keys(array_filter($steps, fn (array $s): bool => $s['ask'] === 'customer'));
+        // Words of AI reach a customer only after somebody of the company read them, and never after a no (WFL-3).
+        if (($settings['unread'] ?? false) === true && $customers !== [] && ($customers[0] === 0 || ($settings['refused'] ?? false) === true)) {
+            throw ValidationException::withMessages(['question' => __('automation_pro:errors.unread_customer')]);
+        }
+        $texts = array_map(fn (int $at): string => $steps[$at]['text'], $customers);
+        if (Questions::bringsAddress($steps, is_array($settings['raw'] ?? null) ? Lists::strings($settings['raw']) : [], $texts)) {
+            throw ValidationException::withMessages(['question' => __('automation_pro:errors.address_customer')]);
+        }
+        $did = (string) __('automation_pro:did.approve', ['subject' => $subject]);
+        if ($trial) {
+            return new Done($did, self::steps($settings, 'then'), values: ['ai.checked' => '1', 'approved' => '1']);
+        }
+        $due = $this->clock->after($steps[0]['days'] > 0 ? $steps[0]['days'] : 14, 'days');
+        $detail = Approvals::detail([...(is_array($settings['sends'] ?? null) ? $settings['sends'] : []), ...Approvals::forCustomer($texts)], $happened->values['ai.answer'] ?? '');
+        if (mb_strlen($detail) > Approvals::MAX_SHOWN) {
+            // Nobody says yes to what the page cannot show.
+            throw ValidationException::withMessages(['then' => __('automation_pro:errors.shown', ['limit' => Approvals::MAX_SHOWN])]);
+        }
+        // An answer to an answer is still about what the first rule started on.
+        $about = $happened->about ?? ['trigger' => $happened->trigger, 'item' => $happened->itemId];
+        $approval = $this->approvals->ask($subject, $happened->itemId === null ? null : $this->source($happened)->link($happened->itemId), $steps[0]['who'], $steps[0]['everybody'], $due, $as, $detail, $customers === [] ? $happened->projectId : $project, ($settings['by_ai'] ?? false) === true, trim("{$about['trigger']} {$about['item']}"), [
+            'steps' => $steps, 'item' => $happened->itemId === null ? null : [(string) $type, $happened->itemId], 'started_by' => $happened->actorId,
+            'written_by' => is_string($settings['author'] ?? null) ? $settings['author'] : null, 'seal' => is_string($settings['seal'] ?? null) ? $settings['seal'] : '',
+        ]);
+
+        return new Done($did, [['do' => 'automation_pro.decided', 'settings' => ['approval' => $approval->id, 'then' => self::steps($settings, 'then'), 'else' => self::steps($settings, 'else'), 'leaves' => $settings['raw'] ?? []]]], $due, "approval:{$approval->id}");
+    }
+
+    /**
+     * Whom a step of an approval asks. Nobody approves their own request: whoever set the rule off is left out. Two
+     * things stay as they were: a rule saved before S-1909 asks the same people, and a step that names nobody but the
+     * owner of the rule is a confirmation, not an approval.
+     *
+     * @param  array<array-key, mixed>  $who
+     * @param  array{0: string, 1: string}  $own  whose rights the rule has, and who wrote it
+     * @return list<string>
+     */
+    private function asked(array $who, Happened $happened, array $own, bool $strict, int $step): array
     {
         $ids = [];
-        foreach (is_array($settings['who'] ?? null) ? $settings['who'] : [] as $who) {
-            if ($who === 'owner') {
-                $ids[] = $as->id;
-            } elseif (is_string($who) && str_contains($who, '.')) {
-                array_push($ids, ...($happened->itemId === null ? [] : $this->automations->source(explode('.', $who)[0])?->people($happened->itemId, $who) ?? []));
-            } elseif (is_string($who)) {
-                $ids[] = $who;
+        foreach ($who as $one) {
+            if ($one === 'owner') {
+                $ids[] = $own[0];
+            } elseif (is_string($one) && str_contains($one, '.')) {
+                array_push($ids, ...($happened->itemId === null ? [] : $this->automations->source(explode('.', $one)[0])?->people($happened->itemId, $one) ?? []));
+            } elseif (is_string($one)) {
+                $ids[] = $one;
             }
         }
         // Who can answer at all: somebody who left does not count as another one.
         $ids = Lists::strings(User::query()->whereIn('id', array_unique($ids))->whereNull('deactivated_at')->whereNotIn('user_type', ['portal', 'service'])->pluck('id'));
         if (($happened->values['ai.answer'] ?? '') !== '' && count($ids) > 1) {
             // The author of the rule does not wave the words of AI through where others are asked (WFL-3).
-            $ids = array_values(array_diff($ids, [$as->id]));
+            $ids = array_values(array_diff($ids, $own));
         }
-        $did = (string) __('automation_pro:did.approve', ['subject' => $subject]);
-        if ($trial) {
-            return new Done($did, self::steps($settings, 'then'), values: ['ai.checked' => '1', 'approved' => '1']);
+        if ($strict && $who !== ['owner'] && in_array($happened->actorId, $ids, true)) {
+            $ids = array_values(array_diff($ids, [$happened->actorId]));
+            if ($ids === []) {
+                throw ValidationException::withMessages(['who' => __('automation_pro:errors.own_request', ['step' => $step + 1])]);
+            }
         }
-        $due = $this->clock->after($days > 0 ? $days : 14, 'days');
-        $detail = implode("\n\n", array_filter(is_array($settings['sends'] ?? null) ? $settings['sends'] : [], is_string(...)));
-        $answer = $happened->values['ai.answer'] ?? '';
-        if ($answer !== '') {
-            $detail = trim(__('automation_pro:ai.written')."\n\n{$answer}\n\n{$detail}");
-        }
-        if (mb_strlen($detail) > self::MAX_SHOWN) {
-            // Nobody says yes to what the page cannot show.
-            throw ValidationException::withMessages(['then' => __('automation_pro:errors.shown', ['limit' => self::MAX_SHOWN])]);
-        }
-        $approval = $this->approvals->ask($subject, $happened->itemId === null ? null : $this->source($happened)->link($happened->itemId), $ids, $everybody, $due, $as, $detail, $happened->projectId, ($settings['by_ai'] ?? false) === true);
 
-        return new Done($did, [['do' => 'automation_pro.decided', 'settings' => ['approval' => $approval->id, 'then' => self::steps($settings, 'then'), 'else' => self::steps($settings, 'else')]]], $due, "approval:{$approval->id}");
+        return $ids;
     }
 
     /** @param array<string, mixed> $settings */
     private function decided(string $id, array $settings, Happened $happened): Done
     {
         $approval = $this->approvals->close($id);
+        if ($approval->status === 'open') {
+            // Another step has begun since: the run waits for that one now.
+            return new Done((string) __('automation_pro:did.step', ['step' => $approval->position, 'steps' => count($approval->plan ?? [])]), [['do' => 'automation_pro.decided', 'settings' => $settings]], CarbonImmutable::parse($approval->due_at), "approval:{$id}");
+        }
+        if ($approval->status === 'stopped') {
+            throw ValidationException::withMessages(['who' => __("automation_pro:stopped.{$approval->why}", ['subject' => $approval->subject])]);
+        }
         $yes = $approval->status === 'approved';
         // What AI wrote was on the page of the approval.
         if (($happened->values['ai.request'] ?? '') !== '') {
-            $this->gateway->decided($happened->values['ai.request'], $yes, $approval->votes->whereNotNull('approved')->last()?->user_id);
+            $this->gateway->decided($happened->values['ai.request'], $yes, $approval->votes->whereNotNull('approved')->sortBy('decided_at')->last()?->user_id);
         }
 
         return new Done((string) __("automation_pro:status.{$approval->status}"), self::steps($settings, $yes ? 'then' : 'else'), values: [
@@ -388,8 +471,12 @@ final class ProSteps extends AutomationSource
     {
         abort_unless($this->invoices($as), 403);
         $name = app(CompanyDirectory::class)->names([$customer])[$customer] ?? throw ValidationException::withMessages(['customer' => __('automation:errors.choice')]);
-        if (preg_match('/^[1-9]\d{0,3}\z/', $quantity) !== 1 || preg_match(self::PRICE, $price) !== 1) {
+        if (preg_match('/^[1-9]\d{0,3}\z/', $quantity) !== 1) {
             throw ValidationException::withMessages(['price' => __('automation_pro:errors.price')]);
+        }
+        // The currency of the customer may be another one since the rule was saved.
+        if (($problem = StepPrice::problem($customer, $price)) !== null) {
+            throw ValidationException::withMessages(['price' => $problem]);
         }
         if (! $trial) {
             $today = CarbonImmutable::now($this->tenant->current()->timezone)->toDateString();
@@ -471,7 +558,7 @@ final class ProSteps extends AutomationSource
     }
 
     /**
-     * @param  'text'|'long'|'number'|'amount'|'choice'|'choices'|'query'|'steps'  $kind
+     * @param  'text'|'long'|'number'|'amount'|'choice'|'choices'|'query'|'steps'|'list'  $kind
      * @param  list<Option>  $options
      * @return Setting
      */

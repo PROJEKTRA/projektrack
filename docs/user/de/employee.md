@@ -132,9 +132,9 @@ Ist das Modul **Abwesenheiten** eingeschaltet, steht **Abwesenheiten** im Menü.
 
 Die Art sehen nur Sie und Berechtigte. Andere sehen im Teamkalender nur "Abwesend". Auf einen ganzen genehmigten freien Tag lässt sich keine Zeit buchen; Feiertage werden angezeigt, sperren aber nichts.
 
-Vertreten Sie jemanden, der freigibt, und lässt Ihr Unternehmen Vertretungen Zeiten und Spesen freigeben, sagt die Seite **Abwesenheiten**, für wen und bis wann. Die Seiten zum Freigeben von Zeiten und Spesen zeigen dann auch, was auf diese Person wartet, mit ihrem Namen. Sind Sie selbst früher zurück, wählen Sie neben Ihrer Abwesenheit **Vertretung beenden**.
+Vertreten Sie jemanden, der freigibt, und lässt Ihr Unternehmen Vertretungen Zeiten und Spesen freigeben, sagt die Seite **Abwesenheiten**, für wen und bis wann. Die Seiten zum Freigeben von Zeiten und Spesen zeigen dann auch, was auf diese Person wartet, mit ihrem Namen. Sind Sie selbst früher zurück, wählen Sie neben Ihrer Abwesenheit **Vertretung beenden**. **Genehmigungen** zeigt dann auch, was Regeln diese Person fragen, mit ihrem Namen darüber, und Ihre Antwort bleibt als Ihre für sie vermerkt. Über die eigene Anfrage, für eine Regel, die Sie geschrieben haben, und dort, wo Sie selbst schon geantwortet haben, können Sie nicht antworten.
 
-**Team** zeigt den Teamkalender. Wählen Sie **Ein Monat**, **Drei Monate** oder **Jahr** und unter **Personen** ein Projekt, um nur dessen Mitglieder zu sehen, oder eine **Abteilung**, wo die Firma welche hat. Die Zeile **Bei der Arbeit** sagt für jeden Tag, wie viele der gezeigten Personen arbeiten; ein halber Tag zählt halb. In der Jahresansicht hat jede Person eine Zeile mit den Abwesenheitstagen je Monat, und **Wenigste an einem Tag** nennt den Tag, an dem die meisten fehlen; Arbeit von anderswo, Reisen und Schulungen sind keine Abwesenheitstage; mit einem Klick auf einen Monat öffnen Sie ihn.
+**Team** zeigt den Teamkalender. Wählen Sie **Ein Monat**, **Drei Monate** oder **Jahr** und unter **Personen** ein Projekt, um nur dessen Mitglieder zu sehen, oder eine **Abteilung**, wo die Firma welche hat. Die Zeile **Bei der Arbeit** sagt für jeden Tag, wie viele der gezeigten Personen arbeiten; ein halber Tag zählt halb. In der Jahresansicht hat jede Person eine Zeile mit den Abwesenheitstagen je Monat, und **Wenigste an einem Tag** nennt den Tag, an dem die meisten fehlen; Arbeit von anderswo, Reisen und Schulungen sind keine Abwesenheitstage; mit einem Klick auf einen Monat öffnen Sie ihn. Unter Ihrem Namen, und unter denen, deren Gründe Sie sehen dürfen, stehen die Stunden, die zum Arbeiten bleiben; ein Stern heißt, dass keine Arbeitszeit eingetragen ist und 8 Stunden von Montag bis Freitag angenommen werden. Ist ein Projekt gewählt, zählt jede Person an ihren Tagen darin, auch wer es inzwischen verlassen hat.
 
 **Arbeitszeit (Plan)** zeigt Ihre vereinbarten Stunden, Ihre Buchungen und Ihre Überstunden bis gestern. Um Überstunden zu nutzen, beantragen Sie eine Abwesenheit der Art **Freizeitausgleich für Überstunden**.
 
@@ -186,7 +186,7 @@ Wenn das Modul **Service-Desk** an ist und Sie es sehen dürfen, zeigt **Service
 - **Neu** ist, was noch niemand hat, das Älteste zuerst. **Meine** ist, was Sie haben, und bei **Wartet auf den Kunden** ist der Kunde am Zug. Die Zahl sagt, wie viele es jeweils sind.
 - **Übernehmen** macht Sie zuständig. Wählen zwei Personen dieselbe Anfrage, bekommt sie eine, und die andere liest, wer sie hat.
 - Öffnen Sie eine Anfrage aus einer Warteschlange und gehen Sie mit **Nächste Anfrage** weiter, ohne zur Liste zurückzukehren. Wenn Sie sie übernehmen, verlässt sie **Neu**, und der Weg geht von dort weiter.
-- **Neue Anfrage**: Tragen Sie eine Anfrage ein, während der Kunde am Telefon ist. Wählen Sie Kunde und Kontakt, schreiben Sie, was gesagt wurde, und setzen Sie die Zeit des Anrufs: von da an zählt die Anfrage. Ist die Person kein Kontakt, schreiben Sie ihren Namen und fügen den Kontakt später auf der Seite der Anfrage hinzu. Der Kunde liest sie im Portal mit dem Hinweis **vom Team eingetragen**.
+- **Neue Anfrage**: Tragen Sie eine Anfrage ein, während der Kunde am Telefon ist. Wählen Sie Kunde und Kontakt, schreiben Sie, was gesagt wurde, und setzen Sie die Zeit des Anrufs: von da an zählt die Anfrage. In der Nacht, in der die Uhr zurückgestellt wird, kommt eine Stunde zweimal: Es zählt die erste. Ist die Person kein Kontakt, schreiben Sie ihren Namen und fügen den Kontakt später auf der Seite der Anfrage hinzu. Der Kunde liest sie im Portal mit dem Hinweis **vom Team eingetragen**.
 
 1. Öffnen Sie eine Anfrage. Oben stehen die Schritte ihres Vorgangs, zum Beispiel in den nächsten Status. Alles andere ist auf der Seite des Vorgangs: **Vorgang öffnen**.
 2. Der Teil **Anfrage des Kunden** zeigt, wer fragt, die Antworten des Formulars und alle Nachrichten.
@@ -196,15 +196,32 @@ Wenn das Modul **Service-Desk** an ist und Sie es sehen dürfen, zeigt **Service
 
 Hat jemand anderes geantwortet, während Sie schreiben, sehen Sie zuerst diese Antwort und senden Ihre dann noch einmal. Eine Datei des Kunden kommt mit **Zum Vorgang legen** zu den Dateien des Vorgangs; Dateien des Vorgangs gehen nie von selbst an den Kunden.
 
-**Suche** findet eine Anfrage nach Nummer, Kunde, anfragender Person oder einem Wort in Betreff, Nachrichten und internen Notizen; ebenso die Suche des Programms, in der R-1042 direkt zu ihr führt. Weitere Filter grenzen die Liste ein, zum Beispiel auf einen Kunden und **Älter als** 7 Tage. Speichern Sie eine solche Liste unter einem Namen und legen Sie sie auf Ihre Startseite. Der Export schreibt in eine Datei, was angezeigt wird.
+**Suche** findet eine Anfrage nach Nummer, Kunde, anfragender Person oder einem Wort in Betreff, Nachrichten und internen Notizen; ebenso die Suche des Programms, in der R-1042 direkt zu ihr führt. Weitere Filter grenzen die Liste ein, zum Beispiel auf einen Kunden und **Älter als** 7 Tage, oder nach **Eingang über**: Portal, per E-Mail, Telefon, vor Ort oder anderer Weg. Speichern Sie eine solche Liste unter einem Namen und legen Sie sie auf Ihre Startseite. Der Export schreibt in eine Datei, was angezeigt wird.
 
-**Verbleibende Zeit**: Hat Ihre Firma Servicezeiten festgelegt, zeigt eine Anfrage, wie viel Zeit für die erste Antwort und für die Lösung bleibt, und die Liste hat die Spalte **Nächste Zielzeit**. Was zuerst fällig ist, steht oben. Es zählen nur die Servicestunden. Die erste Nachricht an den Kunden beendet die Zeit für die erste Antwort; eine interne Notiz nicht. Solange die Anfrage auf den Kunden wartet, steht die Zeit still, und sie läuft weiter, wenn er antwortet. Sie bekommen eine Benachrichtigung, bevor die Zeit abläuft, und eine, wenn sie abgelaufen ist. Eine verfehlte Zielzeit bleibt verfehlt, auch wenn Sie die Anfrage später lösen. Ändert sich die Priorität, zählt die neue Zielzeit, abzüglich der bisher verbrauchten Minuten. Kunden sehen davon nichts.
+**Verbleibende Zeit**: Hat Ihre Firma Servicezeiten festgelegt, zeigt eine Anfrage, wie viel Zeit für die erste Antwort und für die Lösung bleibt, und die Liste hat die Spalte **Nächste Zielzeit**. Was zuerst fällig ist, steht oben. Es zählen nur die Servicestunden. Die erste Nachricht an den Kunden beendet die Zeit für die erste Antwort; eine interne Notiz nicht. Auch das Lösen der Anfrage beendet sie; dann lesen Sie **Ohne Antwort gelöst**. Eine Antwort in der letzten Minute hält die Zielzeit noch ein. Solange die Anfrage auf den Kunden wartet, steht die Zeit still, und sie läuft weiter, wenn er antwortet; sie steht auch in einem Status still, den Ihre Firma dafür markiert hat. Sie bekommen eine Benachrichtigung, bevor die Zeit abläuft, und eine, wenn sie abgelaufen ist. Solange niemand die Anfrage hat, bekommen sie die Leitungen des Projekts. Eine verfehlte Zielzeit bleibt verfehlt, auch wenn Sie die Anfrage später lösen; die Seite zeigt, um wie viel. Der **Verlauf** sagt, ab wann andere Zielzeiten galten, wann eine Zielzeit verfehlt wurde und wie viele Minuten verbraucht waren. Ändert sich die Priorität, zählt die neue Zielzeit, abzüglich der bisher verbrauchten Minuten. Kunden sehen davon nichts.
 
 **Der Kunde meldet sich**: Im Portal kann ein Kunde **Es ist gelöst** wählen. Die Anfrage wird geschlossen, und Sie bekommen eine Benachrichtigung. Verlangt der Ablauf vor dem Schließen noch etwas, zum Beispiel einen Kommentar, bleibt die Anfrage mit dem Hinweis **Kunde: gelöst** bei Ihnen, und ihre Zeit steht still, bis Sie den Vorgang schließen. Mit **Nicht gelöst** öffnet der Kunde eine geschlossene Anfrage wieder: Sie haben sie wieder, und die Zeit läuft dort weiter, wo sie stand. Ist das nicht mehr möglich, sendet der Kunde eine neue Anfrage, die die alte nennt. Eine Nachricht nach dem Schließen bleibt erhalten, und die Anfrage bleibt geschlossen; öffnen Sie den Vorgang wieder, wenn noch etwas zu tun ist.
 
 **Zuzuordnen** zeigt Anfragen von Kunden ohne Projekt. Öffnen Sie eine, wählen Sie Projekt und Arbeitspaket, dann **Einem Projekt zuordnen**. **Verlauf** zeigt, wer wann was getan hat.
 
 Tasten: **/** führt zur Suche. **j** und **k** führen zur nächsten und zur vorigen Anfrage, in der Liste und auf einer Anfrage. **t** übernimmt sie, **r** antwortet dem Kunden, **m** schreibt eine interne Notiz, **b** bucht Zeit, **o** öffnet den Vorgang. **?** zeigt alle Tasten.
+
+<!-- help: ServiceDesk::Mails ServiceDesk::Mail -->
+## Mails, die auf Sie warten
+
+**Service-Desk** > **Unbekannte Absender** enthält die Mails, die nicht von selbst zur Anfrage wurden: Niemand kennt die Adresse, sie gehört zu Kontakten mehrerer Kunden, der Mailserver zweifelt am Absender, oder die Mail antwortet von einer anderen Adresse auf eine Anfrage. Wer sie schrieb, hat keine Antwort bekommen. Sie brauchen das Recht, Anfragen zu bearbeiten.
+
+1. Öffnen Sie eine Mail und lesen Sie, warum sie wartet. Die Adresse ist eine Angabe der Mail; sie beweist nicht, wer sie schrieb.
+2. **Anfrage anlegen**: Wählen Sie den Kunden. Mit **Absender als Kontakt hinzufügen** bekommt die Person eine Bestätigung und die Antworten per E-Mail. Dafür braucht es das Recht, Kontakte zu ändern. Nennt die Mail eine frühere Anfrage dieses Kunden, zeigt die neue, welche.
+3. **Zu einer Anfrage hinzufügen**: Geben Sie die Nummer ein. Der Kunde liest den Text dann in dieser Anfrage.
+4. **Spam** legt sie beiseite. **Blockieren** schickt alle weiteren Mails der Adresse, oder aller unbekannten Absender ihrer Domain, direkt in den Spam. Kontakte von Kunden werden nie über eine Domain blockiert. Unter **Blockiert** heben Sie eine Sperre auf.
+5. Fünf oder mehr Mails eines Absenders stehen zusammen, zum Beispiel wenn eine Maschine eines Kunden die ganze Nacht Alarme schickt: Die ersten wurden Anfragen, der Rest wartet. **Ansehen** zeigt jede; **Alle dieser Gruppe entfernen** entfernt sie mit einem Ja. Mails, die inzwischen kamen, bleiben, und in Ihrem Postfach bleiben alle.
+
+Worüber niemand entscheidet, wird nach 30 Tagen samt Dateien entfernt. Das **Protokoll** sagt 90 Tage lang, welche Mails kamen und was aus ihnen wurde.
+
+Auf Mails an Kunden kann geantwortet werden. Die Antwort kommt zur Anfrage, mit dem Vermerk, dass sie per E-Mail kam. Der Text früherer Mails steht eingeklappt darunter. Die Zeit einer Anfrage per E-Mail zählt ab dem Eintreffen der Mail. Eine Antwort per E-Mail lässt die Zeit weiterlaufen, die beim Warten auf den Kunden stillsteht; eine Abwesenheitsnotiz ändert nichts. Schreiben Sie im Programm, nicht aus Ihrem eigenen Mailprogramm: Was Mitarbeitende an das Postfach schreiben, geht nicht an den Kunden. Eine Mail mit "Genehmigt" ist nur eine Nachricht; sie genehmigt nichts.
+
+Schickt ein Kunde 10 Mails in 10 Minuten, zum Beispiel weil sich zwei Programme gegenseitig antworten, enden automatische Mails zu dieser Anfrage für eine Stunde, und wer daran arbeitet, erfährt es. Ihre eigenen Antworten gehen weiter hinaus. Kommt eine Mail unzustellbar zurück, steht das an der Anfrage, und an diese Adresse geht nichts mehr, bis jemand **Die Adresse stimmt** wählt.
 
 <!-- help: Work::Tasks -->
 ## Vorgänge finden
@@ -229,6 +246,20 @@ Tasten: **/** führt zur Suche, **c** legt einen Vorgang an, **j** und **k** geh
 ## Monat ansehen
 
 Öffnen Sie **Stundenzettel** > **Kalender**. Jeder Tag zeigt seine Stunden und Einträge, jede Zeile die Summe der Woche. Klicken Sie auf einen Tag, um ihn zu ändern. **Monat einreichen** gibt alle Einträge dieses Monats auf einmal zur Freigabe.
+
+<!-- help: Timesheets::Utilization -->
+## Die eigene Auslastung ansehen
+
+Öffnen Sie **Stundenzettel** > **Auslastung** und wählen Sie einen Monat, ein Quartal oder eigene Tage. **Verfügbare Stunden** sind Ihre Arbeitsstunden ohne Feiertage, Firmentage und genehmigte Abwesenheiten. **Gebuchter Anteil** ist, was Sie davon gebucht haben, **Auslastung**, was davon Kunden galt. Stunden zählen, wie sie geleistet wurden, nicht wie eine Rechnung sie rundet, und eine Korrektur zählt in der Woche der Arbeit.
+
+Wo keine Stunden verfügbar waren, steht **nicht bekannt** und nicht 0 Prozent. Mehr als 100 Prozent heißt, dass Sie länger als Ihre Arbeitszeit gearbeitet haben. Steht dort, dass 8 Stunden von Montag bis Freitag angenommen wurden, ist für Sie keine Arbeitszeit eingetragen: Fragen Sie, wer die Abwesenheiten verwaltet. In einem Monat, der noch läuft, zählen nur die Tage bis heute. Ob jemand anders diese Seite über Sie öffnen kann, steht unter **Wer Zahlen von Personen sieht**; am Anfang kann es niemand.
+
+<!-- help: Timesheets::Privacy -->
+## Sehen, wer Zahlen über Sie sieht
+
+Öffnen Sie **Stundenzettel** > **Auslastung** > **Wer Zahlen von Personen sieht**. Die Seite sagt in einfachen Worten, was Ihre Firma über die Arbeit von Personen zeigt. Am Anfang sieht jeder nur die eigene Auslastung. Die Firma kann die Auslastung von Teams einschalten: ganze Prozent für abgeschlossene Monate, ohne Namen und nur, wo außer der Person, die schaut, mindestens 3 Personen Stunden haben. Sie kann auch einzelne Personen einschalten. Wird das geändert oder genügen weniger Personen, erhalten alle eine Nachricht.
+
+Zeigt Ihre Firma einzelne Personen, steht auf Ihrer eigenen Seite zur Auslastung, wer Ihre im letzten Jahr angesehen hat, an wie vielen Tagen und wann zuletzt. Die Seite sagt auch, was möglich bleibt: Arbeiten in einem Projekt nur Sie, sind die Stunden des Projekts Ihre.
 
 <!-- help: Timesheets::Offline -->
 ## Ohne Netz buchen

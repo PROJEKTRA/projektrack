@@ -70,7 +70,17 @@ class ProjectApiController extends Controller
         'planned_minutes' => self::INT_OR_NULL, 'approved_minutes' => self::INT, 'billable_minutes' => self::INT,
         'sales_minor' => self::INT, 'without_sales' => self::INT, 'planned_cost_minor' => self::INT_OR_NULL, 'cost_minor' => self::INT, 'without_cost' => self::INT, 'purchased_minor' => self::INT,
         'percent_complete' => self::INT, 'margin_minor' => self::INT_OR_NULL, 'margin_percent' => self::INT_OR_NULL,
+        'deviation_minutes' => self::INT_OR_NULL, 'deviation_percent' => self::INT_OR_NULL, 'left_minutes' => self::INT_OR_NULL,
+        'cost_total_minor' => self::INT, 'deviation_cost_minor' => self::INT_OR_NULL, 'deviation_cost_percent' => self::INT_OR_NULL,
     ];
+
+    /** The project as a whole (S-1917). */
+    private const array WHOLE = ['type' => 'object', 'required' => ['planned_minutes', 'booked_minutes', 'approved_minutes', 'billable_minutes', 'percent_complete', 'deviation_minutes', 'deviation_percent', 'left_minutes'], 'properties' => [
+        ...self::FIGURES, 'booked_minutes' => self::INT, 'without_planned_cost' => self::INT,
+        'own_expenses_minor' => self::INT, 'own_expenses_counted_minor' => self::INT, 'own_expenses_other' => self::INT, 'own_expenses_missing' => ['type' => 'integer', 'description' => 'Of these the ones that should be in the cost.'],
+        'income_minor' => self::INT_OR_NULL, 'income_without_sales' => self::INT, 'unpriced_minutes' => self::INT, 'invoices_left_out' => self::INT, 'without_contract' => ['type' => 'integer', 'enum' => [1], 'description' => 'An agreed price without a contract: the income is not known.'],
+        'budget_minor' => self::INT, 'used_minor' => self::INT, 'left_minor' => self::INT, 'expenses_minor' => self::INT, 'expenses_not_counted' => self::INT,
+    ]];
 
     /** Own fields of the company by field id; a restricted one needs projects.budget.view on the project (S-1811, S-1812). */
     private const array OWN = ['fields' => ['type' => 'object', 'additionalProperties' => ['type' => 'string']]];
@@ -93,7 +103,7 @@ class ProjectApiController extends Controller
                     'budget_minor' => self::INT, 'used_minor' => self::INT, 'left_minor' => self::INT, 'expenses_minor' => self::INT, 'expenses_not_counted' => self::INT,
                     'invoiced_minutes' => self::INT, 'not_invoiced_minutes' => self::INT, 'sales_minor' => self::INT, 'without_sales' => self::INT,
                     'invoiced_sales_minor' => self::INT, 'not_invoiced_sales_minor' => self::INT, 'invoiced_without_sales' => self::INT, 'planned_cost_minor' => self::INT_OR_NULL, 'without_planned_cost' => self::INT,
-                    'cost_minor' => self::INT, 'without_cost' => self::INT, 'purchased_minor' => self::INT,
+                    'cost_minor' => self::INT, 'without_cost' => self::INT, 'purchased_minor' => self::INT, 'cost_total_minor' => self::INT,
                     'margin_minor' => self::INT_OR_NULL, 'margin_percent' => self::INT_OR_NULL, 'margin_from_invoices' => ['type' => 'integer', 'enum' => [0, 1]], 'invoiced_net_minor' => self::INT, 'invoices_left_out' => self::INT,
                 ],
             ],
@@ -113,6 +123,7 @@ class ProjectApiController extends Controller
         'work_packages' => ['type' => 'array', 'items' => [...self::PACKAGE, 'properties' => [...self::PACKAGE['properties'], ...self::FIGURES, ...self::INCLUDING_CHILDREN, ...self::OWN]]],
         'wbs_seen' => ['type' => 'string', 'description' => 'What the order of the work packages is told by, for "seen" when one is moved.'],
         'contracts' => ['type' => 'array', 'items' => self::CONTRACT],
+        'totals' => self::WHOLE,
         // What a contract without a rounding or a minimum of its own takes (S-1836).
         'client_rounding' => ['type' => ['object', 'null'], 'properties' => ['rounding' => self::INT, 'minimum' => self::INT]],
     ]];
@@ -124,7 +135,7 @@ class ProjectApiController extends Controller
         'properties' => ['id' => ['type' => 'string'], 'wbs_code' => ['type' => 'string'], 'name' => ['type' => 'string'], 'planned_minutes' => self::INT_OR_NULL, 'planned_cost_minor' => self::INT_OR_NULL, 'currency' => ['type' => 'string', 'description' => 'Of the planned cost, with it only.'], 'percent_complete' => self::INT],
     ];
 
-    private const array FIGURES_OF = ['type' => 'object', 'required' => ['currency', 'work_packages', 'contracts'], 'properties' => ['currency' => ['type' => 'string'], 'work_packages' => self::DETAILS['properties']['work_packages'], 'contracts' => self::DETAILS['properties']['contracts']]];
+    private const array FIGURES_OF = ['type' => 'object', 'required' => ['currency', 'project', 'work_packages', 'contracts'], 'properties' => ['currency' => ['type' => 'string'], 'project' => self::WHOLE, 'work_packages' => self::DETAILS['properties']['work_packages'], 'contracts' => self::DETAILS['properties']['contracts']]];
 
     #[ApiOperation(summary: 'One project with its own fields ("fields", by field id; a restricted one needs projects.budget.view on the project), members, contracts and work packages (with owner and assignees), plan against approved time per work package and totals per contract. Time counts at the contract its work package had when the time was booked. A work package with sub-packages also has including_children: its figures with those of every package below it. The money budget needs projects.budget.view, sales values rates.view_sales, cost rates.view_cost, invoiced figures invoices.view; sales values and cost also the scope rates:read, invoiced figures the scope invoices:read. A negative not_invoiced figure is invoiced too much, to be credited.', scope: 'projects:read', response: self::DETAILS, tag: 'projects')]
     public function show(Request $request, string $project, Projects $projects, ProjectView $view): JsonResponse
@@ -134,13 +145,13 @@ class ProjectApiController extends Controller
         return response()->json($view->details($projects->visibleTo($user)->findOrFail($project), $user));
     }
 
-    #[ApiOperation(summary: 'Only the figures of a project: percent complete, plan against approved time, values, cost and margin for each work package and contract, as in GET /projects/{project} and with the same rights and scopes. A margin needs both rates.view_sales and rates.view_cost and is null while time has no value or no cost. For a fixed price, a retainer, maintenance and an hour package it takes what was invoiced so far (margin_from_invoices 1, invoiced_net_minor; needs invoices.view and the scope invoices:read as well); invoices_left_out counts issued invoices of the project that name no contract of it.', scope: 'projects:read', response: self::FIGURES_OF, tag: 'projects', notFound: true)]
+    #[ApiOperation(summary: 'Only the figures of a project: percent complete, plan against approved time, values, cost and margin for each work package and contract, as in GET /projects/{project} and with the same rights and scopes. A margin needs both rates.view_sales and rates.view_cost and is null while time has no value or no cost. For a fixed price, a retainer, maintenance and an hour package it takes what was invoiced so far (margin_from_invoices 1, invoiced_net_minor; needs invoices.view and the scope invoices:read as well); invoices_left_out counts issued invoices of the project that name no contract of it. "project" is the project as a whole: its work packages added up, cost_total_minor is the cost of the time and of what was bought, income_minor the value of time by the hour and what was invoiced of agreed prices, each once; it is left out where a price is agreed and the token user may not see invoices, and null while something is not known (unpriced_minutes are on no contract of a project with an agreed price). A deviation is null until the work is done or above its plan; left_minutes is what is left of the plan before that. own_expenses_minor are approved expenses nobody passes on; own_expenses_counted_minor is the part that counts as cost, from the day in the settings.', scope: 'projects:read', response: self::FIGURES_OF, tag: 'projects', notFound: true)]
     public function figures(Request $request, string $project, Projects $projects, ProjectView $view): JsonResponse
     {
         $user = $this->currentUser($request);
         $details = $view->details($projects->visibleTo($user)->findOrFail($project), $user);
 
-        return response()->json(Arr::only($details, ['currency', 'work_packages', 'contracts']));
+        return response()->json(['project' => $details['totals'], ...Arr::only($details, ['currency', 'work_packages', 'contracts'])]);
     }
 
     private const array SAVED = ['type' => 'object', 'required' => ['id', 'number', 'status'], 'properties' => ['id' => ['type' => 'string'], 'number' => ['type' => 'string'], 'status' => ['type' => 'string']]];

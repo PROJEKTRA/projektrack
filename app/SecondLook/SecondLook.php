@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $record_type table of the document
  * @property string $record_id
  * @property string $action
+ * @property int|null $version of a quote
  * @property string $mark
  * @property int $amount_minor
  * @property string $currency
@@ -32,13 +33,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonInterface|null $used_at
  * @property CarbonInterface $created_at
  */
-#[Fillable(['record_type', 'record_id', 'action', 'mark', 'amount_minor', 'currency', 'details', 'status', 'asked_by', 'decided_by', 'reason', 'decided_at', 'used_at'])]
+#[Fillable(['record_type', 'record_id', 'action', 'version', 'mark', 'amount_minor', 'currency', 'details', 'status', 'asked_by', 'decided_by', 'reason', 'decided_at', 'used_at'])]
 class SecondLook extends Model
 {
     use BelongsToTenant, HasUlids;
 
     protected function casts(): array
     {
-        return ['amount_minor' => 'integer', 'details' => 'encrypted:array', 'reason' => 'encrypted', 'decided_at' => 'datetime', 'used_at' => 'datetime'];
+        return ['version' => 'integer', 'amount_minor' => 'integer', 'details' => 'encrypted:array', 'reason' => 'encrypted', 'decided_at' => 'datetime', 'used_at' => 'datetime'];
     }
 }

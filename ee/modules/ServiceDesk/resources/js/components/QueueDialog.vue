@@ -25,6 +25,7 @@ const PARTS = [
     'request_type_id',
     'priority',
     'status',
+    'channel',
     'project_id',
     'assignee',
 ];

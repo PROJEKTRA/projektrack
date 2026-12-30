@@ -170,7 +170,7 @@ Put `projektrack-X.Y.Z.zip`, `SHA256SUMS` and `SHA256SUMS.sig` into `storage/rel
 
 - whether the maker signed the release and nothing was changed since; nothing is unpacked before that,
 - whether it is newer than the version that runs and holds the modules of your edition,
-- what is missing on the server, each with what to do: space, the version and extensions of PHP for the web and for the scheduler, processes of its own (`proc_open`), folders that cannot be changed, the kind of database, a key for backups, the way of the server to its own address,
+- what is missing on the server, each with what to do: space, the version and extensions of PHP for the web and for the scheduler, functions of PHP that the host took away (such as `proc_open`), folders that cannot be changed, the kind of database, a key for backups, the way of the server to its own address,
 - which files of the program were changed or added by hand; the update replaces them. A version before 0.31 has no list of its files, so the page says that it does not know.
 
 On PostgreSQL the update on the page is not possible; use the way by hand below.
@@ -179,7 +179,7 @@ On PostgreSQL the update on the page is not possible; use the way by hand below.
 
 ### On the page
 
-From 0.31 on, for MySQL, MariaDB and SQLite. Folder, address and cron line stay as they are; no shell is needed. The database must belong to this program alone: the way back makes every table in it anew.
+From 0.31 on, for MySQL, MariaDB and SQLite. Folder, address and cron line stay as they are; no shell is needed. The database must belong to this program alone: the way back makes every table in it anew. A SQLite file must not lie in a folder of the program other than `storage`, for example not in `database/`: the folders change places. The check says so.
 
 1. Check the release (above). Solve what the page names.
 2. Is no key for backups set, the page offers to make it once. It writes the public half into `.env` and shows the secret half a single time: save the file and keep it away from the server. Without it nobody can read a backup.
@@ -198,9 +198,11 @@ From 0.31 on, for MySQL, MariaDB and SQLite. Folder, address and cron line stay 
    Then the pages open. Leave the page open: it goes on by itself.
 4. Look at the system check and at your work. Is all well, choose **All is well: delete the way back**. Otherwise it is deleted after 24 hours.
 
-Cron runs once a minute; while an update runs, the scheduler starts nothing else, and the installer and a second update are refused.
+Cron runs once a minute; while an update runs, the scheduler starts nothing else, and the installer and a second update are refused. When it does not begin within some minutes, the scheduler does not run: **Withdraw** takes the request back.
 
-**When something fails** the update takes itself back: the version before runs again with the data from before, and the administrators of the operator get an e-mail with the step. The log `storage/logs/update.log` says why. That also happens when the host ends the process or the power fails: the next run of the scheduler finds it.
+Leave the folder `storage/snapshots` out of the backup that your host makes of the files: for a day it holds all data together with the key, and a copy of it would keep both for longer. When cron stops after the update, nothing deletes the folder or warns of it by itself; opening **Administration** > **Updates** does.
+
+**When something fails** the update takes itself back: the version before runs again with the data from before, and the administrators of the operator get an e-mail with the step. The log `storage/logs/update.log` says why; it is deleted when you confirm an update, and otherwise a day after its last line. That also happens when the host ends the process or the power fails: the next run of the scheduler finds it.
 
 **When going back fails as well**, three times, the pages stay closed, so nobody writes into a half changed database. `storage/update/state.json` says what to do. Remove the cause (a full disk, a database that does not answer) and run `php storage/update/run.php back` in the folder of the program, or once as a cron line. Delete nothing in `storage/update` and `storage/snapshots` before that.
 
@@ -212,7 +214,12 @@ For 24 hours, until you confirm the update:
 php artisan projektrack:update:back
 ```
 
-It says since when the new version runs and asks you to type the version you go back to. **Everything that was entered in any company since then is lost**: time, invoices, payments. Numbers of invoices issued since are given again, so take those invoices back with your clients first. E-mails stay sent; jobs that waited are not run again. Access that was taken away since then is back: check people, tokens and shared links. Afterwards the command names the entries of the audit log, the numbers, the issued invoices and the approved time, and says that they are the same as before the update.
+It says since when the new version runs and asks you to type the version you go back to. **Everything that was entered in any company since then is lost**: time, invoices, payments. E-mails stay sent; jobs that waited are not run again.
+
+- **Numbers are given again.** The documents issued since no longer exist in the data, so their numbers are free again. The administrators of each company get an e-mail with the numbers given since, and the audit log keeps the list: it shows which documents your clients already have. Enter these again first, in the order of the numbers and before anything new, so that each gets the same number.
+- **Access stays closed.** Accounts closed since stay closed, and who changed the password since signs in with it and sets a new one. Tokens, shared links, connected programs, passkeys and invitations end for everybody; give them anew. Rights and authenticator apps that were changed since are as before: check them. When the program could not read what was done since, the command names the tables; look at accounts, passwords and numbers yourself then.
+
+Afterwards the command names the entries of the audit log, the numbers, the issued invoices and the approved time, and says that they are the same as before the update.
 
 Without a shell: add a second cron line in the panel of your host, a few minutes from now, with the path of PHP and of your folder as in the line you have, and remove it afterwards.
 
@@ -300,7 +307,7 @@ php artisan projektrack:tenant:people abc123.start.example.com 10
 
 `all` instead of a number removes the limit and gives the workspace the modules of your license.
 
-As long as it has a limit of people, such a workspace has room for 1 GB of files. Set `UPLOAD_QUOTA_FREE_MB` in `.env` for another size, in MB (default 1024). Every other workspace has room for 10 GB (`UPLOAD_QUOTA_TENANT_MB`, default 10240); the smaller one never gets more than that.
+As long as it has a limit of people, such a workspace has room for 1 GB of files. Set `UPLOAD_QUOTA_FREE_MB` in `.env` for another size, in MB (default 1024). Every other workspace has room for 10 GB (`UPLOAD_QUOTA_TENANT_MB`, default 10240); the smaller one never gets more than that. Files of customers in the service desk, by portal and by mail, take at most `UPLOAD_PORTAL_SHARE` per cent of it (default 50).
 
 It writes to 50 addresses a day at most, in the name of your installation, so no stranger sends spam with your mail server. At most 20 workspaces open in a day (`SIGNUP_PER_DAY`); the system check says when the limit is reached.
 

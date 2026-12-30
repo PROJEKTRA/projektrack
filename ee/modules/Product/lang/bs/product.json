@@ -374,7 +374,6 @@
     "idea.unask_ask": "Ukloniti ovog klijenta s ideje?",
     "idea.vote_for": "{n, plural, one {Glasaj za {title}, # glas} few {Glasaj za {title}, # glasa} other {Glasaj za {title}, # glasova}}",
     "toast.idea_saved": "Ideja sačuvana, s vašim glasom",
-    "validation.attributes.contact_id": "kontakt",
     "errors.answer": "Oni koji su tražili će to pročitati: napišite odgovor.",
     "errors.contacts": "Jedan od kontakata nije tražio ovu ideju ili nema mail adresu. Ništa nije poslano.",
     "field.answer": "Odgovor",

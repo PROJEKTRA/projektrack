@@ -85,17 +85,17 @@ class TargetsApiController extends Controller
     }
 
     #[ApiOperation(summary: 'Set targets for all, a customer ("for": company) or a contract. There is one set for each.', scope: 'servicedesk:write', permission: TargetsController::MANAGE, response: self::SET_OUT, status: 201, request: self::SET_IN, tag: 'servicedesk')]
-    public function store(Request $request, Targets $targets, CompanyDirectory $companies, ProjectDirectory $projects): JsonResponse
+    public function store(Request $request, Targets $targets, Hours $hours, CompanyDirectory $companies, ProjectDirectory $projects): JsonResponse
     {
-        $set = TargetsController::saved($request, null, $targets, $companies, $projects, $this->currentUser($request));
+        $set = TargetsController::saved($request, null, $targets, $hours, $companies, $projects, $this->currentUser($request));
 
         return response()->json($this->one($set, $companies, $projects), 201);
     }
 
     #[ApiOperation(summary: 'Change targets. Open requests keep those they arrived with; whom the set is for stays.', scope: 'servicedesk:write', permission: TargetsController::MANAGE, response: self::SET_OUT, request: self::SET_IN, tag: 'servicedesk')]
-    public function update(Request $request, string $set, Targets $targets, CompanyDirectory $companies, ProjectDirectory $projects): JsonResponse
+    public function update(Request $request, string $set, Targets $targets, Hours $hours, CompanyDirectory $companies, ProjectDirectory $projects): JsonResponse
     {
-        return response()->json($this->one(TargetsController::saved($request, $set, $targets, $companies, $projects, $this->currentUser($request)), $companies, $projects));
+        return response()->json($this->one(TargetsController::saved($request, $set, $targets, $hours, $companies, $projects, $this->currentUser($request)), $companies, $projects));
     }
 
     #[ApiOperation(summary: 'Remove targets. Open requests keep those they arrived with.', scope: 'servicedesk:write', permission: TargetsController::MANAGE, response: self::DONE, tag: 'servicedesk')]

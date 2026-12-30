@@ -22,6 +22,7 @@ use App\Licensing\LicenseAccess;
 use App\Licensing\LicenseWarning;
 use App\Models\AppNotification;
 use App\Models\User;
+use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -87,6 +88,8 @@ class HandleInertiaRequests extends Middleware
             'licenseWarning' => fn (): ?string => $user instanceof User && app(LicenseAccess::class)->allows($user) && ($warning = app(LicenseWarning::class)->current()) !== null && is_string($text = __($warning['message'], $warning['args'])) ? $text : null,
             // Menu entry of the license, for operator administrators (S-0976).
             'licenseAccess' => fn (): bool => $user instanceof User && app(LicenseAccess::class)->allows($user),
+            // What is switched on for the company, so the explanations name no step it does not have (S-2116).
+            'modules' => fn (): array => $user instanceof User && app(TenantContext::class)->has() ? app(TenantModules::class)->enabled() : [],
             // Critical findings of the system check for operator administrators
             // (S-0988); null hides the menu entry for everyone else.
             'doctorAlerts' => fn (): ?int => $user instanceof User && app(DoctorAccess::class)->allows($user)

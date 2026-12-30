@@ -15,6 +15,8 @@ import {
     Building2,
     CalendarCheck,
     CalendarDays,
+    CalendarRange,
+    ChartColumn,
     Clock,
     CloudDownload,
     Coins,
@@ -152,6 +154,16 @@ export function useMainNav() {
                       },
                   ]
                 : []),
+            ...(anywhere.includes('planning.view')
+                ? [
+                      {
+                          title: t('planning:capacity.title'),
+                          group: 'work' as const,
+                          href: '/planning',
+                          icon: CalendarRange,
+                      },
+                  ]
+                : []),
             ...(permissions.includes('crm.view')
                 ? [
                       {
@@ -249,6 +261,19 @@ export function useMainNav() {
                           group: 'money' as const,
                           href: InvoiceController.index(),
                           icon: ReceiptText,
+                      },
+                  ]
+                : []),
+            // Of the Business edition (S-1920); also for who has the rights in one project only.
+            ...(['controlling.view', 'invoices.view', 'rates.view_sales'].every(
+                (needed) => anywhere.includes(needed),
+            )
+                ? [
+                      {
+                          title: t('controlling:revenue.title'),
+                          group: 'money' as const,
+                          href: '/controlling/revenue',
+                          icon: ChartColumn,
                       },
                   ]
                 : []),

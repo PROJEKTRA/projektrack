@@ -17,12 +17,11 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Modules\Automation\Domain\Rule;
-use Modules\Automation\Domain\RuleVersion;
 use Modules\Automation\Domain\Run;
 use Modules\Crm\Domain\Companies;
+use Modules\Crm\Domain\Company;
 use Modules\Quotes\Domain\Quote;
 
 /*
@@ -110,11 +109,18 @@ it('fails and keeps nothing when the owner may no longer write quotes', function
         ->and(NumberSequence::query()->where('document_type', 'quote')->count())->toBe(0);
 });
 
-it('refuses an amount that is none, and a rule that has one from before fails and keeps nothing', function () {
-    $rule = quarterly([quoteStep()]);
-    $this->put("/automation/{$rule->id}", ['name' => 'Quarter', 'project_id' => null, 'trigger' => 'automation_pro.schedule', 'on' => ['every' => 'month', 'time' => '08:00', 'weekday' => '', 'monthday' => '1'], 'query' => '', 'steps' => [quoteStep(['price' => 'much'])]])->assertSessionHasErrors();
-    $version = RuleVersion::query()->sole();
-    DB::table('automation_rule_versions')->where('id', $version->id)->update(['content' => json_encode([...$version->content, 'steps' => [quoteStep(['price' => 'much'])]])]);
+it('fails and keeps nothing for an amount that is none', function () {
+    $this->actingAs($this->selma)->post('/automation', ['name' => 'Quarter', 'project_id' => null, 'trigger' => 'automation_pro.schedule', 'on' => ['every' => 'month', 'time' => '08:00', 'weekday' => '', 'monthday' => '1'], 'query' => '', 'steps' => [quoteStep(['price' => 'much'])]])->assertSessionHasErrors('steps.0.settings.price');
+    expect(Rule::query()->count())->toBe(0);
+    // What a word fills in is known only when the rule runs: here it is the name of the rule.
+    quarterly([quoteStep(['price' => '{{rule}}'])]);
+    expect(quarterBegins()->status)->toBe('failed')->and(Quote::query()->count())->toBe(0);
+});
+
+it('fails and keeps nothing for a client who is not one any more', function () {
+    quarterly([quoteStep()]);
+    Company::query()->findOrFail($this->client)->update(['status' => 'inactive']);
+    app()->forgetScopedInstances();
     expect(quarterBegins()->status)->toBe('failed')->and(Quote::query()->count())->toBe(0);
 });
 

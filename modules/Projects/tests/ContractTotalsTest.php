@@ -55,7 +55,7 @@ beforeEach(function () {
     ctJoin($this->lead, 'project_lead');
     // Rounded up to 15 minutes with a minimum of 15, and a budget of 10 h.
     $this->contract = Contract::query()->create(['project_id' => $this->project->id, 'number' => 'SOW-2026-03', 'contract_type' => 'time_and_material', 'status' => 'active', 'budget_minutes' => 600, 'rounding_minutes' => 15, 'minimum_minutes' => 15]);
-    $this->other = Contract::query()->create(['project_id' => $this->project->id, 'number' => 'SOW-2026-04', 'contract_type' => 'retainer', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0]);
+    $this->other = Contract::query()->create(['project_id' => $this->project->id, 'number' => 'SOW-2026-04', 'contract_type' => 'time_and_material', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0]);
     $this->package = app(WorkBreakdown::class)->add($this->project, ['name' => 'Consulting', 'billable' => true, 'contract_id' => $this->contract->id, 'planned_minutes' => 600], null);
     $this->second = app(WorkBreakdown::class)->add($this->project, ['name' => 'Operations', 'billable' => true, 'contract_id' => $this->other->id], null);
     $this->loose = app(WorkBreakdown::class)->add($this->project, ['name' => 'Internal', 'billable' => true], null);
@@ -246,14 +246,17 @@ it('reads the figures of a project with a fixed number of queries, summed in the
 
         return count(DB::getQueryLog());
     };
+    // Agreed prices also read what was invoiced; their time is on an invoice from before the contract was changed.
+    $this->other->update(['contract_type' => 'retainer']);
     $before = $count();
     foreach (range(1, 4) as $i) {
-        $contract = Contract::query()->create(['project_id' => $this->project->id, 'number' => "SOW-2026-1{$i}", 'contract_type' => 'retainer', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0, 'budget_minutes' => 600]);
+        $contract = Contract::query()->create(['project_id' => $this->project->id, 'number' => "SOW-2026-1{$i}", 'contract_type' => 'time_and_material', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0, 'budget_minutes' => 600]);
         $package = app(WorkBreakdown::class)->add($this->project, ['name' => "More {$i}", 'billable' => true, 'contract_id' => $contract->id], null);
         ctApproved($package, '2026-11-0'.(3 + $i), 30);
         ctApproved($package, '2026-11-1'.$i, 30);
     }
     app(Invoices::class)->finalizeUnseen(app(Invoices::class)->draftFromTime($this->project->id, '2026-11-01', '2026-11-19', $this->controller), $this->controller);
+    Contract::query()->where('number', 'like', 'SOW-2026-1%')->update(['contract_type' => 'retainer']);
 
     expect($count())->toBe($before)
         ->and(collect(ctPage($this->controller)['contracts'])->sum('totals.invoiced_minutes'))->toBe(300);
@@ -517,6 +520,7 @@ it('fills the contract of time booked before with the contract its work package 
 
 it('shows a parent work package with its own figures and with those of its sub-packages included (P-5)', function () {
     ctSeller();
+    $this->other->update(['contract_type' => 'retainer']);
     $count = function (): int {
         app(ProjectView::class)->details($this->project->refresh(), $this->controller);
         DB::flushQueryLog();
@@ -542,6 +546,8 @@ it('shows a parent work package with its own figures and with those of its sub-p
         ->and($parent['including_children'])->toBe([
             'planned_minutes' => 780, 'booked_minutes' => 135, 'approved_minutes' => 105, 'billable_minutes' => 105,
             'sales_minor' => 17500, 'without_sales' => 0, 'planned_cost_minor' => 80000, 'without_planned_cost' => 1, 'cost_minor' => 10500, 'without_cost' => 0, 'purchased_minor' => 0,
+            // Below the plan and still open (S-1917).
+            'deviation_minutes' => null, 'deviation_percent' => null, 'left_minutes' => 675, 'cost_total_minor' => 10500, 'deviation_cost_minor' => null, 'deviation_cost_percent' => null,
             // One of them stands on a contract with an agreed price (S-1828).
             'margin_minor' => null, 'margin_percent' => null,
         ])
@@ -552,13 +558,13 @@ it('shows a parent work package with its own figures and with those of its sub-p
 
     // Time without values for those who may not see them.
     $lead = ctPackage($this->lead, $this->package)['including_children'];
-    expect($lead)->toBe(['planned_minutes' => 780, 'booked_minutes' => 135, 'approved_minutes' => 105, 'billable_minutes' => 105]);
+    expect($lead)->toBe(['planned_minutes' => 780, 'booked_minutes' => 135, 'approved_minutes' => 105, 'billable_minutes' => 105, 'deviation_minutes' => null, 'deviation_percent' => null, 'left_minutes' => 675]);
 
     // Over the API values need the scope rates:read as well (SEC-26).
     app(RoleManager::class)->grant(Role::query()->where('key', 'controller')->firstOrFail(), ['core.api_tokens.manage']);
     $secret = app(ApiTokens::class)->create($this->controller, 't', ['projects:read'], 30)['secret'];
     $api = collect($this->withToken($secret)->getJson("/api/v1/projects/{$this->project->id}")->assertOk()->json('work_packages'))->firstWhere('id', $this->package->id);
-    expect($api['including_children'])->toBe(['planned_minutes' => 780, 'booked_minutes' => 135, 'approved_minutes' => 105, 'billable_minutes' => 105]);
+    expect($api['including_children'])->toBe(['planned_minutes' => 780, 'booked_minutes' => 135, 'approved_minutes' => 105, 'billable_minutes' => 105, 'deviation_minutes' => null, 'deviation_percent' => null, 'left_minutes' => 675]);
 
     // Summed from the figures already read: no query per package.
     expect($count())->toBe($before);
@@ -572,7 +578,7 @@ it('shows a parent work package with its own figures and with those of its sub-p
 
 it('splits the value of a package and of an invoice line over its contracts so the parts add up to them (FIN-11, 0.11)', function () {
     ctSeller();
-    $third = Contract::query()->create(['project_id' => $this->project->id, 'number' => 'SOW-2026-05', 'contract_type' => 'retainer', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0]);
+    $third = Contract::query()->create(['project_id' => $this->project->id, 'number' => 'SOW-2026-05', 'contract_type' => 'time_and_material', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0]);
     // One minute at 100.00 is 1.6667: two minutes are 3.33, each minute rounded alone 1.67.
     ctApproved($this->second, '2026-11-03', 1);
     $this->second->update(['contract_id' => $third->id]);

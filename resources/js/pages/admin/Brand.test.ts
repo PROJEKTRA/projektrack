@@ -15,6 +15,7 @@ const page = (
     primaryColor: string | null,
     faviconUrl: string | null = null,
     logoUrl: string | null = null,
+    showPoweredBy: boolean | null = null,
 ) =>
     mount(Brand, {
         props: {
@@ -23,7 +24,12 @@ const page = (
                 primary_color: primaryColor,
                 email_sender_name: null,
                 logo_light: false,
+                help_address: null,
+                legal_notice_url: 'https://example.com/notice',
+                privacy_url: null,
+                terms_url: null,
             },
+            showPoweredBy,
             instanceName: 'Projektrack',
             logoUrl,
             faviconUrl,
@@ -82,4 +88,17 @@ it('shows the logo as it will stand on the sidebar before saving (S-1820)', asyn
     expect(logo.classes()).not.toContain('bg-logo-ground');
     await own.get('[data-test="logo-light"]').setValue(true);
     expect(logo.classes()).toContain('bg-logo-ground');
+});
+
+it('S-1884 offers the switch for the line of the maker only with the license for it', () => {
+    const without = page(null);
+    expect(without.find('[data-test="show-powered-by"]').exists()).toBe(false);
+    expect(
+        (without.get('#legal_notice_url').element as HTMLInputElement).value,
+    ).toBe('https://example.com/notice');
+
+    const box = page(null, null, null, false).get(
+        '[data-test="show-powered-by"]',
+    ).element as HTMLInputElement;
+    expect(box.checked).toBe(false);
 });

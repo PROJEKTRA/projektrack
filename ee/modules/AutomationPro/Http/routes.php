@@ -35,6 +35,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:automation_pro', 'permissi
 // Whoever was asked decides, whatever their role.
 Route::middleware(['web', 'auth', 'verified', 'module:automation_pro', 'access:self'])->prefix('approvals')->name('automation_pro.approvals.')->controller(ApprovalController::class)->group(function () {
     Route::get('/', 'index')->name('index');
+    Route::get('{approval}', 'show')->whereUlid('approval')->name('show');
     Route::post('{approval}', 'decide')->whereUlid('approval')->name('decide');
 });
 
@@ -54,6 +55,7 @@ Route::prefix('api/v1')->name('api.v1.automation_pro.')
         });
         Route::controller(ApprovalController::class)->prefix('approvals')->group(function () {
             Route::get('/', 'list')->middleware('scope:automation_pro:read')->name('approvals.index');
+            Route::get('{approval}', 'one')->whereUlid('approval')->middleware('scope:automation_pro:read')->name('approvals.show');
             Route::post('{approval}', 'vote')->whereUlid('approval')->middleware('scope:automation_pro:write')->name('approvals.decide');
         });
     });

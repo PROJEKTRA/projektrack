@@ -7,13 +7,18 @@
 
 namespace Database\Seeders;
 
+use App\Authorization\RoleManager;
 use App\Models\ProjectRole;
+use App\Models\Role;
 use App\Models\Tenant;
+use App\Models\User;
+use App\Settings\Settings;
 use App\Support\Lists;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Modules\Work\Domain\Issue;
 use Modules\Work\Domain\IssueType;
@@ -58,6 +63,11 @@ class PerformanceSeeder extends Seeder
         $owned = fn (): array => ['id' => strtolower((string) Str::ulid()), 'tenant_id' => $tenant, 'created_at' => $now, 'updated_at' => $now];
         // The person who signs in books time like everybody else.
         $me = DB::table('users')->where('email', E2eSeeder::USERS['bs']['email'])->value('id');
+        // The page of the teams is closed until the company opens it and gives somebody the right.
+        app(TenantContext::class)->run(Tenant::query()->findOrFail($tenant), function () use ($me): void {
+            app(Settings::class)->save('timesheets', ['people_figures' => 'teams'], User::query()->whereKey($me)->sole(), only: true);
+            app(RoleManager::class)->grant(Role::query()->where('key', Role::ADMIN)->sole(), ['timesheets.view_utilization']);
+        });
 
         $hash = DB::table('users')->where('id', $me)->value('password');
         $people = [$me];
@@ -83,16 +93,16 @@ class PerformanceSeeder extends Seeder
         $contracts = [];
         $contractOf = [];
         for ($i = 1; $i <= self::PROJECTS; $i++) {
-            $rows[] = $project = [...$owned(), 'number' => "X-{$i}", 'name' => "Project {$i}", 'company_id' => $companies[$i % self::COMPANIES], 'status' => $i % 4 === 0 ? 'closed' : 'active', 'billing_model' => 'time_and_material', 'budget_minutes' => 60_000, 'currency' => 'BAM', 'amber_percent' => 90];
+            $rows[] = $project = [...$owned(), 'number' => "X-{$i}", 'name' => "Project {$i}", 'company_id' => $companies[$i % self::COMPANIES], 'status' => $i % 4 === 0 ? 'closed' : 'active', 'billing_model' => 'time_and_material', 'budget_minutes' => 60_000, 'budget_minor' => 8_000_000, 'currency' => 'BAM', 'amber_percent' => 90];
             $projects[] = $project['id'];
-            // Two contracts per project, for the totals per contract (S-0944, S-0945).
+            // Two contracts per project, for the totals per contract (S-0944, S-0945); in every fifth one the second has an agreed price (S-2046).
             $on = [];
             foreach (['A' => 30_000, 'B' => 20_000] as $key => $budget) {
-                $contracts[] = $contract = [...$owned(), 'project_id' => $project['id'], 'number' => "X-{$i}-{$key}", 'contract_type' => 'time_and_material', 'status' => 'active', 'budget_minutes' => $budget, 'rounding_minutes' => 15, 'minimum_minutes' => 0];
+                $contracts[] = $contract = [...$owned(), 'project_id' => $project['id'], 'number' => "X-{$i}-{$key}", 'contract_type' => $key === 'B' && $i % 5 === 0 ? 'fixed_price' : 'time_and_material', 'status' => 'active', 'budget_minutes' => $budget, 'rounding_minutes' => 15, 'minimum_minutes' => 0];
                 $on[] = $contract['id'];
             }
-            for ($p = 1; $p <= 5; $p++) {
-                // Packages 1 to 3 on the first contract, 4 on the second, 5 on none; each with a plan (S-0942).
+            for ($p = 1; $p <= 7; $p++) {
+                // Packages 1 to 3 on the first contract, 4 on the second, 5 on none; each with a plan (S-0942). Nobody works on 6 and 7 yet.
                 $wbs[] = $package = [...$owned(), 'project_id' => $project['id'], 'wbs_code' => (string) $p, 'path' => sprintf('%04d', $p), 'sort_order' => $p, 'name' => "Package {$p}", 'status' => 'open', 'percent_complete' => 0, 'billable' => true, 'contract_id' => $p <= 3 ? $on[0] : ($p === 4 ? $on[1] : null), 'planned_minutes' => 12_000, 'planned_cost_minor' => 800_000];
                 $packages[$project['id']][] = $package['id'];
                 $contractOf[$package['id']] = $package['contract_id'];
@@ -144,7 +154,9 @@ class PerformanceSeeder extends Seeder
         $snapshot = (string) json_encode(['lines' => [], 'groups' => [], 'notices' => []]);
         for ($i = 1; $i <= self::INVOICES; $i++) {
             $day = $today->subDays($i % 700)->toDateString();
-            $rows[] = $invoice = [...$owned(), 'kind' => 'invoice', 'status' => 'finalized', 'number' => sprintf('PERF-%05d', $i), 'company_id' => $companies[$i % self::COMPANIES], 'issue_date' => $day, 'service_from' => $day, 'service_to' => $day, 'due_date' => $day, 'currency' => 'BAM', 'locale' => 'en', 'net_minor' => 10_000, 'tax_minor' => 1_700, 'gross_minor' => 11_700, 'paid_minor' => $i % 3 === 0 ? 0 : 11_700, 'snapshot' => $snapshot, 'content_hash' => hash('sha256', $snapshot), 'finalized_at' => $now, 'finalized_by' => $me];
+            // Every fourth one is for the agreed price of a project.
+            $n = $i % 4 === 0 ? 5 * (1 + intdiv($i, 4) % intdiv(self::PROJECTS, 5)) : null;
+            $rows[] = $invoice = [...$owned(), 'project_id' => $n === null ? null : $projects[$n - 1], 'contract_number' => $n === null ? null : "X-{$n}-B", 'kind' => 'invoice', 'status' => 'finalized', 'number' => sprintf('PERF-%05d', $i), 'company_id' => $companies[($n ?? $i) % self::COMPANIES], 'issue_date' => $day, 'service_from' => $day, 'service_to' => $day, 'due_date' => $day, 'currency' => 'BAM', 'locale' => 'en', 'net_minor' => 10_000, 'tax_minor' => 1_700, 'gross_minor' => 11_700, 'paid_minor' => $i % 3 === 0 ? 0 : 11_700, 'snapshot' => $snapshot, 'content_hash' => hash('sha256', $snapshot), 'finalized_at' => $now, 'finalized_by' => $me];
             $invoices[] = $invoice['id'];
         }
         $this->insert('invoices', $rows);
@@ -166,10 +178,13 @@ class PerformanceSeeder extends Seeder
      * commercial module. The license of the browser tests stays on, so the pages answer.
      *
      * @param  callable(): array<string, string>  $owned
-     * @return list<string> its releases
+     * @return list<string> its releases, none where the module is not in the package
      */
     private function product(string $project, CarbonImmutable $today, callable $owned): array
     {
+        if (! Schema::hasTable('products')) {
+            return [];
+        }
         DB::table('instance_licenses')->update(['is_active' => true]);
         DB::table('tenant_modules')->where('module_key', 'product')->update(['enabled' => true]);
         $this->insert('products', [$product = [...$owned(), 'name' => 'Product 1', 'key' => 'PERF', 'state' => 'active', 'color' => 'blue']]);
@@ -190,6 +205,9 @@ class PerformanceSeeder extends Seeder
      */
     private function initiatives(string $project, CarbonImmutable $today, callable $owned): void
     {
+        if (! Schema::hasTable('products')) {
+            return;
+        }
         $of = ['product_id' => DB::table('products')->where('key', 'PERF')->value('id')];
         $days = ['starts_on' => $today->subDays(60)->toDateString(), 'ends_on' => $today->addDays(120)->toDateString()];
         $goals = array_map(fn (int $i): array => [...$owned(), ...$of, ...$days, 'title' => "Goal {$i}", 'state' => 'open'], range(1, 10));
@@ -233,7 +251,7 @@ class PerformanceSeeder extends Seeder
             $ended = min($made->addDays(10), $today);
             $ranks[$project] = isset($ranks[$project]) ? Rank::after($ranks[$project]) : Rank::FIRST;
             $numbers[$project] = ($numbers[$project] ?? 0) + 1;
-            $rows[] = $task = [...$owned(), 'project_id' => $project, 'no' => $numbers[$project], 'issue_type_id' => $type->id, 'title' => ($i % 50 === 0 ? 'Backup of ' : 'Work on ')."part {$i}", 'description' => "What has to be done in part {$i}, and how it is checked.", 'workflow_id' => $workflow->id, 'status' => $status[$category], 'status_category' => $category, 'priority' => $priorities[$i % count($priorities)], 'assignee_id' => $people[$i % self::PEOPLE], 'reporter_id' => $people[($i + 7) % self::PEOPLE], 'start_date' => $made->toDateString(), 'due_date' => $made->addDays(10)->toDateString(), 'rank' => $ranks[$project], 'sprint_id' => $i < self::TASKS_OF_ONE && $category !== 'done' && $i % 3 === 0 ? $sprint['id'] : null, 'release_id' => $i < self::TASKS_OF_ONE ? $releases[intdiv($i * self::RELEASES, self::TASKS_OF_ONE)] : null, 'points' => 1 + $i % 8, 'resolved_at' => $category === 'done' ? $ended->toDateTimeString() : null, 'lock_version' => 1, 'created_at' => $made->toDateTimeString(), 'updated_at' => $ended->toDateTimeString()];
+            $rows[] = $task = [...$owned(), 'project_id' => $project, 'no' => $numbers[$project], 'issue_type_id' => $type->id, 'title' => ($i % 50 === 0 ? 'Backup of ' : 'Work on ')."part {$i}", 'description' => "What has to be done in part {$i}, and how it is checked.", 'workflow_id' => $workflow->id, 'status' => $status[$category], 'status_category' => $category, 'priority' => $priorities[$i % count($priorities)], 'assignee_id' => $people[$i % self::PEOPLE], 'reporter_id' => $people[($i + 7) % self::PEOPLE], 'start_date' => $made->toDateString(), 'due_date' => $made->addDays(10)->toDateString(), 'rank' => $ranks[$project], 'sprint_id' => $i < self::TASKS_OF_ONE && $category !== 'done' && $i % 3 === 0 ? $sprint['id'] : null, 'release_id' => $i < self::TASKS_OF_ONE ? $releases[intdiv($i * self::RELEASES, self::TASKS_OF_ONE)] ?? null : null, 'points' => 1 + $i % 8, 'resolved_at' => $category === 'done' ? $ended->toDateTimeString() : null, 'lock_version' => 1, 'created_at' => $made->toDateTimeString(), 'updated_at' => $ended->toDateTimeString()];
             if ($i % 3 === 0) {
                 $labels[] = [...$owned(), 'issue_id' => $task['id'], 'name' => 'label '.$i % 20];
             }

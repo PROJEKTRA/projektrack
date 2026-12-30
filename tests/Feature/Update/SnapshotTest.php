@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Audit\AuditAnchor;
 use App\Audit\AuditLog;
 use App\Audit\ChainVerifier;
 use App\Backup\BackupFile;
@@ -12,9 +13,13 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Tenancy\TenantContext;
 use App\Update\Snapshot;
+use App\Update\WorkSince;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 /*
  * S-1878: the snapshot of the whole database. It drops tables, so it works on
@@ -31,7 +36,7 @@ beforeEach(function () {
     $made = is_file($template);
     touch($template);
     copy($template, $this->folder.'/data.sqlite');
-    config(['database.connections.own' => ['driver' => 'sqlite', 'database' => $this->folder.'/data.sqlite', 'prefix' => '', 'foreign_key_constraints' => true, 'synchronous' => 'off'], 'audit.anchors' => $this->folder.'/anchors']);
+    config(['database.connections.own' => ['driver' => 'sqlite', 'database' => $this->folder.'/data.sqlite', 'prefix' => '', 'foreign_key_constraints' => true, 'synchronous' => 'off', 'mask_bindings_in_exception_messages' => config('database.connections.sqlite.mask_bindings_in_exception_messages')], 'audit.anchors' => $this->folder.'/anchors']);
     DB::setDefaultConnection('own');
     $this->app->useStoragePath($this->folder.'/storage');
     if (! $made) {
@@ -87,7 +92,9 @@ it('S-1878 writes the data of all companies, for the owner of the files only, an
 
 it('S-1878 makes the tables anew and fills them, whatever the new version did to them', function () {
     $before = wholeDatabase();
+    $anchors = app(AuditAnchor::class)->all();
     $kept = app(Snapshot::class)->make('one');
+    app(TenantContext::class)->run($this->tenant, fn () => app(AuditLog::class)->record('test.new_version'));
 
     Schema::table('users', fn ($table) => $table->renameColumn('name', 'full_name'));
     Schema::create('brand_new', fn ($table) => $table->id());
@@ -99,7 +106,8 @@ it('S-1878 makes the tables anew and fills them, whatever the new version did to
         // The numbering of ids goes on where it stood.
         ->and(DB::table('jobs')->insertGetId(['queue' => 'default', 'payload' => '{}', 'attempts' => 0, 'available_at' => 1, 'created_at' => 1]))->toBe(2)
         ->and(DB::table('cache')->count())->toBe(0);
-    // The chain of the audit log holds, also against the anchor outside the database.
+    // The chain of the audit log holds, also against the anchor outside the database: at once, not only after the next entry.
+    expect($anchors)->toHaveKey($this->tenant->id)->and(app(AuditAnchor::class)->all())->toBe($anchors);
     app(TenantContext::class)->run($this->tenant, fn () => app(AuditLog::class)->record('test.after'));
     expect(app(ChainVerifier::class)->verify($this->tenant->id)->intact)->toBeTrue();
 });
@@ -138,6 +146,68 @@ it('S-1878 says when something is not as before, and keeps the snapshot', functi
     });
     expect(fn () => app(Snapshot::class)->putBack('one'))->toThrow(RuntimeException::class, 'users is not as it was')
         ->and(is_file(app(Snapshot::class)->file('one')))->toBeTrue();
+});
+
+it('S-1878 opens nothing again that was closed since, and knows what was given since', function () {
+    // Two companies: each learns of its own only.
+    $other = Tenant::factory()->create();
+    $people = app(TenantContext::class)->run($this->tenant, fn () => ['closed' => User::factory()->create(), 'stolen' => User::factory()->create(), 'deleted' => User::factory()->create(), 'same' => User::factory()->create()]);
+    app(TenantContext::class)->run($other, fn () => app(AuditLog::class)->record('test.entry'));
+    $quote = function (Tenant $tenant, string $number): void {
+        DB::statement('PRAGMA foreign_keys = OFF');
+        DB::table('quotes')->insert(['id' => (string) Str::ulid(), 'tenant_id' => $tenant->id, 'number' => $number, 'title' => 'x', 'company_id' => 'x', 'currency' => 'EUR', 'created_by' => 'x']);
+    };
+    $quote($this->tenant, 'P-1');
+    $token = ['id' => (string) Str::ulid(), 'tenant_id' => $this->tenant->id, 'tokenable_type' => 'users', 'tokenable_id' => $people['same']->id, 'name' => 'x', 'token' => str_repeat('a', 64), 'abilities' => '[]', 'expires_at' => now()->addYear()];
+    DB::table('api_tokens')->insert($token);
+    DB::table('invitation_tokens')->insert(['tenant_id' => $this->tenant->id, 'email' => 'new@example.test', 'token' => 'x']);
+    app(Snapshot::class)->make('one');
+    $entries = DB::table('audit_log')->where('tenant_id', $this->tenant->id)->max('seq');
+
+    $quote($this->tenant, 'P-2');
+    $quote($other, 'P-1');
+    DB::table('users')->where('id', $people['closed']->id)->update(['deactivated_at' => '2027-01-02 10:00:00']);
+    DB::table('users')->where('id', $people['stolen']->id)->update(['password' => Hash::make('the new one'), 'session_version' => 2]);
+    // The same password with a better hash is no change.
+    DB::table('users')->where('id', $people['same']->id)->update(['password' => 'another hash']);
+    DB::table('users')->where('id', $people['deleted']->id)->delete();
+    DB::table('api_tokens')->delete();
+    app(TenantContext::class)->run($this->tenant, fn () => app(AuditLog::class)->record('test.since'));
+    app(TenantContext::class)->run($this->tenant, fn () => app(AuditLog::class)->record('test.since'));
+    $last = DB::table('audit_log')->where('tenant_id', $this->tenant->id)->orderByDesc('seq')->first();
+    // A table that the new version changed is named, and the rest goes on.
+    Schema::drop('delivery_notes');
+
+    app(Snapshot::class)->putBack('one', worked: true);
+    // Ended in the middle and begun again: what it read first counts.
+    app(Snapshot::class)->putBack('one', worked: true);
+    $row = fn (string $who): object => DB::table('users')->where('id', $people[$who]->id)->first();
+    expect($row('closed')->deactivated_at)->toBe('2027-01-02 10:00:00')->and($row('deleted')->deactivated_at)->not->toBeNull()
+        ->and(Hash::check('the new one', $row('stolen')->password))->toBeTrue()->and((bool) $row('stolen')->must_change_password)->toBeTrue()
+        ->and($row('same')->password)->toBe($people['same']->password)->and((bool) $row('same')->must_change_password)->toBeFalse()
+        ->and(DB::table('api_tokens')->where('expires_at', '>', now())->count())->toBe(0)->and(DB::table('invitation_tokens')->count())->toBe(0);
+
+    $since = WorkSince::kept(app(Snapshot::class)->sinceFile('one'));
+    expect(WorkSince::of($since, $this->tenant->id))->toBe(['numbers' => ['quotes' => ['P-2']], 'entries_gone' => 2, 'last_seq' => $entries + 2, 'last_hash' => $last->hash, 'accounts_closed' => 2, 'passwords_changed' => 1, 'unread' => ['delivery_notes']])
+        ->and(WorkSince::of($since, $other->id))->toMatchArray(['numbers' => ['quotes' => ['P-1']], 'entries_gone' => 0, 'accounts_closed' => 0])
+        ->and(str_contains((string) file_get_contents(app(Snapshot::class)->sinceFile('one')), 'P-2'))->toBeFalse();
+    app(Snapshot::class)->forget('one');
+    expect(glob(Snapshot::folder().'/*'))->toBe([]);
+});
+
+it('S-1878 names no value of a row when the data cannot be put back', function () {
+    expect(array_filter(config('database.connections'), fn (array $c): bool => ($c['mask_bindings_in_exception_messages'] ?? null) !== true))->toBe([]);
+    DB::unprepared("CREATE TRIGGER full BEFORE INSERT ON users BEGIN SELECT RAISE(ABORT, 'the disk is full'); END");
+    app(Snapshot::class)->make('one');
+    $user = User::query()->withoutGlobalScopes()->firstOrFail();
+    try {
+        app(Snapshot::class)->putBack('one');
+    } catch (QueryException $e) {
+        expect($e->getMessage())->toContain('the disk is full')->not->toContain($user->email)->not->toContain($user->password);
+
+        return;
+    }
+    $this->fail('It was put back.');
 });
 
 it('S-1878 sends nothing twice when people have worked since', function () {

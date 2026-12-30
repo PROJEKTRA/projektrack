@@ -12,10 +12,12 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
 use Modules\Timesheets\Contracts\ApprovedTime;
+use Modules\Timesheets\Contracts\BookingRoles;
+use Modules\Timesheets\Contracts\SubmittedTime;
 use Modules\Timesheets\Contracts\TimeEntryState;
 
 /** @phpstan-import-type ApprovedRow from ApprovedTime */
-final class ApprovedEntries implements ApprovedTime, TimeEntryState
+final class ApprovedEntries implements ApprovedTime, SubmittedTime, TimeEntryState
 {
     /**
      * Earlier than any work date. As a lower bound it keeps the index on project
@@ -143,10 +145,40 @@ final class ApprovedEntries implements ApprovedTime, TimeEntryState
         return TimeEntry::query()->where('project_id', $projectId)->where('user_id', $userId)->where('status', 'approved')->exists();
     }
 
-    public function approvedQuery(string $projectId): Builder
+    /**
+     * Only days of work in the period, or all; plain comparisons keep the index on project and date in use.
+     *
+     * @param  EloquentBuilder<TimeEntry>  $query
+     * @return EloquentBuilder<TimeEntry>
+     */
+    public static function within(EloquentBuilder $query, ?string $from, ?string $to): EloquentBuilder
+    {
+        return $query->where('work_date', '>=', $from ?? self::FIRST_DAY)
+            ->when($to !== null, fn (EloquentBuilder $q) => $q->where('work_date', '<', CarbonImmutable::parse($to ?? '', 'UTC')->addDay()->toDateString()));
+    }
+
+    /** @param  string|list<string>  $projectIds */
+    public function approvedQuery(string|array $projectIds, ?string $from = null, ?string $to = null): Builder
     {
         // The tenant scope comes with the query; no models, the database sums.
-        return TimeEntry::query()->where('project_id', $projectId)->where('status', 'approved')->where('work_date', '>=', self::FIRST_DAY)
-            ->select(['id', 'work_package_id', 'contract_id', 'job_role_id', 'duration_minutes as minutes', 'billable_minutes'])->toBase();
+        return self::within(TimeEntry::query()->whereIn('project_id', (array) $projectIds)->where('status', 'approved'), $from, $to)
+            ->select(['id', 'work_package_id', 'contract_id', 'job_role_id', 'work_date', 'duration_minutes as minutes', 'billable_minutes'])->toBase();
+    }
+
+    public function billable(array $projectIds, string $from, string $to): array
+    {
+        $entries = self::within(TimeEntry::query()->whereIn('project_id', $projectIds)->where('status', 'submitted'), $from, $to)->orderBy('work_date')->orderBy('id')->get();
+        // What the approval will put on it: the main job where none was said, and the rounding of today. Never saved.
+        $jobs = [];
+        foreach ($entries->whereNull('job_role_id')->groupBy('user_id') as $user => $of) {
+            $jobs[$user] = app(BookingRoles::class)->ofAll((string) $user, array_values(array_unique($of->map(fn (TimeEntry $e): string => $e->project_id)->all())));
+        }
+        foreach ($entries as $entry) {
+            $entry->job_role_id ??= $jobs[$entry->user_id][$entry->project_id][0]['id'] ?? null;
+        }
+        app(Timesheets::class)->foresee($entries);
+
+        return array_values($entries->filter(fn (TimeEntry $e): bool => $e->billable_minutes !== 0)
+            ->map(fn (TimeEntry $e): array => ['id' => $e->id, 'user_id' => $e->user_id, 'project_id' => $e->project_id, 'work_package_id' => $e->work_package_id, 'contract_id' => $e->contract_id, 'job_role_id' => $e->job_role_id, 'date' => $e->work_date->toDateString(), 'billable_minutes' => $e->billable_minutes])->all());
     }
 }

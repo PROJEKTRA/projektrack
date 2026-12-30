@@ -14,9 +14,11 @@ use App\Authorization\Permissions;
 use App\Automation\Automations;
 use App\Dashboard\Dashboard;
 use App\DataReset\DataAreas;
+use App\Figures\FigureList;
 use App\Models\User;
 use App\Privacy\PersonalRecords;
 use App\Search\SearchSource;
+use App\Settings\SettingsSaving;
 use App\Tenancy\TenantContext;
 use App\Update\Kept;
 use Illuminate\Support\Facades\Event;
@@ -25,14 +27,18 @@ use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BookedTime;
 use Modules\Projects\Contracts\LateBookings;
 use Modules\Projects\Contracts\PackageUse;
+use Modules\Projects\Contracts\PeopleMinutes;
 use Modules\Rates\Contracts\JobRoleUse;
 use Modules\Timesheets\Contracts\ApprovedTime;
 use Modules\Timesheets\Contracts\BookingRoleGiven;
 use Modules\Timesheets\Contracts\BookingRoles;
+use Modules\Timesheets\Contracts\CompanyDays;
 use Modules\Timesheets\Contracts\DayHints;
 use Modules\Timesheets\Contracts\DaysOff;
+use Modules\Timesheets\Contracts\PeoplePrivacy;
 use Modules\Timesheets\Contracts\PublicHolidays;
 use Modules\Timesheets\Contracts\RatesSetByHand;
+use Modules\Timesheets\Contracts\SubmittedTime;
 use Modules\Timesheets\Contracts\TaskTimer;
 use Modules\Timesheets\Contracts\TaskTimes;
 use Modules\Timesheets\Contracts\TimeBooking;
@@ -45,13 +51,16 @@ use Modules\Timesheets\Domain\NoBookingRoles;
 use Modules\Timesheets\Domain\NoDaysOff;
 use Modules\Timesheets\Domain\NoRatesByHand;
 use Modules\Timesheets\Domain\NoTaskTimes;
+use Modules\Timesheets\Domain\OwnFigures;
 use Modules\Timesheets\Domain\PackageUsage;
 use Modules\Timesheets\Domain\PersonalTime;
+use Modules\Timesheets\Domain\PrivacyOfPeople;
 use Modules\Timesheets\Domain\RoleHistory;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\Timers;
 use Modules\Timesheets\Domain\TimesheetAutomation;
 use Modules\Timesheets\Domain\Timesheets;
+use Modules\Timesheets\Domain\WeekdaysOnly;
 use Modules\Timesheets\Domain\WeeklyHours;
 use Modules\Timesheets\Http\BookTime;
 use Modules\Timesheets\Http\TimeSearchSource;
@@ -70,12 +79,16 @@ class TimesheetsServiceProvider extends ServiceProvider
         $this->app->bind(LateBookings::class, EntryTotals::class);
         $this->app->bind(PackageUse::class, PackageUsage::class);
         $this->app->bind(ApprovedMinutes::class, EntryTotals::class);
+        $this->app->bind(PeopleMinutes::class, EntryTotals::class);
         $this->app->bind(WorkedTime::class, EntryTotals::class);
         $this->app->bind(ApprovedTime::class, ApprovedEntries::class);
         $this->app->bind(TimeEntryState::class, ApprovedEntries::class);
+        $this->app->bind(SubmittedTime::class, ApprovedEntries::class);
         $this->app->bind(TimeBooking::class, Timesheets::class);
         $this->app->bind(TaskTimer::class, Timers::class);
         // The absences module rebinds this (S-0998).
+        $this->app->bind(PeoplePrivacy::class, PrivacyOfPeople::class);
+        $this->app->bindIf(CompanyDays::class, WeekdaysOnly::class);
         $this->app->bindIf(DaysOff::class, NoDaysOff::class);
         $this->app->bindIf(TaskTimes::class, NoTaskTimes::class);
         $this->app->bindIf(RatesSetByHand::class, NoRatesByHand::class);
@@ -90,13 +103,30 @@ class TimesheetsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // What a data reset counts and keeps of this module (S-1743).
-        $this->app->make(DataAreas::class)->add('time', ['time_entries', 'time_entry_changes', 'time_periods', 'timers', 'recurring_bookings', 'recurring_booking_answers', 'captured_times'], ['projects'], fn (): int => TimeEntry::query()->where('status', 'approved')->count());
+        $this->app->make(DataAreas::class)->add('time', ['time_entries', 'time_entry_changes', 'time_periods', 'timers', 'recurring_bookings', 'recurring_booking_answers', 'captured_times', 'utilization_targets'], ['projects'], fn (): int => TimeEntry::query()->where('status', 'approved')->count());
         Event::listen(BookingRoleGiven::class, fn (BookingRoleGiven $event) => $this->app->make(Timesheets::class)->joinRows($event->userId, $event->projectId));
         $this->app->make(UseCases::class)->add(new UseCase('timesheets.improve', 'financial', ['texts']));
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         $this->app->make(Actions::class)->add(BookTime::class);
         $this->app->make(Automations::class)->add('timesheets', TimesheetAutomation::class);
+        // S-2037: once the choice is kept, everybody hears of it, whichever page or call changed it.
+        Event::listen(SettingsSaving::class, function (SettingsSaving $saving): void {
+            $privacy = $this->app->make(PrivacyOfPeople::class);
+            if ($saving->component === 'timesheets') {
+                [$before, $least] = [$privacy->step(), $privacy->least()];
+                $tenant = $this->app->make(TenantContext::class)->current();
+                defer(fn () => $this->app->make(TenantContext::class)->run($tenant, function () use ($before, $least): void {
+                    $privacy = $this->app->make(PrivacyOfPeople::class);
+                    if ($privacy->step() !== $before) {
+                        $privacy->tell();
+                    } elseif ($privacy->least() < $least) {
+                        $privacy->tell(fewer: true);
+                    }
+                }));
+            }
+        });
+        OwnFigures::addTo($this->app->make(FigureList::class));
         $this->app->make(Dashboard::class)->step('timesheets', 'timesheets:dashboard.step', fn (): string => route('timesheets.index', absolute: false), fn (): bool => TimeEntry::query()->exists());
         $this->app->make(Dashboard::class)->add('timesheets', function (User $user): array {
             $cards = [];

@@ -27,6 +27,7 @@ final class NotificationTypes
         ['type' => 'core.account_connected', 'label' => 'core:notifications.types.account_connected', 'mandatory' => true],
         ['type' => 'core.security_notice', 'label' => 'core:notifications.types.security_notice', 'mandatory' => true],
         ['type' => 'core.update_failed', 'label' => 'core:notifications.types.update_failed', 'mandatory' => true],
+        ['type' => 'core.update_taken_back', 'label' => 'core:notifications.types.update_taken_back', 'mandatory' => true],
         ['type' => 'core.address_lost', 'label' => 'core:notifications.types.address_lost', 'mandatory' => false],
         ['type' => 'core.own_approval_ended', 'label' => 'core:notifications.types.own_approval_ended', 'mandatory' => false],
     ];

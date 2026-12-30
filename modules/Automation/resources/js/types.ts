@@ -5,7 +5,12 @@
 
 import { t } from '@/i18n/strings';
 
-export type Option = { value: string; text: string };
+export type Option = {
+    value: string;
+    text: string;
+    /** Of a customer: what amounts beside it are in. */
+    currency?: string;
+};
 
 /** One input of a trigger or a step. */
 export type Setting = {
@@ -22,13 +27,23 @@ export type Setting = {
         | 'choice'
         | 'choices'
         | 'query'
-        | 'steps';
+        | 'steps'
+        | 'list';
     required: boolean;
     options?: Option[];
     /** No words can be filled in here. */
     words?: false;
     /** The name of a value for the steps after this one. */
     keeps?: true;
+    /** The setting whose choice says the currency of this amount. */
+    currency_of?: string;
+    /** What an empty choice means. */
+    none?: string;
+    /** Counts only while the setting named first has one of these values. */
+    when?: [string, string[]];
+    /** How many entries a list can have, and what each of them holds. */
+    max?: number;
+    each?: Setting[];
 };
 
 /** What a condition can ask for where there is no query. */
@@ -68,6 +83,8 @@ export type Action = {
     label: string;
     items: string | null;
     settings: Setting[];
+    /** The rule has it, but this person may not use it. */
+    locked?: true;
 };
 
 export type Values = Record<string, unknown>;
@@ -121,10 +138,16 @@ export function blank(settings: Setting[]): Values {
     return Object.fromEntries(
         settings.map((s) => [
             s.key,
-            ['choices', 'steps'].includes(s.kind) ? [] : '',
+            ['choices', 'steps', 'list'].includes(s.kind) ? [] : '',
         ]),
     );
 }
+
+/** The settings that count with what is chosen in the others. */
+export const counting = (settings: Setting[], values: Values): Setting[] =>
+    settings.filter(
+        (s) => !s.when || s.when[1].includes(String(values[s.when[0]] ?? '')),
+    );
 
 /** The words of a trigger, and the values its steps keep, also those inside of other steps. */
 export function withKept(

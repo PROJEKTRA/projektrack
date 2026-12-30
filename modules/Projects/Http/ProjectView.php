@@ -162,6 +162,8 @@ final class ProjectView
                 'rates' => $inForce[$c->id] ?? null,
             ])->all(),
             'work_packages' => array_values($rows),
+            // Plan and actual of the whole project (S-1917).
+            'totals' => ['booked_minutes' => $this->time->minutesByProject([$project->id])[$project->id] ?? 0, ...$figures['project']],
             'wbs_seen' => WorkBreakdown::order($packages),
         ];
     }

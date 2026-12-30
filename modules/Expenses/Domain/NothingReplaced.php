@@ -11,7 +11,7 @@ use Modules\Expenses\Contracts\ReplacedExpenses;
 
 final class NothingReplaced implements ReplacedExpenses
 {
-    public function amounts(): array
+    public function amounts(bool $assigned = false): array
     {
         return [];
     }

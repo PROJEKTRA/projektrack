@@ -282,12 +282,16 @@ final class FileStore
             ->where('created_at', '>=', now()->subDay())
             ->sum('size_bytes');
 
-        // A workspace nobody pays for gets less, so that many of them do not fill the disk (SGN-3).
-        $quota = config()->integer('uploads.quota_tenant_mb', 10_240);
-        $quota = app(PlanLimit::class)->free() ? min($quota, config()->integer('uploads.quota_free_mb', 1_024)) : $quota;
-
-        return $tenantBytes + $size <= $quota * $mb
+        return $tenantBytes + $size <= $this->quotaMb() * $mb
             && $todayBytes + $size <= config()->integer('uploads.quota_user_daily_mb', 500) * $mb;
+    }
+
+    /** Storage of the company. A workspace nobody pays for gets less, so that many of them do not fill the disk (SGN-3). */
+    public function quotaMb(): int
+    {
+        $quota = config()->integer('uploads.quota_tenant_mb', 10_240);
+
+        return app(PlanLimit::class)->free() ? min($quota, config()->integer('uploads.quota_free_mb', 1_024)) : $quota;
     }
 
     /** The name shown and offered for download, without paths or control characters. */

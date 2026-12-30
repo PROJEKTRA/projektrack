@@ -216,6 +216,16 @@ export const USERS = {
         secret: 'LEAVEFROMTHERIGH',
         locale: 'ar',
     },
+    p34: {
+        email: 'e2e-p34@example.test',
+        secret: 'HOURSOFSOMEBODYA',
+        locale: 'bs',
+    },
+    p34ar: {
+        email: 'e2e-p34ar@example.test',
+        secret: 'HOURSFROMTHERIGH',
+        locale: 'ar',
+    },
     p35: {
         email: 'e2e-p35@example.test',
         secret: 'PRODUCTWITHAGOAL',
@@ -224,6 +234,16 @@ export const USERS = {
     p35ar: {
         email: 'e2e-p35ar@example.test',
         secret: 'PRODUCTFROMRIGHT',
+        locale: 'ar',
+    },
+    what: {
+        email: 'e2e-what@example.test',
+        secret: 'WHATISTHISTHINGA',
+        locale: 'bs',
+    },
+    whatar: {
+        email: 'e2e-whatar@example.test',
+        secret: 'WHATFROMTHERIGHT',
         locale: 'ar',
     },
     p16fa: {

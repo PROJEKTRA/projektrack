@@ -129,6 +129,7 @@
     "word.week.hours": "Horas",
     "word.week.to": "Semana hasta",
     "words": "Insertar:",
+    "words_customer": "El título de una tarea puede contener palabras de un cliente. Piense en quién lee lo que escribe esta regla.",
     "validation.attributes.query": "consulta",
     "validation.attributes.steps": "pasos",
     "validation.attributes.trigger": "desencadenante",
@@ -172,6 +173,8 @@
     "rights.logs_view": "Ver ejecuciones de reglas",
     "rights.logs_view_help": "Ver cuándo se ejecutó una regla, qué hizo y qué falló. También requiere «Ver reglas».",
     "unknown": "desconocido",
+    "role_has": "uno de estos",
+    "role_not": "ninguno de estos",
     "skip.right": "No se ejecutó: el propietario de la regla no puede ver lo que ocurrió.",
     "skip.query": "No se ejecutó: la tarea no cumple «{query}».",
     "skip.condition": "No se ejecutó: «{field} {asked}» no se cumple, el valor era: {value}.",
@@ -256,5 +259,12 @@
     "to_step": "Ir al paso",
     "word.release.day": "Día de la salida",
     "word.release.name": "Versión",
-    "word.release.product": "Producto"
+    "word.release.product": "Producto",
+    "locked": "Un paso que no puede usar",
+    "locked_hint": "Puede leer este paso, pero no usarlo. Se queda como está. Para guardar la regla hace falta alguien que pueda usar el paso, o hay que quitarlo.",
+    "locked_choice": "Elegido; el nombre lo ve quien puede usar este paso",
+    "errors.many_entries": "Aquí caben {limit} como máximo.",
+    "add_entry": "Añadir otro",
+    "entry": "N.º {n}",
+    "remove_entry": "Quitar el n.º {n}"
 }

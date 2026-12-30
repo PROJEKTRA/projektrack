@@ -129,6 +129,7 @@
     "word.week.hours": "Stunden",
     "word.week.to": "Woche bis",
     "words": "Einsetzen:",
+    "words_customer": "Der Titel eines Vorgangs kann Worte eines Kunden enthalten. Bedenken Sie, wer liest, was diese Regel schreibt.",
     "validation.attributes.query": "Abfrage",
     "validation.attributes.steps": "Schritte",
     "validation.attributes.trigger": "Auslöser",
@@ -172,6 +173,8 @@
     "rights.logs_view": "Läufe der Regeln ansehen",
     "rights.logs_view_help": "Sehen, wann eine Regel gelaufen ist, was sie getan hat und was fehlgeschlagen ist. Braucht auch „Regeln ansehen“.",
     "unknown": "nicht bekannt",
+    "role_has": "eine davon",
+    "role_not": "keine davon",
     "skip.right": "Nicht gelaufen: Der Besitzer der Regel darf nicht sehen, was geschehen ist.",
     "skip.query": "Nicht gelaufen: Der Vorgang passt nicht zu „{query}“.",
     "skip.condition": "Nicht gelaufen: „{field} {asked}“ trifft nicht zu, der Wert war: {value}.",
@@ -256,5 +259,12 @@
     "to_step": "Zum Schritt",
     "word.release.day": "Tag des Releases",
     "word.release.name": "Release",
-    "word.release.product": "Produkt"
+    "word.release.product": "Produkt",
+    "locked": "Ein Schritt, den Sie nicht verwenden dürfen",
+    "locked_hint": "Sie dürfen diesen Schritt lesen, aber nicht verwenden. Er bleibt, wie er ist. Speichern kann die Regel nur, wer den Schritt verwenden darf, oder der Schritt muss entfernt werden.",
+    "locked_choice": "Gewählt; den Namen sieht nur, wer den Schritt verwenden darf",
+    "errors.many_entries": "Hier sind höchstens {limit} möglich.",
+    "add_entry": "Weitere hinzufügen",
+    "entry": "Nr. {n}",
+    "remove_entry": "Nr. {n} entfernen"
 }

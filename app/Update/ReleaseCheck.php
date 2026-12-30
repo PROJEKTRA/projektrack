@@ -28,7 +28,7 @@ use Throwable;
  * has a key of core:updates.problem, which says what to do.
  *
  * @phpstan-type Problem array{key: string, args: array<string, int|string>}
- * @phpstan-type Result array{at: string, zip: string, stamp: string, from: string, to: string, problems: list<Problem>, migrations: int, minutes: int, closed: int, changed: array{known: bool, count: int, names: list<string>}}
+ * @phpstan-type Result array{at: string, zip: string, stamp: string, from: string, to: string, problems: list<Problem>, migrations: int, minutes: int, closed: int, notes?: array<string, string>, changed: array{known: bool, count: int, names: list<string>}}
  */
 final class ReleaseCheck
 {
@@ -40,6 +40,9 @@ final class ReleaseCheck
     public const string RUNNING_KEY = 'update.check.running';
 
     private const int NAMES = 20;
+
+    /** Bytes of the notes of all languages: the column of the result holds 65,535 on MySQL. */
+    private const int MAX_NOTES = 45_000;
 
     /** Far more than a release needs. */
     private const int MAX_ZIP = 500_000_000;
@@ -77,15 +80,6 @@ final class ReleaseCheck
         return $owner;
     }
 
-    /** The notes of the release in the folder, once it was checked, in this language or in English. */
-    public function news(string $locale): string
-    {
-        $package = ReleasePackage::newest(VersionList::folder());
-        $folder = 'resources/release-notes/'.implode('.', array_slice(explode('.', $package->version ?? ''), 0, 2)).'/';
-
-        return $package?->read($folder.$locale.'.md') ?? $package?->read($folder.'en.md') ?? '';
-    }
-
     /** @return Result|null the last result, as long as it is about the file that lies there now */
     public function last(): ?array
     {
@@ -119,13 +113,18 @@ final class ReleaseCheck
         $package = ReleasePackage::newest(VersionList::folder());
         $result = [
             'at' => CarbonImmutable::now('UTC')->toIso8601String(), 'zip' => $package === null ? '' : basename($package->zip), 'stamp' => $package === null ? '' : $this->stamp($package),
-            'from' => config()->string('app.version'), 'to' => $package->version ?? '', 'problems' => [], 'migrations' => 0, 'minutes' => 0, 'closed' => 0,
+            'from' => config()->string('app.version'), 'to' => '', 'problems' => [], 'migrations' => 0, 'minutes' => 0, 'closed' => 0, 'notes' => [],
             'changed' => ['known' => false, 'count' => 0, 'names' => []],
         ];
+        $genuine = $package?->genuine() ?? false;
+        if ($package !== null && $genuine) {
+            // Kept with the result: the page says nothing of a file that is not genuine, and never opens it.
+            $result = ['to' => $package->version, 'notes' => $this->notes($package)] + $result;
+        }
         $problem = match (true) {
             config('database.connections.'.config()->string('database.default').'.driver') === 'pgsql' => 'postgresql',
             $package === null => 'none',
-            ! $package->genuine() => 'unsigned',
+            ! $genuine => 'unsigned',
             default => $this->fits($package),
         };
         if ($problem !== null) {
@@ -149,6 +148,25 @@ final class ReleaseCheck
             'closed' => 2 + intdiv($database, 50_000_000),
             'changed' => $this->changed(),
         ] + $result;
+    }
+
+    /** @return array<string, string> the notes of this version by language */
+    private function notes(ReleasePackage $package): array
+    {
+        $folder = 'resources/release-notes/'.implode('.', array_slice(explode('.', $package->version), 0, 2)).'/';
+        $notes = [];
+        $left = self::MAX_NOTES;
+        // English first: it stands in for a language that has none, or no room.
+        foreach (array_unique(['en', ...array_map(basename(...), glob(lang_path('*'), GLOB_ONLYDIR) ?: [])]) as $locale) {
+            $text = mb_scrub($package->read($folder.$locale.'.md', self::MAX_NOTES) ?? '');
+            $size = strlen(json_encode($text, JSON_THROW_ON_ERROR));
+            if ($text !== '' && $size <= $left) {
+                $notes[$locale] = $text;
+                $left -= $size;
+            }
+        }
+
+        return $notes;
     }
 
     private function fits(ReleasePackage $package): ?string
@@ -177,8 +195,9 @@ final class ReleaseCheck
         if ($this->place->freeSpace() < $need) {
             $problems[] = $this->problem('space', ['need' => (int) ceil($need / 1_000_000), 'have' => intdiv($this->place->freeSpace(), 1_000_000)]);
         }
-        if (! $this->place->startsProcess()) {
-            $problems[] = $this->problem('process');
+        $missing = $this->place->missing();
+        if ($missing !== [] || ! $this->place->startsProcess()) {
+            $problems[] = $this->problem('process', ['name' => implode(', ', $missing ?: ['proc_open'])]);
         }
         if (str_replace('\\', '/', storage_path()) !== str_replace('\\', '/', $this->place->base.'/storage')) {
             $problems[] = $this->problem('storage');
@@ -225,7 +244,10 @@ final class ReleaseCheck
     private function installation(array $schema): array
     {
         $problems = [];
-        if (! in_array(config('database.connections.'.config()->string('database.default').'.driver'), ['mysql', 'mariadb', 'sqlite'], true)) {
+        $driver = config('database.connections.'.config()->string('database.default').'.driver');
+        // A database that is a file in a folder of the program would change places with that folder.
+        $file = str_replace('\\', '/', $driver === 'sqlite' ? DB::connection()->getDatabaseName() : '');
+        if (! in_array($driver, ['mysql', 'mariadb', 'sqlite'], true) || (str_starts_with($file, $this->place->base.'/') && ! str_starts_with($file, $this->place->base.'/storage/'))) {
             $problems[] = $this->problem('database');
         }
         $tables = $this->doctor->transactions();
@@ -298,27 +320,34 @@ final class ReleaseCheck
         $list = $this->versions->on() ? $this->versions->read()['list'] : null;
         $newest = $list === null ? null : ($this->versions->newer($list)[0] ?? null);
         $here = ReleasePackage::newest(VersionList::folder());
-        if ($newest === null || $newest['files'] === null || ($here !== null && version_compare($here->version, $newest['version'], '>='))) {
+        // A file that is not genuine does not count: a bad one would keep every later version away.
+        if ($newest === null || $newest['files'] === null || ($here !== null && version_compare($here->version, $newest['version'], '>=') && $here->genuine())) {
             return;
         }
         $names = ['projektrack-'.$newest['version'].'.zip', 'SHA256SUMS', 'SHA256SUMS.sig'];
+        // Beside the others under their own names, until it is known that they are genuine.
+        $parts = VersionList::folder().'/fetched';
         try {
+            File::deleteDirectory($parts);
+            File::makeDirectory($parts, 0700);
             foreach ($names as $name) {
                 $most = str_ends_with($name, '.zip') ? self::MAX_ZIP : VersionList::MAX_BYTES;
-                $part = VersionList::folder().'/'.$name.'.part';
-                $this->http->withUserAgent('updates')->withoutRedirecting()->connectTimeout(10)->timeout(900)->withOptions(VersionList::atMost($most))->sink($part)->get($newest['files'].'/'.$name)->throw();
-                if (filesize($part) > $most) {
-                    throw new RuntimeException('More than there may be.');
+                $part = $parts.'/'.$name;
+                $answer = $this->http->withUserAgent('updates')->withoutRedirecting()->connectTimeout(10)->timeout(900)->withOptions(VersionList::atMost($most))->sink($part)->get($newest['files'].'/'.$name);
+                if ($answer->status() !== 200 || filesize($part) > $most) {
+                    throw new RuntimeException('Not the file, or more than there may be.');
                 }
             }
+            if (ReleasePackage::newest($parts)?->genuine() !== true) {
+                throw new RuntimeException('Not genuine.');
+            }
             foreach (array_reverse($names) as $name) {
-                rename(VersionList::folder().'/'.$name.'.part', VersionList::folder().'/'.$name);
+                rename($parts.'/'.$name, VersionList::folder().'/'.$name);
             }
         } catch (Throwable) {
-            // Then the files are put there by hand; the check says that there are none.
-            foreach ($names as $name) {
-                @unlink(VersionList::folder().'/'.$name.'.part');
-            }
+            // Then the files are put there by hand, or the next check fetches them again.
+        } finally {
+            File::deleteDirectory($parts);
         }
     }
 

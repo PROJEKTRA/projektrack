@@ -705,7 +705,7 @@ erDiagram
 | text_blocks | Used by quotes, invoices, emails. | 0.10 |
 | document_deliveries | Index `(tenant_id, document_type, document_id)`. | 0.9 |
 | shared_links | Token at least 128 bits, only the hash is stored. Default expiry 30 days. `purpose` = report_signoff, quote_acceptance, roadmap, portal_invite, download, csat. | 0.9 |
-| second_looks | Questions to a second person before a quote or an invoice goes out (S-1890, S-1891): `record_type`, `record_id`, `action` (send, finalize, cancel, credit), `mark` (hash of what was shown), amount, `status` (open, approved, refused, replaced), who asked and answered, `used_at`. `details` and `reason` are encrypted. A yes counts once. | 0.33 |
+| second_looks | Questions to a second person before a quote or an invoice goes out (S-1890, S-1891): `record_type`, `record_id`, `action` (send, finalize, cancel, credit), `version` of a quote, `mark` (hash of what was shown), amount, `status` (open, approved, refused, replaced), who asked and answered, `used_at`. `details` and `reason` are encrypted. A yes counts once. | 0.33 |
 | api_tokens | Personal access tokens with scopes. 0.9 uses the token library's column names: `token` (SHA-256 of the secret, unique), `abilities` (scopes), `tokenable` (the user); revoking deletes the row (audited), so there is no `revoked_at` (S-0913). | 0.9 |
 | oauth_clients, oauth_grants | Apps, ecosystem plugins, MCP clients. | 1.0 |
 | webhooks, webhook_deliveries | HMAC-signed; SSRF-checked target; exponential retry; disabled after repeated failure. | 1.0 |
@@ -719,7 +719,8 @@ erDiagram
 | Table | What | Story |
 |---|---|---|
 | users | `skills`, `languages` (lists of words, part of the personal export, emptied when a person is anonymised), `compact` (the display of the person on every device). | S-1813, S-1816 |
-| departments | `name` (unique per tenant), `lead_id`; `users.department_id` puts a person into one at most. Kept in place of `user_groups` for this: a person has one department, and it gives no right. Deleting one empties the column. | S-1855 |
+| departments | `name` (unique per tenant), `lead_id`; `users.department_id` puts a person into one at most. Kept in place of `user_groups` for this: a person has one department, and it gives no right but one: its lead may see the utilization of the team (S-2036). Deleting one empties the column. | S-1855 |
+| department_stays | Since when a person is in which department, or in none: `user_id`, `department_id` (nullable, without a foreign key, as one that was deleted stays for the months before), `valid_from`; unique `(tenant_id, user_id, valid_from)`. Only `Departments::move()` writes it; the utilization of teams reads it (S-2036). | 0.34 |
 | brand_profiles | `logo_light`: a light ground behind the logo on the dark sidebar. | S-1820 |
 | project_checks | The points to settle before a project starts, in order, with who settled them and when. `projects.checks_closed_at` closes the list. | S-1805 |
 | project_fields, project_field_values | `object` = project, work_package or contract; a value belongs to exactly one of the three (`project_id`, `work_package_id`, `contract_id`). | S-1811, S-1812 |
@@ -1096,7 +1097,8 @@ erDiagram
 | project_members | Unique `(project_id, user_id, project_role_id)`. | 0.9 |
 | contracts | Unique `(tenant_id, number)`. `contract_type` = framework, call_off, time_and_material, fixed_price, hour_package, retainer, maintenance. Default thresholds 70/90/100. | 0.9 |
 | client_roundings | Unique `(tenant_id, company_id)`; null is as the company, whose rule is a setting (`projects.rounding_minutes`, `projects.minimum_minutes`). On `contracts` null is as the client. The rule that counted is frozen on `time_entries` at the first approval (S-1836). Always rounded up. | 0.27 |
-| time_entry_changes | Minutes that came to or went from a day after it was over: `project_id`, `cell`, `work_date`, `minutes`, `entered_at`, `changed_at`. `cell` is a hash of person, work package, day and job role: it names nobody, but who knows the ids can work it out, so the rows count as personal data. No text and no reason. Goes with the project and with the data reset (S-1848). | 0.28 |
+| time_entry_changes | Minutes that came to or went from a day after it was over: `project_id`, `cell`, `place`, `work_date`, `minutes`, `entered_at`, `changed_at`. `cell` is a hash of person, work package, day and job role, `place` the same without the job role (S-2041, null in older rows), by which changes are added up: they name nobody, but who knows the ids can work it out, so the rows count as personal data. No text and no reason. Goes with the project and with the data reset (S-1848). | 0.28 |
+| utilization_targets | Unique `(tenant_id, scope)`; `scope` is the id of a department or `company`. `percent` is the target of the share of hours for customers, 1 to 100; no row means no target (S-2036). | 0.34 |
 | service_categories | Unique `(tenant_id, key)`; a row only once the company changed the list, what ships is in the code. `rate_class` goes to the invoice lines made from time. | 0.27 |
 | contract_role_quotas | Unique `(tenant_id, contract_id, job_role_id, period)`; `period` = month, quarter, term. `told` = first day of a period to the highest percentage told for it. The job role is kept while a row names it (S-1841). | 0.28 |
 | contract_budget_alerts | Unique `(tenant_id, contract_id, budget, threshold_pct)`, `budget` = hours, money (notices), hours_rules, money_rules (automation): each alert fires once. | 0.9 |
@@ -1104,7 +1106,7 @@ erDiagram
 | milestones | | 0.9 (list), 1.0 (Gantt) |
 | plan_dependencies | Unique `(tenant_id, project_id, predecessor, successor)`, both as `type:id` (package, milestone, issue; no foreign key, what is gone is left out); cycle check in the domain. FS, SS, FF, SF with lead/lag in calendar days, as a plan knows days and no hours. Nothing is moved by a dependency before 1.2; one that does not hold is marked. | 1.0 |
 | baselines, baseline_items | Immutable once captured. | 1.2 |
-| resource_assignments | Capacity planning per period. | 1.2 |
+| planning_allocations, planning_days | Built 30.12.2026 (S-1926): hours of a person on a work package from a first to a last day, in all (`minutes`) or as entered for each week (`minutes_per_week`), tentative or confirmed, with the minutes of each day as they were spread when somebody saved them. Nothing moves them later. `user_id` is null when the account was deleted, `left_on` keeps the last day then; hours after a person left are counted as open when they are read, evenly over the working days of the company. `lock_version` refuses a change of what somebody else changed meanwhile. Unique `(tenant_id, allocation_id, day)`; index `(tenant_id, project_id, end_date)`, `(tenant_id, user_id, end_date)`, `(tenant_id, day)`. | 0.34 |
 | project_templates | Templates of the company only; the shipped ones are JSON files in `modules/Projects/resources/templates`. `payload` = format 1: name and description (a text, or texts by language), packages, milestones, dependencies, days counted in working days, and a part per module (tasks and board, rules). Portable as a file; read with care when a project is made, never trusted. A project does not point back to its template. | 1.0 |
 | checklists | `owner_type` = tenant (getting started), project (kickoff), user (welcome). | 0.9 |
 
@@ -2575,8 +2577,7 @@ erDiagram
 
 ## 15. Automation, approvals and SLA
 
-Built in 1.0 (see the amendment of ADR-0007): `automation_rules` (`project_id` empty = whole company, `trigger`, `owner_id`, `runs_as_id` (a service account in place of the owner, without a foreign key so that a rule stops when it is gone), `enabled`, `paused`, `next_run_at`), `automation_rule_versions` (`definition` as JSON, immutable) and `automation_runs` (status, item, `item_id` since 0.33, log, steps left, `resume_at`, chain). `automation_heard` keeps what happened for 30 days, encrypted, so that a rule can be tried on it (S-2015). Runs, waits, logs and counters of the plan below are one table, `automation_runs`. Templates are shipped with the modules. Business adds `automation_connections` (webhooks in and out; secret encrypted, token as SHA-256), `automation_approvals`, `automation_approval_votes` and `automation_accounts` (the users of the kind Service that rules may run as, S-2006). The other tables are planned.
-
+Built in 1.0 (see the amendment of ADR-0007): `automation_rules` (`project_id` empty = whole company, `trigger`, `owner_id`, `runs_as_id` (a service account in place of the owner, without a foreign key so that a rule stops when it is gone), `enabled`, `paused`, `next_run_at`), `automation_rule_versions` (`definition` as JSON, immutable; `scope` since 0.33: the project the version was written for or "company", empty where that is not known) and `automation_runs` (status, item, `item_id` and `about` (trigger and record of another rule its texts tell of) since 0.33, log, steps left, `resume_at`, chain). `automation_heard` keeps what happened for 30 days, at most the newest 1,000 of each trigger, encrypted, so that a rule can be tried on it (S-2015). Runs, waits, logs and counters of the plan below are one table, `automation_runs`. Templates are shipped with the modules. Business adds `automation_connections` (webhooks in and out; secret encrypted, token as SHA-256), `automation_approvals` (`position` = the step that waits, `attempt` = it began anew, `plan` = all steps, encrypted, `sends_hash`, the item it is about, `started_by`, S-1909, `about`: trigger and record of the rule that asked; deleted a year after the answer), `automation_approval_votes` (one for each person, step and attempt, with the hash of what was shown and `decided_by` for a deputy), `automation_questions` (what a contact of a customer was asked and said, S-2000: text as shown, encrypted, with `shown_hash`; `ended_at` when the contact is gone; no foreign key to the contact; when the contact is erased an answer stays without name, address and words) and `automation_accounts` (the users of the kind Service that rules may run as, S-2006). The other tables are planned. 
 ```mermaid
 erDiagram
     automation_rules {
@@ -2783,12 +2784,16 @@ Built in 0.32 (S-1893 to S-1896, S-1970 to S-1994, ADR-0012), smaller than the t
 | service_hours | When the service works: time zone, seven days with their spans in minutes of the day, region of public holidays, own days. |
 | service_target_sets | Minutes to the first reply and the solution by priority, for all, a customer or a contract (`scope`). Unique `(tenant_id, scope)`. |
 | service_clocks | Two for each request with targets: target, minutes used before it was started last, since when it runs, when it warns and is due, when it was missed and when it ended. Counted, never ticked (ADR-0007, 13). |
-| service_requests | Number, customer, contact, requester, subject, answers with the question as it was worded, channel, public status, and the task (`issue_id`, null while it waits for a project). `agreement` keeps the targets it arrived with, `said_solved_at` when the customer said it is solved while staff still have something to enter, `follows_id` the closed request it is about. Unique `(tenant_id, number)` and `(tenant_id, sent_key)`. |
+| service_requests | Number, customer, contact, requester, subject, answers with the question as it was worded, channel, public status, and the task (`issue_id`, null while it waits for a project). `agreement` keeps the targets it arrived with, `said_solved_at` when the customer said it is solved while staff still have something to enter, `follows_id` the closed request it is about, `contract_id` the contract of the package it was put into: only another one changes its targets. Unique `(tenant_id, number)` and `(tenant_id, sent_key)`. |
 | service_messages | What both sides wrote. Append-only: only the text can be removed, with who and when. Notes of staff are comments of the task and never here. |
 | service_message_files | Files of a message; the file itself is in `files`. |
 | service_events | History of a request for staff. Append-only, without texts of customers. |
-| service_mails | One mail to one address: kind, language, queued, sent or failed. |
-| service_mail_stops | Which mails an address does not want: of one request, of one kind, or all. |
+| service_mails | One mail to one address: kind, language, queued, sent or failed, and the hash of the key an answer is known by. |
+| service_mail_stops | Which mails an address does not want: of one request, of one kind, or all; also that a mail to it came back. |
+| service_mailboxes | A mailbox that is read for requests: server, user name, encrypted password, address, kind of request, how far it was read, last error, state of the test mail. |
+| service_inbound_mails | One mail that came in and what became of it. Sender, subject and text are encrypted and stand here only while it waits for a person; the row goes after 90 days. Unique `(tenant_id, mail_key)`, a hash of the mail, so that it counts once. |
+| service_inbound_files | Files of a mail that waits; the file itself is in `files`. |
+| service_blocked_senders | An address, or a domain with all unknown senders, whose mails are spam. |
 
 Target model:
 

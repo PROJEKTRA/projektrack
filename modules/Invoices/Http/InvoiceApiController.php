@@ -199,7 +199,7 @@ class InvoiceApiController extends Controller
         return response()->json([
             'problems' => $preview['problems'],
             'problem_details' => $invoices->problems($model, $preview),
-            'warnings' => $preview['warnings'],
+            'warnings' => [...$preview['warnings'], ...($invoices->agreedTime($model) === null ? [] : ['agreed_time'])],
             'notices' => $invoices->noticeTexts($preview),
             'totals' => $totals === null ? null : ['currency' => $model->currency, 'net_minor' => $totals->netMinor, 'tax_minor' => $totals->taxMinor, 'gross_minor' => $totals->grossMinor(), 'groups' => $totals->groups],
             'to_pay_minor' => $preview['rest']['gross_minor'] ?? $totals?->grossMinor(),
@@ -686,7 +686,7 @@ class InvoiceApiController extends Controller
     }
 
     #[ApiOperation(
-        summary: 'Approve or refuse what somebody else asked for. A changed draft has to be asked for again, and nobody approves what they wrote, changed last or asked for. Not for tokens of an app: a person decides.',
+        summary: 'Approve or refuse what somebody else asked for. A changed draft has to be asked for again, and nobody approves what they wrote, changed or asked for. Not for tokens of an app: a person decides.',
         scope: 'invoices:issue',
         permission: 'invoices.approve',
         response: self::INVOICE,

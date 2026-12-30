@@ -7,6 +7,7 @@
 
 use App\Http\Middleware\SetSecurityHeaders;
 use App\Models\AuditEntry;
+use App\Models\BrandProfile;
 use App\Models\SharedLink;
 use App\Models\SharedLinkAccess;
 use App\Models\StoredFile;
@@ -233,6 +234,15 @@ it('never resolves a link on another tenant\'s host', function () {
 
     $this->get("http://other.test/s/{$token}")->assertNotFound();
     $this->get("http://localhost/s/{$token}")->assertOk();
+});
+
+it('S-1884 names the legal notice of the company the page belongs to, of no other', function () {
+    BrandProfile::query()->create(['legal_notice_url' => 'https://example.com/notice', 'help_address' => 'help@example.com']);
+    $token = share(['download'], password: 'correct horse battery')['token'];
+    Tenant::factory()->withDomain('other.test')->create();
+
+    $this->get("/s/{$token}")->assertInertia(fn (AssertableInertia $page) => $page->component('shared/Unlock')->where('brand.links.legalNotice', 'https://example.com/notice')->where('brand.links.help', null));
+    $this->get('http://other.test/login')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('brand.links.legalNotice', null));
 });
 
 it('asks for the password before anything is shown', function () {

@@ -28,7 +28,7 @@ class AbsenceApiController extends Controller
     private const array TEAM = ['type' => 'object', 'required' => ['more', 'days', 'people'], 'properties' => [
         'more' => ['type' => 'boolean'],
         'days' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['date', 'weekend', 'planned', 'there'], 'properties' => ['date' => ['type' => 'string', 'format' => 'date'], 'weekend' => ['type' => 'boolean'], 'planned' => ['type' => 'integer'], 'there' => ['type' => 'integer']]]],
-        'people' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'name'], 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string'], 'months' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['month', 'away', 'elsewhere', 'waiting'], 'properties' => ['month' => ['type' => 'string'], 'away' => ['type' => 'object', 'additionalProperties' => ['type' => 'integer']], 'elsewhere' => ['type' => 'object', 'description' => 'Work from another place, on a journey or in a training: no days absent.', 'additionalProperties' => ['type' => 'integer']], 'waiting' => ['type' => 'integer'], 'minutes' => ['type' => 'integer', 'description' => 'Absences by the hour'], 'waiting_minutes' => ['type' => 'integer']]]]]]],
+        'people' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'name'], 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string'], 'hours' => ['type' => 'object', 'description' => 'Minutes to work in the period shown without ("full") and with ("free") approved absences, not in the view of a year; "assumed" when some of the days count with eight hours because no working time is set. Only of the token user and with the right to see the sort of an absence.', 'required' => ['full', 'free', 'assumed'], 'properties' => ['full' => ['type' => 'integer'], 'free' => ['type' => 'integer'], 'assumed' => ['type' => 'boolean']]], 'months' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['month', 'away', 'elsewhere', 'waiting'], 'properties' => ['month' => ['type' => 'string'], 'away' => ['type' => 'object', 'additionalProperties' => ['type' => 'integer']], 'elsewhere' => ['type' => 'object', 'description' => 'Work from another place, on a journey or in a training: no days absent.', 'additionalProperties' => ['type' => 'integer']], 'waiting' => ['type' => 'integer'], 'minutes' => ['type' => 'integer', 'description' => 'Absences by the hour'], 'waiting_minutes' => ['type' => 'integer']]]]]]],
     ]];
 
     private const array ROW = [
@@ -97,7 +97,7 @@ class AbsenceApiController extends Controller
         return response()->json(['id' => $row->id, 'deputy_id' => $row->deputy_id]);
     }
 
-    #[ApiOperation(summary: 'A month ("month", YYYY-MM, "this" or "last", default this one) of the people the token user may see; with "view=quarter" that month and the two after it, with "view=year" its year with the half days of each month in place of the single days; with "project_id" only the members of a project the token user may choose, with "department_id" only the people of a department. "planned" and "there" of a day are half days: who would work and who does. The type is "absent" unless the token user may know it, and then every absence counts as not there.', scope: 'absences:read', permission: 'absences.request', response: self::TEAM, notFound: true, tag: 'absences')]
+    #[ApiOperation(summary: 'A month ("month", YYYY-MM, "this" or "last", default this one) of the people the token user may see; with "view=quarter" that month and the two after it, with "view=year" its year with the half days of each month in place of the single days; with "project_id" only those who were in a project the token user may choose, on their days in it, with "department_id" only the people of a department. "planned" and "there" of a day are half days: who would work and who does. The type is "absent" unless the token user may know it, and then every absence counts as not there.', scope: 'absences:read', permission: 'absences.request', response: self::TEAM, notFound: true, tag: 'absences')]
     public function team(Request $request, TeamCalendar $team, WorkCalendar $calendar): JsonResponse
     {
         $user = $this->currentUser($request);
@@ -153,7 +153,7 @@ class AbsenceApiController extends Controller
     )]
     public function updatePerson(Request $request, string $person, Absences $absences, AuditLog $audit): JsonResponse
     {
-        $user = User::query()->whereNull('anonymized_at')->findOrFail($person);
+        $user = User::query()->whereNull('anonymized_at')->whereNotIn('user_type', ['portal', 'service'])->findOrFail($person);
         $year = AllowanceController::save($request, $user, $this->currentUser($request), $audit);
 
         return response()->json($absences->balance($user->id, $year));

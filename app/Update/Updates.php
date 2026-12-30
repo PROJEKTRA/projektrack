@@ -10,6 +10,7 @@ namespace App\Update;
 use App\Doctor\Doctor;
 use App\Http\Middleware\SetSecurityHeaders;
 use App\Models\User;
+use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use RuntimeException;
@@ -47,21 +48,43 @@ final class Updates
     /** The scheduler takes it up within a minute. */
     public function request(User $by, string $to): void
     {
-        if (self::active($this->place)) {
-            throw new RuntimeException('running');
-        }
-        $this->forget();
-        $this->write([
-            'id' => gmdate('Ymd-His').'-'.bin2hex(random_bytes(3)),
-            'from' => config()->string('app.version'),
-            'to' => $to,
-            'phase' => 'requested',
-            'by' => $by->id,
-            'requested' => time(),
-            // For this update only: with it the update gets through the page for maintenance.
-            'code' => bin2hex(random_bytes(32)),
-            'url' => $this->doctor->defaultBase(),
-        ]);
+        $this->alone(function () use ($by, $to): void {
+            if (self::active($this->place)) {
+                throw new RuntimeException('running');
+            }
+            $this->clear();
+            $this->write([
+                'id' => gmdate('Ymd-His').'-'.bin2hex(random_bytes(3)),
+                'from' => config()->string('app.version'),
+                'to' => $to,
+                'phase' => 'requested',
+                'by' => $by->id,
+                'requested' => time(),
+                // For this update only: with it the update gets through the page for maintenance.
+                'code' => bin2hex(random_bytes(32)),
+                'url' => $this->doctor->defaultBase(),
+            ]);
+        });
+    }
+
+    /**
+     * Takes back a request that nobody has begun with.
+     *
+     * @return array{from: string, to: string}
+     */
+    public function withdraw(): array
+    {
+        return $this->alone(function (): array {
+            $state = self::state($this->place);
+            if ($state === null || $state['phase'] !== 'requested' || ! is_string($state['from']) || ! is_string($state['to'])) {
+                throw new RuntimeException('running');
+            }
+            foreach (['due', 'state.json'] as $file) {
+                @unlink($this->place->work().'/'.$file);
+            }
+
+            return ['from' => $state['from'], 'to' => $state['to']];
+        });
     }
 
     /**
@@ -83,10 +106,10 @@ final class Updates
     /** Asks for the way back after people have worked. */
     public function takeBack(): void
     {
-        if ($this->last() === null) {
-            throw new RuntimeException('There is nothing to go back to.');
-        }
-        $this->write(['phase' => 'back', 'by_hand' => true, 'attempts' => 0, 'started' => time()] + (self::state($this->place) ?? []));
+        $this->alone(function (): void {
+            $last = $this->last() ?? throw new RuntimeException('There is nothing to go back to.');
+            $this->write(['phase' => 'back', 'by_hand' => true, 'since' => $last['since'], 'attempts' => 0, 'started' => time()] + (self::state($this->place) ?? []));
+        });
     }
 
     /**
@@ -117,8 +140,17 @@ final class Updates
         File::replace($work.'/entries.json', json_encode($this->entries($work.'/new'), JSON_THROW_ON_ERROR), 0600);
     }
 
-    /** Deletes the version before, the snapshot and its key: there is no way back any more. */
+    /** Deletes the version before, the snapshot, its key and what the update said: there is no way back any more. */
     public function forget(): void
+    {
+        $this->alone(function (): void {
+            $this->clear();
+            @unlink($this->log());
+        });
+    }
+
+    /** As forget(), for the update itself, which holds the lock; what it said is still to be read. */
+    public function clear(): void
     {
         $state = self::state($this->place);
         if (self::active($this->place) && $state !== null && ! in_array($state['phase'], ['failed', 'committed'], true)) {
@@ -127,6 +159,7 @@ final class Updates
         if ($state !== null && is_string($state['id'])) {
             $this->snapshot->forget($state['id']);
         }
+        $this->snapshot->sweep();
         foreach (['new', 'old', 'work', 'trash'] as $folder) {
             File::deleteDirectory($this->place->work().'/'.$folder);
         }
@@ -135,12 +168,49 @@ final class Updates
     /** After 24 hours, also what a stopped one left behind. */
     public function forgetOld(): void
     {
-        if (self::active($this->place) || $this->last() !== null) {
-            return;
+        try {
+            $this->alone(function (): void {
+                if (self::active($this->place) || $this->last() !== null) {
+                    return;
+                }
+                $this->clear();
+                foreach ([...(glob(Snapshot::folder().'/*.ptkbak*') ?: []), ...(glob(Snapshot::folder().'/*.key') ?: []), ...(glob(Snapshot::folder().'/*.since') ?: [])] as $file) {
+                    @unlink($file);
+                }
+                // The mail about a failed update names it.
+                if ((int) @filemtime($this->log()) < now()->subHours(self::HOURS)->getTimestamp()) {
+                    @unlink($this->log());
+                }
+            });
+        } catch (RuntimeException) {
+            // An update runs now.
         }
-        $this->forget();
-        foreach ([...(glob(Snapshot::folder().'/*.ptkbak*') ?: []), ...(glob(Snapshot::folder().'/*.key') ?: [])] as $file) {
-            @unlink($file);
+    }
+
+    /** What an update said; a message of the database can quote a value. */
+    private function log(): string
+    {
+        return storage_path('logs/update.log');
+    }
+
+    /**
+     * While no update works and none begins (run.php holds the same lock).
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $do
+     * @return T
+     */
+    private function alone(Closure $do): mixed
+    {
+        $lock = @fopen($this->place->work().'/lock', 'c');
+        if ($lock === false || ! flock($lock, LOCK_EX | LOCK_NB)) {
+            throw new RuntimeException('running');
+        }
+        try {
+            return $do();
+        } finally {
+            fclose($lock);
         }
     }
 

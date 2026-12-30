@@ -378,7 +378,7 @@ class QuoteController extends Controller
     {
         $looks = app(SecondLooks::class);
 
-        return ['needed' => $quotes->needsLook($quote, $version), 'answers' => $looks->history('quotes', $quote, $user, $looks->on('quotes') ? $quotes->authors($quote) : [], $version->isDraft() ? ['send' => $quotes->seen($quote, $version)] : [])];
+        return ['needed' => $quotes->needsLook($quote, $version), 'answers' => $looks->history('quotes', $quote, $user, $looks->on('quotes') ? $quotes->authors($quote) : [], $version->isDraft() ? ['send' => $quotes->markOf($quote, $version)] : [])];
     }
 
     /** A link to hand over in another way; shown once. */

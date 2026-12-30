@@ -151,12 +151,13 @@ final readonly class TasksForModules implements Tasks
         $this->issues->attach(Issue::query()->findOrFail($id), $file, $actor);
     }
 
-    public function forget(string $id, string $written, string $title, User $author): void
+    public function forget(string $id, string $written, string $title, User $author, ?string $label = null): void
     {
         $issue = Issue::query()->withTrashed()->find($id);
         if ($issue === null) {
             return;
         }
+        app(IssueTimes::class)->retitle($issue, $written, $title, $label);
         $events = IssueEvent::query()->where('issue_id', $id)->where(fn ($q) => $q->where('field', 'title')->orWhere('field', 'like', 'field:%'))->get();
         $gone = ['title' => [$written]];
         foreach ($events as $event) {

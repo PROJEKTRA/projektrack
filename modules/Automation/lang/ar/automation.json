@@ -129,6 +129,7 @@
     "word.week.hours": "الساعات",
     "word.week.to": "الأسبوع إلى",
     "words": "تعبئة:",
+    "words_customer": "قد يحتوي عنوان المهمة على كلام عميل. فكّر فيمن يقرأ ما تكتبه هذه القاعدة.",
     "validation.attributes.query": "الاستعلام",
     "validation.attributes.steps": "الخطوات",
     "validation.attributes.trigger": "المشغّل",
@@ -172,6 +173,8 @@
     "rights.logs_view": "عرض عمليات تشغيل القواعد",
     "rights.logs_view_help": "معرفة متى عملت القاعدة وما فعلته وما فشل. يتطلب أيضًا «عرض القواعد».",
     "unknown": "غير معروف",
+    "role_has": "واحد منها",
+    "role_not": "لا شيء منها",
     "skip.right": "لم تعمل: لا يحق لمالك القاعدة رؤية ما حدث.",
     "skip.query": "لم تعمل: المهمة لا تطابق «{query}».",
     "skip.condition": "لم تعمل: الشرط «{field} {asked}» غير متحقق، وكانت القيمة: {value}.",
@@ -256,5 +259,12 @@
     "to_step": "الانتقال إلى الخطوة",
     "word.release.day": "يوم الإصدار",
     "word.release.name": "الإصدار",
-    "word.release.product": "المنتج"
+    "word.release.product": "المنتج",
+    "locked": "خطوة لا يجوز لك استخدامها",
+    "locked_hint": "يمكنك قراءة هذه الخطوة لكن لا يمكنك استخدامها. تبقى كما هي. لحفظ القاعدة يجب أن يفعل ذلك من يجوز له استخدام الخطوة، أو يجب حذف الخطوة.",
+    "locked_choice": "تم الاختيار؛ الاسم لمن يجوز له استخدام هذه الخطوة",
+    "errors.many_entries": "الحد الأقصى هنا هو {limit}.",
+    "add_entry": "إضافة أخرى",
+    "entry": "رقم {n}",
+    "remove_entry": "إزالة رقم {n}"
 }
