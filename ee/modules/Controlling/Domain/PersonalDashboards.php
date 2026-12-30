@@ -31,7 +31,9 @@ final class PersonalDashboards implements PersonalRecords
 
     public function forget(User $person, string $former): void
     {
-        OwnDashboard::query()->where('owner_id', $person->id)->delete();
+        // A shared one stays for the others (S-1922); who manages the settings can take it over or remove it.
+        OwnDashboard::query()->where('owner_id', $person->id)->whereNotIn('id', DashboardShare::query()->select('dashboard_id'))->delete();
+        DashboardShare::query()->where('user_id', $person->id)->delete();
         DashboardUse::query()->where('user_id', $person->id)->delete();
     }
 }

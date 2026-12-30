@@ -56,6 +56,7 @@ const props = defineProps<{
     /** Dashboards of the person beside this page (S-2048); null without them. */
     boards?: {
         boards: { name: string; href: string }[];
+        shared: string | null;
         arrange: string | null;
     } | null;
 }>();
@@ -172,7 +173,10 @@ defineOptions({
             </div>
         </div>
 
-        <DashboardTabs v-if="boards?.boards.length" :boards="boards" />
+        <DashboardTabs
+            v-if="boards && (boards.boards.length || boards.shared)"
+            :boards="boards"
+        />
 
         <DashboardActions :actions="actions" />
 

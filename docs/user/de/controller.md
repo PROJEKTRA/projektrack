@@ -409,6 +409,19 @@ Die **Startseite** ist für alle gleich und zeigt, was heute auf Sie wartet. Ein
 
 Jede Karte wird für den, der hinsieht, neu gerechnet, mit den Rechten in diesem Moment. Verlieren Sie ein Recht, ist die Karte einfach weg; mit dem Recht kommt sie zurück. **Nicht bekannt** heißt, dass etwas fehlt, zum Beispiel ein Eintrag ohne Satz, und nie null. Beträge in zwei Währungen werden nie addiert. Der Blick auf Zahlen einzelner Personen wird festgehalten, wie auf jeder anderen Seite.
 
+<!-- help: Controlling::Share Controlling::Shared -->
+## Eine Übersicht teilen
+
+Teilen Sie eine Übersicht, wenn mehrere auf dieselbe Seite sehen sollen, zum Beispiel die Leitungen am Montag. Sie brauchen das Recht **Übersichten und Berichte teilen**.
+
+1. Öffnen Sie Ihre Übersicht und wählen Sie **Teilen**.
+2. Wählen Sie **Alle in der Firma**, Abteilungen oder Personen und speichern Sie. Darunter steht, wie viele sie erhalten und welche Karten einige davon wegen ihrer Rechte nicht sehen. Ihnen wird das nicht gesagt, und Sie erfahren nicht, wer es ist.
+3. **Freigabe beenden** nimmt sie allen anderen sofort weg.
+
+**Was geteilt wird und was nicht:** nur, welche Karten wo stehen. Nie eine Zahl. Jede Karte wird für den gerechnet, der hinsieht: Amra sieht vielleicht die Marge aller Projekte, Selma nur die erfassten Stunden ihrer eigenen. Niemand außerhalb der Firma, kein Kunde und kein Link kann sie öffnen.
+
+Wer eine Übersicht erhält, findet sie unter **Mit Ihnen geteilt** auf der Startseite, kann sie **neben die Startseite** legen, zuerst öffnen oder **kopieren**. Was Sie später ändern, ändert sich bei allen; eine Kopie bleibt, wie sie war. Hat der Besitzer die Firma verlassen, findet sie, wer die Einstellungen verwaltet, am selben Ort unter **Besitzer nicht mehr da** und übernimmt oder entfernt sie.
+
 <!-- help: Controlling::Reports -->
 ## Einen Bericht als Tabelle oder PDF mitnehmen
 

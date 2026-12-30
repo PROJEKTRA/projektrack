@@ -65,6 +65,7 @@ export type Targets = Record<
 export type Boards = {
     first: string | null;
     boards: { name: string; href: string }[];
+    shared: string | null;
     arrange: string | null;
 };
 

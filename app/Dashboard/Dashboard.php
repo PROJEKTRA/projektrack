@@ -274,21 +274,22 @@ final class Dashboard
         return $actions;
     }
 
-    /** @var list<array{module: string, boards: Closure(User): ?array{first: string|null, boards: list<array{name: string, href: string}>, arrange: string|null}}> */
+    /** @var list<array{module: string, boards: Closure(User): ?array{first: string|null, boards: list<array{name: string, href: string}>, shared: string|null, arrange: string|null}}> */
     private array $boards = [];
 
     /**
      * Pages of a person beside the start page, or in its place (S-2048): "first" is the address that opens instead of
-     * it, "arrange" the page to put a new one together, null for who may not.
+     * it, "shared" the page of those other people share with the person, "arrange" the page to put a new one together; null
+     * where there is nothing.
      *
-     * @param  Closure(User): ?array{first: string|null, boards: list<array{name: string, href: string}>, arrange: string|null}  $boards
+     * @param  Closure(User): ?array{first: string|null, boards: list<array{name: string, href: string}>, shared: string|null, arrange: string|null}  $boards
      */
     public function boards(string $module, Closure $boards): void
     {
         $this->boards[] = ['module' => $module, 'boards' => $boards];
     }
 
-    /** @return ?array{first: string|null, boards: list<array{name: string, href: string}>, arrange: string|null} */
+    /** @return ?array{first: string|null, boards: list<array{name: string, href: string}>, shared: string|null, arrange: string|null} */
     public function boardsFor(User $user): ?array
     {
         $modules = app(TenantModules::class);

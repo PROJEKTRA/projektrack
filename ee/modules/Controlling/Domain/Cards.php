@@ -96,16 +96,18 @@ final readonly class Cards
      * left out.
      *
      * @param  list<Card>  $cards
+     * @param  bool  $own  whether the person made the cards; on those of others a table of people is there only for who may see others
      * @return list<array{card: Card, choice: Choice, of: string|null}>
      */
-    public function open(array $cards, User $user): array
+    public function open(array $cards, User $user, bool $own = true): array
     {
         $choices = $this->choices($user);
+        $people = $own || ($this->privacy->step() === PeoplePrivacy::PEOPLE && $this->teams->may($user));
         $names = $this->names(array_values(array_filter(array_column($cards, 'of'), is_string(...))), $user);
         $open = [];
         foreach ($cards as $card) {
             $choice = $choices[$card['figure']] ?? null;
-            if ($choice !== null && self::fits($card, $choice) && ($card['of'] === null || isset($names[$card['of']]))) {
+            if ($choice !== null && ($people || $card['by'] !== 'person') && self::fits($card, $choice) && ($card['of'] === null || isset($names[$card['of']]))) {
                 $open[] = ['card' => $card, 'choice' => $choice, 'of' => $card['of'] === null ? null : $names[$card['of']]];
             }
         }
@@ -134,7 +136,7 @@ final readonly class Cards
      */
     public function show(array $cards, User $user, bool $own = true): array
     {
-        $open = $this->open($cards, $user);
+        $open = $this->open($cards, $user, $own);
         if ($open === []) {
             return [];
         }

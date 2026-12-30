@@ -407,6 +407,19 @@ Na početku svako vidi samo svoju iskorištenost, pa firma ovo prvo mora uključ
 
 Svaka kartica se računa iznova za onoga ko gleda, s pravima u tom trenutku. Ako izgubite pravo, kartice jednostavno nema, a vraća se s pravom. **Nije poznato** znači da nešto nedostaje, na primjer unos bez cijene, i nikada ne znači nulu. Iznosi u dvije valute se nikada ne sabiraju. Pogled na podatke pojedinačnih osoba se bilježi, kao i na svakoj drugoj strani.
 
+<!-- help: Controlling::Share Controlling::Shared -->
+## Podijelite pregled
+
+Podijelite pregled kada više ljudi treba gledati istu stranu, na primjer voditelji ponedjeljkom. Potrebno je pravo **Dijeliti preglede i izvještaje**.
+
+1. Otvorite svoj pregled i izaberite **Podijeli**.
+2. Izaberite **Svi u firmi**, odjele ili osobe, pa sačuvajte. Ispod piše koliko ih dobija pregled i koje kartice neki od njih zbog svojih prava neće vidjeti. Njima se to ne kaže, a vama se ne kaže ko je to.
+3. **Prekini dijeljenje** ga odmah uklanja kod svih drugih.
+
+**Šta se dijeli, a šta ne:** samo to koje kartice gdje stoje. Nikada brojka. Svaka kartica se računa za onoga ko gleda, pa Amra može vidjeti maržu svih projekata, a Selma samo unesene sate svojih. Niko izvan firme, nijedan klijent i nijedan link ga ne može otvoriti.
+
+Ko dobije pregled, nađe ga pod **Podijeljeno s vama** na početnoj strani, može ga staviti **pored početne strane**, otvarati prvog ili ga **kopirati**. Što kasnije promijenite, mijenja se kod svih; kopija ostaje kakva je bila. Kada vlasnik ode iz firme, onaj ko upravlja postavkama nađe pregled na istom mjestu pod **Vlasnik više nije u firmi** i preuzme ga ili ukloni.
+
 <!-- help: Controlling::Reports -->
 ## Ponesite izvještaj kao tabelu ili PDF
 

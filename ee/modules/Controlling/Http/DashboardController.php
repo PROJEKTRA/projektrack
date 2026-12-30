@@ -23,6 +23,7 @@ use Modules\Controlling\Domain\Cards;
 use Modules\Controlling\Domain\Dashboards;
 use Modules\Controlling\Domain\MovingPeriod;
 use Modules\Controlling\Domain\OwnDashboard;
+use Modules\Controlling\Domain\SharedDashboards;
 
 /**
  * Dashboards people put together (S-2048). They need no right of their own: each card asks for the rights of its
@@ -56,16 +57,19 @@ class DashboardController extends Controller
 
     private const array INPUT = ['type' => 'object', 'required' => ['name', 'cards'], 'properties' => ['name' => ['type' => 'string'], 'cards' => ['type' => 'array', 'items' => self::CARD], 'first' => ['type' => 'boolean', 'description' => 'Opens in place of the start page from now on.']]];
 
-    public function __construct(private readonly Dashboards $dashboards, private readonly Cards $cards) {}
+    public function __construct(private readonly Dashboards $dashboards, private readonly SharedDashboards $shared, private readonly Cards $cards) {}
 
     public function show(Request $request, string $dashboard, Dashboard $start): Response
     {
         $user = $this->currentUser($request);
-        $own = $this->dashboards->find($dashboard, $user);
+        [$found, $own] = $this->look($dashboard, $user);
+        $use = $this->dashboards->uses($user);
 
         return Inertia::render('Controlling::Dashboard', [
-            'dashboard' => ['id' => $own->id, 'name' => $own->name],
-            'cards' => $this->cards->show($own->cards, $user), 'boards' => $start->boardsFor($user), 'mayChange' => $this->mayChange(),
+            'dashboard' => ['id' => $found->id, 'name' => $found->name],
+            // Of somebody else: whose it is and where the person has it.
+            'shared' => $own ? null : ['owner' => (string) User::query()->whereKey($found->owner_id)->value('name'), 'beside' => isset($use[$found->id]), 'first' => $use[$found->id] ?? false],
+            'cards' => $this->cards->show($found->cards, $user, $own), 'boards' => $start->boardsFor($user), 'mayChange' => $this->mayChange(), 'mayShare' => $own && $user->can('controlling.share'),
         ]);
     }
 
@@ -122,13 +126,13 @@ class DashboardController extends Controller
         return response()->json(['data' => array_map(fn (array $b): array => ['id' => $b['dashboard']->id, 'name' => $b['dashboard']->name, 'first' => $b['first']], $this->dashboards->beside($this->currentUser($request)))]);
     }
 
-    #[ApiOperation(summary: 'A dashboard with the values of its cards as the token user may see them now. A figure that needs a right or a scope the token lacks is not there. By person it has the user and those whose figures the company shows to the user (each look is written down).', scope: 'controlling:read', response: self::ONE, tag: 'controlling', notFound: true)]
+    #[ApiOperation(summary: 'An own dashboard, or one that is shared with the token user, with the values of its cards as the token user may see them now. A figure that needs a right or a scope the token lacks is not there. By person it has the user and those whose figures the company shows to the user (each look is written down).', scope: 'controlling:read', response: self::ONE, tag: 'controlling', notFound: true)]
     public function apiShow(Request $request, string $dashboard): JsonResponse
     {
         $user = $this->currentUser($request);
-        $own = $this->dashboards->find($dashboard, $user);
+        [$found, $own] = $this->look($dashboard, $user);
 
-        return response()->json(['id' => $own->id, 'name' => $own->name, 'cards' => $this->cards->show($own->cards, $user)]);
+        return response()->json(['id' => $found->id, 'name' => $found->name, 'cards' => $this->cards->show($found->cards, $user, $own)]);
     }
 
     #[ApiOperation(summary: 'Put a dashboard together from up to 12 cards, in their order.', scope: 'controlling:write', request: self::INPUT, response: self::ID, status: 201, tag: 'controlling', invalid: true)]
@@ -172,6 +176,14 @@ class DashboardController extends Controller
         ], ['cards.max' => __('controlling:cards.too_many_cards', ['limit' => Dashboards::CARDS])]);
 
         return $this->dashboards->save($this->currentUser($request), $id, trim($data['name']), $data['cards'], $request->has('first') ? $request->boolean('first') : null);
+    }
+
+    /** @return array{0: OwnDashboard, 1: bool} an own one, or one that is shared with the person */
+    private function look(string $id, User $user): array
+    {
+        $own = $this->dashboards->own($user)->find(strtolower($id));
+
+        return $own === null ? [$this->shared->find($id, $user), false] : [$own, true];
     }
 
     private function mayChange(): bool

@@ -407,6 +407,19 @@ The **start page** is the same for everybody and shows what waits for you today.
 
 Every card is counted again for whoever looks, with the rights of that moment. If you lose a right, the card is simply gone; it comes back with the right. **Not known** means something is missing, for example an entry without a rate, and never means zero. Amounts in two currencies are never added up. Looking at figures of single people is written down, as on every other page.
 
+<!-- help: Controlling::Share Controlling::Shared -->
+## Share a dashboard
+
+Share a dashboard when several people should look at the same page, for example the leads on Monday. You need the right **Share dashboards and reports**.
+
+1. Open your dashboard and select **Share**.
+2. Choose **Everybody in the company**, departments or people, and save. Below you read how many get it, and which cards some of them will not see because of their rights. They are not told, and you are not told who.
+3. **End sharing** takes it away from all others at once.
+
+**What is shared, and what is not:** only which cards stand where. Never a number. Each card is counted for whoever looks, so Amra may see the margin of all projects and Selma only the booked hours of hers. Nobody outside the company, no customer and no link can open it.
+
+Who gets a dashboard finds it under **Shared with you** on the start page, can put it **beside the start page**, open it first, or **copy it**. What you change later changes for all; a copy stays as it was. When the owner has left the company, who manages the settings finds the dashboard in the same place under **Owner has left** and takes it over or removes it.
+
 <!-- help: Controlling::Reports -->
 ## Take a report along as spreadsheet or PDF
 

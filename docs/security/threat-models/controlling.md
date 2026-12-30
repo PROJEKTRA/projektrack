@@ -9,7 +9,7 @@
 | Authors | backend-engineer |
 | Independent reviewer | security-engineer (pending) |
 | Status | Open: review |
-| Related ADRs and stories | ADR-0002, ADR-0003, S-1918, S-2048, S-2049 |
+| Related ADRs and stories | ADR-0002, ADR-0003, S-1918, S-2048, S-2049, S-1922 |
 
 Rules: synthetic examples only; every threat has an owner, a mitigation and a test or review gate that verifies it. Open high risks block the milestone.
 
@@ -35,6 +35,9 @@ Rules: synthetic examples only; every threat has an owner, a mitigation and a te
 | API client | Medium, scope bound | `/api/v1/controlling/projects/{project}/earned-value`, scope `controlling:read`, amounts also need `rates:read` |
 | who is signed in | Low | `/controlling/dashboards`, own ones only; every figure by the list of figures |
 | API client | Low, scope bound | `/api/v1/controlling/dashboards`, scope `controlling:read` or `controlling:write`, each figure also needs its own scope |
+| who a dashboard is shared with | Low | the same address, to look at only; `/controlling/dashboards/shared` |
+| `controlling.share` | Medium | `/controlling/dashboards/{dashboard}/shares`, own ones only |
+| `core.settings.manage` | High | `/controlling/dashboards/left/{dashboard}`, only shared ones whose owner has left |
 | `controlling.view` in one project at least | Medium | `/controlling/reports` and its files, `/api/v1/controlling/reports`; every column by the list of figures |
 
 ## 3. Threats
@@ -45,6 +48,9 @@ Rules: synthetic examples only; every threat has an owner, a mitigation and a te
 | I-02 | Information disclosure | Cost reaches somebody without the right, or a token without the scope. | 2 | 3 | 6 | Amounts come from `Figures`, which leaves them out; the module asks for no cost itself. | "shows hours and no amount to who may not see cost, or whose token has no rates" | backend-engineer | Open: review |
 | I-05 | Information disclosure | A card made while a right was there shows its figure after the right is gone. | 2 | 3 | 6 | No value is kept. Each card is asked from the list of figures with the rights of who looks, at that moment; without the right the card is left out and nothing says that it was there. Saving keeps the hidden card and does not tell about it. | "takes a card away with the right, without a word, and brings it back with it" in DashboardsTest | backend-engineer | Open: review |
 | I-06 | Information disclosure | Figures of people reach somebody through a card, or unseen. | 2 | 3 | 6 | Cards of people go through the list of figures and so through `PeoplePrivacy`: few people are not shown, and the look is written down. | "shows people only as the company allows it and writes each look down" and "hides the utilization of a team of too few people" in DashboardsTest | backend-engineer | Open: review |
+| I-08 | Information disclosure | Somebody learns figures of the owner from a shared dashboard, or that a card is missing. | 2 | 3 | 6 | Only cards and filters are shared. Everything is counted for who looks; a card they may not see, a filter on a project they may not open and a table of people are left out without a word. Without any visible card the dashboard is not offered and is 404. | "shows the same page with other numbers, and only its owner learns that somebody sees less", "has no card of people for who may not see the figures of others", "is not offered to who may see no card of it" in SharesTest | backend-engineer | Open: review |
+| I-09 | Information disclosure | A dashboard reaches a customer, a service account, another company or somebody who left. | 1 | 3 | 3 | Only active accounts of the company can be chosen, and this is asked again at every look; there is no link. | "goes to nobody outside" and "ends at once" in SharesTest | backend-engineer | Open: review |
+| I-10 | Information disclosure | The owner works out the rights of colleagues from the count of who sees less. | 2 | 1 | 2 | The count is wanted by the owner of the product and says no name; with one person chosen it does tell about that one. The right to share is needed. | review | backend-engineer | Accepted by the story |
 | T-01 | Tampering | A name such as `=1+1` runs as a formula in the spreadsheet of who opens it. | 2 | 3 | 6 | Every text is written as text; the workbook has no formula at all. | "writes a name that looks like a formula as text" in ReportsTest | backend-engineer | Open: review |
 | I-07 | Information disclosure | A file holds more than the page, or can be fetched by somebody else with its address. | 2 | 3 | 6 | No file is kept. The address makes it anew for who asks, with their rights at that moment; a figure they may not see has no column, a report without its own figure is 404. Each file is in the audit log. | "has no column of what the person may not see, and is not there for who may see none of it or for another company" in ReportsTest | backend-engineer | Open: review |
 | D-03 | Denial of service | A dashboard with many large cards, opened again and again. | 2 | 2 | 4 | At most 12 cards; cards with the same rows and period are asked together; one request at a time for each person, the same lock as the list of figures; the limits of that list hold and a card that is too large says so. | "leaves the other cards when the module of one is switched off or its figure fails" and "refuses a thirteenth card" in DashboardsTest | backend-engineer | Open: review |

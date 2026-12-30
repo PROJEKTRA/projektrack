@@ -32,10 +32,16 @@ final readonly class Dashboards
     /** @return list<array{dashboard: OwnDashboard, first: bool}> those beside the start page */
     public function beside(User $user): array
     {
-        $uses = DashboardUse::query()->where('user_id', $user->id)->pluck('first', 'dashboard_id');
+        $uses = $this->uses($user);
 
         return array_values($this->own($user)->orderBy('created_at')->orderBy('id')->get()
-            ->map(fn (OwnDashboard $d): array => ['dashboard' => $d, 'first' => (bool) ($uses[$d->id] ?? false)])->all());
+            ->map(fn (OwnDashboard $d): array => ['dashboard' => $d, 'first' => $uses[$d->id] ?? false])->all());
+    }
+
+    /** @return array<string, bool> those beside the start page, own and shared ones, and whether one opens in place of it */
+    public function uses(User $user): array
+    {
+        return array_map(fn (mixed $first): bool => (bool) $first, DashboardUse::query()->where('user_id', $user->id)->pluck('first', 'dashboard_id')->all());
     }
 
     public function find(string $id, User $user): OwnDashboard
@@ -119,7 +125,7 @@ final readonly class Dashboards
     }
 
     /** @return Builder<OwnDashboard> */
-    private function own(User $user): Builder
+    public function own(User $user): Builder
     {
         return OwnDashboard::query()->where('owner_id', $user->id);
     }

@@ -12,6 +12,8 @@ import { dashboard } from '@/routes';
 const props = defineProps<{
     boards: {
         boards: { name: string; href: string }[];
+        /** Where those other people share are offered (S-1922). */
+        shared: string | null;
     };
     /** The address of the open one; left out on the start page. */
     current?: string;
@@ -30,6 +32,16 @@ const items = computed(() => [
         href: board.href,
         test: 'board',
     })),
+    ...(props.boards.shared
+        ? [
+              {
+                  key: props.boards.shared,
+                  text: t('core:dashboard.shared'),
+                  href: props.boards.shared,
+                  test: 'boards-shared',
+              },
+          ]
+        : []),
 ]);
 </script>
 
