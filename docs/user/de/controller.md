@@ -158,7 +158,7 @@ Die Karte **Ergebnis des Zeitraums** auf dem **Dashboard** zeigt Einnahmen, Ausg
 
 1. Öffnen Sie **Rechnungen**, klicken Sie auf **Neue Rechnung** und wählen Sie **Aus Zeiten**.
 2. Wählen Sie **Projekt**, **Leistung von** und **Leistung bis**, dann **Entwurf erstellen**.
-3. Prüfen Sie die Positionen. Mit **Bearbeiten** fügen Sie eigene hinzu.
+3. Prüfen Sie die Positionen. Mit **Bearbeiten** fügen Sie eigene hinzu. Stunden zu einem Vertrag mit vereinbartem Preis (Festpreis, Pauschale, Wartung, Stundenpaket) bleiben weg, und der Entwurf nennt ihre Zahl: Das Vereinbarte wird mit dem Vertrag abgerechnet.
 4. Erledigen Sie alles unter **Bevor die Rechnung ausgestellt werden kann:**.
 5. Wählen Sie **Rechnung ausstellen**. Bestätigen Sie mit einem Code aus Ihrer Authenticator-App; Sie kommen zum Entwurf zurück.
 6. Wählen Sie erneut **Rechnung ausstellen** und bestätigen Sie. Die Rechnung erhält ihre Nummer und ändert sich nie mehr.
@@ -404,8 +404,16 @@ Dies gehört zur Business-Edition; das Modul **Controlling** muss eingeschaltet 
 Öffnen Sie **Umsatz** und wählen Sie die Monate und ob die Zeilen Kunden, Projekte oder Monate sind. Alle Beträge sind netto.
 
 - **Abgerechnet** zählt jedes ausgestellte Dokument im Monat seines Datums. Eine Gutschrift oder ein Storno mindert den Monat, in dem es ausgestellt wurde; ein alter Monat ändert sich also nie. Eine Anzahlung und ihre Schlussrechnung zählen zusammen einmal. Weiterberechnete Auslagen stehen darunter in einer eigenen Zeile.
-- **Genehmigt, nicht abgerechnet** ist Arbeit, die Sie heute abrechnen können, zum Satz bei der Genehmigung. Stunden auf einem Entwurf sind noch enthalten und gekennzeichnet. Ein Vertrag mit vereinbartem Preis hat hier nur seine genehmigten Stunden, ohne Wert: Er bringt, was Sie abrechnen, nicht was gearbeitet wurde. Seine noch nicht genehmigten Stunden sind weggelassen.
-- **Noch nicht genehmigt, ungefähr** ist eine Schätzung zu den heutigen Sätzen.
+- **Genehmigt, nicht abgerechnet** ist Arbeit, die Sie heute abrechnen können, zum Satz bei der Genehmigung. Stunden auf einem Entwurf sind noch enthalten und gekennzeichnet. Ein Vertrag mit vereinbartem Preis hat hier nur seine genehmigten Stunden, ohne Wert: Er bringt, was Sie abrechnen, nicht was gearbeitet wurde.
+- **Eingereicht, nicht genehmigt, ungefähr** ist eine Schätzung zum Satz des Arbeitstags nach den heutigen Regeln. Zeit, die nicht eingereicht oder zurückgegeben wurde, zählt nicht.
+
+Gut zu wissen:
+
+- Die beiden Spalten für Stunden zeigen den heutigen Stand, nicht den am Ende des Zeitraums, und enthalten nur Stunden: Auslagen, die noch weiterzuberechnen sind, stehen nicht darin. Ältere genehmigte Stunden, die auf keiner Rechnung stehen, werden unter der Tabelle genannt.
+- Eine von Hand geschriebene Rechnung und eine Anzahlung nehmen keine Stunden weg, daher kann dieselbe Arbeit in zwei Spalten stehen. Eine Anzahlung zählt, wenn sie ausgestellt wird.
+- Eine ganz gutgeschriebene Rechnung behält ihre Stunden: Sie werden nicht erneut angeboten. Soll die Arbeit neu abgerechnet werden, stornieren Sie die Rechnung stattdessen.
+- Stunden folgen der heutigen Art des Vertrags, auch in alten Monaten. Stunden eines internen Projekts ohne Vertrag werden nicht gezeigt. Ein Vertrag nach Aufwand in einem Projekt mit Festpreis steht hier, aber eine Rechnung aus Zeiten lässt sich dafür nicht entwerfen: Schreiben Sie sie von Hand.
+- Beträge werden je Monat, Arbeitspaket und Satz gerundet und können daher um einen Cent von einer Rechnung oder dem Dashboard abweichen.
 
 Wählen Sie einen Kunden, um seine Projekte zu sehen, und ein Projekt, um seine Arbeitspakete zu sehen. **Rechnung schreiben** beginnt einen Entwurf. Beispiel: Von 100:00 genehmigten Stunden zu 100,00 sind 70:00 abgerechnet, 5:00 warten auf die Genehmigung. Die Zeile sagt 7.000,00, 3.000,00 und 500,00.
 
@@ -416,7 +424,7 @@ Ob eine Rechnung **bezahlt** ist, ist eine andere Frage: siehe den Status unter 
 
 Öffnen Sie **Umsatz** > **Erwarteter Umsatz**. Gezeigt werden die nächsten sechs Monate, jeder Teil in einer eigenen Spalte:
 
-- **Genehmigt, nicht abgerechnet**: Stunden, die Sie heute abrechnen können, alle im ersten Monat.
+- **Genehmigt, nicht abgerechnet, minus Anzahlungen**: Stunden, die Sie heute abrechnen können, alle im ersten Monat. Eine Anzahlung, die noch keine Rechnung abgezogen hat, wird hier abgezogen, daher kann der Betrag unter null liegen.
 - **Wiederkehrende Rechnungen**: im Monat ihres Tages, bis zum Ende des Vertrags. Ein wartender Entwurf zählt, bis er ausgestellt ist.
 - **Verbleibende geplante Stunden**: geplante minus genehmigte Stunden offener Arbeitspakete nach Aufwand, verteilt auf die verbleibenden Arbeitstage, zum Satz des Tages. Es zählt der Satz der für das Arbeitspaket verantwortlichen Person, sonst einer, der für alle gilt.
 - **Rest vereinbarter Preise**: das Budget des Vertrags minus das Abgerechnete, im Monat des Vertragsendes. Ein Vertrag mit wiederkehrender Rechnung steht nur in deren Spalte.

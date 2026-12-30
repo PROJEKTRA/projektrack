@@ -13,8 +13,9 @@ import ScrollCue from '@/components/ScrollCue.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
-import { formatMoney, formatMonth } from '@/i18n/formats';
+import { formatDay, formatMoney, formatMonth } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
+import { formatDecimal } from '@/lib/decimal';
 import { formatHours } from '@/lib/hours';
 
 /** S-1920: what was invoiced, what can be, and what is open. */
@@ -27,6 +28,7 @@ type Work = {
     submitted_minor: number;
     submitted_minutes: number;
     submitted_without_rate_minutes: number;
+    submitted_agreed_minutes: number;
 };
 type Cell = Work & {
     currency: string;
@@ -40,6 +42,8 @@ const props = defineProps<{
         from: string;
         to: string;
         by: By;
+        whole: boolean;
+        earlier_minutes: number;
         rows: (Cell & { id: string | null; name: string | null })[];
         sums: Cell[];
         total: {
@@ -50,8 +54,9 @@ const props = defineProps<{
             submitted_minor: number | null;
             converted: boolean;
             missing: string[];
+            rates: { currency: string; rate: string; date: string | null }[];
         };
-        packages?: (Work & { id: string; name: string })[];
+        packages?: (Work & { id: string; name: string; currency: string })[];
     };
     only: {
         customer: { id: string; name: string } | null;
@@ -120,6 +125,7 @@ const submittedNotes = (w: Work) =>
     [
         { key: 'hours', minutes: w.submitted_minutes },
         { key: 'without_rate', minutes: w.submitted_without_rate_minutes },
+        { key: 'agreed', minutes: w.submitted_agreed_minutes },
     ].filter((n) => n.minutes !== 0);
 
 const lines = computed(() => [
@@ -349,6 +355,20 @@ const money = (minor: number | null) =>
                             class="px-4 py-2 text-end tabular-nums"
                         >
                             <bdi>{{ money(revenue.total[c]) }}</bdi>
+                            <span
+                                v-if="
+                                    c === 'invoiced_minor' &&
+                                    revenue.total.expenses_minor
+                                "
+                                class="block text-xs font-normal text-muted-foreground"
+                                >{{
+                                    $t('controlling:revenue.expenses', {
+                                        amount: money(
+                                            revenue.total.expenses_minor,
+                                        ),
+                                    })
+                                }}</span
+                            >
                         </td>
                     </tr>
                 </tbody>
@@ -356,6 +376,30 @@ const money = (minor: number | null) =>
         </ScrollCue>
         <p v-if="several" class="text-sm text-muted-foreground">
             {{ $t('controlling:revenue.converted') }}
+            <bdi
+                v-for="r in revenue.total.rates"
+                :key="r.currency"
+                class="block"
+                data-test="rate"
+                >{{
+                    $t(`controlling:revenue.rate${r.date ? '' : '_fixed'}`, {
+                        from: r.currency,
+                        rate: formatDecimal(r.rate, 2),
+                        to: revenue.total.currency,
+                        date: r.date ? formatDay(r.date) : '',
+                    })
+                }}</bdi
+            >
+        </p>
+        <p v-if="revenue.earlier_minutes" class="text-sm" data-test="earlier">
+            {{
+                $t('controlling:revenue.earlier', {
+                    hours: formatHours(revenue.earlier_minutes),
+                })
+            }}
+        </p>
+        <p v-if="!revenue.whole" class="text-sm" data-test="partial">
+            {{ $t('controlling:revenue.partial') }}
         </p>
         <section
             v-if="revenue.packages?.length && only.project"
@@ -397,10 +441,7 @@ const money = (minor: number | null) =>
                             </th>
                             <td class="px-4 py-2 text-end tabular-nums">
                                 <bdi>{{
-                                    formatMoney(
-                                        p.open_minor,
-                                        revenue.sums[0].currency,
-                                    )
+                                    formatMoney(p.open_minor, p.currency)
                                 }}</bdi>
                                 <span
                                     v-for="n in openNotes(p)"
@@ -415,10 +456,7 @@ const money = (minor: number | null) =>
                             </td>
                             <td class="px-4 py-2 text-end tabular-nums">
                                 <bdi>{{
-                                    formatMoney(
-                                        p.submitted_minor,
-                                        revenue.sums[0].currency,
-                                    )
+                                    formatMoney(p.submitted_minor, p.currency)
                                 }}</bdi>
                                 <span
                                     v-for="n in submittedNotes(p)"

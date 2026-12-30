@@ -21,7 +21,8 @@ use Modules\Rates\Contracts\ExpectedRates;
 use Modules\Timesheets\Contracts\CompanyDays;
 
 /**
- * What will probably be invoiced in the next six months, each part by itself (S-2032): approved time on no invoice,
+ * What will probably be invoiced in the next six months, each part by itself (S-2032): approved time on no invoice less
+ * down payments that no invoice has taken off,
  * repeated invoices, planned hours that are left, and the rest of agreed prices. Nothing is weighted with a guess;
  * what has no rate or no day stands beside the sum.
  *
@@ -72,6 +73,7 @@ final class RevenueForecast
             $contracts[$contract->id] = $contract;
         }
         $this->repeated($contracts, $whole, $tomorrow->toDateString(), $last);
+        $this->downPayments($projects, $contracts, $whole, $months[0]);
         $byCurrency = [];
         foreach ($projects as $id => $project) {
             $byCurrency[$project->currency][$id] = $project;
@@ -107,6 +109,25 @@ final class RevenueForecast
             if ($project !== null && $this->byTheHour($project, $contracts[$row['contract_id'] ?? ''] ?? null)) {
                 $this->add($currency, "{$month}-01", "{$month}-01", 'approved_minor', $row['sales_minor']);
                 $this->beside['without_rate_minutes'] += $row['without_rate_minutes'];
+            }
+        }
+    }
+
+    /**
+     * What was paid before is billed already: the invoice for the work asks for less. A down payment for an agreed
+     * price has lowered the rest of that price.
+     *
+     * @param  array<string, Project>  $projects
+     * @param  array<string, Contract>  $contracts
+     */
+    private function downPayments(array $projects, array $contracts, bool $whole, string $month): void
+    {
+        foreach ($this->coming->downPayments() as $paid) {
+            $named = array_values(array_filter($contracts, fn (Contract $c): bool => $paid['contract_number'] === null ? $c->project_id === $paid['project_id'] : $c->number === $paid['contract_number'] && ($projects[$c->project_id]->company_id ?? null) === $paid['company_id']));
+            $contract = count($named) === 1 ? $named[0] : null;
+            $project = $projects[$paid['project_id'] ?? $contract->project_id ?? ''] ?? null;
+            if ($project === null ? $whole : $this->byTheHour($project, $contract)) {
+                $this->add($paid['currency'], "{$month}-01", "{$month}-01", 'approved_minor', -$paid['net_minor']);
             }
         }
     }

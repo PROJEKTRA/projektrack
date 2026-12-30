@@ -58,6 +58,14 @@ interface BilledWork
      */
     public function notInvoiced(array $projectIds, string $currency, ?array $months): array;
 
+    /**
+     * Approved billable minutes from before a day that no issued invoice holds, without their value (S-1920).
+     *
+     * @param  list<string>  $projectIds
+     * @return list<array{work_package_id: string, contract_id: string|null, minutes: int}>
+     */
+    public function notInvoicedBefore(array $projectIds, string $day): array;
+
     /** Whether any invoice of the project exists, a draft or a cancelled one included. */
     public function hasInvoices(string $projectId): bool;
 }

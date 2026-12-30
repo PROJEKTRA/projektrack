@@ -19,6 +19,13 @@ interface ComingInvoices
      */
     public function until(string $until): array;
 
+    /**
+     * Down payments no invoice has taken off yet, less what was given back of them: the final invoice will bill less.
+     *
+     * @return list<array{company_id: string, project_id: string|null, contract_number: string|null, currency: string, net_minor: int}>
+     */
+    public function downPayments(): array;
+
     /** @return list<string> ids of the contracts that are billed by a repeated invoice */
     public function contracts(): array;
 }

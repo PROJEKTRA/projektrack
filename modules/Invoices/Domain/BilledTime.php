@@ -241,10 +241,8 @@ final class BilledTime implements BilledWork
         // One question for all months: the place of the month in the list, by the first day after it.
         $place = $starts === [] ? '0' : 'case '.str_repeat('when t.work_date < ? then ? ', count($starts)).'end';
         $ends = array_merge(...array_map(fn (int $i, CarbonImmutable $start): array => [$start->addMonth()->toDateString(), $i], array_keys($starts), $starts));
-        $held = InvoiceTime::query()->join('invoices', fn (JoinClause $join) => $join->on('invoices.id', '=', 'invoice_times.invoice_id')->on('invoices.tenant_id', '=', 'invoice_times.tenant_id'))
-            ->whereNotNull('invoice_times.active_key')->select(['invoice_times.active_key', 'invoices.status'])->toBase();
         $rows = DB::query()->fromSub($this->time->approvedQuery($projectIds, ($starts[0] ?? null)?->toDateString(), ($starts[count($starts) - 1] ?? null)?->endOfMonth()->toDateString()), 't')
-            ->leftJoinSub($held, 'h', 'h.active_key', '=', 't.id')
+            ->leftJoinSub(self::held(), 'h', 'h.active_key', '=', 't.id')
             ->leftJoinSub($this->values->amounts('sales', $currency), 's', 's.time_entry_id', '=', 't.id')
             ->where(fn (Builder $q) => $q->whereNull('h.status')->orWhere('h.status', 'draft'))->where('t.billable_minutes', '!=', 0)
             ->select(['t.work_package_id', 't.contract_id', 's.rate'])
@@ -274,6 +272,28 @@ final class BilledTime implements BilledWork
         }
 
         return array_values($sums);
+    }
+
+    public function notInvoicedBefore(array $projectIds, string $day): array
+    {
+        $rows = DB::query()->fromSub($this->time->approvedQuery($projectIds, null, CarbonImmutable::parse($day, 'UTC')->subDay()->toDateString()), 't')->leftJoinSub(self::held(), 'h', 'h.active_key', '=', 't.id')
+            ->where(fn (Builder $q) => $q->whereNull('h.status')->orWhere('h.status', 'draft'))->where('t.billable_minutes', '!=', 0)
+            ->select(['t.work_package_id', 't.contract_id'])->selectRaw('sum(t.billable_minutes) as minutes')->groupBy('t.work_package_id', 't.contract_id')->get();
+        $result = [];
+        foreach ($rows as $row) {
+            if (is_string($row->work_package_id ?? null) && is_numeric($row->minutes ?? null)) {
+                $result[] = ['work_package_id' => $row->work_package_id, 'contract_id' => is_string($row->contract_id ?? null) ? $row->contract_id : null, 'minutes' => (int) $row->minutes];
+            }
+        }
+
+        return $result;
+    }
+
+    /** Entries on an invoice or a draft, with its status. */
+    private static function held(): Builder
+    {
+        return InvoiceTime::query()->join('invoices', fn (JoinClause $join) => $join->on('invoices.id', '=', 'invoice_times.invoice_id')->on('invoices.tenant_id', '=', 'invoice_times.tenant_id'))
+            ->whereNotNull('invoice_times.active_key')->select(['invoice_times.active_key', 'invoices.status'])->toBase();
     }
 
     public function hasInvoices(string $projectId): bool

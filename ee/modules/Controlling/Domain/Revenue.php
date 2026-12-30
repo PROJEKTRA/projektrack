@@ -11,6 +11,7 @@ use App\Domain\Money\Amount;
 use App\Models\ApiToken;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Closure;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Invoices\Contracts\IssuedIncome;
 use Modules\Projects\Contracts\BilledWork;
@@ -28,9 +29,9 @@ use Modules\Timesheets\Contracts\SubmittedTime;
  * (S-1920). An agreed price brings what is invoiced; its hours are named without a value. Every value is rounded once
  * for each month, work package, contract and rate, so the sums are the same by customer, project and month.
  *
- * @phpstan-type Work array{open_minor: int, open_minutes: int, draft_minutes: int, without_rate_minutes: int, agreed_minutes: int, submitted_minor: int, submitted_minutes: int, submitted_without_rate_minutes: int}
- * @phpstan-type Cell array{currency: string, invoiced_minor: int, expenses_minor: int, open_minor: int, open_minutes: int, draft_minutes: int, without_rate_minutes: int, agreed_minutes: int, submitted_minor: int, submitted_minutes: int, submitted_without_rate_minutes: int}
- * @phpstan-type Total array{currency: string, invoiced_minor: int|null, expenses_minor: int|null, open_minor: int|null, submitted_minor: int|null, converted: bool, missing: list<string>}
+ * @phpstan-type Work array{open_minor: int, open_minutes: int, draft_minutes: int, without_rate_minutes: int, agreed_minutes: int, submitted_minor: int, submitted_minutes: int, submitted_without_rate_minutes: int, submitted_agreed_minutes: int}
+ * @phpstan-type Cell array{currency: string, invoiced_minor: int, expenses_minor: int, open_minor: int, open_minutes: int, draft_minutes: int, without_rate_minutes: int, agreed_minutes: int, submitted_minor: int, submitted_minutes: int, submitted_without_rate_minutes: int, submitted_agreed_minutes: int}
+ * @phpstan-type Total array{currency: string, invoiced_minor: int|null, expenses_minor: int|null, open_minor: int|null, submitted_minor: int|null, converted: bool, missing: list<string>, rates: list<array{currency: string, rate: string, date: string|null}>}
  */
 final readonly class Revenue
 {
@@ -39,7 +40,7 @@ final readonly class Revenue
 
     public const array BY = ['customer', 'project', 'month'];
 
-    private const array WORK = ['open_minor' => 0, 'open_minutes' => 0, 'draft_minutes' => 0, 'without_rate_minutes' => 0, 'agreed_minutes' => 0, 'submitted_minor' => 0, 'submitted_minutes' => 0, 'submitted_without_rate_minutes' => 0];
+    private const array WORK = ['open_minor' => 0, 'open_minutes' => 0, 'draft_minutes' => 0, 'without_rate_minutes' => 0, 'agreed_minutes' => 0, 'submitted_minor' => 0, 'submitted_minutes' => 0, 'submitted_without_rate_minutes' => 0, 'submitted_agreed_minutes' => 0];
 
     private const array CELL = ['invoiced_minor' => 0, 'expenses_minor' => 0, ...self::WORK];
 
@@ -87,11 +88,13 @@ final readonly class Revenue
      * @param  bool  $whole  of whole()
      * @param  string|null  $customer  only this customer
      * @param  string|null  $only  only this project, then with its work packages
-     * @return array{from: string, to: string, by: string, rows: list<array<string, mixed>>, sums: list<Cell>, total: Total, packages?: list<array<string, mixed>>}
+     * @return array{from: string, to: string, by: string, whole: bool, rows: list<array<string, mixed>>, sums: list<Cell>, total: Total, earlier_minutes: int, packages?: list<array<string, mixed>>}
      */
     public function of(array $projects, bool $whole, string $from, string $to, string $by, ?string $customer = null, ?string $only = null): array
     {
-        $projects = array_filter($projects, fn (Project $p): bool => ($only === null || $p->id === $only) && ($customer === null || $p->company_id === $customer));
+        $shown = $projects = array_filter($projects, fn (Project $p): bool => $only === null || $p->id === $only);
+        // Hours belong to the customer the project has today, a document to the one it was written for.
+        $projects = array_filter($projects, fn (Project $p): bool => $customer === null || $p->company_id === $customer);
         $first = $this->month($from);
         $months = [$from];
         for ($at = $first->addMonth(); $at->format('Y-m') <= $to; $at = $at->addMonth()) {
@@ -100,7 +103,7 @@ final readonly class Revenue
         $last = $this->month($to)->endOfMonth()->toDateString();
 
         $cells = $sums = $packages = [];
-        foreach ($this->invoiced($projects, $whole && $only === null, $first->toDateString(), $last, $customer) as [$month, $company, $project, $currency, $values]) {
+        foreach ($this->invoiced($shown, $whole && $only === null, $first->toDateString(), $last, $customer) as [$month, $company, $project, $currency, $values]) {
             $row = ['customer' => $company, 'project' => $project ?? '', 'month' => $month][$by];
             $cells[$row][$currency] = $this->plus($cells[$row][$currency] ?? null, $currency, $values);
             $sums[$currency] = $this->plus($sums[$currency] ?? null, $currency, $values);
@@ -117,8 +120,9 @@ final readonly class Revenue
         ksort($sums);
 
         return [
-            'from' => $from, 'to' => $to, 'by' => $by, 'rows' => $this->rows($cells, $by, $projects, $months, array_keys($sums)), 'sums' => array_values($sums), 'total' => $this->total(array_values($sums), $last),
-            ...($only === null ? [] : ['packages' => $this->packages($packages)]),
+            'from' => $from, 'to' => $to, 'by' => $by, 'whole' => $whole, 'rows' => $this->rows($cells, $by, $shown, $months, array_keys($sums)), 'sums' => array_values($sums), 'total' => $this->total(array_values($sums), $last),
+            'earlier_minutes' => $this->earlier($projects, $first->toDateString()),
+            ...($only === null ? [] : ['packages' => $this->packages($packages, $shown[$only]->currency ?? '')]),
         ];
     }
 
@@ -160,13 +164,8 @@ final readonly class Revenue
      */
     private function work(array $projects, array $months, string $last): array
     {
-        $types = Contract::query()->whereIn('project_id', array_keys($projects))->pluck('contract_type', 'id')->all();
         $places = WorkPackage::query()->whereIn('project_id', array_keys($projects))->pluck('project_id', 'id')->all();
-        $kind = function (Project $project, ?string $contract) use ($types): string {
-            $type = $contract === null ? null : $types[$contract] ?? null;
-
-            return Figures::byTheHour($project, is_string($type) ? $type : null) ? 'hour' : ($contract === null && $project->billing_model === 'internal' ? 'internal' : 'agreed');
-        };
+        $kind = $this->kinds($projects);
         $currencies = [];
         foreach ($projects as $id => $project) {
             $currencies[$project->currency][] = $id;
@@ -184,8 +183,10 @@ final readonly class Revenue
 
         $entries = [];
         foreach ($this->submitted->billable(array_keys($projects), $this->month($months[0])->toDateString(), $last) as $entry) {
-            // Of an agreed price only approved hours are named: these here are neither approved nor worth anything.
-            if ($kind($projects[$entry['project_id']], $entry['contract_id']) === 'hour') {
+            $how = $kind($projects[$entry['project_id']], $entry['contract_id']);
+            if ($how === 'agreed') {
+                $result[] = [substr($entry['date'], 0, 7), $projects[$entry['project_id']], $entry['work_package_id'], ['submitted_agreed_minutes' => $entry['billable_minutes']]];
+            } elseif ($how === 'hour') {
                 $entries[] = $entry;
             }
         }
@@ -200,6 +201,44 @@ final readonly class Revenue
         }
 
         return $result;
+    }
+
+    /**
+     * How an hour of a project is paid, on a contract or on none.
+     *
+     * @param  non-empty-array<string, Project>  $projects
+     * @return Closure(Project, string|null): ('hour'|'agreed'|'internal')
+     */
+    private function kinds(array $projects): Closure
+    {
+        $types = Contract::query()->whereIn('project_id', array_keys($projects))->pluck('contract_type', 'id')->all();
+
+        return function (Project $project, ?string $contract) use ($types): string {
+            $type = $contract === null ? null : $types[$contract] ?? null;
+
+            return Figures::byTheHour($project, is_string($type) ? $type : null) ? 'hour' : ($contract === null && $project->billing_model === 'internal' ? 'internal' : 'agreed');
+        };
+    }
+
+    /**
+     * Approved hours by the hour from before the period that wait for an invoice, so that none is forgotten.
+     *
+     * @param  array<string, Project>  $projects
+     */
+    private function earlier(array $projects, string $day): int
+    {
+        if ($projects === []) {
+            return 0;
+        }
+        $places = WorkPackage::query()->whereIn('project_id', array_keys($projects))->pluck('project_id', 'id')->all();
+        $kind = $this->kinds($projects);
+        $minutes = 0;
+        foreach ($this->billed->notInvoicedBefore(array_keys($projects), $day) as $row) {
+            $project = $projects[is_string($places[$row['work_package_id']] ?? null) ? $places[$row['work_package_id']] : ''] ?? null;
+            $minutes += $project !== null && $kind($project, $row['contract_id']) === 'hour' ? $row['minutes'] : 0;
+        }
+
+        return $minutes;
     }
 
     /**
@@ -238,11 +277,11 @@ final readonly class Revenue
      * @param  array<string, array<string, int>>  $values  by work package
      * @return list<array<string, mixed>>
      */
-    private function packages(array $values): array
+    private function packages(array $values, string $currency): array
     {
         $rows = [];
         foreach (WorkPackage::query()->whereIn('id', array_keys($values))->orderBy('path')->get() as $package) {
-            $rows[] = ['id' => $package->id, 'name' => $package->name, ...self::WORK, ...$values[$package->id] ?? []];
+            $rows[] = ['id' => $package->id, 'name' => $package->name, 'currency' => $currency, ...self::WORK, ...$values[$package->id] ?? []];
         }
 
         return $rows;
@@ -255,7 +294,7 @@ final readonly class Revenue
     private function total(array $sums, string $last): array
     {
         $day = $this->currencies->day($last);
-        $total = [];
+        $total = $rates = [];
         $all = null;
         foreach (['invoiced_minor', 'expenses_minor', 'open_minor', 'submitted_minor'] as $key) {
             // A currency with nothing in it needs no rate.
@@ -263,9 +302,14 @@ final readonly class Revenue
             $total[$key] = $all['total_minor'];
             $total['converted'] = ($total['converted'] ?? false) || $all['converted'];
             $total['missing'] = array_values(array_unique([...$total['missing'] ?? [], ...$all['missing']]));
+            foreach ($all['sums'] as $sum) {
+                if ($sum['rate'] !== null) {
+                    $rates[$sum['currency']] = ['currency' => $sum['currency'], 'rate' => $sum['rate'], 'date' => $sum['rate_date']];
+                }
+            }
         }
 
-        return ['currency' => $all['base'], ...$total];
+        return ['currency' => $all['base'], ...$total, 'rates' => array_values($rates)];
     }
 
     /**

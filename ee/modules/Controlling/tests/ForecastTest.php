@@ -138,6 +138,21 @@ it('puts what is late into the first month and marks it, also a draft that waits
     expect(fcMonth('2027-04'))->toMatchArray(['repeated_minor' => 50_000]);
 });
 
+it('takes a down payment off the work it was paid for until an invoice does', function () {
+    config(['projektrack.down_payments' => ['BA' => ['registered']]]);
+    DB::table('work_packages')->update(['status' => 'closed']);
+    foreach (range(1, 10) as $day) {
+        $this->site->time($this->site->build, sprintf('2027-03-%02d', $day), 600);
+    }
+    $down = app(Invoices::class)->downPayment($this->site->company->id, $this->site->project->id, 'BAM', ['standard' => 200_000], null, 200_000, 'C-1', $this->site->lejla);
+    $down->update(['fiscal_reference' => 'FR-D']);
+    $down = app(Invoices::class)->finalizeUnseen($down->refresh(), $this->site->lejla);
+    expect(fcMonth('2027-04'))->toMatchArray(['approved_minor' => 800_000, 'sum_minor' => 800_000]);
+    // Given back in part, less of it is left to take off.
+    app(Invoices::class)->credit($down->refresh(), [1 => 50_000], 'Less was agreed.', $this->site->lejla);
+    expect(fcMonth('2027-04')['approved_minor'])->toBe(850_000);
+});
+
 it('spreads planned hours over the working days that are left, at the rate of the day', function () {
     DB::table('work_packages')->update(['status' => 'closed']);
     DB::table('rate_rules')->where('kind', 'sales')->update(['valid_to' => '2027-05-04']);

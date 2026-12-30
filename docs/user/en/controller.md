@@ -156,7 +156,7 @@ The card **Result of the period** on the **Dashboard** shows income, expenses an
 
 1. Open **Invoices**, click **New invoice** and choose **From time**.
 2. Choose **Project**, **Service from** and **Service to**, then **Create draft**.
-3. Check the lines. Use **Edit** to add your own.
+3. Check the lines. Use **Edit** to add your own. Hours on a contract with an agreed price (fixed price, retainer, maintenance, hour package) are left out, and the draft says how many: what was agreed is invoiced with the contract.
 4. Solve everything under **Before the invoice can be issued:**.
 5. Choose **Issue invoice**. Confirm with a code from your authenticator app; you come back to the draft.
 6. Choose **Issue invoice** again and confirm. The invoice gets its number and never changes.
@@ -402,8 +402,16 @@ This is part of the Business edition; the module **Controlling** has to be switc
 Open **Revenue** and choose the months and whether the rows are customers, projects or months. All amounts are net.
 
 - **Invoiced** counts every issued document in the month of its date. A credit note or a cancellation takes off in the month it was issued, so an old month never changes. A down payment and its final invoice together count once. Expenses passed on stand below, on a line of their own.
-- **Approved, not invoiced** is work you can invoice today, at the rate fixed with the approval. Hours on a draft are still in it and marked. A contract with an agreed price has only its approved hours here, without a value: it brings what you invoice, not what was worked. Its hours not approved yet are left out.
-- **Not approved yet, about** is an estimate at the rates of today.
+- **Approved, not invoiced** is work you can invoice today, at the rate fixed with the approval. Hours on a draft are still in it and marked. A contract with an agreed price has only its approved hours here, without a value: it brings what you invoice, not what was worked.
+- **Handed in, not approved, about** is an estimate at the rate of the day of work, by the rules of today. Time that was not handed in, or was sent back, is not counted.
+
+Good to know:
+
+- The two columns for hours show today, not the end of the period, and hold hours only: expenses still to be passed on are not in them. Older approved hours that are on no invoice are named below the table.
+- An invoice written by hand and a down payment take no hours off, so the same work can stand in two columns. A down payment counts when it is issued.
+- An invoice credited in full keeps its hours: they are not offered again. If the work is to be invoiced again, cancel the invoice instead.
+- Hours follow the kind of contract of today, also in old months. Hours of an internal project without a contract are not shown. A contract by the hour in a project with a fixed price is shown here, but an invoice from time cannot be drafted for it: write it by hand.
+- Amounts are rounded for each month, work package and rate, so they can differ from an invoice or the dashboard by a cent.
 
 Choose a customer to see its projects, and a project to see its work packages. **Write an invoice** starts a draft. Example: 70:00 of 100:00 approved hours at 100.00 are invoiced, and 5:00 wait for approval. The row says 7,000.00, 3,000.00 and 500.00.
 
@@ -414,7 +422,7 @@ Whether an invoice is **paid** is another question: see the status in **Invoices
 
 Open **Revenue** > **Expected revenue**. It shows the next six months, each part in a column of its own:
 
-- **Approved, not invoiced**: hours you can invoice today, all in the first month.
+- **Approved, not invoiced, less down payments**: hours you can invoice today, all in the first month. A down payment that no invoice has taken off yet is taken off here, so this can be below zero.
 - **Recurring invoices**: in the month of their day, up to the end of the contract. A draft that waits counts until it is issued.
 - **Planned hours left**: planned less approved hours of open work packages by the hour, spread over the working days that are left, at the rate of the day. The rate is that of the person responsible for the work package, else one that holds for everybody.
 - **Rest of agreed prices**: the budget of the contract less what was invoiced, in the month the contract ends. A contract with a recurring invoice is in that column only.

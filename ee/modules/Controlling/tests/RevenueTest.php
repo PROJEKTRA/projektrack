@@ -80,7 +80,7 @@ function rvBilled(string $from, string $to, bool $issue = true): Invoice
 
 it('says what is invoiced, what is approved and not invoiced, and about how much is not approved yet', function () {
     rvWorked();
-    $row = ['currency' => 'BAM', 'invoiced_minor' => 700_000, 'expenses_minor' => 0, 'open_minor' => 300_000, 'open_minutes' => 1_800, 'draft_minutes' => 0, 'without_rate_minutes' => 0, 'agreed_minutes' => 0, 'submitted_minor' => 50_000, 'submitted_minutes' => 300, 'submitted_without_rate_minutes' => 0];
+    $row = ['currency' => 'BAM', 'invoiced_minor' => 700_000, 'expenses_minor' => 0, 'open_minor' => 300_000, 'open_minutes' => 1_800, 'draft_minutes' => 0, 'without_rate_minutes' => 0, 'agreed_minutes' => 0, 'submitted_minor' => 50_000, 'submitted_minutes' => 300, 'submitted_without_rate_minutes' => 0, 'submitted_agreed_minutes' => 0];
     expect(rvRow('Demo d.o.o.'))->toBe(['id' => $this->site->company->id, 'name' => 'Demo d.o.o.', ...$row])
         ->and(rvRow('Website', 'project'))->toBe(['id' => $this->site->project->id, 'name' => 'Website', ...$row])
         ->and(rvRow('2027-03', 'month'))->toMatchArray($row)
@@ -88,7 +88,7 @@ it('says what is invoiced, what is approved and not invoiced, and about how much
     expect(rvAsk()->json())->toMatchArray(['from' => '2027-01', 'to' => '2027-04', 'by' => 'customer', 'sums' => [['currency' => 'BAM', ...array_diff_key($row, ['currency' => 1])]]])
         ->and(rvAsk()->json('total'))->toMatchArray(['currency' => 'BAM', 'invoiced_minor' => 700_000, 'open_minor' => 300_000, 'submitted_minor' => 50_000, 'converted' => false, 'missing' => []]);
     // The hours behind it, by work package and without people.
-    expect(rvAsk(['by' => 'project', 'project_id' => $this->site->project->id])->json('packages'))->toBe([['id' => $this->site->build->id, 'name' => 'Build', 'open_minor' => 300_000, 'open_minutes' => 1_800, 'draft_minutes' => 0, 'without_rate_minutes' => 0, 'agreed_minutes' => 0, 'submitted_minor' => 50_000, 'submitted_minutes' => 300, 'submitted_without_rate_minutes' => 0]]);
+    expect(rvAsk(['by' => 'project', 'project_id' => $this->site->project->id])->json('packages'))->toBe([['id' => $this->site->build->id, 'name' => 'Build', 'currency' => 'BAM', 'open_minor' => 300_000, 'open_minutes' => 1_800, 'draft_minutes' => 0, 'without_rate_minutes' => 0, 'agreed_minutes' => 0, 'submitted_minor' => 50_000, 'submitted_minutes' => 300, 'submitted_without_rate_minutes' => 0, 'submitted_agreed_minutes' => 0]]);
 });
 
 it('counts a credit note in the month it was issued, and all of it equals the export of the accounting', function () {
@@ -126,7 +126,7 @@ it('gives time on an agreed price no value, only its hours', function () {
         $this->site->time($package, $day, 600);
     }
     $this->site->open($package, '2027-03-10', 60);
-    expect(rvRow('Demo d.o.o.'))->toMatchArray(['invoiced_minor' => 600_000, 'open_minor' => 0, 'open_minutes' => 0, 'agreed_minutes' => 1_200, 'submitted_minor' => 0, 'submitted_minutes' => 0]);
+    expect(rvRow('Demo d.o.o.'))->toMatchArray(['invoiced_minor' => 600_000, 'open_minor' => 0, 'open_minutes' => 0, 'agreed_minutes' => 1_200, 'submitted_minor' => 0, 'submitted_minutes' => 0, 'submitted_agreed_minutes' => 60]);
 });
 
 it('counts hours on a draft as not invoiced and marks them, and a cancelled invoice gives them back', function () {
@@ -177,7 +177,7 @@ it('keeps currencies apart and adds them only at a rate', function () {
     $this->site->time($this->site->build, '2027-03-10', 60);
     expect(array_column(rvAsk()->json('sums'), 'open_minor', 'currency'))->toBe(['BAM' => 10_000, 'EUR' => 50_000])
         // 500.00 euros are 977.92 marks at the fixed rate.
-        ->and(rvAsk()->json('total'))->toMatchArray(['currency' => 'BAM', 'open_minor' => 107_792, 'converted' => true]);
+        ->and(rvAsk()->json('total'))->toMatchArray(['currency' => 'BAM', 'open_minor' => 107_792, 'converted' => true, 'rates' => [['currency' => 'EUR', 'rate' => '1.95583', 'date' => null]]]);
 });
 
 it('shows only the projects in which a person may see invoices and values, also in the sums', function () {
@@ -194,7 +194,7 @@ it('shows only the projects in which a person may see invoices and values, also 
     app(RoleManager::class)->grantInProject($role, ['projects.view', 'controlling.view', 'invoices.view', 'rates.view_sales']);
     ProjectMember::query()->where('project_id', $shop->id)->where('user_id', $this->site->selma->id)->update(['project_role_id' => $role->id]);
     $mine = rvAsk(['by' => 'project'], $this->site->selma)->assertOk()->json();
-    expect(array_column($mine['rows'], 'name'))->toBe(['Shop'])->and($mine['sums'][0])->toMatchArray(['invoiced_minor' => 0, 'open_minor' => 10_000])
+    expect($mine['whole'])->toBeFalse()->and(rvAsk()->json('whole'))->toBeTrue()->and(array_column($mine['rows'], 'name'))->toBe(['Shop'])->and($mine['sums'][0])->toMatchArray(['invoiced_minor' => 0, 'open_minor' => 10_000])
         ->and(rvAsk(['project_id' => $this->site->project->id], $this->site->selma)->status())->toBe(404);
     // A token needs the scopes for values and invoices as well.
     rvAsk(scopes: ['controlling:read', 'rates:read'])->assertForbidden();
@@ -213,6 +213,59 @@ it('counts nothing of another company', function () {
     app(TenantContext::class)->set($this->tenant);
     expect(rvAsk()->json('rows'))->toHaveCount(1)->and(rvAsk()->json('sums.0.open_minor'))->toBe(300_000)
         ->and(rvAsk(['project_id' => $project])->status())->toBe(404)->and(rvAsk(['customer_id' => $company])->status())->toBe(404);
+});
+
+it('shows who holds the hours today, also of a period that is over', function () {
+    foreach (range(11, 17) as $day) {
+        $this->site->time($this->site->build, "2027-01-{$day}", 600);
+    }
+    $this->travelTo('2027-02-15 09:00:00');
+    $invoice = rvBilled('2027-01-01', '2027-01-31');
+    $this->travelTo('2027-03-03 09:00:00');
+    app(Invoices::class)->cancel($invoice->refresh(), $this->site->lejla, 'By mistake.');
+    expect(rvRow('Demo d.o.o.', query: ['to' => '2027-02']))->toMatchArray(['invoiced_minor' => 700_000, 'open_minor' => 700_000])
+        ->and(rvRow('Demo d.o.o.', query: ['to' => '2027-03']))->toMatchArray(['invoiced_minor' => 0, 'open_minor' => 700_000]);
+});
+
+it('names approved hours from before the period that no invoice holds, and time not handed in counts nowhere', function () {
+    $this->site->time($this->site->build, '2026-03-10', 600);
+    $this->site->time($this->site->build, '2027-03-10', 60);
+    // Of an agreed price it brings nothing, also when it is old.
+    $this->site->time($this->site->package('Shop', contract: $this->site->contract('C-2', 'fixed_price')), '2026-03-11', 60);
+    foreach (['draft', 'rejected'] as $status) {
+        $this->site->open($this->site->build, '2027-03-11', 300)->forceFill(['status' => $status])->save();
+    }
+    expect(rvAsk()->json())->toMatchArray(['earlier_minutes' => 600])->and(rvAsk()->json('sums.0'))->toMatchArray(['open_minor' => 10_000, 'submitted_minutes' => 0]);
+});
+
+it('keeps an invoice with the customer it was written for when the project goes to another one', function () {
+    $this->site->invoice('5000.00', null, '2027-02-10');
+    $this->site->time($this->site->build, '2027-03-10', 60);
+    $other = $this->site->customer('Nova d.o.o.');
+    $this->site->project->update(['company_id' => $other->id]);
+    $first = $this->site->company->id;
+    expect(rvRow('Demo d.o.o.'))->toMatchArray(['invoiced_minor' => 500_000, 'open_minor' => 0])->and(rvRow('Demo d.o.o.', query: ['customer_id' => $first]))->toMatchArray(['invoiced_minor' => 500_000])
+        ->and(rvRow('Website', 'project', ['customer_id' => $first]))->toMatchArray(['invoiced_minor' => 500_000, 'open_minor' => 0])
+        ->and(rvRow('Website', 'project', ['customer_id' => $other->id]))->toMatchArray(['invoiced_minor' => 0, 'open_minor' => 10_000]);
+});
+
+it('expects handed-in time at the rate of its day and as it is rounded today', function () {
+    DB::table('rate_rules')->where('kind', 'sales')->update(['valid_to' => '2027-03-14']);
+    app(Rates::class)->add('tenant', null, '120', 'BAM', '2027-03-15', $this->site->lejla);
+    $this->site->open($this->site->build, '2027-03-10', 600);
+    expect(rvRow('Demo d.o.o.')['submitted_minor'])->toBe(100_000);
+    $this->site->open($this->site->build, '2027-03-11', 50);
+    $this->site->contract->update(['rounding_minutes' => 15]);
+    expect(rvRow('Demo d.o.o.'))->toMatchArray(['submitted_minor' => 110_000, 'submitted_minutes' => 660]);
+});
+
+it('rounds each month by itself, and follows the kind of contract of today', function () {
+    foreach (['2027-02-10', '2027-03-10'] as $day) {
+        $this->site->time($this->site->build, $day, 20);
+    }
+    expect(rvRow('Demo d.o.o.')['open_minor'])->toBe(3_333 * 2);
+    $this->site->contract->update(['contract_type' => 'fixed_price']);
+    expect(rvRow('Demo d.o.o.'))->toMatchArray(['open_minor' => 0, 'agreed_minutes' => 40]);
 });
 
 it('takes whole months of two years at most, and shows the page', function () {

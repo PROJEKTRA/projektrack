@@ -8,6 +8,7 @@
 namespace Modules\Invoices\Domain;
 
 use Brick\Math\Exception\MathException;
+use Illuminate\Database\Eloquent\Builder;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Invoices\Contracts\ComingInvoices;
 use Modules\Projects\Contracts\ProjectDirectory;
@@ -46,6 +47,18 @@ final readonly class RepeatedInvoices implements ComingInvoices
         }
 
         return $coming;
+    }
+
+    public function downPayments(): array
+    {
+        $open = Invoice::query()->where('advance', true)->where('kind', 'invoice')->where('status', 'finalized')->whereRaw('gross_minor + credited_minor > 0')
+            ->where(fn (Builder $q) => $q->whereNull('taken_off_by_id')->orWhereIn('taken_off_by_id', Invoice::query()->where('status', 'draft')->select('id')))->orderBy('number')->get();
+        $back = Invoice::query()->whereIn('credits_id', $open->pluck('id'))->whereNotNull('number')->where('status', '!=', 'cancelled')->get(['id', 'tenant_id', 'credits_id', 'net_minor'])->groupBy('credits_id');
+
+        return array_values($open->map(fn (Invoice $i): array => [
+            'company_id' => $i->company_id, 'project_id' => $i->project_id, 'contract_number' => $i->contract_number, 'currency' => $i->currency,
+            'net_minor' => $i->net_minor + (int) $back->get($i->id)?->sum(fn (Invoice $c): int => $c->net_minor),
+        ])->all());
     }
 
     public function contracts(): array

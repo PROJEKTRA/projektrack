@@ -13313,6 +13313,8 @@
                                         "from",
                                         "to",
                                         "by",
+                                        "whole",
+                                        "earlier_minutes",
                                         "rows",
                                         "sums",
                                         "total"
@@ -13333,6 +13335,14 @@
                                                 "project",
                                                 "month"
                                             ]
+                                        },
+                                        "whole": {
+                                            "type": "boolean",
+                                            "description": "False when only some projects are in it, as the person may not see the others."
+                                        },
+                                        "earlier_minutes": {
+                                            "type": "integer",
+                                            "description": "Approved hours by the hour from before the period that no issued invoice holds; in no sum."
                                         },
                                         "rows": {
                                             "type": "array",
@@ -13389,13 +13399,17 @@
                                                     },
                                                     "submitted_minor": {
                                                         "type": "integer",
-                                                        "description": "About what time that is handed in and not approved yet will bring, at the rates of today."
+                                                        "description": "About what time that is handed in and not approved yet will bring, at the rate of the day of work by the rules of today."
                                                     },
                                                     "submitted_minutes": {
                                                         "type": "integer"
                                                     },
                                                     "submitted_without_rate_minutes": {
                                                         "type": "integer"
+                                                    },
+                                                    "submitted_agreed_minutes": {
+                                                        "type": "integer",
+                                                        "description": "Hours on contracts with an agreed price that are handed in and not approved yet."
                                                     }
                                                 }
                                             }
@@ -13441,13 +13455,17 @@
                                                     },
                                                     "submitted_minor": {
                                                         "type": "integer",
-                                                        "description": "About what time that is handed in and not approved yet will bring, at the rates of today."
+                                                        "description": "About what time that is handed in and not approved yet will bring, at the rate of the day of work by the rules of today."
                                                     },
                                                     "submitted_minutes": {
                                                         "type": "integer"
                                                     },
                                                     "submitted_without_rate_minutes": {
                                                         "type": "integer"
+                                                    },
+                                                    "submitted_agreed_minutes": {
+                                                        "type": "integer",
+                                                        "description": "Hours on contracts with an agreed price that are handed in and not approved yet."
                                                     }
                                                 }
                                             }
@@ -13504,6 +13522,33 @@
                                                     "items": {
                                                         "type": "string"
                                                     }
+                                                },
+                                                "rates": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "required": [
+                                                            "currency",
+                                                            "rate",
+                                                            "date"
+                                                        ],
+                                                        "properties": {
+                                                            "currency": {
+                                                                "type": "string"
+                                                            },
+                                                            "rate": {
+                                                                "type": "string",
+                                                                "description": "Of one unit in the currency of the company."
+                                                            },
+                                                            "date": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ],
+                                                                "description": "Day of the rate, null for one fixed by law."
+                                                            }
+                                                        }
+                                                    }
                                                 }
                                             }
                                         },
@@ -13514,13 +13559,17 @@
                                                 "type": "object",
                                                 "required": [
                                                     "id",
-                                                    "name"
+                                                    "name",
+                                                    "currency"
                                                 ],
                                                 "properties": {
                                                     "id": {
                                                         "type": "string"
                                                     },
                                                     "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "currency": {
                                                         "type": "string"
                                                     },
                                                     "open_minor": {
@@ -13544,13 +13593,17 @@
                                                     },
                                                     "submitted_minor": {
                                                         "type": "integer",
-                                                        "description": "About what time that is handed in and not approved yet will bring, at the rates of today."
+                                                        "description": "About what time that is handed in and not approved yet will bring, at the rate of the day of work by the rules of today."
                                                     },
                                                     "submitted_minutes": {
                                                         "type": "integer"
                                                     },
                                                     "submitted_without_rate_minutes": {
                                                         "type": "integer"
+                                                    },
+                                                    "submitted_agreed_minutes": {
+                                                        "type": "integer",
+                                                        "description": "Hours on contracts with an agreed price that are handed in and not approved yet."
                                                     }
                                                 }
                                             }
@@ -13662,7 +13715,7 @@
                                                     },
                                                     "approved_minor": {
                                                         "type": "integer",
-                                                        "description": "Approved time by the hour on no issued invoice, in the first month."
+                                                        "description": "Approved time by the hour on no issued invoice, less down payments that no invoice has taken off yet, in the first month; it can be negative."
                                                     },
                                                     "repeated_minor": {
                                                         "type": "integer",
@@ -13699,7 +13752,7 @@
                                                     },
                                                     "approved_minor": {
                                                         "type": "integer",
-                                                        "description": "Approved time by the hour on no issued invoice, in the first month."
+                                                        "description": "Approved time by the hour on no issued invoice, less down payments that no invoice has taken off yet, in the first month; it can be negative."
                                                     },
                                                     "repeated_minor": {
                                                         "type": "integer",

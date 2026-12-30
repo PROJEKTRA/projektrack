@@ -27,7 +27,7 @@ class RevenueForecastController extends Controller
     private const array INT = ['type' => 'integer'];
 
     private const array PARTS = [
-        'approved_minor' => ['type' => 'integer', 'description' => 'Approved time by the hour on no issued invoice, in the first month.'],
+        'approved_minor' => ['type' => 'integer', 'description' => 'Approved time by the hour on no issued invoice, less down payments that no invoice has taken off yet, in the first month; it can be negative.'],
         'repeated_minor' => ['type' => 'integer', 'description' => 'Repeated invoices in the month of their day, and their drafts that wait.'],
         'planned_minor' => ['type' => 'integer', 'description' => 'Planned less approved hours of open work packages by the hour, over the working days that are left, at the rate of the day.'],
         'agreed_minor' => ['type' => 'integer', 'description' => 'Agreed prices less what was invoiced, in the month the contract ends.'],
