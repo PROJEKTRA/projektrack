@@ -75,10 +75,10 @@ beforeEach(function () {
     $this->desk = deskRole('desk', ['work.view', 'work.edit', 'work.assign', 'work.comment', 'work.transition']);
     $this->maker = deskRole('maker', ['work.view', 'work.create', 'automation.view', 'automation.manage', 'automation.run_manual', 'automation.logs.view']);
     $this->lender = deskRole('lender', ['work.view', 'automation.view', 'automation.manage', 'automation_pro.service_actor.manage']);
-    $this->selma = deskPerson('Selma', Role::query()->where('key', 'admin')->firstOrFail());
-    $this->amra = deskPerson('Amra', Role::query()->where('key', 'admin')->firstOrFail());
-    $this->emir = deskPerson('Emir', $this->maker);
-    $this->lena = deskPerson('Lena', $this->lender);
+    $this->selma = accountPerson('Selma', Role::query()->where('key', 'admin')->firstOrFail());
+    $this->amra = accountPerson('Amra', Role::query()->where('key', 'admin')->firstOrFail());
+    $this->emir = accountPerson('Emir', $this->maker);
+    $this->lena = accountPerson('Lena', $this->lender);
 });
 
 /** @param list<string> $rights */
@@ -90,7 +90,7 @@ function deskRole(string $key, array $rights): Role
     return $role;
 }
 
-function deskPerson(string $name, Role $role): User
+function accountPerson(string $name, Role $role): User
 {
     $user = User::factory()->withTwoFactor()->create(['locale' => 'en', 'name' => $name]);
     app(RoleManager::class)->assign($user, $role);
@@ -170,7 +170,7 @@ it('has nothing to sign in with, and could not use it', function () {
 
         return $this->flushSession()->withToken($secret)->getJson('/api/v1/tasks');
     };
-    $asks(deskPerson('Tarik', $this->desk))->assertOk();
+    $asks(accountPerson('Tarik', $this->desk))->assertOk();
     $asks($account)->assertUnauthorized();
 });
 
@@ -382,7 +382,7 @@ it('tries a rule with the rights of the person, and starts it only for what they
     // Emir sees the task and presses the button; the rule does what the account may.
     app()->forgetScopedInstances();
     expect(app(Engine::class)->start($rule->refresh(), $issue->id, $this->emir->fresh())->status)->toBe('done')->and($issue->refresh()->priority)->toBe('high');
-    $blind = deskPerson('Tarik', deskRole('blind', ['automation.run_manual']));
+    $blind = accountPerson('Tarik', deskRole('blind', ['automation.run_manual']));
     deskSends($blind, 'POST', "/automation/{$rule->id}/start", ['item' => $issue->id])->assertNotFound();
     // Emir may not take this step himself, so a trial of it is refused like the rule would be.
     $this->flushSession()->actingAs($this->emir->fresh())->postJson('/automation/try', ['name' => 'T', 'project_id' => null, 'trigger' => 'work.manual', 'on' => [], 'query' => '', 'item' => $issue->id, 'steps' => [['do' => 'work.edit', 'settings' => ['priority' => 'low', 'due_in' => '', 'add_labels' => '', 'remove_labels' => '']]]])
