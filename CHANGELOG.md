@@ -63,7 +63,7 @@ Follows 0.29.0 and carries 0.30.0 to 0.34.0.
 - Four reports as spreadsheet with real numbers and as PDF: hours by project, margin by customer, utilization by month, value of the work by month (Business edition, S-2049). They can come by mail on a schedule, for each person with the own rights (S-1924). REST: `GET /api/v1/controlling/reports`, `/{report}` and `/{report}/file`, `/api/v1/controlling/schedules`. The scheduler runs `projektrack:controlling:reports` every minute.
 - Planned hours of people on work packages, firm or tentative, and the hours people have against the hours planned for them, for 13 weeks or 12 months (Business edition, new module Planning, S-1925, S-1926). REST: `/api/v1/planning/allocations`, `GET .../allocations/preview`, `GET /api/v1/planning/capacity`.
 - Rules for the light of a project, for the company or for one project: hours, budget of money, margin, late milestones and packages, and the cost at completion. The page says which rule turned it (S-1921). REST: `GET` and `PUT /api/v1/projects/health-rules` and `/projects/{project}/health-rules`.
-- Beside a figure that is not known, how it is counted and what is missing, with a way there (S-2045).
+- Beside a figure that is not known, how it is counted and what is missing, with a way there (S-2045). REST: `GET /api/v1/projects/{project}/figures/explained`.
 
 ### Changed
 
@@ -95,7 +95,7 @@ Follows 0.29.0 and carries 0.30.0 to 0.34.0.
 - Customers say after a request how satisfied they are, in five steps and with a comment, by a link or in the portal. Off until it is switched on (S-1906).
 - How satisfied customers are, by month, customer and kind of request, with the comments and never by person (S-2005).
 - AI proposes kind, queue and priority of a new request out of those of the company; a person accepts or changes them (S-1913).
-- Rules remind a customer who does not answer, and close the request later with a notice; an answer opens it again (S-2003).
+- Rules remind a customer who does not answer. Where the company allows it, they close the request later with a notice; an answer opens it again (S-2003).
 
 ### Changed
 
