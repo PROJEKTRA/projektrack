@@ -422,7 +422,10 @@ test.describe('tablet upright', () => {
         await page.goto(`/absences/team?month=${month}`);
         const person = (p: Page, name: string) =>
             p.getByRole('row').filter({
-                has: p.getByRole('rowheader', { name, exact: true }),
+                // The hours of the month stand behind the name.
+                has: p.getByRole('rowheader', {
+                    name: new RegExp(`^${name}(\\s|$)`),
+                }),
             });
         const mine = person(page, 'E2E p16ca');
         await expect(mine).toBeVisible();

@@ -127,7 +127,8 @@ final class Ideas
 
     public function seesCustomers(User $user): bool
     {
-        return $this->access->may($user, 'crm.view');
+        // An app also needs the scope for customers, as with every other list of them.
+        return $this->access->may($user, 'crm.view') && Access::appMay($user, 'crm:read');
     }
 
     /** @return list<array{id: string, name: string}> customers the person can name as the ones who asked */
@@ -211,16 +212,19 @@ final class Ideas
             return [];
         }
         $near = [];
-        foreach (Idea::query()->where('product_id', $product->id)->latest()->limit(self::COMPARED)->get() as $idea) {
+        foreach (Idea::query()->where('product_id', $product->id)->latest()->limit(self::COMPARED)->get(['id', 'title']) as $idea) {
             $words = self::words($idea->title);
             $hits = count(array_filter($typed, fn (string $w): bool => array_any($words, fn (string $o): bool => str_starts_with($o, $w) || str_starts_with($w, $o))));
             if ($hits * 2 >= count($typed) && $hits > 0) {
-                $near[] = [intdiv($hits * 1000, count($typed)), $idea];
+                $near[] = [intdiv($hits * 1000, count($typed)), $idea->id];
             }
         }
         usort($near, fn (array $a, array $b): int => $b[0] <=> $a[0]);
 
-        return $this->read(array_map(fn (array $n): Idea => $n[1], array_slice($near, 0, 5)), $user);
+        $ids = array_column(array_slice($near, 0, 5), 1);
+        $found = Idea::query()->whereIn('id', $ids)->get()->keyBy('id');
+
+        return $this->read(array_values(array_filter(array_map(fn (string $id): ?Idea => $found->get($id), $ids))), $user);
     }
 
     /** @return list<array{id: string, name: string, size: int, own: bool}> */

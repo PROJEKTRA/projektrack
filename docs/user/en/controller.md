@@ -14,7 +14,7 @@ From customer to paid invoice. Your role requires two-factor sign-in: see the em
 
 Type the telephone number of a contact as you like: it is kept as typed. For Bosnia and Herzegovina, Germany, Austria and the United States the page shows it in the form of the country, to readers from elsewhere with the country code, and a tap on it calls. A number without its area or country code, or one the program cannot tell apart, is shown as typed. A remark can stand behind the number. Of two numbers with a slash between them the first one is called: better add a second contact or write the second number as a remark in brackets.
 
-Rounding and the minimum booking are worked out when time is approved, for all that one person books on one day for the same work. The nearest rule counts: the contract, else the customer, else the company, each of the two by itself. Example: the company rounds up to 15 minutes, a customer to 30 and one contract to 6. Of 35 minutes 45 are billed, 60 for that customer and 36 on that contract.
+Rounding and the minimum booking are worked out when time is approved, for all that one person books on one day for the same work. The nearest rule counts: the contract, else the customer, else the company, each of the two by itself. Example: the company rounds up to 15 minutes, a customer to 30 and one contract to 6. Of 35 minutes 45 are billed, 60 for that customer and 36 on that contract. The same holds for time on requests of the service desk: three requests of 10 minutes at 15 are 30 billed minutes on one day and 45 on three days. The report names the requests of a day in one line, without the minutes of each.
 
 An administrator sets the rule of the company in the settings under **Projects**. The rule of a customer is on its page under **Rounding of billed time**, with the right to manage contracts of the whole company. A new contract says **As the customer** and shows the value that counts; you can choose another. A contract made from a quote does the same. If the customer pays rounded time, write it in the quote: by itself it does not say so. Contracts from before keep their own rule. Approved time never changes, also when more time is approved later for the same day.
 
@@ -156,7 +156,7 @@ The card **Result of the period** on the **Dashboard** shows income, expenses an
 
 1. Open **Invoices**, click **New invoice** and choose **From time**.
 2. Choose **Project**, **Service from** and **Service to**, then **Create draft**.
-3. Check the lines. Use **Edit** to add your own.
+3. Check the lines. Use **Edit** to add your own. Hours on a contract with an agreed price (fixed price, retainer, maintenance, hour package) are left out, and the draft says how many: what was agreed is invoiced with the contract.
 4. Solve everything under **Before the invoice can be issued:**.
 5. Choose **Issue invoice**. Confirm with a code from your authenticator app; you come back to the draft.
 6. Choose **Issue invoice** again and confirm. The invoice gets its number and never changes.
@@ -236,7 +236,7 @@ Fee and interest are asked for in the letter but not added to the invoice, so **
 
 1. Open the issued invoice and choose **Cancel invoice**. Confirm with a code from your authenticator app.
 2. A cancellation with its own number is issued. Its time can be billed again.
-3. Payment recorded? Reverse it first with a negative payment. **Record payment** is shown only while an amount is open.
+3. Payment recorded? Reverse it first with a negative payment: **Record payment** is shown on a paid invoice too.
 
 <!-- help: Invoices::Invoice -->
 ## Correct, copy and currency
@@ -453,3 +453,40 @@ A report can come by itself, for example the hours of last week every Monday at 
 **What is in the mail:** hours by project and value of the work by month come as a file. **Margin by customer** and **Utilization by month** come only as a link, as they are about cost and people. The text of the mail never holds an amount.
 
 If the server was off at that time, one mail follows, for the day it was meant for. If the owner of a schedule leaves the company, nothing more is sent: who manages the settings is told and takes it over or removes it. You need **Share dashboards and reports** to send to others; to yourself you may send without it.
+
+<!-- help: Controlling::Revenue -->
+## See what was invoiced and what can be
+
+This is part of the Business edition; the module **Controlling** has to be switched on. You also need the rights to see invoices and the value of time.
+
+Open **Revenue** and choose the months and whether the rows are customers, projects or months. All amounts are net.
+
+- **Invoiced** counts every issued document in the month of its date. A credit note or a cancellation takes off in the month it was issued, so an old month never changes. A down payment and its final invoice together count once. Expenses passed on stand below, on a line of their own.
+- **Approved, not invoiced** is work you can invoice today, at the rate fixed with the approval. Hours on a draft are still in it and marked. A contract with an agreed price has only its approved hours here, without a value: it brings what you invoice, not what was worked.
+- **Handed in, not approved, about** is an estimate at the rate of the day of work, by the rules of today. Time that was not handed in, or was sent back, is not counted.
+
+Good to know:
+
+- The two columns for hours show today, not the end of the period, and hold hours only: expenses still to be passed on are not in them. Older approved hours that are on no invoice are named below the table.
+- An invoice written by hand and a down payment take no hours off, so the same work can stand in two columns. A down payment counts when it is issued.
+- An invoice credited in full keeps its hours: they are not offered again. If the work is to be invoiced again, cancel the invoice instead.
+- Hours follow the kind of contract of today, also in old months. Hours of an internal project without a contract are not shown. A contract by the hour in a project with a fixed price is shown here, but an invoice from time cannot be drafted for it: write it by hand.
+- Amounts are rounded for each month, work package and rate, so they can differ from an invoice or the dashboard by a cent.
+
+Choose a customer to see its projects, and a project to see its work packages. **Write an invoice** starts a draft. Example: 70:00 of 100:00 approved hours at 100.00 are invoiced, and 5:00 wait for approval. The row says 7,000.00, 3,000.00 and 500.00.
+
+Whether an invoice is **paid** is another question: see the status in **Invoices**. If you may see invoices in one project only, the page and its sums hold that project alone.
+
+<!-- help: Controlling::RevenueForecast -->
+## See what will probably be invoiced
+
+Open **Revenue** > **Expected revenue**. It shows the next six months, each part in a column of its own:
+
+- **Approved, not invoiced, less down payments**: hours you can invoice today, all in the first month. A down payment that no invoice has taken off yet is taken off here, so this can be below zero.
+- **Recurring invoices**: in the month of their day, up to the end of the contract. A draft that waits counts until it is issued.
+- **Planned hours left**: planned less approved hours of open work packages by the hour, spread over the working days that are left, at the rate of the day. The rate is that of the person responsible for the work package, else one that holds for everybody.
+- **Rest of agreed prices**: the budget of the contract less what was invoiced, in the month the contract ends. A contract with a recurring invoice is in that column only.
+
+What should have come before stands in the first month as **late**. Example: 3,000.00 approved, a recurring invoice of 500.00 and 60:00 planned hours at 100.00 make 9,500.00 in April.
+
+**Not in the sum** names what has no month or no value: hours without a rate, work packages without an end, contracts without an end. Open and accepted quotes stand there as well: an open quote is not an order. Expected revenue is not money received either; it says what you will invoice, not when it is paid.

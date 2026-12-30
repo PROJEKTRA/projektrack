@@ -13,6 +13,8 @@ export type Chart = {
     /** Y-m-d (a week from Monday) or Y-m (a month). */
     labels: string[];
     series: { label: string; values: number[] }[];
+    /** String ids of what the numbers leave out or take off, below the chart. */
+    notes?: string[];
 };
 
 /** The result of the period (Dashboard::resultFor): net amounts in minor units, a value per month. */
@@ -53,6 +55,26 @@ export function hoursMinutes(minutes: number): string {
     const abs = Math.abs(Math.round(minutes));
 
     return `${sign}${Math.floor(abs / 60)}:${String(abs % 60).padStart(2, '0')}`;
+}
+
+/**
+ * Ends of the value axis in steps of one size. Without a value below zero it is
+ * four steps up; with one, as many up and down as the largest stacks need.
+ */
+export function axisEnds(
+    up: number,
+    down: number,
+    unit: number,
+): { top: number; low: number; step: number } {
+    const step = niceMax(Math.max(up, down), unit) / 4;
+
+    return down > 0
+        ? {
+              top: Math.ceil(up / step) * step,
+              low: Math.ceil(down / step) * step,
+              step,
+          }
+        : { top: step * 4, low: 0, step };
 }
 
 /** Sum of all series at each column. */

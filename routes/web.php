@@ -277,13 +277,14 @@ Route::middleware(['auth', 'verified', 'permission:core.admin'])->group(function
 // Admin > Updates (S-1876, S-1877): of the whole installation, so everybody but the operator gets a 404, also instead of the question for the password.
 Route::middleware(['auth', 'verified', 'permission:core.admin', OperatorOnly::class])->prefix('admin/updates')->name('admin.updates.')->controller(UpdateController::class)->group(function () {
     Route::get('/', 'index')->name('index');
-    Route::post('look', 'look')->middleware('throttle:10,1')->name('look');
+    Route::post('look', 'look')->middleware([RequirePassword::class, 'sensitive:updates.look', 'throttle:10,1'])->name('look');
     Route::post('check', 'check')->middleware('throttle:10,1')->name('check');
     Route::get('progress', 'progress')->middleware('throttle:60,1')->name('progress');
-    // Both change the installation for everybody: a fresh password, asked for this step alone.
-    Route::post('start', 'start')->middleware([RequirePassword::class, 'sensitive:updates', 'throttle:5,1'])->name('start');
-    Route::post('key', 'key')->middleware([RequirePassword::class, 'sensitive:updates', 'throttle:5,1'])->name('key');
-    Route::post('confirm', 'confirm')->middleware('throttle:10,1')->name('confirm');
+    // Each changes the installation for everybody: a fresh password, asked for this step alone.
+    Route::post('start', 'start')->middleware([RequirePassword::class, 'sensitive:updates.start', 'throttle:5,1'])->name('start');
+    Route::post('withdraw', 'withdraw')->middleware('throttle:10,1')->name('withdraw');
+    Route::post('key', 'key')->middleware([RequirePassword::class, 'sensitive:updates.key', 'throttle:5,1'])->name('key');
+    Route::post('confirm', 'confirm')->middleware([RequirePassword::class, 'sensitive:updates.confirm', 'throttle:10,1'])->name('confirm');
 });
 
 // Admin > Modules (BL-071): switch modules of the tenant on and off, behind a fresh password.

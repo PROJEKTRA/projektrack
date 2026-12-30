@@ -149,3 +149,13 @@ it('shows the customer no minutes, and lets nobody book without the right', func
     $this->actingAs($emir)->post("/service-desk/requests/{$request->id}/time", ['date' => '2027-02-15', 'minutes' => 10])->assertForbidden();
     $this->get("/service-desk/requests/{$request->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('request.time.book', false));
 });
+
+it('says on the page of the task too that the customer reads the note', function () {
+    deskPlace($this->demo, $this->project->id, $this->package->id);
+    $hint = fn (string $issue): ?string => $this->actingAs($this->selma)->get("/tasks/{$issue}")->assertOk()->inertiaProps('issue.time.hint');
+    expect($hint((string) deskAsk($this->lena)->issue_id))->toBe(__('servicedesk:time.hint'));
+    $kind = deskKind('Salary', [], ['only_requester' => true]);
+    expect($hint((string) deskAsk($this->lena, 'Mine', ['request_type_id' => $kind->id])->issue_id))->toBe(__('servicedesk:time.hint_only'));
+    $own = app(Issues::class)->create($this->project->id, ['title' => 'Ours', 'issue_type_id' => app(IssueTypes::class)->all()[0]->id], [], $this->amra);
+    expect($hint($own->id))->toBeNull();
+});

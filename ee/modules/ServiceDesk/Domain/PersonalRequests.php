@@ -38,8 +38,8 @@ final readonly class PersonalRequests implements PersonalRecords
         $contact = PortalAccount::query()->where('user_id', $person->id)->get()->contains(fn (PortalAccount $t): bool => $this->contacts->find($t->contact_id) !== null);
 
         return [
-            ...array_map(fn (string $text): array => ['text' => $text, 'waits' => false], [...$this->words->open($person), ...$this->words->quoted($person, $companies)]),
-            ...array_map(fn (string $text): array => ['text' => $text, 'waits' => false, 'told' => true], [...$this->words->goes($person), ...($contact ? [__('servicedesk:privacy.contact_stays')] : [])]),
+            ...array_map(fn (string $text): array => ['text' => $text, 'waits' => false], [...$this->words->open($person), ...$this->words->openByMail($person->email), ...$this->words->quoted($person, $companies)]),
+            ...array_map(fn (string $text): array => ['text' => $text, 'waits' => false, 'told' => true], [...$this->words->goes($person), ...$this->words->goesByMail($person->email), ...($contact ? [__('servicedesk:privacy.contact_stays')] : [])]),
         ];
     }
 

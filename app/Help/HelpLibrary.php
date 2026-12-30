@@ -8,21 +8,24 @@
 namespace App\Help;
 
 use App\I18n\Locales;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 
 /**
  * The user guides that ship with the program (docs/user), by chapter
  * (PRD-HELP-01). A comment above a heading names the pages it explains:
  * <!-- help: Timesheets::Week Timesheets::Day -->
+ * The guide of terms also names the thing, for the box beside the title of a page (S-2116):
+ * <!-- help: #quote Quotes::Quotes Quotes::Quote -->
  */
 final class HelpLibrary
 {
-    public const array GUIDES = ['employee', 'project-lead', 'controller', 'admin'];
+    public const array GUIDES = ['terms', 'employee', 'project-lead', 'controller', 'admin'];
 
     public function __construct(private readonly Locales $locales) {}
 
     /**
-     * @return list<array{key: string, title: string, topics: list<array{title: string, pages: list<string>, html: string}>}>
+     * @return list<array{key: string, title: string, topics: list<array{id: ?string, title: string, pages: list<string>, html: string}>}>
      */
     public function guides(string $locale, string $product): array
     {
@@ -44,7 +47,7 @@ final class HelpLibrary
         return base_path('docs/user/en');
     }
 
-    /** @return array{title: string, topics: list<array{title: string, pages: list<string>, html: string}>} */
+    /** @return array{title: string, topics: list<array{id: ?string, title: string, pages: list<string>, html: string}>} */
     private function read(string $file, string $product): array
     {
         $text = str_replace(["\r\n", 'Projektrack'], ["\n", $product], (string) file_get_contents($file));
@@ -52,10 +55,12 @@ final class HelpLibrary
         // Before the first chapter: the title and a sentence about the guide.
         preg_match('/^# (.+)$/m', $text, $title);
         preg_match_all('/(?:^<!-- help: ([^>]*) -->\n)?^## (.+)\n((?:(?!^(?:## |<!-- help: )).*\n?)*)/m', $text, $found, PREG_SET_ORDER);
-        foreach ($found as [, $pages, $heading, $body]) {
+        foreach ($found as [, $names, $heading, $body]) {
+            [$ids, $pages] = Arr::partition(preg_split('/ /', trim($names), -1, PREG_SPLIT_NO_EMPTY) ?: [], fn (string $name): bool => $name[0] === '#');
             $topics[] = [
+                'id' => $ids === [] ? null : ltrim(reset($ids), '#'),
                 'title' => trim($heading),
-                'pages' => preg_split('/ /', trim($pages), -1, PREG_SPLIT_NO_EMPTY) ?: [],
+                'pages' => array_values($pages),
                 // Our own files; raw HTML is escaped and unsafe links are dropped all the same.
                 'html' => Str::markdown(trim($body), ['html_input' => 'escape', 'allow_unsafe_links' => false]),
             ];

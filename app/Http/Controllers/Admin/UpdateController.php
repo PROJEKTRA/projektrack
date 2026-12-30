@@ -40,6 +40,8 @@ class UpdateController extends Controller
     public function index(Request $request): Response
     {
         $this->operatorOnly($request);
+        // Also where the scheduler stopped after an update.
+        $this->updates->forgetOld();
         ['list' => $list, 'problem' => $problem] = $this->versions->read();
         $on = $this->versions->on();
         $known = $this->versions->knownAt($list);
@@ -113,6 +115,21 @@ class UpdateController extends Controller
         return back();
     }
 
+    /** Nobody has begun with it yet, or never will: a scheduler that does not run. */
+    public function withdraw(Request $request): RedirectResponse
+    {
+        $user = $this->operatorOnly($request);
+        try {
+            $update = $this->updates->withdraw();
+        } catch (RuntimeException) {
+            return $this->refused('core:updates.problem.running');
+        }
+        $this->audit->record('update.withdrawn', null, $update, $user);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('core:updates.run.withdrawn')]);
+
+        return back();
+    }
+
     /** How far it is, asked by the page while the program can answer. */
     public function progress(Request $request): JsonResponse
     {
@@ -127,7 +144,11 @@ class UpdateController extends Controller
         $user = $this->operatorOnly($request);
         $last = $this->updates->last();
         if ($last !== null) {
-            $this->updates->forget();
+            try {
+                $this->updates->forget();
+            } catch (RuntimeException) {
+                return $this->refused('core:updates.problem.running');
+            }
             $this->audit->record('update.confirmed', null, ['from' => $last['from'], 'to' => $last['to']], $user);
         }
         Inertia::flash('toast', ['type' => 'success', 'message' => __('core:updates.run.confirmed')]);
@@ -187,7 +208,7 @@ class UpdateController extends Controller
                 'from' => $data['from'] ?? '',
                 'to' => $data['to'] ?? '',
                 'step' => $data['step'] ?? null,
-                'who' => $names[$entry->actor_id ?? ''] ?? null,
+                'who' => $names[$entry->actor_id ?? ''] ?? (($data['by'] ?? null) === 'console' ? __('core:updates.history.console') : null),
                 'minutes' => $minutes('seconds'),
                 'closed' => $minutes('closed_seconds'),
             ];
@@ -205,10 +226,10 @@ class UpdateController extends Controller
             'found' => $package === null ? null : basename($package->zip),
             'waiting' => $waiting,
             'check' => $last === null ? null : [
-                ...array_diff_key($last, ['stamp' => true, 'zip' => true]),
+                ...array_diff_key($last, ['stamp' => true, 'zip' => true, 'notes' => true]),
                 'ok' => $last['problems'] === [],
                 'problems' => array_map(fn (array $p): array => ['key' => $p['key'], 'text' => __('core:updates.problem.'.$p['key'], $p['args'])], $last['problems']),
-                'html' => $last['to'] === '' ? '' : $this->html($this->check->news(app()->getLocale())),
+                'html' => $this->html($this->words($last['notes'] ?? [])),
             ],
         ];
     }

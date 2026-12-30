@@ -19,10 +19,14 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $tenant_id
  * @property int $next_number
  * @property int $reopen_days after closing, in which a customer can open a request again; 0 for never
+ * @property int $limit_requests of one account in an hour
+ * @property int $limit_messages of one account, or one sender by mail, in an hour
+ * @property int $limit_sender new requests of one sender by mail in 24 hours
+ * @property int $limit_mails that go on by themselves in 24 hours, of all senders
  * @property string $staff_names team, first or full: what customers read as the name of who answers
  * @property array<string, string>|null $welcome text by language
  */
-#[Fillable(['next_number', 'staff_names', 'welcome', 'reopen_days'])]
+#[Fillable(['next_number', 'staff_names', 'welcome', 'reopen_days', ...self::LIMITS])]
 class DeskSettings extends Model
 {
     use BelongsToTenant, HasUlids;
@@ -34,11 +38,16 @@ class DeskSettings extends Model
     /** Requests of customers start here: a small number would tell how many there were. */
     public const int FIRST_NUMBER = 1001;
 
+    /** The limits and the most each can be set to (S-1992). */
+    public const array MOST = ['limit_requests' => 1000, 'limit_messages' => 1000, 'limit_sender' => 1000, 'limit_mails' => 10_000];
+
+    public const array LIMITS = ['limit_requests', 'limit_messages', 'limit_sender', 'limit_mails'];
+
     /** @var array<string, mixed> */
-    protected $attributes = ['next_number' => self::FIRST_NUMBER, 'staff_names' => 'team', 'reopen_days' => 14];
+    protected $attributes = ['next_number' => self::FIRST_NUMBER, 'staff_names' => 'team', 'reopen_days' => 14, 'limit_requests' => 10, 'limit_messages' => 60, 'limit_sender' => 20, 'limit_mails' => 500];
 
     protected function casts(): array
     {
-        return ['next_number' => 'integer', 'reopen_days' => 'integer', 'welcome' => 'array'];
+        return ['next_number' => 'integer', 'reopen_days' => 'integer', 'limit_requests' => 'integer', 'limit_messages' => 'integer', 'limit_sender' => 'integer', 'limit_mails' => 'integer', 'welcome' => 'array'];
     }
 }

@@ -267,10 +267,16 @@ say 'Virus scan of a large file within its limits (S-1949)'
 echo 'UPLOAD_CLAMD=tcp://clamav:3310' >> .env
 compose --profile scan up -d
 # The first start downloads the signatures.
-check 'the scanner becomes healthy' wait_healthy compose clamav 300
+# Without its profile Compose does not know the service.
+check 'the scanner becomes healthy' wait_healthy 'compose --profile scan' clamav 300
 wait_healthy compose app
 check 'a file of 25 MB is scanned' grep -q 'scan says clean' <<<"$(compose exec -T -e HOME=/tmp -e XDG_CONFIG_HOME=/tmp/config app php artisan tinker --execute="echo 'scan says '.app(App\Files\MalwareScan::class)->scan(random_bytes(25 * 1024 * 1024));" 2>&1)"
-check 'the scanner was not stopped for its memory' test "$(docker inspect --format '{{.State.OOMKilled}} {{.RestartCount}}' "$(compose --profile scan ps -q clamav)")" = 'false 0'
+scanner="$(compose --profile scan ps -q clamav)"
+check 'the updater of the signatures runs' bash -c '! docker logs "$1" 2>&1 | grep -qE "init failed|Initialization error"' _ "${scanner}"
+check 'the scanner was not stopped for its memory' test "$(docker inspect --format '{{.State.OOMKilled}} {{.RestartCount}}' "${scanner}")" = 'false 0'
+docker inspect --format 'Scanner: ended for memory {{.State.OOMKilled}}, restarts {{.RestartCount}}, {{json .State.Health}}' "${scanner}" | cut -c1-1500
+docker stats --no-stream --format 'Scanner: {{.MemUsage}}' "${scanner}"
+docker logs --tail 60 "${scanner}" 2>&1 || true
 compose --profile scan stop clamav >/dev/null
 sed -i '/^UPLOAD_CLAMD=/d' .env
 
@@ -344,7 +350,7 @@ cache() { compose exec -T redis valkey-cli "$@"; }
 cache SET ci:lock held EX 3600 >/dev/null
 check 'the limit of the cache is below that of its part' test "$(cache CONFIG GET maxmemory | tail -n 1 | tr -d '\r')" = 268435456
 # Ordinary writes of 1 MB each, more than fit.
-filled="$(compose exec -T redis sh -c 'for number in $(seq 1 300); do head -c 1048576 /dev/zero | tr "\0" x | valkey-cli -x SET "ci:fill:${number}" 2>&1; done' | tail -n 1 || true)"
+filled="$(compose exec -T redis sh -c 'for number in $(seq 1 300); do head -c 1048576 /dev/zero | tr "\0" x | valkey-cli -x SET "ci:fill:${number}" 2>&1; done' | grep OOM | tail -n 1 || true)"
 check 'a write over the limit is refused' grep -q OOM <<<"${filled}"
 # Time for it to write its file anew, which needs memory too.
 sleep 30

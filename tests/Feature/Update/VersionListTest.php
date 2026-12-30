@@ -92,7 +92,7 @@ it('S-1876 asks nobody until an administrator switches it on, and says nothing a
     $this->actingAs($admin)->get('/admin/updates')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
         ->component('admin/Updates')->where('version', '0.31.0')->where('look.on', false)->where('look.possible', true)->where('versions', []));
 
-    $this->actingAs($admin)->post('/admin/updates/look', ['on' => true])->assertRedirect();
+    $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => time()])->post('/admin/updates/look', ['on' => true])->assertRedirect();
     $this->artisan('projektrack:update:look', ['--requested' => true])->assertSuccessful();
     Http::assertSentCount(2);
     Http::assertSent(function (Request $request): bool {
@@ -234,7 +234,11 @@ it('S-1876 says since when it knows nothing new after 14 days, and does not say 
     $this->travelTo('2027-02-17 09:00:00');
     $this->artisan('projektrack:update:look');
     $page('2027-02-01T10:00:00+00:00', false);
-    expect(collect(app(UpdateFindings::class)->findings())->where('check', 'security_notice')->where('ok', true))->toBeEmpty();
+    expect(collect(app(UpdateFindings::class)->findings())->where('check', 'security_notice')->where('ok', true))->toBeEmpty()
+        // The system check says it too: nobody opens the page to find that out.
+        ->and(collect(app(UpdateFindings::class)->findings())->firstWhere('check', 'version_list')?->ok)->toBeFalse();
+    app(VersionList::class)->switch(false);
+    expect(collect(app(UpdateFindings::class)->findings())->where('check', 'version_list'))->toBeEmpty();
 });
 
 it('S-1876 does not say that all is well while the same old list is served again and again', function () {

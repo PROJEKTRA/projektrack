@@ -26,7 +26,7 @@ final readonly class MessageFiles
     /** What one account of the portal may send in 24 hours. */
     public const int DAILY_MB = 100;
 
-    public function __construct(private FileStore $store) {}
+    public function __construct(private FileStore $store, private Limits $limits) {}
 
     /**
      * @param  list<UploadedFile>  $files
@@ -49,6 +49,9 @@ final readonly class MessageFiles
                 $first = $today->orderBy('created_at')->first()?->created_at;
                 $refuse(__('servicedesk:portal.files_today', ['mb' => self::DAILY_MB, 'time' => ($first ?? now())->copy()->addDay()->setTimezone(app(Formats::class)->for($author)->timezone)->format('H:i')]));
             }
+        }
+        if ($author->user_type === UserType::Portal && ! $this->limits->hasRoom(array_sum(array_map(fn (UploadedFile $f): int => (int) $f->getSize(), $files)))) {
+            $refuse(__('servicedesk:portal.files_full'));
         }
         foreach ($files as $file) {
             try {
@@ -85,6 +88,10 @@ final readonly class MessageFiles
             $this->store->noteRefusal($refused, $author);
 
             throw $refused;
+        } catch (LimitReached $reached) {
+            $this->limits->reached($author);
+
+            throw $reached;
         }
     }
 

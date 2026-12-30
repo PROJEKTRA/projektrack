@@ -658,5 +658,6 @@
     "auto.template.start_hint": "سه وظیفه برای آغاز. عنوان‌ها را به آنچه همیشه نخست انجام می‌دهید تغییر دهید.",
     "auto.template.start_kickoff": "برگزاری نشست آغازین",
     "auto.template.start_contacts": "گردآوری تماس‌ها و دسترسی‌ها",
-    "auto.template.start_plan": "توافق بر سر برنامه و تاریخ‌ها"
+    "auto.template.start_plan": "توافق بر سر برنامه و تاریخ‌ها",
+    "waiting_approval": "در انتظار تأیید"
 }

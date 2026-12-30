@@ -9,11 +9,13 @@ use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia;
 use Modules\ServiceDesk\Domain\Clocks;
 use Modules\ServiceDesk\Domain\Robot;
+use Modules\ServiceDesk\Domain\ServiceHours;
 use Modules\ServiceDesk\Domain\ServiceMail;
 use Modules\ServiceDesk\Domain\ServiceMessage;
 use Modules\ServiceDesk\Domain\ServiceRequest;
 use Modules\ServiceDesk\Domain\StaffNotice;
 use Modules\Work\Domain\Issue;
+use Modules\Work\Domain\IssueType;
 use Modules\Workflow\Domain\Definitions;
 use Modules\Workflow\Domain\WorkflowDefinition;
 use Modules\Workflow\Domain\WorkflowVersion;
@@ -181,4 +183,69 @@ it('lets nobody close, open or name a request of somebody else', function () {
     expect($this->item->refresh()->public_status)->not->toBe('solved')
         // The account that writes for customers never gets a task.
         ->and(Issue::query()->where('assignee_id', app(Robot::class)->account()->id)->exists())->toBeFalse();
+});
+
+it('keeps the assignee where a step gives the task to its reporter, who is the account that writes for customers', function () {
+    $definition = WorkflowDefinition::query()->findOrFail(Issue::query()->findOrFail($this->item->issue_id)->workflow_id);
+    $current = WorkflowVersion::query()->findOrFail($definition->current_version_id);
+    $content = $current->content;
+    $content['transitions'] = array_map(fn (array $step): array => [...$step, 'assign' => 'reporter'], $content['transitions']);
+    app(Definitions::class)->publish($definition->id, $definition->name, $content, [], $current->version_no, $this->amra);
+    app()->forgetScopedInstances();
+    // By staff and by the customer.
+    $this->actingAs($this->selma)->post("/tasks/{$this->item->issue_id}/move", ['status' => 'done'])->assertSessionHasNoErrors();
+    expect(Issue::query()->findOrFail($this->item->issue_id)->assignee_id)->toBe($this->selma->id);
+    ($this->again)()->assertSessionHasNoErrors();
+    expect(Issue::query()->findOrFail($this->item->issue_id)->assignee_id)->toBe($this->selma->id);
+});
+
+it('stays solved when it gets its project later, with a task that is done, and counts until it was closed', function () {
+    $contract = deskContract($this->project, 'V-2027-01', $this->package, '2027-01-01', null);
+    deskTargets(ServiceHours::query()->sole(), ['high' => ['reply' => 60, 'solve' => 480]], 'contract', $contract->id);
+    deskPlace($this->demo, null);
+    $place = fn (ServiceRequest $r) => $this->actingAs($this->amra)->post("/service-desk/requests/{$r->id}/place", ['project_id' => $this->project->id, 'work_package_id' => $this->package->id])->assertSessionHasNoErrors();
+    ($this->at)('2027-01-11 08:00');
+    [$closed, $back] = [deskAsk($this->lena, 'Closed', ['request_type_id' => $this->kind->id]), deskAsk($this->lena, 'Back', ['request_type_id' => $this->kind->id])];
+    ($this->at)('2027-01-11 09:00');
+    foreach ([$closed, $back] as $r) {
+        $this->actingAs($this->lena)->post("/portal/requests/{$r->number}/solved")->assertSessionHasNoErrors();
+    }
+    ($this->at)('2027-01-12 09:00');
+    $this->actingAs($this->lena)->post("/portal/requests/{$back->number}/again", ['body' => 'Not yet'])->assertSessionHasNoErrors();
+    ($this->at)('2027-01-12 10:00');
+    $place($back);
+    expect($back->refresh()->public_status)->toBe('received')->and(solvedClock($back))->toMatchArray(['state' => 'running', 'used_minutes' => 120, 'missed_at' => null]);
+
+    ($this->at)('2027-01-13 08:00');
+    $place($closed);
+    expect($closed->refresh()->public_status)->toBe('solved')->and($closed->solved_at?->toIso8601String())->toBe('2027-01-11T08:00:00+00:00')
+        ->and(Issue::query()->findOrFail($closed->issue_id)->status_category)->toBe('done')
+        ->and($closed->agreement['number'])->toBe('V-2027-01')->and(solvedClock($closed))->toMatchArray(['state' => 'ended', 'used_minutes' => 60, 'missed_at' => null]);
+});
+
+it('is open again when another type takes its task out of done, and its time goes on', function () {
+    $this->actingAs($this->amra)->post('/workflows', ['name' => 'Second look', 'template' => 'simple'])->assertRedirect();
+    $definition = WorkflowDefinition::query()->where('name', 'Second look')->sole();
+    $current = WorkflowVersion::query()->findOrFail($definition->current_version_id);
+    $content = $current->content;
+    $content['transitions'] = array_map(fn (array $step): array => $step['to'] === 'done' ? [...$step, 'other' => true] : $step, $content['transitions']);
+    app(Definitions::class)->publish($definition->id, $definition->name, $content, [], $current->version_no, $this->amra);
+    $other = IssueType::query()->where('standard', 'story')->sole();
+    $other->update(['workflow_id' => $definition->id]);
+    app()->forgetScopedInstances();
+    ($this->at)('2027-01-11 11:20');
+    $this->actingAs($this->selma)->post("/tasks/{$this->item->issue_id}/move", ['status' => 'done'])->assertSessionHasNoErrors();
+    ($this->at)('2027-01-11 12:00');
+    $this->actingAs($this->amra)->patch("/tasks/{$this->item->issue_id}", ['issue_type_id' => $other->id])->assertSessionHasNoErrors();
+    expect(Issue::query()->findOrFail($this->item->issue_id)->status)->toBe('todo')->and($this->item->refresh()->public_status)->toBe('received')->and($this->item->solved_at)->toBeNull()
+        ->and(solvedClock($this->item))->toMatchArray(['state' => 'running', 'used_minutes' => 200]);
+});
+
+it('stays closed when staff write once more, also when they say that they wait for an answer', function () {
+    ($this->at)('2027-01-11 11:20');
+    $this->actingAs($this->selma)->post("/tasks/{$this->item->issue_id}/move", ['status' => 'done'])->assertSessionHasNoErrors();
+    ($this->at)('2027-01-13 08:00');
+    deskReply($this->selma, $this->item, 'All well now?', true)->assertSessionHasNoErrors();
+    $this->actingAs($this->lena)->post("/portal/requests/{$this->item->number}/messages", ['body' => 'Thank you'])->assertSessionHasNoErrors();
+    expect($this->item->refresh()->public_status)->toBe('solved')->and(solvedClock($this->item))->toMatchArray(['state' => 'ended', 'used_minutes' => 200]);
 });

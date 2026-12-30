@@ -123,7 +123,7 @@ Server s jednim procesorom: Docker odbija više procesora nego što ih ima, pa p
 Prava koja ostaju, i zašto:
 
 - `proxy` i `edge`: `NET_BIND_SERVICE`, da odgovaraju na portovima 80 i 443.
-- `clamav`: `CHOWN`, `SETGID` i `SETUID`; pokreće se kao root i predaje rad svom korisniku.
+- `clamav`: `CHOWN`, `DAC_OVERRIDE`, `FOWNER`, `SETGID` i `SETUID`; pokreće se kao root i predaje rad svom korisniku.
 - Svi ostali, i baza i keš: nijedno. Ne pokreću se kao root, nijedan dio ne može kasnije dobiti pravo, i u njihov datotečni sistem se ne može pisati. Baza piše samo u svoje podatke, svoj folder za privremene datoteke i folder svog socketa, a keš samo u svoje podatke.
 
 Svaki image je naveden sa svojim digestom, pa niko ne može podmetnuti drugi. To znači i da `docker compose pull` više ne donosi popravljen web server, bazu ili keš: oni dolaze s datotekama svakog izdanja, vidi [Ažuriranja](#ažuriranja).

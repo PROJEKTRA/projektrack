@@ -25,6 +25,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
+use Laravel\Sanctum\Sanctum;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Contact;
 use Modules\Projects\Domain\Project;
@@ -387,4 +388,23 @@ it('keeps who was asked and signed, and forgets a request that was withdrawn una
     DB::table('signoff_events')->where('id', $event->id)->delete();
     $data->forget('bea@customer.test', $this->controller);
     expect(SignoffDelivery::query()->count())->toBe(0)->and($link->fresh()->recipient)->toBeNull();
+});
+
+it('can be withdrawn without a license, on the page and by an app, but not asked for', function () {
+    $this->post("/signoffs/{$this->report->id}/link")->assertSessionHasNoErrors();
+    DB::table('instance_licenses')->update(['is_active' => false]);
+    app()->forgetScopedInstances();
+    $this->post("/signoffs/{$this->report->id}/link")->assertForbidden();
+    $this->delete("/signoffs/{$this->report->id}")->assertRedirect();
+    expect(SharedLink::query()->whereNull('revoked_at')->count())->toBe(0);
+    // The same for an app.
+    DB::table('instance_licenses')->update(['is_active' => true]);
+    app(RoleManager::class)->grant(Role::query()->where('key', 'controller')->sole(), ['core.api_tokens.manage']);
+    app()->forgetScopedInstances();
+    $this->post("/signoffs/{$this->report->id}/link")->assertSessionHasNoErrors();
+    DB::table('instance_licenses')->update(['is_active' => false]);
+    app()->forgetScopedInstances();
+    Sanctum::actingAs($this->controller, ['signoff:read', 'signoff:write']);
+    $this->postJson("/api/v1/signoffs/{$this->report->id}/link")->assertForbidden();
+    $this->deleteJson("/api/v1/signoffs/{$this->report->id}")->assertOk()->assertExactJson(['withdrawn' => true]);
 });

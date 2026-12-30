@@ -95,8 +95,9 @@ interface Tasks
      *
      * @param  string  $written  the title as it was made
      * @param  string  $title  stands there from now on
+     * @param  string|null  $label  the name its booked time stands under (TimeLabels); in time that can still change it stays alone
      */
-    public function forget(string $id, string $written, string $title, User $author): void;
+    public function forget(string $id, string $written, string $title, User $author, ?string $label = null): void;
 
     /** @return list<array{id: string, name: string}> types a request can become: no epics and nothing that needs a task above it */
     public function types(): array;

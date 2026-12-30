@@ -439,6 +439,7 @@
     "scopes.read": "Rechnungen lesen und ausgestellte herunterladen",
     "docx": "Word",
     "dashboard.chart": "Fakturiert pro Monat (netto)",
+    "dashboard.chart_note": "Gutschriften und Stornos mindern den Monat, in dem sie ausgestellt wurden.",
     "dashboard.net": "Netto",
     "copy": "Kopieren",
     "correct": "Korrigieren",
@@ -927,5 +928,8 @@
     "rights.approve": "Rechnungen anderer freigeben",
     "rights.approve_help": "Die Freigabe geben oder ablehnen, die eine Rechnung, ein Storno oder eine Rechnungskorrektur ab dem Betrag in den Einstellungen braucht. Niemand gibt eine Rechnung frei, die er selbst geschrieben oder geändert hat. Braucht auch das Recht, Rechnungen zu sehen.",
     "settings.approval_from": "Rechnungen brauchen ab diesem Betrag eine zweite Person",
-    "settings.approval_from_help": "Mit Steuer, in der Währung der Firma, vor dem Abzug von Anzahlungen. Leer: keine Freigabe. Gilt auch für Stornos und Rechnungskorrekturen; die Korrekturen einer Rechnung zählen zusammen. Eine Rechnung in einer Währung ohne Kurs aus den letzten 31 Tagen braucht sie immer. Mindestens zwei Personen brauchen das Recht, Rechnungen freizugeben. Die Freigabe sagt, dass eine zweite Person das Dokument angesehen hat. Sie ist keine rechtliche oder steuerliche Prüfung."
+    "settings.approval_from_help": "Mit Steuer, in der Währung der Firma, vor dem Abzug von Anzahlungen. Leer: keine Freigabe. Gilt auch für Stornos und Rechnungskorrekturen; die Korrekturen einer Rechnung zählen zusammen. Eine Rechnung in einer Währung ohne Kurs aus den letzten 31 Tagen braucht sie immer. Mindestens zwei Personen brauchen das Recht, Rechnungen freizugeben. Die Freigabe sagt, dass eine zweite Person das Dokument angesehen hat. Sie ist keine rechtliche oder steuerliche Prüfung.",
+    "errors.agreed_time": "{hours} genehmigte Stunden dieses Zeitraums stehen auf Verträgen mit vereinbartem Preis. Sie werden nicht einzeln abgerechnet: Schreiben Sie eine Rechnung über den vereinbarten Preis.",
+    "warning.agreed_time": "{hours} genehmigte Stunden dieses Zeitraums stehen nicht auf diesem Entwurf, weil ihr Vertrag einen vereinbarten Preis hat.",
+    "warning.correction_credited": "Dieser Entwurf zieht Stunden ab, die nach ihrer Rechnung korrigiert wurden, und diese Rechnung hat eine Gutschrift. Prüfen Sie, dass nichts doppelt zurückgegeben wird."
 }

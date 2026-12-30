@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import { Upload } from '@lucide/vue';
 import { ref, useId } from 'vue';
+import FieldHint from '@/components/FieldHint.vue';
 import InputError from '@/components/InputError.vue';
 
 /*
@@ -17,6 +18,8 @@ defineProps<{
     help: string;
     accept: string;
     error?: string;
+    /** Explains the field in a small window beside it (S-1815). */
+    hint?: string;
 }>();
 
 const file = defineModel<File | null>({ required: true });
@@ -30,7 +33,7 @@ function take(files: FileList | File[] | null | undefined): void {
 </script>
 
 <template>
-    <div class="grid content-start gap-1.5">
+    <div class="relative grid content-start gap-1.5">
         <label
             :for="id"
             class="flex min-h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed p-4 text-center text-sm ring-ring transition-colors focus-within:ring-2 hover:bg-accent"
@@ -54,10 +57,15 @@ function take(files: FileList | File[] | null | undefined): void {
                 :accept="accept"
                 class="sr-only"
                 :aria-invalid="error ? true : undefined"
+                :aria-describedby="hint ? `${id}-hint` : undefined"
                 @click="($event.target as HTMLInputElement).value = ''"
                 @change="take(($event.target as HTMLInputElement).files)"
             />
         </label>
+        <!-- Beside the label, which would open the choice of a file on a click. -->
+        <div v-if="hint" class="absolute end-3 top-4">
+            <FieldHint :id="`${id}-hint`" :label :text="hint" />
+        </div>
         <InputError :message="error" />
     </div>
 </template>

@@ -20,6 +20,8 @@ const props = defineProps<{
     /** All goals of the product, to choose the one above. */
     goals: Goal[];
     people: Named[];
+    /** Whether the person may change what people outside read. */
+    share: boolean;
 }>();
 const open = defineModel<boolean>('open', { required: true });
 
@@ -32,6 +34,7 @@ const form = useForm({
     ends_on: '',
 });
 const errors = computed(() => form.errors as Errors);
+const locked = computed(() => props.goal?.outside === true && !props.share);
 
 watch(open, (now) => {
     if (now) {
@@ -90,15 +93,24 @@ const people = computed(() => {
         @submit="save"
     >
         <InputError class="sm:col-span-2" :message="errors.product" />
-        <TextField
-            v-model="form.title"
-            class="sm:col-span-2"
-            name="title"
-            :label="$t('product:field.title')"
-            :errors="errors"
-            :maxlength="255"
-            required
-        />
+        <p
+            v-if="goal?.outside"
+            class="text-sm text-muted-foreground sm:col-span-2"
+            data-test="outside"
+        >
+            {{ $t(share ? 'product:outside.live' : 'product:outside.locked') }}
+        </p>
+        <fieldset :disabled="locked" class="contents">
+            <TextField
+                v-model="form.title"
+                class="sm:col-span-2"
+                name="title"
+                :label="$t('product:field.title')"
+                :errors="errors"
+                :maxlength="255"
+                required
+            />
+        </fieldset>
         <TextareaField
             v-model="form.reason"
             class="sm:col-span-2"

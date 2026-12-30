@@ -3,20 +3,29 @@
     Proprietary. Not part of the Community Edition.
 -->
 <script setup lang="ts">
+import { usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import DeskController from '@/actions/Modules/ServiceDesk/Http/DeskController';
+import MailboxesController from '@/actions/Modules/ServiceDesk/Http/MailboxesController';
+import MailsController from '@/actions/Modules/ServiceDesk/Http/MailsController';
 import SettingsController from '@/actions/Modules/ServiceDesk/Http/SettingsController';
 import TargetsController from '@/actions/Modules/ServiceDesk/Http/TargetsController';
 import ModuleTabs from '@/components/ModuleTabs.vue';
 import { t } from '@/i18n/strings';
 
 const props = defineProps<{
-    current: 'requests' | 'kinds' | 'targets' | 'settings';
+    current:
+        'requests' | 'mails' | 'kinds' | 'targets' | 'mailboxes' | 'settings';
     requests: boolean;
     kinds: boolean;
     targets: boolean;
     settings: boolean;
 }>();
+
+// Mails and mailboxes: each page of the module shows them alike.
+const page = usePage();
+const may = (right: string): boolean =>
+    page.props.auth.permissions.includes(right);
 
 const items = computed(() => [
     {
@@ -24,6 +33,12 @@ const items = computed(() => [
         text: t('servicedesk:requests'),
         href: DeskController.index.url(),
         show: props.requests,
+    },
+    {
+        key: 'mails',
+        text: t('servicedesk:mail.title'),
+        href: MailsController.index.url(),
+        show: may('servicedesk.agent'),
     },
     {
         key: 'kinds',
@@ -36,6 +51,12 @@ const items = computed(() => [
         text: t('servicedesk:targets.title'),
         href: TargetsController.index.url(),
         show: props.targets,
+    },
+    {
+        key: 'mailboxes',
+        text: t('servicedesk:mailbox.title'),
+        href: MailboxesController.index.url(),
+        show: may('servicedesk.mailboxes.manage'),
     },
     {
         key: 'settings',

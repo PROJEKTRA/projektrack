@@ -81,16 +81,16 @@ class TargetsController extends Controller
         return $this->done();
     }
 
-    public function store(Request $request, Targets $targets, CompanyDirectory $companies, ProjectDirectory $projects): RedirectResponse
+    public function store(Request $request, Targets $targets, Hours $hours, CompanyDirectory $companies, ProjectDirectory $projects): RedirectResponse
     {
-        self::saved($request, null, $targets, $companies, $projects, $this->currentUser($request));
+        self::saved($request, null, $targets, $hours, $companies, $projects, $this->currentUser($request));
 
         return $this->done();
     }
 
-    public function update(Request $request, string $set, Targets $targets, CompanyDirectory $companies, ProjectDirectory $projects): RedirectResponse
+    public function update(Request $request, string $set, Targets $targets, Hours $hours, CompanyDirectory $companies, ProjectDirectory $projects): RedirectResponse
     {
-        self::saved($request, $set, $targets, $companies, $projects, $this->currentUser($request));
+        self::saved($request, $set, $targets, $hours, $companies, $projects, $this->currentUser($request));
 
         return $this->done();
     }
@@ -190,9 +190,11 @@ class TargetsController extends Controller
             'name' => $request->string('name')->trim()->toString(), 'timezone' => $request->string('timezone')->toString(), 'region' => $request->string('region')->toString(), 'company_days' => $request->boolean('company_days'),
             'week' => $week, 'days' => $days,
         ];
-        $before = $model === null ? null : $hours->time($model);
 
-        return DB::transaction(function () use ($hours, $clocks, $model, $values, $before, $user): ServiceHours {
+        return DB::transaction(function () use ($hours, $clocks, $id, $values, $user): ServiceHours {
+            // Read here: a second try after a conflict starts from what is stored.
+            $model = $id === null ? null : ServiceHours::query()->lockForUpdate()->findOrFail($id);
+            $before = $model === null ? null : $hours->time($model);
             $saved = $hours->save($model, $values, $user);
             if ($before !== null) {
                 $clocks->hoursChanged($saved, $before);
@@ -202,7 +204,7 @@ class TargetsController extends Controller
         }, 3);
     }
 
-    public static function saved(Request $request, ?string $id, Targets $targets, CompanyDirectory $companies, ProjectDirectory $projects, User $user): TargetSet
+    public static function saved(Request $request, ?string $id, Targets $targets, Hours $hours, CompanyDirectory $companies, ProjectDirectory $projects, User $user): TargetSet
     {
         $set = $id === null ? null : TargetSet::query()->findOrFail($id);
         $for = $request->input('for');
@@ -219,6 +221,15 @@ class TargetsController extends Controller
         foreach (Tasks::PRIORITIES as $priority) {
             $minutes = fn (string $kind): ?int => $request->filled("targets.{$priority}.{$kind}") ? $request->integer("targets.{$priority}.{$kind}") : null;
             $given[$priority] = ['reply' => $minutes('reply'), 'solve' => $minutes('solve')];
+        }
+
+        $time = $hours->time(ServiceHours::query()->findOrFail($request->string('service_hours_id')->toString()));
+        foreach ($given as $priority => $kinds) {
+            foreach ($kinds as $kind => $minutes) {
+                if ($minutes !== null && $time->due(now(), $minutes) === null) {
+                    throw ValidationException::withMessages(["targets.{$priority}.{$kind}" => __('servicedesk:errors.target_never')]);
+                }
+            }
         }
 
         return $targets->save($set, [
