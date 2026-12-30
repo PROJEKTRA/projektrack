@@ -78,6 +78,9 @@ interface Tasks
      */
     public function assign(string $id, ?string $userId, User $actor, bool $quiet = false): void;
 
+    /** Sets the priority, one of PRIORITIES. Whoever calls this has asked for "work.edit". */
+    public function prioritize(string $id, string $priority, User $actor): void;
+
     /** @return list<array{to: string, name: string}> the steps the person can take now that ask for nothing more */
     public function steps(string $id, User $user): array;
 

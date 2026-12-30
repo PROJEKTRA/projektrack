@@ -31,7 +31,7 @@ final readonly class RequestReader
 
     public const string REPLY = 'servicedesk.reply_public';
 
-    public function __construct(private Tasks $tasks, private CompanyDirectory $companies, private Permissions $permissions, private Desk $desk, private History $history, private PortalAccounts $accounts, private Clocks $clocks, private Covers $covers, private Targets $targets, private ContractHours $hours, private Gateway $gateway, private DeskOpen $open) {}
+    public function __construct(private Tasks $tasks, private CompanyDirectory $companies, private Permissions $permissions, private Desk $desk, private History $history, private PortalAccounts $accounts, private Clocks $clocks, private Covers $covers, private Targets $targets, private ContractHours $hours, private Gateway $gateway, private DeskOpen $open, private Sorter $sorter) {}
 
     /** @return Builder<ServiceRequest> every request the person sees: all lists, numbers and ways from one to the next start here */
     public function seen(User $user): Builder
@@ -112,8 +112,9 @@ final readonly class RequestReader
             'closed' => ! $writes, 'time' => [...$time, 'book' => $writes && $time['book']], 'clocks' => $this->clocks->of($request),
             'steps' => $task === null ? [] : $this->tasks->steps($task['id'], $user),
             'staff_names' => $this->desk->settings()->staff_names, 'cover' => $this->cover($task['assignee_id'] ?? null),
+            'sorting' => $this->sorter->of($request, $user),
             'may' => [
-                'reply' => $reply = $writes && $this->permissions->allows($user, self::REPLY), 'draft' => $reply && $this->gateway->available($user, ReplyDraft::USE), 'place' => $writes && $request->unplaced() && $this->permissions->allows($user, self::AGENT),
+                'reply' => $reply = $writes && $this->permissions->allows($user, self::REPLY), 'draft' => $reply && $this->gateway->available($user, ReplyDraft::USE), 'sort' => $writes && $this->sorter->asks($request, $user), 'place' => $writes && $request->unplaced() && $this->permissions->allows($user, self::AGENT),
                 'contact' => $writes && $request->contact_id === null && $this->permissions->allows($user, self::AGENT),
                 'take' => $writes && $task !== null && $task['assignee_id'] === null && $this->mayTake($task['project_id'], $user),
                 'note' => $task !== null && $this->tasks->may($user, 'work.comment', $task['project_id']), 'remove' => $writes && $this->permissions->allows($user, 'servicedesk.portal.manage'),

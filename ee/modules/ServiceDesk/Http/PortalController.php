@@ -100,7 +100,7 @@ class PortalController extends Controller
             ...$this->closed(),
             'kinds' => $this->open->writes() ? $types->offered() : [],
             'companies' => array_map(fn (string $id, string $name): array => ['id' => $id, 'name' => $name], array_keys($this->visitor->companies()), $this->visitor->companies()),
-            'filesLimit' => MessageFiles::PER_MESSAGE,
+            'filesLimit' => MessageFiles::PER_MESSAGE, 'aiNote' => $this->desk->text($this->desk->settings()->ai_note),
             // The closed request it is about; nothing for a number that is not theirs.
             'about' => $about === null ? null : ['number' => $about->number, 'label' => $about->label(), 'subject' => $about->subject, 'company_id' => $about->company_id],
         ]);

@@ -10,24 +10,38 @@ import type { Page } from '@playwright/test';
 import { business, sideways, signIn } from './support';
 
 // The first day of the service desk with its sample (S-1988), and a draft of a reply on it, which only a person sends
-// (S-2004). A small server here answers in place of a model.
+// (S-2004). AI also proposes how to sort it, and a person takes, changes and undoes that (S-1913). A small server here
+// answers in place of a model.
 test.use({ viewport: { width: 768, height: 1024 }, actionTimeout: 60_000 });
 
 const SHOTS = 'test-results/zz-desk-start';
 const DRAFT = 'Dobar dan, nova kaseta stiže sutra.';
+const SORTED = JSON.stringify({
+    kind: null,
+    queue: 'q1',
+    reason: 'Štampač stoji, a klijent ne može raditi.',
+});
 let model: Server;
 
 test.beforeAll(async () => {
     mkdirSync(SHOTS, { recursive: true });
     business(true, ['servicedesk', 'ai']);
     model = createServer((request, response) => {
-        request.resume();
+        let asked = '';
+        request.on('data', (part) => (asked += String(part)));
         request.on('end', () => {
             response.setHeader('Content-Type', 'application/json');
             response.end(
                 JSON.stringify({
                     choices: [
-                        { finish_reason: 'stop', message: { content: DRAFT } },
+                        {
+                            finish_reason: 'stop',
+                            message: {
+                                content: asked.includes('Sort the request')
+                                    ? SORTED
+                                    : DRAFT,
+                            },
+                        },
                     ],
                     usage: { prompt_tokens: 1, completion_tokens: 1 },
                 }),
@@ -66,10 +80,32 @@ test('the first day leads to a sample, and AI drafts a reply that a person sends
     await expect(page.getByTestId('remove-sample')).toBeVisible();
     await fits(page, 'start');
 
+    await page.getByRole('button', { name: 'Dodaj red' }).click();
+    await page.locator('[name="name"]').fill('E2E Red');
+    await page.getByRole('dialog').locator('button[type="submit"]').click();
+    await expect(page.getByTestId('queues')).toContainText('E2E Red');
+
     await page.goto('/service-desk?queue=unplaced');
     const row = page.getByTestId('request-row').first();
     await fits(page, 'sample-list');
     await row.getByRole('link').first().click();
+
+    // Kind, queue and priority: nothing is set before a person takes it.
+    await fits(page, 'sort-ask');
+    await page.getByTestId('sort-ask').click();
+    await expect(page.getByTestId('sort-queue')).toHaveText('E2E Red');
+    await expect(page.getByTestId('sort-reason')).toContainText('Štampač');
+    await fits(page, 'sort-proposed');
+    await page.getByTestId('sort-accept').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('sort-undo')).toBeVisible();
+    await expect(page.getByTestId('history')).toContainText('E2E Red');
+    await page.getByTestId('sort-change').click();
+    await fits(page, 'sort-change');
+    await page.getByTestId('sort-form').getByText('Odustani').click();
+    await page.getByTestId('sort-undo').click();
+    await expect(page.getByTestId('sort-ask')).toBeVisible();
+
     await page.getByTestId('reply').click();
     const reply = page.locator('[name="reply"]');
     const messages = await page.getByTestId('message').count();
@@ -102,6 +138,9 @@ test('the first day leads to a sample, and AI drafts a reply that a person sends
     await page.getByTestId('update-profile-button').click();
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
     await page.goto(request);
+    await page.getByTestId('sort-ask').click();
+    await expect(page.getByTestId('sort-accept')).toBeVisible();
+    await fits(page, 'rtl-sort');
     await page.getByTestId('reply').click();
     await page.locator('[name="say"]').fill('nova kaseta sutra');
     await page.getByTestId('ask-draft').click();

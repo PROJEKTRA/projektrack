@@ -333,7 +333,8 @@ class RuleController extends Controller
         $version = $rules->version($rule);
         $hidden = ! app(Definition::class)->knows($version->content, $user, $rule->project_id);
 
-        return ['id' => $rule->id, 'name' => $rule->name, 'project_id' => $rule->project_id, 'owner' => User::query()->find($rule->owner_id)->name ?? '', 'runs_as' => $rule->runs_as_id === null ? null : ['id' => $rule->runs_as_id, 'name' => User::query()->find($rule->runs_as_id)->name ?? ''], 'enabled' => $rule->enabled, 'paused' => $rule->paused, 'version' => $version->version_no, 'next_run' => $rule->enabled ? $rule->next_run_at?->toIso8601String() : null, 'conditions' => [], ...$version->content, ...($hidden ? ['conditions' => []] : []), 'hidden' => $hidden, 'wrong' => (object) app(Definition::class)->wrong($version->content['steps'])];
+        return ['id' => $rule->id, 'name' => $rule->name, 'project_id' => $rule->project_id, 'owner' => User::query()->find($rule->owner_id)->name ?? '', 'runs_as' => $rule->runs_as_id === null ? null : ['id' => $rule->runs_as_id, 'name' => User::query()->find($rule->runs_as_id)->name ?? ''], 'enabled' => $rule->enabled, 'paused' => $rule->paused, 'version' => $version->version_no, 'next_run' => $rule->enabled ? $rule->next_run_at?->toIso8601String() : null, 'conditions' => [], ...$version->content, ...($hidden ? ['conditions' => []] : []), 'hidden' => $hidden, 'wrong' => (object) app(Definition::class)->wrong($version->content['steps']),
+            'figures' => array_values(array_filter(array_map(fn (AutomationSource $s): ?string => $s->figure($rule->id, $user), app(Automations::class)->sources())))];
     }
 
     /**

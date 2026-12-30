@@ -25,6 +25,8 @@ const props = defineProps<{
     kinds: FormKind[];
     companies: { id: string; name: string }[];
     filesLimit: number;
+    /** What the company says about AI and the data (S-1913); empty for nothing. */
+    aiNote: string;
     /** The closed request it is about (S-1996). */
     about: {
         number: number;
@@ -161,6 +163,14 @@ function send(): void {
             <p class="text-sm text-muted-foreground">
                 {{ $t('servicedesk:portal.files_hint', { count: filesLimit }) }}
                 {{ $t('servicedesk:portal.final') }}
+            </p>
+            <p
+                v-if="aiNote"
+                class="text-sm whitespace-pre-line text-muted-foreground"
+                dir="auto"
+                data-test="ai-note"
+            >
+                {{ aiNote }}
             </p>
             <Button
                 type="submit"

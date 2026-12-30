@@ -27,8 +27,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property bool $shows_owner customers read who is in charge of them (S-2002), unless staff is only the team
  * @property bool $deputies_take deputies of who is away take over requests (S-1914)
  * @property array<string, string>|null $welcome text by language
+ * @property array<string, string>|null $ai_note what customers read about AI and their data, by language (S-1913)
  */
-#[Fillable(['next_number', 'staff_names', 'shows_owner', 'deputies_take', 'welcome', 'reopen_days', ...self::LIMITS])]
+#[Fillable(['next_number', 'staff_names', 'shows_owner', 'deputies_take', 'welcome', 'ai_note', 'reopen_days', ...self::LIMITS])]
 class DeskSettings extends Model
 {
     use BelongsToTenant, HasUlids;
@@ -50,6 +51,6 @@ class DeskSettings extends Model
 
     protected function casts(): array
     {
-        return ['next_number' => 'integer', 'reopen_days' => 'integer', 'limit_requests' => 'integer', 'limit_messages' => 'integer', 'limit_sender' => 'integer', 'limit_mails' => 'integer', 'shows_owner' => 'boolean', 'deputies_take' => 'boolean', 'welcome' => 'array'];
+        return ['next_number' => 'integer', 'reopen_days' => 'integer', 'limit_requests' => 'integer', 'limit_messages' => 'integer', 'limit_sender' => 'integer', 'limit_mails' => 'integer', 'shows_owner' => 'boolean', 'deputies_take' => 'boolean', 'welcome' => 'array', 'ai_note' => 'array'];
     }
 }

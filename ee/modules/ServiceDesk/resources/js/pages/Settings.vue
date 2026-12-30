@@ -26,6 +26,7 @@ const props = defineProps<{
         shows_owner: boolean;
         deputies_take: boolean;
         welcome: Record<string, string> | [];
+        ai_note: Record<string, string> | [];
         two_factor: boolean;
         reopen_days: number;
         limit_requests: number;
@@ -71,7 +72,13 @@ const limits = [
     'limit_sender',
     'limit_mails',
 ] as const;
-const texts = props.settings.welcome as Record<string, string>;
+const everyLocale = (given: Record<string, string> | []) =>
+    Object.fromEntries(
+        props.locales.map((l) => [
+            l.value,
+            (given as Record<string, string>)[l.value] ?? '',
+        ]),
+    ) as Record<string, string>;
 const form = useForm({
     staff_names: props.settings.staff_names,
     shows_owner: props.settings.shows_owner,
@@ -82,9 +89,8 @@ const form = useForm({
     limit_messages: String(props.settings.limit_messages),
     limit_sender: String(props.settings.limit_sender),
     limit_mails: String(props.settings.limit_mails),
-    welcome: Object.fromEntries(
-        props.locales.map((l) => [l.value, texts[l.value] ?? '']),
-    ) as Record<string, string>,
+    welcome: everyLocale(props.settings.welcome),
+    ai_note: everyLocale(props.settings.ai_note),
 });
 const errors = computed(
     () => form.errors as Record<string, string | undefined>,
@@ -164,6 +170,24 @@ const word = (workflow: string, status: string) =>
                     :key="l.value"
                     v-model="form.welcome[l.value]"
                     :name="`welcome.${l.value}`"
+                    :label="l.label"
+                    :rows="2"
+                    :maxlength="1000"
+                    :errors="errors"
+                />
+            </fieldset>
+            <fieldset class="space-y-3" data-test="ai-note">
+                <legend class="text-sm font-medium">
+                    {{ $t('servicedesk:settings.ai_note') }}
+                </legend>
+                <p class="text-sm text-muted-foreground">
+                    {{ $t('servicedesk:settings.ai_note_hint') }}
+                </p>
+                <TextareaField
+                    v-for="l in locales"
+                    :key="l.value"
+                    v-model="form.ai_note[l.value]"
+                    :name="`ai_note.${l.value}`"
                     :label="l.label"
                     :rows="2"
                     :maxlength="1000"

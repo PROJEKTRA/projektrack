@@ -273,6 +273,7 @@ final readonly class Requests
             $this->files->remove($locked, $actor);
             $locked->update(['body' => null, 'quoted' => null, 'held_back' => null, 'removed_at' => now(), 'removed_by' => $actor->id]);
             $request = ServiceRequest::query()->findOrFail($locked->service_request_id);
+            Sorting::forget($request->id);
             $this->history->add($request, 'text_removed', $actor);
             $this->audit->record('servicedesk.text_removed', $locked, ['service_request_id' => $request->id], $actor);
         });

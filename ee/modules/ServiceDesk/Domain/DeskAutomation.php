@@ -47,6 +47,7 @@ final class DeskAutomation extends AutomationSource
         private readonly Permissions $permissions,
         private readonly Causation $causation,
         private readonly Formats $formats,
+        private readonly Sorter $sorter,
     ) {}
 
     public function triggers(): array
@@ -92,7 +93,9 @@ final class DeskAutomation extends AutomationSource
         ]], ['key' => 'servicedesk.hand', 'label' => 'servicedesk:auto.do.hand', 'items' => 'work', 'settings' => [
             [...self::setting('to', $to), 'required' => true],
             ['key' => 'after', 'label' => 'servicedesk:auto.set.after', 'kind' => 'number', 'required' => false, 'range' => ['min' => '1', 'max' => '9999', 'digits' => 0, 'error' => 'servicedesk:errors.auto_after']],
-        ]]];
+        ]], ...($this->sorter->automates($user) ? [['key' => 'servicedesk.sort', 'label' => 'servicedesk:auto.do.sort', 'items' => 'work', 'settings' => [
+            [...self::setting('way', array_map(fn (string $w): array => ['value' => $w, 'text' => (string) __("servicedesk:auto.sort.{$w}")], ['propose', 'set'])), 'required' => true],
+        ]]] : [])];
     }
 
     public function roles(): array
@@ -117,6 +120,7 @@ final class DeskAutomation extends AutomationSource
     {
         return match ($action) {
             'servicedesk.give' => $this->give($settings, $happened, $as, $trial),
+            'servicedesk.sort' => $this->sort($settings, $happened, $as, $trial),
             'servicedesk.hand' => $this->hand($settings, $happened, $as, $trial),
             default => parent::act($action, $settings, $happened, $as, $trial),
         };
@@ -168,6 +172,41 @@ final class DeskAutomation extends AutomationSource
         }
 
         return new Done((string) __($trial && $after > 0 ? 'servicedesk:auto.did.hand_after' : 'servicedesk:auto.did.hand', ['to' => $to instanceof User ? $to->name : (string) __('servicedesk:auto.to_queue', ['name' => $to->name]), 'minutes' => $after]));
+    }
+
+    /**
+     * The request is there whatever AI says: without an answer the log tells why, and the next step is taken (S-1913).
+     *
+     * @param  array<string, mixed>  $settings
+     */
+    private function sort(array $settings, Happened $happened, User $as, bool $trial): Done
+    {
+        $request = $this->request($happened, $as);
+        abort_unless($this->sorter->changes($request, $as), 403);
+        if ($trial) {
+            // A trial costs nothing and sends nothing.
+            return new Done((string) __('servicedesk:auto.did.sort_would'));
+        }
+        if (! $this->sorter->automates($as)) {
+            return new Done((string) __('servicedesk:auto.did.sort_none', ['why' => __('core:ai.off')]));
+        }
+        try {
+            $sorting = $this->sorter->ask($request, $as, ['id' => array_slice($this->causation->rules(), -1)[0] ?? '', 'name' => (string) $this->causation->rule()], ($settings['way'] ?? '') === 'set');
+        } catch (ValidationException $e) {
+            return new Done((string) __('servicedesk:auto.did.sort_none', ['why' => $e->validator->errors()->first()]));
+        }
+        $named = $this->sorter->named($sorting->proposed());
+        $what = implode(', ', [...array_intersect_key($named, ['kind' => 1, 'queue' => 1]), ...(isset($named['priority']) ? [(string) __("work:priority.{$named['priority']}")] : [])]);
+
+        return new Done((string) __("servicedesk:auto.did.sort_{$sorting->state}", ['what' => $what]));
+    }
+
+    /** What AI sorted for a rule: how often it was right (S-1913). */
+    public function figure(string $ruleId, User $user): ?string
+    {
+        $kept = $this->permissions->allows($user, RequestReader::VIEW) ? $this->sorter->kept($ruleId) : ['taken' => 0, 'total' => 0];
+
+        return $kept['total'] === 0 ? null : (string) __('servicedesk:auto.sort.kept', $kept);
     }
 
     /** The request of the task, for a person who may give it to somebody. */
