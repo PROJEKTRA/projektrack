@@ -6,8 +6,10 @@
  */
 
 use App\Authorization\RoleManager;
+use App\Models\AuditEntry;
 use App\Models\Role;
 use App\Models\Tenant;
+use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -54,6 +56,14 @@ function flKeys(): array
     WebsiteExample::fresh();
 
     return array_column(test()->getJson('/api/v1/figures')->assertOk()->json('data'), 'key');
+}
+
+/** How much the company shows of single people. */
+function flShow(string $step): void
+{
+    app(Settings::class)->save('timesheets', ['people_figures' => $step], test()->site->lejla, only: true);
+    WebsiteExample::fresh();
+    WebsiteExample::api(test()->site->lejla, FL_ALL);
 }
 
 it('lists every figure with its unit, its meaning in the language of the person and what it is asked by', function () {
@@ -146,7 +156,27 @@ it('splits the months and adds up by customer, each currency for itself', functi
         ->and($customer->where('figure', 'cost')->map(fn (array $v): array => [$v['currency'], $v['state'], $v['value'], $v['missing']])->values()->all())->toEqualCanonicalizing([['BAM', 'known', 448_000, 0], ['EUR', 'known', 3_068, 0]]);
 });
 
+it('has the time of others by person only where the company shows single people, and writes down each look', function () {
+    // Approving time is not enough: at the start there is only the own row.
+    WebsiteExample::api($this->site->lejla, FL_ALL);
+    $this->site->time($this->site->build, '2027-03-25', 30, $this->site->lejla);
+    $names = fn (): array => collect(flValues('booked_minutes', 'person'))->pluck('person.name')->sort()->values()->all();
+    $looks = fn (): array => AuditEntry::query()->where('action', 'timesheets.utilization.looked')->pluck('subject_id')->all();
+    foreach (['own', 'teams'] as $step) {
+        flShow($step);
+        expect($names())->toBe(['Lejla'])->and($looks())->toBe([]);
+    }
+    flShow('people');
+    expect($names())->toBe(['Lejla']);
+    app(RoleManager::class)->grant(Role::query()->where('key', 'controller')->sole(), ['timesheets.view_utilization']);
+    expect($names())->toBe(['Emir', 'Lejla'])->and($names())->toBe(['Emir', 'Lejla'])->and($looks())->toBe([$this->site->emir->id]);
+});
+
 it('has the time of others only for who approves it, by person', function () {
+    flShow('people');
+    foreach (['controller', 'employee'] as $role) {
+        app(RoleManager::class)->grant(Role::query()->where('key', $role)->sole(), ['timesheets.view_utilization']);
+    }
     $other = $this->site->project('P-00002', 'Shop');
     $this->site->time($this->site->package('Work', 600, project: $other), '2027-03-10', 90, $this->site->selma);
     $this->site->open($this->site->build, '2027-03-24', 45);

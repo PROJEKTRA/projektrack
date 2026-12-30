@@ -7,6 +7,7 @@
 
 namespace Modules\Projects\Domain;
 
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Modules\Projects\Contracts\BookedTime;
 use Modules\Projects\Contracts\LateBookings;
@@ -37,5 +38,10 @@ final class NoBookedTime implements BookedTime, LateBookings, PeopleMinutes
     public function upTo(string $projectId, string $to, CarbonImmutable $closedAt): array
     {
         return ['booked_minutes' => 0, 'late_entries' => 0, 'late_minutes' => 0, 'added_minutes' => 0, 'taken_minutes' => 0, 'known_from' => null];
+    }
+
+    public function shownTo(User $viewer, array $userIds): array
+    {
+        return [];
     }
 }

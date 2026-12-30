@@ -7,6 +7,7 @@
 
 namespace Modules\Timesheets\Domain;
 
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Projects\Contracts\ApprovedMinutes;
@@ -14,6 +15,7 @@ use Modules\Projects\Contracts\BookedTime;
 use Modules\Projects\Contracts\LateBookings;
 use Modules\Projects\Contracts\PeopleMinutes;
 use Modules\Timesheets\Contracts\BookingRoles;
+use Modules\Timesheets\Contracts\PeoplePrivacy;
 use Modules\Timesheets\Contracts\WorkedTime;
 
 /**
@@ -94,6 +96,15 @@ final class EntryTotals implements ApprovedMinutes, BookedTime, LateBookings, Pe
         }
 
         return $totals;
+    }
+
+    public function shownTo(User $viewer, array $userIds): array
+    {
+        $privacy = app(PeoplePrivacy::class);
+        $people = User::query()->whereIn('id', $userIds)->get()->filter(fn (User $person): bool => $privacy->mayLook($viewer, $person));
+        $people->each(fn (User $person) => $privacy->looked($viewer, $person));
+
+        return array_values($people->map(fn (User $person): string => $person->id)->all());
     }
 
     public function byRole(array $contractIds, ?string $from, ?string $to): array

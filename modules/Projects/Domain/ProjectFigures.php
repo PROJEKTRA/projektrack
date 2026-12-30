@@ -113,7 +113,7 @@ final readonly class ProjectFigures implements FigureSource
             $of[$project->id] = ['project' => ['id' => $project->id, 'name' => $project->name], 'customer' => ['id' => $project->company_id, 'name' => $customers[$project->company_id] ?? '']];
         }
         if ($people) {
-            return array_map(fn (array $period): array => $this->ofPeople($keys, $of, $period[0], $period[1], $user), $periods);
+            return $this->ofPeople($keys, $of, $periods, $user);
         }
         // How things stand today is the same in each period.
         $today = array_values(array_intersect($keys, self::TODAY));
@@ -161,30 +161,41 @@ final readonly class ProjectFigures implements FigureSource
     }
 
     /**
-     * The own time, and that of others in projects whose time the person approves.
+     * The own time, and that of others in projects whose time the person approves, when the company shows figures of
+     * single people to this person (S-2037).
      *
      * @param  list<string>  $keys
      * @param  array<string, array{project: array{id: string, name: string}, customer: array{id: string, name: string}}>  $of
-     * @return list<FigureRow>
+     * @param  list<array{0: string, 1: string}>  $periods
+     * @return list<list<FigureRow>>
      */
-    private function ofPeople(array $keys, array $of, string $from, string $to, User $user): array
+    private function ofPeople(array $keys, array $of, array $periods, User $user): array
     {
-        $minutes = $this->people->byPerson(array_keys($of), $from, $to);
-        $names = User::query()->whereIn('id', array_keys(array_merge(...array_values($minutes))))->pluck('name', 'id')->all();
-        $rows = [];
-        foreach ($of as $id => $project) {
-            $all = $this->permissions->allows($user, 'timesheets.approve', $id);
-            foreach ($minutes[$id] ?? [] as $person => $sums) {
-                if (! $all && $person !== $user->id) {
-                    continue;
-                }
-                foreach ($keys as $key) {
-                    $name = $names[$person] ?? '';
-                    $rows[] = ['figure' => $key, 'of' => [...$project, 'person' => ['id' => $person, 'name' => is_string($name) ? $name : '']], 'currency' => null, 'value' => $sums[substr($key, 0, -strlen('_minutes'))] ?? 0, 'missing' => 0];
+        $approves = array_filter($of, fn (string $id): bool => $this->permissions->allows($user, 'timesheets.approve', $id), ARRAY_FILTER_USE_KEY);
+        $found = array_map(fn (array $period): array => $this->people->byPerson(array_keys($of), ...$period), $periods);
+        $others = [];
+        foreach ($found as $minutes) {
+            $others += array_merge(...array_values(array_intersect_key($minutes, $approves)));
+        }
+        unset($others[$user->id]);
+        $shown = $others === [] ? [] : $this->people->shownTo($user, array_map(strval(...), array_keys($others)));
+        $names = User::query()->whereIn('id', [$user->id, ...$shown])->pluck('name', 'id')->all();
+
+        return array_map(function (array $minutes) use ($keys, $of, $approves, $names, $user): array {
+            $rows = [];
+            foreach ($of as $id => $project) {
+                foreach ($minutes[$id] ?? [] as $person => $sums) {
+                    $name = $names[$person] ?? null;
+                    if ($person !== $user->id && (! isset($approves[$id]) || $name === null)) {
+                        continue;
+                    }
+                    foreach ($keys as $key) {
+                        $rows[] = ['figure' => $key, 'of' => [...$project, 'person' => ['id' => $person, 'name' => is_string($name) ? $name : '']], 'currency' => null, 'value' => $sums[substr($key, 0, -strlen('_minutes'))] ?? 0, 'missing' => 0];
+                    }
                 }
             }
-        }
 
-        return $rows;
+            return $rows;
+        }, $found);
     }
 }
