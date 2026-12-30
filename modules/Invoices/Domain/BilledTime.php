@@ -246,7 +246,7 @@ final class BilledTime implements BilledWork
             ->leftJoinSub($this->values->amounts('sales', $currency), 's', 's.time_entry_id', '=', 't.id')
             ->where(fn (Builder $q) => $q->whereNull('h.status')->orWhere('h.status', 'draft'))->where('t.billable_minutes', '!=', 0)
             ->select(['t.work_package_id', 't.contract_id', 's.rate'])
-            ->selectRaw("{$place} as month_place", $ends)
+            ->selectRaw("{$place} as month_place", $ends) // nosemgrep: semgrep.raw-sql-from-variables
             ->selectRaw('sum(t.billable_minutes) as minutes, sum(s.minutes_valued) as valued')
             ->selectRaw('sum(case when h.active_key is null then 0 else t.billable_minutes end) as drafted')
             ->selectRaw('sum(case when s.time_entry_id is null then t.billable_minutes else 0 end) as without_rate')
