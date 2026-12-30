@@ -254,6 +254,6 @@
     "stopped.often": "Die Genehmigung \"{subject}\" wurde gestoppt: Was gesendet würde, wurde zehnmal geändert. Starten Sie die Regel neu, wenn die Texte endgültig sind.",
     "stopped.address": "Die Genehmigung \"{subject}\" wurde gestoppt: Die Frage an den Kunden enthält jetzt eine Webadresse, die mit einem eingesetzten Wort kam, und niemand aus der Firma hat sie gelesen.",
     "errors.address_customer": "Ein eingesetztes Wort bringt eine Webadresse in die Frage an den Kunden. Setzen Sie davor eine Stufe, in der Personen der Firma sie lesen und genehmigen.",
-    "notice.unsent": "Die Frage an {name} konnte nicht per E-Mail gesendet werden: {subject}",
+    "notice.unsent": "Eine Frage an den Kunden konnte nicht per E-Mail gesendet werden: {subject}",
     "approvals.other_address": "Fragen aus Genehmigungen gingen an diesen Kontakt auch unter einer anderen Adresse. Sie werden nur über diese Adresse gefunden, entfernen Sie auch sie: {addresses}"
 }

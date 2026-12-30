@@ -254,6 +254,6 @@
     "stopped.often": "La validation \"{subject}\" s'est arrêtée : ce qui serait envoyé a été modifié dix fois. Relancez la règle quand les textes sont définitifs.",
     "stopped.address": "La validation \"{subject}\" s'est arrêtée : la question au client contient maintenant une adresse web venue avec un mot inséré, et personne de l'entreprise ne l'a lue.",
     "errors.address_customer": "Un mot inséré apporte une adresse web dans la question au client. Placez avant elle une étape où des personnes de l'entreprise la lisent et la valident.",
-    "notice.unsent": "La question à {name} n'a pas pu être envoyée par e-mail : {subject}",
+    "notice.unsent": "Une question au client n'a pas pu être envoyée par e-mail : {subject}",
     "approvals.other_address": "Des questions de validations ont été envoyées à ce contact aussi à une autre adresse. Elles ne se retrouvent que par cette adresse, supprimez-la également : {addresses}"
 }

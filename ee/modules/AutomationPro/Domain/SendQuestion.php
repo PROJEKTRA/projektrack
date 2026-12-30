@@ -93,7 +93,8 @@ class SendQuestion implements ShouldBeEncrypted, ShouldQueue
             return;
         }
         $owner = User::query()->whereNull('deactivated_at')->find($question->approval->written_by ?? $question->approval->asked_by);
-        $owner?->notify(new ApprovalNotice($question->approval->subject, $question->approval_id, 'unsent', $question->contact_name));
+        // Without the name: an erasure does not reach notices, and the approval says whose mail it was.
+        $owner?->notify(new ApprovalNotice($question->approval->subject, $question->approval_id, 'unsent'));
     }
 
     private function build(Question $question, string $token): MailMessage
