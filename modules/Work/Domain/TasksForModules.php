@@ -157,6 +157,7 @@ final readonly class TasksForModules implements Tasks
         if ($issue === null) {
             return;
         }
+        app(IssueTimes::class)->retitle($issue, $written, $title);
         $events = IssueEvent::query()->where('issue_id', $id)->where(fn ($q) => $q->where('field', 'title')->orWhere('field', 'like', 'field:%'))->get();
         $gone = ['title' => [$written]];
         foreach ($events as $event) {

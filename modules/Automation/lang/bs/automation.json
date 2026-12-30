@@ -129,6 +129,7 @@
     "word.week.hours": "Sati",
     "word.week.to": "Sedmica do",
     "words": "Umetni:",
+    "words_customer": "Naslov zadatka može sadržavati riječi klijenta. Mislite na to ko čita ono što ovo pravilo piše.",
     "validation.attributes.query": "upit",
     "validation.attributes.steps": "koraci",
     "validation.attributes.trigger": "okidač",

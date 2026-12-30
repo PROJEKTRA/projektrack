@@ -232,4 +232,18 @@ test('a request goes from the portal to the task and its answer back', async ({
     await portal.reload();
     await expect(portal.locator('h1').first()).toBeVisible();
     await expect(portal.getByTestId('second-step')).toHaveCount(0);
+
+    // The access ends: before the next reply, staff read that nobody at the customer reads it.
+    await staff.goto('/crm/companies');
+    await staff.getByRole('link', { name: 'E2E Customer GmbH' }).click();
+    await staff.getByTestId('close-account').first().click();
+    await staff.getByRole('dialog').locator('button[type="submit"]').click();
+    await expect(staff.getByRole('dialog')).toHaveCount(0);
+    await staff.goto('/service-desk');
+    await staff
+        .getByRole('link', { name: 'Printer does not print' })
+        .first()
+        .click();
+    await expect(staff.getByTestId('nobody-reads')).toBeVisible();
+    await fits(staff, 'desk-nobody-reads');
 });

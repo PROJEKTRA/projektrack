@@ -78,7 +78,7 @@ final readonly class RequestReader
             $task = $tasks[(string) $r->issue_id] ?? null;
 
             return [
-                'id' => $r->id, 'number' => $r->label(), 'subject' => $r->subject, 'company' => $companies[$r->company_id] ?? '', 'requester' => $names[(string) $r->requester_id] ?? $r->requester_name ?? '',
+                'id' => $r->id, 'number' => $r->label(), 'subject' => $r->subject, 'company' => $companies[$r->company_id] ?? '', 'requester' => $names[(string) $r->requester_id] ?? $r->requester_name ?? __('servicedesk:privacy.former'),
                 'public_status' => $r->public_status, 'arrived_at' => $r->arrived_at->toIso8601String(), 'channel' => $r->channel, 'type' => $r->request_type_id === null ? null : $this->desk->text($types->get($r->request_type_id)->name ?? null),
                 'task' => $task === null ? null : ['id' => $task['id'], 'key' => $task['key'], 'status' => $task['status_name'], 'assignee' => $task['assignee'], 'project_id' => $task['project_id']],
                 'priority' => $task['priority'] ?? $types->get((string) $r->request_type_id)->priority ?? 'normal', 'clock' => $clocks[$r->id] ?? null,
@@ -100,7 +100,7 @@ final readonly class RequestReader
             ...$this->rows([$request])[0],
             'company_id' => $request->company_id, 'contact_id' => $request->contact_id, 'entered_by' => People::names([$request->entered_by])[(string) $request->entered_by] ?? null, 'answers' => array_map(fn (array $a): array => ['label' => $a['label'], 'value' => $a['value']], $request->answers ?? []),
             'only_requester' => $request->only_requester, 'solved_at' => $request->solved_at?->toIso8601String(), 'said_solved_at' => $request->said_solved_at?->toIso8601String(), 'follows' => $this->follows($request, $user),
-            'messages' => $this->messages($request), 'mails_stopped' => $address !== null && MailStops::silent($address, $request->id), 'history' => $this->history->of($request),
+            'messages' => $this->messages($request), 'mails_stopped' => $address !== null && MailStops::silent($address, $request->id), 'nobody_reads' => $this->accounts->nobodyReads($request), 'history' => $this->history->of($request),
             'delivery' => $this->delivery($request, $address),
             'time' => $this->tasks->time($task['id'] ?? null, $user), 'clocks' => $this->clocks->of($request),
             'steps' => $task === null ? [] : $this->tasks->steps($task['id'], $user),
@@ -158,7 +158,7 @@ final readonly class RequestReader
         $names = People::names([...$messages->pluck('author_id'), ...$messages->pluck('removed_by')]);
 
         return array_values($messages->map(fn (ServiceMessage $m): array => [
-            'id' => $m->id, 'side' => $m->side, 'author' => $names[(string) $m->author_id] ?? $m->author_name ?? '', 'body' => $m->body, 'by_mail' => $m->by_mail, 'quoted' => $m->quoted, 'held_back' => $m->held_back ?? [],
+            'id' => $m->id, 'side' => $m->side, 'author' => $names[(string) $m->author_id] ?? $m->author_name ?? __('servicedesk:privacy.former'), 'body' => $m->body, 'by_mail' => $m->by_mail, 'quoted' => $m->quoted, 'held_back' => $m->held_back ?? [],
             'removed_at' => $m->removed_at?->toIso8601String(), 'removed_by' => $names[(string) $m->removed_by] ?? null, 'at' => $m->written_at->toIso8601String(),
             'files' => array_values($m->files->filter(fn (StoredFile $f): bool => ! $f->isInfected())->map(MessageFiles::row(...))->all()),
         ])->all());

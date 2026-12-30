@@ -74,7 +74,13 @@ final readonly class MessageFiles
     public function saving(User $author, Closure $save): mixed
     {
         try {
-            return DB::transaction($save, 3);
+            return DB::transaction(function () use ($author, $save): mixed {
+                // The access of a customer can end, and all their words be erased, while a message is on its way: it waits
+                // for that, and is not kept afterwards.
+                abort_if($author->user_type === UserType::Portal && User::query()->whereKey($author->id)->lockForUpdate()->firstOrFail()->deactivated_at !== null, 404);
+
+                return $save();
+            }, 3);
         } catch (ScanRefused $refused) {
             $this->store->noteRefusal($refused, $author);
 

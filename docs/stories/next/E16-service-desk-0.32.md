@@ -1948,6 +1948,8 @@ What exists: the parser of S-1901 and the key and ids that S-1902 puts into each
 
 New: a mail with the key of a request, from an address that belongs to it, becomes a public message in it. Quoted text is folded, not lost. Answers of staff by mail are not taken: staff answer in the program.
 
+Built on 30.12.2026. A request by mail counts its time from the arrival of the mail, and an answer by mail counts like one in the portal. An answer to a closed request stays there, whenever it comes. A mail that names a request and waited, because another address sent it, becomes a new request that names the old one when staff say so.
+
 ```gherkin
 Scenario: An answer lands in its request
   Given Lena got a reply to R-1042 by mail

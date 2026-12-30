@@ -56,7 +56,7 @@ final readonly class ContactRequests implements ContactRecords, WarnsOfRemoval
 
         return [
             ...($person === null ? [] : [...$this->words->open($person), ...$this->words->goes($person)]),
-            ...$this->words->warnings($email),
+            ...$this->words->openByMail($email), ...$this->words->goesByMail($email),
             ...($named === null ? [] : $this->words->quoted($named, $companies)),
             // The contact got another address since. Whether it is the same person, somebody has to know.
             ...array_values($others->map(fn (?User $u): string => __('servicedesk:privacy.other_account', ['email' => $u->email ?? '']))->all()),

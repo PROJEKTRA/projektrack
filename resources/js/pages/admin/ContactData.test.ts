@@ -35,6 +35,7 @@ it('looks an address up without writing it into a page address, and removes what
     expect(page.find('[data-test="contact-found"]').text()).toContain(
         'Quotes2',
     );
+    expect(page.text()).toContain('core:privacy.contact.files');
     expect(page.find('[data-test="contact-warning"]').text()).toBe(
         'Nobody else gets the invoices',
     );

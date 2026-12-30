@@ -210,13 +210,16 @@ final class Timesheets implements TimeBooking
         return $this->editable($user->id, $workPackageId, $date, $role, $main, true)?->id;
     }
 
-    public function reword(User $user, string $entryId, array $texts, string $text): void
+    public function reword(User $user, string $entryId, array $texts, string $text, bool $onlyThere = false): void
     {
-        DB::transaction(function () use ($user, $entryId, $texts, $text): void {
+        DB::transaction(function () use ($user, $entryId, $texts, $text, $onlyThere): void {
             User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
             $entry = TimeEntry::query()->where('user_id', $user->id)->whereNull('corrects_id')->whereIn('status', TimeEntry::EDITABLE)->whereKey($entryId)->lockForUpdate()->firstOrFail();
             $this->ensureOpen($entry->work_date->toDateString());
             $rest = self::without($entry->description, $texts);
+            if ($onlyThere && $rest === $entry->description) {
+                return;
+            }
             $said = str_contains("; {$rest}; ", '; '.trim($text).'; ');
             $new = implode('; ', array_filter([$rest, $said ? null : trim($text)], fn (?string $n): bool => $n !== null && trim($n) !== ''));
             if (mb_strlen($new) > self::DESCRIPTION) {

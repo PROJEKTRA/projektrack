@@ -10,11 +10,14 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia;
+use Modules\Crm\Domain\Company;
 use Modules\ServiceDesk\Domain\BlockedSender;
 use Modules\ServiceDesk\Domain\InboundMail;
 use Modules\ServiceDesk\Domain\PortalAccount;
 use Modules\ServiceDesk\Domain\ServiceMessage;
 use Modules\ServiceDesk\Domain\ServiceRequest;
+use Modules\Work\Domain\Issue;
 
 require_once __DIR__.'/desk.php';
 require_once __DIR__.'/mailbox.php';
@@ -28,8 +31,8 @@ beforeEach(function () {
     deskOn();
     $this->selma = deskUser('service_agent', 'Selma Service');
     $this->demo = deskCustomer('Demo d.o.o.');
-    [$project, $package] = deskProject($this->demo, 'Support Demo', $this->selma);
-    deskPlace($this->demo, $project->id, $package->id);
+    [$this->project, $package] = deskProject($this->demo, 'Support Demo', $this->selma);
+    deskPlace($this->demo, $this->project->id, $package->id);
     mbBox();
     $this->post = fn (string $action, string $email = 'lena@example.com') => $this->actingAs($this->amra)->withSession(['auth.password_confirmed_at' => now()->timestamp])->post("/admin/outside-people/{$action}", ['email' => $email]);
     $this->data = function (string $email = 'lena@example.com'): array {
@@ -104,11 +107,41 @@ it('hands out and erases requests and messages by mail of a contact without an a
     expect(($this->standing)('/47114711|lena@|synthetic/i'))->toBe([])
         ->and(Storage::disk('local')->allFiles())->toBe([])
         ->and($request->refresh()->subject)->toBe('Zahtjev R-1001')
-        ->and($request->requester_name)->toBe(__('servicedesk:privacy.former', [], 'bs'))
+        ->and($request->requester_name)->toBeNull()
         ->and(ServiceMessage::query()->sole()->removed_at)->not->toBeNull()
         ->and(PortalAccount::query()->exists())->toBeFalse()
         ->and(User::query()->where('email', 'lena@example.com')->exists())->toBeFalse()
         ->and(($this->post)('find')->json('found'))->toBe([]);
+    // Nobody reads an empty place where a name was.
+    $this->actingAs($this->selma)->get("/service-desk/requests/{$request->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('request.requester', 'Former contact')->where('request.messages.0.author', 'Former contact'));
+});
+
+it('takes the words by mail out of a task that was replaced, too', function () {
+    deskContact($this->demo, 'Lena');
+    mbArrive(mbMail('My number is 47114711', ['Subject' => 'Printer 47114711']));
+    $request = ServiceRequest::query()->sole();
+    $this->actingAs($this->amra)->delete("/tasks/{$request->issue_id}")->assertSessionHasNoErrors();
+    app()->forgetScopedInstances();
+    $this->post("/service-desk/requests/{$request->id}/place", ['project_id' => $this->project->id])->assertSessionHasNoErrors();
+    expect(Issue::query()->withTrashed()->count())->toBe(2);
+    ($this->post)('remove')->assertSessionHasNoErrors();
+    expect(($this->standing)('/47114711|lena@/i'))->toBe([]);
+});
+
+it('erases what came by mail with a prospect whose time is over, also what still waits', function () {
+    $prospect = deskCustomer('Interested GmbH');
+    deskContact($prospect, 'Vera');
+    deskContact($prospect, 'Omar');
+    deskContact($this->demo, 'Lena');
+    BlockedSender::query()->create(['email' => 'omar@example.com', 'blocked_by' => $this->selma->id]);
+    mbArrive(mbMail('Vera asks 47114711', ['Subject' => 'Offer 47114711'], 'Vera Synthetic <vera@example.com>'), "Authentication-Results: mx.example.com; dmarc=fail header.from=example.com\r\n".mbMail('Waits 47114711', from: 'Vera Synthetic <vera@example.com>'), mbMail('Of Lena'), mbMail('Spam 47114711', from: 'Omar Synthetic <omar@example.com>'));
+    expect(ServiceRequest::query()->count())->toBe(2)->and(InboundMail::query()->where('status', 'waiting')->count())->toBe(1);
+    Company::query()->whereKey($prospect)->firstOrFail()->forceFill(['kind' => 'prospect', 'prospect_activity_on' => '2025-01-01', 'prospect_notified_on' => '2027-01-01'])->save();
+    $this->artisan('projektrack:crm:prospects')->assertSuccessful();
+    app()->forgetScopedInstances();
+    expect(($this->standing)('/47114711|vera|omar/i'))->toBe([])->and(InboundMail::query()->whereIn('status', ['waiting', 'spam'])->exists())->toBeFalse()
+        ->and(BlockedSender::query()->exists())->toBeFalse()
+        ->and(ServiceRequest::query()->where('company_id', $this->demo)->sole()->requester_email)->toBe('lena@example.com');
 });
 
 it('forgets a block of the address, and keeps the one of another', function () {

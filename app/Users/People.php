@@ -374,6 +374,7 @@ final readonly class People
                 if ($this->manager->isOnlyAdministrator($person)) {
                     throw ValidationException::withMessages(['user' => __('core:users.last_admin')]);
                 }
+                event(new PersonDeleting($person));
                 $this->tokens->forget($person);
                 $this->audit->record('users.deleted', $person, [], $actor);
                 $person->delete();

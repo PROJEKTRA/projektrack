@@ -50,7 +50,9 @@ class ServiceMessage extends Model
     protected static function booted(): void
     {
         static::updating(function (ServiceMessage $message): void {
-            if (array_diff(array_keys($message->getDirty()), ['body', 'quoted', 'held_back', 'author_name', 'author_email', 'mail_id', 'removed_at', 'removed_by', 'updated_at']) !== [] || $message->body !== null || $message->quoted !== null) {
+            // The name of somebody without an account goes with the text, and never changes to another one.
+            $free = $message->author_name === null ? ['author_name'] : [];
+            if (array_diff(array_keys($message->getDirty()), ['body', 'quoted', 'held_back', 'author_email', 'mail_id', 'removed_at', 'removed_by', 'updated_at', ...$free]) !== [] || $message->body !== null || $message->quoted !== null) {
                 throw new LogicException('A message does not change after it was sent.');
             }
         });
