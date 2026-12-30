@@ -46,6 +46,7 @@ use Modules\AutomationPro\Domain\Approval;
 use Modules\Crm\Domain\Company;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
+use Modules\Rates\Domain\JobRole;
 use Modules\Work\Domain\Issue;
 use Modules\Work\Domain\IssueEvent;
 use Modules\Work\Domain\Issues;
@@ -438,6 +439,12 @@ it('has a page for who may use accounts, and a choice on rules of the company', 
     deskSends($this->emir, 'GET', '/automation/new')->assertInertia(fn (AssertableInertia $p) => $p->where('canManage', true)->where('canWrite', true));
 });
 
+it('has no session either, whatever it was made with (S-2006, review)', function () {
+    $account = deskAccount();
+    deskSends($account, 'GET', '/dashboard')->assertRedirect(route('login'));
+    $this->assertGuest();
+});
+
 it('asks for the account again while it switches or deletes a rule (S-2006, review)', function () {
     $account = deskAccount();
     $rule = deskRule([['do' => 'automation.notify', 'settings' => ['to' => [$this->amra->id], 'text' => 'x']]]);
@@ -538,4 +545,36 @@ it('does not let the author alone wave words of AI through where others are aske
     app()->forgetScopedInstances();
     deskTask();
     expect(Approval::query()->sole()->votes()->pluck('user_id')->all())->toBe([$this->amra->id]);
+});
+
+it('is nobody with a vacation, a rate or an account for expenses (S-2006, review)', function () {
+    foreach (['rates', 'absences', 'expenses', 'timesheets'] as $module) {
+        app(TenantModules::class)->enable($module);
+    }
+    app()->forgetScopedInstances();
+    $id = deskAccount()->id;
+    $job = JobRole::query()->create(['name' => 'Developer'])->id;
+    $allowance = ['year' => 2027, 'halves' => 50, 'carried_halves' => 0];
+    foreach ([
+        ['PUT', "/absences/people/{$id}", $allowance],
+        ['PUT', route('absences.overtime.update', $id, false), ['valid_from' => '2027-01-01', 'status' => 'exempt']],
+        ['POST', '/job-roles/assign', ['user_id' => $id, 'job_role_id' => $job, 'valid_from' => '2027-02-01']],
+        ['POST', '/project-roles', ['project_id' => $this->project->id, 'user_id' => $id, 'job_role_id' => $job]],
+    ] as [$method, $path, $data]) {
+        deskSends($this->selma, $method, str_starts_with($path, '/absences') ? $path : "/rates{$path}", $data)->assertNotFound();
+    }
+    app('auth')->forgetGuards();
+    app()->forgetScopedInstances();
+    Sanctum::actingAs($this->selma->fresh(), ['*']);
+    $this->flushSession()->putJson("/api/v1/absences/people/{$id}", $allowance)->assertNotFound();
+    $this->putJson('/api/v1/expenses/payee-account', ['holder' => 'Demo', 'iban' => 'BA391290079401028494', 'user_id' => $id])->assertNotFound();
+});
+
+it('is not offered among the people to keep when the data is emptied (S-2006, review)', function () {
+    config(['projektrack.data_reset.company' => $this->tenant->slug]);
+    Artisan::call('projektrack:data-reset:grant', ['email' => $this->selma->email, '--company' => $this->tenant->slug]);
+    $account = deskAccount();
+    $portal = User::factory()->create(['user_type' => UserType::Portal]);
+    $people = array_column(deskSends($this->selma, 'GET', '/admin/data-reset')->assertOk()->inertiaProps('people'), 'id');
+    expect($people)->toContain($this->amra->id, $portal->id)->not->toContain($account->id);
 });

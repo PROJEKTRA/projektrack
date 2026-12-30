@@ -153,7 +153,7 @@ class AbsenceApiController extends Controller
     )]
     public function updatePerson(Request $request, string $person, Absences $absences, AuditLog $audit): JsonResponse
     {
-        $user = User::query()->whereNull('anonymized_at')->findOrFail($person);
+        $user = User::query()->whereNull('anonymized_at')->whereNotIn('user_type', ['portal', 'service'])->findOrFail($person);
         $year = AllowanceController::save($request, $user, $this->currentUser($request), $audit);
 
         return response()->json($absences->balance($user->id, $year));

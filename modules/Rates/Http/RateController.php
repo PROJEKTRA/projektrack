@@ -322,7 +322,7 @@ class RateController extends Controller
     public static function assignRole(Request $request, AuditLog $audit, User $actor): UserJobRole
     {
         $request->validate(['user_id' => ['required', 'ulid'], 'job_role_id' => ['required', 'ulid'], 'valid_from' => ['required', 'date_format:Y-m-d', 'after_or_equal:1900-01-01', 'before:2100-01-01']]);
-        $user = User::query()->findOrFail($request->string('user_id')->lower()->toString());
+        $user = User::query()->whereNotIn('user_type', ['portal', 'service'])->findOrFail($request->string('user_id')->lower()->toString());
         $role = JobRole::query()->findOrFail($request->string('job_role_id')->lower()->toString());
         self::mustBeActive($role);
         $from = $request->string('valid_from')->toString();
@@ -364,7 +364,7 @@ class RateController extends Controller
         $request->validate(['project_id' => ['required', 'ulid'], 'user_id' => ['required', 'ulid'], 'job_role_id' => ['required', 'ulid']]);
         $project = $request->string('project_id')->lower()->toString();
         abort_unless(isset($projects->projects([$project])[$project]), 404);
-        $user = User::query()->findOrFail($request->string('user_id')->lower()->toString());
+        $user = User::query()->whereNotIn('user_type', ['portal', 'service'])->findOrFail($request->string('user_id')->lower()->toString());
         $role = JobRole::query()->findOrFail($request->string('job_role_id')->lower()->toString());
         self::mustBeActive($role);
 
