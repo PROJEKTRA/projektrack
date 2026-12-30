@@ -428,7 +428,7 @@ final class ProSteps extends AutomationSource
         }
 
         if ($approval->status === 'expired' && $happened->trigger === AsksForWays::WAY) {
-            $settings = AsksForWays::inPlaceOf($approval->id, $settings);
+            $settings['else'] = AsksForWays::inPlaceOf($approval->id, is_array($settings['else'] ?? null) ? $settings['else'] : []);
         }
 
         return new Done((string) __("automation_pro:status.{$approval->status}"), self::steps($settings, $yes ? 'then' : 'else'), values: [
