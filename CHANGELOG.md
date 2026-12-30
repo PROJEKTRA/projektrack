@@ -22,6 +22,9 @@ Follows 0.29.0 and carries 0.30.0 to 0.34.0.
 - A roadmap to read by a link: only what is marked for outside, with the fields that were chosen, an end and a password on wish, after a preview of the very page (S-1937). REST: `/api/v1/products/roadmap/shares`, `POST .../shares/preview`, `DELETE .../shares/{share}`.
 - One backlog over all projects of a product, in one order, with the state of each task (new, in talks, ready), and the way to take the order over into the projects (S-1938). REST: `GET /api/v1/products/{product}/backlog`, `GET`, `PUT` and `DELETE .../backlog/order`, `PUT .../backlog/{issue}/place` and `/refinement`.
 - Ideas of a product with votes, files, similar ideas while typing and the customers who asked. An answer goes to colleagues in the program and by mail to the contacts that are chosen (S-1941, S-2072). An idea becomes a task, an epic or an initiative, and both show each other (S-2073). REST: `/api/v1/products/{product}/ideas`, `GET .../ideas/similar`, `/contacts` and `.../ideas/{idea}/audience`, `POST` and `DELETE .../vote`, `PUT .../state`, `POST`, `PUT` and `DELETE .../work`.
+- Contacts of a customer send ideas for a product in the portal, follow state and answer, and support ideas that are shown to all customers under a title written for outside. Off for each product until it is switched on (S-2071). REST: `PUT /api/v1/products/{product}/portal`, `PUT .../ideas/{idea}/outside`.
+- The open work of a release beside the time the team has: in hours with the share each person has for it, or in points and tasks as the number of sprints. Absences count only as an average of the team (S-1942). REST: `GET` and `PUT /api/v1/products/{product}/releases/{release}/time`.
+- One guide that says what is what, along the way of the work, with a place in the help; a question mark beside the title of the main pages with what belongs there and what it is not; one sentence in empty lists and at choices that are easily mixed up (S-2115 to S-2117).
 
 ### Fixed
 
@@ -30,6 +33,18 @@ Follows 0.29.0 and carries 0.30.0 to 0.34.0.
 - Tasks: when a deleted task comes back without its epic, sprint or release, its history says so.
 - Tasks on PostgreSQL: the order in lists and on boards no longer depends on the language of the database.
 - Report signatures: a link to a customer can be withdrawn also when the license has ended.
+
+### Upgrade notes
+
+- Let the queue of e-mails run empty before the update, and answer approvals of rules that wait. An approval asked for before the update gives its rule an empty subject.
+- Docker: copy `deploy/docker/` and `deploy/edge/` as well. Who uses the profile `scan` gets a scanner that can refresh its signatures only with them.
+- Look through budgets of 100,000 minutes (1,666 hours) and more, and of 100,000,000.00 and more: an amount with too many digits could be stored in the wrong unit.
+- Word templates with hidden text are refused; delete that text before.
+- A rule on a schedule whose owner has left stops until somebody switches it on. Project leads no longer see runs of older versions of a rule.
+- An invoice from time leaves out hours on a contract with an agreed price. If such hours were invoiced on purpose, write the line by hand.
+- `POST /api/v1/approvals/{approval}` needs `seen` in every answer.
+- With the update on the page, from the next release on: going back deletes everything entered since in all companies of the installation, e-mails stay sent. It is possible for 24 hours; during that time an encrypted copy and its key lie on the same disk. A SQLite file in `database/` has to be moved to `storage/` first.
+- Hiding the line of the maker needs the Enterprise edition or the add-on `white_label`.
 
 ## [0.34.0] „Kantarion“ - not released separately (included in 0.35.0)
 
@@ -42,6 +57,22 @@ Follows 0.29.0 and carries 0.30.0 to 0.34.0.
 - One list of all figures of projects and time with unit, meaning and formula, to read by project, customer, person or month (S-2044, S-2046). REST: `GET /api/v1/figures` and `/figures/values`.
 - The first and the last day of a person in the company; hours to work count between them in the team calendar, in sprints and in the utilization. Overtime counts as before (S-2034).
 - One place that adds amounts of several currencies, each converted once with its rate (S-2033).
+- Revenue (Business edition): what was invoiced, what is approved and on no invoice, and about how much is handed in, by customer, project and month, down to the work package (S-1920). REST: `GET /api/v1/controlling/revenue`.
+- Expected revenue of the next six months from approved hours, recurring invoices, planned hours and the rest of agreed prices, each part by itself, with what has no month or value named beside it (S-2032). REST: `GET /api/v1/controlling/revenue/forecast`.
+- Own dashboards beside the start page, from up to 12 cards as number, chart or table (Business edition, S-2048). They can be shared with everybody, departments or people: only the cards go along, each figure is counted for who looks (S-1922). REST: `/api/v1/controlling/dashboards`, `.../{dashboard}/shares`, `/beside` and `/copy`.
+- Four reports as spreadsheet with real numbers and as PDF: hours by project, margin by customer, utilization by month, value of the work by month (Business edition, S-2049). They can come by mail on a schedule, for each person with the own rights (S-1924). REST: `GET /api/v1/controlling/reports`, `/{report}` and `/{report}/file`, `/api/v1/controlling/schedules`. The scheduler runs `projektrack:controlling:reports` every minute.
+- Planned hours of people on work packages, firm or tentative, and the hours people have against the hours planned for them, for 13 weeks or 12 months (Business edition, new module Planning, S-1925, S-1926). REST: `/api/v1/planning/allocations`, `GET .../allocations/preview`, `GET /api/v1/planning/capacity`.
+- Rules for the light of a project, for the company or for one project: hours, budget of money, margin, late milestones and packages, and the cost at completion. The page says which rule turned it (S-1921). REST: `GET` and `PUT /api/v1/projects/health-rules` and `/projects/{project}/health-rules`.
+- Beside a figure that is not known, how it is counted and what is missing, with a way there (S-2045).
+
+### Changed
+
+- The chart of the last months on the start page takes credit notes and cancellations off, in the month they were issued (S-2047).
+- The note of a status report on later changes names only what is different in the end; an entry that was emptied and entered again is none. Sealed reports stay as they are (S-2041).
+
+### Fixed
+
+- An invoice from time also took hours on a contract with an agreed price, so they could be charged twice. They are left out, and the draft says how many. A draft warns when corrected hours are taken off an invoice that has a credit note already (S-1920).
 
 ## [0.33.0] „Različak“ - not released separately (included in 0.35.0)
 
@@ -52,6 +83,19 @@ Follows 0.29.0 and carries 0.30.0 to 0.34.0.
 - Advanced automation (Business edition): keep a value for later steps, go on after a decided approval, and draft a quote (S-1889, S-1892).
 - Rules of the company can run as a service account that belongs to nobody. It cannot sign in, needs no license and has only the roles it was given (Business edition, S-2006). REST: `/api/v1/automation-accounts`, `PUT /api/v1/automation/{rule}/runs-as`.
 - One log of what all rules did, and a rule tried on something that happened in the last 30 days, with the value each condition found (S-2013, S-2015). REST: `GET /api/v1/automation/runs` and `/events`, `POST /api/v1/automation/try/count`.
+- Approvals of rules in up to five steps, one after the other or side by side, where one yes is enough or everybody has to agree; a change of what goes out begins them anew (Business edition, S-1909). A deputy answers for who is away, where the company allows it (S-2001). REST: `GET` and `POST /api/v1/approvals/{approval}`.
+- Contacts of a customer approve by a link of their own or in the portal. They read only the question, and the answer is kept with name, time and the text that was shown (Business edition, S-2000).
+- A step of a workflow can need an approval; the task offers **Ask for approval** and moves after the last yes. A ready workflow and rule for changes come with it (Business edition, S-1915). REST: `POST /api/v1/tasks/{issue}/approval`.
+- Requests are given out by a rule in turn or to the least busy, by skill, or to the person in charge of the customer (S-1910, S-2002), and handed on before a target is missed or when nobody has taken them (S-1911).
+- The deputy gets the urgent requests of who is away and new ones for them; back again, the person takes them back in one click (S-1914). REST: `GET` and `POST /api/v1/service-desk/handovers`.
+- Hours planned for a whole contract, for each month, each quarter or in all, used up by its requests and read on them; a rule can start when they run low (S-1908).
+- AI drafts the reply to a request in the language of the customer; a person reads, changes and sends it. Off until it is switched on (S-2004). REST: `POST /api/v1/service-desk/requests/{item}/draft`.
+- Requests in the history of a customer (S-1916).
+- How many targets were met, by customer and contract, with the late requests and a file, and without figures by person (S-1907). REST: `GET /api/v1/service-desk/reports/targets` and `/export`.
+- Customers say after a request how satisfied they are, in five steps and with a comment, by a link or in the portal. Off until it is switched on (S-1906).
+- How satisfied customers are, by month, customer and kind of request, with the comments and never by person (S-2005).
+- AI proposes kind, queue and priority of a new request out of those of the company; a person accepts or changes them (S-1913).
+- Rules remind a customer who does not answer, and close the request later with a notice; an answer opens it again (S-2003).
 
 ### Changed
 
@@ -62,13 +106,18 @@ Follows 0.29.0 and carries 0.30.0 to 0.34.0.
 
 ### Added
 
-- Service desk with a portal for customers (Business edition, new module). Contacts of a customer get a free account, send requests with forms of the kind they choose, add files, and read and answer their own requests, or all of the customer where that is allowed (S-1893 to S-1895, S-1970, S-1973 to S-1975, S-1981, S-1990, S-1991). REST: `GET /api/v1/service-desk/customers/{company}`, `POST .../contacts/{contact}`, `PATCH` and `DELETE .../accounts/{account}`, `GET` and `PUT /api/v1/service-desk/settings`, `/settings/kinds`, `PUT .../settings/statuses`.
+- Service desk with a portal for customers (Business edition, new module). Contacts of a customer get a free account, send requests with forms of the kind they choose, add files, and read and answer their own requests, or all of the customer where that is allowed (S-1893 to S-1895, S-1970, S-1973 to S-1975, S-1981, S-1990). REST: `GET /api/v1/service-desk/customers/{company}`, `POST .../contacts/{contact}`, `PATCH` and `DELETE .../accounts/{account}`, `GET` and `PUT /api/v1/service-desk/settings`, `/settings/kinds`, `PUT .../settings/statuses`.
 - A request is worked on as a task, with internal notes and replies the customer reads. The company says in which project and work package the requests of a customer land (S-1896, S-1971, S-1993, S-1994). REST: `GET /api/v1/service-desk/requests/{item}`, `POST .../messages`, `.../place`, `.../files/{file}/task`, `PUT /api/v1/service-desk/customers/{company}/place`.
 - Queues, taking a request, going through a queue with the keyboard, entering a request after a call, search, kept views and an export (S-1897, S-1972, S-1979). REST: `GET` and `POST /api/v1/service-desk/requests`, `GET .../requests/export`, `POST .../requests/{item}/take`, `/api/v1/service-desk/queues`.
 - Hours of service with time zone and public holidays, and targets for the first reply and the solution by priority, for all, for a customer or for a contract, with the time left, a warning and a miss (S-1899, S-1900). REST: `/api/v1/service-desk/settings/hours`, `/settings/targets`. The scheduler runs `projektrack:servicedesk:clocks` every minute.
 - Time booked on a request goes to the work package, the service report and the invoice (S-1905). REST: `POST /api/v1/service-desk/requests/{item}/time`.
 - Customers say in the portal that a request is solved, or not (S-1996).
 - The data of a contact from the portal in the file for that person, and its removal, also with an outside person or a prospect whose time is over (S-1982).
+- Requests by mail: up to 5 mailboxes, read every 5 minutes; the mail of a contact becomes a request, and an answer goes to its request with its files. Mails of unknown senders wait for a person, with a block and a log; two programs that answer each other are stopped (S-1901, S-1902, S-1976, S-1977, S-1999). REST: `GET /api/v1/service-desk/mailboxes`, `/api/v1/service-desk/mails`, `POST .../requests/{item}/mails/confirm`. The scheduler runs `projektrack:service-desk:mails`.
+- Limits for the portal and for mails, set by the company, and half of the storage at most for files of customers. Nothing is lost: the text stays in the form, mails wait (S-1992).
+- Staff and customers keep reading requests when the license has ended; nothing new can be sent, and mails stay in the mailbox (S-1998).
+- The first steps of the service desk on one page, a sample that can be removed again, and help in the portal (S-1988). REST: `GET /api/v1/service-desk/start`, `POST` and `DELETE .../start/sample`, `PUT .../start/steps/{step}`.
+- Programs report requests through the API, once for each key, and webhooks tell when a request was created, answered, solved or missed its target (S-1991). REST: `GET /api/v1/service-desk/kinds`, `POST /api/v1/service-desk/requests`.
 
 ## [0.31.0] „Visibaba“ - not released separately (included in 0.35.0)
 
