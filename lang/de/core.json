@@ -2202,6 +2202,8 @@
     "audit.action.servicedesk.hours_changed": "Service-Desk: Servicestunden geändert",
     "audit.action.servicedesk.hours_deleted": "Service-Desk: Servicestunden entfernt",
     "audit.action.servicedesk.targets_changed": "Service-Desk: Zielzeiten geändert",
+    "audit.action.servicedesk.sample_added": "Service-Desk: Beispiel hinzugefügt",
+    "audit.action.servicedesk.sample_removed": "Service-Desk: Beispiel entfernt",
     "audit.action.servicedesk.targets_deleted": "Service-Desk: Zielzeiten entfernt",
     "audit.action.servicedesk.said_solved": "Service-Desk: Kunde sagt, eine Anfrage ist gelöst",
     "audit.action.servicedesk.said_again": "Service-Desk: Kunde hat eine Anfrage wieder geöffnet",

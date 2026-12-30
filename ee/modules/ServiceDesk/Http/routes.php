@@ -17,6 +17,7 @@ use Modules\ServiceDesk\Http\PortalAccessController;
 use Modules\ServiceDesk\Http\PortalController;
 use Modules\ServiceDesk\Http\SettingsApiController;
 use Modules\ServiceDesk\Http\SettingsController;
+use Modules\ServiceDesk\Http\StartController;
 use Modules\ServiceDesk\Http\StopController;
 use Modules\ServiceDesk\Http\TargetsApiController;
 use Modules\ServiceDesk\Http\TargetsController;
@@ -46,6 +47,13 @@ Route::middleware(['web', 'auth', 'verified', 'module:servicedesk'])->prefix('se
             Route::get('files/{file}', 'file')->whereUlid('file')->name('files.show');
             Route::post('files/{file}/task', 'attach')->whereUlid('file')->middleware('throttle:60,1')->name('files.attach');
         });
+    });
+
+    // The first day (S-1988).
+    Route::controller(StartController::class)->prefix('start')->name('start.')->middleware('permission:servicedesk.portal.manage')->group(function () {
+        Route::put('steps/{step}', 'skip')->name('skip');
+        Route::post('sample', 'add')->middleware('throttle:10,1')->name('sample.add');
+        Route::delete('sample', 'remove')->middleware('throttle:10,1')->name('sample.remove');
     });
 
     Route::controller(SettingsController::class)->prefix('settings')->name('settings.')->group(function () {
@@ -96,6 +104,7 @@ Route::middleware(['web', 'auth', 'module:servicedesk', LeadStaffToDesk::class, 
             Route::get('files/{file}', 'file')->whereUlid('file')->name('file');
             Route::get('files/{file}/download', 'download')->whereUlid('file')->name('download');
         });
+        Route::get('help', 'help')->name('help');
         Route::get('settings', 'settings')->name('settings.edit');
         Route::put('settings', 'saveSettings')->name('settings.update');
         Route::post('second-step/later', 'declineSecondStep')->name('second_step.decline');
@@ -138,6 +147,12 @@ Route::prefix('api/v1/service-desk')->name('api.v1.service_desk.')
                 Route::get('files/{file}', 'file')->whereUlid('file')->middleware('scope:servicedesk:read')->name('files.show');
                 Route::post('files/{file}/task', 'attach')->whereUlid('file')->middleware(['scope:servicedesk:write', 'throttle:60,1'])->name('files.attach');
             });
+        });
+        Route::controller(StartController::class)->prefix('start')->name('start.')->middleware('permission:servicedesk.portal.manage')->group(function () {
+            Route::get('/', 'apiShow')->middleware('scope:servicedesk:read')->name('show');
+            Route::put('steps/{step}', 'apiSkip')->middleware('scope:servicedesk:write')->name('skip');
+            Route::post('sample', 'apiAdd')->middleware(['scope:servicedesk:write', 'throttle:10,1'])->name('sample.add');
+            Route::delete('sample', 'apiRemove')->middleware(['scope:servicedesk:write', 'throttle:10,1'])->name('sample.remove');
         });
         Route::controller(SettingsApiController::class)->prefix('settings')->name('settings.')->group(function () {
             Route::get('/', 'edit')->middleware(['scope:servicedesk:read', 'permission:servicedesk.portal.manage'])->name('edit');

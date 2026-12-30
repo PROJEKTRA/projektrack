@@ -24,6 +24,7 @@ const links = computed(() =>
             text: t('servicedesk:portal.nav.settings'),
         },
         { href: security.url(), text: t('servicedesk:portal.nav.security') },
+        { href: '/portal/help', text: t('servicedesk:portal.nav.help') },
     ].map((link) => ({
         ...link,
         here: page.url.split(/[?#]/)[0] === link.href,

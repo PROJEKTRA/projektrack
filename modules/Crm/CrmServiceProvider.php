@@ -63,6 +63,7 @@ class CrmServiceProvider extends ServiceProvider
         // Customers in the global search (PRD-CORE-08).
         $this->app->tag([CompanySearchSource::class, ContactSearchSource::class], SearchSource::TAG);
         $this->app->tag([ContactPeople::class], ContactRecords::TAG);
+        $this->app->bind(SampleCustomer::class, SampleClients::class);
         $this->app->tag([SampleClients::class], SampleSource::TAG);
     }
 

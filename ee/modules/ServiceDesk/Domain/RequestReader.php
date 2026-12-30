@@ -10,6 +10,7 @@ namespace Modules\ServiceDesk\Domain;
 use App\Authorization\Permissions;
 use App\Models\StoredFile;
 use App\Models\User;
+use App\Samples\Samples;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Work\Contracts\Tasks;
@@ -55,7 +56,7 @@ final readonly class RequestReader
 
     /**
      * @param  iterable<ServiceRequest>  $requests
-     * @return list<array{id: string, number: string, subject: string, company: string, requester: string, public_status: string, arrived_at: string, task: array{id: string, key: string, status: string, assignee: string|null, project_id: string}|null, type: string|null, priority: string, clock: Next|null}>
+     * @return list<array{id: string, number: string, subject: string, company: string, requester: string, public_status: string, arrived_at: string, task: array{id: string, key: string, status: string, assignee: string|null, project_id: string}|null, type: string|null, priority: string, clock: Next|null, sample: bool}>
      */
     public function rows(iterable $requests): array
     {
@@ -68,16 +69,17 @@ final readonly class RequestReader
         $tasks = $this->tasks->facts(array_values(array_filter(array_map(fn (ServiceRequest $r): ?string => $r->unplaced() ? null : $r->issue_id, $list))));
         $types = RequestType::query()->whereIn('id', array_filter(array_map(fn (ServiceRequest $r): ?string => $r->request_type_id, $list)))->get()->keyBy('id');
 
+        $samples = Samples::among('service_requests', array_map(fn (ServiceRequest $r): string => $r->id, $list));
         $clocks = $this->clocks->next(array_map(fn (ServiceRequest $r): string => $r->id, $list));
 
-        return array_map(function (ServiceRequest $r) use ($companies, $names, $tasks, $types, $clocks): array {
+        return array_map(function (ServiceRequest $r) use ($companies, $names, $tasks, $types, $clocks, $samples): array {
             $task = $tasks[(string) $r->issue_id] ?? null;
 
             return [
                 'id' => $r->id, 'number' => $r->label(), 'subject' => $r->subject, 'company' => $companies[$r->company_id] ?? '', 'requester' => $names[(string) $r->requester_id] ?? $r->requester_name ?? '',
                 'public_status' => $r->public_status, 'arrived_at' => $r->arrived_at->toIso8601String(), 'type' => $r->request_type_id === null ? null : $this->desk->text($types->get($r->request_type_id)->name ?? null),
                 'task' => $task === null ? null : ['id' => $task['id'], 'key' => $task['key'], 'status' => $task['status_name'], 'assignee' => $task['assignee'], 'project_id' => $task['project_id']],
-                'priority' => $task['priority'] ?? $types->get((string) $r->request_type_id)->priority ?? 'normal', 'clock' => $clocks[$r->id] ?? null,
+                'priority' => $task['priority'] ?? $types->get((string) $r->request_type_id)->priority ?? 'normal', 'clock' => $clocks[$r->id] ?? null, 'sample' => in_array($r->id, $samples, true),
             ];
         }, $list);
     }

@@ -26,7 +26,7 @@ final class Dashboard
     /** @var list<array{module: string, cards: Closure(User): list<array{label: string, name?: string, value: string, detail?: string, href: string, alert?: bool}>}> */
     private array $sources = [];
 
-    /** @var list<array{module: string, label: string, href: Closure(): string, done: Closure(): bool}> */
+    /** @var list<array{module: string, label: string, href: Closure(): string, done: Closure(): bool, page: string|null}> */
     private array $steps = [];
 
     /**
@@ -34,19 +34,20 @@ final class Dashboard
      *
      * @param  Closure(): string  $href
      * @param  Closure(): bool  $done
+     * @param  string|null  $page  a module with a list of its own (S-1988); null for the start page
      */
-    public function step(string $module, string $label, Closure $href, Closure $done): void
+    public function step(string $module, string $label, Closure $href, Closure $done, ?string $page = null): void
     {
-        $this->steps[] = ['module' => $module, 'label' => $label, 'href' => $href, 'done' => $done];
+        $this->steps[] = ['module' => $module, 'label' => $label, 'href' => $href, 'done' => $done, 'page' => $page];
     }
 
     /** @return list<array{label: string, href: string, done: bool, skipped: bool}> */
-    public function steps(): array
+    public function steps(?string $page = null): array
     {
         $modules = app(TenantModules::class);
         $skipped = SkippedStep::query()->pluck('step')->all();
 
-        return array_values(array_map(fn (array $s): array => ['label' => $s['label'], 'href' => ($s['href'])(), 'done' => ($s['done'])(), 'skipped' => in_array($s['label'], $skipped, true)], array_filter($this->steps, fn (array $s): bool => $modules->isEnabled($s['module']))));
+        return array_values(array_map(fn (array $s): array => ['label' => $s['label'], 'href' => ($s['href'])(), 'done' => ($s['done'])(), 'skipped' => in_array($s['label'], $skipped, true)], array_filter($this->steps, fn (array $s): bool => $s['page'] === $page && $modules->isEnabled($s['module']))));
     }
 
     /**
@@ -55,10 +56,10 @@ final class Dashboard
      *
      * @throws NotFoundHttpException for a step that is not offered
      */
-    public function skip(string $label, bool $skipped, User $actor): void
+    public function skip(string $label, bool $skipped, User $actor, ?string $page = null): void
     {
         $modules = app(TenantModules::class);
-        $known = array_filter($this->steps, fn (array $s): bool => $s['label'] === $label && $modules->isEnabled($s['module']));
+        $known = array_filter($this->steps, fn (array $s): bool => $s['label'] === $label && $s['page'] === $page && $modules->isEnabled($s['module']));
         if ($known === []) {
             throw new NotFoundHttpException;
         }

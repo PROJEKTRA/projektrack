@@ -23,6 +23,8 @@ export type RequestRow = {
     priority: string;
     /** The target that is due next. */
     clock: NextClock | null;
+    /** Part of the sample (S-1988). */
+    sample: boolean;
 };
 
 /** Minutes on the task and its parts, and what the person can choose when booking some (S-1905). */
@@ -169,4 +171,10 @@ export type FormKind = {
         options: { id: string; label: string }[];
         required: boolean;
     }[];
+};
+
+/** The first day of the service desk (S-1988). */
+export type Start = {
+    steps: { key: string; href: string; done: boolean; skipped: boolean }[];
+    sample: 'offered' | 'there' | 'no';
 };

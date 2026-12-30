@@ -14,10 +14,13 @@ import TextareaField from '@/components/TextareaField.vue';
 import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import { t } from '@/i18n/strings';
+import DeskStart from '../components/DeskStart.vue';
 import DeskTabs from '../components/DeskTabs.vue';
+import type { Start } from '../types';
 
 /** What customers see of the company in the portal. */
 const props = defineProps<{
+    start: Start | null;
     settings: {
         staff_names: string;
         welcome: Record<string, string> | [];
@@ -99,6 +102,7 @@ const word = (workflow: string, status: string) =>
             :targets="targets"
             settings
         />
+        <DeskStart v-if="start" :start="start" />
 
         <form
             class="max-w-2xl space-y-6"

@@ -31,6 +31,7 @@ use Modules\ServiceDesk\Domain\RequestFilter;
 use Modules\ServiceDesk\Domain\Requests;
 use Modules\ServiceDesk\Domain\RequestType;
 use Modules\ServiceDesk\Domain\RequestTypes;
+use Modules\ServiceDesk\Domain\ServiceMailbox;
 use Modules\ServiceDesk\Domain\ServiceMessage;
 use Modules\ServiceDesk\Domain\ServiceRequest;
 use Modules\ServiceDesk\Domain\Visitor;
@@ -184,6 +185,11 @@ class PortalController extends Controller
         abort_unless($request->hasValidSignature(false) && $request->query('for') === $this->visitor->user()->id, 404);
 
         return $files->download(DeskController::fileOf($this->visitor->request($number), $file), false);
+    }
+
+    public function help(): Response
+    {
+        return Inertia::render('ServiceDesk::portal/Help', ['mail' => ServiceMailbox::query()->exists(), 'reopen' => $this->desk->settings()->reopen_days]);
     }
 
     public function settings(TenantLanguages $languages): Response
