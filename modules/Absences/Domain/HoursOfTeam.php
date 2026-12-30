@@ -24,7 +24,7 @@ final class HoursOfTeam implements TeamHours
 {
     private const int DAY = 480;
 
-    public function __construct(private readonly WorkCalendar $calendar, private readonly TenantModules $modules, private readonly WorkedTime $worked, private readonly Permissions $permissions) {}
+    public function __construct(private readonly WorkCalendar $calendar, private readonly TenantModules $modules, private readonly WorkedTime $worked, private readonly Permissions $permissions, private readonly Absences $absences) {}
 
     public function between(array $userIds, string $from, string $to, ?array $within = null, ?User $for = null): ?array
     {
@@ -51,9 +51,25 @@ final class HoursOfTeam implements TeamHours
         return $within === null || array_any($within[$userId] ?? [], fn (array $span): bool => $date >= $span[0] && $date <= $span[1]);
     }
 
-    public function days(array $userIds, string $from, string $to): ?array
+    public function days(array $userIds, string $from, string $to, ?User $for = null): ?array
     {
-        return $this->read($userIds, $from, $to, null);
+        return $this->read($userIds, $from, $to, $for);
+    }
+
+    public function waiting(User $viewer, array $userIds, string $from, string $to): array
+    {
+        if (! $this->modules->isEnabled('absences')) {
+            return [];
+        }
+        $decidesOn = $this->absences->decidesOn($viewer);
+        $ids = array_values(array_diff($decidesOn === null ? $userIds : array_intersect($userIds, $decidesOn), [$viewer->id]));
+        $waiting = [];
+        foreach ($ids === [] ? [] : AbsenceDay::query()->whereIn('user_id', $ids)->whereDate('day', '>=', $from)->whereDate('day', '<=', $to)
+            ->whereHas('request', fn ($q) => $q->where('status', 'requested'))->orderBy('day')->get() as $day) {
+            $waiting[$day->user_id][] = $day->day->toDateString();
+        }
+
+        return $waiting;
     }
 
     /**

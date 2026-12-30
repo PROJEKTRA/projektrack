@@ -33,6 +33,6 @@ interface PeoplePrivacy
     /** Whether the viewer may see figures of this person; of oneself always. */
     public function mayLook(User $viewer, User $person): bool;
 
-    /** Writes down that the viewer looked at figures of the person: once a day for each two. */
-    public function looked(User $viewer, User $person): void;
+    /** Writes down that the viewer looked at figures of these people: once a day for each two. */
+    public function looked(User $viewer, User ...$people): void;
 }

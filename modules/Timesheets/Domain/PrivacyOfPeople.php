@@ -56,10 +56,17 @@ final readonly class PrivacyOfPeople implements PeoplePrivacy
             || ($person->department_id !== null && Department::query()->whereKey($person->department_id)->where('lead_id', $viewer->id)->exists())));
     }
 
-    public function looked(User $viewer, User $person): void
+    public function looked(User $viewer, User ...$people): void
     {
-        if ($viewer->id !== $person->id && ! AuditEntry::query()->where('action', self::LOOKED)->where('actor_id', $viewer->id)->where('subject_id', $person->id)->where('occurred_at', '>=', now($this->tenant->current()->timezone)->startOfDay()->utc())->exists()) {
-            $this->audit->record(self::LOOKED, $person, [], $viewer);
+        $people = array_filter($people, fn (User $person): bool => $person->id !== $viewer->id);
+        if ($people === []) {
+            return;
+        }
+        $known = AuditEntry::query()->where('action', self::LOOKED)->where('actor_id', $viewer->id)->whereIn('subject_id', array_map(fn (User $person): string => $person->id, $people))->where('occurred_at', '>=', now($this->tenant->current()->timezone)->startOfDay()->utc())->pluck('subject_id')->all();
+        foreach ($people as $person) {
+            if (! in_array($person->id, $known, true)) {
+                $this->audit->record(self::LOOKED, $person, [], $viewer);
+            }
         }
     }
 
