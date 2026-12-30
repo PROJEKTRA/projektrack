@@ -366,7 +366,7 @@ it('keeps nothing of a person whose access ended while the message was on its wa
     app(People::class)->deactivate($this->amra, $this->lena->id);
     $before = [ServiceRequest::query()->count(), ServiceMessage::query()->count()];
     expect(fn () => app(Requests::class)->answer($this->item, $lena, 'Late', [], null))->toThrow(HttpException::class)
-        ->and(fn () => app(Requests::class)->arrive(['company_id' => $this->demo, 'contact_id' => $this->contact->id, 'type' => null, 'subject' => 'Late', 'body' => 'Late', 'answers' => [], 'files' => [], 'sent_key' => null], $lena))->toThrow(HttpException::class)
+        ->and(fn () => app(Requests::class)->arrive(['company_id' => $this->demo, 'contact_id' => $this->contact->id, 'type' => null, 'subject' => 'Late', 'body' => 'Late', 'answers' => [], 'files' => [], 'sent_key' => null, 'follows_id' => null], $lena))->toThrow(HttpException::class)
         ->and([ServiceRequest::query()->count(), ServiceMessage::query()->count()])->toBe($before);
 });
 

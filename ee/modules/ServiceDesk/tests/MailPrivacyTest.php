@@ -25,6 +25,8 @@ require_once __DIR__.'/mailbox.php';
 /* S-1982 for mails: what somebody without an account wrote by mail, and what waits, is handed out and erased by the address. */
 
 beforeEach(function () {
+    // The made-up names and addresses are always the same: by chance one holds a word these tests look for.
+    fake()->seed(35);
     $this->travelTo('2027-02-15 09:00:00');
     Storage::fake('local');
     $this->amra = deskUser('admin', 'Amra Admin');
@@ -139,7 +141,8 @@ it('erases what came by mail with a prospect whose time is over, also what still
     Company::query()->whereKey($prospect)->firstOrFail()->forceFill(['kind' => 'prospect', 'prospect_activity_on' => '2025-01-01', 'prospect_notified_on' => '2027-01-01'])->save();
     $this->artisan('projektrack:crm:prospects')->assertSuccessful();
     app()->forgetScopedInstances();
-    expect(($this->standing)('/47114711|vera|omar/i'))->toBe([])->and(InboundMail::query()->whereIn('status', ['waiting', 'spam'])->exists())->toBeFalse()
+    // Whole words: a random token can hold these four letters.
+    expect(($this->standing)('/47114711|\b(vera|omar)\b/i'))->toBe([])->and(InboundMail::query()->whereIn('status', ['waiting', 'spam'])->exists())->toBeFalse()
         ->and(BlockedSender::query()->exists())->toBeFalse()
         ->and(ServiceRequest::query()->where('company_id', $this->demo)->sole()->requester_email)->toBe('lena@example.com');
 });

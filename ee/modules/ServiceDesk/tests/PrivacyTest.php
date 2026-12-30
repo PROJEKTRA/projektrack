@@ -38,6 +38,8 @@ require_once __DIR__.'/desk.php';
 /* S-1982: everything about a contact from requests as a file, and erased on demand, by the address or by the account. */
 
 beforeEach(function () {
+    // The made-up names and addresses are always the same: by chance one holds a word these tests look for.
+    fake()->seed(35);
     $this->travelTo('2027-02-15 09:00:00');
     Storage::fake('local');
     $this->amra = deskUser('admin', 'Amra Admin');
@@ -81,8 +83,8 @@ function deskStanding(string $pattern, string ...$but): array
         foreach (DB::table($table['name'])->get() as $row) {
             foreach ((array) $row as $column => $value) {
                 $text = is_string($value) ? (json_validate($value) ? (string) json_encode(json_decode($value), JSON_UNESCAPED_UNICODE) : $value) : '';
-                // A hash, an id and a locked text hold no words, but their letters can look like them.
-                if (preg_match($pattern, $text) === 1 && preg_match('/\A(?:[0-9a-f]{64}|[0-9a-hjkmnp-tv-z]{26}|\$2y\$.{56}|eyJ[\w+\/=]+)\z/i', $text) !== 1) {
+                // A hash, an id, a token and a locked text hold no words, but their letters can look like them.
+                if (preg_match($pattern, $text) === 1 && preg_match('/\A(?:[0-9a-f]{64}|[0-9a-hjkmnp-tv-z]{26}|\$2y\$.{56}|eyJ[\w+\/=]+|[\w.+\/=-]{80,})\z/i', $text) !== 1) {
                     $found[] = "{$table['name']}.{$column}";
                 }
             }
