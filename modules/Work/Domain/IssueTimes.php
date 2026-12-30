@@ -188,13 +188,19 @@ final class IssueTimes
     public function retitle(Issue $issue, string $old, string $new): void
     {
         $key = app(IssueReader::class)->key($issue);
-        foreach (IssueTime::query()->where('issue_id', $issue->id)->get() as $time) {
+        $label = $this->labels->of($issue->id)['label'] ?? null;
+        // Time on parts of a request stands under its name and with its title too (S-1905).
+        $parts = $label === null ? [] : Issue::query()->withTrashed()->where('parent_id', $issue->id)->pluck('id')->all();
+        $below = $parts === [] ? [] : Issue::query()->withTrashed()->whereIn('parent_id', $parts)->pluck('id')->all();
+        foreach (IssueTime::query()->whereIn('issue_id', [$issue->id, ...$parts, ...$below])->get() as $time) {
             $user = User::query()->find($time->user_id);
             $rest = $time->note === null ? '' : "; {$time->note}";
-            try {
-                $user === null || app(TimeBooking::class)->reword($user, $time->time_entry_id, ["{$key}: {$old}{$rest}"], "{$key}: {$new}{$rest}", true);
-            } catch (ModelNotFoundException|ValidationException) {
-                // Handed in, approved or in a closed month.
+            foreach (array_filter([$time->issue_id === $issue->id ? $key : null, $label]) as $name) {
+                try {
+                    $user === null || app(TimeBooking::class)->reword($user, $time->time_entry_id, ["{$name}: {$old}{$rest}"], "{$name}: {$new}{$rest}", true);
+                } catch (ModelNotFoundException|ValidationException) {
+                    // Handed in, approved or in a closed month.
+                }
             }
         }
     }
