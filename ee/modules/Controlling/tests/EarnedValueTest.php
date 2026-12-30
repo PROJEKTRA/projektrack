@@ -171,3 +171,15 @@ it('can still be read once the license has ended', function () {
     expect(evAsk()->assertOk()->json('cost.cost_index'))->toBe(81);
     $this->actingAs($this->site->lejla->fresh())->get("/controlling/projects/{$this->site->project->id}/earned-value")->assertOk();
 });
+
+it('counts no days over centuries because of one wrong year, and names the work package', function () {
+    evBuild();
+    $this->site->launch->forceFill(['start_date' => '0207-03-01'])->save();
+    $forecast = evAsk()->assertOk()->json();
+    expect($forecast['cost'])->toMatchArray(['planned_value_minor' => null, 'time_index' => null, 'cost_index' => 81])->and($forecast['without_days'])->toBe(['Launch']);
+    // Such a day is refused where it is typed.
+    WebsiteExample::api($this->site->lejla, ['projects:read', 'projects:write', 'rates:read']);
+    $url = "/api/v1/projects/{$this->site->project->id}/work-packages/{$this->site->launch->id}";
+    $this->putJson($url, ['name' => 'Launch', 'billable' => true, 'start_date' => '0207-03-01', 'end_date' => '2027-04-14'])->assertUnprocessable()->assertJsonValidationErrors('start_date');
+    $this->putJson($url, ['name' => 'Launch', 'billable' => true, 'start_date' => '2027-04-12', 'end_date' => '9999-12-31'])->assertUnprocessable()->assertJsonValidationErrors('end_date');
+});

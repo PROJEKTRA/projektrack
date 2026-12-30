@@ -10,6 +10,7 @@ namespace Modules\Controlling\Domain;
 use App\Models\User;
 use Brick\Math\BigRational;
 use Brick\Math\RoundingMode;
+use Carbon\CarbonImmutable;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Figures;
 use Modules\Projects\Domain\Progress;
@@ -27,6 +28,9 @@ use Modules\Timesheets\Contracts\CompanyDays;
  */
 final readonly class EarnedValue
 {
+    /** Days further away than this many years are a mistake: every day between would be counted. */
+    private const int YEARS = 25;
+
     public function __construct(private Figures $figures, private CompanyDays $days) {}
 
     /**
@@ -93,19 +97,26 @@ final readonly class EarnedValue
         $earned = $value = BigRational::zero();
         $withoutDays = [];
         $inside = array_values(array_filter($packages, fn (WorkPackage $p): bool => $p->planned_cost_minor !== null));
-        $starts = array_filter(array_map(fn (WorkPackage $p): ?string => $p->start_date?->toDateString(), $inside));
-        $ends = array_filter(array_map(fn (WorkPackage $p): ?string => $p->end_date?->toDateString(), $inside));
-        $working = $starts === [] || $ends === [] ? [] : $this->days->workingDays(min($starts), max($ends));
+        $today = CarbonImmutable::parse($day, 'UTC');
+        [$least, $most] = [$today->subYears(self::YEARS)->toDateString(), $today->addYears(self::YEARS)->toDateString()];
+        $spans = [];
+        foreach ($inside as $package) {
+            [$start, $end] = [$package->start_date?->toDateString(), $package->end_date?->toDateString()];
+            if ($start !== null && $end !== null && $start >= $least && $end <= $most) {
+                $spans[$package->id] = [$start, $end];
+            }
+        }
+        $working = $spans === [] ? [] : $this->days->workingDays(min(array_column($spans, 0)), max(array_column($spans, 1)));
         foreach ($inside as $package) {
             $cost = $package->planned_cost_minor ?? 0;
             $planned += $cost;
             $earned = $earned->plus(self::part($cost, $percent[$package->id] ?? 0));
-            [$start, $end] = [$package->start_date?->toDateString(), $package->end_date?->toDateString()];
-            if ($start === null || $end === null) {
+            if (! isset($spans[$package->id])) {
                 $withoutDays[] = $package->name;
 
                 continue;
             }
+            [$start, $end] = $spans[$package->id];
             $all = count(array_filter($working, fn (string $date): bool => $date >= $start && $date <= $end));
             $over = count(array_filter($working, fn (string $date): bool => $date >= $start && $date <= min($end, $day)));
             // Without a working day in it, a weekend counts once it is over.
