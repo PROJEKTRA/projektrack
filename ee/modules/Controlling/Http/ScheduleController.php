@@ -110,7 +110,7 @@ class ScheduleController extends Controller
         return response()->json(['id' => $this->keep($request, $schedule)->id]);
     }
 
-    #[ApiOperation(summary: 'Remove an own schedule, or with core.settings.manage one whose owner has left.', scope: 'controlling:write', permission: 'controlling.view', status: 204, tag: 'controlling', notFound: true)]
+    #[ApiOperation(summary: 'Remove an own schedule, or with core.settings.manage and the scope core:admin one whose owner has left.', scope: 'controlling:write', permission: 'controlling.view', status: 204, tag: 'controlling', notFound: true)]
     public function apiDestroy(Request $request, string $schedule): JsonResponse
     {
         $this->schedules->delete($schedule, $this->currentUser($request));
@@ -118,7 +118,7 @@ class ScheduleController extends Controller
         return response()->json(null, 204);
     }
 
-    #[ApiOperation(summary: 'Take over a schedule whose owner has left; it goes on from the next time.', scope: 'core:admin', permission: 'core.settings.manage', status: 204, tag: 'controlling', notFound: true)]
+    #[ApiOperation(summary: 'Take over a schedule whose owner has left; it goes on from the next time. Also needs controlling.view.', scope: 'core:admin', permission: 'core.settings.manage', status: 204, tag: 'controlling', notFound: true)]
     public function apiTakeOver(Request $request, string $schedule): JsonResponse
     {
         $this->schedules->takeOver($schedule, $this->currentUser($request));

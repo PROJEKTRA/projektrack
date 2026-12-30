@@ -22,7 +22,7 @@ A contract can also have a **Budget (amount)**, without tax and in the currency 
 
 **Warnings (percent)** say at which share of a budget the project leads and those who manage contracts are told, for hours and for the amount separately: up to five numbers, for example 50, 80. Without a number nobody is told. A budget never stops work.
 
-**Planned hours** under a contract say how many hours it has: the **Whole contract** each month or each quarter, for example ten hours of support a month, or one job role each month, each quarter, or for its whole term (that of the whole contract is its budget of hours). For the whole contract the page also shows what is booked and not approved yet, and so does each request of the service desk whose task is on this contract. Approved time counts for the month of its day, also when it is corrected later; a new month begins at midnight in the time zone of the company. Who may not see budgets reads no hours on a request, only whom to ask once they are used up. A rule can start when they run low, for example to ask for an approval. The page of the project then shows used and left hours of this month, this quarter or the contract. What counts is approved working time before rounding; time without a job role counts for the first one the person was given in the project, and a person without a role counts for none. Hours left are not carried over, and a contract that starts in the middle of a month has the full hours of that month. The warnings of the contract hold for these hours too, once for each period. This is planning inside your company: it stands on no document, and nobody is stopped from entering time. A job role with hours in a contract cannot be deleted.
+**Planned hours** under a contract say how many hours it has: the **Whole contract** each month or each quarter, for example ten hours of support a month, or one job role each month, each quarter, or for its whole term (that of the whole contract is its budget of hours). For the whole contract the page also shows what is booked and not approved yet, and so does each request of the service desk whose task is on this contract. Approved time counts for the month of its day, also when it is corrected later; a new month begins at midnight in the time zone of the company. On a request these hours are read by who may see budgets and by who leads the project; everybody else reads only whom to ask once they are used up. A contract that has ended, is closed or has not started yet offers no hours on a request, which then says so. A rule can start when they run low, for example to ask for an approval. The page of the project then shows used and left hours of this month, this quarter or the contract. What counts is approved working time before rounding; time without a job role counts for the first one the person was given in the project, and a person without a role counts for none. Hours left are not carried over, and a contract that starts in the middle of a month has the full hours of that month. The warnings of the contract hold for these hours too, once for each period. This is planning inside your company: it stands on no document, and nobody is stopped from entering time. A job role with hours in a contract cannot be deleted.
 
 While you enter the tax data, a sentence under **Tax** says how an invoice to this customer would be taxed today, and why. If something is missing, such as the VAT ID, it says so; you can still save. If another tax status fits the country better, **Use it** takes it over. This is a preview: the invoice decides again on its own day. You see it with the right to change tax data, when quotes or invoices are switched on. A service without tax from Bosnia and Herzegovina to a business in the EU needs the VAT ID of the customer.
 
@@ -156,7 +156,7 @@ The card **Result of the period** on the **Dashboard** shows income, expenses an
 
 1. Open **Invoices**, click **New invoice** and choose **From time**.
 2. Choose **Project**, **Service from** and **Service to**, then **Create draft**.
-3. Check the lines. Use **Edit** to add your own. Hours on a contract with an agreed price (fixed price, retainer, maintenance, hour package) are left out, and the draft says how many: what was agreed is invoiced with the contract.
+3. Check the lines. Use **Edit** to add your own. Hours on a contract with an agreed price (fixed price, retainer, maintenance, hour package) are left out, and the draft says how many: what was agreed is invoiced with the contract. A service report is what the client approved, so nothing is left out of it: with such hours in it, the draft is refused and names the contract. Make a report only of the contract or work package billed by the hour.
 4. Solve everything under **Before the invoice can be issued:**.
 5. Choose **Issue invoice**. Confirm with a code from your authenticator app; you come back to the draft.
 6. Choose **Issue invoice** again and confirm. The invoice gets its number and never changes.
@@ -414,7 +414,7 @@ Share a dashboard when several people should look at the same page, for example 
 
 1. Open your dashboard and select **Share**.
 2. Choose **Everybody in the company**, departments or people, and save. Below you read how many get it, and which cards some of them will not see because of their rights. They are not told, and you are not told who.
-3. **End sharing** takes it away from all others at once.
+3. **End sharing** takes it away from all others at once. Ending and removing also work when you no longer have the right to share, or without a valid license.
 
 **What is shared, and what is not:** only which cards stand where. Never a number. Each card is counted for whoever looks, so Amra may see the margin of all projects and Selma only the booked hours of hers. Nobody outside the company, no customer and no link can open it.
 
@@ -430,12 +430,14 @@ Open **Reports** in the menu. A dashboard is for looking, a report is for taking
 | **Hours by project** | booked, approved and billable hours | whether they were invoiced |
 | **Margin by customer** | what the work brought less what it cost | the profit: rent and other costs of the company are not in it |
 | **Utilization by month** | your hours for customers of your available hours; for departments with the right to see them | anything about a single other person |
-| **Value of the work by month** | what approved work is worth in the month it was done | the invoices of that month or the money received |
+| **Value of the work by month** | what approved work is worth in the month it was done | the invoices of that month or the money received; its two columns are never added |
 
 1. Choose the report, the period and, where it is offered, one customer or project, and select **Show**.
 2. Select **Spreadsheet (XLSX)** or **PDF**. The file holds what the page shows, for everything you may see.
 
 In the spreadsheet amounts, hours and percentages are numbers you can go on counting with. An amount has its currency in the column beside it, hours are written twice: as a number (1.50) and as hours and minutes (1:30). Each currency has its own total. A cell that is not known is **empty**, never 0, and a line below the table says how many there are. Columns you may not see are not in the file. Every file is written to the audit log with your name, the report and the period.
+
+**Three amounts that are easily mixed up:** **Income** on the start page is the sum of the issued invoices. **Value of the time** is what approved hours are worth, invoiced or not. **Income of the work, for the margin** is that value for contracts by the hour, and for an agreed price what was invoiced, in the month of the invoice. So in a month with cost and no invoice yet the margin of an agreed price is negative, and high in the month of the invoice. Every file begins its notes with what the report is not.
 
 Example: Demo d.o.o. brought 10,000.00 BAM in the first quarter and cost 4,460.00 BAM, so the margin says 5,540.00 and beside it BAM.
 
@@ -450,9 +452,9 @@ A report can come by itself, for example the hours of last week every Monday at 
 
 **Who gets what:** each person gets an own report, made at that moment with their own rights. The same schedule can therefore bring Amra 40 projects and Selma three. Who has lost the right gets nothing and is not told. Only accounts of the company can be chosen; a report for a customer you send yourself.
 
-**What is in the mail:** hours by project and value of the work by month come as a file. **Margin by customer** and **Utilization by month** come only as a link, as they are about cost and people. The text of the mail never holds an amount.
+**What is in the mail:** hours by project and value of the work by month come as a file. **Margin by customer** and **Utilization by month** come only as a link, as they are about cost and people. The text of the mail never holds an amount. Who has changed the e-mail address and not confirmed it yet gets the link, not the file.
 
-If the server was off at that time, one mail follows, for the day it was meant for. If the owner of a schedule leaves the company, nothing more is sent: who manages the settings is told and takes it over or removes it. You need **Share dashboards and reports** to send to others; to yourself you may send without it.
+If the server was off at that time, one mail follows, for the day it was meant for. If the owner of a schedule leaves the company, nothing more is sent: who manages the settings and may open these reports is told and takes it over or removes it. If the owner loses the right to look at these reports or to share, the others get nothing. You need **Share dashboards and reports** to send to others; to yourself you may send without it.
 
 <!-- help: Controlling::Revenue -->
 ## See what was invoiced and what can be

@@ -181,6 +181,7 @@ const hints = computed<string[]>(() => {
         <Heading
             :title="$t('controlling:earned.title')"
             :description="$t('controlling:earned.description')"
+            about="earned"
         />
         <p class="text-sm">
             <bdi>{{ project.number }}</bdi> <bdi>{{ project.name }}</bdi>,

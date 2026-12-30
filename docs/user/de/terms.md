@@ -9,12 +9,13 @@ Jeder Auftrag geht denselben Weg. Sie brauchen nicht immer alles: Nehmen Sie, wa
 
 1. Arbeit gewinnen: Interessent, Kunde, Ansprechpartner, Angebot, Auftragsbestätigung.
 2. Sich einigen: Vertrag, Stundensatz, Budget.
-3. Arbeiten: Projekt, Arbeitspaket, Vorgang, Produkt.
-4. Dem Kunden helfen: Anfrage.
+3. Arbeiten: Projekt, Arbeitspaket, Vorgang, Produkt, Initiative.
+4. Dem Kunden helfen: Anfrage, Zielzeiten.
 5. Aufschreiben: Stundenzettel, Auslage, Abwesenheit.
 6. Belegen: Leistungsnachweis, Kundenabnahme, Lieferschein.
 7. Geld bekommen: Anzahlung, Rechnung, Storno, Rechnungskorrektur, Mahnung.
 8. Andere bezahlen: Eingangsrechnung, Lieferant.
+9. Sehen, wie es lief: Umsatz, Deckungsbeitrag, Fertigstellungswert.
 
 **Beispiel:** Demo d.o.o. richtet Computernetze ein. Uzorak d.o.o. aus Zenica möchte ein Netz für das neue Büro. Amra schickt ein Angebot, der Kunde nimmt es an, und sie macht daraus ein Projekt mit Vertrag. Emir arbeitet und bucht 20 Stunden. Amra gibt sie frei und erstellt den Leistungsnachweis, danach die Rechnung über 1.872,00 KM. Uzorak d.o.o. bezahlt sie. Diesem Auftrag folgen wir durch die ganze Anleitung. Firmen und Personen sind erfunden.
 
@@ -174,10 +175,23 @@ Jeder Auftrag geht denselben Weg. Sie brauchen nicht immer alles: Nehmen Sie, wa
 
 **Beispiel:** Das Netz für Uzorak d.o.o. ist ein Projekt. Eine eigene App, die Demo d.o.o. entwickelt, wäre ein Produkt.
 
+<!-- help: #initiative Product::Initiatives Product::Initiative Product::Goals Product::Releases Product::Release -->
+## Was sind Initiativen?
+
+**Was es ist:** Eine Initiative ist ein großes Vorhaben für ein Produkt, mit Arbeit aus mehreren Projekten. Sie gehört zur Edition Business.
+
+**Wann Sie es brauchen:** Wenn mehrere Teams monatelang am selben Vorhaben arbeiten. Öffnen Sie das Produkt, dann **Initiativen**.
+
+**Was ist der Unterschied:** Ein Ziel sagt, was das Produkt erreichen soll, eine Initiative, was Sie dafür tun, und ein Release, was zusammen herauskommt und an welchem Tag.
+
+**Wie es weitergeht:** Wählen Sie das Ziel, dem sie dient, und fügen Sie Epics und Vorgänge hinzu.
+
+**Beispiel:** Die App von Demo d.o.o. hat das Ziel "Weniger Anrufe". Die Initiative heißt "Bestellen ohne Anruf", und ihr erster Teil kommt mit Release 1.4 heraus.
+
 <!-- help: #request ServiceDesk::Requests ServiceDesk::Request ServiceDesk::Enter -->
 ## Was ist eine Anfrage?
 
-**Was es ist:** Eine Anfrage ist das, was ein Kunde von Ihnen möchte: eine Frage, eine Störung oder ein Wunsch. Sie gehört zur Edition Business.
+**Was es ist:** Eine Anfrage ist das, was ein Kunde von Ihnen möchte: eine Frage, eine Störung oder etwas, das er braucht. Sie gehört zur Edition Business.
 
 **Wann Sie es brauchen:** Wenn ein Kunde auf Antwort wartet. Er schickt sie über das Portal, oder Sie geben sie beim Telefonieren unter **Neue Anfrage** ein.
 
@@ -185,7 +199,20 @@ Jeder Auftrag geht denselben Weg. Sie brauchen nicht immer alles: Nehmen Sie, wa
 
 **Wie es weitergeht:** Übernehmen Sie die Anfrage und antworten Sie dem Kunden. Die Zeit, die Sie darauf buchen, geht auf das Projekt.
 
-**Beispiel:** Einen Monat später meldet Lena, dass ein Computer kein Netz hat. Das ist eine Anfrage. Emir übernimmt sie.
+**Beispiel:** Einen Monat später meldet Lena, dass ein Computer kein Netz hat. Emir übernimmt die Anfrage.
+
+<!-- help: #target ServiceDesk::Targets -->
+## Was sind Zielzeiten?
+
+**Was es ist:** Eine Zielzeit sagt, in welcher Zeit Sie eine Anfrage beantworten und lösen. Sie gehört zur Edition Business.
+
+**Wann Sie es brauchen:** Wenn Sie Kunden schnelle Hilfe versprechen. Unter **Servicezeiten** legen Sie Zielzeiten für alle Kunden, einen Kunden oder einen Vertrag fest.
+
+**Was ist der Unterschied:** Eine Zielzeit läuft ab dem Eingang einer Anfrage; ein Fälligkeitstag ist ein Tag, den Sie für einen Vorgang festlegen.
+
+**Wie es weitergeht:** Legen Sie zuerst die Servicestunden fest, denn nur darin zählt die Zeit.
+
+**Beispiel:** Demo d.o.o. arbeitet Montag bis Freitag von 8:00 bis 16:00 und antwortet binnen einer Stunde. Lena schreibt am Freitag um 15:30. Emir hat bis Montag um 8:30 Zeit.
 
 <!-- help: #time Timesheets::Week Timesheets::Day -->
 ## Was ist der Stundenzettel?
@@ -278,6 +305,19 @@ Jeder Auftrag geht denselben Weg. Sie brauchen nicht immer alles: Nehmen Sie, wa
 
 **Beispiel:** Lena öffnet den Link, sieht 20 Stunden und bestätigt den Leistungsnachweis mit ihrem Namen.
 
+<!-- help: #approval AutomationPro::Approvals AutomationPro::Approval -->
+## Was sind Genehmigungen?
+
+**Was es ist:** Bei einer Genehmigung wartet eine Regel oder ein Schritt eines Workflows, bis jemand Ja oder Nein sagt. Sie gehört zur Edition Business.
+
+**Wann Sie es brauchen:** Wenn etwas nicht ohne einen zweiten Blick hinausgehen oder weitergehen soll. Die Frage steht unter **Genehmigungen**. Eingereichte Stunden geben Sie unter **Zeiten freigeben** frei.
+
+**Was ist der Unterschied:** Eine Genehmigung lässt den nächsten Schritt im Programm weitergehen; mit der Kundenabnahme bestätigt der Kunde einen Leistungsnachweis.
+
+**Wie es weitergeht:** Lesen Sie, was nach einem Ja geschieht, und genehmigen Sie, oder lehnen Sie mit einem Grund ab.
+
+**Beispiel:** Eine Regel bereitet eine E-Mail an Lena vor. Sie geht erst hinaus, wenn Amra Ja gesagt hat.
+
 <!-- help: #delivery Quotes::Quote -->
 ## Was ist ein Lieferschein?
 
@@ -309,11 +349,11 @@ Jeder Auftrag geht denselben Weg. Sie brauchen nicht immer alles: Nehmen Sie, wa
 
 **Was es ist:** Mit einer Rechnung bitten Sie den Kunden, für Ihre Arbeit oder Lieferung zu zahlen. Ist sie ausgestellt, hat sie eine Nummer und ändert sich nicht mehr.
 
-**Wann Sie es brauchen:** Wenn die Arbeit getan ist. Am einfachsten aus einem freigegebenen Leistungsnachweis oder einem angenommenen Angebot: Die Positionen sind schon da.
+**Wann Sie es brauchen:** Wenn die Arbeit getan ist. Am einfachsten aus einem freigegebenen Leistungsnachweis oder einem angenommenen Angebot.
 
 **Was ist der Unterschied:** Ein Leistungsnachweis ist keine Rechnung: Er belegt, was getan wurde, und mit der Rechnung verlangen Sie das Geld dafür.
 
-**Wie es weitergeht:** Senden Sie sie dem Kunden und erfassen Sie die Zahlung, wenn das Geld da ist.
+**Wie es weitergeht:** Senden Sie sie dem Kunden und erfassen Sie später die Zahlung. Tragen Sie in Bosnien und Herzegowina die **Nummer des Fiskalbelegs** ein.
 
 **Beispiel:** 20 Stunden zu 80,00 KM sind 1.600,00 KM. Mit 272,00 KM Umsatzsteuer sind es 1.872,00 KM. Uzorak d.o.o. überweist 1.872,00 KM, und die Rechnung ist bezahlt.
 
@@ -381,6 +421,45 @@ Jeder Auftrag geht denselben Weg. Sie brauchen nicht immer alles: Nehmen Sie, wa
 **Wie es weitergeht:** Seine Rechnungen führen Sie als Eingangsrechnungen.
 
 **Beispiel:** Die Kabel für das Netz verkauft Proba d.o.o. Für Demo d.o.o. ist das ein Lieferant.
+
+<!-- help: #revenue Controlling::Revenue Controlling::RevenueForecast -->
+## Was ist der Umsatz?
+
+**Was es ist:** Umsatz ist, was Sie in einem Zeitraum abgerechnet haben, ohne Umsatzsteuer. Rechnungskorrekturen und Stornos sind abgezogen. Die Seite gehört zur Edition Business.
+
+**Wann Sie es brauchen:** Wenn Sie wissen möchten, wie ein Monat oder ein Kunde lief. Öffnen Sie **Umsatz**; **Erwarteter Umsatz** blickt auf die nächsten Monate.
+
+**Was ist der Unterschied:** Umsatz ist, was Sie abgerechnet haben; eine Zahlung ist Geld, das angekommen ist. Erwarteter Umsatz ist noch nicht abgerechnet und kann sich noch ändern.
+
+**Wie es weitergeht:** Sehen Sie nach, was genehmigt und noch nicht abgerechnet ist, und erstellen Sie die Rechnungen dafür.
+
+**Beispiel:** Die Rechnung an Uzorak d.o.o. bringt 1.600,00 KM Umsatz im Monat ihres Datums.
+
+<!-- help: #margin Rates::Margin -->
+## Was ist der Deckungsbeitrag?
+
+**Was es ist:** Der Deckungsbeitrag ist, was vom Wert der Arbeit bleibt, wenn ihre Kosten abgezogen sind.
+
+**Wann Sie es brauchen:** Wenn Sie sehen möchten, ob sich ein Auftrag gelohnt hat. Öffnen Sie **Deckungsbeitrag**. Bei einem Festpreis sehen Sie auf der Seite des Projekts nach.
+
+**Was ist der Unterschied:** Der Umsatz kommt aus Rechnungen; der Deckungsbeitrag vergleicht den Wert der Arbeit mit ihren Kosten. Er ist nicht der Gewinn: Die Miete zum Beispiel ist nicht darin.
+
+**Wie es weitergeht:** Steht auf der Seite "nicht bekannt", ergänzen Sie den Satz oder die Kosten, die fehlen.
+
+**Beispiel:** 20 Stunden sind 1.600,00 KM wert. Kostet eine Stunde Demo d.o.o. 45,00 KM, sind die Kosten 900,00 KM und der Deckungsbeitrag 700,00 KM.
+
+<!-- help: #earned Controlling::EarnedValue -->
+## Was ist der Fertigstellungswert?
+
+**Was es ist:** Der Fertigstellungswert sagt, wie viel vom Plan erledigt ist: geplante Kosten mal Fertigstellungsgrad. Er gehört zur Edition Business.
+
+**Wann Sie es brauchen:** In einem längeren Projekt, um rechtzeitig zu sehen, ob die Arbeit mehr kostet als geplant. Öffnen Sie das Projekt, dann **Fertigstellungswert und Prognose**.
+
+**Was ist der Unterschied:** Der Fertigstellungswert zeigt den Fortschritt gegenüber Ihrem Plan; Umsatz ist, was Sie abgerechnet haben.
+
+**Wie es weitergeht:** Halten Sie den Fertigstellungsgrad der Arbeitspakete aktuell.
+
+**Beispiel:** Nach zwei Tagen hat Emir 16 von 20 Stunden gebucht, und drei Viertel des Netzes sind fertig. Das ist im Plan 15 Stunden wert: eine Stunde weniger, als er gebraucht hat.
 
 <!-- help: #role admin/Users admin/Roles -->
 ## Was ist eine Rolle in der Firma?

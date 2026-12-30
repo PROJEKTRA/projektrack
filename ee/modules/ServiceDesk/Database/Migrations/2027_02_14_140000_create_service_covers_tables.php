@@ -41,7 +41,7 @@ return new class extends Migration
             $table->timestamps();
 
             $table->unique(['tenant_id', 'id']);
-            $table->unique(['tenant_id', 'service_cover_id', 'service_request_id']);
+            $table->unique(['tenant_id', 'service_cover_id', 'service_request_id'], 'service_handovers_once');
             $table->foreign(['tenant_id', 'service_cover_id'])->references(['tenant_id', 'id'])->on('service_covers')->cascadeOnDelete();
             $table->foreign(['tenant_id', 'service_request_id'])->references(['tenant_id', 'id'])->on('service_requests')->cascadeOnDelete();
         });

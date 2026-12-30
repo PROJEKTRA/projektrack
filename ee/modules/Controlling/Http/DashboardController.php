@@ -64,12 +64,15 @@ class DashboardController extends Controller
         $user = $this->currentUser($request);
         [$found, $own] = $this->look($dashboard, $user);
         $use = $this->dashboards->uses($user);
+        $mayShare = $own && $user->can('controlling.share');
 
         return Inertia::render('Controlling::Dashboard', [
             'dashboard' => ['id' => $found->id, 'name' => $found->name],
             // Of somebody else: whose it is and where the person has it.
             'shared' => $own ? null : ['owner' => User::query()->find($found->owner_id)->name ?? '', 'beside' => isset($use[$found->id]), 'first' => $use[$found->id] ?? false],
-            'cards' => $this->cards->show($found->cards, $user, $own), 'boards' => $start->boardsFor($user), 'mayChange' => $this->mayChange(), 'mayShare' => $own && $user->can('controlling.share'),
+            'cards' => $this->cards->show($found->cards, $user, $own), 'boards' => $start->boardsFor($user), 'mayChange' => $this->mayChange(), 'mayShare' => $mayShare,
+            // Without the page to share there is still a way to end it.
+            'mayEnd' => $own && ! ($mayShare && $this->mayChange()) && $this->shared->with($found) !== ['everybody' => false, 'departments' => [], 'people' => []],
         ]);
     }
 
@@ -126,7 +129,7 @@ class DashboardController extends Controller
         return response()->json(['data' => array_map(fn (array $b): array => ['id' => $b['dashboard']->id, 'name' => $b['dashboard']->name, 'first' => $b['first']], $this->dashboards->beside($this->currentUser($request)))]);
     }
 
-    #[ApiOperation(summary: 'An own dashboard, or one that is shared with the token user, with the values of its cards as the token user may see them now. A figure that needs a right or a scope the token lacks is not there. By person it has the user and those whose figures the company shows to the user (each look is written down).', scope: 'controlling:read', response: self::ONE, tag: 'controlling', notFound: true)]
+    #[ApiOperation(summary: 'An own dashboard, or one that is shared with the token user, with the values of its cards as the token user may see them now. A figure that needs a right or a scope the token lacks is not there: figures of projects and customers need projects:read, the utilization of teams timesheets:read. By person it has the user and those whose figures the company shows to the user (each look is written down).', scope: 'controlling:read', response: self::ONE, tag: 'controlling', notFound: true)]
     public function apiShow(Request $request, string $dashboard): JsonResponse
     {
         $user = $this->currentUser($request);

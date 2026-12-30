@@ -22,7 +22,7 @@ Ugovor može imati i **Budžet (iznos)**, bez poreza i u valuti projekta. Vidite
 
 **Upozorenja (procenti)** kažu pri kojem dijelu budžeta se obavještavaju vođe projekta i oni koji vode ugovore, posebno za sate i posebno za iznos: do pet brojeva, na primjer 50, 80. Bez broja niko ne dobija obavijest. Budžet nikada ne zaustavlja rad.
 
-**Planirani sati** ispod ugovora kažu koliko sati on ima: **Cijeli ugovor** svaki mjesec ili svaki kvartal, na primjer deset sati podrške mjesečno, ili jedna radna uloga svaki mjesec, svaki kvartal ili za cijelo trajanje (za cijeli ugovor to je njegov budžet sati). Za cijeli ugovor stranica pokazuje i ono što je upisano, a još nije odobreno; isto stoji na svakom zahtjevu servisnog centra čiji je zadatak na tom ugovoru. Odobreno vrijeme računa se za mjesec svog dana, i kada se kasnije ispravi; novi mjesec počinje u ponoć po vremenskoj zoni firme. Ko ne smije vidjeti budžete, na zahtjevu ne čita sate, nego samo koga da pita kada se potroše. Pravilo može početi kada se sati troše, na primjer da zatraži odobrenje. Stranica projekta tada pokazuje iskorištene i preostale sate ovog mjeseca, ovog kvartala ili ugovora. Računa se odobreno radno vrijeme prije zaokruživanja; vrijeme bez radne uloge računa se za prvu ulogu koju je osoba dobila u projektu, a osoba bez uloge se ne računa ni za jednu. Preostali sati se ne prenose, a ugovor koji počinje usred mjeseca ima pune sate tog mjeseca. Upozorenja ugovora važe i za ove sate, jednom za svaki period. Ovo je planiranje unutar vaše firme: ne stoji ni na jednom dokumentu i nikoga ne sprečava da upiše vrijeme. Radna uloga koja ima sate u ugovoru ne može se obrisati.
+**Planirani sati** ispod ugovora kažu koliko sati on ima: **Cijeli ugovor** svaki mjesec ili svaki kvartal, na primjer deset sati podrške mjesečno, ili jedna radna uloga svaki mjesec, svaki kvartal ili za cijelo trajanje (za cijeli ugovor to je njegov budžet sati). Za cijeli ugovor stranica pokazuje i ono što je upisano, a još nije odobreno; isto stoji na svakom zahtjevu servisnog centra čiji je zadatak na tom ugovoru. Odobreno vrijeme računa se za mjesec svog dana, i kada se kasnije ispravi; novi mjesec počinje u ponoć po vremenskoj zoni firme. Na zahtjevu ove sate čita ko smije vidjeti budžete i ko vodi projekat; svi ostali čitaju samo koga da pitaju kada se potroše. Ugovor koji je istekao, zatvoren je ili još nije počeo ne nudi sate na zahtjevu; to tamo i piše. Pravilo može početi kada se sati troše, na primjer da zatraži odobrenje. Stranica projekta tada pokazuje iskorištene i preostale sate ovog mjeseca, ovog kvartala ili ugovora. Računa se odobreno radno vrijeme prije zaokruživanja; vrijeme bez radne uloge računa se za prvu ulogu koju je osoba dobila u projektu, a osoba bez uloge se ne računa ni za jednu. Preostali sati se ne prenose, a ugovor koji počinje usred mjeseca ima pune sate tog mjeseca. Upozorenja ugovora važe i za ove sate, jednom za svaki period. Ovo je planiranje unutar vaše firme: ne stoji ni na jednom dokumentu i nikoga ne sprečava da upiše vrijeme. Radna uloga koja ima sate u ugovoru ne može se obrisati.
 
 Dok unosite porezne podatke, rečenica pod **Porez** kaže kako bi se faktura ovom klijentu danas oporezovala i zašto. Ako nešto nedostaje, na primjer PDV broj, to piše; klijenta ipak možete sačuvati. Ako državi bolje odgovara drugi porezni status, **Preuzmi** ga upisuje. To je samo pregled: faktura ponovo odlučuje na svoj dan. Vidite ga uz pravo za izmjenu poreznih podataka, kada su uključene ponude ili fakture. Za uslugu bez poreza iz Bosne i Hercegovine firmi u EU potreban je PDV broj klijenta.
 
@@ -156,7 +156,7 @@ Kartica **Rezultat perioda** na **Nadzornoj ploči** pokazuje prihode, rashode i
 
 1. Otvorite **Fakture**, kliknite **Nova faktura** i izaberite **Iz vremena**.
 2. Izaberite **Projekat**, **Usluga od** i **Usluga do**, zatim **Napravi nacrt**.
-3. Provjerite stavke. S **Uredi** dodajete vlastite. Sati po ugovoru s dogovorenom cijenom (fiksna cijena, paušal, održavanje, paket sati) su izostavljeni, a nacrt kaže koliko ih je: dogovoreno se fakturiše po ugovoru.
+3. Provjerite stavke. S **Uredi** dodajete vlastite. Sati po ugovoru s dogovorenom cijenom (fiksna cijena, paušal, održavanje, paket sati) su izostavljeni, a nacrt kaže koliko ih je: dogovoreno se fakturiše po ugovoru. Servisni izvještaj je ono što je klijent odobrio, pa se iz njega ništa ne izostavlja: ako sadrži takve sate, nacrt se odbija i navodi ugovor. Napravite izvještaj samo za ugovor ili radni paket koji se fakturiše po satu.
 4. Riješite sve pod **Prije izdavanja fakture:**.
 5. Izaberite **Izdaj fakturu**. Potvrdite kodom iz aplikacije za autentifikaciju; vraćate se na nacrt.
 6. Ponovo izaberite **Izdaj fakturu** i potvrdite. Faktura dobija broj i više se ne mijenja.
@@ -414,7 +414,7 @@ Podijelite pregled kada više ljudi treba gledati istu stranu, na primjer vodite
 
 1. Otvorite svoj pregled i izaberite **Podijeli**.
 2. Izaberite **Svi u firmi**, odjele ili osobe, pa sačuvajte. Ispod piše koliko ih dobija pregled i koje kartice neki od njih zbog svojih prava neće vidjeti. Njima se to ne kaže, a vama se ne kaže ko je to.
-3. **Prekini dijeljenje** ga odmah uklanja kod svih drugih.
+3. **Prekini dijeljenje** ga odmah uklanja kod svih drugih. Prekid i uklanjanje rade i kada više nemate pravo dijeljenja ili važeću licencu.
 
 **Šta se dijeli, a šta ne:** samo to koje kartice gdje stoje. Nikada brojka. Svaka kartica se računa za onoga ko gleda, pa Amra može vidjeti maržu svih projekata, a Selma samo unesene sate svojih. Niko izvan firme, nijedan klijent i nijedan link ga ne može otvoriti.
 
@@ -430,12 +430,14 @@ Otvorite **Izvještaji kontrolinga** u meniju. Pregled služi za gledanje, a izv
 | **Sati po projektima** | unesene, odobrene i naplative sate | da li su fakturisani |
 | **Marža po klijentima** | koliko je rad donio, umanjeno za ono što je koštao | dobit: zakup i drugi troškovi firme nisu uračunati |
 | **Iskorištenost po mjesecima** | vaše sate za klijente od raspoloživih sati; za odjele uz pravo da ih vidite | bilo šta o drugoj pojedinačnoj osobi |
-| **Vrijednost rada po mjesecima** | koliko vrijedi odobreni rad u mjesecu u kojem je urađen | fakture tog mjeseca ili primljeni novac |
+| **Vrijednost rada po mjesecima** | koliko vrijedi odobreni rad u mjesecu u kojem je urađen | fakture tog mjeseca ili primljeni novac; njegove dvije kolone se nikad ne sabiraju |
 
 1. Izaberite izvještaj, period i, gdje je ponuđeno, jednog klijenta ili projekat, pa **Prikaži**.
 2. Izaberite **Tabela (XLSX)** ili **PDF**. Datoteka sadrži ono što prikazuje strana, za sve što smijete vidjeti.
 
 U tabeli su iznosi, sati i procenti brojevi s kojima možete dalje računati. Uz iznos je valuta u koloni pored, a sati su napisani dvaput: kao broj (1,50) i kao sati i minute (1:30). Svaka valuta ima svoj zbir. Polje koje nije poznato je **prazno**, nikada 0, a red ispod tabele kaže koliko ih ima. Kolona koje ne smijete vidjeti nema u datoteci. Svaka datoteka se bilježi u dnevnik s vašim imenom, izvještajem i periodom.
+
+**Tri iznosa koja se lako zamijene:** **Prihodi** na početnoj stranici su zbir izdatih faktura. **Vrijednost vremena** je koliko vrijede odobreni sati, fakturisani ili ne. **Prihod od rada, za maržu** je ta vrijednost za ugovore po satu, a za dogovorenu cijenu ono što je fakturisano, u mjesecu fakture. Zato je marža dogovorene cijene negativna u mjesecu s troškom i bez fakture, a visoka u mjesecu fakture. Svaka datoteka u napomenama prvo kaže šta izvještaj nije.
 
 Primjer: Demo d.o.o. je u prvom tromjesečju donio 10.000,00 BAM i koštao 4.460,00 BAM, pa u marži piše 5.540,00 i pored toga BAM.
 
@@ -450,9 +452,9 @@ Izvještaj može dolaziti sam, na primjer sati prošle sedmice svakog ponedjeljk
 
 **Ko šta dobija:** svako dobija svoj izvještaj, napravljen u tom trenutku s njegovim pravima. Isti raspored zato Amri može donijeti 40 projekata, a Selmi tri. Ko je izgubio pravo, ne dobija ništa i to mu se ne kaže. Mogu se izabrati samo računi firme; izvještaj za klijenta šaljete sami.
 
-**Šta je u e-pošti:** sati po projektima i vrijednost rada po mjesecima dolaze kao datoteka. **Marža po klijentima** i **Iskorištenost po mjesecima** dolaze samo kao link jer govore o troškovima i ljudima. U tekstu e-pošte nikada nema iznosa.
+**Šta je u e-pošti:** sati po projektima i vrijednost rada po mjesecima dolaze kao datoteka. **Marža po klijentima** i **Iskorištenost po mjesecima** dolaze samo kao link jer govore o troškovima i ljudima. U tekstu e-pošte nikada nema iznosa. Ko je promijenio adresu e-pošte i još je nije potvrdio, dobija link, a ne datoteku.
 
-Ako server u to vrijeme nije radio, stiže jedna poruka, za dan za koji je bila predviđena. Ako vlasnik rasporeda ode iz firme, više se ništa ne šalje: onaj ko upravlja postavkama dobija obavijest pa raspored preuzme ili ukloni. Za slanje drugima potrebno je pravo **Dijeliti preglede i izvještaje**; sebi smijete slati i bez njega.
+Ako server u to vrijeme nije radio, stiže jedna poruka, za dan za koji je bila predviđena. Ako vlasnik rasporeda ode iz firme, više se ništa ne šalje: onaj ko upravlja postavkama i smije otvoriti ove izvještaje dobija obavijest pa raspored preuzme ili ukloni. Ako vlasnik izgubi pravo da gleda ove izvještaje ili da dijeli, drugi ne dobijaju ništa. Za slanje drugima potrebno je pravo **Dijeliti preglede i izvještaje**; sebi smijete slati i bez njega.
 
 <!-- help: Controlling::Revenue -->
 ## Vidjeti šta je fakturisano i šta se može fakturisati

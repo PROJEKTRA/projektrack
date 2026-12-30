@@ -13815,7 +13815,7 @@
                 "tags": [
                     "controlling"
                 ],
-                "summary": "An own dashboard, or one that is shared with the token user, with the values of its cards as the token user may see them now. A figure that needs a right or a scope the token lacks is not there. By person it has the user and those whose figures the company shows to the user (each look is written down).",
+                "summary": "An own dashboard, or one that is shared with the token user, with the values of its cards as the token user may see them now. A figure that needs a right or a scope the token lacks is not there: figures of projects and customers need projects:read, the utilization of teams timesheets:read. By person it has the user and those whose figures the company shows to the user (each look is written down).",
                 "x-scope": "controlling:read",
                 "responses": {
                     "200": {
@@ -14627,7 +14627,7 @@
                 "tags": [
                     "controlling"
                 ],
-                "summary": "Share an own dashboard: only its cards and filters, never a number. What is sent takes the place of what was; nothing in it ends sharing at once.",
+                "summary": "Share an own dashboard: only its cards and filters, never a number. What is sent takes the place of what was; nothing in it ends sharing at once. Sharing needs controlling.share and a license; ending it needs neither.",
                 "x-scope": "controlling:write",
                 "responses": {
                     "204": {
@@ -14691,7 +14691,6 @@
                         }
                     }
                 },
-                "x-permission": "controlling.share",
                 "parameters": [
                     {
                         "name": "dashboard",
@@ -14972,7 +14971,7 @@
                 "tags": [
                     "controlling"
                 ],
-                "summary": "The fixed reports the token user may open.",
+                "summary": "The fixed reports the token user may open. Those of projects, customers and amounts need the scope projects:read, the utilization timesheets:read.",
                 "x-scope": "controlling:read",
                 "responses": {
                     "200": {
@@ -16592,7 +16591,7 @@
                 "tags": [
                     "controlling"
                 ],
-                "summary": "Remove an own schedule, or with core.settings.manage one whose owner has left.",
+                "summary": "Remove an own schedule, or with core.settings.manage and the scope core:admin one whose owner has left.",
                 "x-scope": "controlling:write",
                 "responses": {
                     "204": {
@@ -16665,7 +16664,7 @@
                 "tags": [
                     "controlling"
                 ],
-                "summary": "Take over a schedule whose owner has left; it goes on from the next time.",
+                "summary": "Take over a schedule whose owner has left; it goes on from the next time. Also needs controlling.view.",
                 "x-scope": "core:admin",
                 "responses": {
                     "204": {
@@ -32231,7 +32230,7 @@
                 "tags": [
                     "invoices"
                 ],
-                "summary": "Draft an invoice from an approved, current service report version with amounts. \"group_by\": \"package\" (default) or \"role\"; one line per group and rate, each rounded once, to the amount total of the report. The time of the report is held by the draft; a version goes into one invoice only.",
+                "summary": "Draft an invoice from an approved, current service report version with amounts. \"group_by\": \"package\" (default) or \"role\"; one line per group and rate, each rounded once, to the amount total of the report. The time of the report is held by the draft; a version goes into one invoice only. A report with hours of a contract with an agreed price is refused (422 on report_id, with the contract and the way out).",
                 "x-scope": "invoices:write",
                 "responses": {
                     "201": {
@@ -58840,7 +58839,7 @@
                                             "type": "boolean",
                                             "description": "There is another page."
                                         },
-                                        "portal": {
+                                        "customer_portal": {
                                             "type": "object",
                                             "description": "Whether the portal of customers is there, whether they send ideas for this product, and whether they see how many voted.",
                                             "properties": {
@@ -89530,6 +89529,310 @@
                 ]
             }
         },
+        "/api/v1/service-desk/reports/targets": {
+            "get": {
+                "operationId": "api.v1.service_desk.reports.targets.index",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "How many targets were met, by customer and contract, of the requests you see: \"from\" and \"to\" are days in the time zone of the company, without them this month. A target counts on the day it was met or ran out; an open one with time left counts nowhere. With \"late\" (reply or solve), \"company_id\" and \"contract_id\" also the late requests of that row. No figures by person.",
+                "x-scope": "servicedesk:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "from",
+                                        "to",
+                                        "rows",
+                                        "late"
+                                    ],
+                                    "properties": {
+                                        "from": {
+                                            "type": "string",
+                                            "format": "date"
+                                        },
+                                        "to": {
+                                            "type": "string",
+                                            "format": "date"
+                                        },
+                                        "rows": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "company_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "company": {
+                                                        "type": "string"
+                                                    },
+                                                    "contract_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "contract": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "reply": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "met": {
+                                                                "type": "integer"
+                                                            },
+                                                            "due": {
+                                                                "type": "integer",
+                                                                "description": "Met and late together."
+                                                            },
+                                                            "late": {
+                                                                "type": "integer",
+                                                                "description": "Also open ones whose time has run out."
+                                                            },
+                                                            "percent": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ],
+                                                                "description": "With one decimal; null of fewer than 10."
+                                                            }
+                                                        }
+                                                    },
+                                                    "solve": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "met": {
+                                                                "type": "integer"
+                                                            },
+                                                            "due": {
+                                                                "type": "integer",
+                                                                "description": "Met and late together."
+                                                            },
+                                                            "late": {
+                                                                "type": "integer",
+                                                                "description": "Also open ones whose time has run out."
+                                                            },
+                                                            "percent": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ],
+                                                                "description": "With one decimal; null of fewer than 10."
+                                                            }
+                                                        }
+                                                    },
+                                                    "median_reply_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Minutes of service until the first reply, of the one in the middle."
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "late": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "Only when \"late\" was asked for.",
+                                            "properties": {
+                                                "company_id": {
+                                                    "type": "string"
+                                                },
+                                                "contract_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "kind": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "reply",
+                                                        "solve"
+                                                    ]
+                                                },
+                                                "most": {
+                                                    "type": "integer",
+                                                    "description": "At most so many are listed, the latest first."
+                                                },
+                                                "requests": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "number": {
+                                                                "type": "string"
+                                                            },
+                                                            "subject": {
+                                                                "type": "string"
+                                                            },
+                                                            "target_minutes": {
+                                                                "type": "integer"
+                                                            },
+                                                            "used_minutes": {
+                                                                "type": "integer"
+                                                            },
+                                                            "late_minutes": {
+                                                                "type": "integer",
+                                                                "description": "In minutes of service."
+                                                            },
+                                                            "missed_at": {
+                                                                "type": "string",
+                                                                "format": "date-time"
+                                                            },
+                                                            "ended_at": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ],
+                                                                "format": "date-time",
+                                                                "description": "null while it is open."
+                                                            },
+                                                            "pauses": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "object",
+                                                                    "properties": {
+                                                                        "why": {
+                                                                            "type": "string",
+                                                                            "enum": [
+                                                                                "waiting",
+                                                                                "said_solved",
+                                                                                "status"
+                                                                            ],
+                                                                            "description": "Waited for the customer, the customer had said it is solved, or its status stops the time."
+                                                                        },
+                                                                        "status": {
+                                                                            "type": [
+                                                                                "string",
+                                                                                "null"
+                                                                            ]
+                                                                        },
+                                                                        "from": {
+                                                                            "type": "string",
+                                                                            "format": "date-time"
+                                                                        },
+                                                                        "to": {
+                                                                            "type": [
+                                                                                "string",
+                                                                                "null"
+                                                                            ],
+                                                                            "format": "date-time"
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.reports.view"
+            }
+        },
+        "/api/v1/service-desk/reports/targets/export": {
+            "get": {
+                "operationId": "api.v1.service_desk.reports.targets.export",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "The same rows as a file: \"format\" is xlsx (the usual) or csv, \"from\" and \"to\" as in the list.",
+                "x-scope": "servicedesk:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/octet-stream": {
+                                "schema": {
+                                    "type": "string",
+                                    "contentMediaType": "application/octet-stream"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.reports.view"
+            }
+        },
         "/api/v1/service-desk/requests": {
             "get": {
                 "operationId": "api.v1.service_desk.index",
@@ -90219,10 +90522,34 @@
                                                 "object",
                                                 "null"
                                             ],
-                                            "description": "Hours planned for the contract of the request in the month or quarter of today; null without any. \"periods\" needs projects.budget.view and the scope projects:read. Without them only \"ask\" once the hours are used up: who leads the project. No customer reads them.",
+                                            "description": "Hours planned for the contract of the request in the month or quarter of today; null without any. \"periods\" needs projects.budget.view or the lead of the project, and the scope projects:read. Without them only \"ask\" once the hours are used up: who leads the project. No customer reads them.",
                                             "properties": {
                                                 "contract": {
                                                     "type": "string"
+                                                },
+                                                "not_running": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "The contract offers no hours today: it has ended, is closed, or has not started.",
+                                                    "properties": {
+                                                        "why": {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "ended",
+                                                                "closed",
+                                                                "not_started"
+                                                            ]
+                                                        },
+                                                        "on": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ],
+                                                            "format": "date"
+                                                        }
+                                                    }
                                                 },
                                                 "periods": {
                                                     "type": [
@@ -90261,6 +90588,10 @@
                                                             "left_minutes": {
                                                                 "type": "integer",
                                                                 "description": "Below 0 when more is used than planned."
+                                                            },
+                                                            "part": {
+                                                                "type": "boolean",
+                                                                "description": "The contract starts within this period, which has the full hours all the same."
                                                             }
                                                         }
                                                     }

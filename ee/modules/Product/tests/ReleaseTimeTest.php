@@ -109,6 +109,18 @@ it('tells nobody who is away', function () {
     expect(($this->read)($this->emir))->toMatchArray(['why' => 'few', 'time' => null])->not->toHaveKey('shares');
 });
 
+it('counts nobody after the last day, and tells a last day to come only to who manages people', function (bool $absences) {
+    ($this->start)();
+    if (! $absences) {
+        app(TenantModules::class)->disable('absences');
+        app()->forgetScopedInstances();
+    }
+    // Emir is there for one of the four weeks.
+    $this->emir->forceFill(['last_day' => '2027-01-08'])->save();
+    expect(($this->read)()['time'])->toBe(320 * 60)
+        ->and(($this->read)(pdUser('Boss', ['projects.view', 'work.view', 'product.view', 'product.manage', 'core.users.manage']))['time'])->toBe(200 * 60);
+})->with([true, false]);
+
 it('does not count customers and programs', function () {
     ($this->start)();
     foreach (['portal', 'service'] as $type) {

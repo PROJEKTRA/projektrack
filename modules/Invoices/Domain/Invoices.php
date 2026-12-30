@@ -363,7 +363,9 @@ final class Invoices
             $currency = $project['currency'];
 
             // The class of the category as it is now: the report is about time, not about tax (S-1829).
-            $of = array_column($this->time->between($project['id'], $report['from'], $report['to']), 'work_package_id', 'id');
+            $rows = $this->time->between($project['id'], $report['from'], $report['to']);
+            $this->refuseAgreed($project['id'], array_filter($rows, fn (array $r): bool => in_array($r['id'], $report['entries'], true)));
+            $of = array_column($rows, 'work_package_id', 'id');
             $packages = $this->projects->workPackages(array_values(array_unique(array_values($of))));
             $groups = ['package' => [], 'role' => []];
             foreach ($report['lines'] as $line) {
@@ -436,6 +438,24 @@ final class Invoices
 
             return $this->drafted($invoice, $actor);
         }, 3);
+    }
+
+    /**
+     * Hours of an agreed price are billed by that price (S-1920). A report cannot leave them out as a draft from time
+     * does, or it would not be what was approved.
+     *
+     * @param  array<array{contract_id: string|null, billable_minutes: int, ...}>  $rows
+     */
+    private function refuseAgreed(string $projectId, array $rows): void
+    {
+        $agreed = $this->projects->agreedContracts($projectId);
+        $on = array_filter($rows, fn (array $r): bool => in_array($r['contract_id'], $agreed, true));
+        if ($on === []) {
+            return;
+        }
+        $numbers = array_map(fn (string $id): string => $this->projects->contract($id)['number'] ?? '', array_values(array_unique(array_filter(array_column($on, 'contract_id')))));
+        sort($numbers, SORT_NATURAL);
+        throw ValidationException::withMessages(['report_id' => __('invoices:errors.report_agreed', ['hours' => self::clock(array_sum(array_column($on, 'billable_minutes'))), 'contracts' => implode(', ', $numbers)])]);
     }
 
     /**

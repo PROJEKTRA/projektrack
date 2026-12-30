@@ -3,7 +3,7 @@
     Proprietary. Not part of the Community Edition.
 -->
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import { Share2, SlidersHorizontal } from '@lucide/vue';
 import DashboardTabs from '@/components/DashboardTabs.vue';
 import EmptyState from '@/components/EmptyState.vue';
@@ -24,6 +24,8 @@ defineProps<{
     boards: Boards | null;
     mayChange: boolean;
     mayShare: boolean;
+    /** Shared, and its owner has no right or no license to share any more. */
+    mayEnd: boolean;
 }>();
 
 defineOptions({
@@ -40,6 +42,13 @@ defineOptions({
         ],
     }),
 });
+
+const end = (id: string) =>
+    router.put(ShareController.update.url(id), {
+        everybody: false,
+        departments: [],
+        people: [],
+    });
 
 const SPANS: Record<string, string> = {
     small: '',
@@ -84,10 +93,14 @@ const SPANS: Record<string, string> = {
                     ></Button
                 >
                 <Button
-                    v-if="mayChange"
-                    as-child
+                    v-if="mayEnd"
+                    type="button"
                     variant="outline"
-                    data-test="arrange"
+                    data-test="end-sharing"
+                    @click="end(dashboard.id)"
+                    >{{ $t('controlling:share.end') }}</Button
+                >
+                <Button as-child variant="outline" data-test="arrange"
                     ><Link :href="DashboardController.edit(dashboard.id)"
                         ><SlidersHorizontal aria-hidden="true" />{{
                             $t('controlling:cards.arrange')

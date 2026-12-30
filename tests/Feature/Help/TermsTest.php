@@ -17,6 +17,8 @@ const TERMS = [
     'absence' => 'core:audit.object.absence_requests', 'report' => 'service_reports:document.title', 'incoming' => 'core:audit.object.incoming_invoices', 'delivery' => 'quotes:document.delivery',
     'down_payment' => 'invoices:document.down_payment', 'invoice' => 'invoices:kind.invoice', 'cancellation' => 'invoices:document.cancellation',
     'credit_note' => 'invoices:document.credit_note', 'signoff' => 'signoff:title', 'request' => 'core:what.request.name', 'supplier' => 'crm:kind.supplier',
+    'initiative' => 'product:initiative.title', 'target' => 'servicedesk:targets.list', 'approval' => 'automation_pro:approvals.title',
+    'revenue' => 'controlling:revenue.title', 'margin' => 'rates:margin.title', 'earned' => 'controlling:earned.earned_value',
 ];
 
 /** What is mixed up most: the same sentence stands in the chapters of both. */
@@ -24,7 +26,8 @@ const PAIRS = [
     'prospect_client' => ['prospect', 'client'], 'quote_confirmation' => ['quote', 'confirmation'], 'quote_contract' => ['quote', 'contract'],
     'project_product' => ['project', 'product'], 'package_task' => ['package', 'task'], 'task_request' => ['task', 'request'],
     'report_invoice' => ['report', 'invoice'], 'cancellation_credit' => ['cancellation', 'credit_note'], 'expense_incoming' => ['expense', 'incoming'],
-    'budget_rate' => ['budget', 'rate'],
+    'budget_rate' => ['budget', 'rate'], 'goal_initiative' => ['initiative'], 'target_due' => ['target'], 'approval_signoff' => ['approval'],
+    'revenue_payment' => ['revenue'], 'revenue_expected' => ['revenue'], 'revenue_margin' => ['margin'], 'earned_revenue' => ['earned'],
 ];
 
 /** @return array<string, array{id: ?string, title: string, pages: list<string>, html: string, text: string}> */

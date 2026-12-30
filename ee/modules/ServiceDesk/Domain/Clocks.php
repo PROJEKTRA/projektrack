@@ -210,6 +210,44 @@ final readonly class Clocks
         return $next;
     }
 
+    /** Minutes of service a clock has used by now. */
+    public function usedNow(ServiceClock $clock): int
+    {
+        return $clock->used_minutes + ($clock->started_at === null ? 0 : $this->time($clock->service_hours_id)->minutes($clock->started_at, now()));
+    }
+
+    /**
+     * When the time of these clocks stood still, and why (S-1907).
+     *
+     * @param  Collection<int, ServiceClock>  $clocks
+     * @return array<string, list<array{why: string, status: string|null, from: string, to: string|null}>> by clock
+     */
+    public function stops(Collection $clocks): array
+    {
+        $events = ServiceEvent::query()->whereIn('service_request_id', $clocks->pluck('service_request_id'))->orderBy('happened_at')->orderBy('id')->get()->groupBy('service_request_id');
+        $stops = [];
+        foreach ($clocks as $clock) {
+            $still = null;
+            foreach ($this->turns($events[$clock->service_request_id] ?? []) as [$at, $state, , $why, $status]) {
+                if ($clock->ended_at !== null && $at >= $clock->ended_at) {
+                    break;
+                }
+                if ($still !== null && [$still['why'], $still['status']] !== [$why, $status]) {
+                    $stops[$clock->id][] = [...$still, 'to' => $at->toIso8601String()];
+                    $still = null;
+                }
+                if ($state === 'paused' && $why !== null) {
+                    $still ??= ['why' => $why, 'status' => $status, 'from' => $at->toIso8601String(), 'to' => null];
+                }
+            }
+            if ($still !== null) {
+                $stops[$clock->id][] = [...$still, 'to' => $clock->ended_at?->toIso8601String()];
+            }
+        }
+
+        return $stops;
+    }
+
     /** What wakes a rule that waits while the time of a request stands still. */
     public static function goesOn(string $requestId): string
     {
@@ -253,7 +291,7 @@ final readonly class Clocks
         $request->update(['agreement' => $agreement]);
         $time = $this->time($agreement['hours_id']);
         $reply = $this->firstReply($request);
-        $turns = $this->turns($request);
+        $turns = $this->turns(ServiceEvent::query()->where('service_request_id', $request->id)->orderBy('happened_at')->orderBy('id')->get());
         foreach ([...ServiceClock::KINDS, ServiceClock::NOBODY] as $kind) {
             $clock = ServiceClock::query()->firstOrNew(['service_request_id' => $request->id, 'kind' => $kind]);
             $clock->fill(['service_hours_id' => $agreement['hours_id'], 'target_minutes' => $this->target($request, $kind), 'used_minutes' => 0, 'started_at' => ServiceTime::whole($request->arrived_at), 'warned_at' => null, 'missed_at' => null, 'ended_at' => null]);
@@ -411,12 +449,17 @@ final readonly class Clocks
         return [ServiceRequest::query()->lockForUpdate()->findOrFail($id), array_values(ServiceClock::query()->where('service_request_id', $id)->orderBy('kind')->lockForUpdate()->get()->all())];
     }
 
-    /** @return list<array{0: CarbonImmutable, 1: string, 2: bool}> when the time of the request stood still, went on and ended, and whether somebody had it, from its history */
-    private function turns(ServiceRequest $request): array
+    /**
+     * When the time of a request stood still, went on and ended, whether somebody had it, and why it stood still, from its history.
+     *
+     * @param  iterable<ServiceEvent>  $events  of one request, in their order
+     * @return list<array{0: CarbonImmutable, 1: string, 2: bool, 3: string|null, 4: string|null}>
+     */
+    private function turns(iterable $events): array
     {
         $turns = [];
-        [$public, $said, $pauses, $gone, $held] = ['received', false, false, false, false];
-        foreach (ServiceEvent::query()->where('service_request_id', $request->id)->orderBy('happened_at')->orderBy('id')->get() as $event) {
+        [$public, $said, $pauses, $gone, $held, $status] = ['received', false, false, false, false, null];
+        foreach ($events as $event) {
             $still = $event->data['pauses'] ?? null;
             $public = $event->kind === 'public_status' ? $event->data['to'] ?? $public : $public;
             $said = match ($event->kind) {
@@ -425,17 +468,21 @@ final readonly class Clocks
                 default => $said,
             };
             $pauses = is_bool($still) ? $still : $pauses;
+            $status = $event->kind === 'status' && is_string($event->data['status'] ?? null) ? $event->data['status'] : $status;
             $gone = $event->kind === 'task_gone' || ($gone && ! in_array($event->kind, ['task_back', 'placed'], true));
             $held = match ($event->kind) {
                 'taken' => ($event->data['who'] ?? null) !== null,
                 'task_gone', 'placed' => false,
                 default => $held,
             };
-            $turns[] = [CarbonImmutable::instance($event->happened_at), match (true) {
-                $public === 'solved' => 'ended',
-                $public === 'waiting', $said, $pauses && ! $gone => 'paused',
-                default => 'running',
-            }, $held];
+            $why = match (true) {
+                $public === 'solved' => null,
+                $public === 'waiting' => 'waiting',
+                $said => 'said_solved',
+                $pauses && ! $gone => 'status',
+                default => null,
+            };
+            $turns[] = [CarbonImmutable::instance($event->happened_at), $public === 'solved' ? 'ended' : ($why === null ? 'running' : 'paused'), $held, $why, $why === 'status' ? $status : null];
         }
 
         return $turns;

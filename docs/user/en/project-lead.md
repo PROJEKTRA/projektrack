@@ -443,3 +443,17 @@ The **internal note** is a second field. Only those who decide about ideas read 
 - One account can send 10 ideas within an hour.
 
 **Make it work**: turns an idea into an epic, a task or an initiative. Title and text are taken over, and you can change them first. **Link work** points to a task that is there already. The idea and the work then show each other: the task says from which idea it is and how many votes that has, never which customer asked. The state of the idea changes only when you tick the box.
+
+<!-- help: ServiceDesk::TargetReport -->
+## Show a customer how many targets were met
+
+Open **Service desk** > **Targets met**. It is part of the Business edition. The page answers one question: how often did you keep to the time you promised? **Service times** is where that time is set; this page only counts.
+
+1. Choose the days, for example those of last month. Each customer and contract has a row, of the projects you see.
+2. "38 of 40, 95.0 %" means: 40 first replies were counted, 38 of them came in time. A request that is still open and whose time has run out counts as late. One that still has time counts nowhere yet.
+3. A target counts on the day it was met or on the day its time ran out. Each request is judged by the target it began with, also when the targets were changed since.
+4. Of fewer than 10 there is no percentage: it would say more than is known.
+5. **2 late** lists these requests: by how much, and why their time stood still. "0:00 hours of service" means that the reply came after closing time.
+6. **As a file** gives the same numbers for a spreadsheet, with the time zone and the day it was made.
+
+There are no figures by person, on purpose.

@@ -921,6 +921,7 @@
     "settings.approval_from": "Las facturas necesitan una segunda persona desde este importe",
     "settings.approval_from_help": "Con impuestos, en la moneda de la empresa, antes de descontar anticipos. Vacío: sin aprobación. Vale también para anulaciones y notas de crédito; las notas de crédito de una misma factura se suman. Una factura en una moneda sin cambio de los últimos 31 días siempre la necesita. Al menos dos personas necesitan el derecho a aprobar facturas. La aprobación dice que una segunda persona miró el documento. No es un control legal ni fiscal.",
     "errors.agreed_time": "{hours} horas aprobadas de este periodo están en contratos con precio acordado. No se facturan por horas: haga una factura por el precio acordado.",
+    "errors.report_agreed": "Este informe contiene {hours} horas aprobadas en un contrato con precio acordado ({contracts}). No se facturan por horas, porque el cliente pagaría dos veces. Haga una factura por el precio acordado. Para el trabajo que se factura por horas, haga un informe solo de su contrato o paquete de trabajo y cree el borrador de factura a partir de él.",
     "warning.agreed_time": "{hours} horas aprobadas de este periodo no están en este borrador, porque su contrato tiene un precio acordado.",
     "warning.correction_credited": "Este borrador descuenta horas corregidas después de su factura, y esa factura tiene un abono. Compruebe que no se devuelva dos veces lo mismo."
 }

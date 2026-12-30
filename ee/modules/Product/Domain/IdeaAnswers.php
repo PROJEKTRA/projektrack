@@ -71,7 +71,8 @@ final class IdeaAnswers
             // That a note was written is not in the history: everybody who sees the product reads it.
             $this->history->save('idea', $idea, ['state', 'answer'], $actor);
             if ($changed || $to !== []) {
-                $this->audit->record('product.idea_changed', $idea, ['title' => $idea->title, 'state' => $state, 'product' => $product->key, 'mails' => (string) count($to)], $actor);
+                // Never the title: the log keeps it when the customer who wrote it is erased.
+                $this->audit->record('product.idea_changed', $idea, ['state' => $state, 'product' => $product->key, 'mails' => (string) count($to)], $actor);
             }
             $people = $news ? $this->people($idea, $actor) : [];
             if ($people !== []) {
@@ -129,7 +130,7 @@ final class IdeaAnswers
             $contact = $request->contact_id === null ? null : $this->contacts->find($request->contact_id);
             if ($contact !== null) {
                 $company = (string) $request->company_id;
-                $found[$contact['id']] = ['name' => $contact['name'], 'company' => $companies[$company] ?? '', 'company_id' => $company, 'email' => $contact['email'], 'voted' => $voted, 'title' => $idea->titleFor($company, $voted), 'ended' => $this->portal->ended($company, $contact['id'])];
+                $found[$contact['id']] = ['name' => $contact['name'], 'company' => $companies[$company] ?? '', 'company_id' => $company, 'email' => $contact['email'], 'voted' => $voted, 'title' => $idea->titleFor($company, $voted), 'ended' => $this->portal->ended($company, $contact['id'], (string) $contact['email'])];
             }
         }
 

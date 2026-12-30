@@ -9,6 +9,7 @@ import RevenueForecast from './RevenueForecast.vue';
 vi.mock('@inertiajs/vue3', () => ({
     Head: { template: '<i />' },
     Link: { template: '<a><slot /></a>' },
+    usePage: () => ({ props: {} }),
 }));
 vi.mock('@/i18n/strings', () => ({
     t: (id: string, values?: Record<string, unknown>) =>

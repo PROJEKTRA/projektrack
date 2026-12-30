@@ -29,7 +29,7 @@ const props = defineProps<{
     more: boolean;
     by: { state: string | null; q: string | null; sort: string; page: number };
     may: { submit: boolean; manage: boolean };
-    portal: { there: boolean; open: boolean; votes: boolean };
+    customer_portal: { there: boolean; open: boolean; votes: boolean };
     customers: Named[];
 }>();
 
@@ -81,12 +81,15 @@ function go(page = 1): void {
     <div class="space-y-6 px-4 py-6">
         <ProductHead :product="product" current="ideas">
             <Button
-                v-if="may.manage && (portal.there || portal.open)"
+                v-if="
+                    may.manage &&
+                    (customer_portal.there || customer_portal.open)
+                "
                 variant="secondary"
                 data-test="portal-ideas"
                 @click="opening = true"
                 >{{
-                    portal.open
+                    customer_portal.open
                         ? $t('product:customers.is_open')
                         : $t('product:customers.title')
                 }}</Button
@@ -229,7 +232,7 @@ function go(page = 1): void {
             v-if="may.manage"
             v-model:open="opening"
             :product-id="product.id"
-            :now="portal"
+            :now="customer_portal"
             :active="product.state === 'active'"
         />
         <IdeaDialog

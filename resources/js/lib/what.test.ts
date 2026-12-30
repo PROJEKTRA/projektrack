@@ -22,6 +22,8 @@ const ALL = [
     'einvoice_inbound',
     'product',
     'servicedesk',
+    'controlling',
+    'automation_pro',
 ];
 const things = Object.keys(THINGS) as Thing[];
 /** The source of the Community edition has no commercial modules. */
