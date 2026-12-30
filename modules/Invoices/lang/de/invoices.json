@@ -932,5 +932,6 @@
     "errors.agreed_time": "{hours} genehmigte Stunden dieses Zeitraums stehen auf Verträgen mit vereinbartem Preis. Sie werden nicht einzeln abgerechnet: Schreiben Sie eine Rechnung über den vereinbarten Preis.",
     "errors.report_agreed": "Dieser Leistungsnachweis enthält {hours} genehmigte Stunden auf einem Vertrag mit vereinbartem Preis ({contracts}). Sie werden nicht einzeln abgerechnet, sonst würde der Kunde zweimal bezahlen. Schreiben Sie eine Rechnung über den vereinbarten Preis. Für Arbeit nach Stunden erstellen Sie einen Leistungsnachweis nur für deren Vertrag oder Arbeitspaket und daraus den Rechnungsentwurf.",
     "warning.agreed_time": "{hours} genehmigte Stunden dieses Zeitraums stehen nicht auf diesem Entwurf, weil ihr Vertrag einen vereinbarten Preis hat.",
+    "warning.agreed_time_held": "{hours} Stunden auf diesem Entwurf stehen auf einem Vertrag mit vereinbartem Preis. Stellen Sie ihn aus, bezahlt der Kunde sie zweimal, sobald der vereinbarte Preis abgerechnet ist. Verwerfen Sie diesen Entwurf und erstellen Sie einen neuen.",
     "warning.correction_credited": "Dieser Entwurf zieht Stunden ab, die nach ihrer Rechnung korrigiert wurden, und diese Rechnung hat eine Gutschrift. Prüfen Sie, dass nichts doppelt zurückgegeben wird."
 }

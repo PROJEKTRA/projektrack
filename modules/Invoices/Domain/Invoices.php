@@ -2008,6 +2008,16 @@ final class Invoices
         return $minutes === 0 ? null : self::clock($minutes);
     }
 
+    /** Hours this very draft holds of contracts that have an agreed price now, as "20:00", or null: made by an older version, or the contract was changed since. */
+    public function agreedHeld(Invoice $draft): ?string
+    {
+        $agreed = $draft->project_id === null || ! $draft->isDraft() ? [] : $this->projects->agreedContracts($draft->project_id);
+        $minutes = $agreed === [] ? 0 : (int) $this->time->approvedQuery((string) $draft->project_id)->whereIn('contract_id', $agreed)
+            ->whereIn('id', InvoiceTime::query()->where('invoice_id', $draft->id)->select('time_entry_id')->toBase())->sum('billable_minutes');
+
+        return $minutes === 0 ? null : self::clock($minutes);
+    }
+
     /** Minutes in words of the page: 20:00. */
     private static function clock(int $minutes): string
     {

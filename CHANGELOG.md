@@ -42,6 +42,7 @@ Follows 0.29.0 and carries 0.30.0 to 0.34.0.
 - Word templates with hidden text are refused; delete that text before.
 - A rule on a schedule whose owner has left stops until somebody switches it on. Project leads no longer see runs of older versions of a rule.
 - An invoice from time leaves out hours on a contract with an agreed price. If such hours were invoiced on purpose, write the line by hand.
+- Look through the open drafts of invoices: one from an older version can still hold hours of an agreed price and now shows a warning; discard it and make a new one. A draft from a service report with such hours is refused.
 - `POST /api/v1/approvals/{approval}` needs `seen` in every answer.
 - With the update on the page, from the next release on: going back deletes everything entered since in all companies of the installation, e-mails stay sent. It is possible for 24 hours; during that time an encrypted copy and its key lie on the same disk. A SQLite file in `database/` has to be moved to `storage/` first.
 - Hiding the line of the maker needs the Enterprise edition or the add-on `white_label`.

@@ -932,5 +932,6 @@
     "errors.agreed_time": "{hours} approved hours of this period are on contracts with an agreed price. They are not billed hour by hour: write an invoice for the agreed price.",
     "errors.report_agreed": "This report holds {hours} approved hours on a contract with an agreed price ({contracts}). They are not billed hour by hour, or the client would pay twice. Write an invoice for the agreed price. For work billed by the hour, make a report only of its contract or work package and draft the invoice from that one.",
     "warning.agreed_time": "{hours} approved hours of this period are not on this draft, because their contract has an agreed price.",
+    "warning.agreed_time_held": "{hours} hours on this draft are on a contract with an agreed price. If you issue it, the client pays them twice once the agreed price is invoiced. Discard this draft and make a new one.",
     "warning.correction_credited": "This draft takes off hours that were corrected after their invoice, and that invoice has a credit note. Check that the same is not given back twice."
 }
