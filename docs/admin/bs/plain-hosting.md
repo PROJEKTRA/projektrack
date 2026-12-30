@@ -98,7 +98,7 @@ Sve u njoj je sintetičko; niko se ne može prijaviti kao osoba iz primjera, a n
 | Jezici i vlastiti izrazi (bs, en, de), zdesna nalijevo | spremno |
 | Brend, postavke, svijetli i tamni prikaz | spremno |
 | Ekran licence (bez licence radi kao Community) | spremno |
-| Provjera sistema, dnevnik revizije, obavještenja, API tokeni | spremno |
+| Provjera sistema, revizijski zapisnik, obavještenja, API tokeni | spremno |
 | Korisnici i uloge, početna ploča | spremno |
 | Klijenti, projekti, ugovori, radni paketi | spremno |
 | Sedmični unos vremena, odobravanje, korekcije, zaključenje mjeseca | spremno |

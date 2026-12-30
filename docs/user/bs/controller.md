@@ -86,7 +86,7 @@ Otpremnica: na prihvaćenoj ponudi **Napravi otpremnicu** uzima isporučene koli
 <!-- help: Signoff::Signoffs -->
 ## Potvrda klijenta
 
-Ako je modul **Potvrda klijenta** uključen, u meniju vidite **Potvrda klijenta** sa svim odobrenim izvještajima o uslugama.
+Ako je modul **Potvrda klijenta** uključen, u meniju vidite **Potvrda klijenta** sa svim odobrenim servisnim izvještajima.
 
 1. Izaberite **Pošalji klijentu**, označite kontakte i pošaljite, ili izaberite **Napravi link** i sami predajte link.
 2. Klijent čita izvještaj bez korisničkog računa, upiše komentar ili ga odobri svojim imenom. Vi dobijate obavijest.

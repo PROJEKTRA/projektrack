@@ -218,7 +218,7 @@
     "word.approval.outcome": "Ishod odobrenja",
     "word_kept": "Zadržano: {name}",
     "log.title": "Šta su pravila uradila",
-    "log.description": "Sva pravila čiji dnevnik smijete čitati, najnovije prvo. Pokretanja se čuvaju 90 dana, a preskočena 7. Revizijski dnevnik čuva šta je promijenjeno.",
+    "log.description": "Sva pravila čiji dnevnik smijete čitati, najnovije prvo. Pokretanja se čuvaju 90 dana, a preskočena 7. Revizijski zapisnik čuva šta je promijenjeno.",
     "log.hidden": "Korak je izvršen. Ono na šta se odnosio više ne postoji ili ga ne smijete vidjeti.",
     "log.hidden_step": "{step}: detalje ne smijete vidjeti.",
     "log.item": "Zapis, na primjer PRO-12",

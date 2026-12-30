@@ -305,7 +305,7 @@
     "privacy.rule_small": "Iskorištenost odjela ili firme prikazuje se samo ako osim osobe koja gleda sate u njoj ima najmanje {least, plural, one {# osoba} few {# osobe} other {# osoba}}, i to samo u cijelim procentima za završene mjesece.",
     "privacy.rule_rest": "Ako bi se skrivena grupa mogla izračunati iz ostalih, skriva se i jedna od ostalih.",
     "privacy.rule_work": "Ko odobrava vrijeme, zaključuje mjesece ili vodi odsustva i dalje vidi unose koji su za to potrebni.",
-    "privacy.rule_looked": "Kada neko otvori iskorištenost druge osobe, to se upisuje u dnevnik revizije, a ta osoba to vidi na svojoj stranici.",
+    "privacy.rule_looked": "Kada neko otvori iskorištenost druge osobe, to se upisuje u revizijski zapisnik, a ta osoba to vidi na svojoj stranici.",
     "privacy.change": "Promijeni ko vidi podatke o osobama",
     "privacy.step.own": "Samo vlastiti podaci",
     "privacy.step.own_help": "Svako vidi samo svoju iskorištenost. Iskorištenost timova i drugih osoba ne prikazuje se nikome. Tako počinje svaka firma.",
