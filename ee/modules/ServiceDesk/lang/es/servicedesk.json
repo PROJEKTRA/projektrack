@@ -486,7 +486,6 @@
     "validation.attributes.called_at": "hora de la llamada",
     "validation.attributes.channel": "vía",
     "validation.attributes.company_days": "días de cierre",
-    "validation.attributes.contact_id": "contacto",
     "validation.attributes.field_id": "campo",
     "validation.attributes.files": "archivos",
     "validation.attributes.filter": "filtro",

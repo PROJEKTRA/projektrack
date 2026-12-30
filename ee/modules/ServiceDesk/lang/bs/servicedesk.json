@@ -486,7 +486,6 @@
     "validation.attributes.called_at": "vrijeme poziva",
     "validation.attributes.channel": "način",
     "validation.attributes.company_days": "dani kada je firma zatvorena",
-    "validation.attributes.contact_id": "kontakt",
     "validation.attributes.field_id": "polje",
     "validation.attributes.files": "datoteke",
     "validation.attributes.filter": "filter",

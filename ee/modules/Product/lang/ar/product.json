@@ -374,7 +374,6 @@
     "idea.unask_ask": "إزالة هذا العميل من الفكرة؟",
     "idea.vote_for": "{n, plural, zero {التصويت لـ {title}، لا أصوات} one {التصويت لـ {title}، صوت واحد} two {التصويت لـ {title}، صوتان} few {التصويت لـ {title}، # أصوات} many {التصويت لـ {title}، # صوتًا} other {التصويت لـ {title}، # صوت}}",
     "toast.idea_saved": "حُفظت الفكرة مع صوتك",
-    "validation.attributes.contact_id": "جهة الاتصال",
     "errors.answer": "سيقرؤها من طلبها: اكتب ردًا.",
     "errors.contacts": "إحدى جهات الاتصال لم تطلب هذه الفكرة أو لا بريد لها. لم يُرسل شيء.",
     "field.answer": "الرد",

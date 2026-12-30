@@ -486,7 +486,6 @@
     "validation.attributes.called_at": "وقت المكالمة",
     "validation.attributes.channel": "الطريقة",
     "validation.attributes.company_days": "أيام إغلاق الشركة",
-    "validation.attributes.contact_id": "جهة الاتصال",
     "validation.attributes.field_id": "الحقل",
     "validation.attributes.files": "الملفات",
     "validation.attributes.filter": "التصفية",

@@ -486,7 +486,6 @@
     "validation.attributes.called_at": "زمان تماس",
     "validation.attributes.channel": "روش",
     "validation.attributes.company_days": "روزهای تعطیلی شرکت",
-    "validation.attributes.contact_id": "رابط",
     "validation.attributes.field_id": "فیلد",
     "validation.attributes.files": "فایل‌ها",
     "validation.attributes.filter": "فیلتر",

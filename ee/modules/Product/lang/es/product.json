@@ -374,7 +374,6 @@
     "idea.unask_ask": "¿Quitar a este cliente de la idea?",
     "idea.vote_for": "{n, plural, one {Votar por {title}, # voto} many {Votar por {title}, # votos} other {Votar por {title}, # votos}}",
     "toast.idea_saved": "Idea guardada, con su voto",
-    "validation.attributes.contact_id": "contacto",
     "errors.answer": "Quienes lo pidieron lo leerán: escriba una respuesta.",
     "errors.contacts": "Uno de los contactos no pidió esta idea o no tiene correo. No se envió nada.",
     "field.answer": "Respuesta",

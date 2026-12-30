@@ -874,6 +874,7 @@
     "validation.attributes.color": "boja",
     "validation.attributes.columns": "kolone",
     "validation.attributes.company_id": "klijent",
+    "validation.attributes.contact_id": "kontakt",
     "validation.attributes.country_code": "država",
     "validation.attributes.currency": "valuta",
     "validation.attributes.current_password": "trenutna lozinka",
@@ -2255,6 +2256,7 @@
     "audit.action.tenant.address_proved": "Adresa radnog prostora: dokazano vlasništvo",
     "audit.action.tenant.people_changed": "Radni prostor: izmjena najvećeg broja osoba",
     "audit.action.timesheets.timer.ended_earlier": "Štoperica: završetak u ranije vrijeme",
+    "audit.action.timesheets.utilization.target": "Promijenjen cilj iskorištenosti tima",
     "audit.action.upgrade.applied": "Ažuriranje: prilagođavanje podataka",
     "audit.action.users.invitation_accepted": "Korisnik: prihvatanje pozivnice",
     "audit.action.users.invited_again": "Korisnik: ponovno slanje pozivnice",
@@ -2590,6 +2592,6 @@
     "figures.unknown": "Pokazatelj „{figure}“ ne postoji.",
     "figures.not_by": "Pokazatelj „{figure}“ se ne može tražiti po: {by}.",
     "figures.too_many": "Odgovor ima više od {rows} redova. Tražite manje pokazatelja ili kraći period.",
-    "departments.not_yourself": "Ne možete sebe postaviti za rukovodioca odjela niti dodavati osobe u svoj odjel: rukovodilac može vidjeti iskorištenost tima. Obratite se osobi koja ima pravo vidjeti iskorištenost drugih.",
+    "departments.not_yourself": "Ne možete sebe postaviti za voditelja odjela niti dodavati osobe u svoj odjel: voditelj može vidjeti iskorištenost tima. Obratite se osobi koja ima pravo vidjeti iskorištenost drugih.",
     "figures.too_large": "Upit je prevelik: {asked} brojeva, a odjednom najviše {most}. Zatražite manje pokazatelja ili kraći period."
 }

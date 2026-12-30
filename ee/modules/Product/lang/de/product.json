@@ -374,7 +374,6 @@
     "idea.unask_ask": "Diesen Kunden von der Idee nehmen?",
     "idea.vote_for": "{n, plural, one {Für {title} stimmen, # Stimme} other {Für {title} stimmen, # Stimmen}}",
     "toast.idea_saved": "Idee gespeichert, mit Ihrer Stimme",
-    "validation.attributes.contact_id": "Kontakt",
     "errors.answer": "Wer gefragt hat, wird es lesen: Schreiben Sie eine Antwort.",
     "errors.contacts": "Einer der Kontakte hat nicht nach dieser Idee gefragt oder hat keine Mailadresse. Es wurde nichts gesendet.",
     "field.answer": "Antwort",

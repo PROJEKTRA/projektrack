@@ -486,7 +486,6 @@
     "validation.attributes.called_at": "time of the call",
     "validation.attributes.channel": "way",
     "validation.attributes.company_days": "days the company is closed",
-    "validation.attributes.contact_id": "contact",
     "validation.attributes.field_id": "field",
     "validation.attributes.files": "files",
     "validation.attributes.filter": "filter",

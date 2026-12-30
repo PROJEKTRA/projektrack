@@ -374,7 +374,6 @@
     "idea.unask_ask": "Take this customer off the idea?",
     "idea.vote_for": "{n, plural, one {Vote for {title}, # vote} other {Vote for {title}, # votes}}",
     "toast.idea_saved": "Idea saved, with your vote",
-    "validation.attributes.contact_id": "contact",
     "errors.answer": "Those who asked will read it: write an answer.",
     "errors.contacts": "One of the contacts did not ask for this idea or has no mail address. Nothing was sent.",
     "field.answer": "Answer",

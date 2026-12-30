@@ -486,7 +486,6 @@
     "validation.attributes.called_at": "Zeit des Anrufs",
     "validation.attributes.channel": "Weg",
     "validation.attributes.company_days": "betriebsfreie Tage",
-    "validation.attributes.contact_id": "Kontakt",
     "validation.attributes.field_id": "Feld",
     "validation.attributes.files": "Dateien",
     "validation.attributes.filter": "Filter",
