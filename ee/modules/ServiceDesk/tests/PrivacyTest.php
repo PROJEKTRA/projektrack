@@ -142,7 +142,7 @@ it('erases name, address, messages and files, and leaves the requests and their 
         ->and(Storage::disk('local')->allFiles())->toBe([])
         ->and(StoredFile::query()->exists())->toBeFalse()
         ->and((int) IssueTime::query()->sum('minutes'))->toBe(120)->and(TimeEntry::query()->sole()->duration_minutes)->toBe(120)
-        ->and(TimeEntry::query()->sole()->description)->toBe('SUPP-1: Checked it; SUPP-1: Zahtjev R-1001');
+        ->and(TimeEntry::query()->sole()->description)->toBe('R-1001: Checked it; R-1001');
     $this->actingAs($this->selma)->get("/service-desk/requests/{$request->id}")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
         ->where('request.requester', 'Bivši kontakt 1')->where('request.subject', 'Zahtjev R-1001')->where('request.messages.0.body', null)->where('request.messages.0.files', [])->where('request.messages.1.body', 'We come at 10:00'));
     expect(($this->find)()->json('found'))->toBe([]);

@@ -142,7 +142,7 @@ final readonly class CustomerWords
             // Also a task that was deleted and replaced by another one.
             $placed = ServiceEvent::query()->where('service_request_id', $request->id)->where('kind', 'placed')->get()->map(fn (ServiceEvent $e): mixed => $e->data['issue_id'] ?? null)->all();
             foreach (array_unique(array_filter([$request->issue_id, ...$placed], is_string(...))) as $task) {
-                $this->tasks->forget($task, $request->subject, $request->neutral(), $this->robot->account());
+                $this->tasks->forget($task, $request->subject, $request->neutral(), $this->robot->account(), $request->label());
             }
             $request->update(['subject' => $request->neutral(), 'answers' => null, 'requester_name' => null]);
             $touched[$request->id] = true;
