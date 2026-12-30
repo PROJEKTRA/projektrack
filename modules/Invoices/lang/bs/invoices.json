@@ -439,6 +439,7 @@
     "scopes.read": "Čitanje faktura i preuzimanje izdanih",
     "docx": "Word",
     "dashboard.chart": "Fakturisano po mjesecu (neto)",
+    "dashboard.chart_note": "Knjižna odobrenja i storna umanjuju mjesec u kojem su izdani.",
     "dashboard.net": "Neto",
     "copy": "Kopiraj",
     "correct": "Ispravi",
