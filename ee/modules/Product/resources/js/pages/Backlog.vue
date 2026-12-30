@@ -289,7 +289,8 @@ function estimate(line: Line): string {
                         :href="IssueController.show.url(line.id)"
                         class="min-w-0 underline-offset-4 hover:underline"
                         draggable="false"
-                        ><span class="me-2 text-muted-foreground"
+                        ><span
+                            class="me-2 whitespace-nowrap text-muted-foreground"
                             ><bdi>{{ line.key }}</bdi></span
                         ><bdi>{{ line.title }}</bdi></Link
                     >
