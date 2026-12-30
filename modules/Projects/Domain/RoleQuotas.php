@@ -70,6 +70,24 @@ final readonly class RoleQuotas
     }
 
     /**
+     * Why a contract offers none of its hours today. What was used of them stays.
+     *
+     * @return array{why: string, on: string|null}|null
+     */
+    public function notRunning(Contract $contract): ?array
+    {
+        $today = now($this->tenant->current()->timezone)->toDateString();
+        [$start, $end] = [$contract->start_date?->toDateString(), $contract->end_date?->toDateString()];
+
+        return match (true) {
+            $end !== null && $end < $today => ['why' => 'ended', 'on' => $end],
+            $contract->status !== 'active' => ['why' => 'closed', 'on' => null],
+            $start !== null && $start > $today => ['why' => 'not_started', 'on' => $start],
+            default => null,
+        };
+    }
+
+    /**
      * @param  Builder<ContractRoleQuota>  $query
      * @return Builder<ContractRoleQuota> without those of job roles while these are switched off
      */

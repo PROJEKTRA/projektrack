@@ -451,9 +451,9 @@ Open **Service desk** > **Targets met**. It is part of the Business edition. The
 
 1. Choose the days, for example those of last month. Each customer and contract has a row, of the projects you see.
 2. "38 of 40, 95.0 %" means: 40 first replies were counted, 38 of them came in time. A request that is still open and whose time has run out counts as late. One that still has time counts nowhere yet.
-3. A target counts on the day it was met or on the day its time ran out. Each request is judged by the target it began with, also when the targets were changed since.
+3. A target counts on the day it was met or on the day its time ran out. Each request is judged by the target it began with, also when the targets were changed since. Another priority changes the target only while it is not missed. A request that was solved without a reply counts among the solutions, not among the first replies.
 4. Of fewer than 10 there is no percentage: it would say more than is known.
 5. **2 late** lists these requests: by how much, and why their time stood still. "0:00 hours of service" means that the reply came after closing time.
-6. **As a file** gives the same numbers for a spreadsheet, with the time zone and the day it was made.
+6. **As a file** gives the same numbers for a spreadsheet, with the time zone and the day it was made. Opening a request again or moving it to another contract also changes earlier months. Keep the file you sent.
 
 There are no figures by person, on purpose.

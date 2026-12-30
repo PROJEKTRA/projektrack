@@ -29,10 +29,34 @@ final class MailWords
         return [trim($own), $rest];
     }
 
-    /** The links and ids of our mails work for whoever has them: they are not for all who read a request. Some mail programs put them into a link of their own. */
+    /** The links and ids of our mails work for whoever has them: they are not for all who read a request. */
     private static function withoutKeys(string $text): string
     {
-        return (string) preg_replace(['~<?https?://\S*(?:/|%2F)service-desk(?:/|%2F)mails(?:/|%2F)[^\s>)]*>?~i', '/\br[qk]-[a-f0-9]{64}\b\S*/'], '', $text);
+        $text = preg_replace_callback('~\S++~', fn (array $m): string => self::withoutLink($m[0]), $text) ?? $text;
+
+        return preg_replace('/\br[qk]-[a-f0-9]{64}\b\S*/', '', $text) ?? $text;
+    }
+
+    /**
+     * Some mail programs put our link into one of their own, written anew once or twice. Looked for in steps: one
+     * pattern for the whole link would try a very long word again from each of its places.
+     */
+    private static function withoutLink(string $word): string
+    {
+        $between = '(?:/|_|%(?:25)*+2F)';
+        if (preg_match('~<?https?://~i', $word, $start, PREG_OFFSET_CAPTURE) !== 1
+            || (int) preg_match_all("~{$between}service-(?:2D)?desk{$between}mails(?={$between})~i", $word, $ours, PREG_OFFSET_CAPTURE) === 0) {
+            return $word;
+        }
+        [[$scheme, $from]] = $start;
+        [$path, $at] = $ours[0][count($ours[0]) - 1];
+        if ($at < $from + strlen($scheme)) {
+            return $word;
+        }
+        $end = $at + strlen($path);
+        $end += strcspn($word, '>)', $end);
+
+        return substr($word, 0, $from).substr($word, ($word[$end] ?? '') === '>' ? $end + 1 : $end);
     }
 
     /** @return array{0: string, 1: string} */

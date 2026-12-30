@@ -6,6 +6,7 @@
  */
 
 use App\Automation\Happened;
+use App\I18n\Strings;
 use App\Models\ProjectRole;
 use App\Models\User;
 use App\Modules\TenantModules;
@@ -86,7 +87,7 @@ function ruleHistory(ServiceRequest $request, string ...$kinds): array
 it('has a name for every word a rule can fill in', function () {
     $texts = collect($this->actingAs($this->amra)->getJson('/automation/choices')->assertOk()->json('triggers'))->flatMap(fn (array $t): array => array_column($t['words'], 'text', 'value'));
     expect($texts)->toHaveKeys(['request.number', 'request.customer', 'request.target'])
-        ->and($texts->filter(fn (string $text): bool => str_contains($text, 'word.'))->all())->toBe([]);
+        ->and($texts->values()->all())->not->toContain(__(Strings::MISSING, [], 'en'));
 });
 
 it('tells its person once when a target is close, and shows it at the top of the queue', function () {

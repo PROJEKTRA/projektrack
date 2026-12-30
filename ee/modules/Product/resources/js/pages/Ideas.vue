@@ -82,8 +82,7 @@ function go(page = 1): void {
         <ProductHead :product="product" current="ideas">
             <Button
                 v-if="
-                    may.manage &&
-                    (customerPortal.there || customerPortal.open)
+                    may.manage && (customerPortal.there || customerPortal.open)
                 "
                 variant="secondary"
                 data-test="portal-ideas"

@@ -42,14 +42,21 @@ final readonly class TargetReport
         $met = $late = $replies = $places = [];
         $this->decided($user, $from, $to)->chunkById(1000, function (Collection $clocks) use (&$met, &$late, &$replies, &$places): void {
             $requests = ServiceRequest::query()->whereIn('id', $clocks->pluck('service_request_id')->unique())->get(['id', 'company_id', 'contract_id'])->keyBy('id');
+            $first = ServiceMessage::query()->whereIn('service_request_id', $requests->modelKeys())->where('side', 'staff')->groupBy('service_request_id')->selectRaw('service_request_id, min(written_at) as first_at')->toBase()->pluck('first_at', 'service_request_id');
             foreach ($clocks as $clock) {
+                // Solving ends the time for the first reply too: without a reply in it that is none in time, and no time to a reply.
+                $answer = $first[$clock->service_request_id] ?? null;
+                $replied = $clock->kind === 'reply' && $clock->ended_at !== null && is_string($answer) && ServiceTime::whole(CarbonImmutable::parse($answer, 'UTC')) <= $clock->ended_at;
+                if ($clock->kind === 'reply' && ! $replied && $clock->missed() === null) {
+                    continue;
+                }
                 $request = $requests[$clock->service_request_id];
                 $key = "{$request->company_id}|{$request->contract_id}";
                 $places[$key] = [$request->company_id, $request->contract_id];
                 $clock->missed() === null
                     ? $met[$key][$clock->kind] = ($met[$key][$clock->kind] ?? 0) + 1
                     : $late[$key][$clock->kind] = ($late[$key][$clock->kind] ?? 0) + 1;
-                if ($clock->kind === 'reply' && $clock->ended_at !== null) {
+                if ($replied) {
                     $replies[$key][] = $clock->used_minutes;
                 }
             }

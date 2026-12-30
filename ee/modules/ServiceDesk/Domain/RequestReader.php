@@ -116,7 +116,7 @@ final readonly class RequestReader
                 'reply' => $reply = $writes && $this->permissions->allows($user, self::REPLY), 'draft' => $reply && $this->gateway->available($user, ReplyDraft::USE), 'place' => $writes && $request->unplaced() && $this->permissions->allows($user, self::AGENT),
                 'contact' => $writes && $request->contact_id === null && $this->permissions->allows($user, self::AGENT),
                 'take' => $writes && $task !== null && $task['assignee_id'] === null && $this->mayTake($task['project_id'], $user),
-                'note' => $task !== null && $this->tasks->may($user, 'work.comment', $task['project_id']), 'remove' => $writes && $this->permissions->allows($user, 'servicedesk.portal.manage'),
+                'note' => $task !== null && $this->tasks->may($user, 'work.comment', $task['project_id']), 'remove' => $this->permissions->allows($user, 'servicedesk.portal.manage'),
                 'attach' => $writes && $task !== null && $this->tasks->may($user, 'work.edit', $task['project_id']),
             ],
         ];

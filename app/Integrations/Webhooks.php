@@ -131,7 +131,12 @@ final class Webhooks
     /** Calls of an event that name this in their body are kept no longer, and not made if they still wait. */
     public function forget(string $event, string $id): void
     {
-        WebhookCall::query()->where('event', $event)->where('body', 'like', '%"'.$id.'"%')->delete();
+        // The database cannot search in what is kept encrypted.
+        foreach (WebhookCall::query()->where('event', $event)->lazyById(200) as $call) {
+            if (str_contains($call->body, "\"{$id}\"")) {
+                $call->delete();
+            }
+        }
     }
 
     /** @return bool whether the receiver took it */

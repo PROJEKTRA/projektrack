@@ -146,10 +146,13 @@ class DeskApiController extends Controller
         return response()->json(['id' => $made->id, 'number' => $made->label()], 201);
     }
 
-    #[ApiOperation(summary: 'Book minutes of yours on the task of a request. A request that waits for a project needs "project_id" and "work_package_id" too: it gets them with the time, both or nothing.', scope: 'timesheets:write', permission: 'timesheets.book', response: self::DONE, request: ['type' => 'object', 'required' => ['date', 'minutes'], 'properties' => ['date' => ['type' => 'string', 'format' => 'date'], 'minutes' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 1500], 'note' => self::NONE, 'job_role_id' => self::NONE, 'project_id' => self::NONE, 'work_package_id' => self::NONE]], tag: 'servicedesk')]
+    #[ApiOperation(summary: 'Book minutes of yours on the task of a request. A request that waits for a project needs "project_id" and "work_package_id" too: it gets them with the time, both or nothing, and the token needs servicedesk:write as well.', scope: 'timesheets:write', permission: 'timesheets.book', response: self::DONE, request: ['type' => 'object', 'required' => ['date', 'minutes'], 'properties' => ['date' => ['type' => 'string', 'format' => 'date'], 'minutes' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 1500], 'note' => self::NONE, 'job_role_id' => self::NONE, 'project_id' => self::NONE, 'work_package_id' => self::NONE]], tag: 'servicedesk')]
     public function time(Request $request, string $item, RequestReader $reader, Placing $placing, Tasks $tasks): JsonResponse
     {
-        DeskController::booked($request, $item, $reader, $placing, $tasks, $this->currentUser($request));
+        $user = $this->currentUser($request);
+        // A request that waits gets its project and its task with the time.
+        abort_if($reader->find($item, $user)->unplaced() && ! $user->tokenCan('servicedesk:write'), 403);
+        DeskController::booked($request, $item, $reader, $placing, $tasks, $user);
 
         return response()->json(['done' => true]);
     }
@@ -182,7 +185,7 @@ class DeskApiController extends Controller
         return response()->json(['id' => DeskController::answered($request, $item, $reader, $requests, $this->currentUser($request))->id], 201);
     }
 
-    #[ApiOperation(summary: 'Remove the text and the files of a message that must not stand there. Both sides then read that it was removed.', scope: 'servicedesk:write', permission: 'servicedesk.portal.manage', response: self::DONE, tag: 'servicedesk')]
+    #[ApiOperation(summary: 'Remove the text and the files of a message that must not stand there. Both sides then read that it was removed. Works without a license.', scope: 'servicedesk:write', permission: 'servicedesk.portal.manage', response: self::DONE, tag: 'servicedesk')]
     public function removeText(Request $request, string $item, string $message, RequestReader $reader, Requests $requests): JsonResponse
     {
         DeskController::removed($item, $message, $reader, $requests, $this->currentUser($request));

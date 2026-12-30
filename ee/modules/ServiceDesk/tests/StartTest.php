@@ -128,7 +128,7 @@ it('explains the portal to a customer, and nothing of how staff work', function 
 });
 
 it('offers the steps and the sample by the API as well', function () {
-    Sanctum::actingAs($this->amra, ['servicedesk:read', 'servicedesk:write']);
+    Sanctum::actingAs($this->amra, ['servicedesk:read', 'servicedesk:write', 'crm:write']);
     $this->getJson('/api/v1/service-desk/start')->assertOk()->assertJsonPath('sample', 'offered')->assertJsonCount(5, 'steps');
     $this->putJson('/api/v1/service-desk/start/steps/mailbox', ['skipped' => true])->assertOk()->assertJsonPath('steps.2.skipped', true);
     $this->postJson('/api/v1/service-desk/start/sample')->assertCreated()->assertJsonPath('sample', 'there');

@@ -67,6 +67,27 @@ it('gives the queues with their numbers, adds one and takes a request by the API
     $this->getJson("/api/v1/service-desk/requests?queue={$id}", $with)->assertNotFound();
 });
 
+it('asks a token for all it changes: the sample of customers, and the place of a request that gets time (F-5)', function () {
+    app(TenantModules::class)->enable('timesheets');
+    $desk = ($this->token)($this->amra);
+    $this->postJson('/api/v1/service-desk/start/sample', [], $desk)->assertForbidden();
+    expect(Company::query()->count())->toBe(1);
+    $both = ($this->token)($this->amra, ['servicedesk:write', 'crm:write']);
+    $this->postJson('/api/v1/service-desk/start/sample', [], $both)->assertCreated();
+    $this->deleteJson('/api/v1/service-desk/start/sample', [], ($this->token)($this->amra))->assertForbidden();
+    expect(Company::query()->count())->toBe(2);
+    $this->deleteJson('/api/v1/service-desk/start/sample', [], ($this->token)($this->amra, ['servicedesk:write', 'crm:write']))->assertOk();
+
+    $request = deskAsk(deskPerson($this->contact));
+    $time = ['date' => now()->toDateString(), 'minutes' => 45, 'project_id' => $this->project->id, 'work_package_id' => $this->package->id];
+    $only = ($this->token)($this->amra, ['timesheets:write']);
+    $this->postJson("/api/v1/service-desk/requests/{$request->id}/time", $time, $only)->assertForbidden();
+    expect($request->refresh()->issue_id)->toBeNull();
+    $this->postJson("/api/v1/service-desk/requests/{$request->id}/time", $time, ($this->token)($this->amra))->assertOk();
+    // It has its place now: time alone is enough.
+    $this->postJson("/api/v1/service-desk/requests/{$request->id}/time", $time, ($this->token)($this->amra, ['timesheets:write']))->assertOk();
+});
+
 it('books time by the API and shows the sum of it', function () {
     app(TenantModules::class)->enable('timesheets');
     deskPlace($this->demo, $this->project->id, $this->package->id);

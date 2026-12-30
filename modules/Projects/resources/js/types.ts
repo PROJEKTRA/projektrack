@@ -109,6 +109,11 @@ export type ContractData = {
     fields?: Record<string, string>;
     /** Hours of job roles, for who may see the budget (S-1841). */
     quotas?: RoleQuota[];
+    /** Why it offers none of these hours today; for the same people. */
+    not_running?: {
+        why: 'ended' | 'closed' | 'not_started';
+        on: string | null;
+    } | null;
     totals?: ContractTotals;
     /** Where the monthly invoice of a retainer contract is set up (S-1722). */
     invoice_url?: string | null;

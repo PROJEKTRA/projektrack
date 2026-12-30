@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Support\PublicAddress;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Modules\ServiceDesk\Domain\Clocks;
@@ -155,10 +156,41 @@ it('tells of a missed target, and nothing at all of a private request', function
         ->and(WebhookCall::query()->count() === 0)->toBe($private);
 })->with(['open' => false, 'private' => true]);
 
+it('tells other systems of no missed target while the license has ended (R-3)', function () {
+    ($this->hook)();
+    deskTargets(deskHours());
+    deskAsk(deskPerson($this->contact), more: ['request_type_id' => deskKind('Fault')->id]);
+    config(['license-keys.keys' => []]);
+    app()->forgetScopedInstances();
+    $this->travel(3)->days();
+    app(Clocks::class)->scan();
+    expect(ServiceEvent::query()->where('kind', 'target_missed')->count())->toBeGreaterThan(0)
+        ->and(WebhookCall::query()->pluck('event')->all())->toBe(['servicedesk.arrived']);
+});
+
 it('sends no webhook for what only its rules start on', function () {
     ($this->hook)();
     event(new Happened('servicedesk.target_missed', 'task', 'project', null, ['target' => 'reply']));
     expect(WebhookCall::query()->count())->toBe(0);
+});
+
+it('keeps what a call says encrypted, also of calls from before, and sends it signed (F-6)', function () {
+    $lena = deskPerson($this->contact);
+    $webhook = ($this->hook)();
+    deskReply($this->amra, deskAsk($lena), 'We come at 10:00')->assertSessionHasNoErrors();
+    $raw = fn (): string => (string) DB::table('webhook_calls')->where('event', 'servicedesk.replied')->value('body');
+    $body = WebhookCall::query()->where('event', 'servicedesk.replied')->sole()->body;
+    expect($raw())->not->toContain('10:00')->and($body)->toContain('We come at 10:00');
+
+    $sent = Http::recorded(fn ($request): bool => $request->hasHeader('X-Event', 'servicedesk.replied'))->sole()[0];
+    preg_match('/^t=(\d+),v1=(\w+)$/', $sent->header('X-Signature')[0], $signed);
+    expect($sent->body())->toBe($body)->and($signed[2])->toBe(hash_hmac('sha256', "{$signed[1]}.{$body}", $webhook->secret));
+
+    foreach ([['down', true], ['up', false], ['up', false]] as [$way, $plain]) {
+        (require base_path('database/migrations/2027_03_10_090000_encrypt_webhook_calls.php'))->{$way}();
+        expect($raw() === $body)->toBe($plain);
+    }
+    expect(WebhookCall::query()->where('event', 'servicedesk.replied')->sole()->body)->toBe($body);
 });
 
 it('takes a removed text out of the calls that are kept, and leaves those of another company alone', function () {
@@ -172,7 +204,7 @@ it('takes a removed text out of the calls that are kept, and leaves those of ano
 
         return WebhookCall::query()->create(['webhook_id' => $webhook->id, 'event' => 'servicedesk.replied', 'body' => "{\"message\":\"{$message->id}\"}", 'status' => 'waiting', 'attempts' => 0])->id;
     });
-    $this->actingAs($this->amra)->delete("/service-desk/requests/{$request->id}/messages/{$message->id}")->assertSessionHasNoErrors();
+    $this->actingAs($this->amra)->delete("/service-desk/requests/{$request->id}/messages/{$message->id}")->assertSessionHasNoErrors()->assertRedirect();
     expect(WebhookCall::query()->pluck('event')->all())->toBe(['servicedesk.arrived'])
         ->and(WebhookCall::withoutGlobalScopes()->whereKey($foreign)->exists())->toBeTrue()
         ->and(collect(($this->told)())->pluck('event')->all())->toBe(['servicedesk.arrived', 'servicedesk.replied']);

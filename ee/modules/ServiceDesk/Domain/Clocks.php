@@ -359,7 +359,8 @@ final readonly class Clocks
             $clock->started_at = $at;
         }
         $clock->ended_at = $state === 'ended' ? $clock->ended_at ?? $at : null;
-        if ($target !== false && $state !== 'ended') {
+        // A miss keeps the target that was missed.
+        if ($target !== false && $state !== 'ended' && $clock->missed_at === null) {
             $clock->target_minutes = $target;
         }
         $this->plan($clock, $time, $agreement);

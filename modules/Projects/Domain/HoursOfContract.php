@@ -9,12 +9,11 @@ namespace Modules\Projects\Domain;
 
 use App\Models\ApiToken;
 use App\Models\User;
-use App\Tenancy\TenantContext;
 use Modules\Projects\Contracts\ContractHours;
 
 final readonly class HoursOfContract implements ContractHours
 {
-    public function __construct(private RoleQuotas $quotas, private Budgets $budgets, private TenantContext $tenant) {}
+    public function __construct(private RoleQuotas $quotas, private Budgets $budgets) {}
 
     public function of(string $contractId, User $user): ?array
     {
@@ -23,14 +22,7 @@ final readonly class HoursOfContract implements ContractHours
         if ($contract === null || $rows === []) {
             return null;
         }
-        $today = now($this->tenant->current()->timezone)->toDateString();
-        [$start, $end] = [$contract->start_date?->toDateString(), $contract->end_date?->toDateString()];
-        $not = match (true) {
-            $end !== null && $end < $today => ['why' => 'ended', 'on' => $end],
-            $contract->status !== 'active' => ['why' => 'closed', 'on' => null],
-            $start !== null && $start > $today => ['why' => 'not_started', 'on' => $start],
-            default => null,
-        };
+        $not = $this->quotas->notRunning($contract);
         if ($not !== null) {
             // It offers no hours, as its targets count for no new request.
             return ['contract' => $contract->number, 'not_running' => $not, 'periods' => null, 'ask' => null];
