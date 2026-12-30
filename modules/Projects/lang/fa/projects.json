@@ -703,5 +703,6 @@
     "health_reason.hidden": "قاعده‌ای که اجازه دیدن آن را ندارید",
     "health_reason.unknown": "حساب نشد، چون چیزی کم است: {rule}",
     "validation.attributes.amber": "زرد",
-    "validation.attributes.red": "قرمز"
+    "validation.attributes.red": "قرمز",
+    "health_rules.saved": "قواعد ذخیره شد."
 }

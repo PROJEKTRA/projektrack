@@ -703,5 +703,6 @@
     "health_reason.hidden": "A rule you may not see",
     "health_reason.unknown": "Not counted, because something is missing: {rule}",
     "validation.attributes.amber": "amber",
-    "validation.attributes.red": "red"
+    "validation.attributes.red": "red",
+    "health_rules.saved": "The rules are saved."
 }

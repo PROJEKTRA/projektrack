@@ -703,5 +703,6 @@
     "health_reason.hidden": "قاعدة لا يحق لك رؤيتها",
     "health_reason.unknown": "لم تُحتسب لأن شيئا ينقص: {rule}",
     "validation.attributes.amber": "الأصفر",
-    "validation.attributes.red": "الأحمر"
+    "validation.attributes.red": "الأحمر",
+    "health_rules.saved": "تم حفظ القواعد."
 }

@@ -703,5 +703,6 @@
     "health_reason.hidden": "Una regla que no puede ver",
     "health_reason.unknown": "No se cuenta, porque falta algo: {rule}",
     "validation.attributes.amber": "ámbar",
-    "validation.attributes.red": "rojo"
+    "validation.attributes.red": "rojo",
+    "health_rules.saved": "Las reglas se han guardado."
 }

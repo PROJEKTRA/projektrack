@@ -106,7 +106,7 @@ class HealthRuleController extends Controller
 
     private function saved(RedirectResponse $to): RedirectResponse
     {
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('projects:saved')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('projects:health_rules.saved')]);
 
         return $to;
     }

@@ -703,5 +703,6 @@
     "health_reason.hidden": "Une règle que vous ne pouvez pas voir",
     "health_reason.unknown": "Non comptée, car il manque quelque chose : {rule}",
     "validation.attributes.amber": "orange",
-    "validation.attributes.red": "rouge"
+    "validation.attributes.red": "rouge",
+    "health_rules.saved": "Les règles sont enregistrées."
 }

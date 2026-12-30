@@ -169,7 +169,7 @@ const place = (index: number) =>
             <p v-if="!rules[index].may" class="text-sm">
                 {{ $t('projects:health_rules.not_seen') }}
             </p>
-            <div v-else class="grid gap-3 sm:grid-cols-3">
+            <div v-else class="grid gap-3 sm:grid-cols-[2fr_1fr_1fr]">
                 <SelectField
                     v-model="row.mode"
                     :name="`rules.${place(index)}.mode`"

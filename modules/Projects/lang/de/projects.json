@@ -703,5 +703,6 @@
     "health_reason.hidden": "Eine Regel, die Sie nicht sehen dürfen",
     "health_reason.unknown": "Nicht gezählt, weil etwas fehlt: {rule}",
     "validation.attributes.amber": "gelb",
-    "validation.attributes.red": "rot"
+    "validation.attributes.red": "rot",
+    "health_rules.saved": "Die Regeln sind gespeichert."
 }

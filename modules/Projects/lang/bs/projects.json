@@ -694,14 +694,15 @@
     "health_rules.days": "dana",
     "health_rules.not_seen": "Ovo pravilo se tiče brojki koje ne smijete vidjeti.",
     "health_rules.order": "Žuto dolazi prvo: crveno ne može nastupiti prije žutog.",
-    "health_reason.hours": "Utrošeno je {percent}% budžeta sati",
-    "health_reason.budget": "Utrošeno je {percent}% novčanog budžeta",
-    "health_reason.margin": "Marža je {percent}%",
+    "health_reason.hours": "Utrošeno je {percent} % budžeta sati",
+    "health_reason.budget": "Utrošeno je {percent} % novčanog budžeta",
+    "health_reason.margin": "Marža je {percent} %",
     "health_reason.milestones": "{days, plural, one {Prekretnica {name} kasni # dan} few {Prekretnica {name} kasni # dana} other {Prekretnica {name} kasni # dana}}",
     "health_reason.packages": "{days, plural, one {Radni paket {name} kasni # dan} few {Radni paket {name} kasni # dana} other {Radni paket {name} kasni # dana}}",
-    "health_reason.completion": "Trošak na kraju je {percent}% iznad plana",
+    "health_reason.completion": "Trošak na kraju je {percent} % iznad plana",
     "health_reason.hidden": "Pravilo koje ne smijete vidjeti",
     "health_reason.unknown": "Ne računa se, jer nešto nedostaje: {rule}",
     "validation.attributes.amber": "žuto",
-    "validation.attributes.red": "crveno"
+    "validation.attributes.red": "crveno",
+    "health_rules.saved": "Pravila su sačuvana."
 }
