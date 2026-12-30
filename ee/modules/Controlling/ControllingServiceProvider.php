@@ -7,13 +7,44 @@
 
 namespace Modules\Controlling;
 
+use App\Dashboard\Dashboard;
+use App\DataReset\DataAreas;
+use App\Licensing\EditionGate;
+use App\Models\User;
+use App\Modules\Edition;
+use App\Privacy\PersonalRecords;
 use Illuminate\Support\ServiceProvider;
+use Modules\Controlling\Domain\Dashboards;
+use Modules\Controlling\Domain\PersonalDashboards;
 
-/** Forecasts and other figures for steering projects (S-1918), Business edition. It counts from the figures of the core and keeps none itself. */
+/** Forecasts and other figures for steering projects (S-1918) and dashboards of them (S-2048), Business edition. It counts from the figures of the core and keeps none itself. */
 class ControllingServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        $this->app->tag([PersonalDashboards::class], PersonalRecords::TAG);
+    }
+
     public function boot(): void
     {
+        $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
+        $this->loadRoutesFrom(__DIR__.'/Http/dashboards.php');
+        $this->app->make(DataAreas::class)->add('people', ['controlling_dashboards', 'controlling_dashboard_uses']);
+        $this->app->make(Dashboard::class)->boards('controlling', function (User $user): ?array {
+            $beside = $this->app->make(Dashboards::class)->beside($user);
+            $arrange = $this->app->make(EditionGate::class)->allows(Edition::Business);
+            if ($beside === [] && ! $arrange) {
+                return null;
+            }
+            $address = fn (string $id): string => route('controlling.dashboards.show', $id, false);
+            $first = array_find($beside, fn (array $b): bool => $b['first']);
+
+            return [
+                'first' => $first === null ? null : $address($first['dashboard']->id),
+                'boards' => array_map(fn (array $b): array => ['name' => $b['dashboard']->name, 'href' => $address($b['dashboard']->id)], $beside),
+                'arrange' => $arrange ? route('controlling.dashboards.create', absolute: false) : null,
+            ];
+        });
     }
 }

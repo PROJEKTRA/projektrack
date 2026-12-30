@@ -13065,6 +13065,771 @@
                 ]
             }
         },
+        "/api/v1/controlling/dashboards": {
+            "get": {
+                "operationId": "api.v1.controlling.dashboards.index",
+                "tags": [
+                    "controlling"
+                ],
+                "summary": "The dashboards of the token user beside the start page.",
+                "x-scope": "controlling:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "first"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "first": {
+                                                        "type": "boolean",
+                                                        "description": "Opens in place of the start page."
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "api.v1.controlling.dashboards.store",
+                "tags": [
+                    "controlling"
+                ],
+                "summary": "Put a dashboard together from up to 12 cards, in their order.",
+                "x-scope": "controlling:write",
+                "responses": {
+                    "201": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "name",
+                                    "cards"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "cards": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "required": [
+                                                "figure",
+                                                "form",
+                                                "size",
+                                                "period"
+                                            ],
+                                            "properties": {
+                                                "id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Of a card that is there already."
+                                                },
+                                                "figure": {
+                                                    "type": "string",
+                                                    "description": "A key of GET figures, or team_utilization."
+                                                },
+                                                "form": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "number",
+                                                        "chart",
+                                                        "table"
+                                                    ]
+                                                },
+                                                "size": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "small",
+                                                        "medium",
+                                                        "large"
+                                                    ]
+                                                },
+                                                "by": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The rows of a table: project, customer, person, month or department."
+                                                },
+                                                "of": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Only this one: \"project:<id>\", \"customer:<id>\" or \"department:<id>\"."
+                                                },
+                                                "period": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "this_month",
+                                                        "last_month",
+                                                        "this_quarter",
+                                                        "last_quarter",
+                                                        "this_year",
+                                                        "last_year",
+                                                        "last_12_months"
+                                                    ]
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "first": {
+                                        "type": "boolean",
+                                        "description": "Opens in place of the start page from now on."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "api.v1.controlling.dashboards.reset",
+                "tags": [
+                    "controlling"
+                ],
+                "summary": "As at the beginning: removes every own dashboard, so the start page opens again.",
+                "x-scope": "controlling:write",
+                "responses": {
+                    "204": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/controlling/dashboards/{dashboard}": {
+            "get": {
+                "operationId": "api.v1.controlling.dashboards.show",
+                "tags": [
+                    "controlling"
+                ],
+                "summary": "A dashboard with the values of its cards as the token user may see them now. A figure that needs a right or a scope the token lacks is not there. By person it has the user and those whose figures the company shows to the user (each look is written down).",
+                "x-scope": "controlling:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "name",
+                                        "cards"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "cards": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "figure",
+                                                    "name",
+                                                    "formula",
+                                                    "unit",
+                                                    "form",
+                                                    "size",
+                                                    "by",
+                                                    "of",
+                                                    "from",
+                                                    "to",
+                                                    "rows",
+                                                    "more",
+                                                    "too_large"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "figure": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "formula": {
+                                                        "type": "string"
+                                                    },
+                                                    "unit": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "minutes",
+                                                            "amount",
+                                                            "percent",
+                                                            "number"
+                                                        ],
+                                                        "description": "Amounts are minor units."
+                                                    },
+                                                    "form": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "number",
+                                                            "chart",
+                                                            "table"
+                                                        ]
+                                                    },
+                                                    "size": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "small",
+                                                            "medium",
+                                                            "large"
+                                                        ]
+                                                    },
+                                                    "by": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "of": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "The name of the one it is narrowed to."
+                                                    },
+                                                    "from": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date",
+                                                        "description": "Null for how things stand today."
+                                                    },
+                                                    "to": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date"
+                                                    },
+                                                    "rows": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "required": [
+                                                                "state",
+                                                                "value",
+                                                                "missing",
+                                                                "left_out"
+                                                            ],
+                                                            "properties": {
+                                                                "name": {
+                                                                    "type": "string"
+                                                                },
+                                                                "month": {
+                                                                    "type": "string",
+                                                                    "description": "YYYY-MM"
+                                                                },
+                                                                "currency": {
+                                                                    "type": "string"
+                                                                },
+                                                                "state": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "known",
+                                                                        "not_known",
+                                                                        "few"
+                                                                    ],
+                                                                    "description": "few: too few people stand behind it."
+                                                                },
+                                                                "value": {
+                                                                    "type": [
+                                                                        "integer",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "missing": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "left_out": {
+                                                                    "type": "integer",
+                                                                    "description": "Projects of the sum whose figure the user may not see."
+                                                                }
+                                                            }
+                                                        }
+                                                    },
+                                                    "more": {
+                                                        "type": "integer",
+                                                        "description": "Rows of a table that are not shown."
+                                                    },
+                                                    "too_large": {
+                                                        "type": "boolean",
+                                                        "description": "Too much to count at once."
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "dashboard",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            },
+            "put": {
+                "operationId": "api.v1.controlling.dashboards.update",
+                "tags": [
+                    "controlling"
+                ],
+                "summary": "Change an own dashboard: the cards sent take the place of those the token user can see. Keep the id of a card that stays.",
+                "x-scope": "controlling:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "dashboard",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "name",
+                                    "cards"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "cards": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "required": [
+                                                "figure",
+                                                "form",
+                                                "size",
+                                                "period"
+                                            ],
+                                            "properties": {
+                                                "id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Of a card that is there already."
+                                                },
+                                                "figure": {
+                                                    "type": "string",
+                                                    "description": "A key of GET figures, or team_utilization."
+                                                },
+                                                "form": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "number",
+                                                        "chart",
+                                                        "table"
+                                                    ]
+                                                },
+                                                "size": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "small",
+                                                        "medium",
+                                                        "large"
+                                                    ]
+                                                },
+                                                "by": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The rows of a table: project, customer, person, month or department."
+                                                },
+                                                "of": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Only this one: \"project:<id>\", \"customer:<id>\" or \"department:<id>\"."
+                                                },
+                                                "period": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "this_month",
+                                                        "last_month",
+                                                        "this_quarter",
+                                                        "last_quarter",
+                                                        "this_year",
+                                                        "last_year",
+                                                        "last_12_months"
+                                                    ]
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "first": {
+                                        "type": "boolean",
+                                        "description": "Opens in place of the start page from now on."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "api.v1.controlling.dashboards.destroy",
+                "tags": [
+                    "controlling"
+                ],
+                "summary": "Remove an own dashboard.",
+                "x-scope": "controlling:write",
+                "responses": {
+                    "204": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "dashboard",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
         "/api/v1/controlling/projects/{project}/earned-value": {
             "get": {
                 "operationId": "api.v1.controlling.earned_value",

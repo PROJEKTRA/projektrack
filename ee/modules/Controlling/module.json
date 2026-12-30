@@ -25,6 +25,10 @@
         {
             "scope": "controlling:read",
             "label_string": "controlling:scopes.read"
+        },
+        {
+            "scope": "controlling:write",
+            "label_string": "controlling:scopes.write"
         }
     ]
 }

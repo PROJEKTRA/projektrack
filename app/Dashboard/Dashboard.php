@@ -274,6 +274,33 @@ final class Dashboard
         return $actions;
     }
 
+    /** @var list<array{module: string, boards: Closure(User): ?array{first: string|null, boards: list<array{name: string, href: string}>, arrange: string|null}}> */
+    private array $boards = [];
+
+    /**
+     * Pages of a person beside the start page, or in its place (S-2048): "first" is the address that opens instead of
+     * it, "arrange" the page to put a new one together, null for who may not.
+     *
+     * @param  Closure(User): ?array{first: string|null, boards: list<array{name: string, href: string}>, arrange: string|null}  $boards
+     */
+    public function boards(string $module, Closure $boards): void
+    {
+        $this->boards[] = ['module' => $module, 'boards' => $boards];
+    }
+
+    /** @return ?array{first: string|null, boards: list<array{name: string, href: string}>, arrange: string|null} */
+    public function boardsFor(User $user): ?array
+    {
+        $modules = app(TenantModules::class);
+        foreach ($this->boards as $source) {
+            if ($modules->isEnabled($source['module'])) {
+                return ($source['boards'])($user);
+            }
+        }
+
+        return null;
+    }
+
     /** @param Closure(User): list<array{label: string, name?: string, value: string, detail?: string, href: string, alert?: bool}> $cards "label" is a string id, "name" words of a person shown in its place */
     public function add(string $module, Closure $cards): void
     {

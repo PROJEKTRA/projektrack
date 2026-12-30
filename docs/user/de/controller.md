@@ -395,3 +395,16 @@ Ein Lieferschein senkt den Bestand seiner Positionen, die aus einem solchen Eint
 Öffnen Sie **Stundenzettel** > **Auslastung** > **Auslastung der Teams**. Jede Zeile ist eine Abteilung oder die ganze Firma, jede Spalte einer der letzten zwölf abgeschlossenen Monate. Der Anteil ist die Summe der Stunden für Kunden geteilt durch die Summe der verfügbaren Stunden, in ganzen Prozent, nicht der Durchschnitt der Personen. Personen zählen in der Abteilung, in der sie am letzten Tag des Monats waren. Noch nicht freigegebene Stunden sind getrennt gezeichnet, wo genug Personen welche haben.
 
 Am Anfang sieht jeder nur die eigene Auslastung; die Firma muss dies also erst unter **Wer Zahlen von Personen sieht** einschalten. Sie brauchen außerdem das Recht **Auslastung anderer sehen**, das am Anfang keine Rolle hat. Wer eine Abteilung leitet, sieht diese auch ohne es. Wo außer Ihnen weniger als 3 Personen Stunden für Kunden haben, steht **zu wenige Personen**, ebenso bei einer anderen Abteilung, wenn sich die verborgene daraus berechnen ließe. Wer die Einstellungen verwaltet, trägt hier ein **Ziel in Prozent** für die Firma oder eine Abteilung ein und legt unter **Wer Zahlen von Personen sieht** fest, ob einzelne Personen gezeigt werden.
+
+<!-- help: Controlling::Dashboard, Controlling::Arrange -->
+## Eigene Übersicht zusammenstellen
+
+Die **Startseite** ist für alle gleich und zeigt, was heute auf Sie wartet. Eine **Übersicht** ist eine eigene Seite daneben mit den Zahlen, die Sie am häufigsten ansehen: was ein Projekt eingebracht hat, wie viele Stunden erfasst wurden, wie ausgelastet das Team war. Sie zeigt nur Zahlen, die es in Projektrack schon gibt, und ändert keine davon. Sie ist keine Buchhaltung: Zahlen aus Rechnungen finden Sie unter **Ergebnis des Zeitraums**, ein einzelnes Projekt auf seiner Seite.
+
+1. Wählen Sie auf der Startseite **Eigene Übersicht zusammenstellen** (braucht das Modul Controlling).
+2. Geben Sie ihr einen Namen und fügen Sie Karten hinzu. Angeboten werden nur Zahlen, die Sie sehen dürfen. Das Fragezeichen auf der Karte sagt, was die Zahl zählt.
+3. Wählen Sie je Karte die Darstellung (Zahl, Diagramm nach Monaten oder kleine Tabelle), den Zeitraum, ob sie für alles oder für ein Projekt oder einen Kunden gilt, und die Breite. **Dieser Monat** wandert von selbst weiter.
+4. Verschieben Sie eine Karte mit den Pfeilen oder, wenn die Karte ausgewählt ist, mit den Pfeiltasten. Eine Übersicht hat höchstens 12 Karten, und Sie können 10 Übersichten haben.
+5. **Anstelle der Startseite öffnen** macht sie zur ersten Seite. Die Startseite bleibt einen Reiter entfernt. **Wie am Anfang** entfernt alle eigenen Übersichten wieder.
+
+Jede Karte wird für den, der hinsieht, neu gerechnet, mit den Rechten in diesem Moment. Verlieren Sie ein Recht, ist die Karte einfach weg; mit dem Recht kommt sie zurück. **Nicht bekannt** heißt, dass etwas fehlt, zum Beispiel ein Eintrag ohne Satz, und nie null. Beträge in zwei Währungen werden nie addiert. Der Blick auf Zahlen einzelner Personen wird festgehalten, wie auf jeder anderen Seite.

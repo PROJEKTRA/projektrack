@@ -4,12 +4,12 @@
 |---|---|
 | Module key | `controlling` |
 | Edition | Business |
-| Version of this model | 1 |
-| Last updated | 29.12.2026 |
+| Version of this model | 2 |
+| Last updated | 30.12.2026 |
 | Authors | backend-engineer |
 | Independent reviewer | security-engineer (pending) |
 | Status | Open: review |
-| Related ADRs and stories | ADR-0002, ADR-0003, S-1918 |
+| Related ADRs and stories | ADR-0002, ADR-0003, S-1918, S-2048 |
 
 Rules: synthetic examples only; every threat has an owner, a mitigation and a test or review gate that verifies it. Open high risks block the milestone.
 
@@ -17,7 +17,7 @@ Rules: synthetic examples only; every threat has an owner, a mitigation and a te
 
 ## 1. Scope and assets
 
-- What the module does: it shows earned value and the cost at completion of a project. It keeps no table and changes nothing.
+- What the module does: it shows earned value and the cost at completion of a project. It keeps no table for that and changes nothing. People put figures together on dashboards of their own; a dashboard keeps which cards it has and never a value.
 - In scope: `ee/modules/Controlling`, the contract `CompanyDays` of the time module.
 - Out of scope: where cost comes from (Rates model), who sees figures of people (Timesheets model).
 
@@ -33,6 +33,8 @@ Rules: synthetic examples only; every threat has an owner, a mitigation and a te
 | `controlling.view` in the project | Medium | `/controlling/projects/{project}/earned-value`, hours only |
 | the same with `rates.view_cost` | Medium | the same, with amounts |
 | API client | Medium, scope bound | `/api/v1/controlling/projects/{project}/earned-value`, scope `controlling:read`, amounts also need `rates:read` |
+| who is signed in | Low | `/controlling/dashboards`, own ones only; every figure by the list of figures |
+| API client | Low, scope bound | `/api/v1/controlling/dashboards`, scope `controlling:read` or `controlling:write`, each figure also needs its own scope |
 
 ## 3. Threats
 
@@ -40,4 +42,7 @@ Rules: synthetic examples only; every threat has an owner, a mitigation and a te
 |---|---|---|---|---|---|---|---|---|---|
 | I-01 | Information disclosure | The forecast of a project of another company, or of one the person may not open. | 1 | 3 | 3 | `visibleTo` and the right in this project; without the right in any project it is 403 whatever is asked, everything else is 404. | "is not there for who may not open the project, for another company and without the module" | backend-engineer | Open: review |
 | I-02 | Information disclosure | Cost reaches somebody without the right, or a token without the scope. | 2 | 3 | 6 | Amounts come from `Figures`, which leaves them out; the module asks for no cost itself. | "shows hours and no amount to who may not see cost, or whose token has no rates" | backend-engineer | Open: review |
+| I-05 | Information disclosure | A card made while a right was there shows its figure after the right is gone. | 2 | 3 | 6 | No value is kept. Each card is asked from the list of figures with the rights of who looks, at that moment; without the right the card is left out and nothing says that it was there. Saving keeps the hidden card and does not tell about it. | "takes a card away with the right, without a word, and brings it back with it" in DashboardsTest | backend-engineer | Open: review |
+| I-06 | Information disclosure | Figures of people reach somebody through a card, or unseen. | 2 | 3 | 6 | Cards of people go through the list of figures and so through `PeoplePrivacy`: few people are not shown, and the look is written down. | "shows people only as the company allows it and writes each look down" and "hides the utilization of a team of too few people" in DashboardsTest | backend-engineer | Open: review |
+| D-03 | Denial of service | A dashboard with many large cards, opened again and again. | 2 | 2 | 4 | At most 12 cards; cards with the same rows and period are asked together; one request at a time for each person, the same lock as the list of figures; the limits of that list hold and a card that is too large says so. | "leaves the other cards when the module of one is switched off or its figure fails" and "refuses a thirteenth card" in DashboardsTest | backend-engineer | Open: review |
 | D-01 | Denial of service | A project over many years makes the count of working days slow. | 1 | 1 | 1 | Dates of a work package are between 1900 and 2100, and one more than 25 years away has no planned value and is named, so days are never counted over centuries. Days are counted once for the whole project; the API has its limits per token. | "counts no days over centuries because of one wrong year, and names the work package" | backend-engineer | Open: review |

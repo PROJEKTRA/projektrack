@@ -393,3 +393,16 @@ Otpremnica umanjuje zalihu za svoje linije koje su uzete iz takve stavke, a poni
 Otvorite **Radno vrijeme** > **Iskorištenost** > **Iskorištenost timova**. Svaki red je odjel ili cijela firma, a svaka kolona jedan od posljednjih dvanaest završenih mjeseci. Udio je zbir sati za klijente podijeljen zbirom raspoloživih sati, u cijelim procentima, a ne prosjek osoba. Osobe se računaju u odjelu u kojem su bile posljednjeg dana mjeseca. Sati koji još nisu odobreni prikazani su odvojeno gdje ih ima dovoljno osoba.
 
 Na početku svako vidi samo svoju iskorištenost, pa firma ovo prvo mora uključiti pod **Ko vidi podatke o osobama**. Potrebno je i pravo **Vidjeti iskorištenost drugih**, koje na početku nema nijedna uloga. Ko vodi odjel, taj odjel vidi i bez njega. Gdje osim vas manje od 3 osobe imaju sate za klijente, piše **premalo osoba**, a isto piše i kod drugog odjela ako bi se iz njega mogao izračunati skriveni. Ko upravlja postavkama ovdje unosi **cilj u postocima** za firmu ili odjel, a na stranici **Ko vidi podatke o osobama** mijenja da li se prikazuju pojedinačne osobe.
+
+<!-- help: Controlling::Dashboard, Controlling::Arrange -->
+## Složite vlastiti pregled
+
+**Početna strana** je ista za sve i pokazuje šta vas danas čeka. **Pregled** je vaša vlastita strana pored nje, s brojkama koje najčešće gledate: koliko je projekat donio, koliko je sati uneseno, koliko je tim bio zauzet. Pokazuje samo brojke koje su već u Projektracku i nijednu ne mijenja. To nije knjigovodstvo: za brojke iz faktura pogledajte **Rezultat perioda**, a za jedan projekat njegovu stranu.
+
+1. Na početnoj strani izaberite **Složi vlastiti pregled** (potreban je modul Kontroling).
+2. Dajte mu naziv i dodajte kartice. Nude se samo brojke koje smijete vidjeti. Upitnik na kartici kaže šta brojka broji.
+3. Za svaku karticu izaberite prikaz (broj, grafikon po mjesecima ili mala tabela), period, da li važi za sve ili za jedan projekat ili klijenta, i širinu. **Ovaj mjesec** se pomjera sam.
+4. Karticu pomjerate strelicama, ili tipkama sa strelicama kada je kartica označena. Pregled ima najviše 12 kartica, a pregleda možete imati 10.
+5. **Otvaraj ga umjesto početne strane** ga čini prvom stranom koju vidite. Početna strana ostaje jednu karticu dalje. **Kao na početku** uklanja sve vaše preglede.
+
+Svaka kartica se računa iznova za onoga ko gleda, s pravima u tom trenutku. Ako izgubite pravo, kartice jednostavno nema, a vraća se s pravom. **Nije poznato** znači da nešto nedostaje, na primjer unos bez cijene, i nikada ne znači nulu. Iznosi u dvije valute se nikada ne sabiraju. Pogled na podatke pojedinačnih osoba se bilježi, kao i na svakoj drugoj strani.

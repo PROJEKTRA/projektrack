@@ -393,3 +393,16 @@ A delivery note lowers the stock of its lines that were taken from such an item,
 Open **Timesheet** > **Utilization** > **Utilization of teams**. Each row is a department or the whole company, each column one of the last twelve months that are over. The share is the sum of the hours for customers divided by the sum of the available hours, in whole percent, not the average of the people. People count in the department they were in on the last day of the month. Hours not approved yet are drawn apart where enough people have some.
 
 At the start everybody sees only their own utilization, so your company first has to switch this on under **Who sees figures of people**. You also need the right **See the utilization of others**, which no role has at the start. Who leads a department sees this one without it. Where fewer than 3 people other than you have hours for customers the cell says **too few people**, and so does another department when the hidden one could be worked out from it. Who manages the settings enters a **target in percent** for the company or a department here, and changes on **Who sees figures of people** whether single people are shown.
+
+<!-- help: Controlling::Dashboard, Controlling::Arrange -->
+## Put your own dashboard together
+
+The **start page** is the same for everybody and shows what waits for you today. A **dashboard** is a page of your own beside it, with the figures you look at most: what a project earned, how many hours were booked, how busy the team was. It only shows figures that are in Projektrack already and changes none of them. It is not the bookkeeping: for figures of invoices see **Result of the period**, for one project see its own page.
+
+1. On the start page select **Put a dashboard together** (needs the module Controlling).
+2. Give it a name and add cards. Only figures you may see are offered. The question mark on a card says what the figure counts.
+3. Choose for each card how it is shown (number, chart by month or small table), for which period, for everything or for one project or customer, and how wide it is. **This month** moves on by itself.
+4. Move a card with the arrows, or with the arrow keys once the card is selected. A dashboard has at most 12 cards, and you can have 10 dashboards.
+5. **Open it in place of the start page** makes it the first page you see. The start page stays one tab away. **As at the beginning** removes all your dashboards again.
+
+Every card is counted again for whoever looks, with the rights of that moment. If you lose a right, the card is simply gone; it comes back with the right. **Not known** means something is missing, for example an entry without a rate, and never means zero. Amounts in two currencies are never added up. Looking at figures of single people is written down, as on every other page.
