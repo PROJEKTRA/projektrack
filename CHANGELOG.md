@@ -6,6 +6,94 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+## [0.35.0] „Lavanda“ - unreleased
+
+Follows 0.29.0 and carries 0.30.0 to 0.34.0.
+
+### Added
+
+- Products (Business edition, new module): a product gathers projects of several teams under one name and one person, counts in points, sizes, hours or tasks, and can be closed and opened again. A project works for one product (S-1932, S-1939). REST: `GET` and `POST /api/v1/products`, `GET` and `PUT /api/v1/products/{product}`, `PUT /api/v1/products/{product}/closed` and `/projects`, `GET /api/v1/products/{product}/tasks`.
+- Releases of a product with tasks and epics of several projects. A release that goes out asks where open tasks go and keeps how it stood; it can be opened again the same day, or dropped (S-1933, S-2067). REST: `/api/v1/products/{product}/releases`, `PUT .../releases/{release}/tasks`, `PUT` and `DELETE .../released` and `.../dropped`.
+- The work of a release from day to day, all work and finished work, what is left, a table, and an estimated end from the pace of the last four weeks (S-1943). REST: `GET .../releases/{release}/progress`.
+- Notes of a release made from its finished tasks, for each language of the company, in versions; with AI, where it is on, as a proposal a person takes over (S-2065). REST: `GET` and `PUT .../releases/{release}/notes`, `POST .../notes/proposal` and `.../notes/published`.
+- Initiatives, which gather epics and tasks of several projects, with days, a person and 90 days to take a deletion back (S-2063). REST: `/api/v1/products/{product}/initiatives`, `PUT .../items`, `.../place`, `.../outside`.
+- Goals of a product in two levels; the progress is counted from the work of their initiatives, and a closed goal keeps it (S-2061). REST: `/api/v1/products/{product}/goals`, `PUT .../goals/{goal}/closed`.
+- A roadmap of one product or of all, over months and quarters, and as now, next and later in lanes, with mouse, finger and keyboard (S-1934, S-1935). REST: `GET /api/v1/products/roadmap`.
+- A roadmap to read by a link: only what is marked for outside, with the fields that were chosen, an end and a password on wish, after a preview of the very page (S-1937). REST: `/api/v1/products/roadmap/shares`, `POST .../shares/preview`, `DELETE .../shares/{share}`.
+- One backlog over all projects of a product, in one order, with the state of each task (new, in talks, ready), and the way to take the order over into the projects (S-1938). REST: `GET /api/v1/products/{product}/backlog`, `GET`, `PUT` and `DELETE .../backlog/order`, `PUT .../backlog/{issue}/place` and `/refinement`.
+- Ideas of a product with votes, files, similar ideas while typing and the customers who asked. An answer goes to colleagues in the program and by mail to the contacts that are chosen (S-1941, S-2072). An idea becomes a task, an epic or an initiative, and both show each other (S-2073). REST: `/api/v1/products/{product}/ideas`, `GET .../ideas/similar`, `/contacts` and `.../ideas/{idea}/audience`, `POST` and `DELETE .../vote`, `PUT .../state`, `POST`, `PUT` and `DELETE .../work`.
+
+## [0.34.0] „Kantarion“ - not released separately (included in 0.35.0)
+
+### Added
+
+- Plan and actual of a whole project at the top of its page: approved hours of the planned ones, percent complete, cost, income and margin for who may see them, with what is missing named instead of guessed (S-1917). Expenses nobody passes on count as cost from a day the company sets.
+- Earned value and forecast of a project (Business edition, new module Controlling): earned value, cost and time index, hours and cost at completion, in hours only for who may not see cost (S-1918). REST: `GET /api/v1/controlling/projects/{project}/earned-value`.
+- The own utilization: how much of the available time was booked and how much of it went to customers (S-1919). REST: `GET /api/v1/timesheets/utilization`.
+- The utilization of departments and of the company for the last twelve finished months, in whole percent, with a target and only with enough people. It starts switched off: a company decides on one page whether teams or single people are shown, everybody in it is told, and a look at a single person is written down and shown to that person (S-2036, S-2037). REST: `GET /api/v1/timesheets/utilization/teams` and `/looks`, `PUT /api/v1/timesheets/utilization/targets`, `GET` and `PUT /api/v1/timesheets/privacy`.
+- One list of all figures of projects and time with unit, meaning and formula, to read by project, customer, person or month (S-2044, S-2046). REST: `GET /api/v1/figures` and `/figures/values`.
+- The first and the last day of a person in the company; hours to work count between them in the team calendar, in sprints and in the utilization. Overtime counts as before (S-2034).
+- One place that adds amounts of several currencies, each converted once with its rate (S-2033).
+
+## [0.33.0] „Različak“ - not released separately (included in 0.35.0)
+
+### Added
+
+- A second look: from an amount the company sets, a quote goes out and an invoice, a cancellation or a credit note is issued only after a second person approved it. Nobody approves what they wrote or changed. Off until an amount is set (S-1890, S-1891). REST: `POST /api/v1/quotes/{quote}/looks`, `POST /api/v1/invoices/{invoice}/looks`, each with `/{look}` for the answer, which an app cannot give.
+- Rules for quotes, for projects and own fields of tasks, for drafts and cancellations of invoices, for absences and for approved time, and three conditions for every rule: when it happened, the role of who did it, and the contract of the project (S-1885 to S-1888).
+- Advanced automation (Business edition): keep a value for later steps, go on after a decided approval, and draft a quote (S-1889, S-1892).
+- Rules of the company can run as a service account that belongs to nobody. It cannot sign in, needs no license and has only the roles it was given (Business edition, S-2006). REST: `/api/v1/automation-accounts`, `PUT /api/v1/automation/{rule}/runs-as`.
+- One log of what all rules did, and a rule tried on something that happened in the last 30 days, with the value each condition found (S-2013, S-2015). REST: `GET /api/v1/automation/runs` and `/events`, `POST /api/v1/automation/try/count`.
+
+### Changed
+
+- Removing the contact of a customer also takes the name and the address out of rules, their runs and approvals; an approval is deleted a year after its answer (S-1783, S-1889).
+- Runs of a rule are shown by the rule as it was then, so project leads do not see those of older versions they could not have read. An approval asked for before the update gives rules an empty subject (S-1889, S-2013).
+
+## [0.32.0] „Kamilica“ - not released separately (included in 0.35.0)
+
+### Added
+
+- Service desk with a portal for customers (Business edition, new module). Contacts of a customer get a free account, send requests with forms of the kind they choose, add files, and read and answer their own requests, or all of the customer where that is allowed (S-1893 to S-1895, S-1970, S-1973 to S-1975, S-1981, S-1990, S-1991). REST: `GET /api/v1/service-desk/customers/{company}`, `POST .../contacts/{contact}`, `PATCH` and `DELETE .../accounts/{account}`, `GET` and `PUT /api/v1/service-desk/settings`, `/settings/kinds`, `PUT .../settings/statuses`.
+- A request is worked on as a task, with internal notes and replies the customer reads. The company says in which project and work package the requests of a customer land (S-1896, S-1971, S-1993, S-1994). REST: `GET /api/v1/service-desk/requests/{item}`, `POST .../messages`, `.../place`, `.../files/{file}/task`, `PUT /api/v1/service-desk/customers/{company}/place`.
+- Queues, taking a request, going through a queue with the keyboard, entering a request after a call, search, kept views and an export (S-1897, S-1972, S-1979). REST: `GET` and `POST /api/v1/service-desk/requests`, `GET .../requests/export`, `POST .../requests/{item}/take`, `/api/v1/service-desk/queues`.
+- Hours of service with time zone and public holidays, and targets for the first reply and the solution by priority, for all, for a customer or for a contract, with the time left, a warning and a miss (S-1899, S-1900). REST: `/api/v1/service-desk/settings/hours`, `/settings/targets`. The scheduler runs `projektrack:servicedesk:clocks` every minute.
+- Time booked on a request goes to the work package, the service report and the invoice (S-1905). REST: `POST /api/v1/service-desk/requests/{item}/time`.
+- Customers say in the portal that a request is solved, or not (S-1996).
+- The data of a contact from the portal in the file for that person, and its removal, also with an outside person or a prospect whose time is over (S-1982).
+
+## [0.31.0] „Visibaba“ - not released separately (included in 0.35.0)
+
+### Added
+
+- Installing on a page, without a command line: a code from a file, the checks of the server, database, mail, tables, the key for backups, the scheduler and the company. The page then closes for good (S-1874, S-1875).
+- New versions and security notices from a list the maker signed, off until an administrator switches it on; the request says nothing about the installation. A release is checked before it is used (S-1876, S-1877). `php artisan projektrack:update:check`; setting `RELEASE_LIST_URL`.
+- The update on the page for plain hosting with MariaDB, MySQL or SQLite. When a step fails, the version before runs again with its data; for 24 hours one can go back by hand, which deletes everything entered since (S-1878 to S-1880). `php artisan projektrack:update:back`.
+- A new key of the application while people work: `php artisan projektrack:key:rotate` writes every encrypted value and the hashes of bank accounts anew (S-1881, S-1882).
+- Sign-in only from the networks of the company, for people, guests and apps, not for customers in the portal. Way out for the operator: `SIGN_IN_ADDRESSES=off` (S-1883). REST: `GET` and `PUT /api/v1/sign-in-networks`.
+- Own addresses for help, legal notice, privacy and terms. With the Enterprise edition or the add-on for the own brand, the line of the maker can be hidden (S-1884).
+- What so far only the pages could do, by API: projects, members, work packages and the plan as a file (S-1867, S-1868); months, corrections, comments, files and watching of tasks (S-1869); settings, brand, languages, own account, notifications, system check, license, bank accounts, statements, exports and more (S-1870 to S-1873). REST: `POST /api/v1/projects`, `/projects/{project}/members`, `/work-packages`, `/kickoff`, `/plan/export`; `/api/v1/timesheets/periods`, `POST /api/v1/timesheets/entries/{entry}/corrections`; `PUT /api/v1/tasks/{issue}/watch`; `PUT /api/v1/settings/{component}`, `/api/v1/brand`, `/languages`, `/me`, `/notifications`, `/doctor`, `/license`; `POST /api/v1/bank/accounts`, `GET /api/v1/invoices/accounting/export`, `GET /api/v1/invoices/{invoice}/xml`, `GET /api/v1/absences/overtime/export`, `DELETE /api/v1/users/{user}`.
+- Docker: limits of memory, processors and processes for each part, images named by digest, IPv6 with the file `compose.ipv6.yaml`, and `setup.sh --release`, which checks the signature of the image (S-1949, S-1950).
+
+### Changed
+
+- Docker: the database and the cache run without any right and cannot write to their file system. The repaired web server, database and cache come only with the files of each release, so `deploy/docker/` and `deploy/edge/` are copied after every update (S-1949).
+- A Word template with hidden text, or with text in a header or footer that is switched off, is refused (S-1947).
+
+### Fixed
+
+- A price in the step of a rule that drafts an invoice, and a budget, are read as the person writes amounts. What cannot be read is refused; a rule from before with such a price is marked and drafts nothing until it is saved again (S-1944).
+- A quote goes out only as it was seen: when the customer, the data of the company, the tax or the total changed meanwhile, nothing is sent and the page names what changed. An answer counts for the version that was looked at. An invoice from a quote says when the tax differs (S-1946).
+- A Word report keeps its links to places in the document, and holds only what the document leads to (S-1947).
+- After a change of `APP_KEY` by hand, bank accounts and remembered payers were no longer found; `projektrack:key:rotate --values-only` repairs it (S-1882).
+
+### Security
+
+- A report from a Word template gave out text, headers, pictures and links that no page shows, also from a template saved before. They are left out now (S-1947).
+- Limits by address count a network of /64 over IPv6 as one visitor, so the limit of wrong passwords cannot be passed with another address each time (S-1950).
+- The system check warns when visitors arrive with the address of the gateway of Docker (S-1950).
+- The finished Docker stack is looked at from outside before each release, and its images are checked every week (S-1949, S-1951).
+
 ## [0.30.0] „Đurđevak“ - 2026-12-28
 
 ### Added
