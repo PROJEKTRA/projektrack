@@ -15,6 +15,7 @@ import {
     Building2,
     CalendarCheck,
     CalendarDays,
+    CalendarRange,
     ChartColumn,
     Clock,
     CloudDownload,
@@ -150,6 +151,16 @@ export function useMainNav() {
                           group: 'work' as const,
                           href: '/products',
                           icon: Package,
+                      },
+                  ]
+                : []),
+            ...(anywhere.includes('planning.view')
+                ? [
+                      {
+                          title: t('planning:capacity.title'),
+                          group: 'work' as const,
+                          href: '/planning',
+                          icon: CalendarRange,
                       },
                   ]
                 : []),
