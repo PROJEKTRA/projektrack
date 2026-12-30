@@ -293,24 +293,10 @@ final readonly class Capacity
         foreach (array_keys($periods) as $i) {
             $behind = array_map(fn (array $list): array => array_values(array_filter($list, fn (string $id): bool => isset($hidden[$id]) && ($sums[$id][$i]['planned'] ?? 0) > 0 && ($free[$id][$i] ?? 0) > 0)), $in);
             $few = SmallGroups::hidden($behind, $this->privacy->least());
-            $cell = function (array $list, bool $few) use ($sums, $free, $i): array {
-                if ($few) {
-                    return ['state' => 'few'];
-                }
-                $planned = $available = 0;
-                foreach ($list as $id) {
-                    $planned += $sums[$id][$i]['planned'] ?? 0;
-                    $available += $free[$id][$i] ?? 0;
-                }
-                // The tens at once: rounded to whole percent first, 44.6 would become 50.
-                $tens = Utilization::share($planned, 10 * $available);
-
-                return ['state' => 'known', 'percent' => $tens === null ? null : 10 * $tens];
-            };
             foreach ($in as $group => $list) {
-                $cells[$group][] = $cell($list, in_array((string) $group, $few['groups'], true));
+                $cells[$group][] = $this->about($list, $i, $sums, $free, in_array((string) $group, $few['groups'], true));
             }
-            $cells[''][] = $cell($ids, $few['all']);
+            $cells[''][] = $this->about($ids, $i, $sums, $free, $few['all']);
         }
         $groups = [['department' => null, 'periods' => $cells[''] ?? []]];
         foreach ($names as $id => $name) {
@@ -320,6 +306,28 @@ final readonly class Capacity
         }
 
         return $groups;
+    }
+
+    /**
+     * @param  list<string>  $people
+     * @param  array<string, array<int, array{planned: int, ...}>>  $sums
+     * @param  array<string, list<int|null>>  $free
+     * @return array{state: 'known'|'few', percent?: int|null}
+     */
+    private function about(array $people, int $period, array $sums, array $free, bool $few): array
+    {
+        if ($few) {
+            return ['state' => 'few'];
+        }
+        $planned = $available = 0;
+        foreach ($people as $id) {
+            $planned += $sums[$id][$period]['planned'] ?? 0;
+            $available += $free[$id][$period] ?? 0;
+        }
+        // The tens at once: rounded to whole percent first, 44.6 would become 50.
+        $tens = Utilization::share($planned, 10 * $available);
+
+        return ['state' => 'known', 'percent' => $tens === null ? null : 10 * $tens];
     }
 
     /**
