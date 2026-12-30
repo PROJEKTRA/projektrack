@@ -13199,6 +13199,1544 @@
                 ]
             }
         },
+        "/api/v1/controlling/dashboards": {
+            "get": {
+                "operationId": "api.v1.controlling.dashboards.index",
+                "tags": [
+                    "controlling"
+                ],
+                "summary": "The dashboards of the token user beside the start page.",
+                "x-scope": "controlling:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "first"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "first": {
+                                                        "type": "boolean",
+                                                        "description": "Opens in place of the start page."
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "api.v1.controlling.dashboards.store",
+                "tags": [
+                    "controlling"
+                ],
+                "summary": "Put a dashboard together from up to 12 cards, in their order.",
+                "x-scope": "controlling:write",
+                "responses": {
+                    "201": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "name",
+                                    "cards"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "cards": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "required": [
+                                                "figure",
+                                                "form",
+                                                "size",
+                                                "period"
+                                            ],
+                                            "properties": {
+                                                "id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Of a card that is there already."
+                                                },
+                                                "figure": {
+                                                    "type": "string",
+                                                    "description": "A key of GET figures, or team_utilization."
+                                                },
+                                                "form": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "number",
+                                                        "chart",
+                                                        "table"
+                                                    ]
+                                                },
+                                                "size": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "small",
+                                                        "medium",
+                                                        "large"
+                                                    ]
+                                                },
+                                                "by": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The rows of a table: project, customer, person, month or department."
+                                                },
+                                                "of": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Only this one: \"project:<id>\", \"customer:<id>\" or \"department:<id>\"."
+                                                },
+                                                "period": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "this_week",
+                                                        "last_week",
+                                                        "this_month",
+                                                        "last_month",
+                                                        "this_quarter",
+                                                        "last_quarter",
+                                                        "this_year",
+                                                        "last_year",
+                                                        "last_12_months"
+                                                    ]
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "first": {
+                                        "type": "boolean",
+                                        "description": "Opens in place of the start page from now on."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "api.v1.controlling.dashboards.reset",
+                "tags": [
+                    "controlling"
+                ],
+                "summary": "As at the beginning: removes every own dashboard, so the start page opens again.",
+                "x-scope": "controlling:write",
+                "responses": {
+                    "204": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/controlling/dashboards/left": {
+            "get": {
+                "operationId": "api.v1.controlling.dashboards.left",
+                "tags": [
+                    "controlling"
+                ],
+                "summary": "Shared dashboards whose owner has left the company.",
+                "x-scope": "core:admin",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "owner"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "owner": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.settings.manage"
+            }
+        },
+        "/api/v1/controlling/dashboards/left/{dashboard}": {
+            "post": {
+                "operationId": "api.v1.controlling.dashboards.take_over",
+                "tags": [
+                    "controlling"
+                ],
+                "summary": "Take over a shared dashboard whose owner has left; it stays shared.",
+                "x-scope": "core:admin",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.settings.manage",
+                "parameters": [
+                    {
+                        "name": "dashboard",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            },
+            "delete": {
+                "operationId": "api.v1.controlling.dashboards.remove_left",
+                "tags": [
+                    "controlling"
+                ],
+                "summary": "Remove a shared dashboard whose owner has left.",
+                "x-scope": "core:admin",
+                "responses": {
+                    "204": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.settings.manage",
+                "parameters": [
+                    {
+                        "name": "dashboard",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
+        "/api/v1/controlling/dashboards/shared": {
+            "get": {
+                "operationId": "api.v1.controlling.dashboards.shared",
+                "tags": [
+                    "controlling"
+                ],
+                "summary": "Dashboards others share with the token user, of which the user may see at least one card.",
+                "x-scope": "controlling:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "owner",
+                                                    "beside",
+                                                    "first"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "owner": {
+                                                        "type": "string"
+                                                    },
+                                                    "beside": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "first": {
+                                                        "type": "boolean",
+                                                        "description": "Opens in place of the start page."
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/controlling/dashboards/{dashboard}": {
+            "get": {
+                "operationId": "api.v1.controlling.dashboards.show",
+                "tags": [
+                    "controlling"
+                ],
+                "summary": "An own dashboard, or one that is shared with the token user, with the values of its cards as the token user may see them now. A figure that needs a right or a scope the token lacks is not there. By person it has the user and those whose figures the company shows to the user (each look is written down).",
+                "x-scope": "controlling:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "name",
+                                        "cards"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "cards": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "figure",
+                                                    "name",
+                                                    "formula",
+                                                    "unit",
+                                                    "form",
+                                                    "size",
+                                                    "by",
+                                                    "of",
+                                                    "from",
+                                                    "to",
+                                                    "rows",
+                                                    "more",
+                                                    "too_large"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "figure": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "formula": {
+                                                        "type": "string"
+                                                    },
+                                                    "unit": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "minutes",
+                                                            "amount",
+                                                            "percent",
+                                                            "number"
+                                                        ],
+                                                        "description": "Amounts are minor units."
+                                                    },
+                                                    "form": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "number",
+                                                            "chart",
+                                                            "table"
+                                                        ]
+                                                    },
+                                                    "size": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "small",
+                                                            "medium",
+                                                            "large"
+                                                        ]
+                                                    },
+                                                    "by": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "of": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "The name of the one it is narrowed to."
+                                                    },
+                                                    "from": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date",
+                                                        "description": "Null for how things stand today."
+                                                    },
+                                                    "to": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date"
+                                                    },
+                                                    "rows": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "required": [
+                                                                "state",
+                                                                "value",
+                                                                "missing",
+                                                                "left_out"
+                                                            ],
+                                                            "properties": {
+                                                                "name": {
+                                                                    "type": "string"
+                                                                },
+                                                                "month": {
+                                                                    "type": "string",
+                                                                    "description": "YYYY-MM"
+                                                                },
+                                                                "currency": {
+                                                                    "type": "string"
+                                                                },
+                                                                "state": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "known",
+                                                                        "not_known",
+                                                                        "few"
+                                                                    ],
+                                                                    "description": "few: too few people stand behind it."
+                                                                },
+                                                                "value": {
+                                                                    "type": [
+                                                                        "integer",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "missing": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "left_out": {
+                                                                    "type": "integer",
+                                                                    "description": "Projects of the sum whose figure the user may not see."
+                                                                }
+                                                            }
+                                                        }
+                                                    },
+                                                    "more": {
+                                                        "type": "integer",
+                                                        "description": "Rows of a table that are not shown."
+                                                    },
+                                                    "too_large": {
+                                                        "type": "boolean",
+                                                        "description": "Too much to count at once."
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "dashboard",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            },
+            "put": {
+                "operationId": "api.v1.controlling.dashboards.update",
+                "tags": [
+                    "controlling"
+                ],
+                "summary": "Change an own dashboard: the cards sent take the place of those the token user can see. Keep the id of a card that stays.",
+                "x-scope": "controlling:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "dashboard",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "name",
+                                    "cards"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "cards": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "required": [
+                                                "figure",
+                                                "form",
+                                                "size",
+                                                "period"
+                                            ],
+                                            "properties": {
+                                                "id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Of a card that is there already."
+                                                },
+                                                "figure": {
+                                                    "type": "string",
+                                                    "description": "A key of GET figures, or team_utilization."
+                                                },
+                                                "form": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "number",
+                                                        "chart",
+                                                        "table"
+                                                    ]
+                                                },
+                                                "size": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "small",
+                                                        "medium",
+                                                        "large"
+                                                    ]
+                                                },
+                                                "by": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The rows of a table: project, customer, person, month or department."
+                                                },
+                                                "of": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Only this one: \"project:<id>\", \"customer:<id>\" or \"department:<id>\"."
+                                                },
+                                                "period": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "this_week",
+                                                        "last_week",
+                                                        "this_month",
+                                                        "last_month",
+                                                        "this_quarter",
+                                                        "last_quarter",
+                                                        "this_year",
+                                                        "last_year",
+                                                        "last_12_months"
+                                                    ]
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "first": {
+                                        "type": "boolean",
+                                        "description": "Opens in place of the start page from now on."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "api.v1.controlling.dashboards.destroy",
+                "tags": [
+                    "controlling"
+                ],
+                "summary": "Remove an own dashboard.",
+                "x-scope": "controlling:write",
+                "responses": {
+                    "204": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "dashboard",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
+        "/api/v1/controlling/dashboards/{dashboard}/beside": {
+            "put": {
+                "operationId": "api.v1.controlling.dashboards.beside",
+                "tags": [
+                    "controlling"
+                ],
+                "summary": "Put a shared dashboard beside the start page of the token user, make it the first page, or take it away from there.",
+                "x-scope": "controlling:write",
+                "responses": {
+                    "204": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "dashboard",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "beside",
+                                    "first"
+                                ],
+                                "properties": {
+                                    "beside": {
+                                        "type": "boolean"
+                                    },
+                                    "first": {
+                                        "type": "boolean"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/controlling/dashboards/{dashboard}/copy": {
+            "post": {
+                "operationId": "api.v1.controlling.dashboards.copy",
+                "tags": [
+                    "controlling"
+                ],
+                "summary": "Copy a shared dashboard into an own one, with the cards the token user may see. The copy stays when the other changes.",
+                "x-scope": "controlling:write",
+                "responses": {
+                    "201": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "dashboard",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
+        "/api/v1/controlling/dashboards/{dashboard}/shares": {
+            "get": {
+                "operationId": "api.v1.controlling.dashboards.shares",
+                "tags": [
+                    "controlling"
+                ],
+                "summary": "Who an own dashboard is shared with, and how many of them will not see which card.",
+                "x-scope": "controlling:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "with",
+                                        "without"
+                                    ],
+                                    "properties": {
+                                        "with": {
+                                            "type": "object",
+                                            "required": [
+                                                "everybody",
+                                                "departments",
+                                                "people"
+                                            ],
+                                            "properties": {
+                                                "everybody": {
+                                                    "type": "boolean",
+                                                    "description": "Everybody with an account of the company, without the portal."
+                                                },
+                                                "departments": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "people": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "without": {
+                                            "type": "object",
+                                            "required": [
+                                                "people",
+                                                "counted",
+                                                "cards"
+                                            ],
+                                            "properties": {
+                                                "people": {
+                                                    "type": "integer",
+                                                    "description": "Who gets it."
+                                                },
+                                                "counted": {
+                                                    "type": "integer"
+                                                },
+                                                "cards": {
+                                                    "type": "array",
+                                                    "description": "Cards some of those counted will not see; never who.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "required": [
+                                                            "name",
+                                                            "without"
+                                                        ],
+                                                        "properties": {
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "without": {
+                                                                "type": "integer"
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "controlling.share",
+                "parameters": [
+                    {
+                        "name": "dashboard",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            },
+            "put": {
+                "operationId": "api.v1.controlling.dashboards.share",
+                "tags": [
+                    "controlling"
+                ],
+                "summary": "Share an own dashboard: only its cards and filters, never a number. What is sent takes the place of what was; nothing in it ends sharing at once.",
+                "x-scope": "controlling:write",
+                "responses": {
+                    "204": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "controlling.share",
+                "parameters": [
+                    {
+                        "name": "dashboard",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "everybody",
+                                    "departments",
+                                    "people"
+                                ],
+                                "properties": {
+                                    "everybody": {
+                                        "type": "boolean",
+                                        "description": "Everybody with an account of the company, without the portal."
+                                    },
+                                    "departments": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "people": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/controlling/projects/{project}/earned-value": {
             "get": {
                 "operationId": "api.v1.controlling.earned_value",
@@ -13419,6 +14957,404 @@
                 "parameters": [
                     {
                         "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
+        "/api/v1/controlling/reports": {
+            "get": {
+                "operationId": "api.v1.controlling.reports.index",
+                "tags": [
+                    "controlling"
+                ],
+                "summary": "The fixed reports the token user may open.",
+                "x-scope": "controlling:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "key",
+                                                    "name",
+                                                    "about",
+                                                    "of"
+                                                ],
+                                                "properties": {
+                                                    "key": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "hours_by_project",
+                                                            "margin_by_customer",
+                                                            "utilization_by_month",
+                                                            "income_by_month"
+                                                        ]
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "about": {
+                                                        "type": "string"
+                                                    },
+                                                    "of": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        },
+                                                        "description": "What it can be narrowed to: project, customer."
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "controlling.view"
+            }
+        },
+        "/api/v1/controlling/reports/{report}": {
+            "get": {
+                "operationId": "api.v1.controlling.reports.show",
+                "tags": [
+                    "controlling"
+                ],
+                "summary": "A report as the token user may see it now (query: \"period\", a moving one such as last_quarter, or \"from\" and \"to\" as dates; \"of\" as \"customer:<id>\" or \"project:<id>\"). A column of a figure that needs a right or a scope the token lacks is not there. Too much to count at once is 422.",
+                "x-scope": "controlling:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "key",
+                                        "name",
+                                        "about",
+                                        "from",
+                                        "to",
+                                        "of",
+                                        "columns",
+                                        "rows",
+                                        "totals",
+                                        "notes"
+                                    ],
+                                    "properties": {
+                                        "key": {
+                                            "type": "string",
+                                            "enum": [
+                                                "hours_by_project",
+                                                "margin_by_customer",
+                                                "utilization_by_month",
+                                                "income_by_month"
+                                            ]
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "about": {
+                                            "type": "string"
+                                        },
+                                        "from": {
+                                            "type": "string",
+                                            "format": "date"
+                                        },
+                                        "to": {
+                                            "type": "string",
+                                            "format": "date"
+                                        },
+                                        "of": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "columns": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "name",
+                                                    "kind"
+                                                ],
+                                                "properties": {
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "kind": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "text",
+                                                            "minutes",
+                                                            "amount",
+                                                            "percent"
+                                                        ]
+                                                    },
+                                                    "beside": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "rows": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "cells",
+                                                    "currency"
+                                                ],
+                                                "properties": {
+                                                    "cells": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": [
+                                                                "string",
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "description": "One for each column. Null is not known, an empty text has nothing to say."
+                                                    },
+                                                    "currency": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Of the amounts of this row, which are minor units."
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "totals": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "cells",
+                                                    "currency"
+                                                ],
+                                                "properties": {
+                                                    "cells": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": [
+                                                                "string",
+                                                                "integer",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "description": "One for each column. Null is not known, an empty text has nothing to say."
+                                                    },
+                                                    "currency": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Of the amounts of this row, which are minor units."
+                                                    }
+                                                }
+                                            },
+                                            "description": "One for each currency; null while a part is not known."
+                                        },
+                                        "notes": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "controlling.view",
+                "parameters": [
+                    {
+                        "name": "report",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
+        "/api/v1/controlling/reports/{report}/file": {
+            "get": {
+                "operationId": "api.v1.controlling.reports.file",
+                "tags": [
+                    "controlling"
+                ],
+                "summary": "The same report as a file (query: also \"format\", xlsx with real numbers or pdf). Written to the audit log.",
+                "x-scope": "controlling:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string",
+                                    "contentMediaType": "application/pdf"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "controlling.view",
+                "parameters": [
+                    {
+                        "name": "report",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -14103,6 +16039,697 @@
                     }
                 },
                 "x-permission": "controlling.view"
+            }
+        },
+        "/api/v1/controlling/schedules": {
+            "get": {
+                "operationId": "api.v1.controlling.schedules.index",
+                "tags": [
+                    "controlling"
+                ],
+                "summary": "The schedules of the token user for reports by mail.",
+                "x-scope": "controlling:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "report",
+                                                    "only_for",
+                                                    "period",
+                                                    "file_format",
+                                                    "every",
+                                                    "weekday",
+                                                    "monthday",
+                                                    "at_time",
+                                                    "send_empty",
+                                                    "people",
+                                                    "next_at",
+                                                    "left_out",
+                                                    "last"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "report": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "hours_by_project",
+                                                            "margin_by_customer",
+                                                            "utilization_by_month",
+                                                            "income_by_month"
+                                                        ]
+                                                    },
+                                                    "only_for": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Only this one: \"customer:<id>\" or \"project:<id>\"."
+                                                    },
+                                                    "period": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "this_week",
+                                                            "last_week",
+                                                            "this_month",
+                                                            "last_month",
+                                                            "this_quarter",
+                                                            "last_quarter",
+                                                            "this_year",
+                                                            "last_year",
+                                                            "last_12_months"
+                                                        ],
+                                                        "description": "Counted from the day it is due."
+                                                    },
+                                                    "file_format": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "xlsx",
+                                                            "pdf"
+                                                        ],
+                                                        "description": "Only for reports without cost, margin or people; the others are opened in the program."
+                                                    },
+                                                    "every": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "week",
+                                                            "month",
+                                                            "workday3"
+                                                        ],
+                                                        "description": "workday3 is the third working day of a month."
+                                                    },
+                                                    "weekday": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "1 Monday to 7 Sunday, for week."
+                                                    },
+                                                    "monthday": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "1 to 31, for month; the last day in a shorter one."
+                                                    },
+                                                    "at_time": {
+                                                        "type": "string",
+                                                        "description": "HH:00 or HH:30 in the time of the company."
+                                                    },
+                                                    "send_empty": {
+                                                        "type": "boolean",
+                                                        "description": "Also a mail when nothing is in the period."
+                                                    },
+                                                    "people": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        },
+                                                        "description": "Accounts of the company; others than oneself need controlling.share."
+                                                    },
+                                                    "next_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date-time"
+                                                    },
+                                                    "left_out": {
+                                                        "type": "integer",
+                                                        "description": "People who get nothing now, as they may not open the report; never who."
+                                                    },
+                                                    "last": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "due_at": {
+                                                                "type": "string",
+                                                                "format": "date-time"
+                                                            },
+                                                            "sent": {
+                                                                "type": "integer"
+                                                            },
+                                                            "failed": {
+                                                                "type": "integer"
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "controlling.view"
+            },
+            "post": {
+                "operationId": "api.v1.controlling.schedules.store",
+                "tags": [
+                    "controlling"
+                ],
+                "summary": "Have a report sent by mail at fixed times, to each person with the own rights of that moment. Only to accounts of the company.",
+                "x-scope": "controlling:write",
+                "responses": {
+                    "201": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "controlling.view",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "report",
+                                    "period",
+                                    "file_format",
+                                    "every",
+                                    "at_time",
+                                    "send_empty",
+                                    "people"
+                                ],
+                                "properties": {
+                                    "report": {
+                                        "type": "string",
+                                        "enum": [
+                                            "hours_by_project",
+                                            "margin_by_customer",
+                                            "utilization_by_month",
+                                            "income_by_month"
+                                        ]
+                                    },
+                                    "only_for": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "Only this one: \"customer:<id>\" or \"project:<id>\"."
+                                    },
+                                    "period": {
+                                        "type": "string",
+                                        "enum": [
+                                            "this_week",
+                                            "last_week",
+                                            "this_month",
+                                            "last_month",
+                                            "this_quarter",
+                                            "last_quarter",
+                                            "this_year",
+                                            "last_year",
+                                            "last_12_months"
+                                        ],
+                                        "description": "Counted from the day it is due."
+                                    },
+                                    "file_format": {
+                                        "type": "string",
+                                        "enum": [
+                                            "xlsx",
+                                            "pdf"
+                                        ],
+                                        "description": "Only for reports without cost, margin or people; the others are opened in the program."
+                                    },
+                                    "every": {
+                                        "type": "string",
+                                        "enum": [
+                                            "week",
+                                            "month",
+                                            "workday3"
+                                        ],
+                                        "description": "workday3 is the third working day of a month."
+                                    },
+                                    "weekday": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "description": "1 Monday to 7 Sunday, for week."
+                                    },
+                                    "monthday": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "description": "1 to 31, for month; the last day in a shorter one."
+                                    },
+                                    "at_time": {
+                                        "type": "string",
+                                        "description": "HH:00 or HH:30 in the time of the company."
+                                    },
+                                    "send_empty": {
+                                        "type": "boolean",
+                                        "description": "Also a mail when nothing is in the period."
+                                    },
+                                    "people": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "description": "Accounts of the company; others than oneself need controlling.share."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/controlling/schedules/{schedule}": {
+            "put": {
+                "operationId": "api.v1.controlling.schedules.update",
+                "tags": [
+                    "controlling"
+                ],
+                "summary": "Change an own schedule.",
+                "x-scope": "controlling:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "controlling.view",
+                "parameters": [
+                    {
+                        "name": "schedule",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "report",
+                                    "period",
+                                    "file_format",
+                                    "every",
+                                    "at_time",
+                                    "send_empty",
+                                    "people"
+                                ],
+                                "properties": {
+                                    "report": {
+                                        "type": "string",
+                                        "enum": [
+                                            "hours_by_project",
+                                            "margin_by_customer",
+                                            "utilization_by_month",
+                                            "income_by_month"
+                                        ]
+                                    },
+                                    "only_for": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "Only this one: \"customer:<id>\" or \"project:<id>\"."
+                                    },
+                                    "period": {
+                                        "type": "string",
+                                        "enum": [
+                                            "this_week",
+                                            "last_week",
+                                            "this_month",
+                                            "last_month",
+                                            "this_quarter",
+                                            "last_quarter",
+                                            "this_year",
+                                            "last_year",
+                                            "last_12_months"
+                                        ],
+                                        "description": "Counted from the day it is due."
+                                    },
+                                    "file_format": {
+                                        "type": "string",
+                                        "enum": [
+                                            "xlsx",
+                                            "pdf"
+                                        ],
+                                        "description": "Only for reports without cost, margin or people; the others are opened in the program."
+                                    },
+                                    "every": {
+                                        "type": "string",
+                                        "enum": [
+                                            "week",
+                                            "month",
+                                            "workday3"
+                                        ],
+                                        "description": "workday3 is the third working day of a month."
+                                    },
+                                    "weekday": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "description": "1 Monday to 7 Sunday, for week."
+                                    },
+                                    "monthday": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "description": "1 to 31, for month; the last day in a shorter one."
+                                    },
+                                    "at_time": {
+                                        "type": "string",
+                                        "description": "HH:00 or HH:30 in the time of the company."
+                                    },
+                                    "send_empty": {
+                                        "type": "boolean",
+                                        "description": "Also a mail when nothing is in the period."
+                                    },
+                                    "people": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "description": "Accounts of the company; others than oneself need controlling.share."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "api.v1.controlling.schedules.destroy",
+                "tags": [
+                    "controlling"
+                ],
+                "summary": "Remove an own schedule, or with core.settings.manage one whose owner has left.",
+                "x-scope": "controlling:write",
+                "responses": {
+                    "204": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "controlling.view",
+                "parameters": [
+                    {
+                        "name": "schedule",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
+        "/api/v1/controlling/schedules/{schedule}/take-over": {
+            "post": {
+                "operationId": "api.v1.controlling.schedules.take_over",
+                "tags": [
+                    "controlling"
+                ],
+                "summary": "Take over a schedule whose owner has left; it goes on from the next time.",
+                "x-scope": "core:admin",
+                "responses": {
+                    "204": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.settings.manage",
+                "parameters": [
+                    {
+                        "name": "schedule",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
             }
         },
         "/api/v1/crm/companies": {

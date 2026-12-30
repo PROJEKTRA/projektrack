@@ -15,6 +15,7 @@ import {
     Handshake,
     ListChecks,
     Receipt,
+    SlidersHorizontal,
     TriangleAlert,
     Wallet,
 } from '@lucide/vue';
@@ -25,6 +26,7 @@ import DashboardActions from '@/components/DashboardActions.vue';
 import DashboardChart from '@/components/DashboardChart.vue';
 import DashboardEvents from '@/components/DashboardEvents.vue';
 import DashboardResult from '@/components/DashboardResult.vue';
+import DashboardTabs from '@/components/DashboardTabs.vue';
 import DashboardToday from '@/components/DashboardToday.vue';
 import { Button } from '@/components/ui/button';
 import { t } from '@/i18n/strings';
@@ -51,6 +53,12 @@ const props = defineProps<{
     tasks: InstanceType<typeof DashboardToday>['$props']['tasks'];
     news: InstanceType<typeof DashboardToday>['$props']['news'];
     events: InstanceType<typeof DashboardEvents>['$props']['events'];
+    /** Dashboards of the person beside this page (S-2048); null without them. */
+    boards?: {
+        boards: { name: string; href: string }[];
+        shared: string | null;
+        arrange: string | null;
+    } | null;
 }>();
 
 // The week page is offered where the person has the hours card, that is: the module is on and may be used.
@@ -142,14 +150,33 @@ defineOptions({
             <h1 class="text-3xl font-normal tracking-tight">
                 {{ $t('core:nav.dashboard') }}
             </h1>
-            <Button v-if="mayBook" as-child data-test="book-time">
-                <Link :href="TimesheetController.index()"
-                    ><Clock aria-hidden="true" />{{
-                        $t('core:dashboard.book_time')
-                    }}</Link
+            <div class="flex flex-wrap gap-2">
+                <Button
+                    v-if="boards?.arrange"
+                    as-child
+                    variant="outline"
+                    data-test="arrange"
                 >
-            </Button>
+                    <Link :href="boards.arrange"
+                        ><SlidersHorizontal aria-hidden="true" />{{
+                            $t('core:dashboard.arrange')
+                        }}</Link
+                    >
+                </Button>
+                <Button v-if="mayBook" as-child data-test="book-time">
+                    <Link :href="TimesheetController.index()"
+                        ><Clock aria-hidden="true" />{{
+                            $t('core:dashboard.book_time')
+                        }}</Link
+                    >
+                </Button>
+            </div>
         </div>
+
+        <DashboardTabs
+            v-if="boards && (boards.boards.length || boards.shared)"
+            :boards="boards"
+        />
 
         <DashboardActions :actions="actions" />
 

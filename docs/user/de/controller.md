@@ -396,6 +396,66 @@ Ein Lieferschein senkt den Bestand seiner Positionen, die aus einem solchen Eint
 
 Am Anfang sieht jeder nur die eigene Auslastung; die Firma muss dies also erst unter **Wer Zahlen von Personen sieht** einschalten. Sie brauchen außerdem das Recht **Auslastung anderer sehen**, das am Anfang keine Rolle hat. Wer eine Abteilung leitet, sieht diese auch ohne es. Wo außer Ihnen weniger als 3 Personen Stunden für Kunden haben, steht **zu wenige Personen**, ebenso bei einer anderen Abteilung, wenn sich die verborgene daraus berechnen ließe. Wer die Einstellungen verwaltet, trägt hier ein **Ziel in Prozent** für die Firma oder eine Abteilung ein und legt unter **Wer Zahlen von Personen sieht** fest, ob einzelne Personen gezeigt werden.
 
+<!-- help: Controlling::Dashboard Controlling::Arrange -->
+## Eigene Übersicht zusammenstellen
+
+Die **Startseite** ist für alle gleich und zeigt, was heute auf Sie wartet. Eine **Übersicht** ist eine eigene Seite daneben mit den Zahlen, die Sie am häufigsten ansehen: was ein Projekt eingebracht hat, wie viele Stunden erfasst wurden, wie ausgelastet das Team war. Sie zeigt nur Zahlen, die es in Projektrack schon gibt, und ändert keine davon. Sie ist keine Buchhaltung: Zahlen aus Rechnungen finden Sie unter **Ergebnis des Zeitraums**, ein einzelnes Projekt auf seiner Seite.
+
+1. Wählen Sie auf der Startseite **Eigene Übersicht zusammenstellen** (braucht das Modul Controlling).
+2. Geben Sie ihr einen Namen und fügen Sie Karten hinzu. Angeboten werden nur Zahlen, die Sie sehen dürfen. Das Fragezeichen auf der Karte sagt, was die Zahl zählt.
+3. Wählen Sie je Karte die Darstellung (Zahl, Diagramm nach Monaten oder kleine Tabelle), den Zeitraum, ob sie für alles oder für ein Projekt oder einen Kunden gilt, und die Breite. **Dieser Monat** wandert von selbst weiter.
+4. Verschieben Sie eine Karte mit den Pfeilen oder, wenn die Karte ausgewählt ist, mit den Pfeiltasten. Eine Übersicht hat höchstens 12 Karten, und Sie können 10 Übersichten haben.
+5. **Anstelle der Startseite öffnen** macht sie zur ersten Seite. Die Startseite bleibt einen Reiter entfernt. **Wie am Anfang** entfernt alle eigenen Übersichten wieder.
+
+Jede Karte wird für den, der hinsieht, neu gerechnet, mit den Rechten in diesem Moment. Verlieren Sie ein Recht, ist die Karte einfach weg; mit dem Recht kommt sie zurück. **Nicht bekannt** heißt, dass etwas fehlt, zum Beispiel ein Eintrag ohne Satz, und nie null. Beträge in zwei Währungen werden nie addiert. Der Blick auf Zahlen einzelner Personen wird festgehalten, wie auf jeder anderen Seite.
+
+<!-- help: Controlling::Share Controlling::Offered -->
+## Eine Übersicht teilen
+
+Teilen Sie eine Übersicht, wenn mehrere auf dieselbe Seite sehen sollen, zum Beispiel die Leitungen am Montag. Sie brauchen das Recht **Übersichten und Berichte teilen**.
+
+1. Öffnen Sie Ihre Übersicht und wählen Sie **Teilen**.
+2. Wählen Sie **Alle in der Firma**, Abteilungen oder Personen und speichern Sie. Darunter steht, wie viele sie erhalten und welche Karten einige davon wegen ihrer Rechte nicht sehen. Ihnen wird das nicht gesagt, und Sie erfahren nicht, wer es ist.
+3. **Freigabe beenden** nimmt sie allen anderen sofort weg.
+
+**Was geteilt wird und was nicht:** nur, welche Karten wo stehen. Nie eine Zahl. Jede Karte wird für den gerechnet, der hinsieht: Amra sieht vielleicht die Marge aller Projekte, Selma nur die erfassten Stunden ihrer eigenen. Niemand außerhalb der Firma, kein Kunde und kein Link kann sie öffnen.
+
+Wer eine Übersicht erhält, findet sie unter **Mit Ihnen geteilt** auf der Startseite, kann sie **neben die Startseite** legen, zuerst öffnen oder **kopieren**. Was Sie später ändern, ändert sich bei allen; eine Kopie bleibt, wie sie war. Hat der Besitzer die Firma verlassen, findet sie, wer die Einstellungen verwaltet, am selben Ort unter **Besitzer nicht mehr da** und übernimmt oder entfernt sie.
+
+<!-- help: Controlling::Reports -->
+## Einen Bericht als Tabelle oder PDF mitnehmen
+
+Öffnen Sie **Controlling-Berichte** im Menü. Eine Übersicht ist zum Ansehen, ein Bericht zum Mitnehmen: zur Steuerberatung, in eine Besprechung oder in die Ablage. Es ist kein Servicebericht für einen Kunden. Es gibt vier:
+
+| Bericht | Was er sagt | Was er nicht sagt |
+|---|---|---|
+| **Stunden nach Projekten** | erfasste, genehmigte und abrechenbare Stunden | ob sie auf einer Rechnung stehen |
+| **Marge nach Kunden** | was die Arbeit gebracht hat, minus was sie gekostet hat | den Gewinn: Miete und andere Kosten der Firma fehlen darin |
+| **Auslastung nach Monaten** | Ihre Stunden für Kunden von Ihren verfügbaren Stunden; für Abteilungen mit dem Recht, sie zu sehen | etwas über eine einzelne andere Person |
+| **Wert der Arbeit nach Monaten** | was genehmigte Arbeit in dem Monat wert ist, in dem sie getan wurde | die Rechnungen dieses Monats oder das erhaltene Geld |
+
+1. Wählen Sie den Bericht, den Zeitraum und, wo es angeboten wird, einen Kunden oder ein Projekt, dann **Anzeigen**.
+2. Wählen Sie **Tabelle (XLSX)** oder **PDF**. Die Datei enthält, was die Seite zeigt, für alles, was Sie sehen dürfen.
+
+In der Tabelle sind Beträge, Stunden und Prozente Zahlen, mit denen Sie weiterrechnen können. Ein Betrag hat seine Währung in der Spalte daneben, Stunden stehen zweimal da: als Zahl (1,50) und als Stunden und Minuten (1:30). Jede Währung hat ihre eigene Summe. Ein Feld, das nicht bekannt ist, ist **leer**, nie 0, und eine Zeile unter der Tabelle sagt, wie viele es sind. Spalten, die Sie nicht sehen dürfen, fehlen in der Datei. Jede Datei wird mit Ihrem Namen, dem Bericht und dem Zeitraum im Protokoll festgehalten.
+
+Beispiel: Demo d.o.o. hat im ersten Quartal 10.000,00 BAM gebracht und 4.460,00 BAM gekostet, also steht in der Marge 5.540,00 und daneben BAM.
+
+<!-- help: Controlling::Schedules -->
+## Berichte per E-Mail
+
+Ein Bericht kann von selbst kommen, zum Beispiel die Stunden der letzten Woche jeden Montag um 7:00.
+
+1. Öffnen Sie **Controlling-Berichte**, wählen Sie **Per E-Mail senden** und dann **Neuer Zeitplan**.
+2. Wählen Sie den Bericht, den Zeitraum, wann er kommt und wer ihn erhält. **Am dritten Arbeitstag des Monats** zählt Montag bis Freitag ohne Feiertage, damit späte Einträge dabei sind. Es gilt die Zeit der Firma.
+3. Speichern Sie. Die Liste zeigt das nächste Mal, das letzte Mal und wie viele zurzeit nichts erhalten, weil das Recht fehlt.
+
+**Wer was erhält:** Jeder erhält einen eigenen Bericht, in diesem Moment mit den eigenen Rechten erstellt. Derselbe Zeitplan kann Amra also 40 Projekte bringen und Selma drei. Wer das Recht verloren hat, erhält nichts und erfährt es nicht. Wählbar sind nur Konten der Firma; einen Bericht für einen Kunden senden Sie selbst.
+
+**Was in der E-Mail ist:** Stunden nach Projekten und Wert der Arbeit nach Monaten kommen als Datei. **Marge nach Kunden** und **Auslastung nach Monaten** kommen nur als Link, weil es um Kosten und Personen geht. Im Text der E-Mail steht nie ein Betrag.
+
+War der Server zu dieser Zeit aus, folgt eine E-Mail, für den Tag, für den sie gedacht war. Verlässt der Besitzer eines Zeitplans die Firma, wird nichts mehr gesendet: Wer die Einstellungen verwaltet, wird benachrichtigt und übernimmt oder entfernt ihn. Für andere brauchen Sie das Recht **Übersichten und Berichte teilen**; an sich selbst dürfen Sie ohne es senden.
+
 <!-- help: Controlling::Revenue -->
 ## Sehen, was abgerechnet ist und was abgerechnet werden kann
 
