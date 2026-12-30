@@ -34,7 +34,7 @@ it('explains every page in every language of the guides', function () {
                 expect($topic['html'])->not->toBe('')->not->toContain('Projektrack')->not->toContain('help:');
             }
         }
-        $order[$locale] = $topics->pluck('pages')->all();
+        $order[$locale] = $topics->map(fn (array $t): array => [$t['id'], $t['pages']])->all();
     }
     // The same chapters in the same order.
     expect($order['en'])->toBe($order['bs'])->and($order['de'])->toBe($order['bs']);
@@ -45,7 +45,8 @@ it('gives the guides to signed-in people in their language, without any other se
     $this->get('/help')->assertRedirect('/login');
     app()->forgetScopedInstances();
     $this->actingAs(User::factory()->withTwoFactor()->create(['locale' => 'en']))->getJson('/help')->assertOk()
-        ->assertJsonPath('guides.0.key', 'employee')->assertJsonPath('guides.0.topics.0.title', 'Set your password');
+        ->assertJsonPath('guides.0.key', 'terms')->assertJsonPath('guides.0.topics.0.id', 'way')
+        ->assertJsonPath('guides.1.key', 'employee')->assertJsonPath('guides.1.topics.0.title', 'Set your password')->assertJsonPath('guides.1.topics.0.id', null);
     expect(app(HelpLibrary::class)->folder('de-AT'))->toBe(base_path('docs/user/de'))
         ->and(app(HelpLibrary::class)->folder('fr'))->toBe(base_path('docs/user/en'))
         ->and(app(HelpLibrary::class)->folder('../../app'))->toBe(base_path('docs/user/en'));
