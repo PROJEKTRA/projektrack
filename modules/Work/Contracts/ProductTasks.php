@@ -34,6 +34,9 @@ interface ProductTasks
      */
     public function under(array $epicIds): array;
 
+    /** The epic of a task now; asks for no right. */
+    public function parent(string $id): ?string;
+
     /**
      * Tasks and epics of some projects by key or by words of the title, open ones first.
      *
@@ -66,9 +69,10 @@ interface ProductTasks
     public function reorder(string $projectId, array $ids, User $actor): array;
 
     /**
-     * The tasks and epics that are in a release themselves, and the tasks that are in it through their epic.
+     * The tasks and epics that are in a release themselves, and the tasks that are in it through their epic. At most
+     * 500 rows; "total" says how many there are.
      *
-     * @return list<Row>
+     * @return array{rows: list<Row>, total: int}
      */
     public function inRelease(string $releaseId, User $user): array;
 

@@ -9,7 +9,8 @@ namespace Modules\Work\Domain;
 
 /**
  * Places in an order as text, so something moves between two others without
- * touching them. Only digits and small letters, which every database sorts alike.
+ * touching them. Only digits and small letters: the column sorts by signs, also on a PostgreSQL database that has the
+ * rules of a language (migration sort_ranks_alike).
  */
 final class Rank
 {

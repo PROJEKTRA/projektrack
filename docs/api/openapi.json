@@ -50827,6 +50827,10 @@
                                                             ]
                                                         }
                                                     },
+                                                    "outside": {
+                                                        "type": "boolean",
+                                                        "description": "It has entries on shared roadmaps; its name is then changed only by who may share."
+                                                    },
                                                     "responsible": {
                                                         "type": [
                                                             "object",
@@ -51238,6 +51242,10 @@
                                                     "over": {
                                                         "type": "boolean",
                                                         "description": "The last day of its tasks is after the planned end."
+                                                    },
+                                                    "outside": {
+                                                        "type": "boolean",
+                                                        "description": "Shown on shared roadmaps. Title, days, state, column and goal are then changed only with product.roadmaps.share, and by an app only with product:share."
                                                     }
                                                 }
                                             }
@@ -52022,6 +52030,10 @@
                                                             "estimate"
                                                         ]
                                                     }
+                                                },
+                                                "outside": {
+                                                    "type": "boolean",
+                                                    "description": "It has entries on shared roadmaps; its name is then changed only by who may share."
                                                 },
                                                 "responsible": {
                                                     "type": [
@@ -53288,6 +53300,10 @@
                                                                 "type": "boolean"
                                                             }
                                                         }
+                                                    },
+                                                    "outside": {
+                                                        "type": "boolean",
+                                                        "description": "It can be read on shared roadmaps through one of its initiatives; its title is then changed only by who may share."
                                                     }
                                                 }
                                             }
@@ -53645,6 +53661,10 @@
                                                             "type": "boolean"
                                                         }
                                                     }
+                                                },
+                                                "outside": {
+                                                    "type": "boolean",
+                                                    "description": "It can be read on shared roadmaps through one of its initiatives; its title is then changed only by who may share."
                                                 }
                                             }
                                         },
@@ -56675,6 +56695,10 @@
                                                     "over": {
                                                         "type": "boolean",
                                                         "description": "The last day of its tasks is after the planned end."
+                                                    },
+                                                    "outside": {
+                                                        "type": "boolean",
+                                                        "description": "Shown on shared roadmaps. Title, days, state, column and goal are then changed only with product.roadmaps.share, and by an app only with product:share."
                                                     }
                                                 }
                                             }
@@ -57106,6 +57130,10 @@
                                                 "over": {
                                                     "type": "boolean",
                                                     "description": "The last day of its tasks is after the planned end."
+                                                },
+                                                "outside": {
+                                                    "type": "boolean",
+                                                    "description": "Shown on shared roadmaps. Title, days, state, column and goal are then changed only with product.roadmaps.share, and by an app only with product:share."
                                                 }
                                             }
                                         },
@@ -58512,6 +58540,10 @@
                                         "history"
                                     ],
                                     "properties": {
+                                        "total": {
+                                            "type": "integer",
+                                            "description": "How many tasks and epics there are; at most 500 are listed."
+                                        },
                                         "release": {
                                             "type": "object",
                                             "required": [
@@ -59456,7 +59488,8 @@
                             "schema": {
                                 "type": "object",
                                 "required": [
-                                    "texts"
+                                    "texts",
+                                    "saved_at"
                                 ],
                                 "properties": {
                                     "texts": {
@@ -59465,6 +59498,13 @@
                                         "additionalProperties": {
                                             "type": "string"
                                         }
+                                    },
+                                    "saved_at": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "saved_at of the draft the text was made from; null when there was none. Refused when somebody saved another one since."
                                     },
                                     "tasks": {
                                         "type": "array",
@@ -59721,7 +59761,7 @@
                 "tags": [
                     "product"
                 ],
-                "summary": "Work in all and work done of a release for each day, in the measure of the product, from its start until today or until the day it went out. \"end\" is an estimate from the pace of the last four weeks; \"why\" says why there is none: early (less than two weeks of finished work), still (nothing was finished lately), done, or out.",
+                "summary": "Work in all and work done of a release for each day, in the measure of the product, from its start until today or until the day it went out. \"end\" is an estimate from the pace of the last four weeks; \"why\" says why there is none: early (less than two weeks of finished work), still (nothing was finished lately), bare (what is open has no estimate), done, out, or big (too many tasks: there are no days either).",
                 "x-scope": "product:read",
                 "responses": {
                     "200": {
@@ -60188,6 +60228,334 @@
                                         "type": "array",
                                         "items": {
                                             "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/products/{product}/releases/{release}/time": {
+            "get": {
+                "operationId": "api.v1.product.releases.time",
+                "tags": [
+                    "product"
+                ],
+                "summary": "What is still open in a release beside the time the team has from today, or from its start, until the planned day. With \"way\" hours: \"time\" is what the people in the projects of the product have in minutes, less public holidays and absences, and \"over\" is how much work there is too much (below 0: time left). With \"way\" sprints: \"average\" is what a sprint of the last three reached, \"needed\" how many the open work takes, \"left\" how many fit in until then. \"missing\" counts open tasks without an estimate, which are in no figure; \"fits\" is null when nobody can say. \"why\" says why nothing is compared: closed, no_day, past, few (fewer than two people behind it besides the reader), sizes or no_sprints. \"absences\" is false when the company does not keep them. \"shares\" is only there for who may manage products.",
+                "x-scope": "product:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "way",
+                                        "why",
+                                        "open",
+                                        "missing",
+                                        "fits"
+                                    ],
+                                    "properties": {
+                                        "way": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "why": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "from": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date"
+                                        },
+                                        "to": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date"
+                                        },
+                                        "unit": {
+                                            "type": "string"
+                                        },
+                                        "open": {
+                                            "type": "string"
+                                        },
+                                        "open_count": {
+                                            "type": "integer"
+                                        },
+                                        "missing": {
+                                            "type": "integer"
+                                        },
+                                        "time": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "over": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "people": {
+                                            "type": "integer"
+                                        },
+                                        "absences": {
+                                            "type": "boolean"
+                                        },
+                                        "average": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "needed": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "left": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "fits": {
+                                            "type": [
+                                                "boolean",
+                                                "null"
+                                            ]
+                                        },
+                                        "shares": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "percent"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "percent": {
+                                                        "type": "integer",
+                                                        "minimum": 0,
+                                                        "maximum": 100
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "product.view",
+                "parameters": [
+                    {
+                        "name": "product",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "release",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            },
+            "put": {
+                "operationId": "api.v1.product.releases.share",
+                "tags": [
+                    "product"
+                ],
+                "summary": "Say how much of their time people have for a release, in whole percent. Who is not named stays as it is; at first everybody has 100.",
+                "x-scope": "product:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "done"
+                                    ],
+                                    "properties": {
+                                        "done": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "product.manage",
+                "parameters": [
+                    {
+                        "name": "product",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "release",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "shares"
+                                ],
+                                "properties": {
+                                    "shares": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "required": [
+                                                "id",
+                                                "percent"
+                                            ],
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "percent": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "maximum": 100
+                                                }
+                                            }
                                         }
                                     }
                                 }

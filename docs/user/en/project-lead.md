@@ -249,8 +249,8 @@ Open a product, then **Goals**. A goal says what the product is to reach.
 
 1. Choose **Write a goal**: title, why, period and the person who is responsible. A goal can stand below another one; there are two levels.
 2. In an initiative choose the **Goal** it serves.
-3. The progress is the work done of all work of these initiatives, and of the goals below. Nobody types it. "No work yet" means that there is nothing to count, not 0 percent. Dropped initiatives do not count.
-4. **Close goal** says how it ended: reached, not reached or dropped, with one sentence why. The progress of that day is kept, and later changes to tasks do not change it. **Open again** counts anew.
+3. The progress is the work done of all work of these initiatives, and of the goals below. Nobody types it. "No work yet" means that there is nothing to count, not 0 percent. Dropped initiatives do not count. A dropped goal does not count in the goal above it.
+4. **Close goal** says how it ended: reached, not reached or dropped, with one sentence why. The progress of that day is kept, and later changes to tasks do not change it. **Open again** counts anew. Correcting how it ended keeps the progress of the day it was closed.
 
 <!-- help: Product::Initiatives Product::Initiative -->
 ## Gather epics of several teams under an initiative
@@ -259,7 +259,7 @@ An **epic** holds tasks of one project. An **initiative** is a large plan with e
 
 1. Choose **Create initiative** and give it a title, start, end and the person who is responsible.
 2. Choose **Add epics and tasks**. An epic counts with all its tasks, so a task of it cannot be added a second time.
-3. A task or epic is in one initiative at most. If it is in another one already, you are asked whether to move it.
+3. A task or epic is in one initiative at most. If it is in another one already, you are asked whether to move it. A task that gets an epic of another initiative moves there with it.
 4. The page shows how much of the work is done, and beside the planned days the first and the last day of the tasks. It says when the work goes on after the planned end.
 5. A deleted initiative can be brought back for 90 days. Its epics and tasks stay in any case.
 
@@ -281,12 +281,12 @@ Open a product, then **Roadmap**. The page **Products** has the roadmap of all p
 
 Open the roadmap and press **Share**. The button is there only for people who may share roadmaps.
 
-1. Tick the entries that may be shown outside. At first none is. The mark counts at once, also for links that are out already.
+1. Tick the entries that may be shown outside. At first none is. The mark counts at once, also for links that are out already. From then on only people who may share roadmaps can change what is read there: title, days, state, column and goal. Anybody who may manage products can still take the entry away.
 2. Choose what is shown besides the title: dates by quarter or by day, state, product, goal. At first nothing of it is on.
 3. The preview is the page of the customer, word for word. It never says that there are other entries.
 4. Enter who it is for, how many days the link holds and, if you want, a password. **Make link** shows the address once: copy it and send it.
 
-Below you see every link with its last visit and can withdraw it. A link also ends when the account of the person who made it is closed.
+Below you see every link with its last visit and can withdraw it. Withdrawing and unticking work also when the license has ended. A link also ends when the account of the person who made it is closed.
 
 <!-- help: Product::Backlog Product::Order -->
 ## Order one backlog over all projects of a product
@@ -317,7 +317,15 @@ The figures count tasks of the projects you may open. If your company shows whol
 
 **The release is out**: choose **Release**, enter the real day (today or earlier) and say where the open tasks go. The page keeps how much was done of all that was planned, and how many days it was later or earlier. Later changes to tasks do not change that. By mistake? On the same day **Take back** opens the release again, with or without the tasks that were moved, as long as no notes are published.
 
-**Work day by day**: the page of a release shows all work and the work done for each day, so new work is seen and not only finished work. **What is left** turns the picture round, **Table** shows the numbers. After two weeks of finished work the page estimates an end from the pace of the last four weeks. When the release is out, the picture stays as it was that day.
+**Work day by day**: the page of a release shows all work and the work done for each day, so new work is seen and not only finished work. **What is left** turns the picture round, **Table** shows the numbers. After two weeks of finished work the page estimates an end from the pace of the last four weeks. When the release is out, the picture stays as it was that day. If you enter an earlier day, it ends on that day. The pace counts only what was finished in these weeks. Without an estimate for the open tasks there is no estimated end. With more than 5,000 tasks the days are not drawn; the figures stay complete.
+
+**Work and time of the team**: while a release is still to come, its page compares the open work with the time the team has.
+
+- A product that counts in **hours** shows the hours of the people in its projects until the planned day, and how many are too much or left over. Working times, public holidays and approved absences are in it. Not in it is work for other projects.
+- **Set the time** says how much of their time each person has for this release. 0 means that the person does not work on it.
+- A product that counts in **points** or **tasks** shows how many sprints are needed at the pace of the last three, and how many are left.
+- Open tasks without an estimate are named and are in no figure. As long as there are some, the page never says that it fits.
+- Absences count as the average of the whole team, so nobody learns here who is away. With fewer than two people besides you there is no figure.
 
 <!-- help: Product::Notes -->
 ## Write the notes of a release
@@ -325,7 +333,7 @@ The figures count tasks of the projects you may open. If your company shows whol
 Open a release, then **Notes**.
 
 1. **Make a draft** puts the titles of finished tasks into groups: new, better, repaired. Keys, names of people, open tasks and tasks with the label "internal" are not in it. The company can choose another label in Settings.
-2. Make the sentences good and **Save draft**. If you make a draft again later, your text stays and what is new stands beside it.
+2. Make the sentences good and **Save draft**. If you make a draft again later, your text stays and what is new stands beside it. Read the draft before you publish: a title can say something that is not for customers. If somebody else saved the draft meanwhile, yours is not saved and theirs stays.
 3. Write the text for each language of the company. **Publish** names the ones that are missing; you can publish without them.
 4. A published version is kept as it is. A correction becomes version 2, and both can be read.
 

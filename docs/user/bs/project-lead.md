@@ -249,8 +249,8 @@ Otvorite proizvod, zatim **Ciljevi**. Cilj kaže šta proizvod treba postići.
 
 1. Izaberite **Napiši cilj**: naslov, zašto, razdoblje i odgovorna osoba. Cilj može stajati ispod drugog; postoje dva nivoa.
 2. U inicijativi izaberite **Cilj** kojem služi.
-3. Napredak je završeni posao od cijelog posla tih inicijativa i ciljeva ispod. Niko ga ne upisuje. "Još nema posla" znači da se nema šta brojati, a ne 0 posto. Odbačene inicijative se ne broje.
-4. **Zaključi cilj** kaže kako je završio: postignut, nije postignut ili se odustalo, uz jednu rečenicu zašto. Napredak tog dana se čuva i kasnije promjene zadataka ga ne mijenjaju. **Ponovo otvori** broji iznova.
+3. Napredak je završeni posao od cijelog posla tih inicijativa i ciljeva ispod. Niko ga ne upisuje. "Još nema posla" znači da se nema šta brojati, a ne 0 posto. Odbačene inicijative se ne broje. Odbačeni cilj ne ulazi u cilj iznad njega.
+4. **Zaključi cilj** kaže kako je završio: postignut, nije postignut ili se odustalo, uz jednu rečenicu zašto. Napredak tog dana se čuva i kasnije promjene zadataka ga ne mijenjaju. **Ponovo otvori** broji iznova. Ako ispravite kako je završio, ostaje napredak dana kada je zaključen.
 
 <!-- help: Product::Initiatives Product::Initiative -->
 ## Okupite epike više timova u inicijativu
@@ -259,7 +259,7 @@ Otvorite proizvod, zatim **Ciljevi**. Cilj kaže šta proizvod treba postići.
 
 1. Izaberite **Kreiraj inicijativu** i unesite naslov, početak, kraj i odgovornu osobu.
 2. Izaberite **Dodaj epike i zadatke**. Epik se broji sa svim svojim zadacima, pa se njegov zadatak ne može dodati još jednom.
-3. Zadatak ili epik je najviše u jednoj inicijativi. Ako je već u drugoj, stranica pita da li da ga premjesti.
+3. Zadatak ili epik je najviše u jednoj inicijativi. Ako je već u drugoj, stranica pita da li da ga premjesti. Zadatak koji dobije epik druge inicijative prelazi s njim u nju.
 4. Stranica pokazuje koliko je posla završeno, a pored planiranih dana i prvi i zadnji dan zadataka. Kaže i kad posao traje nakon planiranog kraja.
 5. Izbrisana inicijativa može se vratiti 90 dana. Njeni epici i zadaci u svakom slučaju ostaju.
 
@@ -281,12 +281,12 @@ Otvorite proizvod, zatim **Mapa puta**. Stranica **Proizvodi** ima mapu puta svi
 
 Otvorite mapu puta i pritisnite **Podijeli**. Dugme vide samo osobe koje smiju dijeliti mape puta.
 
-1. Označite stavke koje se smiju pokazati vani. Na početku nije nijedna. Oznaka važi odmah, i za linkove koji su već poslani.
+1. Označite stavke koje se smiju pokazati vani. Na početku nije nijedna. Oznaka važi odmah, i za linkove koji su već poslani. Od tada ono što se tamo čita (naslov, dane, stanje, kolonu i cilj) mijenjaju samo osobe koje smiju dijeliti mape puta. Ko smije upravljati proizvodima, i dalje može ukloniti stavku.
 2. Izaberite šta se vidi pored naslova: datumi po kvartalu ili danu, stanje, proizvod, cilj. Na početku ništa od toga nije uključeno.
 3. Pregled je stranica klijenta, riječ po riječ. Nikad ne kaže da postoje i druge stavke.
 4. Upišite za koga je link, koliko dana važi i, ako želite, lozinku. **Napravi link** pokazuje adresu jednom: kopirajte je i pošaljite.
 
-Ispod vidite svaki link s posljednjom posjetom i možete ga povući. Link prestaje i kad se zatvori račun osobe koja ga je napravila.
+Ispod vidite svaki link s posljednjom posjetom i možete ga povući. Povlačenje i skidanje oznake rade i kad je licenca istekla. Link prestaje i kad se zatvori račun osobe koja ga je napravila.
 
 <!-- help: Product::Backlog Product::Order -->
 ## Poredajte jedan backlog preko svih projekata proizvoda
@@ -317,7 +317,15 @@ Brojke broje zadatke projekata koje smijete otvoriti. Ako vaša firma prikazuje 
 
 **Izdanje je izašlo**: izaberite **Izdaj**, unesite stvarni dan (danas ili ranije) i recite gdje idu otvoreni zadaci. Stranica čuva koliko je završeno od svega planiranog i koliko dana je bilo kasnije ili ranije. Kasnije promjene zadataka to ne mijenjaju. Greškom? Isti dan **Vrati** ponovo otvara izdanje, sa zadacima koji su premješteni ili bez njih, dok bilješke nisu objavljene.
 
-**Posao iz dana u dan**: stranica izdanja pokazuje sav posao i završeni posao za svaki dan, pa se vidi i novi posao, a ne samo završeni. **Šta je ostalo** okreće sliku, **Tabela** pokazuje brojeve. Nakon dvije sedmice završenog posla stranica procjenjuje kraj prema tempu zadnje četiri sedmice. Kad je izdanje izašlo, slika ostaje kakva je bila tog dana.
+**Posao iz dana u dan**: stranica izdanja pokazuje sav posao i završeni posao za svaki dan, pa se vidi i novi posao, a ne samo završeni. **Šta je ostalo** okreće sliku, **Tabela** pokazuje brojeve. Nakon dvije sedmice završenog posla stranica procjenjuje kraj prema tempu zadnje četiri sedmice. Kad je izdanje izašlo, slika ostaje kakva je bila tog dana. Ako unesete raniji dan, slika završava tim danom. Tempo broji samo ono što je završeno u tim sedmicama. Bez procjene otvorenih zadataka nema procijenjenog kraja. Kod više od 5.000 zadataka dani se ne crtaju, a brojke ostaju potpune.
+
+**Posao i vrijeme tima**: dok izdanje tek dolazi, njegova stranica poredi otvoreni posao s vremenom koje tim ima.
+
+- Proizvod koji broji u **satima** pokazuje sate osoba u njegovim projektima do planiranog dana i koliko ih je previše ili koliko ostaje. U njima su radna vremena, praznici i odobrena odsustva. Posao za druge projekte nije u njima.
+- **Postavi vrijeme** kaže koliko svog vremena svaka osoba ima za ovo izdanje. 0 znači da osoba ne radi na njemu.
+- Proizvod koji broji u **bodovima** ili **zadacima** pokazuje koliko sprintova treba prema tempu zadnja tri i koliko ih je ostalo.
+- Otvoreni zadaci bez procjene su navedeni i nisu ni u jednoj brojci. Dok ih ima, stranica nikad ne kaže da stane.
+- Odsustva se računaju kao prosjek cijelog tima, pa niko ovdje ne saznaje ko je odsutan. Kad su osim vas manje od dvije osobe, nema brojke.
 
 <!-- help: Product::Notes -->
 ## Napišite bilješke o izdanju
@@ -325,7 +333,7 @@ Brojke broje zadatke projekata koje smijete otvoriti. Ako vaša firma prikazuje 
 Otvorite izdanje, zatim **Bilješke**.
 
 1. **Napravi nacrt** stavlja naslove završenih zadataka u grupe: novo, bolje, popravljeno. Oznaka zadatka, imena osoba, otvoreni zadaci i zadaci s oznakom "internal" nisu u njemu. Firma može u Postavkama izabrati drugu oznaku.
-2. Dotjerajte rečenice i izaberite **Sačuvaj nacrt**. Ako kasnije ponovo napravite nacrt, vaš tekst ostaje, a novo stoji pored njega.
+2. Dotjerajte rečenice i izaberite **Sačuvaj nacrt**. Ako kasnije ponovo napravite nacrt, vaš tekst ostaje, a novo stoji pored njega. Pročitajte nacrt prije objave: u naslovu može stajati nešto što nije za klijente. Ako je neko drugi u međuvremenu sačuvao nacrt, vaš se ne čuva, a njegov ostaje.
 3. Napišite tekst za svaki jezik firme. **Objavi** nabraja one koji nedostaju; možete objaviti i bez njih.
 4. Objavljena verzija ostaje kakva jeste. Ispravka postaje verzija 2, a obje se mogu čitati.
 

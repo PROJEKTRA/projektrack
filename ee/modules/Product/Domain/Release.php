@@ -30,10 +30,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonInterface|null $closed_at when somebody said that it is out
  * @property Kept|null $result how it stood then
  * @property array<string, Kept>|null $days its work day by day until then
+ * @property array<string, int>|null $shares person => percent of the time; who is missing has all of it for the release
  * @property CarbonInterface $created_at
  * @property array{to: string|null, ids: list<string>}|null $moved what was open and where it went
  */
-#[Fillable(['product_id', 'name', 'version', 'description', 'state', 'starts_on', 'planned_on', 'released_on', 'closed_at', 'result', 'moved', 'days'])]
+#[Fillable(['product_id', 'name', 'version', 'description', 'state', 'starts_on', 'planned_on', 'released_on', 'closed_at', 'result', 'moved', 'days', 'shares'])]
 class Release extends Model
 {
     use BelongsToTenant, HasUlids;
@@ -43,12 +44,16 @@ class Release extends Model
     /** States in which tasks can still be put in. */
     public const array OPEN = ['planned', 'in_progress'];
 
+    /** What a list of releases reads: all but the days, which can be long. */
+    public const array LISTED = ['id', 'product_id', 'name', 'version', 'description', 'state', 'starts_on', 'planned_on', 'released_on', 'closed_at', 'result', 'created_at'];
+
     public const array STATES = ['planned', 'in_progress', 'released', 'dropped'];
 
     /** Name and version, once where the name has the version in it. */
     public function label(): string
     {
-        return $this->version === null || str_contains($this->name, $this->version) ? $this->name : "{$this->name} {$this->version}";
+        // As a word of its own: "Release 11.4" does not say version 1.4.
+        return $this->version === null || preg_match('/(?<![\p{L}\p{N}])(?<![\p{L}\p{N}][.])'.preg_quote($this->version, '/').'(?![.]?[\p{L}\p{N}])/u', $this->name) === 1 ? $this->name : "{$this->name} {$this->version}";
     }
 
     public function open(): bool
@@ -58,6 +63,6 @@ class Release extends Model
 
     protected function casts(): array
     {
-        return ['starts_on' => 'date', 'planned_on' => 'date', 'released_on' => 'date', 'closed_at' => 'datetime', 'result' => 'array', 'moved' => 'array', 'days' => 'array'];
+        return ['starts_on' => 'date', 'planned_on' => 'date', 'released_on' => 'date', 'closed_at' => 'datetime', 'result' => 'array', 'moved' => 'array', 'days' => 'array', 'shares' => 'array'];
     }
 }

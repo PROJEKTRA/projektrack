@@ -250,8 +250,8 @@ Wer das Recht "Produkte ansehen" hat, sieht jedes Produkt. Von dessen Projekten 
 
 1. Wählen Sie **Ziel schreiben**: Titel, Warum, Zeitraum und verantwortliche Person. Ein Ziel kann unter einem anderen stehen; es gibt zwei Ebenen.
 2. Wählen Sie in einer Initiative das **Ziel**, dem sie dient.
-3. Der Fortschritt ist die erledigte von der gesamten Arbeit dieser Initiativen und der Ziele darunter. Niemand tippt ihn ein. "Noch keine Arbeit" heißt, dass es nichts zu zählen gibt, nicht 0 Prozent. Verworfene Initiativen zählen nicht.
-4. **Ziel abschließen** sagt, wie es ausging: erreicht, nicht erreicht oder verworfen, mit einem Satz warum. Der Fortschritt dieses Tages bleibt, spätere Änderungen an Vorgängen ändern ihn nicht. **Wieder öffnen** zählt neu.
+3. Der Fortschritt ist die erledigte von der gesamten Arbeit dieser Initiativen und der Ziele darunter. Niemand tippt ihn ein. "Noch keine Arbeit" heißt, dass es nichts zu zählen gibt, nicht 0 Prozent. Verworfene Initiativen zählen nicht. Ein verworfenes Ziel zählt nicht im Ziel darüber.
+4. **Ziel abschließen** sagt, wie es ausging: erreicht, nicht erreicht oder verworfen, mit einem Satz warum. Der Fortschritt dieses Tages bleibt, spätere Änderungen an Vorgängen ändern ihn nicht. **Wieder öffnen** zählt neu. Wer den Ausgang korrigiert, behält den Fortschritt des Tages, an dem das Ziel abgeschlossen wurde.
 
 <!-- help: Product::Initiatives Product::Initiative -->
 ## Epics mehrerer Teams in einer Initiative bündeln
@@ -260,7 +260,7 @@ Ein **Epic** hält Vorgänge eines Projekts zusammen. Eine **Initiative** ist ei
 
 1. Wählen Sie **Initiative anlegen** und geben Sie Titel, Beginn, Ende und die verantwortliche Person an.
 2. Wählen Sie **Epics und Vorgänge hinzufügen**. Ein Epic zählt mit allen seinen Vorgängen, deshalb lässt sich ein Vorgang daraus nicht noch einmal hinzufügen.
-3. Ein Vorgang oder Epic ist in höchstens einer Initiative. Ist er schon in einer anderen, fragt die Seite, ob er verschoben werden soll.
+3. Ein Vorgang oder Epic ist in höchstens einer Initiative. Ist er schon in einer anderen, fragt die Seite, ob er verschoben werden soll. Bekommt ein Vorgang ein Epic einer anderen Initiative, geht er mit ihm dorthin.
 4. Die Seite zeigt, wie viel der Arbeit erledigt ist, und neben den geplanten Tagen den ersten und letzten Tag der Vorgänge. Sie sagt auch, wenn die Arbeit über das geplante Ende hinausgeht.
 5. Eine gelöschte Initiative lässt sich 90 Tage lang zurückholen. Ihre Epics und Vorgänge bleiben in jedem Fall.
 
@@ -282,12 +282,12 @@ Die Seite eines Epics oder Vorgangs zeigt die Initiative, zu der er gehört.
 
 Öffnen Sie die Roadmap und drücken Sie **Teilen**. Den Knopf sehen nur Personen, die Roadmaps teilen dürfen.
 
-1. Kreuzen Sie die Einträge an, die man außen sehen darf. Am Anfang ist es keiner. Die Markierung zählt sofort, auch für Links, die schon draußen sind.
+1. Kreuzen Sie die Einträge an, die man außen sehen darf. Am Anfang ist es keiner. Die Markierung zählt sofort, auch für Links, die schon draußen sind. Ab dann ändern nur Personen, die Roadmaps teilen dürfen, was dort zu lesen ist: Titel, Tage, Stand, Spalte und Ziel. Wer Produkte verwalten darf, kann den Eintrag weiterhin wegnehmen.
 2. Wählen Sie, was neben dem Titel zu sehen ist: Termine nach Quartal oder Tag, Stand, Produkt, Ziel. Am Anfang ist nichts davon an.
 3. Die Vorschau ist die Seite des Kunden, Wort für Wort. Sie sagt nie, dass es andere Einträge gibt.
 4. Geben Sie ein, für wen der Link ist, wie viele Tage er gilt und, wenn Sie wollen, ein Passwort. **Link machen** zeigt die Adresse einmal: Kopieren und senden Sie sie.
 
-Darunter sehen Sie jeden Link mit dem letzten Besuch und können ihn zurückziehen. Ein Link endet auch, wenn das Konto der Person geschlossen wird, die ihn gemacht hat.
+Darunter sehen Sie jeden Link mit dem letzten Besuch und können ihn zurückziehen. Zurückziehen und Markierung wegnehmen gehen auch, wenn die Lizenz abgelaufen ist. Ein Link endet auch, wenn das Konto der Person geschlossen wird, die ihn gemacht hat.
 
 <!-- help: Product::Backlog Product::Order -->
 ## Ein Backlog über alle Projekte eines Produkts ordnen
@@ -318,7 +318,15 @@ Die Zahlen zählen Vorgänge der Projekte, die Sie öffnen dürfen. Zeigt Ihre F
 
 **Das Release ist draußen**: Wählen Sie **Veröffentlichen**, geben Sie den wirklichen Tag ein (heute oder früher) und sagen Sie, wohin die offenen Vorgänge gehen. Die Seite hält fest, wie viel von allem Geplanten erledigt war und um wie viele Tage es später oder früher kam. Spätere Änderungen an Vorgängen ändern das nicht. Aus Versehen? Am selben Tag öffnet **Zurücknehmen** das Release wieder, mit oder ohne die verschobenen Vorgänge, solange keine Notizen veröffentlicht sind.
 
-**Arbeit Tag für Tag**: Die Seite eines Releases zeigt die gesamte und die erledigte Arbeit für jeden Tag, so sieht man auch neue Arbeit und nicht nur erledigte. **Was übrig ist** dreht das Bild um, **Tabelle** zeigt die Zahlen. Nach zwei Wochen erledigter Arbeit schätzt die Seite ein Ende aus dem Tempo der letzten vier Wochen. Ist das Release draußen, bleibt das Bild, wie es an diesem Tag war.
+**Arbeit Tag für Tag**: Die Seite eines Releases zeigt die gesamte und die erledigte Arbeit für jeden Tag, so sieht man auch neue Arbeit und nicht nur erledigte. **Was übrig ist** dreht das Bild um, **Tabelle** zeigt die Zahlen. Nach zwei Wochen erledigter Arbeit schätzt die Seite ein Ende aus dem Tempo der letzten vier Wochen. Ist das Release draußen, bleibt das Bild, wie es an diesem Tag war. Geben Sie einen früheren Tag ein, endet es an diesem Tag. Das Tempo zählt nur, was in diesen Wochen erledigt wurde. Ohne Schätzung der offenen Vorgänge gibt es kein geschätztes Ende. Bei mehr als 5.000 Vorgängen werden die Tage nicht gezeichnet; die Zahlen bleiben vollständig.
+
+**Arbeit und Zeit des Teams**: Solange ein Release noch kommt, vergleicht seine Seite die offene Arbeit mit der Zeit, die das Team hat.
+
+- Ein Produkt, das in **Stunden** zählt, zeigt die Stunden der Personen in seinen Projekten bis zum geplanten Tag und wie viele zu viel sind oder übrig bleiben. Arbeitszeiten, Feiertage und genehmigte Abwesenheiten sind darin. Nicht darin ist Arbeit für andere Projekte.
+- **Zeit festlegen** sagt, wie viel ihrer Zeit jede Person für dieses Release hat. 0 heißt, dass die Person nicht daran arbeitet.
+- Ein Produkt, das in **Punkten** oder **Vorgängen** zählt, zeigt, wie viele Sprints beim Tempo der letzten drei nötig sind und wie viele noch bleiben.
+- Offene Vorgänge ohne Schätzung werden genannt und stecken in keiner Zahl. Solange es welche gibt, sagt die Seite nie, dass es passt.
+- Abwesenheiten zählen als Durchschnitt des ganzen Teams, so erfährt hier niemand, wer fehlt. Bei weniger als zwei Personen außer Ihnen gibt es keine Zahl.
 
 <!-- help: Product::Notes -->
 ## Die Notizen zu einem Release schreiben
@@ -326,7 +334,7 @@ Die Zahlen zählen Vorgänge der Projekte, die Sie öffnen dürfen. Zeigt Ihre F
 Öffnen Sie ein Release, dann **Notizen**.
 
 1. **Entwurf machen** setzt die Titel erledigter Vorgänge in Gruppen: neu, besser, repariert. Schlüssel, Namen von Personen, offene Vorgänge und Vorgänge mit dem Label "internal" sind nicht darin. Die Firma kann in den Einstellungen ein anderes Label wählen.
-2. Machen Sie die Sätze gut und wählen Sie **Entwurf speichern**. Machen Sie später noch einmal einen Entwurf, bleibt Ihr Text, und das Neue steht daneben.
+2. Machen Sie die Sätze gut und wählen Sie **Entwurf speichern**. Machen Sie später noch einmal einen Entwurf, bleibt Ihr Text, und das Neue steht daneben. Lesen Sie den Entwurf vor dem Veröffentlichen: In einem Titel kann etwas stehen, das nicht für Kunden ist. Hat inzwischen jemand anders den Entwurf gespeichert, wird Ihrer nicht gespeichert, und der andere bleibt.
 3. Schreiben Sie den Text für jede Sprache der Firma. **Veröffentlichen** nennt die fehlenden; Sie können auch ohne sie veröffentlichen.
 4. Eine veröffentlichte Version bleibt, wie sie ist. Eine Korrektur wird Version 2, und beide lassen sich lesen.
 

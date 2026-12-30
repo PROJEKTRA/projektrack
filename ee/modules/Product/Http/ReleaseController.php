@@ -44,15 +44,16 @@ class ReleaseController extends Screen
         return $this->show('Product::Releases', ['releases' => $plan->rows($model, $user)], ['product' => $access->heading($model), 'may' => ['manage' => $access->may($user, 'product.manage')]]);
     }
 
-    #[ApiOperation(summary: 'One release with its tasks and epics, as far as the token user may open them, and what changed in it. "release_id" of a task is null where the task is in the release through its epic.', scope: 'product:read', permission: 'product.view', response: ['type' => 'object', 'required' => ['release', 'tasks', 'history'], 'properties' => ['release' => self::ROW, 'tasks' => ['type' => 'array', 'items' => self::TASK], 'history' => self::HISTORY]], tag: 'product')]
+    #[ApiOperation(summary: 'One release with its tasks and epics, as far as the token user may open them, and what changed in it. "release_id" of a task is null where the task is in the release through its epic.', scope: 'product:read', permission: 'product.view', response: ['type' => 'object', 'required' => ['release', 'tasks', 'history'], 'properties' => ['total' => [...self::NUMBER, 'description' => 'How many tasks and epics there are; at most 500 are listed.'], 'release' => self::ROW, 'tasks' => ['type' => 'array', 'items' => self::TASK], 'history' => self::HISTORY]], tag: 'product')]
     public function release(Request $request, string $product, string $release, Access $access, ReleasePlan $plan, ProductTasks $tasks, History $history): Page|Response
     {
         $user = $this->currentUser($request);
         $model = $access->product($product, $user);
         $one = $plan->find($model, $release);
+        $in = $tasks->inRelease($one->id, $user);
 
         return $this->show('Product::Release', [
-            'release' => $plan->read($model, [$one], $user)[0], 'tasks' => $tasks->inRelease($one->id, $user), 'history' => $history->of($one->id, $user),
+            'release' => $plan->read($model, [$one], $user)[0], 'tasks' => $in['rows'], 'total' => $in['total'], 'history' => $history->of($one->id, $user),
         ], [
             'product' => $access->heading($model), 'may' => ['manage' => $access->may($user, 'product.manage'), 'tasks' => $access->mayAnywhere($user, 'work.edit')],
             'today' => Access::today(), 'undo' => $plan->closedToday($one) && ! ReleaseNotes::published($one), 'noted' => ReleaseNotes::published($one),

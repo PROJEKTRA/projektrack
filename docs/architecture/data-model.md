@@ -3410,7 +3410,7 @@ erDiagram
 | products, product_projects | Unique `(tenant_id, key)`; unique `(tenant_id, project_id)`: a project works for one product until S-2064. | 0.35 |
 | product_goals, product_initiatives | `horizon` = now, next, later. Goals in two levels. Initiatives are deleted softly for 90 days. | 0.35 |
 | product_initiative_items, product_backlog_items | Unique `(tenant_id, issue_id)`: a task is in one initiative and in one order at most. | 0.35 |
-| product_releases | Sums of a release that is out are kept in `result`, by project. | 0.35 |
+| product_releases | Sums of a release that is out are kept in `result`, by project. `shares` holds the percent of the time people have for it, only where it is not 100. | 0.35 |
 | product_release_notes | One row per version; the draft has no version. A published version does not change. | 0.35 |
 | product_ideas, product_idea_votes, product_idea_requests | Unique `(idea_id, user_id)`; public answer and internal note are two columns. Votes of contacts come with S-2071. | 0.35 |
 | product_events | History of initiatives, releases and ideas. | 0.35 |
