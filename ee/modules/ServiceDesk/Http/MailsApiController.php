@@ -57,9 +57,10 @@ class MailsApiController extends Controller
     }
 
     #[ApiOperation(summary: 'One mail with its text and files, what the mail server says about its sender, and the customers it may be from.', scope: 'servicedesk:read', permission: 'servicedesk.agent', response: ['type' => 'object', 'required' => ['id', 'status', 'body'], 'properties' => [
-        ...self::ROW, 'body' => self::TEXT, 'sender_check' => self::NONE, 'domain' => self::NONE, 'decided_at' => self::NONE, 'removed_on' => ['type' => ['string', 'null'], 'format' => 'date-time', 'description' => 'When it is removed if nobody decides.'],
+        ...self::ROW, 'body' => self::TEXT, 'sender_check' => ['type' => ['string', 'null'], 'description' => 'What the mail server says about the sender, only when it doubts: a good result can be written by who sends the mail.'], 'domain' => self::NONE, 'decided_at' => self::NONE, 'removed_on' => ['type' => ['string', 'null'], 'format' => 'date-time', 'description' => 'When it is removed if nobody decides.'],
         'held_back' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['name' => self::TEXT, 'why' => self::TEXT]], 'description' => 'Files that did not come through.'],
         'files' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'bytes' => ['type' => 'integer'], 'scanned' => ['type' => 'boolean']]]],
+        'known' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Names of the contacts of customers with this address: a block of the address stops their mails too.'],
         'candidates' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['company_id' => self::TEXT, 'company' => self::TEXT, 'contact_id' => self::TEXT, 'name' => self::TEXT]]],
     ]], tag: 'servicedesk')]
     public function show(Request $request, string $mail, MailReader $reader): JsonResponse

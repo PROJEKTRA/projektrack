@@ -122,7 +122,7 @@ function deskAccount(?array $roles = null, string $name = 'Service desk'): User
 }
 
 /** @param list<array{do: string, settings: array<string, mixed>}> $steps */
-function deskRule(array $steps, array $more = [], ?User $by = null): Rule
+function accountRule(array $steps, array $more = [], ?User $by = null): Rule
 {
     deskSends($by ?? test()->selma, 'POST', '/automation', ['name' => 'Support', 'project_id' => null, 'trigger' => 'work.created', 'on' => [], 'query' => '', 'steps' => $steps, ...$more])->assertSessionHasNoErrors()->assertRedirect();
     $rule = Rule::query()->sole();
@@ -242,7 +242,7 @@ it('makes five at most', function () {
 
 it('writes the account and the rule into the history', function () use ($raise) {
     $account = deskAccount();
-    $rule = deskRule($raise);
+    $rule = accountRule($raise);
     deskLends($rule, $account)->assertSessionHasNoErrors();
     $issue = deskTask();
     expect($issue->priority)->toBe('high')->and(Run::query()->sole()->status)->toBe('done');
@@ -253,7 +253,7 @@ it('writes the account and the rule into the history', function () use ($raise) 
 });
 
 it('goes on when the person who set it up leaves', function () use ($raise) {
-    $rule = deskRule($raise);
+    $rule = accountRule($raise);
     deskLends($rule, deskAccount());
     $this->selma->forceFill(['deactivated_at' => now()])->save();
     expect(deskTask()->priority)->toBe('high')->and($rule->refresh()->paused)->toBeNull();
@@ -261,14 +261,14 @@ it('goes on when the person who set it up leaves', function () use ($raise) {
 
 it('lets nobody use an account that may do more than they may', function () use ($raise) {
     $account = deskAccount();
-    $mine = deskRule([['do' => 'automation.notify', 'settings' => ['to' => ['owner'], 'text' => 'New']]], by: $this->emir);
+    $mine = accountRule([['do' => 'automation.notify', 'settings' => ['to' => ['owner'], 'text' => 'New']]], by: $this->emir);
     // Emir has no right to use accounts, Lena has it but may not change tasks.
     deskLends($mine, $account, $this->emir)->assertForbidden();
     deskLends($mine, $account, $this->lena)->assertForbidden();
     expect($mine->refresh()->runs_as_id)->toBeNull();
     deskSends($this->selma, 'DELETE', "/automation/{$mine->id}");
 
-    $rule = deskRule($raise);
+    $rule = accountRule($raise);
     deskLends($rule, $account)->assertSessionHasNoErrors();
     $change = ['name' => 'Taken over', 'project_id' => null, 'trigger' => 'work.created', 'on' => [], 'query' => '', 'version' => 1, 'steps' => [['do' => 'automation.notify', 'settings' => ['to' => [$this->amra->id], 'text' => 'More']]]];
     foreach ([$this->emir, $this->lena] as $who) {
@@ -295,7 +295,7 @@ it('lets nobody use an account that may do more than they may', function () use 
 
 it('keeps the account when somebody with all its rights changes the rule', function () use ($raise) {
     $account = deskAccount();
-    $rule = deskRule($raise);
+    $rule = accountRule($raise);
     deskLends($rule, $account);
     deskSends($this->amra, 'PUT', "/automation/{$rule->id}", ['name' => 'Better', 'project_id' => null, 'trigger' => 'work.created', 'on' => [], 'query' => '', 'version' => 1, 'steps' => $raise])->assertSessionHasNoErrors();
     expect($rule->refresh()->runs_as_id)->toBe($account->id)->and($rule->name)->toBe('Better');
@@ -307,7 +307,7 @@ it('keeps the account when somebody with all its rights changes the rule', funct
 });
 
 it('tells the administrators when the account may not do a step', function () use ($raise) {
-    $rule = deskRule($raise);
+    $rule = accountRule($raise);
     deskLends($rule, deskAccount());
     app(RoleManager::class)->revokePermissions($this->desk, ['work.edit']);
     app()->forgetScopedInstances();
@@ -320,7 +320,7 @@ it('tells the administrators when the account may not do a step', function () us
 
 it('keeps the steps closed while the account cannot be used', function () use ($raise) {
     $account = deskAccount();
-    $rule = deskRule($raise);
+    $rule = accountRule($raise);
     deskLends($rule, $account);
     app(TenantModules::class)->disable('automation_pro');
     app()->forgetScopedInstances();
@@ -338,7 +338,7 @@ it('keeps the steps closed while the account cannot be used', function () use ($
 });
 
 it('stands still without a license for business, says why, and can be given to a person', function () use ($raise) {
-    $rule = deskRule($raise);
+    $rule = accountRule($raise);
     deskLends($rule, deskAccount());
     DB::table('instance_licenses')->update(['is_active' => false]);
     app()->forgetInstance(InstanceLicense::class);
@@ -351,7 +351,7 @@ it('stands still without a license for business, says why, and can be given to a
 
 it('stands still when the account is deleted, and the name stays in the history', function () use ($raise) {
     $account = deskAccount();
-    $rule = deskRule($raise);
+    $rule = accountRule($raise);
     deskLends($rule, $account);
     $first = deskTask();
     deskSends($this->selma, 'DELETE', "/automation/accounts/{$account->id}")->assertSessionHasNoErrors();
@@ -363,14 +363,14 @@ it('stands still when the account is deleted, and the name stays in the history'
 it('is asked for nothing', function () {
     // Amra makes the task, so somebody else is asked (S-1909).
     $ask = [['do' => 'automation_pro.approve', 'settings' => ['subject' => 'Go?', 'who' => ['owner', $this->selma->id], 'mode' => 'all', 'days' => '2', 'then' => [], 'else' => []]]];
-    $rule = deskRule($ask);
+    $rule = accountRule($ask);
     deskLends($rule, deskAccount());
     deskTask();
     expect(Approval::query()->sole()->votes()->pluck('user_id')->all())->toBe([$this->selma->id]);
 });
 
 it('goes by the clock without a right to make rules', function () {
-    $rule = deskRule([['do' => 'automation.notify', 'settings' => ['to' => [$this->amra->id], 'text' => 'Morning']]], ['trigger' => 'automation_pro.schedule', 'on' => ['every' => 'day', 'time' => '08:00', 'weekday' => '', 'monthday' => '']]);
+    $rule = accountRule([['do' => 'automation.notify', 'settings' => ['to' => [$this->amra->id], 'text' => 'Morning']]], ['trigger' => 'automation_pro.schedule', 'on' => ['every' => 'day', 'time' => '08:00', 'weekday' => '', 'monthday' => '']]);
     deskLends($rule, deskAccount())->assertSessionHasNoErrors();
     $tenant = app(TenantContext::class)->current();
     $this->travel(1)->days();
@@ -381,7 +381,7 @@ it('goes by the clock without a right to make rules', function () {
 });
 
 it('tries a rule with the rights of the person, and starts it only for what they may see', function () {
-    $rule = deskRule([['do' => 'work.edit', 'settings' => ['priority' => 'high', 'due_in' => '', 'add_labels' => '', 'remove_labels' => '']]], ['trigger' => 'work.manual']);
+    $rule = accountRule([['do' => 'work.edit', 'settings' => ['priority' => 'high', 'due_in' => '', 'add_labels' => '', 'remove_labels' => '']]], ['trigger' => 'work.manual']);
     deskLends($rule, deskAccount());
     $issue = deskTask();
     // Emir sees the task and presses the button; the rule does what the account may.
@@ -410,12 +410,12 @@ it('knows no account of another company', function () {
     foreach ([['PUT', ['name' => 'x', 'roles' => [$this->desk->id]]], ['DELETE', []]] as [$method, $data]) {
         deskSends($this->selma, $method, "/automation/accounts/{$foreign->id}", $data)->assertNotFound();
     }
-    $rule = deskRule([['do' => 'automation.notify', 'settings' => ['to' => [$this->amra->id], 'text' => 'x']]]);
+    $rule = accountRule([['do' => 'automation.notify', 'settings' => ['to' => [$this->amra->id], 'text' => 'x']]]);
     deskLends($rule, $foreign)->assertNotFound();
 });
 
 it('lists, makes and changes accounts over the API, and lets a rule run as one', function () {
-    $rule = deskRule([['do' => 'automation.notify', 'settings' => ['to' => [$this->amra->id], 'text' => 'x']]]);
+    $rule = accountRule([['do' => 'automation.notify', 'settings' => ['to' => [$this->amra->id], 'text' => 'x']]]);
     app('auth')->forgetGuards();
     $this->flushSession();
     Sanctum::actingAs($this->selma->fresh(), ['automation:read', 'automation:write', 'automation_pro:read', 'automation_pro:write']);
@@ -430,7 +430,7 @@ it('lists, makes and changes accounts over the API, and lets a rule run as one',
 
 it('has a page for who may use accounts, and a choice on rules of the company', function () {
     $account = deskAccount();
-    $rule = deskRule([['do' => 'automation.notify', 'settings' => ['to' => [$this->amra->id], 'text' => 'x']]]);
+    $rule = accountRule([['do' => 'automation.notify', 'settings' => ['to' => [$this->amra->id], 'text' => 'x']]]);
     deskSends($this->selma, 'GET', '/automation/accounts')->assertInertia(fn (AssertableInertia $p) => $p->component('AutomationPro::Accounts', false)->where('accounts.0.name', 'Service desk')->where('accounts.0.may_change', true)->missing('accounts.0.email'));
     deskSends($this->lena, 'GET', '/automation/accounts')->assertInertia(fn (AssertableInertia $p) => $p->where('accounts.0.may_change', false));
     deskSends($this->emir, 'GET', '/automation/accounts')->assertForbidden();
@@ -448,7 +448,7 @@ it('has no session either, whatever it was made with (S-2006, review)', function
 
 it('asks for the account again while it switches or deletes a rule (S-2006, review)', function () {
     $account = deskAccount();
-    $rule = deskRule([['do' => 'automation.notify', 'settings' => ['to' => [$this->amra->id], 'text' => 'x']]]);
+    $rule = accountRule([['do' => 'automation.notify', 'settings' => ['to' => [$this->amra->id], 'text' => 'x']]]);
     app(Rules::class)->switch($rule, false, $this->selma);
     // Read before the other person let it run as the account.
     $seen = Rule::query()->findOrFail($rule->id);
@@ -473,7 +473,7 @@ it('holds the rule and the company while it counts and asks (S-2006, review)', f
 
         return $asked[0] ?? '';
     };
-    $rule = deskRule([['do' => 'automation.notify', 'settings' => ['to' => [$this->amra->id], 'text' => 'x']]]);
+    $rule = accountRule([['do' => 'automation.notify', 'settings' => ['to' => [$this->amra->id], 'text' => 'x']]]);
     expect($first(fn () => app(Accounts::class)->create('Bot', [$this->desk->id], $this->selma)))->toContain('from "tenants"')->toEndWith('for update')
         ->and($first(fn () => app(Rules::class)->switch($rule, true, $this->selma)))->toContain('from "automation_rules"')->toEndWith('for update')
         ->and($first(fn () => app(Rules::class)->delete($rule, $this->selma)))->toContain('from "automation_rules"')->toEndWith('for update');
@@ -481,7 +481,7 @@ it('holds the rule and the company while it counts and asks (S-2006, review)', f
 
 it('lets no connected app write or switch on what runs as an account (S-2006, review)', function () {
     $account = deskAccount();
-    $rule = deskRule([['do' => 'automation.notify', 'settings' => ['to' => [$this->amra->id], 'text' => 'x']]]);
+    $rule = accountRule([['do' => 'automation.notify', 'settings' => ['to' => [$this->amra->id], 'text' => 'x']]]);
     $app = app(OauthApps::class)->create('Planner', ['https://app.example.com/back'], ['automation:read', 'automation:write'], true, 60, $this->selma)['app'];
     app(RoleManager::class)->grant(Role::query()->where('key', 'admin')->firstOrFail(), ['core.api_tokens.manage']);
     $call = function (bool $byApp, string $method, string $path, array $data = []) use ($app, $rule): TestResponse {
@@ -538,7 +538,7 @@ it('does not let the author alone wave words of AI through where others are aske
     app()->forgetScopedInstances();
     app(RoleManager::class)->grant($this->desk, ['ai.use', 'ai.automate']);
     $account = deskAccount();
-    $rule = deskRule([
+    $rule = accountRule([
         ['do' => 'automation_pro.ai', 'settings' => ['way' => 'draft', 'text' => '{{task.title}}', 'about' => 'a reply', 'language' => '']],
         ['do' => 'automation_pro.approve', 'settings' => ['who' => [$this->selma->id, $this->amra->id], 'mode' => 'one', 'subject' => 'Send?', 'days' => '', 'then' => [], 'else' => []]],
     ]);

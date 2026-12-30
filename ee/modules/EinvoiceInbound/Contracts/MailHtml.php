@@ -58,7 +58,7 @@ final class MailHtml
     /** All words, also hidden ones, without marks of quotes: nothing is lost, and it takes no time. */
     private static function plainly(string $html): string
     {
-        $words = preg_replace('~<(script|style)\b.*?</\1\s*>~is', '', $html) ?? $html;
+        $words = preg_replace('~<(script|style)\b(?:[^<]++|<(?!/\1\s*>))*+(?:</\1\s*>|\z)~is', '', $html) ?? $html;
         $words = strip_tags((string) preg_replace('~<(?:br|/?(?:'.implode('|', self::BLOCKS).'))\b~i', "\n$0", (string) preg_replace('/\s+/', ' ', $words)));
 
         return trim((string) preg_replace(['/ *\n */', "/\n{3,}/"], ["\n", "\n\n"], html_entity_decode($words, ENT_QUOTES | ENT_HTML5, 'UTF-8')));

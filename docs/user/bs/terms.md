@@ -200,6 +200,32 @@ Svaki posao ide istim putem. Ne treba vam uvijek sve: uzmite ono što vašem pos
 
 **Primjer:** Emir u tri dana upisuje 8, 8 i 4 sata, ukupno 20 sati, i šalje sedmicu. Amra je odobrava.
 
+<!-- help: #planned Planning::Project -->
+## Šta su planirani sati?
+
+**Šta je to:** Planirani sati kažu ko treba raditi na radnom paketu, od kada do kada i koliko sati. Dio su izdanja Business.
+
+**Kada vam treba:** Prije početka posla, da niko ne dobije dva posla za istu sedmicu. Otvorite projekat i izaberite **Planirani sati**.
+
+**U čemu je razlika:** Planirani sati kažu šta neko treba uraditi, a radno vrijeme šta je uradio. Plan ne upisuje vrijeme i ništa ne košta.
+
+**Šta slijedi:** Osoba dobija obavijest. Pod **Kapacitet** vidite da li je sedmica prepuna.
+
+**Primjer:** Amra planira Emiru 20 sati od ponedjeljka do petka: 4:00 dnevno.
+
+<!-- help: #capacity Planning::Capacity -->
+## Šta je kapacitet?
+
+**Šta je to:** Kapacitet pokazuje koliko sati vaši ljudi imaju u sedmici i koliko ih je već planirano. Dio je izdanja Business.
+
+**Kada vam treba:** Prije nego što klijentu obećate rok. Otvorite **Kapacitet**.
+
+**U čemu je razlika:** Kapacitet gleda unaprijed, na planirane sate, a iskorištenost unazad, na upisane.
+
+**Šta slijedi:** Ako je u sedmici previše, pomjerite sate ili ih dajte drugoj osobi.
+
+**Primjer:** Emir u sedmici ima 40:00 sati, a 20:00 je planirano za Uzorak d.o.o. Slobodno je 20:00, pa Amra može obećati mrežu za petak.
+
 <!-- help: #expense Expenses::Expenses -->
 ## Šta je trošak?
 

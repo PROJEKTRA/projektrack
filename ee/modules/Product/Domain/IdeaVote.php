@@ -15,10 +15,13 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * One voice of a person for an idea.
  *
+ * @property string $id
  * @property string $idea_id
  * @property string $user_id
+ * @property string|null $company_id the customer of somebody who voted in the portal (S-2071)
+ * @property string|null $contact_id
  */
-#[Fillable(['idea_id', 'user_id'])]
+#[Fillable(['idea_id', 'user_id', 'company_id', 'contact_id'])]
 class IdeaVote extends Model
 {
     use BelongsToTenant, HasUlids;

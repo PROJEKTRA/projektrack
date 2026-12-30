@@ -10,12 +10,15 @@ import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/i18n/formats';
 import { edit as security } from '@/routes/security';
+import ClosedNote from '../../components/ClosedNote.vue';
 import PortalQuestion from '../../components/PortalQuestion.vue';
 import PublicBadge from '../../components/PublicBadge.vue';
 import type { PortalQuestion as Question } from '../../types';
 
 /** What a customer asked, the open requests first (S-1895). */
 const props = defineProps<{
+    /** Nothing new can be sent (S-1998). */
+    closed: boolean;
     /** What the company asks this person, from another module (S-2000). */
     questions: Question[];
     welcome: string;
@@ -160,7 +163,7 @@ const later = () =>
                     ></Button
                 >
             </template>
-            <Button v-if="hasCompany" as-child class="ms-auto"
+            <Button v-if="hasCompany && !closed" as-child class="ms-auto"
                 ><Link
                     :href="PortalController.create.url()"
                     data-test="new-request"
@@ -168,6 +171,7 @@ const later = () =>
                 ></Button
             >
         </div>
+        <ClosedNote v-if="closed" />
         <form
             v-if="requests.length > 0 || find"
             class="flex flex-wrap items-end gap-2"

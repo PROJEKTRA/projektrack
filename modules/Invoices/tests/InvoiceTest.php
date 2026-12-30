@@ -3111,17 +3111,44 @@ it('offers the dialog of a new invoice at once for who may write invoices (S-174
 
 it('says on a draft from time that its contract has a recurring invoice (S-1722)', function () {
     [$project, $employee] = billedProject();
-    $contract = Contract::query()->create(['project_id' => $project->id, 'number' => 'R-9', 'contract_type' => 'retainer', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0]);
+    $contract = Contract::query()->create(['project_id' => $project->id, 'number' => 'R-9', 'contract_type' => 'time_and_material', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0]);
     TimeEntry::query()->where('project_id', $project->id)->update(['contract_id' => $contract->id]);
     RecurringInvoice::query()->create(['company_id' => $this->company->id, 'contract_id' => $contract->id, 'title' => 'R-9', 'starts_on' => '2026-10-01', 'months' => 1, 'in_advance' => false, 'currency' => 'EUR', 'lines' => [freeLine('1', '500')], 'periods_done' => 0, 'created_by' => $this->controller->id]);
 
     $this->actingAs($this->controller)->post('/invoices/from-time', ['project_id' => $project->id, 'period_from' => '2026-10-01', 'period_to' => '2026-10-31'])->assertSessionHasNoErrors();
+    // The kind of the contract was corrected after the draft.
+    $contract->update(['contract_type' => 'retainer']);
     $draft = Invoice::query()->where('status', 'draft')->sole();
     $warnings = $this->get("/invoices/{$draft->id}")->inertiaProps('invoice.warnings');
 
     expect($warnings)->toContain(__('invoices:warning.recurring_contract', ['number' => 'R-9'], 'en'));
     RecurringInvoice::query()->delete();
     expect($this->get("/invoices/{$draft->id}")->inertiaProps('invoice.warnings'))->not->toContain(__('invoices:warning.recurring_contract', ['number' => 'R-9'], 'en'));
+});
+
+it('leaves hours of an agreed price out of a draft from time and says how many (S-1920)', function () {
+    [$project] = billedProject();
+    $contract = Contract::query()->create(['project_id' => $project->id, 'number' => 'F-1', 'contract_type' => 'fixed_price', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0]);
+    TimeEntry::query()->whereDate('work_date', '2026-10-05')->update(['contract_id' => $contract->id]);
+    $draft = app(Invoices::class)->draftFromTime($project->id, '2026-10-01', '2026-10-31', $this->controller);
+    $agreed = TimeEntry::query()->where('contract_id', $contract->id)->sole();
+    expect($draft->lines()->sum('minutes'))->toEqual(40)->and(InvoiceTime::query()->where('time_entry_id', $agreed->id)->exists())->toBeFalse()
+        ->and($this->actingAs($this->controller)->get("/invoices/{$draft->id}")->inertiaProps('invoice.warnings'))->toContain(__('invoices:warning.agreed_time', ['hours' => '0:20'], 'en'));
+    // Nothing else is left: it says why instead of an empty draft.
+    expect(fn () => app(Invoices::class)->draftFromTime($project->id, '2026-10-05', '2026-10-05', $this->controller))->toThrow(ValidationException::class, '0:20');
+});
+
+it('warns when corrected hours are taken off an invoice that has a credit note already (S-1920)', function () {
+    [$project] = billedProject();
+    $entry = TimeEntry::query()->orderBy('work_date')->firstOrFail();
+    $issued = app(Invoices::class)->draftFromTime($project->id, '2026-10-01', '2026-10-31', $this->controller);
+    $issued = app(Invoices::class)->finalizeUnseen($issued, $this->controller);
+    app(Timesheets::class)->correct($this->controller, $entry, 10, 'Too much');
+    $next = fn (): array => app(Invoices::class)->preview(app(Invoices::class)->draftFromTime($project->id, '2026-10-01', '2026-10-31', $this->controller))['warnings'];
+    expect($next())->not->toContain('correction_credited');
+    app(Invoices::class)->discard(Invoice::query()->where('status', 'draft')->sole(), $this->controller);
+    app(Invoices::class)->credit($issued->refresh(), [1 => 1_667], 'Ten minutes less', $this->controller);
+    expect($next())->toContain('correction_credited');
 });
 
 it('issues nothing for a seller in Bosnia and Herzegovina without the fiscal receipt number (accountant, 22.12.2026)', function () {

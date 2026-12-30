@@ -7,7 +7,8 @@
     "edition": "business",
     "vendor": "projektra",
     "requires": ["core", "crm", "projects", "timesheets", "rates"],
-    "permissions": ["controlling.view"],
+    "optional": ["invoices", "quotes"],
+    "permissions": ["controlling.view", "controlling.share"],
     "permission_info": {
         "controlling.view": {
             "needs": ["projects.view"],
@@ -15,8 +16,8 @@
         }
     },
     "role_defaults": {
-        "admin": ["controlling.view"],
-        "controller": ["controlling.view"]
+        "admin": ["controlling.view", "controlling.share"],
+        "controller": ["controlling.view", "controlling.share"]
     },
     "project_role_defaults": {
         "project_lead": ["controlling.view"]
@@ -25,6 +26,20 @@
         {
             "scope": "controlling:read",
             "label_string": "controlling:scopes.read"
+        },
+        {
+            "scope": "controlling:write",
+            "label_string": "controlling:scopes.write"
+        }
+    ],
+    "notifications": [
+        {
+            "type": "controlling.report",
+            "label_string": "controlling:schedule.notice_report"
+        },
+        {
+            "type": "controlling.schedule_stopped",
+            "label_string": "controlling:schedule.notice_stopped"
         }
     ]
 }

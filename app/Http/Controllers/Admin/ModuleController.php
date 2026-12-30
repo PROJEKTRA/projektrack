@@ -10,6 +10,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Licensing\EditionGate;
 use App\Modules\EditionNotLicensed;
+use App\Modules\LeavingNote;
 use App\Modules\ModuleManifest;
 use App\Modules\ModuleRegistry;
 use App\Modules\ModuleStillRequired;
@@ -35,11 +36,17 @@ class ModuleController extends Controller
     /**
      * The modules with their state; also the answer of the API.
      *
-     * @return list<array{key: string, name: string, description: string|null, enabled: bool, licensed: bool, plan: list<string>, needed_by: list<string>}>
+     * @return list<array{key: string, name: string, description: string|null, enabled: bool, licensed: bool, plan: list<string>, needed_by: list<string>, leaving: list<string>}>
      */
     public static function rows(ModuleRegistry $registry, TenantModules $modules, EditionGate $editions): array
     {
         $enabled = $modules->enabled();
+        $notes = [];
+        foreach (app()->tagged(LeavingNote::TAG) as $note) {
+            if ($note instanceof LeavingNote && in_array($note->module(), $enabled, true)) {
+                $notes[$note->module()][] = $note->text();
+            }
+        }
 
         return array_values(array_map(fn (ModuleManifest $m): array => [
             'key' => $m->key,
@@ -50,6 +57,8 @@ class ModuleController extends Controller
             // What switching on brings along, and who still needs it while on.
             'plan' => in_array($m->key, $enabled, true) ? [] : $modules->enablePlan($m->key),
             'needed_by' => $registry->dependentsOf($m->key, $enabled),
+            // Read before it is switched off.
+            'leaving' => array_values(array_filter($notes[$m->key] ?? [])),
         ], $registry->all()));
     }
 

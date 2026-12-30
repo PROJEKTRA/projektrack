@@ -56,6 +56,8 @@ test('a request goes from the portal to the task and its answer back', async ({
     await portal.locator('[name="password"]').press('Enter');
     await portal.waitForURL('**/portal');
     await fits(portal, 'portal-home');
+    await portal.goto('/portal/help');
+    await fits(portal, 'portal-help');
 
     await portal.goto('/portal/new');
     await portal.locator('[name="subject"]').fill('Printer does not print');
@@ -230,6 +232,7 @@ test('a request goes from the portal to the task and its answer back', async ({
     for (const [path, shot] of [
         ['/portal', 'rtl-home'],
         ['/portal/new', 'rtl-new'],
+        ['/portal/help', 'rtl-help'],
         ['/portal/requests/1001', 'rtl-request'],
     ]) {
         await portal.goto(path);

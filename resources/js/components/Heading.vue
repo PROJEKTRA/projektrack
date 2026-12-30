@@ -57,7 +57,14 @@ onBeforeUnmount(() => {
             :thing="about"
             class="relative -top-1.5 ms-1.5 align-middle"
         />
-        <p v-if="description" class="text-sm text-muted-foreground">
+        <!-- A title in a line keeps no distance below it: every page has the same height. -->
+        <p
+            v-if="description"
+            :class="[
+                'text-sm text-muted-foreground',
+                { 'mt-0.5': about && variant !== 'small' },
+            ]"
+        >
             {{ description }}
         </p>
     </header>

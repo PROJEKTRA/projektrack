@@ -6,7 +6,11 @@
 import { CircleAlert, CircleCheck, TriangleAlert } from '@lucide/vue';
 import { Badge } from '@/components/ui/badge';
 
-defineProps<{ health: 'green' | 'amber' | 'red' }>();
+defineProps<{
+    health: 'green' | 'amber' | 'red';
+    /** Something else than the budget made it so. */
+    other?: boolean;
+}>();
 
 /** A state has its colour and its icon, never the colour alone. */
 const looks = {
@@ -26,6 +30,10 @@ const looks = {
         :class="looks[health].colour"
     >
         <component :is="looks[health].icon" aria-hidden="true" />
-        {{ $t(`projects:health.${health}`) }}
+        {{
+            $t(
+                `projects:health.${health}${other && health !== 'green' ? '_other' : ''}`,
+            )
+        }}
     </Badge>
 </template>

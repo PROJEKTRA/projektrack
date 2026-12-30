@@ -63,7 +63,10 @@ it('lets a usual hour through, refuses the 11th request with the time when it go
 it('makes 20 requests of 300 mails of one machine, shows the rest as one group that goes with one yes, and delays nobody', function () {
     deskContact($this->demo, 'Tarik');
     mbBox();
-    mbArrive(...[...array_map(fn (int $n): string => mbMail("Alarm {$n}"), range(1, 300)), mbMail('Can you help?', from: 'Tarik Synthetic <tarik@example.com>'), mbMail('I am new', from: 'nina@example.com')]);
+    // In three checks: one alone ends after 40 seconds, which a slow machine needs for so many.
+    foreach (array_chunk([...array_map(fn (int $n): string => mbMail("Alarm {$n}"), range(1, 300)), mbMail('Can you help?', from: 'Tarik Synthetic <tarik@example.com>'), mbMail('I am new', from: 'nina@example.com')], 101) as $mails) {
+        mbArrive(...$mails);
+    }
     expect(ServiceRequest::query()->count())->toBe(21)->and(InboundMail::query()->where('status', 'waiting')->count())->toBe(281)->and(($this->told)('mails'))->toBe(1);
 
     $group = null;

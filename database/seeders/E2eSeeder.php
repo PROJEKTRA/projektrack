@@ -114,9 +114,14 @@ class E2eSeeder extends Seeder
         // Rules and service accounts of 0.33 (tests/e2e/rules.spec.ts), each user for one test.
         'p33' => ['email' => 'e2e-p33@example.test', 'secret' => 'RULESWITHOUTAMAN', 'locale' => 'bs'],
         'p33ar' => ['email' => 'e2e-p33ar@example.test', 'secret' => 'RULESFROMTHERIGH', 'locale' => 'ar'],
+        // Release 0.34: hours of people on a work package and the capacity by week (tests/e2e/planning.spec.ts).
+        'p34' => ['email' => 'e2e-p34@example.test', 'secret' => 'HOURSOFSOMEBODYA', 'locale' => 'bs'],
+        'p34ar' => ['email' => 'e2e-p34ar@example.test', 'secret' => 'HOURSFROMTHERIGH', 'locale' => 'ar'],
         // Release 0.35: a product from its goal to a shared roadmap, also from right to left.
         'p35' => ['email' => 'e2e-p35@example.test', 'secret' => 'PRODUCTWITHAGOAL', 'locale' => 'bs'],
         'p35ar' => ['email' => 'e2e-p35ar@example.test', 'secret' => 'PRODUCTFROMRIGHT', 'locale' => 'ar'],
+        // The first day of the service desk, and a draft of a reply (tests/e2e/service-start.spec.ts).
+        'deskstart' => ['email' => 'e2e-deskstart@example.test', 'secret' => 'FIRSTDAYOFDESKAA', 'locale' => 'bs'],
         // What is what (tests/e2e/what-is-what.spec.ts, S-2116).
         'what' => ['email' => 'e2e-what@example.test', 'secret' => 'WHATISTHISTHINGA', 'locale' => 'bs'],
         'whatar' => ['email' => 'e2e-whatar@example.test', 'secret' => 'WHATFROMTHERIGHT', 'locale' => 'ar'],
@@ -271,7 +276,7 @@ class E2eSeeder extends Seeder
             TimeEntry::query()->create(['user_id' => $users['status']->id, 'project_id' => $status->id, 'work_package_id' => $statusPackage->id, 'work_date' => now()->startOfMonth()->subDays(9)->toDateString(), 'duration_minutes' => 45, 'billable_minutes' => 45, 'description' => 'Open entry', 'status' => 'draft']);
 
             // Somebody who can book on the project enters expenses (S-0999).
-            foreach (['flow', 'p30photo'] as $key) {
+            foreach (['flow', 'p30photo', 'p34', 'p34ar'] as $key) {
                 ProjectMember::query()->create(['project_id' => $project->id, 'user_id' => $users[$key]->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_member')->firstOrFail()->id]);
             }
 
@@ -388,7 +393,7 @@ class E2eSeeder extends Seeder
         ], sodium_crypto_sign_secretkey($pair)));
         app()->forgetScopedInstances();
 
-        foreach (['ai', 'einvoice_inbound', 'command_window', 'automation', 'automation_pro', 'product', 'signoff', 'dunning'] as $module) {
+        foreach (['ai', 'einvoice_inbound', 'command_window', 'automation', 'automation_pro', 'product', 'planning', 'signoff', 'dunning'] as $module) {
             app(TenantModules::class)->enable($module);
         }
         // The model of the assistant is a small server inside its test (tests/e2e/assistant.spec.ts).
@@ -397,6 +402,7 @@ class E2eSeeder extends Seeder
         UseCaseSetting::query()->create(['use_case' => 'command_window.command', 'enabled' => true, 'provider_id' => $model->id, 'categories' => ['commands']]);
         UseCaseSetting::query()->create(['use_case' => 'command_window.document', 'enabled' => true, 'provider_id' => $model->id, 'categories' => ['documents', 'commands']]);
         UseCaseSetting::query()->create(['use_case' => 'command_window.picture', 'enabled' => true, 'provider_id' => $model->id, 'categories' => ['pictures']]);
+        UseCaseSetting::query()->create(['use_case' => 'servicedesk.reply', 'enabled' => true, 'provider_id' => $model->id, 'categories' => ['texts']]);
         // A contact of the customer who has set a password already, and the project for requests (S-1893, S-1994).
         app(TenantModules::class)->enable('servicedesk');
         $contact = Contact::query()->where('email_normalized', self::CONTACT_EMAIL)->sole();
@@ -410,7 +416,7 @@ class E2eSeeder extends Seeder
         DB::table('service_inbound_mails')->insert(array_diff_key($row(['mailbox_id' => (string) Str::ulid(), 'uid' => 1, 'status' => 'waiting', 'reason' => 'unknown', 'email' => 'nina.with.a.rather.long.address@somewhere-else.example.test', 'arrived_at' => now(),
             'sender' => Crypt::encryptString('Nina Nova'), 'subject' => Crypt::encryptString('A question about the scanner'), 'body' => Crypt::encryptString("Hello,\nthe scanner is slow since Monday.\nNina")]), ['company_id' => true]));
 
-        foreach (['dunning', 'signoff', 'product', 'automation_pro', 'automation', 'command_window', 'einvoice_inbound', 'ai', 'servicedesk'] as $module) {
+        foreach (['dunning', 'signoff', 'planning', 'product', 'automation_pro', 'automation', 'command_window', 'einvoice_inbound', 'ai', 'servicedesk'] as $module) {
             app(TenantModules::class)->disable($module);
         }
         DB::table('instance_licenses')->update(['is_active' => false]);

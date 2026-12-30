@@ -1099,6 +1099,12 @@ erDiagram
 | client_roundings | Unique `(tenant_id, company_id)`; null is as the company, whose rule is a setting (`projects.rounding_minutes`, `projects.minimum_minutes`). On `contracts` null is as the client. The rule that counted is frozen on `time_entries` at the first approval (S-1836). Always rounded up. | 0.27 |
 | time_entry_changes | Minutes that came to or went from a day after it was over: `project_id`, `cell`, `place`, `work_date`, `minutes`, `entered_at`, `changed_at`. `cell` is a hash of person, work package, day and job role, `place` the same without the job role (S-2041, null in older rows), by which changes are added up: they name nobody, but who knows the ids can work it out, so the rows count as personal data. No text and no reason. Goes with the project and with the data reset (S-1848). | 0.28 |
 | utilization_targets | Unique `(tenant_id, scope)`; `scope` is the id of a department or `company`. `percent` is the target of the share of hours for customers, 1 to 100; no row means no target (S-2036). | 0.34 |
+| controlling_dashboards | Dashboards a person put together: `owner_id`, `name`, `cards` as JSON (id, figure, form, size, rows, filter, period). No value is kept: every card is counted for who looks. Checked against the list of figures on saving and again on reading (S-2048). | 0.34 |
+| controlling_dashboard_uses | Unique `(tenant_id, user_id, dashboard_id)`; the dashboards a person has beside the start page, `first` opens in place of it. Goes with the dashboard and the person (S-2048). | 0.34 |
+| controlling_schedules | A report by mail at fixed times (S-1924): report, filter, period, file, when. `at_time` is the time of the company, `next_at` UTC and null while it stands still. No figure. | 0.34 |
+| controlling_schedule_people | Who gets it; unique per schedule and person. Only accounts of the company. | 0.34 |
+| controlling_deliveries | One report for one person at one time: unique `(tenant_id, schedule_id, user_id, due_at)`, status `queued`, `sent`, `empty`, `left_out`, `failed`; kept 90 days. | 0.34 |
+| controlling_dashboard_shares | Who may look at a dashboard besides its owner: `user_id`, `department_id`, or neither for everybody of the company. Asked at every look; goes with the dashboard, the person and the department (S-1922). | 0.34 |
 | service_categories | Unique `(tenant_id, key)`; a row only once the company changed the list, what ships is in the code. `rate_class` goes to the invoice lines made from time. | 0.27 |
 | contract_role_quotas | Unique `(tenant_id, contract_id, job_role_id, period)`; without a job role the hours of the whole contract for a month or quarter (S-1908), of which `RoleQuotas::put()` keeps one each; `period` = month, quarter, term. `told` = first day of a period to the highest percentage told for it. The job role is kept while a row names it (S-1841). | 0.28 |
 | contract_budget_alerts | Unique `(tenant_id, contract_id, budget, threshold_pct)`, `budget` = hours, money (notices), hours_rules, money_rules (automation): each alert fires once. | 0.9 |
@@ -1106,7 +1112,7 @@ erDiagram
 | milestones | | 0.9 (list), 1.0 (Gantt) |
 | plan_dependencies | Unique `(tenant_id, project_id, predecessor, successor)`, both as `type:id` (package, milestone, issue; no foreign key, what is gone is left out); cycle check in the domain. FS, SS, FF, SF with lead/lag in calendar days, as a plan knows days and no hours. Nothing is moved by a dependency before 1.2; one that does not hold is marked. | 1.0 |
 | baselines, baseline_items | Immutable once captured. | 1.2 |
-| resource_assignments | Capacity planning per period. | 1.2 |
+| planning_allocations, planning_days | Built 30.12.2026 (S-1926): hours of a person on a work package from a first to a last day, in all (`minutes`) or as entered for each week (`minutes_per_week`), tentative or confirmed, with the minutes of each day as they were spread when somebody saved them. Nothing moves them later. `user_id` is null when the account was deleted, `left_on` keeps the last day then; hours after a person left are counted as open when they are read, evenly over the working days of the company. `lock_version` refuses a change of what somebody else changed meanwhile. Unique `(tenant_id, allocation_id, day)`; index `(tenant_id, project_id, end_date)`, `(tenant_id, user_id, end_date)`, `(tenant_id, day)`. | 0.34 |
 | project_templates | Templates of the company only; the shipped ones are JSON files in `modules/Projects/resources/templates`. `payload` = format 1: name and description (a text, or texts by language), packages, milestones, dependencies, days counted in working days, and a part per module (tasks and board, rules). Portable as a file; read with care when a project is made, never trusted. A project does not point back to its template. | 1.0 |
 | checklists | `owner_type` = tenant (getting started), project (kickoff), user (welcome). | 0.9 |
 
@@ -3376,10 +3382,15 @@ erDiagram
         text internal_note
         ulid issue_id
         ulid initiative_id
+        ulid company_id
+        boolean outside
+        string outside_title
     }
     product_idea_votes {
         ulid idea_id FK
         ulid user_id
+        ulid company_id
+        ulid contact_id
     }
     product_idea_requests {
         ulid idea_id FK
@@ -3413,7 +3424,7 @@ erDiagram
 | product_initiative_items, product_backlog_items | Unique `(tenant_id, issue_id)`: a task is in one initiative and in one order at most. | 0.35 |
 | product_releases | Sums of a release that is out are kept in `result`, by project. `shares` holds the percent of the time people have for it, only where it is not 100. | 0.35 |
 | product_release_notes | One row per version; the draft has no version. A published version does not change. | 0.35 |
-| product_ideas, product_idea_votes, product_idea_requests | Unique `(idea_id, user_id)`; public answer and internal note are two columns. Votes of contacts come with S-2071. | 0.35 |
+| product_ideas, product_idea_votes, product_idea_requests | Unique `(idea_id, user_id)`; public answer and internal note are two columns. `company_id` of an idea is set only when a customer sent it from the portal; votes of the portal keep customer and contact. `outside` and `outside_title` are what all customers read (S-2071). | 0.35 |
 | product_events | History of initiatives, releases and ideas. | 0.35 |
 | product_roadmap_shares | What a shared link shows (S-1937); the link itself is one of the core. | 0.35 |
 | scores (RICE, WSJF, MoSCoW, value and effort) | Planned with S-1940. | open |
@@ -3963,7 +3974,7 @@ erDiagram
 |---|---|---|
 | import_jobs, import_job_items | Unique `(import_job_id, source_ref)`; mapping from source IDs to Projektrack IDs makes re-runs idempotent. Sources: csv_clients (0.9), spreadsheet_reports (0.10), previous_tool (1.0), tracker_export, wiki_export, plan_xml (1.3). | 0.9 |
 | onboarding_progress | Unique `(tenant_id, user_id, flow, step_key)`; tenant-level steps have `user_id` NULL. | 0.9 |
-| sample_data_sets | Removal deletes exactly the manifest's rows. | 0.9 |
+| sample_data_sets | Removal deletes exactly the manifest's rows. Built as `sample_records`: kind, id and given name of each record; `sample_set` keeps the sample of an empty company and that of the service desk (S-1988) apart. | 0.9 |
 | calendar_connections | CalDAV, Microsoft 365, Google (described as calendar connectors). | 1.3 |
 | payment_provider_accounts | Tenant is the merchant. | 1.1 |
 | data_subject_requests | GDPR/CCPA export and erasure respecting retention. | 0.9 |

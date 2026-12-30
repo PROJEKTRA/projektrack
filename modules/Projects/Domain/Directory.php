@@ -104,6 +104,11 @@ final class Directory implements ProjectDirectory
         return $c === null ? null : ['id' => $c->id, 'number' => $c->number, 'project_id' => $c->project_id, 'budget_minutes' => $c->budget_minutes];
     }
 
+    public function agreedContracts(string $projectId): array
+    {
+        return Lists::strings(Contract::query()->where('project_id', $projectId)->whereIn('contract_type', Figures::AGREED)->pluck('id'));
+    }
+
     public function retainers(?array $ids = null): array
     {
         $query = Contract::query()->whereIn('contract_type', ['retainer', 'maintenance'])->orderBy('number')->orderBy('id');

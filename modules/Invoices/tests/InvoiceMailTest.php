@@ -179,7 +179,7 @@ it('leaves a mail that still waits, and does not send a cleared one again', func
     // Without its own words and file it would be another mail.
     $this->actingAs($this->controller)->post("/invoices/{$this->invoice->id}/deliveries/{$failed->id}/retry")->assertStatus(422);
     $shown = $this->get("/invoices/{$this->invoice->id}")->assertOk()->inertiaProps('deliveries');
-    expect(array_column($shown, 'cleared', 'recipient'))->toBe(['a@customer.example' => false, 'ana@customer.example' => true]);
+    expect(array_column($shown, 'cleared', 'recipient'))->toEqual(['a@customer.example' => false, 'ana@customer.example' => true]);
 });
 
 it('takes a time from what the law asks for letters to the years an invoice is kept (review H4)', function (string $country, ?int $months, bool $taken) {

@@ -36,7 +36,7 @@ class PortfolioController extends Controller
         'properties' => [
             'id' => ['type' => 'string'], 'number' => ['type' => 'string'], 'name' => ['type' => 'string'], 'status' => ['type' => 'string', 'enum' => Project::STATUSES], 'company' => ['type' => 'string'],
             'lead' => ['type' => ['object', 'null'], 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string']]],
-            'health' => ['type' => 'string', 'enum' => ['green', 'amber', 'red']],
+            'health' => ['type' => 'string', 'enum' => ['green', 'amber', 'red']], 'health_reasons' => HealthRuleController::REASONS,
             'planned_minutes' => self::INT_OR_NULL, 'booked_minutes' => ['type' => 'integer'],
             'budget_used' => self::INT_OR_NULL,
             'milestone' => ['type' => ['object', 'null'], 'properties' => ['name' => ['type' => 'string'], 'due_date' => ['type' => 'string', 'format' => 'date']]],

@@ -18,6 +18,7 @@ import { computed, ref, watch } from 'vue';
 import HistoryController from '@/actions/Modules/Projects/Http/HistoryController';
 import MemberController from '@/actions/Modules/Projects/Http/MemberController';
 import PlanController from '@/actions/Modules/Projects/Http/PlanController';
+import HealthRuleController from '@/actions/Modules/Projects/Http/HealthRuleController';
 import ProjectController from '@/actions/Modules/Projects/Http/ProjectController';
 import StatusReportController from '@/actions/Modules/Projects/Http/StatusReportController';
 import WorkPackageController from '@/actions/Modules/Projects/Http/WorkPackageController';
@@ -34,6 +35,7 @@ import ContractDialog from '../components/ContractDialog.vue';
 import RoleHoursDialog from '../components/RoleHoursDialog.vue';
 import OwnFieldValues from '../components/OwnFieldValues.vue';
 import HealthBadge from '../components/HealthBadge.vue';
+import HealthReasons from '../components/HealthReasons.vue';
 import KeepDialog from '../components/KeepDialog.vue';
 import KickoffPoints from '../components/KickoffPoints.vue';
 import PackageBoard from '../components/PackageBoard.vue';
@@ -44,6 +46,7 @@ import ProjectDialog from '../components/ProjectDialog.vue';
 import { againstPlan, costAgainstPlan, invoiceBalance } from '../figures';
 import type { Figure } from '../figures';
 import { fieldText } from '../customFields';
+import { byOther } from '../health';
 import { ZONES, dropPlace, placeOf } from '../packageOrder';
 import type { Place, Zone } from '../packageOrder';
 import { namesOf } from '../people';
@@ -692,6 +695,33 @@ const contractValues = computed(() =>
                             >{{ $t('controlling:earned.title') }}</Link
                         ></Button
                     >
+                    <!-- Of the Business edition (S-1926): there only with its module. -->
+                    <Button
+                        v-if="
+                            page.props.auth.permissionsAnywhere?.includes(
+                                'planning.view',
+                            )
+                        "
+                        as-child
+                        size="sm"
+                        variant="outline"
+                        ><Link
+                            :href="`/planning/projects/${project.id}`"
+                            data-test="planned-hours"
+                            >{{ $t('planning:plan.title') }}</Link
+                        ></Button
+                    >
+                    <Button
+                        v-if="form.can.edit"
+                        as-child
+                        size="sm"
+                        variant="outline"
+                        ><Link
+                            :href="HealthRuleController.editProject(project.id)"
+                            data-test="health-rules"
+                            >{{ $t('projects:health_rules.open') }}</Link
+                        ></Button
+                    >
                     <Button
                         v-if="form.can.edit"
                         size="sm"
@@ -714,6 +744,7 @@ const contractValues = computed(() =>
                     <HealthBadge
                         v-if="project.health"
                         :health="project.health"
+                        :other="byOther(project.health_reasons)"
                     />
                     <span class="tabular-nums">{{
                         project.budget_minutes
@@ -751,6 +782,11 @@ const contractValues = computed(() =>
                 {{ $t('projects:edit') }}
             </Button>
         </div>
+
+        <HealthReasons
+            :reasons="project.health_reasons ?? []"
+            :unknown="project.health_unknown"
+        />
 
         <p
             v-if="project.rate_missing"

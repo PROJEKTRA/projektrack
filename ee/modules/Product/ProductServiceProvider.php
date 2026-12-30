@@ -9,6 +9,7 @@ namespace Modules\Product;
 
 use App\Ai\UseCase;
 use App\Ai\UseCases;
+use App\Authorization\PortalEntry;
 use App\Automation\Automations;
 use App\Automation\Happened;
 use App\DataReset\DataAreas;
@@ -30,6 +31,7 @@ use Modules\Product\Domain\IdeaGuard;
 use Modules\Product\Domain\IdeaWork;
 use Modules\Product\Domain\Initiatives;
 use Modules\Product\Domain\PersonalIdeas;
+use Modules\Product\Domain\PortalIdeasEntry;
 use Modules\Product\Domain\ProductAutomation;
 use Modules\Product\Domain\ReleaseNotes;
 use Modules\Product\Domain\ReleasesOfTasks;
@@ -52,6 +54,7 @@ class ProductServiceProvider extends ServiceProvider
         $this->app->tag([PersonalIdeas::class], PersonalRecords::TAG);
         $this->app->tag([ContactIdeas::class], ContactRecords::TAG);
         $this->app->tag([IdeaGuard::class], NoticeGuard::TAG);
+        $this->app->tag([PortalIdeasEntry::class], PortalEntry::TAG);
     }
 
     public function boot(): void

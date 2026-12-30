@@ -57,7 +57,7 @@ it('shows what is done of the epics of two teams', function () {
 
 it('refuses a task that is in already through its epic', function () {
     $epic = pdEpic($this->app_, 'Cache', [3, 5]);
-    $task = Issue::query()->where('parent_id', $epic->id)->firstOrFail();
+    $task = Issue::query()->where('parent_id', $epic->id)->orderBy('number')->firstOrFail();
     $put = fn (Initiative $in, array $add, bool $move = false) => $this->actingAs($this->selma)->put("{$this->url}/{$in->id}/items", ['add' => $add, 'move' => $move]);
     $put($this->offline, [$epic->id])->assertSessionHasNoErrors();
     $put($this->offline, [$task->id])->assertSessionHasErrors(['items' => 'APP-2 is in an initiative already, through its epic.']);

@@ -65,6 +65,6 @@ final readonly class MailOrigin
             $message === null || ServiceMessageFile::query()->create(['service_message_id' => $message->id, 'file_id' => $file]);
         }
         InboundFile::query()->where('service_inbound_mail_id', $locked->id)->delete();
-        $locked->update(['status' => $as, 'service_request_id' => $request->id, 'decided_by' => $this->by?->id, 'sender' => null, 'subject' => null, 'body' => null, 'held_back' => null]);
+        $locked->update(['status' => $as, 'service_request_id' => $request->id, 'decided_by' => $this->by?->id, 'sender' => null, 'subject' => null, 'body' => null, 'text_bytes' => 0, 'held_back' => null]);
     }
 }

@@ -15,14 +15,17 @@ import SavedViews from '@/components/SavedViews.vue';
 import { Button } from '@/components/ui/button';
 import { t } from '@/i18n/strings';
 import type { SavedViewsBar } from '@/types/savedViews';
+import DeskStart from '../components/DeskStart.vue';
 import DeskTabs from '../components/DeskTabs.vue';
 import QueueBar from '../components/QueueBar.vue';
 import QueueDialog from '../components/QueueDialog.vue';
 import RequestFilters from '../components/RequestFilters.vue';
 import RequestTable from '../components/RequestTable.vue';
-import type { Choices, Queue, RequestRow } from '../types';
+import type { Choices, Queue, RequestRow, Start } from '../types';
 
 const props = defineProps<{
+    /** Nothing new can be sent (S-1998). */
+    closed: boolean;
     queues: Queue[];
     /** The one that is open; null for a list by filters. */
     queue: string | null;
@@ -39,6 +42,8 @@ const props = defineProps<{
     /** Back from an absence: what the deputy still has. */
     handedOver: { count: number; names: string[] } | null;
     choices: Choices;
+    /** The first steps, for who may set up the service desk. */
+    start: Start | null;
     may: {
         settings: boolean;
         types: boolean;
@@ -103,6 +108,9 @@ function edit(queue: Queue | null): void {
                 ></Button
             >
         </div>
+        <p v-if="closed" class="max-w-3xl text-sm" data-test="closed">
+            {{ $t('servicedesk:closed') }}
+        </p>
         <DeskTabs
             current="requests"
             requests
@@ -131,6 +139,15 @@ function edit(queue: Queue | null): void {
                 $t('servicedesk:cover.leave')
             }}</Button>
         </section>
+        <!-- Until every step is done or skipped; afterwards it stands on the page of the settings. -->
+        <DeskStart
+            v-if="
+                start &&
+                (start.sample === 'there' ||
+                    start.steps.some((s) => !s.done && !s.skipped))
+            "
+            :start="start"
+        />
         <QueueBar :queues="queues" :current="queue">
             <template v-if="may.queues">
                 <Button

@@ -24,6 +24,8 @@ export type RequestRow = {
     priority: string;
     /** The target that is due next. */
     clock: NextClock | null;
+    /** Part of the sample (S-1988). */
+    sample: boolean;
 };
 
 /** Minutes on the task and its parts, and what the person can choose when booking some (S-1905). */
@@ -164,6 +166,8 @@ export type RequestDetails = RequestRow & {
     mails_stopped: boolean;
     /** Only when the last mail to the customer did not arrive. */
     delivery: { state: 'queued' | 'failed' | 'bounced'; email: string } | null;
+    /** Nothing new can be sent (S-1998). */
+    closed: boolean;
     /** The customer said so; staff have something to do before it closes (S-1996). */
     said_solved_at: string | null;
     /** The closed request this one is about. */
@@ -203,6 +207,8 @@ export type RequestDetails = RequestRow & {
     }[];
     may: {
         reply: boolean;
+        /** Ask AI for a draft of the reply (S-2004). */
+        draft: boolean;
         take: boolean;
         contact: boolean;
         place: boolean;
@@ -225,6 +231,12 @@ export type FormKind = {
         options: { id: string; label: string }[];
         required: boolean;
     }[];
+};
+
+/** The first day of the service desk (S-1988). */
+export type Start = {
+    steps: { key: string; href: string; done: boolean; skipped: boolean }[];
+    sample: 'offered' | 'there' | 'no';
 };
 
 /** A question of the company to a contact, in the language of the customer (S-2000). */

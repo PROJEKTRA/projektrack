@@ -51,6 +51,12 @@ export const THINGS = {
         next: [''],
     },
     time: { module: 'timesheets', name: 'timesheets:title', next: [''] },
+    planned: { module: 'planning', name: 'planning:plan.title', next: [''] },
+    capacity: {
+        module: 'planning',
+        name: 'planning:capacity.title',
+        next: [''],
+    },
     expense: {
         module: 'expenses',
         name: 'core:audit.object.expenses',

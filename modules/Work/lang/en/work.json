@@ -659,5 +659,11 @@
     "auto.template.start_kickoff": "Hold the kickoff meeting",
     "auto.template.start_contacts": "Collect contacts and access",
     "auto.template.start_plan": "Agree on the plan and the dates",
-    "waiting_approval": "Waiting for approval"
+    "waiting_approval": "Waiting for approval",
+    "errors.needs_approval": "This step needs an approval. Ask for it on the page of the task.",
+    "errors.approval_off": "This step needs an approval, and approvals are not switched on. The administrator switches on Advanced automation or changes the workflow.",
+    "errors.approval_late": "Approved, but the task has moved on or its workflow has changed since it was asked for. It stays where it is.",
+    "toast.approval_asked": "Approval asked for. The task moves by itself after the last yes.",
+    "ask_approval": "Ask for approval: {name}",
+    "ask_approval_hint": "This step needs an approval. After the last yes the task moves by itself."
 }

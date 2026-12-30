@@ -81,8 +81,8 @@ function deskStanding(string $pattern, string ...$but): array
         foreach (DB::table($table['name'])->get() as $row) {
             foreach ((array) $row as $column => $value) {
                 $text = is_string($value) ? (json_validate($value) ? (string) json_encode(json_decode($value), JSON_UNESCAPED_UNICODE) : $value) : '';
-                // A hash holds no words, but its digits can look like them.
-                if (preg_match($pattern, $text) === 1 && preg_match('/\A[0-9a-f]{64}\z/', $text) !== 1) {
+                // A hash, an id and a locked text hold no words, but their letters can look like them.
+                if (preg_match($pattern, $text) === 1 && preg_match('/\A(?:[0-9a-f]{64}|[0-9a-hjkmnp-tv-z]{26}|\$2y\$.{56}|eyJ[\w+\/=]+)\z/i', $text) !== 1) {
                     $found[] = "{$table['name']}.{$column}";
                 }
             }

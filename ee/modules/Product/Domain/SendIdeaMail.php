@@ -53,7 +53,7 @@ class SendIdeaMail implements ShouldBeEncrypted, ShouldQueue
                 return;
             }
             $strings = app(Strings::class);
-            $plain = ['title' => $idea->title, 'company' => $tenant->name];
+            $plain = ['title' => $mail->title ?? $idea->title, 'company' => $tenant->name];
             $safe = AppNotice::escapeMarkdown($plain);
             $message = (new MailMessage)
                 ->subject($strings->get('product:mail.subject', $plain, $mail->locale))

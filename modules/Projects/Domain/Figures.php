@@ -41,7 +41,7 @@ final class Figures
     private const array ROLLED_UP = ['planned_minutes', 'booked_minutes', 'approved_minutes', 'billable_minutes', 'sales_minor', 'without_sales', 'planned_cost_minor', 'cost_minor', 'without_cost', 'purchased_minor'];
 
     /** Contracts whose income is agreed, not hours times rate (S-1828): what was invoiced counts. */
-    private const array AGREED = ['fixed_price', 'retainer', 'maintenance', 'hour_package'];
+    public const array AGREED = ['fixed_price', 'retainer', 'maintenance', 'hour_package'];
 
     private const array EMPTY = ['planned_cost_minor' => null, 'without_planned_cost' => 0, 'purchased_minor' => 0, 'invoiced_minutes' => 0, 'invoiced_sales_minor' => 0, 'invoiced_without_sales' => 0];
 
@@ -153,6 +153,35 @@ final class Figures
 
             return $lines;
         }, $periods);
+    }
+
+    /**
+     * The lines of projects and their work packages as they are, whoever asks: for the light of a project (S-1921), which
+     * is the same for everybody. Never shown to a person from here.
+     *
+     * @param  list<Project>  $projects
+     * @return array<string, array{packages: array<string, array<string, int|null>>, project: array<string, int|null>}>
+     */
+    public function standing(array $projects): array
+    {
+        $byId = $packages = $contracts = [];
+        foreach ($projects as $project) {
+            $byId[$project->id] = $project;
+        }
+        foreach (WorkPackage::query()->whereIn('project_id', array_keys($byId))->orderBy('path')->get() as $package) {
+            $packages[$package->project_id][] = $package;
+        }
+        foreach (Contract::query()->whereIn('project_id', array_keys($byId))->orderBy('number')->get() as $contract) {
+            $contracts[$contract->project_id][] = $contract;
+        }
+        $all = ['sales' => true, 'cost' => true, 'invoices' => true];
+        $read = $this->read($byId, $contracts, array_fill_keys(array_keys($byId), $all), null, null);
+
+        return array_map(function (Project $project) use ($packages, $contracts, $all, $read): array {
+            ['packages' => $rows, 'project' => $line] = $this->count($project, $packages[$project->id] ?? [], $contracts[$project->id] ?? [], $all, true, $read, null);
+
+            return ['packages' => $rows, 'project' => $line];
+        }, $byId);
     }
 
     /**

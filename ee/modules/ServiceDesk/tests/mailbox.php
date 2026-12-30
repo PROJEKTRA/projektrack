@@ -13,24 +13,63 @@ use Modules\ServiceDesk\Domain\ServiceMailbox;
 
 /* What the tests of mails share: a mail server that holds what a test says, and a mailbox that is set up. */
 
+/** A connection that has its answers already and takes every word. In memory: a pair of sockets can stall on Windows. */
+final class MbConnection
+{
+    public static string $answers = '';
+
+    /** @var resource|null */
+    public $context;
+
+    private string $left = '';
+
+    private int $at = 0;
+
+    public function stream_open(): bool
+    {
+        [$this->left, self::$answers] = [self::$answers, ''];
+
+        return true;
+    }
+
+    public function stream_set_option(): bool
+    {
+        return true;
+    }
+
+    public function stream_write(string $words): int
+    {
+        return strlen($words);
+    }
+
+    public function stream_read(int $count): string
+    {
+        $part = substr($this->left, $this->at, $count);
+        $this->at += strlen($part);
+
+        return $part;
+    }
+
+    public function stream_eof(): bool
+    {
+        return $this->at >= strlen($this->left);
+    }
+}
+
 /** A mail server that answers one connection after the other with these words. */
 function mbServer(string ...$answers): void
 {
+    in_array('mbanswers', stream_get_wrappers(), true) || stream_wrapper_register('mbanswers', MbConnection::class);
     app()->instance(ImapServer::class, new class(array_values($answers)) extends ImapServer
     {
-        /** @var list<resource> */
-        public array $ends = [];
-
         /** @param list<string> $answers */
         public function __construct(private array $answers) {}
 
         public function open(string $host): Imap
         {
-            [$client, $server] = stream_socket_pair(PHP_OS_FAMILY === 'Windows' ? STREAM_PF_INET : STREAM_PF_UNIX, STREAM_SOCK_STREAM, 0);
-            fwrite($server, (string) array_shift($this->answers));
-            $this->ends[] = $server;
+            MbConnection::$answers = (string) array_shift($this->answers);
 
-            return new Imap($client);
+            return new Imap(fopen('mbanswers://x', 'r+') ?: throw new RuntimeException('no stream'));
         }
     });
 }

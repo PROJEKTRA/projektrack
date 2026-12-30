@@ -62,8 +62,17 @@ async function look(page: Page, shot: string, rtl: boolean): Promise<void> {
         [768, 1024],
     ]) {
         await page.setViewportSize({ width, height });
-        const title = (await page.locator('h1').first().boundingBox())!;
-        const at = (await mark.boundingBox())!;
+        await expect(mark).toBeVisible();
+        // Both at the same moment: the menu beside them may still be moving.
+        const [title, at] = await page.evaluate(() =>
+            ['h1', 'header [data-test="what"]'].map((selector) => {
+                const { x, y, width, height } = document
+                    .querySelector(selector)!
+                    .getBoundingClientRect();
+
+                return { x, y, width, height };
+            }),
+        );
         // In the line of the title, behind its end.
         expect.soft(at.y, shot).toBeGreaterThanOrEqual(title.y - 8);
         expect
