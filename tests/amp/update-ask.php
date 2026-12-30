@@ -30,7 +30,7 @@ if (($argv[1] ?? '') === 'work') {
     $entry = (array) DB::table('time_entries')->whereNotNull('approved_at')->first();
     DB::table('time_entries')->insert(['id' => strrev((string) $entry['id'])] + $entry);
     DB::table('time_entries')->where('id', $entry['id'])->update(['duration_minutes' => 7]);
-    DB::table('number_sequences')->increment('next_value') > 0 || exit('There is no series of numbers.');
+    DB::table('number_sequences')->increment('next_value') > 0 || throw new RuntimeException('There is no series of numbers.');
     DB::table('users')->update(['remember_token' => 'synthetic']);
     exit(0);
 }

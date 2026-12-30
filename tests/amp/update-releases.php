@@ -63,7 +63,7 @@ foreach (['from' => '0.30.1', 'good' => '0.31.1', 'database' => '0.31.1', 'web' 
         $files['app/OnlyOld.php'] = "<?php\n";
         $files['public/only-old.txt'] = 'old';
     } else {
-        $files['database/migrations/2099_01_01_000000_synthetic.php'] = $name === 'database' ? str_replace('// FAIL', "throw new RuntimeException('broken on purpose');", $change) : ($name === 'good' ? str_replace(["            DB::table('time_entries')->update(['duration_minutes' => 1]);\n", "            DB::table('number_sequences')->delete();\n"], '', $change) : $change);
+        $files['database/migrations/2099_01_01_000000_synthetic.php'] = $name === 'database' ? str_replace('// FAIL', "throw new RuntimeException('broken on purpose');", $change) : ($name === 'good' ? str_replace(["        DB::table('time_entries')->update(['duration_minutes' => 1]);\n", "        DB::table('number_sequences')->delete();\n"], '', $change) : $change);
         $files['public/only-new.txt'] = 'new';
     }
     if ($name === 'web') {

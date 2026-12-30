@@ -242,6 +242,9 @@ PLACES
     echo "took ${took} s, closed for ${closed} s, rights ${modes:-}"
     check 'the new version runs' test "$(version)" = 0.31.1
     check 'its pages answer' test "$(page)" = 200
+    # Only what its migration has added is different: a column and an empty table.
+    in_ php -d memory_limit=2G tests/backup/checksum.php audit_log audit_chain_heads app_notifications notifications check_results synthetic_things instance_state.latest_time users.remember_token time_entries.synthetic > "${work}/rows.now"
+    check 'every row that was there is unchanged' diff "${work}/rows" "${work}/rows.now"
     check 'less than 5 minutes' test "${took}" -lt 300
     check 'closed for less than 3 of them' test "${closed}" -lt 180
     check 'everybody saw the page for maintenance, noindex and without a name' bash -c 'grep -q " 503" <<<"$1" && grep -qi "x-robots-tag: noindex" <<<"$1" && ! grep -qiE "projektra|laravel|0\.3[01]\.1" <<<"$1"' _ "${seen}"
