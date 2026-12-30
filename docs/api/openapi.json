@@ -83376,6 +83376,10 @@
                                                                 "format": "date-time"
                                                             }
                                                         }
+                                                    },
+                                                    "sample": {
+                                                        "type": "boolean",
+                                                        "description": "Part of the sample of the service desk, not a request of a customer."
                                                     }
                                                 }
                                             }
@@ -83778,6 +83782,10 @@
                                                     "format": "date-time"
                                                 }
                                             }
+                                        },
+                                        "sample": {
+                                            "type": "boolean",
+                                            "description": "Part of the sample of the service desk, not a request of a customer."
                                         },
                                         "company_id": {
                                             "type": "string"
@@ -88104,6 +88112,488 @@
                         }
                     }
                 ]
+            }
+        },
+        "/api/v1/service-desk/start": {
+            "get": {
+                "operationId": "api.v1.service_desk.start.show",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "The first steps of the service desk, and whether a sample can be added or is there.",
+                "x-scope": "servicedesk:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "steps",
+                                        "sample"
+                                    ],
+                                    "properties": {
+                                        "steps": {
+                                            "type": "array",
+                                            "description": "Those whose page the token user may open.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "key",
+                                                    "href",
+                                                    "done",
+                                                    "skipped"
+                                                ],
+                                                "properties": {
+                                                    "key": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "project",
+                                                            "kinds",
+                                                            "mailbox",
+                                                            "targets",
+                                                            "contact"
+                                                        ]
+                                                    },
+                                                    "href": {
+                                                        "type": "string"
+                                                    },
+                                                    "done": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "skipped": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "sample": {
+                                            "type": "string",
+                                            "enum": [
+                                                "offered",
+                                                "there",
+                                                "no"
+                                            ],
+                                            "description": "no: the token user may not add or remove it."
+                                        },
+                                        "kept": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            },
+                                            "description": "After removing the sample: names of kinds and of the customer that stay, because they are used or were changed."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.portal.manage"
+            }
+        },
+        "/api/v1/service-desk/start/sample": {
+            "post": {
+                "operationId": "api.v1.service_desk.start.sample.add",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "Add a sample: an invented customer with three kinds of requests, not offered in the portal, and four requests. Nobody is told. 422 while one is there.",
+                "x-scope": "servicedesk:write",
+                "responses": {
+                    "201": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "steps",
+                                        "sample"
+                                    ],
+                                    "properties": {
+                                        "steps": {
+                                            "type": "array",
+                                            "description": "Those whose page the token user may open.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "key",
+                                                    "href",
+                                                    "done",
+                                                    "skipped"
+                                                ],
+                                                "properties": {
+                                                    "key": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "project",
+                                                            "kinds",
+                                                            "mailbox",
+                                                            "targets",
+                                                            "contact"
+                                                        ]
+                                                    },
+                                                    "href": {
+                                                        "type": "string"
+                                                    },
+                                                    "done": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "skipped": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "sample": {
+                                            "type": "string",
+                                            "enum": [
+                                                "offered",
+                                                "there",
+                                                "no"
+                                            ],
+                                            "description": "no: the token user may not add or remove it."
+                                        },
+                                        "kept": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            },
+                                            "description": "After removing the sample: names of kinds and of the customer that stay, because they are used or were changed."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.portal.manage"
+            },
+            "delete": {
+                "operationId": "api.v1.service_desk.start.sample.remove",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "Remove the sample. What the company uses or changed of its kinds and its customer stays.",
+                "x-scope": "servicedesk:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "steps",
+                                        "sample"
+                                    ],
+                                    "properties": {
+                                        "steps": {
+                                            "type": "array",
+                                            "description": "Those whose page the token user may open.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "key",
+                                                    "href",
+                                                    "done",
+                                                    "skipped"
+                                                ],
+                                                "properties": {
+                                                    "key": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "project",
+                                                            "kinds",
+                                                            "mailbox",
+                                                            "targets",
+                                                            "contact"
+                                                        ]
+                                                    },
+                                                    "href": {
+                                                        "type": "string"
+                                                    },
+                                                    "done": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "skipped": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "sample": {
+                                            "type": "string",
+                                            "enum": [
+                                                "offered",
+                                                "there",
+                                                "no"
+                                            ],
+                                            "description": "no: the token user may not add or remove it."
+                                        },
+                                        "kept": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            },
+                                            "description": "After removing the sample: names of kinds and of the customer that stay, because they are used or were changed."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.portal.manage"
+            }
+        },
+        "/api/v1/service-desk/start/steps/{step}": {
+            "put": {
+                "operationId": "api.v1.service_desk.start.skip",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "Skip a step for the whole company, or open it again.",
+                "x-scope": "servicedesk:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "steps",
+                                        "sample"
+                                    ],
+                                    "properties": {
+                                        "steps": {
+                                            "type": "array",
+                                            "description": "Those whose page the token user may open.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "key",
+                                                    "href",
+                                                    "done",
+                                                    "skipped"
+                                                ],
+                                                "properties": {
+                                                    "key": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "project",
+                                                            "kinds",
+                                                            "mailbox",
+                                                            "targets",
+                                                            "contact"
+                                                        ]
+                                                    },
+                                                    "href": {
+                                                        "type": "string"
+                                                    },
+                                                    "done": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "skipped": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "sample": {
+                                            "type": "string",
+                                            "enum": [
+                                                "offered",
+                                                "there",
+                                                "no"
+                                            ],
+                                            "description": "no: the token user may not add or remove it."
+                                        },
+                                        "kept": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            },
+                                            "description": "After removing the sample: names of kinds and of the customer that stay, because they are used or were changed."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.portal.manage",
+                "parameters": [
+                    {
+                        "name": "step",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "skipped"
+                                ],
+                                "properties": {
+                                    "skipped": {
+                                        "type": "boolean"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/service-reports": {

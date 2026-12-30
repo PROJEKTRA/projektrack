@@ -11,6 +11,7 @@ use App\Samples\Samples;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
+use Laravel\Sanctum\Sanctum;
 use Modules\Crm\Domain\Company;
 use Modules\ServiceDesk\Domain\RequestType;
 use Modules\ServiceDesk\Domain\ServiceClock;
@@ -22,6 +23,7 @@ require_once __DIR__.'/desk.php';
 /* S-1988: a service desk is started in five steps, with a sample to look at and help for customers. */
 
 beforeEach(function () {
+    $this->withoutVite();
     deskOn();
     $this->amra = deskUser('admin', 'Amra');
     $this->start = fn (): ?array => $this->actingAs($this->amra)->get('/service-desk')->assertOk()->inertiaProps('start');
@@ -31,7 +33,7 @@ beforeEach(function () {
 it('leads in five steps to the right pages, and knows what is done', function () {
     $steps = ($this->start)()['steps'];
     expect(array_column($steps, 'href', 'key'))->toBe([
-        'project' => '/companies', 'kinds' => '/service-desk/settings/kinds', 'mailbox' => '/service-desk/settings/mailboxes', 'targets' => '/service-desk/settings/targets', 'contact' => '/companies',
+        'project' => '/crm/companies', 'kinds' => '/service-desk/settings/kinds', 'mailbox' => '/service-desk/settings/mailboxes', 'targets' => '/service-desk/settings/targets', 'contact' => '/crm/companies',
     ])->and(array_filter(array_column($steps, 'done')))->toBe([])
         // They are steps of this page, not of the start page.
         ->and(array_filter(app(Dashboard::class)->steps(), fn (array $s): bool => str_starts_with($s['label'], 'servicedesk:')))->toBe([]);
@@ -118,7 +120,7 @@ it('shows no steps and gives no sample to who may not set up the service desk', 
 it('explains the portal to a customer, and nothing of how staff work', function () {
     $company = deskCustomer('Uzorak d.o.o.');
     $lena = deskPerson(deskContact($company, 'Lena'));
-    $this->actingAs($lena)->get('/portal/help')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->component('ServiceDesk::portal/Help'));
+    $this->actingAs($lena)->get('/portal/help')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->component('ServiceDesk::portal/Help', false));
     foreach (['en', 'bs', 'de', 'fr', 'es', 'ar', 'fa'] as $locale) {
         $texts = array_filter(json_decode((string) file_get_contents(__DIR__."/../lang/{$locale}/servicedesk.json"), true), fn (string $key): bool => str_starts_with($key, 'portal.help.'), ARRAY_FILTER_USE_KEY);
         expect(count($texts))->toBeGreaterThan(10);
@@ -126,9 +128,8 @@ it('explains the portal to a customer, and nothing of how staff work', function 
 });
 
 it('offers the steps and the sample by the API as well', function () {
-    $token = $this->amra->createToken('t', ['servicedesk:read', 'servicedesk:write'])->plainTextToken;
-    app('auth')->forgetGuards();
-    $this->withToken($token)->getJson('/api/v1/service-desk/start')->assertOk()->assertJsonPath('sample', 'offered')->assertJsonCount(5, 'steps');
+    Sanctum::actingAs($this->amra, ['servicedesk:read', 'servicedesk:write']);
+    $this->getJson('/api/v1/service-desk/start')->assertOk()->assertJsonPath('sample', 'offered')->assertJsonCount(5, 'steps');
     $this->putJson('/api/v1/service-desk/start/steps/mailbox', ['skipped' => true])->assertOk()->assertJsonPath('steps.2.skipped', true);
     $this->postJson('/api/v1/service-desk/start/sample')->assertCreated()->assertJsonPath('sample', 'there');
     $this->deleteJson('/api/v1/service-desk/start/sample')->assertOk()->assertJsonPath('sample', 'offered')->assertJsonPath('kept', []);

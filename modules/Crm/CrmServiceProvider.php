@@ -29,6 +29,7 @@ use Modules\Crm\Contracts\ClientRoundings;
 use Modules\Crm\Contracts\ClientTax;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Crm\Contracts\ContactDirectory;
+use Modules\Crm\Contracts\SampleCustomer;
 use Modules\Crm\Domain\Company;
 use Modules\Crm\Domain\ContactPeople;
 use Modules\Crm\Domain\Contacts;
