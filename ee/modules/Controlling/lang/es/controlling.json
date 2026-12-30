@@ -156,6 +156,7 @@
     "schedule.still": "Parada. Ábrala y guárdela para reanudarla.",
     "schedule.left_out": "{count, plural, one {# de ellas no recibe nada ahora, porque le falta el permiso para este informe. No se le avisa.} many {# de ellas no reciben nada ahora, porque les falta el permiso para este informe. No se les avisa.} other {# de ellas no reciben nada ahora, porque les falta el permiso para este informe. No se les avisa.}}",
     "schedule.last": "Último envío: {at}, enviados: {sent}, fallidos: {failed}",
+    "schedule.last_in_app": "{count, plural, one {# persona recibió solo el aviso en el programa, porque los correos están desactivados.} many {# personas recibieron solo el aviso en el programa, porque los correos están desactivados.} other {# personas recibieron solo el aviso en el programa, porque los correos están desactivados.}}",
     "schedule.remove_ask": "Esta programación ya no envía informes. Los ya enviados se quedan donde están.",
     "schedule.left_help": "Estas no envían nada, porque su propietario se fue. Asuma una para continuar o elimínela.",
     "schedule.no_report": "Este informe no existe para usted. Elija otro.",

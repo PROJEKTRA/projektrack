@@ -214,6 +214,9 @@ it('writes no mail down for who has switched them off', function () {
     Notification::assertSentToTimes($this->amra, ReportReady::class, 1);
     expect(Notification::sent($this->amra, ReportReady::class)->last()->message())->toBe('controlling:schedule.mail_link')
         ->and(AuditEntry::query()->where('action', 'controlling.report_mailed')->exists())->toBeFalse();
+    // The list calls it what it was: a notice in the program and no mail.
+    WebsiteExample::fresh();
+    $this->actingAs($this->amra)->get('/controlling/schedules')->assertInertia(fn (AssertableInertia $p) => $p->where('schedules.0.last.sent', 0)->where('schedules.0.last.in_app', 1)->where('schedules.0.last.failed', 0));
 });
 
 it('sends nothing to others for an owner who lost a right to it', function (string $right) {

@@ -156,6 +156,7 @@
     "schedule.still": "Stands still. Open it and save it to start it again.",
     "schedule.left_out": "{count, plural, one {# of them gets nothing now, because the right to this report is missing. They are not told.} other {# of them get nothing now, because the right to this report is missing. They are not told.}}",
     "schedule.last": "Last: {at}, sent to {sent}, failed for {failed}",
+    "schedule.last_in_app": "{count, plural, one {# person got only the notice in the program, as mails are switched off.} other {# people got only the notice in the program, as mails are switched off.}}",
     "schedule.remove_ask": "No more reports are sent by this schedule. Those already sent stay where they are.",
     "schedule.left_help": "Nothing is sent by these, as their owner has left. Take one over to go on, or remove it.",
     "schedule.no_report": "This report is not there for you. Choose another one.",

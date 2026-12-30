@@ -109,7 +109,8 @@ class SendReport implements ShouldBeEncrypted, ShouldQueue
             app(AuditLog::class)->record('controlling.report_mailed', ['users', $person->id], ['schedule' => $schedule->id, 'report' => $schedule->report, 'from' => $from, 'to' => $to, 'file' => $kind === 'file' ? $schedule->file_format : null]);
         }
 
-        return 'sent';
+        // Who has switched mails off still has the notice in the program.
+        return $mailed ? 'sent' : 'in_app';
     }
 
     public function failed(?Throwable $e): void

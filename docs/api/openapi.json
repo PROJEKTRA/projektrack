@@ -16184,6 +16184,10 @@
                                                             "sent": {
                                                                 "type": "integer"
                                                             },
+                                                            "in_app": {
+                                                                "type": "integer",
+                                                                "description": "Who got only the notice in the program, as mails are switched off."
+                                                            },
                                                             "failed": {
                                                                 "type": "integer"
                                                             }

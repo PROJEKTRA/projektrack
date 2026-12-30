@@ -156,6 +156,7 @@
     "schedule.still": "Steht still. Öffnen und speichern Sie ihn, damit er wieder läuft.",
     "schedule.left_out": "{count, plural, one {# davon erhält zurzeit nichts, weil das Recht auf diesen Bericht fehlt. Es wird nicht gesagt.} other {# davon erhalten zurzeit nichts, weil das Recht auf diesen Bericht fehlt. Es wird ihnen nicht gesagt.}}",
     "schedule.last": "Zuletzt: {at}, gesendet: {sent}, fehlgeschlagen: {failed}",
+    "schedule.last_in_app": "{count, plural, one {# Person hat nur den Hinweis im Programm erhalten, weil E-Mails abgeschaltet sind.} other {# Personen haben nur den Hinweis im Programm erhalten, weil E-Mails abgeschaltet sind.}}",
     "schedule.remove_ask": "Nach diesem Zeitplan werden keine Berichte mehr gesendet. Bereits gesendete bleiben, wo sie sind.",
     "schedule.left_help": "Nach diesen wird nichts gesendet, da der Besitzer nicht mehr da ist. Übernehmen Sie einen, damit es weitergeht, oder entfernen Sie ihn.",
     "schedule.no_report": "Diesen Bericht gibt es für Sie nicht. Wählen Sie einen anderen.",
