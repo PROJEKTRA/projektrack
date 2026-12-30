@@ -12,6 +12,9 @@ final class MailStops
 {
     public const array KINDS = ['receipt', 'answer', 'solved'];
 
+    /** The address does not take mails: a person confirms it, not the settings of the portal (S-1902). */
+    public const string BOUNCED = 'bounced';
+
     /** The address of the page that stops mails. It belongs to one mail and cannot be guessed. */
     public static function key(ServiceMail $mail): string
     {
@@ -28,7 +31,7 @@ final class MailStops
 
     public static function stopped(string $recipient, string $requestId, string $kind): bool
     {
-        return MailStop::query()->where('recipient', mb_strtolower($recipient))->whereIn('service_request_id', ['', $requestId])->whereIn('kind', ['', $kind])->exists();
+        return MailStop::query()->where('recipient', mb_strtolower($recipient))->whereIn('service_request_id', ['', $requestId])->whereIn('kind', ['', $kind, self::BOUNCED])->exists();
     }
 
     public static function stop(string $recipient, string $requestId = '', string $kind = ''): void
@@ -47,10 +50,21 @@ final class MailStops
     /** @param list<string> $kinds what the address wants from now on; single requests stay as they were stopped */
     public static function want(string $recipient, array $kinds): void
     {
-        MailStop::query()->where('recipient', mb_strtolower($recipient))->where('service_request_id', '')->delete();
+        MailStop::query()->where('recipient', mb_strtolower($recipient))->where('service_request_id', '')->where('kind', '!=', self::BOUNCED)->delete();
         foreach (array_diff(self::KINDS, $kinds) as $kind) {
             self::stop($recipient, kind: $kind);
         }
+    }
+
+    public static function bounced(string $recipient): bool
+    {
+        return MailStop::query()->where('recipient', mb_strtolower($recipient))->where('kind', self::BOUNCED)->exists();
+    }
+
+    /** @return int how many stops ended */
+    public static function confirm(string $recipient): int
+    {
+        return MailStop::query()->where('recipient', mb_strtolower($recipient))->where('kind', self::BOUNCED)->toBase()->delete();
     }
 
     /** Whether staff read on the request that its contact gets no mails about it. */

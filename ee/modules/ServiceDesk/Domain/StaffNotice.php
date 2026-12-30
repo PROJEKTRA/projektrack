@@ -12,8 +12,11 @@ use App\Notifications\AppNotice;
 /** Tells somebody of the company about a request, without its texts. */
 class StaffNotice extends AppNotice
 {
-    /** @param array<string, scalar> $arguments */
-    public function __construct(private readonly string $kind, private readonly string $requestId, private readonly array $arguments) {}
+    /**
+     * @param  string|null  $requestId  null for a summary of several
+     * @param  array<string, scalar>  $arguments
+     */
+    public function __construct(private readonly string $kind, private readonly ?string $requestId, private readonly array $arguments) {}
 
     public function type(): string
     {
@@ -37,11 +40,11 @@ class StaffNotice extends AppNotice
 
     public function url(): string
     {
-        return "/service-desk/requests/{$this->requestId}";
+        return $this->requestId === null ? '/service-desk?queue=open' : "/service-desk/requests/{$this->requestId}";
     }
 
-    public function subject(): array
+    public function subject(): ?array
     {
-        return ['service_requests', $this->requestId];
+        return $this->requestId === null ? null : ['service_requests', $this->requestId];
     }
 }

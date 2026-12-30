@@ -123,7 +123,7 @@ A server with one processor: Docker refuses more processors than there are, so s
 Rights that stay, and why:
 
 - `proxy` and `edge`: `NET_BIND_SERVICE`, to answer on the ports 80 and 443.
-- `clamav`: `CHOWN`, `SETGID` and `SETUID`; it starts as root and hands over to its own user.
+- `clamav`: `CHOWN`, `DAC_OVERRIDE`, `FOWNER`, `SETGID` and `SETUID`; it starts as root and hands over to its own user.
 - All others, the database and the cache too: none. They do not start as root, no part can gain a right later, and their file system cannot be written. The database writes only to its data, its folder for temporary files and the folder of its socket, the cache only to its data.
 
 Every image is named with its digest, so nobody can put another one in its place. That also means that `docker compose pull` brings no repaired web server, database or cache any more: these come with the files of each release, see [Updates](#updates).

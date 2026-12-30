@@ -17,6 +17,7 @@ use App\Privacy\ContactRecords;
 use App\Privacy\PersonalRecords;
 use App\SavedViews\ListSource;
 use App\Tenancy\TenantContext;
+use App\Update\WorkSince;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Event;
@@ -60,6 +61,8 @@ class ServiceReportsServiceProvider extends ServiceProvider
         // Mailed reports (S-1837): what a contact may ask for, and what waited at a backup is not sent after a restore (BL-036).
         $this->app->tag([ReportDeliveries::class], ContactRecords::TAG);
         $this->app->tag([QueuedReports::class], QueuedMails::TAG);
+        $this->app->bind('service_reports.numbered', fn (): array => ['service_reports']);
+        $this->app->tag(['service_reports.numbered'], WorkSince::NUMBERED);
     }
 
     public function boot(): void

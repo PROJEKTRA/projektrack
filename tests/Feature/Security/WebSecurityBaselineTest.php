@@ -157,6 +157,7 @@ describe('secrets at rest', function () {
         'automation_connections.secret' => 'encrypted with the application key by the model cast (PRD-WF-06)',
         'automation_connections.token' => 'SHA-256 of the address key; the key is shown once (PRD-WF-06)',
         'incoming_mailboxes.password' => 'encrypted with the application key by the model cast (PRD-INV-12)',
+        'service_mailboxes.password' => 'encrypted with the application key by the model cast (S-1976)',
         'bank_accounts.iban_enc' => 'encrypted with the application key (S-1727)',
         'bank_accounts.iban_hash' => 'keyed hash (HMAC with the application key) to find an account, the IBAN is not readable from it (S-1727)',
         'expense_payee_accounts.iban_enc' => 'encrypted with the application key, shown only masked (S-1730)',

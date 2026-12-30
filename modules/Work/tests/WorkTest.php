@@ -2337,3 +2337,12 @@ it('keeps in the audit log that a file for a task was refused as malware', funct
     expect(AuditEntry::query()->where('action', 'files.refused')->sole()->actor_id)->toBe($this->member->id)
         ->and(IssueFile::query()->exists())->toBeFalse()->and(StoredFile::query()->exists())->toBeFalse();
 });
+
+it('orders places by their signs, whatever language the database sorts in', function () {
+    $ranks = ['aa', 'ch', 'd0', 'i000li', 'i000lj', 'i000lk', 'i000lz', 'i000m0', 'zz'];
+    foreach (array_reverse($ranks) as $rank) {
+        DB::table('issues')->where('id', workIssue("At {$rank}")->id)->update(['rank' => $rank]);
+    }
+    expect(Issue::query()->orderBy('rank')->pluck('rank')->all())->toBe($ranks)->and(Issue::query()->max('rank'))->toBe('zz')
+        ->and(Issue::query()->where('rank', '>', 'i000lk')->orderBy('rank')->value('rank'))->toBe('i000lz');
+});

@@ -185,7 +185,7 @@ If the module **Service desk** is on and you may see it, **Service desk** shows 
 - **New** is what nobody has yet, the oldest first. **Mine** is what you have, **Waiting for the customer** is where the next word is theirs. The number says how many are in each.
 - **Take it** makes you the assignee. If two people choose the same request, one gets it and the other reads who has it.
 - Open a request from a queue and go on with **Next request**, without going back to the list. When you take it, it leaves **New**, and the way goes on from there.
-- **New request**: enter a request while the customer is on the phone. Choose customer and contact, write what they said and set the time of the call: the request counts from then. If the caller is no contact, write their name and add the contact later on the page of the request. The customer reads it in the portal with the note **entered by the team**.
+- **New request**: enter a request while the customer is on the phone. Choose customer and contact, write what they said and set the time of the call: the request counts from then. In the night in which the clock is put back, an hour comes twice: the first one counts. If the caller is no contact, write their name and add the contact later on the page of the request. The customer reads it in the portal with the note **entered by the team**.
 
 1. Open a request. Above stand the steps of its task, such as moving it to the next status. Everything else is on the page of the task: **Open task**.
 2. The part **Request of the customer** shows who asked, the answers of the form and all messages.
@@ -195,15 +195,32 @@ If the module **Service desk** is on and you may see it, **Service desk** shows 
 
 If somebody else has answered while you were writing, you see that answer first and then send yours again. A file of the customer goes to the files of the task with **Add to the task**; files of the task never go to the customer by themselves.
 
-**Search** finds a request by its number, the customer, who asked, or a word in the subject, the messages and the internal notes; so does the search of the program, where R-1042 leads straight to it. **More filters** narrows the list down, for example to one customer and **Older than** 7 days. Keep such a list under a name and put it on your start page. **Export** writes what is shown into a file.
+**Search** finds a request by its number, the customer, who asked, or a word in the subject, the messages and the internal notes; so does the search of the program, where R-1042 leads straight to it. **More filters** narrows the list down, for example to one customer and **Older than** 7 days, or by **How it came**: portal, by mail, phone, on site or other. Keep such a list under a name and put it on your start page. **Export** writes what is shown into a file.
 
-**Time left**: if your company has set service times, a request shows how much time is left for the first reply and for the solution, and the list has the column **Next target**. What is due first stands at the top. Only the hours of service count. The first message to the customer ends the time for the first reply; an internal note does not. While the request waits for the customer, the time stands still, and it goes on when they answer. You get one notice before the time runs out and one when it has run out. A target that was missed stays missed, also when you solve the request later. If the priority changes, the new target counts, less the minutes used so far. Customers never see any of this.
+**Time left**: if your company has set service times, a request shows how much time is left for the first reply and for the solution, and the list has the column **Next target**. What is due first stands at the top. Only the hours of service count. The first message to the customer ends the time for the first reply; an internal note does not. Solving the request ends it too; then you read **Solved without a reply**. An answer in the last minute still meets the target. While the request waits for the customer, the time stands still, and it goes on when they answer; it also stands still in a status your company marked for it. You get one notice before the time runs out and one when it has run out. While nobody has the request, those who lead the project get them. A target that was missed stays missed, also when you solve the request later; the page shows by how much. The **History** says when other targets began to count, when a target was missed and how many minutes were used. If the priority changes, the new target counts, less the minutes used so far. Customers never see any of this.
 
 **The customer says so**: in the portal a customer can choose **It is solved**. The request closes and you get a notice. If the workflow asks for something before closing, such as a comment, the request stays with you with the note **Customer: solved** and its time stands still until you close the task. With **Not solved** the customer opens a closed request again: you have it again, and the time goes on where it stood. When that is no longer possible, the customer sends a new request, and it names the old one. A message after closing is kept, and the request stays closed; open the task again if there is more to do.
 
 **To be placed** lists requests of customers without a project. Open one, choose project and work package, and **Put into a project**. **History** shows who did what and when.
 
 Keys: **/** goes to the search. **j** and **k** go to the next request and the one before, in the list and on a request. **t** takes it, **r** replies to the customer, **m** writes an internal note, **b** books time, **o** opens the task. **?** shows all keys.
+
+<!-- help: ServiceDesk::Mails ServiceDesk::Mail -->
+## Mails that wait for you
+
+**Service desk** > **Unknown senders** holds the mails that did not become a request by themselves: nobody knows the address, it belongs to contacts of several customers, the mail server doubts the sender, or the mail answers a request from another address. Whoever wrote them has got no answer. You need the right to work on requests.
+
+1. Open a mail and read why it waits. The address is what the mail says; it does not prove who wrote it.
+2. **Make a request**: choose the customer. With **Add the sender as a contact** the person gets a receipt and the answers by mail. This box needs the right to change contacts. If the mail names an earlier request of this customer, the new one shows which.
+3. **Add to a request**: enter the number. The customer then reads the text in this request.
+4. **Spam** puts it aside. **Block** sends all further mails of the address, or of all unknown senders of its domain, straight to spam. Contacts of customers are never blocked by a domain. Under **Blocked** you take a block back.
+5. Five or more mails of one sender stand together, for example when a machine of a customer sends alarms all night: the first ones became requests, the rest waits. **Look at them** shows each; **Remove all of this group** removes them with one yes. Mails that came meanwhile stay, and in your mailbox all of them stay.
+
+What nobody decides on is removed after 30 days with its files. The **Log** says for 90 days which mails came and what became of them.
+
+Mails to customers can be answered. The answer comes to the request, marked "by mail". Text of earlier mails is folded below it. A request by mail counts its time from when the mail arrived, and an answer by mail lets the time go on that stood still while you waited for the customer; an absence notice changes nothing. Write in the program, not from your own mail program: what staff write to the mailbox does not go to the customer. A mail with "Approved" is only a message; it approves nothing.
+
+If a customer sends 10 mails in 10 minutes, for example because two programs answer each other, automatic mails about this request stop for an hour and the person who works on it is told. Your own answers still go out. If a mail comes back undelivered, the request says so, and nothing more goes to this address until somebody chooses **The address is right**.
 
 <!-- help: Work::Tasks -->
 ## Find tasks

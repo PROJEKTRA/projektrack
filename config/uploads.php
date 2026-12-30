@@ -24,6 +24,8 @@ return [
     'quota_tenant_mb' => (int) env('UPLOAD_QUOTA_TENANT_MB', 10_240),
     // A workspace that opened itself and pays nothing (SIGNUP_DOMAIN).
     'quota_free_mb' => (int) env('UPLOAD_QUOTA_FREE_MB', 1_024),
+    // Per cent of it that files of customers in the service desk may take, by portal and by mail (S-1992).
+    'portal_share' => (int) env('UPLOAD_PORTAL_SHARE', 50),
     'quota_user_daily_mb' => (int) env('UPLOAD_QUOTA_USER_DAILY_MB', 500),
 
     // ClamAV daemon that every upload is passed to before it is stored, for example tcp://clamav:3310 or

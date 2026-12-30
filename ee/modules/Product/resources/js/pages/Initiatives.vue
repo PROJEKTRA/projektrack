@@ -20,8 +20,13 @@ import type { Heading, Initiative, Named } from '../types';
 const props = defineProps<{
     product: Heading;
     initiatives: Initiative[];
-    deleted: { id: string; title: string; deleted_at: string }[];
-    may: { manage: boolean };
+    deleted: {
+        id: string;
+        title: string;
+        outside: boolean;
+        deleted_at: string;
+    }[];
+    may: { manage: boolean; share: boolean };
     people?: Named[];
     goals?: Named[];
 }>();
@@ -107,8 +112,13 @@ function restore(id: string): void {
                     <bdi class="text-muted-foreground">{{
                         formatDateTime(d.deleted_at)
                     }}</bdi>
+                    <span
+                        v-if="d.outside && !may.share"
+                        class="text-muted-foreground"
+                        >{{ $t('product:outside.locked') }}</span
+                    >
                     <Button
-                        v-if="product.state === 'active'"
+                        v-else-if="product.state === 'active'"
                         size="sm"
                         variant="secondary"
                         @click="restore(d.id)"
@@ -126,5 +136,6 @@ function restore(id: string): void {
         :initiative="null"
         :people="people ?? []"
         :goals="goals ?? []"
+        :share="may.share"
     />
 </template>

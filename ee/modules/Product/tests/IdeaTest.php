@@ -34,7 +34,7 @@ beforeEach(function () {
     pdWorld();
     $this->product = pdProduct();
     $this->url = "/api/v1/products/{$this->product->id}/ideas";
-    $this->as = fn (User $user) => Sanctum::actingAs($user, ['product:read', 'product:write']);
+    $this->as = fn (User $user) => Sanctum::actingAs($user, ['product:read', 'product:write', 'crm:read']);
     $this->lena = pdUser('Lena', ['product.view', 'product.ideas.submit', 'crm.view']);
     $this->weber = Contact::query()->create(['company_id' => $this->company->id, 'first_name' => 'Eva', 'last_name' => 'Weber', 'email_normalized' => 'weber@muster.example']);
 });

@@ -53,7 +53,8 @@ if ((process.env.DB_CONNECTION ?? 'sqlite') === 'sqlite') {
 // The browser tests of the commercial modules need a license, and the keys that sign one are part of the
 // release: no variable adds one. So this server reads a configuration of its own, to which E2eSeeder adds
 // the public key it made for this run. The file is ignored by Git and no other command reads it.
-if (!process.env.E2E_SEEDER) {
+// The performance test measures pages of commercial modules too.
+if ((process.env.E2E_SEEDER ?? 'PerformanceSeeder') === 'PerformanceSeeder') {
     process.env.APP_CONFIG_CACHE = 'database/e2e.sqlite.config';
     execFileSync('php', ['artisan', 'config:cache', '--no-interaction'], {
         stdio: 'inherit',

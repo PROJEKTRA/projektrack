@@ -215,6 +215,7 @@ function end(): void {
             <Heading
                 class="min-w-0 flex-1 basis-96"
                 :title="$t('rates:title')"
+                about="rate"
                 :description="$t('rates:description')"
             />
             <div v-if="rules.length > 0" class="flex flex-wrap gap-2">
@@ -235,6 +236,7 @@ function end(): void {
             v-if="rules.length === 0"
             :icon="Coins"
             :title="$t('rates:empty')"
+            :description="$t('core:what.rate.is')"
         >
             <Button data-test="new-rate" @click="create"
                 ><Plus class="size-4" />{{ $t('rates:new') }}</Button

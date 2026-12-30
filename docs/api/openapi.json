@@ -50961,6 +50961,10 @@
                                                             ]
                                                         }
                                                     },
+                                                    "outside": {
+                                                        "type": "boolean",
+                                                        "description": "It has entries on shared roadmaps; its name is then changed only by who may share."
+                                                    },
                                                     "responsible": {
                                                         "type": [
                                                             "object",
@@ -51372,6 +51376,10 @@
                                                     "over": {
                                                         "type": "boolean",
                                                         "description": "The last day of its tasks is after the planned end."
+                                                    },
+                                                    "outside": {
+                                                        "type": "boolean",
+                                                        "description": "Shown on shared roadmaps. Title, days, state, column and goal are then changed only with product.roadmaps.share, and by an app only with product:share."
                                                     }
                                                 }
                                             }
@@ -52156,6 +52164,10 @@
                                                             "estimate"
                                                         ]
                                                     }
+                                                },
+                                                "outside": {
+                                                    "type": "boolean",
+                                                    "description": "It has entries on shared roadmaps; its name is then changed only by who may share."
                                                 },
                                                 "responsible": {
                                                     "type": [
@@ -53422,6 +53434,10 @@
                                                                 "type": "boolean"
                                                             }
                                                         }
+                                                    },
+                                                    "outside": {
+                                                        "type": "boolean",
+                                                        "description": "It can be read on shared roadmaps through one of its initiatives; its title is then changed only by who may share."
                                                     }
                                                 }
                                             }
@@ -53779,6 +53795,10 @@
                                                             "type": "boolean"
                                                         }
                                                     }
+                                                },
+                                                "outside": {
+                                                    "type": "boolean",
+                                                    "description": "It can be read on shared roadmaps through one of its initiatives; its title is then changed only by who may share."
                                                 }
                                             }
                                         },
@@ -56809,6 +56829,10 @@
                                                     "over": {
                                                         "type": "boolean",
                                                         "description": "The last day of its tasks is after the planned end."
+                                                    },
+                                                    "outside": {
+                                                        "type": "boolean",
+                                                        "description": "Shown on shared roadmaps. Title, days, state, column and goal are then changed only with product.roadmaps.share, and by an app only with product:share."
                                                     }
                                                 }
                                             }
@@ -57240,6 +57264,10 @@
                                                 "over": {
                                                     "type": "boolean",
                                                     "description": "The last day of its tasks is after the planned end."
+                                                },
+                                                "outside": {
+                                                    "type": "boolean",
+                                                    "description": "Shown on shared roadmaps. Title, days, state, column and goal are then changed only with product.roadmaps.share, and by an app only with product:share."
                                                 }
                                             }
                                         },
@@ -58646,6 +58674,10 @@
                                         "history"
                                     ],
                                     "properties": {
+                                        "total": {
+                                            "type": "integer",
+                                            "description": "How many tasks and epics there are; at most 500 are listed."
+                                        },
                                         "release": {
                                             "type": "object",
                                             "required": [
@@ -59590,7 +59622,8 @@
                             "schema": {
                                 "type": "object",
                                 "required": [
-                                    "texts"
+                                    "texts",
+                                    "saved_at"
                                 ],
                                 "properties": {
                                     "texts": {
@@ -59599,6 +59632,13 @@
                                         "additionalProperties": {
                                             "type": "string"
                                         }
+                                    },
+                                    "saved_at": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "saved_at of the draft the text was made from; null when there was none. Refused when somebody saved another one since."
                                     },
                                     "tasks": {
                                         "type": "array",
@@ -59855,7 +59895,7 @@
                 "tags": [
                     "product"
                 ],
-                "summary": "Work in all and work done of a release for each day, in the measure of the product, from its start until today or until the day it went out. \"end\" is an estimate from the pace of the last four weeks; \"why\" says why there is none: early (less than two weeks of finished work), still (nothing was finished lately), done, or out.",
+                "summary": "Work in all and work done of a release for each day, in the measure of the product, from its start until today or until the day it went out. \"end\" is an estimate from the pace of the last four weeks; \"why\" says why there is none: early (less than two weeks of finished work), still (nothing was finished lately), bare (what is open has no estimate), done, out, or big (too many tasks: there are no days either).",
                 "x-scope": "product:read",
                 "responses": {
                     "200": {
@@ -60322,6 +60362,334 @@
                                         "type": "array",
                                         "items": {
                                             "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/products/{product}/releases/{release}/time": {
+            "get": {
+                "operationId": "api.v1.product.releases.time",
+                "tags": [
+                    "product"
+                ],
+                "summary": "What is still open in a release beside the time the team has from today, or from its start, until the planned day. With \"way\" hours: \"time\" is what the people in the projects of the product have in minutes, less public holidays and absences, and \"over\" is how much work there is too much (below 0: time left). With \"way\" sprints: \"average\" is what a sprint of the last three reached, \"needed\" how many the open work takes, \"left\" how many fit in until then. \"missing\" counts open tasks without an estimate, which are in no figure; \"fits\" is null when nobody can say. \"why\" says why nothing is compared: closed, no_day, past, few (fewer than two people behind it besides the reader), sizes or no_sprints. \"absences\" is false when the company does not keep them. \"shares\" is only there for who may manage products.",
+                "x-scope": "product:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "way",
+                                        "why",
+                                        "open",
+                                        "missing",
+                                        "fits"
+                                    ],
+                                    "properties": {
+                                        "way": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "why": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "from": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date"
+                                        },
+                                        "to": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date"
+                                        },
+                                        "unit": {
+                                            "type": "string"
+                                        },
+                                        "open": {
+                                            "type": "string"
+                                        },
+                                        "open_count": {
+                                            "type": "integer"
+                                        },
+                                        "missing": {
+                                            "type": "integer"
+                                        },
+                                        "time": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "over": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "people": {
+                                            "type": "integer"
+                                        },
+                                        "absences": {
+                                            "type": "boolean"
+                                        },
+                                        "average": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "needed": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "left": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "fits": {
+                                            "type": [
+                                                "boolean",
+                                                "null"
+                                            ]
+                                        },
+                                        "shares": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "percent"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "percent": {
+                                                        "type": "integer",
+                                                        "minimum": 0,
+                                                        "maximum": 100
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "product.view",
+                "parameters": [
+                    {
+                        "name": "product",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "release",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            },
+            "put": {
+                "operationId": "api.v1.product.releases.share",
+                "tags": [
+                    "product"
+                ],
+                "summary": "Say how much of their time people have for a release, in whole percent. Who is not named stays as it is; at first everybody has 100.",
+                "x-scope": "product:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "done"
+                                    ],
+                                    "properties": {
+                                        "done": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "product.manage",
+                "parameters": [
+                    {
+                        "name": "product",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "release",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "shares"
+                                ],
+                                "properties": {
+                                    "shares": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "required": [
+                                                "id",
+                                                "percent"
+                                            ],
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "percent": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "maximum": 100
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -67597,7 +67965,7 @@
                                                             },
                                                             "late_entries": {
                                                                 "type": "integer",
-                                                                "description": "Entries among them that were first entered after the period had closed (the start of the day after its last day in the time zone of the company), by the entry date of each entry: an entry merged or edited later keeps its first entry date, see late_added_minutes; only in the figures of a draft, never in sealed ones"
+                                                                "description": "Entries among them that were first entered after the period had closed (the start of the day after its last day in the time zone of the company), by the entry date of each entry: an entry merged or edited later keeps its first entry date, and one in the place of time that was taken away counts in late_added_minutes or late_taken_minutes instead; only in the figures of a draft, never in sealed ones"
                                                             },
                                                             "late_minutes": {
                                                                 "type": "integer",
@@ -67605,11 +67973,11 @@
                                                             },
                                                             "late_added_minutes": {
                                                                 "type": "integer",
-                                                                "description": "Minutes that came to entries of that time after the period had closed, also by moving; only in the figures of a draft, never in sealed ones"
+                                                                "description": "Minutes that came to entries of that time after the period had closed, also by moving; added up by person, day and work package, so what was put back or entered again counts only by the difference; only in the figures of a draft, never in sealed ones"
                                                             },
                                                             "late_taken_minutes": {
                                                                 "type": "integer",
-                                                                "description": "Minutes that were taken from entries of that time after the period had closed, also by moving; only in the figures of a draft, never in sealed ones"
+                                                                "description": "Minutes that were taken from entries of that time after the period had closed, also by moving; added up in the same way; only in the figures of a draft, never in sealed ones"
                                                             },
                                                             "late_known_from": {
                                                                 "type": [
@@ -67884,7 +68252,7 @@
                                                 },
                                                 "late_entries": {
                                                     "type": "integer",
-                                                    "description": "Entries among them that were first entered after the period had closed (the start of the day after its last day in the time zone of the company), by the entry date of each entry: an entry merged or edited later keeps its first entry date, see late_added_minutes; only in the figures of a draft, never in sealed ones"
+                                                    "description": "Entries among them that were first entered after the period had closed (the start of the day after its last day in the time zone of the company), by the entry date of each entry: an entry merged or edited later keeps its first entry date, and one in the place of time that was taken away counts in late_added_minutes or late_taken_minutes instead; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "late_minutes": {
                                                     "type": "integer",
@@ -67892,11 +68260,11 @@
                                                 },
                                                 "late_added_minutes": {
                                                     "type": "integer",
-                                                    "description": "Minutes that came to entries of that time after the period had closed, also by moving; only in the figures of a draft, never in sealed ones"
+                                                    "description": "Minutes that came to entries of that time after the period had closed, also by moving; added up by person, day and work package, so what was put back or entered again counts only by the difference; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "late_taken_minutes": {
                                                     "type": "integer",
-                                                    "description": "Minutes that were taken from entries of that time after the period had closed, also by moving; only in the figures of a draft, never in sealed ones"
+                                                    "description": "Minutes that were taken from entries of that time after the period had closed, also by moving; added up in the same way; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "late_known_from": {
                                                     "type": [
@@ -68235,7 +68603,7 @@
                                                 },
                                                 "late_entries": {
                                                     "type": "integer",
-                                                    "description": "Entries among them that were first entered after the period had closed (the start of the day after its last day in the time zone of the company), by the entry date of each entry: an entry merged or edited later keeps its first entry date, see late_added_minutes; only in the figures of a draft, never in sealed ones"
+                                                    "description": "Entries among them that were first entered after the period had closed (the start of the day after its last day in the time zone of the company), by the entry date of each entry: an entry merged or edited later keeps its first entry date, and one in the place of time that was taken away counts in late_added_minutes or late_taken_minutes instead; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "late_minutes": {
                                                     "type": "integer",
@@ -68243,11 +68611,11 @@
                                                 },
                                                 "late_added_minutes": {
                                                     "type": "integer",
-                                                    "description": "Minutes that came to entries of that time after the period had closed, also by moving; only in the figures of a draft, never in sealed ones"
+                                                    "description": "Minutes that came to entries of that time after the period had closed, also by moving; added up by person, day and work package, so what was put back or entered again counts only by the difference; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "late_taken_minutes": {
                                                     "type": "integer",
-                                                    "description": "Minutes that were taken from entries of that time after the period had closed, also by moving; only in the figures of a draft, never in sealed ones"
+                                                    "description": "Minutes that were taken from entries of that time after the period had closed, also by moving; added up in the same way; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "late_known_from": {
                                                     "type": [
@@ -68669,7 +69037,7 @@
                                                 },
                                                 "late_entries": {
                                                     "type": "integer",
-                                                    "description": "Entries among them that were first entered after the period had closed (the start of the day after its last day in the time zone of the company), by the entry date of each entry: an entry merged or edited later keeps its first entry date, see late_added_minutes; only in the figures of a draft, never in sealed ones"
+                                                    "description": "Entries among them that were first entered after the period had closed (the start of the day after its last day in the time zone of the company), by the entry date of each entry: an entry merged or edited later keeps its first entry date, and one in the place of time that was taken away counts in late_added_minutes or late_taken_minutes instead; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "late_minutes": {
                                                     "type": "integer",
@@ -68677,11 +69045,11 @@
                                                 },
                                                 "late_added_minutes": {
                                                     "type": "integer",
-                                                    "description": "Minutes that came to entries of that time after the period had closed, also by moving; only in the figures of a draft, never in sealed ones"
+                                                    "description": "Minutes that came to entries of that time after the period had closed, also by moving; added up by person, day and work package, so what was put back or entered again counts only by the difference; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "late_taken_minutes": {
                                                     "type": "integer",
-                                                    "description": "Minutes that were taken from entries of that time after the period had closed, also by moving; only in the figures of a draft, never in sealed ones"
+                                                    "description": "Minutes that were taken from entries of that time after the period had closed, also by moving; added up in the same way; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "late_known_from": {
                                                     "type": [
@@ -69310,7 +69678,7 @@
                                                 },
                                                 "late_entries": {
                                                     "type": "integer",
-                                                    "description": "Entries among them that were first entered after the period had closed (the start of the day after its last day in the time zone of the company), by the entry date of each entry: an entry merged or edited later keeps its first entry date, see late_added_minutes; only in the figures of a draft, never in sealed ones"
+                                                    "description": "Entries among them that were first entered after the period had closed (the start of the day after its last day in the time zone of the company), by the entry date of each entry: an entry merged or edited later keeps its first entry date, and one in the place of time that was taken away counts in late_added_minutes or late_taken_minutes instead; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "late_minutes": {
                                                     "type": "integer",
@@ -69318,11 +69686,11 @@
                                                 },
                                                 "late_added_minutes": {
                                                     "type": "integer",
-                                                    "description": "Minutes that came to entries of that time after the period had closed, also by moving; only in the figures of a draft, never in sealed ones"
+                                                    "description": "Minutes that came to entries of that time after the period had closed, also by moving; added up by person, day and work package, so what was put back or entered again counts only by the difference; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "late_taken_minutes": {
                                                     "type": "integer",
-                                                    "description": "Minutes that were taken from entries of that time after the period had closed, also by moving; only in the figures of a draft, never in sealed ones"
+                                                    "description": "Minutes that were taken from entries of that time after the period had closed, also by moving; added up in the same way; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "late_known_from": {
                                                     "type": [
@@ -81121,6 +81489,1249 @@
                 }
             }
         },
+        "/api/v1/service-desk/mailboxes": {
+            "get": {
+                "operationId": "api.v1.service_desk.mailboxes",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "Mailboxes for requests: whether the last check went well, how many mails came today, and the test in both directions. They are set up only on the screen, because they hold a password.",
+                "x-scope": "servicedesk:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "address": {
+                                                        "type": "string"
+                                                    },
+                                                    "request_type_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "checked_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "error": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "test": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "none",
+                                                            "sent",
+                                                            "works",
+                                                            "late"
+                                                        ]
+                                                    },
+                                                    "today": {
+                                                        "type": "integer"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.mailboxes.manage"
+            }
+        },
+        "/api/v1/service-desk/mails": {
+            "get": {
+                "operationId": "api.v1.service_desk.mails.index",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "Mails that wait for a person, 50 per page (\"page\"). Five or more of one sender are not in the list but in \"groups\", with the last one there is; \"from\" lists the mails of one address. \"show\": waiting (the usual), spam, or log for what became of the others.",
+                "x-scope": "servicedesk:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data",
+                                        "page",
+                                        "pages",
+                                        "total"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "status": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "unreadable",
+                                                            "waiting",
+                                                            "spam",
+                                                            "request",
+                                                            "message",
+                                                            "machine",
+                                                            "returned",
+                                                            "gone"
+                                                        ],
+                                                        "description": "unreadable: it could not be read and stands in the mailbox. machine: an automatic mail. returned: a mail of ours that came back. gone: its time was over."
+                                                    },
+                                                    "reason": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Why it waits, for example unknown, check, several or no_access."
+                                                    },
+                                                    "email": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "The address the mail says it is from. Nothing proves it."
+                                                    },
+                                                    "sender": {
+                                                        "type": "string"
+                                                    },
+                                                    "subject": {
+                                                        "type": "string"
+                                                    },
+                                                    "mailbox": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "arrived_at": {
+                                                        "type": "string",
+                                                        "format": "date-time"
+                                                    },
+                                                    "request": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Number of the request it went to, if you see it."
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "groups": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "email": {
+                                                        "type": "string"
+                                                    },
+                                                    "count": {
+                                                        "type": "integer"
+                                                    },
+                                                    "reason": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "last": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "page": {
+                                            "type": "integer"
+                                        },
+                                        "pages": {
+                                            "type": "integer"
+                                        },
+                                        "total": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.agent"
+            }
+        },
+        "/api/v1/service-desk/mails/blocks": {
+            "get": {
+                "operationId": "api.v1.service_desk.mails.blocks",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "Whose mails go to spam.",
+                "x-scope": "servicedesk:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "who": {
+                                                        "type": "string"
+                                                    },
+                                                    "domain": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "by": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.agent"
+            }
+        },
+        "/api/v1/service-desk/mails/blocks/{block}": {
+            "delete": {
+                "operationId": "api.v1.service_desk.mails.unblock",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "Take a block back. Mails that went to spam meanwhile stay there.",
+                "x-scope": "servicedesk:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "done"
+                                    ],
+                                    "properties": {
+                                        "done": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.agent",
+                "parameters": [
+                    {
+                        "name": "block",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
+        "/api/v1/service-desk/mails/group": {
+            "delete": {
+                "operationId": "api.v1.service_desk.mails.group",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "Remove all mails of one sender that wait, up to the mail \"last\" from its group: later ones stay.",
+                "x-scope": "servicedesk:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "count"
+                                    ],
+                                    "properties": {
+                                        "count": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.agent",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "email",
+                                    "last"
+                                ],
+                                "properties": {
+                                    "email": {
+                                        "type": "string"
+                                    },
+                                    "last": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/service-desk/mails/{mail}": {
+            "get": {
+                "operationId": "api.v1.service_desk.mails.show",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "One mail with its text and files, what the mail server says about its sender, and the customers it may be from.",
+                "x-scope": "servicedesk:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "status",
+                                        "body"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "status": {
+                                            "type": "string",
+                                            "enum": [
+                                                "unreadable",
+                                                "waiting",
+                                                "spam",
+                                                "request",
+                                                "message",
+                                                "machine",
+                                                "returned",
+                                                "gone"
+                                            ],
+                                            "description": "unreadable: it could not be read and stands in the mailbox. machine: an automatic mail. returned: a mail of ours that came back. gone: its time was over."
+                                        },
+                                        "reason": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Why it waits, for example unknown, check, several or no_access."
+                                        },
+                                        "email": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The address the mail says it is from. Nothing proves it."
+                                        },
+                                        "sender": {
+                                            "type": "string"
+                                        },
+                                        "subject": {
+                                            "type": "string"
+                                        },
+                                        "mailbox": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "arrived_at": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        },
+                                        "request": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Number of the request it went to, if you see it."
+                                        },
+                                        "body": {
+                                            "type": "string"
+                                        },
+                                        "sender_check": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "domain": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "decided_at": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "removed_on": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date-time",
+                                            "description": "When it is removed if nobody decides."
+                                        },
+                                        "held_back": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "why": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            },
+                                            "description": "Files that did not come through."
+                                        },
+                                        "files": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "bytes": {
+                                                        "type": "integer"
+                                                    },
+                                                    "scanned": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "candidates": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "company_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "company": {
+                                                        "type": "string"
+                                                    },
+                                                    "contact_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.agent",
+                "parameters": [
+                    {
+                        "name": "mail",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
+        "/api/v1/service-desk/mails/{mail}/block": {
+            "post": {
+                "operationId": "api.v1.service_desk.mails.block",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "Send mails of this sender to spam from now on, or with \"domain\" those of all unknown senders of the domain.",
+                "x-scope": "servicedesk:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "done"
+                                    ],
+                                    "properties": {
+                                        "done": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.agent",
+                "parameters": [
+                    {
+                        "name": "mail",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "domain": {
+                                        "type": "boolean"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/service-desk/mails/{mail}/files/{file}": {
+            "get": {
+                "operationId": "api.v1.service_desk.mails.files.show",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "A file of a mail that waits.",
+                "x-scope": "servicedesk:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/octet-stream": {
+                                "schema": {
+                                    "type": "string",
+                                    "contentMediaType": "application/octet-stream"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.agent",
+                "parameters": [
+                    {
+                        "name": "mail",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "file",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
+        "/api/v1/service-desk/mails/{mail}/message": {
+            "post": {
+                "operationId": "api.v1.service_desk.mails.message",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "Add a mail to a request you see, as a message of the customer. \"number\" is that of the request, for example R-1042.",
+                "x-scope": "servicedesk:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "number"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "number": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.agent",
+                "parameters": [
+                    {
+                        "name": "mail",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "number"
+                                ],
+                                "properties": {
+                                    "number": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/service-desk/mails/{mail}/request": {
+            "post": {
+                "operationId": "api.v1.service_desk.mails.request",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "Make a request of a mail for a customer, with the time the mail arrived. \"add_contact\" keeps the sender as a contact and needs crm.contacts.manage. The sender gets a receipt only when the address belongs to a contact with access.",
+                "x-scope": "servicedesk:write",
+                "responses": {
+                    "201": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "number"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "number": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.agent",
+                "parameters": [
+                    {
+                        "name": "mail",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "company_id"
+                                ],
+                                "properties": {
+                                    "company_id": {
+                                        "type": "string"
+                                    },
+                                    "contact_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "add_contact": {
+                                        "type": "boolean"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/service-desk/mails/{mail}/spam": {
+            "post": {
+                "operationId": "api.v1.service_desk.mails.spam",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "Mark a mail as spam. It can still become a request until it is removed.",
+                "x-scope": "servicedesk:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "done"
+                                    ],
+                                    "properties": {
+                                        "done": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.agent",
+                "parameters": [
+                    {
+                        "name": "mail",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
         "/api/v1/service-desk/queues": {
             "get": {
                 "operationId": "api.v1.service_desk.queues.index",
@@ -81170,6 +82781,16 @@
                                                             },
                                                             "request_type_id": {
                                                                 "type": "string"
+                                                            },
+                                                            "channel": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "portal",
+                                                                    "mail",
+                                                                    "phone",
+                                                                    "on_site",
+                                                                    "other"
+                                                                ]
                                                             },
                                                             "project_id": {
                                                                 "type": "string"
@@ -81335,6 +82956,16 @@
                                             "request_type_id": {
                                                 "type": "string"
                                             },
+                                            "channel": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "portal",
+                                                    "mail",
+                                                    "phone",
+                                                    "on_site",
+                                                    "other"
+                                                ]
+                                            },
                                             "project_id": {
                                                 "type": "string"
                                             },
@@ -81478,6 +83109,16 @@
                                             },
                                             "request_type_id": {
                                                 "type": "string"
+                                            },
+                                            "channel": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "portal",
+                                                    "mail",
+                                                    "phone",
+                                                    "on_site",
+                                                    "other"
+                                                ]
                                             },
                                             "project_id": {
                                                 "type": "string"
@@ -81634,6 +83275,17 @@
                                                     "arrived_at": {
                                                         "type": "string",
                                                         "format": "date-time"
+                                                    },
+                                                    "channel": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "portal",
+                                                            "mail",
+                                                            "phone",
+                                                            "on_site",
+                                                            "other"
+                                                        ],
+                                                        "description": "How it came."
                                                     },
                                                     "type": {
                                                         "type": [
@@ -81890,6 +83542,8 @@
                                     "channel": {
                                         "type": "string",
                                         "enum": [
+                                            "portal",
+                                            "mail",
                                             "phone",
                                             "on_site",
                                             "other"
@@ -82023,6 +83677,17 @@
                                         "arrived_at": {
                                             "type": "string",
                                             "format": "date-time"
+                                        },
+                                        "channel": {
+                                            "type": "string",
+                                            "enum": [
+                                                "portal",
+                                                "mail",
+                                                "phone",
+                                                "on_site",
+                                                "other"
+                                            ],
+                                            "description": "How it came."
                                         },
                                         "type": {
                                             "type": [
@@ -82169,19 +83834,30 @@
                                                 "full"
                                             ]
                                         },
+                                        "delivery": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "Only when the last mail to the customer did not arrive: queued (it is tried again), failed, or bounced (the address gets nothing until somebody confirms it).",
+                                            "properties": {
+                                                "state": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "queued",
+                                                        "failed",
+                                                        "bounced"
+                                                    ]
+                                                },
+                                                "email": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
                                         "contact_id": {
                                             "type": [
                                                 "string",
                                                 "null"
-                                            ]
-                                        },
-                                        "channel": {
-                                            "type": "string",
-                                            "enum": [
-                                                "portal",
-                                                "phone",
-                                                "on_site",
-                                                "other"
                                             ]
                                         },
                                         "entered_by": {
@@ -82241,6 +83917,10 @@
                                                         "string",
                                                         "null"
                                                     ]
+                                                },
+                                                "replied": {
+                                                    "type": "boolean",
+                                                    "description": "Somebody wrote to the customer. The time for the first reply also ends when the request is solved without a word."
                                                 },
                                                 "clocks": {
                                                     "type": "array",
@@ -82358,6 +84038,32 @@
                                                             "string",
                                                             "null"
                                                         ]
+                                                    },
+                                                    "by_mail": {
+                                                        "type": "boolean",
+                                                        "description": "It came by mail: nobody signed in, so the sender is what the mail says."
+                                                    },
+                                                    "quoted": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Earlier mails below the text, and what is longer than a message."
+                                                    },
+                                                    "held_back": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "name": {
+                                                                    "type": "string"
+                                                                },
+                                                                "why": {
+                                                                    "type": "string"
+                                                                }
+                                                            }
+                                                        },
+                                                        "description": "Files of the mail that did not come through."
                                                     },
                                                     "removed_at": {
                                                         "type": [
@@ -82773,13 +84479,94 @@
                 ]
             }
         },
+        "/api/v1/service-desk/requests/{item}/mails/confirm": {
+            "post": {
+                "operationId": "api.v1.service_desk.mails.confirm",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "Confirm the address of the customer after a mail came back: mails go there again.",
+                "x-scope": "servicedesk:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "done"
+                                    ],
+                                    "properties": {
+                                        "done": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.reply_public",
+                "parameters": [
+                    {
+                        "name": "item",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
         "/api/v1/service-desk/requests/{item}/messages": {
             "post": {
                 "operationId": "api.v1.service_desk.reply",
                 "tags": [
                     "servicedesk"
                 ],
-                "summary": "Answer the customer. It cannot be changed or taken back. \"seen\" is the id of the last message you read: when somebody wrote meanwhile the answer is refused. \"wait\" shows \"Waiting for you\" to the customer. With files as multipart/form-data.",
+                "summary": "Answer the customer. It cannot be changed or taken back. \"seen\" is the id of the last message you read: when somebody wrote meanwhile the answer is refused. \"wait\" shows \"Waiting for you\" to the customer; on a solved request it does nothing. With files as multipart/form-data.",
                 "x-scope": "servicedesk:write",
                 "responses": {
                     "201": {
@@ -83373,6 +85160,42 @@
                                             "maximum": 365,
                                             "description": "Days after closing in which a customer can open a request again; 0 for never."
                                         },
+                                        "limit_requests": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 1000,
+                                            "description": "Requests one account of the portal may send in an hour."
+                                        },
+                                        "limit_messages": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 1000,
+                                            "description": "Messages of one account, or of one sender by mail, in an hour."
+                                        },
+                                        "limit_sender": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 1000,
+                                            "description": "New requests of one sender by mail in 24 hours; more mails wait for a person."
+                                        },
+                                        "limit_mails": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 10000,
+                                            "description": "Mails of all senders that become requests or messages by themselves in 24 hours; more wait for a person."
+                                        },
+                                        "storage": {
+                                            "type": "object",
+                                            "description": "Files of customers, in MB, and how much they may take.",
+                                            "properties": {
+                                                "used": {
+                                                    "type": "integer"
+                                                },
+                                                "share": {
+                                                    "type": "integer"
+                                                }
+                                            }
+                                        },
                                         "workflows": {
                                             "type": "array",
                                             "items": {
@@ -83510,6 +85333,42 @@
                                             "maximum": 365,
                                             "description": "Days after closing in which a customer can open a request again; 0 for never."
                                         },
+                                        "limit_requests": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 1000,
+                                            "description": "Requests one account of the portal may send in an hour."
+                                        },
+                                        "limit_messages": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 1000,
+                                            "description": "Messages of one account, or of one sender by mail, in an hour."
+                                        },
+                                        "limit_sender": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 1000,
+                                            "description": "New requests of one sender by mail in 24 hours; more mails wait for a person."
+                                        },
+                                        "limit_mails": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 10000,
+                                            "description": "Mails of all senders that become requests or messages by themselves in 24 hours; more wait for a person."
+                                        },
+                                        "storage": {
+                                            "type": "object",
+                                            "description": "Files of customers, in MB, and how much they may take.",
+                                            "properties": {
+                                                "used": {
+                                                    "type": "integer"
+                                                },
+                                                "share": {
+                                                    "type": "integer"
+                                                }
+                                            }
+                                        },
                                         "workflows": {
                                             "type": "array",
                                             "items": {
@@ -83645,6 +85504,30 @@
                                         "minimum": 0,
                                         "maximum": 365,
                                         "description": "Days after closing in which a customer can open a request again; 0 for never."
+                                    },
+                                    "limit_requests": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 1000,
+                                        "description": "Requests one account of the portal may send in an hour."
+                                    },
+                                    "limit_messages": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 1000,
+                                        "description": "Messages of one account, or of one sender by mail, in an hour."
+                                    },
+                                    "limit_sender": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 1000,
+                                        "description": "New requests of one sender by mail in 24 hours; more mails wait for a person."
+                                    },
+                                    "limit_mails": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 10000,
+                                        "description": "Mails of all senders that become requests or messages by themselves in 24 hours; more wait for a person."
                                     }
                                 }
                             }
@@ -85373,7 +87256,7 @@
                 "tags": [
                     "servicedesk"
                 ],
-                "summary": "Set the word customers read for statuses of a workflow, and in which of them the clocks of a request stand still.",
+                "summary": "Set the word customers read for statuses of a workflow, and in which of them the clocks of a request stand still. A mark counts from now on, also for requests that are in the status already.",
                 "x-scope": "servicedesk:write",
                 "responses": {
                     "200": {
@@ -85413,6 +87296,42 @@
                                             "minimum": 0,
                                             "maximum": 365,
                                             "description": "Days after closing in which a customer can open a request again; 0 for never."
+                                        },
+                                        "limit_requests": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 1000,
+                                            "description": "Requests one account of the portal may send in an hour."
+                                        },
+                                        "limit_messages": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 1000,
+                                            "description": "Messages of one account, or of one sender by mail, in an hour."
+                                        },
+                                        "limit_sender": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 1000,
+                                            "description": "New requests of one sender by mail in 24 hours; more mails wait for a person."
+                                        },
+                                        "limit_mails": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 10000,
+                                            "description": "Mails of all senders that become requests or messages by themselves in 24 hours; more wait for a person."
+                                        },
+                                        "storage": {
+                                            "type": "object",
+                                            "description": "Files of customers, in MB, and how much they may take.",
+                                            "properties": {
+                                                "used": {
+                                                    "type": "integer"
+                                                },
+                                                "share": {
+                                                    "type": "integer"
+                                                }
+                                            }
                                         },
                                         "workflows": {
                                             "type": "array",
@@ -91433,6 +93352,13 @@
                                                 "today": {
                                                     "type": "string"
                                                 },
+                                                "hint": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Who else reads a note on this time."
+                                                },
                                                 "timer": {
                                                     "type": [
                                                         "object",
@@ -95415,6 +97341,13 @@
                                                 "today": {
                                                     "type": "string"
                                                 },
+                                                "hint": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Who else reads a note on this time."
+                                                },
                                                 "timer": {
                                                     "type": [
                                                         "object",
@@ -96374,6 +98307,13 @@
                                                 },
                                                 "today": {
                                                     "type": "string"
+                                                },
+                                                "hint": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Who else reads a note on this time."
                                                 },
                                                 "timer": {
                                                     "type": [
@@ -98172,6 +100112,13 @@
                                                 "today": {
                                                     "type": "string"
                                                 },
+                                                "hint": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Who else reads a note on this time."
+                                                },
                                                 "timer": {
                                                     "type": [
                                                         "object",
@@ -99775,6 +101722,13 @@
                                                 "today": {
                                                     "type": "string"
                                                 },
+                                                "hint": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Who else reads a note on this time."
+                                                },
                                                 "timer": {
                                                     "type": [
                                                         "object",
@@ -100770,6 +102724,13 @@
                                                 },
                                                 "today": {
                                                     "type": "string"
+                                                },
+                                                "hint": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Who else reads a note on this time."
                                                 },
                                                 "timer": {
                                                     "type": [

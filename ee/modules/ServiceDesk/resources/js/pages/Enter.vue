@@ -87,6 +87,7 @@ watch(
                 name="company_id"
                 required
                 :label="$t('servicedesk:field.company')"
+                :hint="$t('core:what.vs.task_request')"
                 :errors="errors"
                 :options="named(companies, t('servicedesk:portal.choose'))"
             />

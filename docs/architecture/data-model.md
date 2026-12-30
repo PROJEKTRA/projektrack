@@ -1097,7 +1097,7 @@ erDiagram
 | project_members | Unique `(project_id, user_id, project_role_id)`. | 0.9 |
 | contracts | Unique `(tenant_id, number)`. `contract_type` = framework, call_off, time_and_material, fixed_price, hour_package, retainer, maintenance. Default thresholds 70/90/100. | 0.9 |
 | client_roundings | Unique `(tenant_id, company_id)`; null is as the company, whose rule is a setting (`projects.rounding_minutes`, `projects.minimum_minutes`). On `contracts` null is as the client. The rule that counted is frozen on `time_entries` at the first approval (S-1836). Always rounded up. | 0.27 |
-| time_entry_changes | Minutes that came to or went from a day after it was over: `project_id`, `cell`, `work_date`, `minutes`, `entered_at`, `changed_at`. `cell` is a hash of person, work package, day and job role: it names nobody, but who knows the ids can work it out, so the rows count as personal data. No text and no reason. Goes with the project and with the data reset (S-1848). | 0.28 |
+| time_entry_changes | Minutes that came to or went from a day after it was over: `project_id`, `cell`, `place`, `work_date`, `minutes`, `entered_at`, `changed_at`. `cell` is a hash of person, work package, day and job role, `place` the same without the job role (S-2041, null in older rows), by which changes are added up: they name nobody, but who knows the ids can work it out, so the rows count as personal data. No text and no reason. Goes with the project and with the data reset (S-1848). | 0.28 |
 | utilization_targets | Unique `(tenant_id, scope)`; `scope` is the id of a department or `company`. `percent` is the target of the share of hours for customers, 1 to 100; no row means no target (S-2036). | 0.34 |
 | service_categories | Unique `(tenant_id, key)`; a row only once the company changed the list, what ships is in the code. `rate_class` goes to the invoice lines made from time. | 0.27 |
 | contract_role_quotas | Unique `(tenant_id, contract_id, job_role_id, period)`; `period` = month, quarter, term. `told` = first day of a period to the highest percentage told for it. The job role is kept while a row names it (S-1841). | 0.28 |
@@ -2784,12 +2784,16 @@ Built in 0.32 (S-1893 to S-1896, S-1970 to S-1994, ADR-0012), smaller than the t
 | service_hours | When the service works: time zone, seven days with their spans in minutes of the day, region of public holidays, own days. |
 | service_target_sets | Minutes to the first reply and the solution by priority, for all, a customer or a contract (`scope`). Unique `(tenant_id, scope)`. |
 | service_clocks | Two for each request with targets: target, minutes used before it was started last, since when it runs, when it warns and is due, when it was missed and when it ended. Counted, never ticked (ADR-0007, 13). |
-| service_requests | Number, customer, contact, requester, subject, answers with the question as it was worded, channel, public status, and the task (`issue_id`, null while it waits for a project). `agreement` keeps the targets it arrived with, `said_solved_at` when the customer said it is solved while staff still have something to enter, `follows_id` the closed request it is about. Unique `(tenant_id, number)` and `(tenant_id, sent_key)`. |
+| service_requests | Number, customer, contact, requester, subject, answers with the question as it was worded, channel, public status, and the task (`issue_id`, null while it waits for a project). `agreement` keeps the targets it arrived with, `said_solved_at` when the customer said it is solved while staff still have something to enter, `follows_id` the closed request it is about, `contract_id` the contract of the package it was put into: only another one changes its targets. Unique `(tenant_id, number)` and `(tenant_id, sent_key)`. |
 | service_messages | What both sides wrote. Append-only: only the text can be removed, with who and when. Notes of staff are comments of the task and never here. |
 | service_message_files | Files of a message; the file itself is in `files`. |
 | service_events | History of a request for staff. Append-only, without texts of customers. |
-| service_mails | One mail to one address: kind, language, queued, sent or failed. |
-| service_mail_stops | Which mails an address does not want: of one request, of one kind, or all. |
+| service_mails | One mail to one address: kind, language, queued, sent or failed, and the hash of the key an answer is known by. |
+| service_mail_stops | Which mails an address does not want: of one request, of one kind, or all; also that a mail to it came back. |
+| service_mailboxes | A mailbox that is read for requests: server, user name, encrypted password, address, kind of request, how far it was read, last error, state of the test mail. |
+| service_inbound_mails | One mail that came in and what became of it. Sender, subject and text are encrypted and stand here only while it waits for a person; the row goes after 90 days. Unique `(tenant_id, mail_key)`, a hash of the mail, so that it counts once. |
+| service_inbound_files | Files of a mail that waits; the file itself is in `files`. |
+| service_blocked_senders | An address, or a domain with all unknown senders, whose mails are spam. |
 
 Target model:
 
@@ -3405,7 +3409,7 @@ erDiagram
 | products, product_projects | Unique `(tenant_id, key)`; unique `(tenant_id, project_id)`: a project works for one product until S-2064. | 0.35 |
 | product_goals, product_initiatives | `horizon` = now, next, later. Goals in two levels. Initiatives are deleted softly for 90 days. | 0.35 |
 | product_initiative_items, product_backlog_items | Unique `(tenant_id, issue_id)`: a task is in one initiative and in one order at most. | 0.35 |
-| product_releases | Sums of a release that is out are kept in `result`, by project. | 0.35 |
+| product_releases | Sums of a release that is out are kept in `result`, by project. `shares` holds the percent of the time people have for it, only where it is not 100. | 0.35 |
 | product_release_notes | One row per version; the draft has no version. A published version does not change. | 0.35 |
 | product_ideas, product_idea_votes, product_idea_requests | Unique `(idea_id, user_id)`; public answer and internal note are two columns. Votes of contacts come with S-2071. | 0.35 |
 | product_events | History of initiatives, releases and ideas. | 0.35 |

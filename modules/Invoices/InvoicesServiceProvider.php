@@ -26,11 +26,9 @@ use App\Settings\Settings;
 use App\Settings\SettingsSaving;
 use App\Tenancy\TenantContext;
 use App\Update\Kept;
-use Brick\Math\BigRational;
-use Brick\Math\RoundingMode;
+use App\Update\WorkSince;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Crm\Contracts\ClientEvents;
@@ -51,6 +49,7 @@ use Modules\Invoices\Contracts\DeliveryStock;
 use Modules\Invoices\Contracts\DocumentBasis;
 use Modules\Invoices\Contracts\InvoiceDrafts;
 use Modules\Invoices\Contracts\InvoicePayments;
+use Modules\Invoices\Contracts\IssuedIncome;
 use Modules\Invoices\Contracts\OpenInvoices;
 use Modules\Invoices\Contracts\SavedTexts;
 use Modules\Invoices\Domain\BankPayments;
@@ -67,6 +66,7 @@ use Modules\Invoices\Domain\ContractPlans;
 use Modules\Invoices\Domain\DocumentLooks;
 use Modules\Invoices\Domain\Drafts;
 use Modules\Invoices\Domain\ExpenseInvoices;
+use Modules\Invoices\Domain\Income;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\InvoiceAutomation;
 use Modules\Invoices\Domain\InvoiceEvents;
@@ -94,7 +94,6 @@ use Modules\Invoices\Http\InvoiceViews;
 use Modules\Invoices\Http\SetUpSeller;
 use Modules\Projects\Contracts\BilledWork;
 use Modules\Projects\Contracts\ContractBilling;
-use Modules\Rates\Contracts\CurrencyRates;
 use Modules\ServiceReports\Contracts\ReportInvoices;
 
 /**
@@ -119,6 +118,7 @@ class InvoicesServiceProvider extends ServiceProvider
         $this->app->bind(InvoicePayments::class, BankPayments::class);
         $this->app->bind(ReportInvoices::class, ReportLinks::class);
         $this->app->bind(BilledWork::class, BilledTime::class);
+        $this->app->bind(IssuedIncome::class, Income::class);
         $this->app->bind(BilledExpenses::class, ExpenseInvoices::class);
         // Expenses rebind this (S-0999).
         $this->app->bindIf(BillableExpenses::class, NoExpenses::class);
@@ -131,6 +131,8 @@ class InvoicesServiceProvider extends ServiceProvider
         $this->app->tag([InvoiceViews::class], ListSource::TAG);
         $this->app->tag([ProspectInvoices::class], ProspectHold::TAG);
         $this->app->tag([KeptInvoices::class], Kept::TAG);
+        $this->app->bind('invoices.numbered', fn (): array => ['invoices']);
+        $this->app->tag(['invoices.numbered'], WorkSince::NUMBERED);
         $this->app->tag([QueuedDeliveries::class], QueuedMails::TAG);
         $this->app->tag([ContactInvoices::class], ContactRecords::TAG);
     }
@@ -214,20 +216,9 @@ class InvoicesServiceProvider extends ServiceProvider
             if (! $user->can('invoices.view')) {
                 return null;
             }
-            $issued = fn () => Invoice::query()->where('status', '!=', 'draft')->whereDate('issue_date', '>=', $first)->whereDate('issue_date', '<=', $last);
-
-            // In euros with the counter value in KM sealed in it: that rate is fixed by law, so it is the one on
-            // the document (S-1833). Quotation marks in texts of people are escaped there and never match.
-            $rate = $this->app->make(CurrencyRates::class)->quote('EUR', $currency, $last)['rate'] ?? null;
-            $converted = $currency === 'BAM' && $rate !== null ? $issued()->where('currency', 'EUR')->where('snapshot', 'like', '%"counter":{"currency":"BAM"%')->get(['id', 'issue_date', 'net_minor']) : new Collection;
 
             return [
-                'amounts' => [
-                    ...$issued()->where('currency', $currency)->get(['issue_date', 'net_minor'])->map(fn (Invoice $i): array => [(string) $i->issue_date?->format('Y-m'), $i->net_minor])->all(),
-                    ...$converted->map(fn (Invoice $i): array => [(string) $i->issue_date?->format('Y-m'), BigRational::of($i->net_minor)->multipliedBy($rate ?? 0)->toScale(0, RoundingMode::HalfUp)->toInt()])->all(),
-                ],
-                'other' => $issued()->where('currency', '!=', $currency)->count() > $converted->count(),
-                'converted' => $converted->isNotEmpty(),
+                ...$this->app->make(IssuedIncome::class)->inCurrency($first, $last, $currency),
                 'link' => $user->can('invoices.create') ? ['label' => 'invoices:dashboard.write', 'href' => route('invoices.index', ['new' => 1], absolute: false)] : null,
             ];
         });

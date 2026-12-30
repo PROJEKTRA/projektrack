@@ -12,6 +12,7 @@ use Modules\Product\Domain\Goals;
 use Modules\Product\Domain\Initiative;
 use Modules\Product\Domain\Initiatives;
 use Modules\Product\Domain\Products;
+use Modules\Product\Domain\Roadmap;
 
 require_once __DIR__.'/world.php';
 
@@ -104,4 +105,23 @@ it('lets who may only read filter and not move', function () {
 it('keeps a roadmap under a name', function () {
     $this->actingAs($this->selma)->post('/views', ['list' => 'roadmap', 'name' => 'Until the autumn', 'shared' => true, 'address' => ['zoom' => 'quarter', 'product' => $this->product->id, 'nonsense' => 'x']])->assertSessionHasNoErrors();
     $this->actingAs($this->emir)->get('/products/roadmap')->assertInertia(fn (AssertableInertia $p) => $p->where('saved.views.0.name', 'Until the autumn')->where('saved.views.0.address', ['product' => $this->product->id, 'zoom' => 'quarter']));
+});
+
+it('puts what has no day after what has one', function () {
+    foreach ([['1.6', null], ['1.4', '2027-04-30'], ['1.5', '2027-05-30']] as [$version, $day]) {
+        pdRelease($version, ['planned_on' => $day, 'starts_on' => null]);
+    }
+    expect(array_column(app(Roadmap::class)->read(['product' => $this->product->id], $this->selma)['releases'], 'version'))->toBe(['1.4', '1.5', '1.6']);
+});
+
+it('has nothing yet: an empty roadmap', function () {
+    $empty = pdProduct('Shop', 'SHO', []);
+    $this->actingAs($this->selma)->get("/products/roadmap?product={$empty->id}")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('initiatives', [])->where('releases', []));
+});
+
+it('counts the progress of releases for an app, and not for the page that shows none', function () {
+    pdTask($this->app_, 'One', ['points' => '5', 'release_id' => pdRelease('1.4')->id]);
+    $this->actingAs($this->selma)->get('/products/roadmap')->assertInertia(fn (AssertableInertia $page) => $page->where('releases.0.progress', null)->etc());
+    Sanctum::actingAs($this->selma, ['product:read']);
+    $this->getJson('/api/v1/products/roadmap')->assertOk()->assertJsonPath('releases.0.progress.all', '5');
 });

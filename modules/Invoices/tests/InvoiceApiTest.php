@@ -516,10 +516,9 @@ it('previews unsaved changes over the API with the write scope, storing nothing'
     // S-1800: its total the same way.
     $this->postJson("/api/v1/invoices/{$draft->id}/draft-totals", $body)->assertOk()->assertJsonPath('line_nets', [20000])->assertJsonPath('net_minor', 20000)->assertJsonPath('gross_minor', 23800);
     iaApi(iaToken($this->controller, ['invoices:read']))->postJson("/api/v1/invoices/{$draft->id}/draft-totals", $body)->assertForbidden();
-    iaApi($write);
 
     iaIssue($draft);
-    $this->postJson("/api/v1/invoices/{$draft->id}/draft-preview", $body)->assertNotFound();
+    iaApi($write)->postJson("/api/v1/invoices/{$draft->id}/draft-preview", $body)->assertNotFound();
 });
 
 it('sets the payment term of a draft over the API', function () {

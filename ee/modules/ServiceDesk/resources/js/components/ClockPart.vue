@@ -28,15 +28,34 @@ defineProps<{ clocks: RequestClocks }>();
                     }}</template>
                     <template v-else>
                         <span v-if="c.state === 'ended' && !c.missed_at">{{
-                            $t('servicedesk:clock.met')
+                            $t(
+                                c.kind === 'reply' && !clocks.replied
+                                    ? 'servicedesk:clock.no_reply'
+                                    : 'servicedesk:clock.met',
+                            )
                         }}</span>
                         <ClockState v-else :clock="c" />
-                        <span class="block text-muted-foreground">{{
-                            $t('servicedesk:clock.used', {
-                                used: formatHours(c.used_minutes),
-                                target: formatHours(c.target_minutes),
-                            })
-                        }}</span>
+                        <!-- Missed says it all when the time was just used up; more than it is named. -->
+                        <span
+                            v-if="
+                                !c.missed_at ||
+                                c.used_minutes !== c.target_minutes
+                            "
+                            class="block text-muted-foreground"
+                            >{{
+                                c.missed_at && c.used_minutes > c.target_minutes
+                                    ? $t('servicedesk:clock.over', {
+                                          over: formatHours(
+                                              c.used_minutes - c.target_minutes,
+                                          ),
+                                          target: formatHours(c.target_minutes),
+                                      })
+                                    : $t('servicedesk:clock.used', {
+                                          used: formatHours(c.used_minutes),
+                                          target: formatHours(c.target_minutes),
+                                      })
+                            }}</span
+                        >
                     </template>
                 </dd>
             </div>

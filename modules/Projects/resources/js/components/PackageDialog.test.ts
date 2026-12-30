@@ -65,7 +65,10 @@ function show(jobRoles: { id: string; name: string }[]) {
             open: true,
         },
         global: {
-            mocks: { $t: (key: string) => key },
+            mocks: {
+                $t: (key: string) => key,
+                $page: { props: { modules: ['work'] } },
+            },
             stubs: {
                 FormDialog: {
                     props: ['open'],

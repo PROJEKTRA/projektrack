@@ -130,3 +130,30 @@ it('leaves initiatives and lower goals when a goal is deleted', function () {
     $this->actingAs($this->selma)->delete("{$this->url}/{$upper->id}")->assertSessionHasNoErrors();
     expect($lower->refresh()->parent_id)->toBeNull()->and($initiative->refresh()->goal_id)->toBeNull();
 });
+
+it('keeps the progress of the day it was closed when the end is corrected', function () {
+    $goal = pdGoal('Fewer calls');
+    pdWork($goal, 10, 110);
+    $close = fn (string $state) => app(Goals::class)->close($this->product, $goal->id, $state, 'Not enough', $this->selma);
+    $close('reached');
+    expect(pdGoalRow($goal)['progress']['percent'])->toBe(8);
+    pdDone(Issue::query()->where('status_category', '!=', 'done')->sole());
+    $close('not_reached');
+    expect(pdGoalRow($goal))->toMatchArray(['state' => 'not_reached'])->and(pdGoalRow($goal)['progress']['percent'])->toBe(8);
+    $close('open');
+    expect(pdGoalRow($goal)['progress']['percent'])->toBe(100);
+});
+
+it('does not count a dropped goal in the one above', function () {
+    $goal = pdGoal('Fewer calls');
+    $below = pdGoal('Fewer mails', $goal);
+    pdWork($goal, 10, 10);
+    pdWork($below, 0, 60);
+    expect(pdGoalRow($goal)['progress']['all'])->toBe('80');
+    app(Goals::class)->close($this->product, $below->id, 'dropped', 'No time', $this->selma);
+    expect(pdGoalRow($goal)['progress']['all'])->toBe('20')->and(pdGoalRow($below)['progress']['all'])->toBe('60');
+});
+
+it('has nothing yet: no goals', function () {
+    $this->actingAs($this->selma)->get($this->url)->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('goals', []));
+});

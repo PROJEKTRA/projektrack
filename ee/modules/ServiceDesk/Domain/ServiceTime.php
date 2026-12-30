@@ -81,7 +81,17 @@ final class ServiceTime
         $local = CarbonImmutable::parse($date, 'UTC');
         $hours = $this->special[$date] ?? (isset($this->daysOff($local->year)[$date]) ? [] : $this->week[$local->dayOfWeekIso] ?? []);
 
-        return array_map(fn (array $span): array => [$this->instant($local, $span[0]), $this->instant($local, $span[1])], $hours);
+        $spans = [];
+        $last = null;
+        foreach ($hours as [$from, $to]) {
+            [$start, $end] = [$this->instant($local, $from), $this->instant($local, $to)];
+            // In an hour the clock skips, a span can seem to begin before the last one has ended.
+            $start = $last === null ? $start : $start->max($last);
+            $spans[] = [$start, $end];
+            $last = $end;
+        }
+
+        return $spans;
     }
 
     private function instant(CarbonImmutable $day, int $minute): CarbonImmutable

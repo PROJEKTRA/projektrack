@@ -7,8 +7,8 @@
 | Version of this model | 4 |
 | Last updated | 30.12.2026 |
 | Authors | backend-engineer |
-| Independent reviewer | security-engineer (29.12.2026, ground and portal; the repairs are not reviewed yet) |
-| Status | Draft: ground and portal are built, mail follows with S-1901, S-1977 and S-1999 |
+| Independent reviewer | security-engineer (29.12.2026, ground and portal; the repairs a second time on 30.12.2026; the repairs of version 3 and the mails of version 4 are not reviewed yet) |
+| Status | Draft: ground, portal and mails (S-1976, S-1901, S-1977, S-1902, S-1999) are built |
 | Related ADRs and stories | ADR-0012, ADR-0002, ADR-0003, `docs/stories/next/E16-service-desk-0.32.md` |
 
 Rules: synthetic examples only; every threat has an owner, a mitigation and a test or review gate that verifies it. Open high risks block the milestone.
@@ -19,7 +19,7 @@ Rules: synthetic examples only; every threat has an owner, a mitigation and a te
 
 - What the module does: contacts of a customer sign in to a portal, write requests, read answers, add files. The company works on the requests as tasks. For the first time people from outside hold an account of the program.
 - In scope: the gate for accounts of the type Portal in the core, `ee/modules/ServiceDesk`, the contract `Tasks` of Work, the invitation of contacts, mails to contacts, the link that stops them, and what a mail that comes in may do.
-- Out of scope: tasks in general (`work.md`), signing in in general (`sign-in.md`), shared links for documents (`signoff.md`, Quotes model), the reading of mailboxes for invoices (`einvoice-inbound.md`).
+- Out of scope: tasks in general (`work.md`), signing in in general (`sign-in.md`), shared links for documents (`signoff.md`, Quotes model), the reading of mailboxes for invoices (`einvoice-inbound.md`; the connection and the reader of mails in `ee/modules/EinvoiceInbound/Contracts` are shared, what they are used for here is in scope).
 
 | Asset | Classification | Why it matters |
 |---|---|---|
@@ -28,6 +28,8 @@ Rules: synthetic examples only; every threat has an owner, a mitigation and a te
 | Who the customers of the company are | confidential | One customer must not learn of another. |
 | Names of the staff | personal | They leave the company only if it wants that. |
 | Contracts, prices, hours left | finance | Never part of the portal (ADR-0010). |
+| The password of a mailbox | secret | It opens every mail in it. |
+| Mails that wait, also of people who are no customers | confidential, personal | Nobody asked for them, and they can hold anything. |
 | An account of the portal, its invitation and its session | secret | They open the conversation of a customer. |
 | What is installed: version, modules, rights | internal | It helps an attacker to choose. |
 
@@ -42,6 +44,7 @@ Rules: synthetic examples only; every threat has an owner, a mitigation and a te
 | Staff with `servicedesk.view_queues` | Medium | Requests with a task in a project they see |
 | Staff with `servicedesk.agent`, `servicedesk.reply_public` | Medium | Requests without a task, public answers |
 | `servicedesk.portal.invite`, `servicedesk.portal.manage`, `servicedesk.request_types.manage` | High in the module | Accounts of contacts, removal of texts, forms |
+| `servicedesk.mailboxes.manage` | High in the module | Mailboxes and their passwords, after the own password is confirmed; never by the API |
 | App or token of the API | Medium, bound to scopes | `/api/v1/service-desk/...`; never with an account of the portal |
 
 ## 3. Data flow diagram
@@ -56,7 +59,9 @@ flowchart LR
   D --> T
   D -- contract Tasks --> W[Work]
   W --> I[(Tasks, notes, files)]
-  M[Mail from outside] -.-> D
+  M[Mail from outside] --> B[(Mailbox)] -- IMAP, TLS --> R{Reader, a process for each company}
+  R -- contact, or the key of a mail of ours --> D
+  R -- everything else --> U[(Mails that wait)] -- a person decides --> D
   D --> O[[Queue]] --> E[Mail to a contact]
 ```
 
@@ -70,12 +75,12 @@ Trust boundaries:
 
 1. **What can a session of the portal reach?** Only routes with the marker `access:portal`, sign-out, the own password and second factor, the language, and what everybody reaches without signing in. Everything else is 404: pages, files, search, help, notices, consent for apps, and the whole API, also with a token that was made for the account in the database. The test takes the list of routes from the program itself, so a route that is added later is part of it.
 2. **What can a person do with an invitation that was passed on, and does sign-in tell whether an account exists?** Whoever opens the link first sets the password and is in the portal of this contact; the invitation is as strong as the mailbox it was sent to, works once and for 7 days, and a new one ends the old one. Who sent the invitation is told when it was accepted. After that the page names nobody. Sign-in and reset answer the same with and without an account, also in time (`sign-in.md`). For a second customer the link opens nothing by itself: the person must be signed in with the account that was invited, and it ends after 7 days as well.
-3. **What can a forged mail do?** With the address of a known contact it can open a request marked "by mail", and the receipt goes to the real contact, who then knows of it. With the key of a request as well it can add a text and so end "Waiting for you". Nothing else: it never reads, approves, closes, or changes who is in copy.
-4. **Can the key of a mail be guessed?** It is 256 random bits, belongs to one request, and only its hash is stored. The number R-1042 alone never finds a request.
+3. **What can a forged mail do?** With the address of a known contact it can open a request marked "by mail", and the receipt goes to the real contact, who then knows of it. With the key of a mail of ours as well, and the address of somebody who may read this request, it can add a text and so end "Waiting for you". Nothing else: it never reads, approves, closes, or changes who is in copy. A mail whose sender the own mail server doubts waits for a person; that it does not doubt one proves nothing and opens nothing.
+4. **Can the key of a mail be guessed?** It is made for each mail with the key of the application (HMAC with SHA-256), belongs to one request of one company, stands in headers only, and only its hash is stored. The number R-1042 alone never finds a request. The key alone does not either: the address must be of somebody who may read the request.
 5. **Does an unknown sender get an answer?** No, never, also none that says so. The mail waits for a person.
-6. **What of a mail is shown?** Its plain text. HTML is not shown and pictures from outside are not loaded.
+6. **What of a mail is shown?** Its plain text. HTML is turned into text: scripts, styles and what the mail hides are left out, a link shows where it leads, and nothing from outside is loaded. A mail that is made to keep the reader busy is read in a simpler way, then with its hidden words.
 7. **Files:** the type is read from the bytes, limits hold for each message, account and day, a scanner is asked when there is one, and a file without a scan says so to staff. A download needs an address that is signed for five minutes and for one person.
-8. **Connections:** IMAP only to public addresses, the password is encrypted, a webhook counts only with its signature (S-1976).
+8. **Connections:** IMAP only to public addresses, the password is encrypted, and the one setting of the installation that permits inner hosts counts for both kinds of mailboxes (S-1976). There is no webhook for mails.
 9. **What goes out?** The public message and the subject of the customer. Never an internal note, the name of another customer, the address of another recipient, or the text of an older mail that is quoted.
 
 10. **When does access end, and for what?** One place decides it (`PortalAccounts::opens`): the tie is open and confirmed, the account is not deactivated, the contact still exists at this customer, and the customer is active. The portal, a mail when it is made, a mail that waited in the queue, and news all ask it. Who had an account and lost it gets no mail as a plain contact either, also not at another customer. A request only the requester may see belongs to the account that asked, never to whoever stands in the record of the contact now. Whoever has used the portal cannot be deleted under Users, because what says that the access ended would go too.
@@ -95,13 +100,17 @@ Trust boundaries:
 | Add, change and remove queues | `servicedesk.portal.manage` | What a queue holds and its number are asked for each person, from what they see | Global scope | the same |
 | Set hours of service and targets | `servicedesk.sla.manage` | For the whole company; customers and contracts offered are those of the company; the portal tells no target | Global scope | `ee/modules/ServiceDesk/tests/TargetTest.php` |
 | Read the time left of a request | as reading the request | Only for staff; neither the portal nor its pages carry a target, a miss or the word clock. Warning and miss go to the assignee only while that person may see requests | Global scope | `ee/modules/ServiceDesk/tests/ClockTest.php` |
-| Say in the portal that a request is solved or not, name a closed one | `servicedesk.portal.use` | 404 for a request the contact does not see, a refusal for a number of another customer; the task moves only by a step of its workflow that asks for nothing; a step that assigns to who takes it keeps the assignee | Through the visitor | `ee/modules/ServiceDesk/tests/SolvedTest.php` |
+| Say in the portal that a request is solved or not, name a closed one | `servicedesk.portal.use` | 404 for a request the contact does not see, a refusal for a number of another customer; the task moves only by a step of its workflow that asks for nothing; a step that gives the task to who takes it or to its reporter never gives it to the technical account | Through the visitor | `ee/modules/ServiceDesk/tests/SolvedTest.php` |
 | Answer the customer | `servicedesk.reply_public` | As above | Global scope | the same |
 | Place a request | `servicedesk.agent` | A project of the same customer in which the person may create tasks | Global scope | `ee/modules/ServiceDesk/tests/PlacingTest.php` |
+| Give a project to another customer | `projects.contracts.manage` | Refused while the project holds requests of its customer: their subjects and time would reach the other one on a report or an invoice | Global scope | `ee/modules/ServiceDesk/tests/PlacingTest.php` |
 | Remove the text of a message | `servicedesk.portal.manage` | As reading | Global scope | `ee/modules/ServiceDesk/tests/RequestTest.php` |
 | Invite, close, change what a contact sees | `servicedesk.portal.invite` | Allowed domains of the company; an account deactivated under Users also needs `core.users.manage`; requests only the requester may see are never handed over | Global scope | `ee/modules/ServiceDesk/tests/InvitationTest.php`, `AccessEndTest.php` |
 | Look at the portal as a contact | `core.roles.manage`, `servicedesk.view_queues` and `servicedesk.agent` | Of the own roles, asked on every request | Global scope | `ee/modules/ServiceDesk/tests/AccessEndTest.php` |
 | Hand out and erase the data of a contact | `core.data_requests.manage`, password confirmed anew | By address, or by the account | Global scope | `ee/modules/ServiceDesk/tests/PrivacyTest.php` |
+| Set up, test and remove a mailbox | `servicedesk.mailboxes.manage`, password confirmed anew | 5 mailboxes; none that is read for invoices | Global scope | `ee/modules/ServiceDesk/tests/MailboxTest.php` |
+| Read and decide on mails that wait | `servicedesk.agent` | Only into requests the person sees; a new contact needs `crm.contacts.manage` | Global scope | `ee/modules/ServiceDesk/tests/MailWaitTest.php` |
+| Confirm an address after a mail came back | `servicedesk.reply_public` | As reading the request | Global scope | `ee/modules/ServiceDesk/tests/MailReplyTest.php` |
 | Kinds of requests | `servicedesk.request_types.manage` | | Global scope | `ee/modules/ServiceDesk/tests/RequestTypeTest.php` |
 
 ## 6. STRIDE analysis
@@ -109,7 +118,8 @@ Trust boundaries:
 | ID | Category | Threat | L | I | Risk | Mitigation | Verification | Owner | Status |
 |---|---|---|---|---|---|---|---|---|---|
 | S-01 | Spoofing | An invitation is passed on, and somebody else gets the account. | 2 | 2 | 4 | One use, 7 days, a new link ends the old one, the invitation can be closed; who invited is told when it is accepted. | InvitationTest, AccessEndTest | backend-engineer | Mitigated, rest accepted (SD-1) |
-| S-02 | Spoofing | A mail with a forged sender writes in the name of a contact. | 3 | 2 | 6 | Marked "by mail", the receipt goes to the real contact, no other effect. | With S-1901 | backend-engineer | Planned, before the first mailbox |
+| S-02 | Spoofing | A mail with a forged sender writes in the name of a contact. | 3 | 2 | 6 | Marked "by mail", the receipt goes to the real contact, no other effect; a mail whose sender the mail server doubts waits. | MailRequestTest, MailWaitTest | backend-engineer | Mitigated with version 4, rest accepted (SD-11) |
+| S-05 | Spoofing | Somebody answers in the request of another person, by its number, a passed-on mail or a header that was made up. | 3 | 3 | 9 | The key of a mail of ours and the address of somebody who may read the request, both; otherwise the mail waits. Keys of another company find nothing. | MailReplyTest | backend-engineer | Mitigated with version 4 |
 | S-03 | Spoofing | Somebody signs in with the technical account. | 1 | 3 | 3 | Accounts of the type Service are refused by every way to sign in; no password, an address nobody can have. | RightsTest | backend-engineer | Mitigated |
 | S-04 | Spoofing | The address of a contact is changed and the new address takes over the account. | 2 | 3 | 6 | The account keeps its own address; another one is a new invitation. An address that only looks alike (é and e are the same to some databases) is refused. | InvitationTest, AccessEndTest | backend-engineer | Mitigated |
 | T-01 | Tampering | A message is changed after it was sent. | 1 | 2 | 2 | No route changes one; the text can only be removed, for both sides to see. | RequestTest | backend-engineer | Mitigated |
@@ -123,9 +133,16 @@ Trust boundaries:
 | I-05 | Information disclosure | A link to a file is passed on. | 2 | 2 | 4 | Signed for five minutes and for one person, and the right is asked again. | PortalTest | backend-engineer | Mitigated |
 | I-06 | Information disclosure | A mail to a contact carries what is not for them. | 2 | 3 | 6 | Mails are made from the tables of the service desk only; one recipient for each mail. | NoticeTest | backend-engineer | Mitigated |
 | I-07 | Information disclosure | Mails and news go on after the access of a person ended. | 3 | 3 | 9 | One place decides whether a person has access, asked when a mail is made and again when it leaves. | AccessEndTest | backend-engineer | Mitigated with version 2 |
-| I-08 | Information disclosure | Address and words of a contact stay after an erasure. | 3 | 2 | 6 | By address, by account, and with a prospect that is erased as a whole: subject, answers, messages, files, addresses of mails and stops go, with their copies in the task of now and in tasks it replaced; what stays is named below. | PrivacyTest | backend-engineer | Mitigated for the portal with versions 2 and 3; mails that come in follow with S-1901 |
-| I-09 | Information disclosure | The first page of the portal shows a question of a rule to the wrong contact (S-2000). | 2 | 3 | 6 | The portal hands over only the open ties of the visitor and the address of the account; the module answers only with questions that went to exactly these contacts of these customers and to this address, and everything else is 404. Answering is closed to who looks as a contact. | `ee/modules/AutomationPro/tests/CustomerApprovalTest.php` "shows the question in the portal, and an answer there closes the link", "shows and takes a question only from the account whose address was asked" | backend-engineer | Mitigated |
+| I-08 | Information disclosure | Address and words of a contact stay after an erasure. | 3 | 2 | 6 | By address, by account, and with a prospect that is erased as a whole: subject, answers, messages, files, addresses of mails and stops go, with their copies in the task of now and in tasks it replaced; what stays is named below. | PrivacyTest, MailPrivacyTest | backend-engineer | Mitigated for the portal with versions 2 and 3; for mails that came in or wait with version 4 |
+| I-09 | Information disclosure | An answer to an unknown sender tells who is a customer, or that a person has an account. | 3 | 2 | 6 | Nobody unknown gets an answer. Staff decide, and a receipt goes only to the contact who wrote. | MailWaitTest | backend-engineer | Mitigated with version 4 |
+| I-10 | Information disclosure | Words of a customer, a password or a key stand in the log of the program. | 2 | 3 | 6 | Errors while reading name the kind of error and the number of the mail only. Mails that wait and passwords are encrypted. Keys and links that stop mails are cut from texts that are quoted. | MailRequestTest, MailboxTest, MailWaitTest | backend-engineer | Mitigated with version 4 |
+| I-11 | Information disclosure | The server name of a mailbox leads into the inner network. | 2 | 3 | 6 | The rules of the mailboxes for invoices: the address is resolved, checked, and connected to as checked; TLS on port 993 only. | MailboxTest | backend-engineer | Mitigated |
+| I-12 | Information disclosure | The first page of the portal shows a question of a rule to the wrong contact (S-2000). | 2 | 3 | 6 | The portal hands over only the open ties of the visitor and the address of the account; the module answers only with questions that went to exactly these contacts of these customers and to this address, and everything else is 404. Answering is closed to who looks as a contact. | `ee/modules/AutomationPro/tests/CustomerApprovalTest.php` "shows the question in the portal, and an answer there closes the link", "shows and takes a question only from the account whose address was asked" | backend-engineer | Mitigated |
 | D-01 | Denial of service | A contact floods the company with requests or files. | 2 | 2 | 4 | Limits by the minute, 10 files for each message, 100 MB a day for each account. More with S-1992. | PortalTest | backend-engineer | Partly, rest with S-1992 |
+| D-03 | Denial of service | A mail that cannot be read, or that takes minutes, stops the mailbox or the mailboxes of others. | 3 | 2 | 6 | Each company is read in a process of its own with a limit of time; a mail that ended one is shown as not readable and passed over. Limits of size, parts, depth and text, and HTML that is made to be slow or to fill the memory (deep, thousands of attributes, open bold tags) is read in a way that costs nothing. | WholeMailTest, MailRequestTest, MailboxTest | backend-engineer | Mitigated with version 4 |
+| D-04 | Denial of service | Two programs answer each other without end. | 3 | 2 | 6 | Automatic mails get no answer and ours say that they are automatic. After 10 mails in 10 minutes for one request, automatic mails stop for an hour. | MailReplyTest | backend-engineer | Mitigated with version 4 |
+| D-05 | Denial of service | Strangers fill the storage or the list. | 3 | 2 | 6 | 20 new requests of an address in 24 hours, 100 MB of files of an address and 200 MB of all strangers in a day, then mails wait in the mailbox; what nobody decides on goes after 30 days. | MailRequestTest, MailWaitTest | backend-engineer | Mitigated with version 4 |
+| D-06 | Denial of service | Somebody forges a notice that a mail could not be delivered, and a customer gets no mails any more. | 2 | 2 | 4 | A notice counts only with the key of a mail of ours, stands on the request, and staff take it back. | MailReplyTest | backend-engineer | Mitigated with version 4 |
 | D-02 | Denial of service | A mail program that opens links stops mails somebody wants. | 3 | 1 | 3 | Opening shows a page; only its button stops. | NoticeTest | backend-engineer | Mitigated |
 | E-01 | Elevation of privilege | An account of the portal gets a right of staff, by a role or in the database. | 2 | 3 | 6 | The type limits before the roles are read; the gate is before both; portal roles take only the right of the portal. | `PortalGateTest` | backend-engineer | Mitigated |
 | E-02 | Elevation of privilege | A page that is added later is open to everybody who is signed in, and so to customers. | 3 | 3 | 9 | Closed by default: only the marker opens. The test goes over all routes of the program. | `PortalGateTest` | backend-engineer | Mitigated |
@@ -152,6 +169,8 @@ Trust boundaries:
 | SD-8. Repaired with version 3: answers to a request only the requester may see fill no own field of the task. Fields that were filled before stay until the person is erased. | | Closed | |
 | SD-9. After an erasure these stay. Words of the company: replies of staff, notes and comments. The subject: in time that was handed in, so on service reports and invoices; in a timer that runs; in a title somebody changed; in tasks a rule made with `{task.title}` or that were copied; in tasks that were replaced before version 3; in the log of an automation for up to 90 days, one that waits until it ends. Files somebody copied to a task. The audit log with the network addresses of the person, and backups. Erased by the account, the contact at the customer stays, and with it the wish for no mails. The page names the subject in booked time, the copies of files, the contact, and the replies in which the name stands. | They are records of the company, or of what was done; a program cannot say whom a text means. | Security review 30.12.2026, confirmation of the product owner open | 31.01.2027 |
 | SD-10. Repaired with version 3: the page of a request says before the reply when nobody at the customer reads it. | | Closed | |
+| SD-11. Who can write in the name of a contact, and has a mail of ours to this contact, adds a text to the request. | Mail proves no sender. The text is marked "by mail", opens nothing, and staff see it. A company whose mail server checks senders lets forged ones wait. | Open: product-owner | 31.01.2027 |
+| SD-12. What the mail server says about a sender is believed when it doubts. A server that lets the sender write this header himself could be made to let mails wait. | It only makes a mail wait, it never opens anything. | Open: product-owner | 31.01.2027 |
 
 ## 9. Change log
 
@@ -160,4 +179,5 @@ Trust boundaries:
 | 1 | 29.12.2026 | Initial model, before the code: the questions of E16 and their answers | security-engineer, 29.12.2026: one high, five medium, ten low findings |
 | 2 | 29.12.2026 | Repairs of the review: end of access (I-07), accounts that come back, private requests, T-02, R-02, erasure and export (I-08, S-1982), SD-1 and SD-3 to SD-10 | Second review, 30.12.2026: four medium, nine low findings |
 | 3 | 30.12.2026 | Repairs of the second review: private requests stay with the account (question 10), the bar follows the contact, erasure with a prospect and in replaced tasks (I-08), right to look at the portal, SD-6 to SD-10 | Open |
-| 4 | 30.12.2026 | Repairs of the review of S-2000: a question belongs to the address that was asked (I-09), a private request is asked about only with the account that sent it | Open |
+| 4 | 30.12.2026 | Mails: mailboxes, requests and answers by mail, unknown senders, loops, mails that come back (S-02, S-05, I-08 to I-11, D-03 to D-06, SD-11, SD-12) | Open |
+| 5 | 30.12.2026 | Repairs of the review of S-2000: a question belongs to the address that was asked (I-12), a private request is asked about only with the account that sent it | Open |

@@ -38,19 +38,19 @@ class NotesController extends Screen
         ], ['product' => $access->heading($model), 'release' => ['id' => $one->id, 'label' => $one->label(), 'state' => $one->state], 'may' => ['manage' => $manage, 'ai' => $manage && $notes->mayAsk($user)]]);
     }
 
-    #[ApiOperation(summary: 'Save the draft of the notes. "tasks" are the ids of an offer that is in the text now; they are not offered again.', scope: 'product:write', permission: 'product.manage', response: self::DONE, request: ['type' => 'object', 'required' => ['texts'], 'properties' => ['texts' => self::TEXTS, 'tasks' => self::IDS]], tag: 'product')]
+    #[ApiOperation(summary: 'Save the draft of the notes. "tasks" are the ids of an offer that is in the text now; they are not offered again.', scope: 'product:write', permission: 'product.manage', response: self::DONE, request: ['type' => 'object', 'required' => ['texts', 'saved_at'], 'properties' => ['texts' => self::TEXTS, 'saved_at' => [...self::NULLABLE, 'description' => 'saved_at of the draft the text was made from; null when there was none. Refused when somebody saved another one since.'], 'tasks' => self::IDS]], tag: 'product')]
     public function save(Request $request, string $product, string $release, Access $access, ReleasePlan $plan, ReleaseNotes $notes): Response
     {
         $user = $this->currentUser($request);
         $one = $plan->find($access->changeable($product, $user), $release);
-        $request->validate(['texts' => ['present', 'array:'.implode(',', $notes->languages())], 'texts.*' => ['nullable', 'string', 'max:20000'], 'tasks' => ['sometimes', 'list', 'max:1000'], 'tasks.*' => ['string', 'ulid']]);
+        $request->validate(['texts' => ['present', 'array:'.implode(',', $notes->languages())], 'texts.*' => ['nullable', 'string', 'max:20000'], 'saved_at' => ['present', 'nullable', 'string', 'max:40'], 'tasks' => ['sometimes', 'list', 'max:1000'], 'tasks.*' => ['string', 'ulid']]);
         $texts = [];
         foreach ($request->array('texts') as $locale => $text) {
             if (is_string($locale) && is_string($text) && trim($text) !== '') {
                 $texts[$locale] = trim($text);
             }
         }
-        $notes->save($one, $texts, self::list($request, 'tasks'), $user);
+        $notes->save($one, $texts, self::list($request, 'tasks'), self::text($request, 'saved_at'), $user);
 
         return $this->done(toast: 'product:toast.saved');
     }
