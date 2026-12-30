@@ -2671,5 +2671,12 @@
     "figures.not_by": "Pokazatelj „{figure}“ se ne može tražiti po: {by}.",
     "figures.too_many": "Odgovor ima više od {rows} redova. Tražite manje pokazatelja ili kraći period.",
     "departments.not_yourself": "Ne možete sebe postaviti za voditelja odjela niti dodavati osobe u svoj odjel: voditelj može vidjeti iskorištenost tima. Obratite se osobi koja ima pravo vidjeti iskorištenost drugih.",
-    "figures.too_large": "Upit je prevelik: {asked} brojeva, a odjednom najviše {most}. Zatražite manje pokazatelja ili kraći period."
+    "figures.too_large": "Upit je prevelik: {asked} brojeva, a odjednom najviše {most}. Zatražite manje pokazatelja ili kraći period.",
+    "audit.action.automation_pro.approval_anew": "Automatizacija: odobrenje počelo ispočetka",
+    "audit.object.automation_questions": "Pitanje klijentu",
+    "audit.action.automation_pro.question_sent": "Automatizacija: pitanje poslano klijentu",
+    "audit.action.automation_pro.question_refused": "Automatizacija: odbijeno pitanje adresi koja nije kontakt",
+    "audit.action.automation_pro.customer_approved": "Automatizacija: klijent je odgovorio sa da",
+    "audit.action.automation_pro.customer_refused": "Automatizacija: klijent je odgovorio sa ne",
+    "audit.action.automation_pro.questions_failed_by_restore": "Automatizacija: pitanja klijentima nisu poslana nakon vraćanja kopije"
 }

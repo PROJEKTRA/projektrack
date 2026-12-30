@@ -3,13 +3,15 @@
     SPDX-License-Identifier: AGPL-3.0-only
 -->
 <script setup lang="ts">
+import { X } from '@lucide/vue';
 import InputError from '@/components/InputError.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
+import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { t } from '@/i18n/strings';
 import { readDecimal } from '@/lib/decimal';
-import { withGone } from '../types';
+import { blank, counting, withGone } from '../types';
 import type { Action, Setting, Step, Trigger, Values } from '../types';
 import QueryField from './QueryField.vue';
 import StepList from './StepList.vue';
@@ -38,12 +40,24 @@ for (const s of props.settings) {
 
 const list = (key: string) =>
     (Array.isArray(values.value[key]) ? values.value[key] : []) as string[];
+const entries = (key: string) =>
+    (Array.isArray(values.value[key]) ? values.value[key] : []) as Values[];
 const ticks = (s: Setting) => withGone(s.options ?? [], list(s.key));
 
 function toggle(key: string, value: string, on: boolean): void {
     values.value[key] = on
         ? [...list(key), value]
         : list(key).filter((v) => v !== value);
+}
+
+/** The name of an amount, with the currency of the customer chosen beside it. */
+function amountLabel(s: Setting): string {
+    const label = s.name ?? t(s.label);
+    const currency = props.settings
+        .find((x) => x.key === s.currency_of)
+        ?.options?.find((o) => o.value === text(s.currency_of ?? ''))?.currency;
+
+    return currency ? `${label} (${currency})` : label;
 }
 
 function choices(s: Setting) {
@@ -56,13 +70,15 @@ function choices(s: Setting) {
             : [
                   {
                       value: '',
-                      text: s.required
-                          ? t('automation:choose')
-                          : t(
-                                props.path === 'on'
-                                    ? 'automation:any'
-                                    : 'automation:not_set',
-                            ),
+                      text: s.none
+                          ? t(s.none)
+                          : s.required
+                            ? t('automation:choose')
+                            : t(
+                                  props.path === 'on'
+                                      ? 'automation:any'
+                                      : 'automation:not_set',
+                              ),
                   },
               ]),
         ...options,
@@ -75,7 +91,7 @@ function choices(s: Setting) {
 </script>
 
 <template>
-    <template v-for="s in settings" :key="s.key">
+    <template v-for="s in counting(settings, values)" :key="s.key">
         <SelectField
             v-if="s.kind === 'choice'"
             :model-value="text(s.key)"
@@ -151,6 +167,64 @@ function choices(s: Setting) {
                 @update:model-value="values[s.key] = $event"
             />
         </div>
+        <fieldset
+            v-else-if="s.kind === 'list'"
+            class="space-y-3 border-s-2 ps-4 sm:col-span-2"
+        >
+            <legend class="text-sm font-medium">
+                {{ s.name ?? $t(s.label) }}
+            </legend>
+            <div
+                v-for="(entry, i) in entries(s.key)"
+                :key="i"
+                class="grid gap-4 rounded-md border p-3 sm:grid-cols-2"
+                data-test="entry"
+            >
+                <div
+                    class="flex items-center justify-between gap-2 sm:col-span-2"
+                >
+                    <p class="text-sm font-medium">
+                        {{ $t('automation:entry', { n: i + 2 }) }}
+                    </p>
+                    <Button
+                        v-if="!disabled"
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        :aria-label="
+                            $t('automation:remove_entry', { n: i + 2 })
+                        "
+                        @click="
+                            values[s.key] = entries(s.key).filter(
+                                (_, x) => x !== i,
+                            )
+                        "
+                        ><X class="size-4" aria-hidden="true"
+                    /></Button>
+                </div>
+                <SettingFields
+                    :model-value="entry"
+                    :settings="s.each ?? []"
+                    :path="`${path}.${s.key}.${i}`"
+                    :errors="errors"
+                    :trigger="trigger"
+                    :actions="actions"
+                    :disabled="disabled"
+                />
+            </div>
+            <InputError :message="errors[`${path}.${s.key}`]" />
+            <Button
+                v-if="!disabled && entries(s.key).length < (s.max ?? 1)"
+                type="button"
+                size="sm"
+                variant="outline"
+                data-test="add-entry"
+                @click="
+                    values[s.key] = [...entries(s.key), blank(s.each ?? [])]
+                "
+                >{{ $t('automation:add_entry') }}</Button
+            >
+        </fieldset>
         <QueryField
             v-else-if="s.kind === 'query'"
             class="sm:col-span-2"
@@ -168,7 +242,7 @@ function choices(s: Setting) {
                 grouped
                 :maxlength="255"
                 :name="`${path}.${s.key}`"
-                :label="s.name ?? $t(s.label)"
+                :label="amountLabel(s)"
                 :errors="errors"
                 @update:model-value="values[s.key] = String($event ?? '')"
             />

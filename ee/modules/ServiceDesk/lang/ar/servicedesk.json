@@ -674,5 +674,10 @@
     "validation.attributes.targets": "المهلة",
     "validation.attributes.two_factor": "الخطوة الثانية",
     "validation.attributes.warn_percent": "نسبة التنبيه",
-    "validation.attributes.welcome": "نص الترحيب"
+    "validation.attributes.welcome": "نص الترحيب",
+    "portal.questions.title": "بانتظار إجابتك",
+    "portal.questions.comment": "تعليق (مطلوب عند الرفض)",
+    "portal.questions.yes": "نعم",
+    "portal.questions.no": "لا",
+    "portal.questions.answered": "تم حفظ إجابتك."
 }

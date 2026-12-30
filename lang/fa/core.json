@@ -2671,5 +2671,12 @@
     "figures.not_by": "شاخص «{figure}» را نمی‌توان بر اساس {by} خواست.",
     "figures.too_many": "پاسخ بیش از {rows} ردیف دارد. شاخص‌های کمتر یا دوره کوتاه‌تری بخواهید.",
     "departments.not_yourself": "نمی‌توانید خودتان را سرپرست یک بخش کنید یا افرادی به بخش خود بیفزایید: سرپرست می‌تواند میزان اشتغال تیم را ببیند. از کسی بخواهید که حق دیدن میزان اشتغال دیگران را دارد.",
-    "figures.too_large": "درخواست بیش از حد بزرگ است: {asked} عدد، حداکثر {most} در هر بار. شاخص‌های کمتر یا دوره کوتاه‌تری بخواهید."
+    "figures.too_large": "درخواست بیش از حد بزرگ است: {asked} عدد، حداکثر {most} در هر بار. شاخص‌های کمتر یا دوره کوتاه‌تری بخواهید.",
+    "audit.action.automation_pro.approval_anew": "خودکارسازی: تأیید از نو آغاز شد",
+    "audit.object.automation_questions": "پرسش از مشتری",
+    "audit.action.automation_pro.question_sent": "خودکارسازی: پرسش برای مشتری فرستاده شد",
+    "audit.action.automation_pro.question_refused": "خودکارسازی: پرسش به نشانی‌ای که مخاطب نیست رد شد",
+    "audit.action.automation_pro.customer_approved": "خودکارسازی: مشتری بله گفت",
+    "audit.action.automation_pro.customer_refused": "خودکارسازی: مشتری نه گفت",
+    "audit.action.automation_pro.questions_failed_by_restore": "خودکارسازی: پس از بازیابی، پرسش‌ها برای مشتریان فرستاده نشد"
 }

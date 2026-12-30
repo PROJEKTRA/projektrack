@@ -2671,5 +2671,12 @@
     "figures.not_by": "Die Kennzahl \"{figure}\" gibt es nicht nach {by}.",
     "figures.too_many": "Die Antwort hat mehr als {rows} Zeilen. Fragen Sie weniger Kennzahlen oder einen kürzeren Zeitraum ab.",
     "departments.not_yourself": "Sie können sich nicht selbst zur Leitung einer Abteilung machen oder Personen in Ihre eigene aufnehmen: Die Leitung kann die Auslastung des Teams sehen. Fragen Sie jemanden mit dem Recht, die Auslastung anderer zu sehen.",
-    "figures.too_large": "Die Frage ist zu groß: {asked} Zahlen, höchstens {most} auf einmal. Fragen Sie nach weniger Kennzahlen oder einem kürzeren Zeitraum."
+    "figures.too_large": "Die Frage ist zu groß: {asked} Zahlen, höchstens {most} auf einmal. Fragen Sie nach weniger Kennzahlen oder einem kürzeren Zeitraum.",
+    "audit.action.automation_pro.approval_anew": "Automatisierung: Genehmigung neu begonnen",
+    "audit.object.automation_questions": "Frage an einen Kunden",
+    "audit.action.automation_pro.question_sent": "Automatisierung: Frage an einen Kunden gesendet",
+    "audit.action.automation_pro.question_refused": "Automatisierung: Frage an eine Adresse abgelehnt, die kein Kontakt ist",
+    "audit.action.automation_pro.customer_approved": "Automatisierung: Ein Kunde hat Ja gesagt",
+    "audit.action.automation_pro.customer_refused": "Automatisierung: Ein Kunde hat Nein gesagt",
+    "audit.action.automation_pro.questions_failed_by_restore": "Automatisierung: Fragen an Kunden nach einer Wiederherstellung nicht gesendet"
 }

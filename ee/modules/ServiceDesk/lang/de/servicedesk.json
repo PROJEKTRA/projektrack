@@ -674,5 +674,10 @@
     "validation.attributes.targets": "Zielzeit",
     "validation.attributes.two_factor": "zweiter Schritt",
     "validation.attributes.warn_percent": "Prozent für die Warnung",
-    "validation.attributes.welcome": "Begrüßung"
+    "validation.attributes.welcome": "Begrüßung",
+    "portal.questions.title": "Wartet auf Ihre Antwort",
+    "portal.questions.comment": "Kommentar (bei einem Nein nötig)",
+    "portal.questions.yes": "Ja",
+    "portal.questions.no": "Nein",
+    "portal.questions.answered": "Ihre Antwort wurde gespeichert."
 }

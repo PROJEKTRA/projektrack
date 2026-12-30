@@ -21,6 +21,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Laravel\Fortify\Features;
+use Modules\ServiceDesk\Contracts\PortalQuestions;
 use Modules\ServiceDesk\Domain\Desk;
 use Modules\ServiceDesk\Domain\MailStops;
 use Modules\ServiceDesk\Domain\MessageFiles;
@@ -57,6 +58,7 @@ class PortalController extends Controller
         $names = People::names($page->getCollection()->pluck('requester_id')->all());
 
         return Inertia::render('ServiceDesk::portal/Home', [
+            'questions' => app(PortalQuestions::class)->open(QuestionController::contacts($this->visitor), $this->visitor->user()->email),
             'welcome' => $this->desk->text($this->desk->settings()->welcome),
             'offerSecondStep' => Features::canManageTwoFactorAuthentication() && ! $this->visitor->user()->hasEnabledTwoFactorAuthentication() && ! array_any($this->visitor->ties(), fn (PortalAccount $tie): bool => $tie->second_step_declined),
             // Only somebody who sees requests of colleagues can choose the own ones.

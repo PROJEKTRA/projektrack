@@ -138,7 +138,7 @@ class IssueController extends Controller
         $user = $this->currentUser($request);
         $model = $access->issue($issue, $user);
 
-        return Inertia::render('Work::Task', ['issue' => $reader->details($model, $user), 'options' => $reader->options($model->project_id), 'rules' => $automations->buttons('work', $model->id, $model->project_id, $user), 'panel' => $panel->of($model->id, $user)]);
+        return Inertia::render('Work::Task', ['issue' => $reader->details($model, $user), 'options' => $reader->options($model->project_id), 'rules' => $automations->buttons('work', $model->id, $model->project_id, $user), 'approval' => $automations->waiting('work', $model->id, $user), 'panel' => $panel->of($model->id, $user)]);
     }
 
     public function store(Request $request, string $project, Access $access, Issues $issues, IssueReader $reader): RedirectResponse

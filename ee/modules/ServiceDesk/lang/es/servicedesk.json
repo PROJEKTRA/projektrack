@@ -674,5 +674,10 @@
     "validation.attributes.targets": "objetivo",
     "validation.attributes.two_factor": "segundo paso",
     "validation.attributes.warn_percent": "porcentaje del aviso",
-    "validation.attributes.welcome": "saludo"
+    "validation.attributes.welcome": "saludo",
+    "portal.questions.title": "Pendiente de su respuesta",
+    "portal.questions.comment": "Comentario (necesario para un no)",
+    "portal.questions.yes": "Sí",
+    "portal.questions.no": "No",
+    "portal.questions.answered": "Su respuesta se ha guardado."
 }

@@ -4166,7 +4166,7 @@
                 "tags": [
                     "Automation"
                 ],
-                "summary": "Approvals asked of the owner of the token; state=done for those answered or over",
+                "summary": "Approvals asked of the owner of the token; state=done for those answered or over, state=asked for those a rule of theirs asks for. \"steps\" is the whole way, \"votes\" the answers so far.",
                 "x-scope": "automation_pro:read",
                 "responses": {
                     "200": {
@@ -4183,11 +4183,36 @@
                                             "status": "string",
                                             "asked_by": "string",
                                             "due_at": "string",
+                                            "step": "integer",
+                                            "attempt": "integer",
+                                            "seen": "string|null",
+                                            "for": "string|null",
+                                            "steps": [
+                                                {
+                                                    "name": "string",
+                                                    "customer": "boolean",
+                                                    "state": "string",
+                                                    "everybody": "boolean",
+                                                    "people": [
+                                                        {
+                                                            "name": "string",
+                                                            "by": "string|null",
+                                                            "approved": "boolean|null",
+                                                            "comment": "string|null",
+                                                            "at": "string|null",
+                                                            "unsent": "boolean"
+                                                        }
+                                                    ]
+                                                }
+                                            ],
                                             "votes": [
                                                 {
                                                     "name": "string",
+                                                    "by": "string|null",
                                                     "approved": "boolean|null",
-                                                    "comment": "string|null"
+                                                    "comment": "string|null",
+                                                    "at": "string|null",
+                                                    "unsent": "boolean"
                                                 }
                                             ]
                                         }
@@ -4230,12 +4255,120 @@
             }
         },
         "/api/v1/approvals/{approval}": {
+            "get": {
+                "operationId": "api.v1.automation_pro.approvals.show",
+                "tags": [
+                    "Automation"
+                ],
+                "summary": "One approval with all its steps, for who was asked and for who asks. \"seen\" is null when there is nothing to answer now; \"detail\" is null for who only set the rule off; \"for\" names who is away when a deputy reads it.",
+                "x-scope": "automation_pro:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "id": "string",
+                                    "subject": "string",
+                                    "detail": "string|null",
+                                    "link": "string|null",
+                                    "status": "string",
+                                    "asked_by": "string",
+                                    "due_at": "string",
+                                    "step": "integer",
+                                    "attempt": "integer",
+                                    "seen": "string|null",
+                                    "for": "string|null",
+                                    "steps": [
+                                        {
+                                            "name": "string",
+                                            "customer": "boolean",
+                                            "state": "string",
+                                            "everybody": "boolean",
+                                            "people": [
+                                                {
+                                                    "name": "string",
+                                                    "by": "string|null",
+                                                    "approved": "boolean|null",
+                                                    "comment": "string|null",
+                                                    "at": "string|null",
+                                                    "unsent": "boolean"
+                                                }
+                                            ]
+                                        }
+                                    ],
+                                    "votes": [
+                                        {
+                                            "name": "string",
+                                            "by": "string|null",
+                                            "approved": "boolean|null",
+                                            "comment": "string|null",
+                                            "at": "string|null",
+                                            "unsent": "boolean"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "approval",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            },
             "post": {
                 "operationId": "api.v1.automation_pro.approvals.decide",
                 "tags": [
                     "Automation"
                 ],
-                "summary": "Approve or refuse; a refusal needs a comment",
+                "summary": "Approve or refuse the step that waits; a refusal needs a comment. Send \"seen\" as it was read, so that an answer never counts for another step or a changed text. Closed to connected apps: a person decides.",
                 "x-scope": "automation_pro:write",
                 "responses": {
                     "200": {
@@ -4315,7 +4448,8 @@
                         "application/json": {
                             "schema": {
                                 "approved": "boolean",
-                                "comment": "string|null"
+                                "comment": "string|null",
+                                "seen": "string"
                             }
                         }
                     }

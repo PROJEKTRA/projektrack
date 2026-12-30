@@ -674,5 +674,10 @@
     "validation.attributes.targets": "objectif",
     "validation.attributes.two_factor": "deuxième étape",
     "validation.attributes.warn_percent": "pourcentage d'avertissement",
-    "validation.attributes.welcome": "texte d’accueil"
+    "validation.attributes.welcome": "texte d’accueil",
+    "portal.questions.title": "En attente de votre réponse",
+    "portal.questions.comment": "Commentaire (nécessaire pour un refus)",
+    "portal.questions.yes": "Oui",
+    "portal.questions.no": "Non",
+    "portal.questions.answered": "Votre réponse a été enregistrée."
 }

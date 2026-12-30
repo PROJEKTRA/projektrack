@@ -2671,5 +2671,12 @@
     "figures.not_by": "لا يمكن طلب المؤشر \"{figure}\" حسب {by}.",
     "figures.too_many": "الإجابة تتجاوز {rows} صفًا. اطلب مؤشرات أقل أو فترة أقصر.",
     "departments.not_yourself": "لا يمكنك تعيين نفسك مديرًا لقسم أو إضافة أشخاص إلى قسمك: يمكن للمدير رؤية نسبة إشغال الفريق. اطلب ذلك من شخص لديه حق رؤية نسبة إشغال الآخرين.",
-    "figures.too_large": "الطلب كبير جدا: {asked} رقما، والحد الأقصى {most} في المرة الواحدة. اطلب مؤشرات أقل أو فترة أقصر."
+    "figures.too_large": "الطلب كبير جدا: {asked} رقما، والحد الأقصى {most} في المرة الواحدة. اطلب مؤشرات أقل أو فترة أقصر.",
+    "audit.action.automation_pro.approval_anew": "الأتمتة: بدأ الاعتماد من جديد",
+    "audit.object.automation_questions": "سؤال موجه إلى عميل",
+    "audit.action.automation_pro.question_sent": "الأتمتة: أُرسل سؤال إلى عميل",
+    "audit.action.automation_pro.question_refused": "الأتمتة: رُفض سؤال إلى عنوان ليس جهة اتصال",
+    "audit.action.automation_pro.customer_approved": "الأتمتة: أجاب عميل بنعم",
+    "audit.action.automation_pro.customer_refused": "الأتمتة: أجاب عميل بلا",
+    "audit.action.automation_pro.questions_failed_by_restore": "الأتمتة: لم تُرسل الأسئلة إلى العملاء بعد استعادة النسخة"
 }

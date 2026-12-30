@@ -101,7 +101,19 @@ watch(
         );
 
         if (response.ok) {
-            offered.value = (await response.json()) as Choices;
+            const here = (await response.json()) as Choices;
+            // Steps of the rule this person may not use stay to be read.
+            offered.value = {
+                ...here,
+                actions: [
+                    ...here.actions,
+                    ...props.choices.actions.filter(
+                        (a) =>
+                            a.locked &&
+                            !here.actions.some((x) => x.key === a.key),
+                    ),
+                ],
+            };
         }
     },
 );

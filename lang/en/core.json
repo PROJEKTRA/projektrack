@@ -2671,5 +2671,12 @@
     "figures.not_by": "The figure \"{figure}\" cannot be asked by {by}.",
     "figures.too_many": "The answer has more than {rows} rows. Ask for fewer figures or a shorter period.",
     "departments.not_yourself": "You cannot make yourself the head of a department or add people to your own one: the head may see the utilization of the team. Ask somebody with the right to see the utilization of others.",
-    "figures.too_large": "The question is too large: {asked} numbers, at most {most} at once. Ask for fewer figures or a shorter period."
+    "figures.too_large": "The question is too large: {asked} numbers, at most {most} at once. Ask for fewer figures or a shorter period.",
+    "audit.action.automation_pro.approval_anew": "Automation: approval began anew",
+    "audit.object.automation_questions": "Question to a customer",
+    "audit.action.automation_pro.question_sent": "Automation: question sent to a customer",
+    "audit.action.automation_pro.question_refused": "Automation: question to an address that is no contact refused",
+    "audit.action.automation_pro.customer_approved": "Automation: a customer said yes",
+    "audit.action.automation_pro.customer_refused": "Automation: a customer said no",
+    "audit.action.automation_pro.questions_failed_by_restore": "Automation: questions to customers not sent after a restore"
 }

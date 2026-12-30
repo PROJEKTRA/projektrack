@@ -2671,5 +2671,12 @@
     "figures.not_by": "El indicador «{figure}» no se puede pedir por {by}.",
     "figures.too_many": "La respuesta tiene más de {rows} filas. Pida menos indicadores o un periodo más corto.",
     "departments.not_yourself": "No puede nombrarse responsable de un departamento ni añadir personas al suyo: el responsable puede ver la ocupación del equipo. Pídaselo a alguien con derecho a ver la ocupación de otros.",
-    "figures.too_large": "La consulta es demasiado grande: {asked} valores, como máximo {most} a la vez. Pida menos cifras o un periodo más corto."
+    "figures.too_large": "La consulta es demasiado grande: {asked} valores, como máximo {most} a la vez. Pida menos cifras o un periodo más corto.",
+    "audit.action.automation_pro.approval_anew": "Automatización: aprobación empezada de nuevo",
+    "audit.object.automation_questions": "Pregunta a un cliente",
+    "audit.action.automation_pro.question_sent": "Automatización: pregunta enviada a un cliente",
+    "audit.action.automation_pro.question_refused": "Automatización: pregunta rechazada, la dirección no es un contacto",
+    "audit.action.automation_pro.customer_approved": "Automatización: un cliente dijo que sí",
+    "audit.action.automation_pro.customer_refused": "Automatización: un cliente dijo que no",
+    "audit.action.automation_pro.questions_failed_by_restore": "Automatización: preguntas a clientes no enviadas tras una restauración"
 }

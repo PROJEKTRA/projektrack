@@ -674,5 +674,10 @@
     "validation.attributes.targets": "مهلت",
     "validation.attributes.two_factor": "گام دوم",
     "validation.attributes.warn_percent": "درصد هشدار",
-    "validation.attributes.welcome": "متن خوشامد"
+    "validation.attributes.welcome": "متن خوشامد",
+    "portal.questions.title": "در انتظار پاسخ شما",
+    "portal.questions.comment": "توضیح (برای پاسخ نه لازم است)",
+    "portal.questions.yes": "بله",
+    "portal.questions.no": "نه",
+    "portal.questions.answered": "پاسخ شما ذخیره شد."
 }
