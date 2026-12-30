@@ -36,14 +36,17 @@ class SettingsApiController extends Controller
 
     private const array PAUSES = ['type' => 'boolean', 'description' => 'The clocks of a request stand still in this status; they always do while it waits for the customer.'];
 
+    private const array OWNER = ['type' => 'boolean', 'description' => 'Customers read who is in charge of them, by the name "staff_names" allows; never while that is "team".'];
+
     private const array SETTINGS = ['type' => 'object', 'required' => ['staff_names', 'welcome', 'two_factor'], 'properties' => [
-        'staff_names' => ['type' => 'string', 'enum' => ['team', 'first', 'full'], 'description' => 'What customers read as the name of who answers.'], 'welcome' => self::TEXTS, 'two_factor' => ['type' => 'boolean', 'description' => 'Accounts of customers need a second factor.'], 'reopen_days' => self::DAYS,
+        'staff_names' => ['type' => 'string', 'enum' => ['team', 'first', 'full'], 'description' => 'What customers read as the name of who answers.'], 'shows_owner' => self::OWNER, 'welcome' => self::TEXTS, 'two_factor' => ['type' => 'boolean', 'description' => 'Accounts of customers need a second factor.'], 'reopen_days' => self::DAYS,
         'workflows' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'statuses' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['key' => self::TEXT, 'name' => self::TEXT, 'public_status' => self::PUBLIC, 'pauses' => self::PAUSES]]]]]],
         'public_statuses' => ['type' => 'array', 'items' => self::PUBLIC],
     ]];
 
     private const array KIND = [
         'name' => self::TEXTS, 'description' => self::TEXTS, 'icon' => ['type' => 'string', 'enum' => RequestTypes::ICONS], 'issue_type_id' => ['type' => ['string', 'null'], 'description' => 'Type of the task; null for the usual one of the project.'], 'priority' => ['type' => 'string', 'enum' => Tasks::PRIORITIES],
+        'skills' => ['type' => 'array', 'maxItems' => 20, 'items' => self::TEXT, 'description' => 'What somebody must know for it, out of the skills of the people of queues; for rules that give requests out.'],
         'only_requester' => ['type' => 'boolean', 'description' => 'Colleagues of the requester never see these.'], 'active' => self::YES,
         'questions' => ['type' => 'array', 'maxItems' => RequestTypes::QUESTIONS, 'items' => ['type' => 'object', 'required' => ['kind', 'label', 'required'], 'properties' => ['id' => self::NONE, 'kind' => ['type' => 'string', 'enum' => RequestTypes::KINDS], 'label' => self::TEXTS, 'required' => self::YES, 'field_id' => ['type' => ['string', 'null'], 'description' => 'Own field of the task the answer fills.'], 'options' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::NONE, 'label' => self::TEXTS]]]]]],
     ];
@@ -58,7 +61,7 @@ class SettingsApiController extends Controller
         return response()->json(SettingsController::values($desk, $tasks));
     }
 
-    #[ApiOperation(summary: 'Set names of staff, greeting and second factor of customers.', scope: 'servicedesk:write', permission: 'servicedesk.portal.manage', response: self::SETTINGS, request: ['type' => 'object', 'required' => ['staff_names', 'welcome', 'two_factor'], 'properties' => ['staff_names' => ['type' => 'string', 'enum' => ['team', 'first', 'full']], 'welcome' => self::TEXTS, 'two_factor' => self::YES, 'reopen_days' => self::DAYS]], tag: 'servicedesk')]
+    #[ApiOperation(summary: 'Set names of staff, greeting and second factor of customers.', scope: 'servicedesk:write', permission: 'servicedesk.portal.manage', response: self::SETTINGS, request: ['type' => 'object', 'required' => ['staff_names', 'welcome', 'two_factor'], 'properties' => ['staff_names' => ['type' => 'string', 'enum' => ['team', 'first', 'full']], 'shows_owner' => self::OWNER, 'welcome' => self::TEXTS, 'two_factor' => self::YES, 'reopen_days' => self::DAYS]], tag: 'servicedesk')]
     public function update(Request $request, Desk $desk, Tasks $tasks, RoleManager $roles, TenantLanguages $languages): JsonResponse
     {
         SettingsController::saved($request, $desk, $roles, $languages, $this->currentUser($request));

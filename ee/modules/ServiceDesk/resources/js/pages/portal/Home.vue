@@ -20,6 +20,8 @@ const props = defineProps<{
     /** Null for who sees only the own requests: there is nothing to choose. */
     show: 'all' | 'mine' | null;
     severalCompanies: boolean;
+    /** Who is in charge of them, when the company shows it. */
+    owners: { company: string; name: string }[];
     hasCompany: boolean;
     requests: {
         number: number;
@@ -62,6 +64,13 @@ const later = () =>
 
     <p class="break-words whitespace-pre-wrap" dir="auto" data-test="welcome">
         {{ welcome || $t('servicedesk:portal.welcome') }}
+    </p>
+    <p v-for="o in owners" :key="o.company" class="text-sm" data-test="owner">
+        {{ $t('servicedesk:portal.owner') }}: <bdi>{{ o.name }}</bdi>
+        <template v-if="severalCompanies"
+            >(<bdi>{{ o.company }}</bdi
+            >)</template
+        >
     </p>
 
     <section

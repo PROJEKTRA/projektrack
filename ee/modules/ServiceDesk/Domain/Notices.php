@@ -90,12 +90,16 @@ final class Notices
         }
     }
 
-    /** A rule found nobody of the queue for a request: its head hears of it (S-1910). */
-    public function nobodyFree(ServiceRequest $request, ServiceQueue $queue): void
+    /**
+     * A rule found nobody of the queue for a request: its head hears of it (S-1910).
+     *
+     * @param  list<string>  $missing  skills nobody there has (S-2002)
+     */
+    public function nobodyFree(ServiceRequest $request, ServiceQueue $queue, array $missing): void
     {
         $head = $queue->head_id === null ? null : User::query()->whereNull('deactivated_at')->find($queue->head_id);
         if ($head !== null && $this->permissions->allows($head, RequestReader::VIEW) && $this->tasks->may($head, 'work.view', (string) $request->project_id)) {
-            $head->notify(new StaffNotice('nobody_free', $request->id, ['number' => $request->label(), 'queue' => $queue->name]));
+            $head->notify(new StaffNotice($missing === [] ? 'nobody_free' : 'nobody_free_skill', $request->id, ['number' => $request->label(), 'queue' => $queue->name, ...($missing === [] ? [] : ['skills' => implode(', ', $missing)])]));
         }
     }
 

@@ -20,9 +20,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $next_number
  * @property int $reopen_days after closing, in which a customer can open a request again; 0 for never
  * @property string $staff_names team, first or full: what customers read as the name of who answers
+ * @property bool $shows_owner customers read who is in charge of them (S-2002), unless staff is only the team
  * @property array<string, string>|null $welcome text by language
  */
-#[Fillable(['next_number', 'staff_names', 'welcome', 'reopen_days'])]
+#[Fillable(['next_number', 'staff_names', 'shows_owner', 'welcome', 'reopen_days'])]
 class DeskSettings extends Model
 {
     use BelongsToTenant, HasUlids;
@@ -35,10 +36,10 @@ class DeskSettings extends Model
     public const int FIRST_NUMBER = 1001;
 
     /** @var array<string, mixed> */
-    protected $attributes = ['next_number' => self::FIRST_NUMBER, 'staff_names' => 'team', 'reopen_days' => 14];
+    protected $attributes = ['next_number' => self::FIRST_NUMBER, 'staff_names' => 'team', 'shows_owner' => false, 'reopen_days' => 14];
 
     protected function casts(): array
     {
-        return ['next_number' => 'integer', 'reopen_days' => 'integer', 'welcome' => 'array'];
+        return ['next_number' => 'integer', 'reopen_days' => 'integer', 'shows_owner' => 'boolean', 'welcome' => 'array'];
     }
 }

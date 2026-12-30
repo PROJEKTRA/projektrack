@@ -83,6 +83,9 @@ interface CompanyDirectory
     /** Makes a prospect a customer; nothing for any other company. */
     public function convertProspect(string $id, ?User $actor): void;
 
+    /** The person in charge of the company; null when nobody is, or the person has left (S-2002). */
+    public function owner(string $id): ?User;
+
     /** Still a prospect, not yet a customer. */
     public function isProspect(string $id): bool;
 

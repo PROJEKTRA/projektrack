@@ -24,6 +24,7 @@ class StaffNotice extends AppNotice
         return match (true) {
             str_starts_with($this->kind, 'target_') => 'servicedesk.target',
             str_starts_with($this->kind, 'said_') => 'servicedesk.answered',
+            str_starts_with($this->kind, 'nobody_free') => 'servicedesk.nobody_free',
             default => "servicedesk.{$this->kind}",
         };
     }

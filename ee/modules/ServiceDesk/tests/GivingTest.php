@@ -10,10 +10,13 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use Illuminate\Support\Facades\Notification;
 use Modules\Automation\Domain\Run;
+use Modules\Crm\Domain\Companies;
+use Modules\Crm\Domain\Company;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\ServiceDesk\Domain\DeskAutomation;
 use Modules\ServiceDesk\Domain\History;
 use Modules\ServiceDesk\Domain\RequestEvents;
+use Modules\ServiceDesk\Domain\RequestType;
 use Modules\ServiceDesk\Domain\ServiceQueue;
 use Modules\ServiceDesk\Domain\ServiceRequest;
 use Modules\ServiceDesk\Domain\StaffNotice;
@@ -22,7 +25,7 @@ use Modules\Work\Domain\Issue;
 
 require_once __DIR__.'/desk.php';
 
-/* S-1910: a rule gives new requests out, in turn or to the least busy of a queue. */
+/* S-1910, S-2002: a rule gives new requests out, in turn, to the least busy, by skill, or to the person of the customer. */
 
 beforeEach(function () {
     $this->travelTo('2027-03-08 08:00:00');
@@ -128,4 +131,68 @@ it('says in a trial who would get it and moves nobody in the turn', function () 
 it('takes only staff into a queue', function () {
     $this->actingAs($this->amra)->put("/service-desk/queues/{$this->queue->id}", ['name' => 'Support', 'filter' => [], 'sort' => 'due', 'people' => [$this->lena->id]])->assertSessionHasErrors('people.0');
     $this->get('/service-desk')->assertOk()->assertInertia(fn ($p) => $p->where('queues', fn ($q): bool => collect($q)->firstWhere('name', 'Support')['people'] === [$this->anna->id, $this->emir->id, $this->selma->id]));
+});
+
+/** S-2002: a kind of request that needs skills, chosen from those of the people of the queue. */
+function deskSkilled(string ...$skills): RequestType
+{
+    test()->actingAs(test()->amra)->post('/service-desk/settings/kinds', ['name' => ['bs' => 'Mreža'], 'icon' => 'wifi', 'priority' => 'normal', 'questions' => [], 'only_requester' => false, 'active' => true, 'skills' => $skills])->assertSessionHasNoErrors();
+
+    return RequestType::query()->sole();
+}
+
+it('gives it to the person of the customer first, also from outside the queue, and to the next in the order when away', function () {
+    app(Companies::class)->update(Company::query()->findOrFail($this->demo), ['company' => ['account_owner_id' => $this->tarik->id]], $this->amra);
+    ($this->give)('owner', 'skill', 'turn');
+    $request = ($this->ask)();
+    expect(($this->has)($request))->toBe('Tarik Head')->and(($this->given)($request)['way'])->toBe('owner');
+    $this->away = [$this->tarik->id => '2027-03-08'];
+    expect(($this->has)(($this->ask)()))->toBe('Anna Service');
+});
+
+it('gives it to the less busy of those with the skill, however they write it, and to nobody without it', function () {
+    $this->emir->forceFill(['skills' => ['firewall']])->save();
+    $this->selma->forceFill(['skills' => ['Cabling', 'Fire wall ']])->save();
+    ($this->busy)($this->emir, 2);
+    ($this->busy)($this->selma, 1);
+    $this->actingAs($this->amra)->get('/service-desk/settings/kinds')->assertInertia(fn ($p) => $p->where('skills', ['Cabling', 'firewall']));
+    $kind = deskSkilled('firewall');
+    ($this->give)('skill', 'turn');
+    $ask = function () use ($kind): ServiceRequest {
+        $this->travel(1)->minutes();
+
+        return deskAsk($this->lena, more: ['request_type_id' => $kind->id]);
+    };
+    expect(($this->has)($ask()))->toBe('Selma Service');
+    // Anna is there and next in turn, but does not know it: the head reads what is missing.
+    $this->away = [$this->emir->id => '2027-03-08', $this->selma->id => '2027-03-08'];
+    expect(($this->has)($ask()))->toBeNull()
+        ->and(Notification::sent($this->tarik, StaffNotice::class)->map(fn (StaffNotice $n): array => [$n->message(), $n->arguments()['skills'] ?? null])->all())->toBe([['servicedesk:notice.nobody_free_skill', 'firewall']]);
+});
+
+it('takes no skill that nobody of a queue has', function () {
+    $this->actingAs($this->amra)->post('/service-desk/settings/kinds', ['name' => ['bs' => 'Mreža'], 'icon' => 'wifi', 'priority' => 'normal', 'questions' => [], 'only_requester' => false, 'active' => true, 'skills' => ['Juggling']])->assertSessionHasErrors('skills');
+});
+
+it('asks who speaks the language of the contact first', function () {
+    $this->selma->forceFill(['languages' => ['Engleski (C1)']])->save();
+    $this->lena->update(['locale' => 'en']);
+    ($this->give)('language', 'turn');
+    expect(($this->has)(($this->ask)()))->toBe('Selma Service');
+    $this->lena->update(['locale' => 'bs']);
+    expect(($this->has)(($this->ask)()))->toBe('Anna Service');
+});
+
+it('shows customers who is in charge of them only when the company chose so, and opens nothing to that person', function () {
+    $outsider = deskUser('employee', 'Mirza Outside');
+    app(Companies::class)->update(Company::query()->findOrFail($this->demo), ['company' => ['account_owner_id' => $outsider->id]], $this->amra);
+    $request = ($this->ask)();
+    $this->actingAs($outsider)->get("/service-desk/requests/{$request->id}")->assertForbidden();
+    $set = fn (string $names, bool $shows) => $this->actingAs($this->amra)->put('/service-desk/settings', ['staff_names' => $names, 'shows_owner' => $shows, 'welcome' => [], 'two_factor' => false])->assertSessionHasNoErrors();
+    $read = fn () => $this->actingAs($this->lena)->get('/portal')->assertOk()->inertiaProps('owners');
+    expect($read())->toBe([]);
+    $set('first', true);
+    expect($read())->toBe([['company' => 'Demo d.o.o.', 'name' => 'Mirza']]);
+    $set('team', true);
+    expect($read())->toBe([]);
 });

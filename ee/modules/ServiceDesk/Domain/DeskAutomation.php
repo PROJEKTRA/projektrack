@@ -135,6 +135,7 @@ final class DeskAutomation extends AutomationSource
 
         return new Done((string) match (true) {
             $given['held'] => __('servicedesk:auto.did.held'),
+            $given['missing'] !== [] => __('servicedesk:auto.did.nobody_free_skill', ['name' => $queue->name, 'skills' => implode(', ', $given['missing'])]),
             $given['person'] === null => __('servicedesk:auto.did.nobody_free', ['name' => $queue->name]),
             default => __('servicedesk:auto.did.given', ['name' => $given['person']->name, 'way' => __("servicedesk:auto.way.{$given['way']}")]),
         });

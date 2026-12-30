@@ -12769,7 +12769,7 @@
                 "tags": [
                     "crm"
                 ],
-                "summary": "Customers by name, 50 per page (\"page\", \"search\", \"status\").",
+                "summary": "Customers by name, 50 per page (\"page\", \"search\", \"status\"; \"owner=left\": only those whose person in charge has left).",
                 "x-scope": "crm:read",
                 "responses": {
                     "200": {
@@ -12926,6 +12926,21 @@
                                                 "paper"
                                             ]
                                         },
+                                        "account_owner_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The person in charge; no sign of rights."
+                                        },
+                                        "account_owner": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "readOnly": true,
+                                            "description": "Name of the person in charge; null when nobody is, or the person has left."
+                                        },
                                         "tax": {
                                             "type": [
                                                 "object",
@@ -13074,6 +13089,21 @@
                                             "portal",
                                             "paper"
                                         ]
+                                    },
+                                    "account_owner_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "The person in charge; no sign of rights."
+                                    },
+                                    "account_owner": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "readOnly": true,
+                                        "description": "Name of the person in charge; null when nobody is, or the person has left."
                                     },
                                     "tax": {
                                         "type": [
@@ -13629,6 +13659,21 @@
                                                 "paper"
                                             ]
                                         },
+                                        "account_owner_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The person in charge; no sign of rights."
+                                        },
+                                        "account_owner": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "readOnly": true,
+                                            "description": "Name of the person in charge; null when nobody is, or the person has left."
+                                        },
                                         "tax": {
                                             "type": [
                                                 "object",
@@ -13795,6 +13840,21 @@
                                                 "portal",
                                                 "paper"
                                             ]
+                                        },
+                                        "account_owner_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The person in charge; no sign of rights."
+                                        },
+                                        "account_owner": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "readOnly": true,
+                                            "description": "Name of the person in charge; null when nobody is, or the person has left."
                                         },
                                         "tax": {
                                             "type": [
@@ -13964,6 +14024,21 @@
                                             "portal",
                                             "paper"
                                         ]
+                                    },
+                                    "account_owner_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "The person in charge; no sign of rights."
+                                    },
+                                    "account_owner": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "readOnly": true,
+                                        "description": "Name of the person in charge; null when nobody is, or the person has left."
                                     },
                                     "tax": {
                                         "type": [
@@ -82008,6 +82083,10 @@
                                             ],
                                             "description": "What customers read as the name of who answers."
                                         },
+                                        "shows_owner": {
+                                            "type": "boolean",
+                                            "description": "Customers read who is in charge of them, by the name \"staff_names\" allows; never while that is \"team\"."
+                                        },
                                         "welcome": {
                                             "type": "object",
                                             "additionalProperties": {
@@ -82145,6 +82224,10 @@
                                             ],
                                             "description": "What customers read as the name of who answers."
                                         },
+                                        "shows_owner": {
+                                            "type": "boolean",
+                                            "description": "Customers read who is in charge of them, by the name \"staff_names\" allows; never while that is \"team\"."
+                                        },
                                         "welcome": {
                                             "type": "object",
                                             "additionalProperties": {
@@ -82281,6 +82364,10 @@
                                             "first",
                                             "full"
                                         ]
+                                    },
+                                    "shows_owner": {
+                                        "type": "boolean",
+                                        "description": "Customers read who is in charge of them, by the name \"staff_names\" allows; never while that is \"team\"."
                                     },
                                     "welcome": {
                                         "type": "object",
@@ -83173,6 +83260,14 @@
                                                             "lowest"
                                                         ]
                                                     },
+                                                    "skills": {
+                                                        "type": "array",
+                                                        "maxItems": 20,
+                                                        "items": {
+                                                            "type": "string"
+                                                        },
+                                                        "description": "What somebody must know for it, out of the skills of the people of queues; for rules that give requests out."
+                                                    },
                                                     "only_requester": {
                                                         "type": "boolean",
                                                         "description": "Colleagues of the requester never see these."
@@ -83370,6 +83465,14 @@
                                                 "lowest"
                                             ]
                                         },
+                                        "skills": {
+                                            "type": "array",
+                                            "maxItems": 20,
+                                            "items": {
+                                                "type": "string"
+                                            },
+                                            "description": "What somebody must know for it, out of the skills of the people of queues; for rules that give requests out."
+                                        },
                                         "only_requester": {
                                             "type": "boolean",
                                             "description": "Colleagues of the requester never see these."
@@ -83564,6 +83667,14 @@
                                             "lowest"
                                         ]
                                     },
+                                    "skills": {
+                                        "type": "array",
+                                        "maxItems": 20,
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "description": "What somebody must know for it, out of the skills of the people of queues; for rules that give requests out."
+                                    },
                                     "only_requester": {
                                         "type": "boolean",
                                         "description": "Colleagues of the requester never see these."
@@ -83720,6 +83831,14 @@
                                                 "low",
                                                 "lowest"
                                             ]
+                                        },
+                                        "skills": {
+                                            "type": "array",
+                                            "maxItems": 20,
+                                            "items": {
+                                                "type": "string"
+                                            },
+                                            "description": "What somebody must know for it, out of the skills of the people of queues; for rules that give requests out."
                                         },
                                         "only_requester": {
                                             "type": "boolean",
@@ -83935,6 +84054,14 @@
                                             "lowest"
                                         ]
                                     },
+                                    "skills": {
+                                        "type": "array",
+                                        "maxItems": 20,
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "description": "What somebody must know for it, out of the skills of the people of queues; for rules that give requests out."
+                                    },
                                     "only_requester": {
                                         "type": "boolean",
                                         "description": "Colleagues of the requester never see these."
@@ -84048,6 +84175,10 @@
                                                 "full"
                                             ],
                                             "description": "What customers read as the name of who answers."
+                                        },
+                                        "shows_owner": {
+                                            "type": "boolean",
+                                            "description": "Customers read who is in charge of them, by the name \"staff_names\" allows; never while that is \"team\"."
                                         },
                                         "welcome": {
                                             "type": "object",

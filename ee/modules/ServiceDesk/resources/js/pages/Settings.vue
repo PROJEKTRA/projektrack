@@ -20,6 +20,7 @@ import DeskTabs from '../components/DeskTabs.vue';
 const props = defineProps<{
     settings: {
         staff_names: string;
+        shows_owner: boolean;
         welcome: Record<string, string> | [];
         two_factor: boolean;
         reopen_days: number;
@@ -58,6 +59,7 @@ defineOptions({
 const texts = props.settings.welcome as Record<string, string>;
 const form = useForm({
     staff_names: props.settings.staff_names,
+    shows_owner: props.settings.shows_owner,
     two_factor: props.settings.two_factor,
     reopen_days: String(props.settings.reopen_days),
     welcome: Object.fromEntries(
@@ -116,6 +118,19 @@ const word = (workflow: string, status: string) =>
                     }))
                 "
             />
+            <div class="space-y-1 text-sm">
+                <label class="flex min-h-10 items-center gap-2"
+                    ><input
+                        v-model="form.shows_owner"
+                        type="checkbox"
+                        name="shows_owner"
+                        :disabled="form.staff_names === 'team'"
+                    />{{ $t('servicedesk:settings.shows_owner') }}</label
+                >
+                <p class="text-muted-foreground">
+                    {{ $t('servicedesk:settings.shows_owner_hint') }}
+                </p>
+            </div>
             <fieldset class="space-y-3">
                 <legend class="text-sm font-medium">
                     {{ $t('servicedesk:settings.welcome') }}

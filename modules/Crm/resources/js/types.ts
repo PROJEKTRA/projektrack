@@ -40,6 +40,9 @@ export type CompanyData = {
     einvoice_format: string;
     delivery_channel: string;
     leitweg_id: string | null;
+    /** Who is in charge; the name is null when nobody is, or the person has left. */
+    account_owner_id: string | null;
+    account_owner: string | null;
     tax: {
         tax_status: string;
         country_code: string;
@@ -57,6 +60,8 @@ export type CompanyFormMeta = {
     taxStatuses: string[];
     einvoiceFormats: string[];
     channels: string[];
+    /** Who can be in charge of a customer. */
+    people: { id: string; name: string }[];
     locales: { code: string; name: string }[];
     defaults: {
         country: string;

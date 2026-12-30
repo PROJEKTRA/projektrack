@@ -7,12 +7,14 @@
 
 namespace Modules\Crm\Http;
 
+use App\Authorization\UserType;
 use App\Domain\Money\Amount;
 use App\Domain\Money\Currencies;
 use App\I18n\Countries;
 use App\I18n\Locales;
 use App\Models\User;
 use App\Tenancy\TenantContext;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -41,9 +43,10 @@ final class CompanyInput
      * @param  array<array-key, mixed>  $input
      * @param  string|null  $storedCurrency  currency of the company being edited, valid even when no longer offered
      * @param  string|null  $storedLocale  its document language, likewise
+     * @param  string|null  $storedOwner  its person in charge, who may have left
      * @return CompanyData
      */
-    public function validate(array $input, User $user, bool $creating, ?string $storedCurrency = null, ?string $storedLocale = null): array
+    public function validate(array $input, User $user, bool $creating, ?string $storedCurrency = null, ?string $storedLocale = null, ?string $storedOwner = null): array
     {
         abort_if(array_key_exists('contacts', $input) && ! $user->can('crm.contacts.manage'), 403);
         abort_if(($creating || array_key_exists('tax', $input)) && ! $user->can('crm.tax_profile.manage'), 403);
@@ -86,6 +89,7 @@ final class CompanyInput
                     $fail(__('crm:errors.leitweg_id'));
                 }
             }],
+            'account_owner_id' => ['nullable', 'string', fn (string $attribute, mixed $value, callable $fail) => (is_string($value) && ($value === $storedOwner || self::owners()->whereKey($value)->exists())) ?: $fail(__('validation.exists', ['attribute' => $attribute]))],
             'tax' => [$must, 'array:tax_status,country_code,vat_id,tax_number,valid_from'],
             'tax.tax_status' => ['required_with:tax', Rule::in(CompanyTaxProfile::STATUSES)],
             'tax.country_code' => ['required_with:tax', ...$country],
@@ -115,9 +119,15 @@ final class CompanyInput
 
         /** @var CompanyData */
         return [
-            'company' => Arr::only($data, ['name', 'legal_name', 'kind', 'status', 'document_locale', 'currency', 'payment_days', 'einvoice_format', 'leitweg_id', 'delivery_channel']),
+            'company' => Arr::only($data, ['name', 'legal_name', 'kind', 'status', 'document_locale', 'currency', 'payment_days', 'einvoice_format', 'leitweg_id', 'delivery_channel', 'account_owner_id']),
             ...Arr::only($data, ['tax', 'address', 'contacts', 'sites']),
         ];
+    }
+
+    /** @return Builder<User> who can be in charge of a customer */
+    public static function owners(): Builder
+    {
+        return User::query()->whereNull('deactivated_at')->whereNotIn('user_type', [UserType::Portal, UserType::Service])->orderBy('name');
     }
 
     /** @param array<array-key, mixed> $input */
