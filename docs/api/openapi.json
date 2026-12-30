@@ -10087,7 +10087,7 @@
                 "tags": [
                     "core"
                 ],
-                "summary": "Name, color, sender of e-mails, and whether there is an own logo and icon.",
+                "summary": "Name, color, sender of e-mails, own addresses, and whether there is an own logo and icon.",
                 "x-scope": "core:admin",
                 "responses": {
                     "200": {
@@ -10101,6 +10101,11 @@
                                         "primary_color",
                                         "email_sender_name",
                                         "logo_light",
+                                        "help_address",
+                                        "legal_notice_url",
+                                        "privacy_url",
+                                        "terms_url",
+                                        "show_powered_by",
                                         "logo",
                                         "icon"
                                     ],
@@ -10130,6 +10135,42 @@
                                         "logo_light": {
                                             "type": "boolean",
                                             "description": "The logo is made for a light ground."
+                                        },
+                                        "help_address": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 500,
+                                            "description": "Own help: an https address or an e-mail address."
+                                        },
+                                        "legal_notice_url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 500,
+                                            "description": "https only."
+                                        },
+                                        "privacy_url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 500,
+                                            "description": "https only."
+                                        },
+                                        "terms_url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 500,
+                                            "description": "https only."
+                                        },
+                                        "show_powered_by": {
+                                            "type": "boolean",
+                                            "description": "The line of the maker. Switching it off needs the Enterprise edition or the add-on \"white_label\"; otherwise 422."
                                         },
                                         "logo": {
                                             "type": "boolean",
@@ -10195,6 +10236,11 @@
                                         "primary_color",
                                         "email_sender_name",
                                         "logo_light",
+                                        "help_address",
+                                        "legal_notice_url",
+                                        "privacy_url",
+                                        "terms_url",
+                                        "show_powered_by",
                                         "logo",
                                         "icon"
                                     ],
@@ -10224,6 +10270,42 @@
                                         "logo_light": {
                                             "type": "boolean",
                                             "description": "The logo is made for a light ground."
+                                        },
+                                        "help_address": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 500,
+                                            "description": "Own help: an https address or an e-mail address."
+                                        },
+                                        "legal_notice_url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 500,
+                                            "description": "https only."
+                                        },
+                                        "privacy_url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 500,
+                                            "description": "https only."
+                                        },
+                                        "terms_url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 500,
+                                            "description": "https only."
+                                        },
+                                        "show_powered_by": {
+                                            "type": "boolean",
+                                            "description": "The line of the maker. Switching it off needs the Enterprise edition or the add-on \"white_label\"; otherwise 422."
                                         },
                                         "logo": {
                                             "type": "boolean",
@@ -10311,6 +10393,42 @@
                                     "logo_light": {
                                         "type": "boolean",
                                         "description": "The logo is made for a light ground."
+                                    },
+                                    "help_address": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 500,
+                                        "description": "Own help: an https address or an e-mail address."
+                                    },
+                                    "legal_notice_url": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 500,
+                                        "description": "https only."
+                                    },
+                                    "privacy_url": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 500,
+                                        "description": "https only."
+                                    },
+                                    "terms_url": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 500,
+                                        "description": "https only."
+                                    },
+                                    "show_powered_by": {
+                                        "type": "boolean",
+                                        "description": "The line of the maker. Switching it off needs the Enterprise edition or the add-on \"white_label\"; otherwise 422."
                                     }
                                 }
                             }
@@ -10339,6 +10457,11 @@
                                         "primary_color",
                                         "email_sender_name",
                                         "logo_light",
+                                        "help_address",
+                                        "legal_notice_url",
+                                        "privacy_url",
+                                        "terms_url",
+                                        "show_powered_by",
                                         "logo",
                                         "icon"
                                     ],
@@ -10368,6 +10491,42 @@
                                         "logo_light": {
                                             "type": "boolean",
                                             "description": "The logo is made for a light ground."
+                                        },
+                                        "help_address": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 500,
+                                            "description": "Own help: an https address or an e-mail address."
+                                        },
+                                        "legal_notice_url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 500,
+                                            "description": "https only."
+                                        },
+                                        "privacy_url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 500,
+                                            "description": "https only."
+                                        },
+                                        "terms_url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 500,
+                                            "description": "https only."
+                                        },
+                                        "show_powered_by": {
+                                            "type": "boolean",
+                                            "description": "The line of the maker. Switching it off needs the Enterprise edition or the add-on \"white_label\"; otherwise 422."
                                         },
                                         "logo": {
                                             "type": "boolean",
@@ -10462,6 +10621,11 @@
                                         "primary_color",
                                         "email_sender_name",
                                         "logo_light",
+                                        "help_address",
+                                        "legal_notice_url",
+                                        "privacy_url",
+                                        "terms_url",
+                                        "show_powered_by",
                                         "logo",
                                         "icon"
                                     ],
@@ -10491,6 +10655,42 @@
                                         "logo_light": {
                                             "type": "boolean",
                                             "description": "The logo is made for a light ground."
+                                        },
+                                        "help_address": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 500,
+                                            "description": "Own help: an https address or an e-mail address."
+                                        },
+                                        "legal_notice_url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 500,
+                                            "description": "https only."
+                                        },
+                                        "privacy_url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 500,
+                                            "description": "https only."
+                                        },
+                                        "terms_url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 500,
+                                            "description": "https only."
+                                        },
+                                        "show_powered_by": {
+                                            "type": "boolean",
+                                            "description": "The line of the maker. Switching it off needs the Enterprise edition or the add-on \"white_label\"; otherwise 422."
                                         },
                                         "logo": {
                                             "type": "boolean",
@@ -10558,6 +10758,11 @@
                                         "primary_color",
                                         "email_sender_name",
                                         "logo_light",
+                                        "help_address",
+                                        "legal_notice_url",
+                                        "privacy_url",
+                                        "terms_url",
+                                        "show_powered_by",
                                         "logo",
                                         "icon"
                                     ],
@@ -10587,6 +10792,42 @@
                                         "logo_light": {
                                             "type": "boolean",
                                             "description": "The logo is made for a light ground."
+                                        },
+                                        "help_address": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 500,
+                                            "description": "Own help: an https address or an e-mail address."
+                                        },
+                                        "legal_notice_url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 500,
+                                            "description": "https only."
+                                        },
+                                        "privacy_url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 500,
+                                            "description": "https only."
+                                        },
+                                        "terms_url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 500,
+                                            "description": "https only."
+                                        },
+                                        "show_powered_by": {
+                                            "type": "boolean",
+                                            "description": "The line of the maker. Switching it off needs the Enterprise edition or the add-on \"white_label\"; otherwise 422."
                                         },
                                         "logo": {
                                             "type": "boolean",
@@ -10681,6 +10922,11 @@
                                         "primary_color",
                                         "email_sender_name",
                                         "logo_light",
+                                        "help_address",
+                                        "legal_notice_url",
+                                        "privacy_url",
+                                        "terms_url",
+                                        "show_powered_by",
                                         "logo",
                                         "icon"
                                     ],
@@ -10710,6 +10956,42 @@
                                         "logo_light": {
                                             "type": "boolean",
                                             "description": "The logo is made for a light ground."
+                                        },
+                                        "help_address": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 500,
+                                            "description": "Own help: an https address or an e-mail address."
+                                        },
+                                        "legal_notice_url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 500,
+                                            "description": "https only."
+                                        },
+                                        "privacy_url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 500,
+                                            "description": "https only."
+                                        },
+                                        "terms_url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 500,
+                                            "description": "https only."
+                                        },
+                                        "show_powered_by": {
+                                            "type": "boolean",
+                                            "description": "The line of the maker. Switching it off needs the Enterprise edition or the add-on \"white_label\"; otherwise 422."
                                         },
                                         "logo": {
                                             "type": "boolean",

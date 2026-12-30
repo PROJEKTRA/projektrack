@@ -161,7 +161,7 @@ final class SmallSite
         $code = (string) file_get_contents($file);
         foreach ([
             "'to'), 180)" => "'to'), 12)",
-            "'from'), 120)" => "'from'), 5)",
+            "'from'), 120)" => "'from'), 30)",
             '        if (! update_step($base, $step, $state, $talk)) {' => "        kill_here(\$base, 'before-'.\$step);\n        \$well = update_step(\$base, \$step, \$state, \$talk);\n        kill_here(\$base, 'after-'.\$step);\n        if (! \$well) {",
             "        \$here = \$base.'/'.\$path;\n        if (\$had) {" => "        \$here = \$base.'/'.\$path;\n        kill_here(\$base, 'exchange-'.\$path);\n        if (is_file(\$base.'/storage/fail-exchange-'.str_replace('/', '_', \$path))) {\n            return false;\n        }\n        if (\$had) {",
             "        if (file_exists(\$new.'/'.\$path) ?" => "        kill_here(\$base, 'half-'.\$path);\n        if (file_exists(\$new.'/'.\$path) ?",

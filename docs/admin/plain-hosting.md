@@ -179,7 +179,7 @@ On PostgreSQL the update on the page is not possible; use the way by hand below.
 
 ### On the page
 
-From 0.31 on, for MySQL, MariaDB and SQLite. Folder, address and cron line stay as they are; no shell is needed. The database must belong to this program alone: the way back makes every table in it anew.
+From 0.31 on, for MySQL, MariaDB and SQLite. Folder, address and cron line stay as they are; no shell is needed. The database must belong to this program alone: the way back makes every table in it anew. A SQLite file must not lie in a folder of the program other than `storage`, for example not in `database/`: the folders change places. The check says so.
 
 1. Check the release (above). Solve what the page names.
 2. Is no key for backups set, the page offers to make it once. It writes the public half into `.env` and shows the secret half a single time: save the file and keep it away from the server. Without it nobody can read a backup.

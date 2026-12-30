@@ -28,6 +28,12 @@ const props = defineProps<{
     releases: { version: string; html: string }[];
     poweredBy: { product: string; licensor: string } | null;
     licensor: Record<string, string>;
+    /** Stay in every edition (S-1884). */
+    licenses: {
+        program: string;
+        commercial: boolean;
+        parts: { license: string; names: string[] }[];
+    };
 }>();
 
 // A release with a long table shows its first rows; the rest opens with a button.
@@ -139,6 +145,35 @@ const fields = [
                     </template>
                 </template>
             </dl>
+        </section>
+
+        <section class="space-y-3" data-test="licenses">
+            <Heading variant="small" :title="$t('core:about.licenses')" />
+            <p class="text-sm">
+                {{ $t('core:about.licenses_program') }}:
+                <bdi>{{ licenses.program }}</bdi>
+            </p>
+            <p v-if="licenses.commercial" class="text-sm">
+                {{ $t('core:about.licenses_commercial') }}
+            </p>
+            <details class="rounded-md border p-3 text-sm">
+                <summary class="cursor-pointer">
+                    {{ $t('core:about.licenses_parts') }}
+                </summary>
+                <dl class="mt-3 space-y-3">
+                    <div v-for="part in licenses.parts" :key="part.license">
+                        <dt class="font-medium">
+                            <bdi>{{ part.license }}</bdi>
+                        </dt>
+                        <dd
+                            class="wrap-anywhere text-muted-foreground"
+                            dir="ltr"
+                        >
+                            {{ part.names.join(', ') }}
+                        </dd>
+                    </div>
+                </dl>
+            </details>
         </section>
     </div>
 </template>

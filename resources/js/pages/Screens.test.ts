@@ -397,6 +397,7 @@ describe('about', () => {
                 ],
                 poweredBy: null,
                 licensor: {},
+                licenses: { program: 'X', commercial: false, parts: [] },
             },
         });
 

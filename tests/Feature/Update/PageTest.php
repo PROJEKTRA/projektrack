@@ -170,6 +170,16 @@ it('S-1879 keeps the entry with version, day, who, how long and the result', fun
     ['report', 'taken_back', ['by_hand' => true], ['result' => 'taken_back']],
 ]);
 
+it('S-1880 leaves no plain data of a step that was ended in the middle', function () {
+    app(Updates::class)->request($this->operator, '0.31.1');
+    $this->site->state(['phase' => 'failed', 'failed' => 'snapshot', 'started' => 1_000, 'finished' => 1_200]);
+    $left = storage_path('framework/backup-0011223344556677');
+    File::ensureDirectoryExists($left);
+    File::put($left.'/users.jsonl', 'synthetic');
+    $this->artisan('projektrack:update:step', ['step' => 'report'])->assertSuccessful();
+    expect(is_dir($left))->toBeFalse();
+});
+
 it('S-1880 writes a mail with the step that failed, without data or passwords', function (string $locale) {
     app(TenantContext::class)->run($this->operator->tenant, function () use ($locale) {
         $this->operator->forceFill(['locale' => $locale])->save();
