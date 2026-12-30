@@ -46,7 +46,7 @@ class PortalAccessApiController extends Controller
         return $this->card($request, $company, $card);
     }
 
-    #[ApiOperation(summary: 'Choose whether a contact sees all requests of the customer.', scope: 'servicedesk:write', permission: 'servicedesk.portal.invite', response: self::CARD, request: ['type' => 'object', 'required' => ['sees_all'], 'properties' => ['sees_all' => ['type' => 'boolean']]], tag: 'servicedesk')]
+    #[ApiOperation(summary: 'Choose whether a contact sees all requests of the customer. Without a license only false is taken.', scope: 'servicedesk:write', permission: 'servicedesk.portal.invite', response: self::CARD, request: ['type' => 'object', 'required' => ['sees_all'], 'properties' => ['sees_all' => ['type' => 'boolean']]], tag: 'servicedesk')]
     public function change(Request $request, string $company, string $account, PortalAccounts $accounts, CustomerCard $card): JsonResponse
     {
         PortalAccessController::changed($request, $company, $account, $accounts, $this->currentUser($request));
@@ -54,7 +54,7 @@ class PortalAccessApiController extends Controller
         return $this->card($request, $company, $card);
     }
 
-    #[ApiOperation(summary: 'Close the account of a contact for this customer. "contact_id" takes over the open requests, except those only the requester may see.', scope: 'servicedesk:write', permission: 'servicedesk.portal.invite', response: self::CARD, request: ['type' => 'object', 'properties' => ['contact_id' => self::NONE]], tag: 'servicedesk')]
+    #[ApiOperation(summary: 'Close the account of a contact for this customer. "contact_id" takes over the open requests, except those only the requester may see. Works without a license, then without "contact_id".', scope: 'servicedesk:write', permission: 'servicedesk.portal.invite', response: self::CARD, request: ['type' => 'object', 'properties' => ['contact_id' => self::NONE]], tag: 'servicedesk')]
     public function close(Request $request, string $company, string $account, PortalAccounts $accounts, CustomerCard $card): JsonResponse
     {
         PortalAccessController::closed($request, $company, $account, $accounts, $this->currentUser($request));

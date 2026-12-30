@@ -86238,7 +86238,7 @@
                 "tags": [
                     "servicedesk"
                 ],
-                "summary": "Choose whether a contact sees all requests of the customer.",
+                "summary": "Choose whether a contact sees all requests of the customer. Without a license only false is taken.",
                 "x-scope": "servicedesk:write",
                 "responses": {
                     "200": {
@@ -86453,7 +86453,7 @@
                 "tags": [
                     "servicedesk"
                 ],
-                "summary": "Close the account of a contact for this customer. \"contact_id\" takes over the open requests, except those only the requester may see.",
+                "summary": "Close the account of a contact for this customer. \"contact_id\" takes over the open requests, except those only the requester may see. Works without a license, then without \"contact_id\".",
                 "x-scope": "servicedesk:write",
                 "responses": {
                     "200": {
@@ -91170,7 +91170,7 @@
                 "tags": [
                     "servicedesk"
                 ],
-                "summary": "Remove the text and the files of a message that must not stand there. Both sides then read that it was removed.",
+                "summary": "Remove the text and the files of a message that must not stand there. Both sides then read that it was removed. Works without a license.",
                 "x-scope": "servicedesk:write",
                 "responses": {
                     "200": {

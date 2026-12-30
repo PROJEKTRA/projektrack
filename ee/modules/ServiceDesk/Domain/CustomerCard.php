@@ -41,7 +41,8 @@ final readonly class CustomerCard implements ClientPanel
             'company' => $companyId,
             // Asked before the customer is archived.
             'archive_warning' => $open === 0 ? null : __('servicedesk:card.archive_warning', ['count' => $open]),
-            'may' => ['invite' => $this->open->writes() && $this->permissions->allows($user, PortalAccounts::INVITE), 'place' => $agent && $this->open->writes()],
+            // An account can be closed or see less without a license too.
+            'may' => ['invite' => $this->open->writes() && $this->permissions->allows($user, PortalAccounts::INVITE), 'close' => $this->permissions->allows($user, PortalAccounts::INVITE), 'place' => $agent && $this->open->writes()],
         ];
     }
 }

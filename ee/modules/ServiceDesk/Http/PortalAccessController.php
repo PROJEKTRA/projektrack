@@ -13,6 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Modules\Crm\Contracts\CompanyDirectory;
+use Modules\ServiceDesk\Domain\DeskOpen;
 use Modules\ServiceDesk\Domain\Placing;
 use Modules\ServiceDesk\Domain\PortalAccount;
 use Modules\ServiceDesk\Domain\PortalAccounts;
@@ -60,12 +61,15 @@ class PortalAccessController extends Controller
     public static function changed(Request $request, string $company, string $account, PortalAccounts $accounts, User $user): void
     {
         $request->validate(['sees_all' => ['required', 'boolean']]);
+        abort_if($request->boolean('sees_all') && ! app(DeskOpen::class)->writes(), 403);
         $accounts->seeAll(self::tie($company, $account), $request->boolean('sees_all'), $user);
     }
 
     public static function closed(Request $request, string $company, string $account, PortalAccounts $accounts, User $user): void
     {
         $request->validate(['contact_id' => ['nullable', 'string', 'max:26']]);
+        // Without a license nobody gets the open requests of the other.
+        abort_if($request->filled('contact_id') && ! app(DeskOpen::class)->writes(), 403);
         $accounts->close(self::tie($company, $account), $request->string('contact_id')->toString() ?: null, $user);
     }
 

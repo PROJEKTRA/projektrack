@@ -48,7 +48,7 @@ const props = defineProps<{
         }[];
         projects: PlaceProject[];
         kinds: { id: string; name: string }[];
-        may: { invite: boolean; place: boolean };
+        may: { invite: boolean; close: boolean; place: boolean };
     };
 }>();
 
@@ -181,9 +181,10 @@ const others = computed(() =>
                         })
                     }}</template>
                 </p>
-                <div v-if="panel.may.invite" class="flex flex-wrap gap-2">
+                <div v-if="panel.may.close" class="flex flex-wrap gap-2">
                     <Button
                         v-if="
+                            panel.may.invite &&
                             c.contact_id &&
                             c.email &&
                             (c.state !== 'active' || c.other_address)
@@ -200,7 +201,9 @@ const others = computed(() =>
                         }}</Button
                     >
                     <template v-if="c.account && c.state !== 'closed'">
-                        <label class="flex items-center gap-2"
+                        <label
+                            v-if="panel.may.invite || c.account.sees_all"
+                            class="flex items-center gap-2"
                             ><input
                                 type="checkbox"
                                 :checked="c.account.sees_all"
@@ -280,6 +283,7 @@ const others = computed(() =>
         </p>
         <SelectField
             v-if="
+                panel.may.invite &&
                 (closing?.open_requests ?? 0) > (closing?.private_requests ?? 0)
             "
             v-model="closeForm.contact_id"

@@ -182,7 +182,7 @@ class DeskApiController extends Controller
         return response()->json(['id' => DeskController::answered($request, $item, $reader, $requests, $this->currentUser($request))->id], 201);
     }
 
-    #[ApiOperation(summary: 'Remove the text and the files of a message that must not stand there. Both sides then read that it was removed.', scope: 'servicedesk:write', permission: 'servicedesk.portal.manage', response: self::DONE, tag: 'servicedesk')]
+    #[ApiOperation(summary: 'Remove the text and the files of a message that must not stand there. Both sides then read that it was removed. Works without a license.', scope: 'servicedesk:write', permission: 'servicedesk.portal.manage', response: self::DONE, tag: 'servicedesk')]
     public function removeText(Request $request, string $item, string $message, RequestReader $reader, Requests $requests): JsonResponse
     {
         DeskController::removed($item, $message, $reader, $requests, $this->currentUser($request));
