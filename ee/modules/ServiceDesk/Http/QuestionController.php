@@ -24,7 +24,7 @@ class QuestionController extends Controller
         // Whoever looks as a contact never speaks for them.
         abort_unless($request->user()?->getAuthIdentifier() === $user->id, 403);
         $request->validate(['approved' => ['required', 'boolean'], 'comment' => ['nullable', 'string', 'max:2000'], 'seen' => ['required', 'string', 'size:64']]);
-        $questions->answer($question, self::contacts($visitor), $request->boolean('approved'), $request->string('comment')->trim()->toString() ?: null, $request->string('seen')->toString(), $user->name, $request->ip(), $request->userAgent());
+        $questions->answer($question, self::contacts($visitor), $user->email, $request->boolean('approved'), $request->string('comment')->trim()->toString() ?: null, $request->string('seen')->toString(), $user->name, $request->ip(), $request->userAgent());
         Inertia::flash('toast', ['type' => 'success', 'message' => __('servicedesk:portal.questions.answered')]);
 
         return to_route('portal.home');

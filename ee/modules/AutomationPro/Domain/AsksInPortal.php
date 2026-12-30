@@ -18,18 +18,25 @@ final readonly class AsksInPortal implements PortalQuestions
 {
     public function __construct(private Questions $questions, private Approvals $approvals, private TenantModules $modules, private Strings $strings) {}
 
-    public function open(array $contacts): array
+    public function open(array $contacts, string $address): array
     {
         return array_values($this->of($contacts)->whereNull('approved')->whereNull('ended_at')->with('approval')->orderBy('id')->get()
-            ->filter(fn (Question $q): bool => $this->questions->open($q, $q->approval))
+            ->filter(fn (Question $q): bool => self::went($q, $address) && $this->questions->open($q, $q->approval))
             ->map(fn (Question $q): array => ['id' => $q->id, 'seen' => $q->shown_hash, 'seller' => $q->shown['seller'], 'text' => $q->shown['text'], 'until' => $q->shown['until'], 'note' => $q->shown['portal_note'], 'locale' => $q->locale, 'dir' => $this->strings->direction($q->locale)])->all());
     }
 
-    public function answer(string $id, array $contacts, bool $approved, ?string $comment, string $seen, string $name, ?string $ip, ?string $userAgent): void
+    public function answer(string $id, array $contacts, string $address, bool $approved, ?string $comment, string $seen, string $name, ?string $ip, ?string $userAgent): void
     {
         // What is for somebody else does not exist.
-        abort_unless($this->of($contacts)->whereKey($id)->exists(), 404);
+        $question = $this->of($contacts)->whereKey($id)->first();
+        abort_unless($question !== null && self::went($question, $address), 404);
         $this->approvals->answer($id, $approved, $comment, $seen, ['name' => $name, 'via' => 'portal', 'shared_link_id' => null, 'ip_prefix' => SharedLinks::shortenIp($ip), 'browser' => SharedLinks::browserFamily($userAgent)]);
+    }
+
+    /** Compared here and not in SQL: a database can take é for e. */
+    private static function went(Question $question, string $address): bool
+    {
+        return $question->recipient === mb_strtolower($address);
     }
 
     /**

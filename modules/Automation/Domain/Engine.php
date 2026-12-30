@@ -566,7 +566,7 @@ final class Engine implements PausedRuns
             $run->update(['state' => [...$state, 'happened' => serialize(self::with($happened, $kept))]]);
             $mark = $fresh['ai.unread'] ?? '';
 
-            return ['sends' => $sends, 'leaves' => $leaves, 'answer' => $happened->values['ai.answer'] ?? '', 'unread' => $mark !== '' && in_array($mark, array_merge(...array_map(Definition::used(...), $raw)), true), 'seal' => self::seal($sends, $leaves)];
+            return ['sends' => $sends, 'leaves' => $leaves, 'raw' => $raw, 'answer' => $happened->values['ai.answer'] ?? '', 'unread' => $mark !== '' && in_array($mark, array_merge(...array_map(Definition::used(...), $raw)), true), 'seal' => self::seal($sends, $leaves)];
         });
     }
 

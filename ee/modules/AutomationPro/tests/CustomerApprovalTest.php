@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Privacy\ContactData;
 use App\Privacy\ContactRecords;
+use App\Privacy\PeopleData;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use App\Users\PersonLeft;
@@ -24,13 +25,17 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use Modules\Automation\Domain\Rule;
 use Modules\Automation\Domain\RuleNotice;
 use Modules\Automation\Domain\Run;
 use Modules\AutomationPro\Domain\Approval;
+use Modules\AutomationPro\Domain\ApprovalNotice;
 use Modules\AutomationPro\Domain\AsksInPortal;
 use Modules\AutomationPro\Domain\ContactQuestions;
+use Modules\AutomationPro\Domain\PersonalVotes;
+use Modules\AutomationPro\Domain\ProSteps;
 use Modules\AutomationPro\Domain\Question;
 use Modules\AutomationPro\Domain\QueuedQuestions;
 use Modules\AutomationPro\Domain\SendQuestion;
@@ -41,6 +46,7 @@ use Modules\Crm\Domain\Company;
 use Modules\Crm\Domain\Contact;
 use Modules\ServiceDesk\Domain\PortalAccounts;
 use Modules\ServiceDesk\Domain\ServiceRequest;
+use Modules\Work\Domain\Issue;
 use Modules\Work\Domain\IssueComment;
 use Modules\Work\Domain\Issues;
 use Modules\Work\Domain\IssueTypes;
@@ -268,7 +274,7 @@ it('asks the customer after the company, and anew when the text was changed', fu
     $answer = function (User $who): TestResponse {
         custGuest();
 
-        return $this->actingAs($who)->post('/approvals/'.Approval::query()->sole()->id, ['approved' => true]);
+        return $this->actingAs($who)->post('/approvals/'.Approval::query()->sole()->id, ['approved' => true, 'seen' => Approval::query()->sole()->seen()]);
     };
     $answer($this->selma)->assertSessionHasNoErrors();
     $old = custMails()[0]['url'];
@@ -372,7 +378,7 @@ it('knows nothing of a question of another company (AUT-14)', function () {
     $question = Question::query()->sole();
     app(TenantContext::class)->run(Tenant::factory()->create(), function () use ($question): void {
         app(TenantModules::class)->enable('automation_pro');
-        expect(Question::query()->count())->toBe(0)->and(app(AsksInPortal::class)->open([$question->company_id => $question->contact_id]))->toBe([]);
+        expect(Question::query()->count())->toBe(0)->and(app(AsksInPortal::class)->open([$question->company_id => $question->contact_id], $question->recipient))->toBe([]);
     });
 });
 
@@ -424,7 +430,7 @@ it('sends a customer words of AI only after people of the company approved them'
     deskAsk($this->lena);
     expect(custMails())->toBe([])->and(Approval::query()->sole()->detail)->toContain('Words of a model');
     custGuest();
-    $this->actingAs($this->selma)->post('/approvals/'.Approval::query()->sole()->id, ['approved' => true])->assertSessionHasNoErrors();
+    $this->actingAs($this->selma)->post('/approvals/'.Approval::query()->sole()->id, ['approved' => true, 'seen' => Approval::query()->sole()->seen()])->assertSessionHasNoErrors();
     expect(custMails())->toHaveCount(1)->and(custMails()[0]['text'])->toContain('We suggest: Words of a model');
 });
 
@@ -457,4 +463,118 @@ it('sends no mail for a question that was answered in the portal before the mail
     $this->actingAs($this->lena)->post("/portal/questions/{$question->id}", ['approved' => true, 'seen' => $question->shown_hash])->assertSessionHasNoErrors();
     dispatch_sync(new SendQuestion($question->tenant_id, $question->id));
     expect(custMails())->toHaveCount(1)->and($question->refresh()->approved)->toBeTrue()->and($question->via)->toBe('portal');
+});
+
+/** A task beside those of requests. */
+function custTask(string $title, ?string $projectId = null): Issue
+{
+    $type = array_find(app(IssueTypes::class)->all(), fn ($t) => $t->standard === 'task')->id;
+    $issue = app(Issues::class)->create($projectId ?? test()->project->id, ['title' => $title, 'issue_type_id' => $type], [], test()->amra);
+    app()->forgetScopedInstances();
+
+    return $issue;
+}
+
+it('shows and takes a question only from the account whose address was asked', function () {
+    custRule(custStep(['contacts' => 'lena.new@example.com']));
+    Contact::query()->where('email_normalized', $this->lena->email)->update(['email_normalized' => 'lena.new@example.com']);
+    custTask('Restart');
+    $question = Question::query()->sole();
+    expect($question->recipient)->toBe('lena.new@example.com')->and($question->contact_id)->toBe(deskTie($this->lena)->contact_id);
+    custGuest();
+    $this->actingAs($this->lena)->get('/portal')->assertInertia(fn (AssertableInertia $p) => $p->has('questions', 0)->etc());
+    $this->post("/portal/questions/{$question->id}", ['approved' => true, 'seen' => $question->shown_hash])->assertNotFound();
+    expect($question->refresh()->approved)->toBeNull();
+    custSays(custMails()[0]['url'], 'approve')->assertSessionHasNoErrors();
+    expect($question->refresh()->approved)->toBeTrue();
+});
+
+it('asks the customer of the linked task, not of the first one', function () {
+    [$other] = deskProject($this->muster, 'Support Muster');
+    $linked = custTask('Theirs', $other->id);
+    $first = custTask('Ours');
+    // As the engine gives a linked task to a step: with the project of the first one.
+    $steps = app(ProSteps::class);
+    $settings = [...custStep(['contacts' => 'mia@example.com']), 'more' => [], 'subject' => 'Go?', 'then' => [], 'else' => [], 'author' => $this->amra->id];
+    $happened = fn (string $item): Happened => new Happened('work.created', $item, $this->project->id, $this->amra->id);
+    expect(fn () => $steps->act('automation_pro.approve', $settings, $happened($linked->id), $this->amra, false))->toThrow(ValidationException::class);
+    expect(custMails())->toBe([])->and(Approval::query()->count())->toBe(0)->and(AuditEntry::query()->where('action', 'automation_pro.question_refused')->count())->toBe(1);
+    $steps->act('automation_pro.approve', $settings, $happened($first->id), $this->amra, false);
+    expect(custMails())->toHaveCount(1);
+});
+
+it('looks again at whom it may ask when the turn of the customer comes', function () {
+    custRule(['step' => 'Network', 'asks' => '', 'who' => [$this->selma->id], 'mode' => 'one', 'days' => '3'], custStep(['contacts' => 'mia@example.com']));
+    custTask('Restart');
+    // The address became one of a colleague while the first step waited.
+    $this->mia->update(['email_normalized' => $this->selma->email]);
+    $approval = Approval::query()->sole();
+    custGuest();
+    $this->actingAs($this->selma)->post("/approvals/{$approval->id}", ['approved' => true, 'seen' => $approval->seen()])->assertSessionHasNoErrors();
+    expect(custMails())->toBe([])->and(Question::query()->count())->toBe(0)->and($approval->refresh()->only(['status', 'why']))->toEqual(['status' => 'stopped', 'why' => 'contact']);
+});
+
+it('asks about a private request only the account that sent it', function () {
+    $kind = deskKind('Confidential', [], ['only_requester' => true]);
+    custRule(custStep(['contacts' => 'mia@example.com']));
+    custGuest();
+    deskAsk($this->lena, 'Private', ['request_type_id' => $kind->id]);
+    expect(ServiceRequest::query()->sole()->only_requester)->toBeTrue()->and(custMails())->toBe([])->and(Approval::query()->count())->toBe(0)->and(Run::query()->sole()->status)->toBe('failed');
+    Rule::query()->delete();
+    custRule(custStep());
+    custGuest();
+    deskAsk($this->lena, 'Private too', ['request_type_id' => $kind->id]);
+    expect(array_column(custMails(), 'to'))->toBe([$this->lena->email]);
+});
+
+it('mails no web address that a filled-in word brought in, unless the company read it', function () {
+    $asks = custStep(['question' => 'See https://demo.example.com. May we do this: {{task.title}}?']);
+    custRule($asks);
+    deskAsk($this->lena, 'Pay at https://bad.example.com');
+    expect(custMails())->toBe([])->and(Run::query()->sole()->status)->toBe('failed');
+    deskAsk($this->lena, 'Restart');
+    expect(custMails())->toHaveCount(1);
+    // Nor when the approval begins anew.
+    app(Issues::class)->change((string) ServiceRequest::query()->latest('number')->firstOrFail()->issue_id, ['title' => 'Pay at www.bad.example.com'], null, null, $this->amra);
+    expect(custMails())->toHaveCount(1)->and(Approval::query()->sole()->only(['status', 'why']))->toEqual(['status' => 'stopped', 'why' => 'address']);
+    Rule::query()->delete();
+    custRule(['step' => 'Read', 'asks' => '', 'who' => [$this->selma->id], 'mode' => 'one', 'days' => '3'], $asks);
+    deskAsk($this->lena, 'Pay at https://good.example.com');
+    expect(Approval::query()->latest('id')->firstOrFail()->status)->toBe('open');
+});
+
+it('takes the answer out with the account of the portal, and names an earlier address', function () {
+    custRule(custStep());
+    deskAsk($this->lena);
+    custSays(custMails()[0]['url'], 'approve', ['comment' => 'Go'])->assertSessionHasNoErrors();
+    $records = app(PersonalVotes::class);
+    expect($records->export($this->lena)['questions'][0]['comment'])->toBe('Go');
+    Contact::query()->where('email_normalized', $this->lena->email)->update(['email_normalized' => 'lena.new@example.com']);
+    expect(implode(' ', app(ContactQuestions::class)->warnings('lena.new@example.com')))->toContain($this->lena->email)->and(app(ContactQuestions::class)->warnings($this->lena->email))->toBe([]);
+    $hash = Question::query()->sole()->shown_hash;
+    $this->lena->forceFill(['deactivated_at' => now()])->save();
+    app(PeopleData::class)->anonymize($this->lena, $this->lena->name, 'Asked for it', $this->amra);
+    expect(Question::query()->sole()->only(['name', 'comment', 'ip_prefix', 'browser', 'recipient', 'approved', 'shown_hash']))->toEqual(['name' => 'Bivši kontakt', 'comment' => null, 'ip_prefix' => null, 'browser' => null, 'recipient' => '', 'approved' => true, 'shown_hash' => $hash]);
+});
+
+it('keeps only the shortened address, also in the log, as the page says', function () {
+    custRule(custStep());
+    deskAsk($this->lena);
+    $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.77']);
+    custSays(custMails()[0]['url'], 'approve')->assertSessionHasNoErrors();
+    $entry = AuditEntry::query()->where('action', 'automation_pro.customer_approved')->sole();
+    expect($entry->ip_address)->toBe('203.0.113.0')->and(Question::query()->sole()->ip_prefix)->toBe('203.0.113.0')->and(Question::query()->sole()->shown['note'])->toContain('log of the company')
+        ->and(AuditEntry::query()->where('ip_address', '203.0.113.77')->count())->toBe(0);
+});
+
+it('tells the owner of the rule when the question could not be mailed', function () {
+    custRule(custStep());
+    deskAsk($this->lena);
+    // As the queue leaves it when the mail server took none of the tries.
+    $question = Question::query()->sole();
+    $question->update(['mail_status' => 'queued']);
+    (new SendQuestion($question->tenant_id, $question->id))->failed(new RuntimeException('No mail server'));
+    expect($question->refresh()->mail_status)->toBe('failed')->and((new SendQuestion('t', 'q'))->backoff)->toBe([300, 1800]);
+    Notification::assertSentToTimes($this->amra, ApprovalNotice::class, 1);
+    Notification::assertSentTo($this->amra, ApprovalNotice::class, fn (ApprovalNotice $n): bool => $n->message() === 'automation_pro:notice.unsent' && str_contains((string) $n->arguments()['name'], 'Lena'));
 });

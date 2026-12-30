@@ -11,12 +11,14 @@ use App\Privacy\ContactMentions;
 use App\Privacy\ContactRecords;
 use App\Privacy\NamesContacts;
 use App\Privacy\OneAddress;
+use App\Privacy\WarnsOfRemoval;
 use Illuminate\Support\Collection;
+use Modules\Crm\Contracts\ContactDirectory;
 
 /** What a contact of a customer was asked and said (S-2000). What was decided stays, without the person. */
-final readonly class ContactQuestions implements ContactRecords, NamesContacts
+final readonly class ContactQuestions implements ContactRecords, NamesContacts, WarnsOfRemoval
 {
-    public function __construct(private Approvals $approvals, private Questions $questions, private ContactMentions $mentions) {}
+    public function __construct(private Approvals $approvals, private Questions $questions, private ContactMentions $mentions, private ContactDirectory $contacts) {}
 
     public function area(): string
     {
@@ -38,6 +40,15 @@ final readonly class ContactQuestions implements ContactRecords, NamesContacts
     public function names(string $email): array
     {
         return array_values(OneAddress::rows(Question::query(), 'recipient', $email)->map(fn (Question $q): string => $q->contact_name)->all());
+    }
+
+    /** What the person was asked under an address they had before is found by that address only. */
+    public function warnings(string $email): array
+    {
+        $before = Question::query()->where('recipient', '!=', '')->distinct()->get(['contact_id', 'recipient'])
+            ->filter(fn (Question $q): bool => $q->recipient !== $email && mb_strtolower($this->contacts->find($q->contact_id)['email'] ?? '') === $email)->map(fn (Question $q): string => $q->recipient)->unique()->all();
+
+        return $before === [] ? [] : [__('automation_pro:approvals.other_address', ['addresses' => implode(', ', $before)])];
     }
 
     public function forget(string $email): void

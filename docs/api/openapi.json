@@ -4260,7 +4260,7 @@
                 "tags": [
                     "Automation"
                 ],
-                "summary": "One approval with all its steps, for who was asked and for who asks. \"seen\" is null when there is nothing to answer now; \"for\" names who is away when a deputy reads it.",
+                "summary": "One approval with all its steps, for who was asked and for who asks. \"seen\" is null when there is nothing to answer now; \"detail\" is null for who only set the rule off; \"for\" names who is away when a deputy reads it.",
                 "x-scope": "automation_pro:read",
                 "responses": {
                     "200": {
@@ -4449,7 +4449,7 @@
                             "schema": {
                                 "approved": "boolean",
                                 "comment": "string|null",
-                                "seen": "string|null"
+                                "seen": "string"
                             }
                         }
                     }

@@ -18,7 +18,7 @@ final readonly class CustomersOfTasks implements RequestCustomers
     {
         $request = $this->modules->isEnabled('servicedesk') ? ServiceRequest::query()->where('issue_id', $taskId)->where('task_gone', false)->orderByDesc('id')->first() : null;
 
-        return $request === null ? null : ['company_id' => $request->company_id, 'contact_id' => $request->contact_id];
+        return $request === null ? null : ['company_id' => $request->company_id, 'contact_id' => $request->contact_id, 'private' => $request->only_requester, 'address' => $this->accounts->reader($request)?->email];
     }
 
     public function ended(string $companyId, string $contactId, string $address): bool

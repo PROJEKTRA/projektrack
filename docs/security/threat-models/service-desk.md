@@ -4,8 +4,8 @@
 |---|---|
 | Module key | `servicedesk` (the gate of the portal is in the core) |
 | Edition | Business |
-| Version of this model | 3 |
-| Last updated | 29.12.2026 |
+| Version of this model | 4 |
+| Last updated | 30.12.2026 |
 | Authors | backend-engineer |
 | Independent reviewer | security-engineer (29.12.2026, ground and portal; the repairs are not reviewed yet) |
 | Status | Draft: ground and portal are built, mail follows with S-1901, S-1977 and S-1999 |
@@ -123,7 +123,8 @@ Trust boundaries:
 | I-05 | Information disclosure | A link to a file is passed on. | 2 | 2 | 4 | Signed for five minutes and for one person, and the right is asked again. | PortalTest | backend-engineer | Mitigated |
 | I-06 | Information disclosure | A mail to a contact carries what is not for them. | 2 | 3 | 6 | Mails are made from the tables of the service desk only; one recipient for each mail. | NoticeTest | backend-engineer | Mitigated |
 | I-07 | Information disclosure | Mails and news go on after the access of a person ended. | 3 | 3 | 9 | One place decides whether a person has access, asked when a mail is made and again when it leaves. | AccessEndTest | backend-engineer | Mitigated with version 2 |
-| I-08 | Information disclosure | Address and words of a contact stay after an erasure. | 3 | 2 | 6 | By address, by account, and with a prospect that is erased as a whole: subject, answers, messages, files, addresses of mails and stops go, with their copies in the task of now and in tasks it replaced; what stays is named below. | PrivacyTest | backend-engineer | Mitigated for the portal with versions 2 and 3; mails that come in follow with S-1901 | | I-09 | Information disclosure | The first page of the portal shows a question of a rule to the wrong contact (S-2000). | 2 | 3 | 6 | The portal hands over only the open ties of the visitor, the module answers only with questions to exactly these contacts of these customers, and everything else is 404. Answering is closed to who looks as a contact. | `ee/modules/AutomationPro/tests/CustomerApprovalTest.php` "shows the question in the portal, and an answer there closes the link" | Mitigated |
+| I-08 | Information disclosure | Address and words of a contact stay after an erasure. | 3 | 2 | 6 | By address, by account, and with a prospect that is erased as a whole: subject, answers, messages, files, addresses of mails and stops go, with their copies in the task of now and in tasks it replaced; what stays is named below. | PrivacyTest | backend-engineer | Mitigated for the portal with versions 2 and 3; mails that come in follow with S-1901 |
+| I-09 | Information disclosure | The first page of the portal shows a question of a rule to the wrong contact (S-2000). | 2 | 3 | 6 | The portal hands over only the open ties of the visitor and the address of the account; the module answers only with questions that went to exactly these contacts of these customers and to this address, and everything else is 404. Answering is closed to who looks as a contact. | `ee/modules/AutomationPro/tests/CustomerApprovalTest.php` "shows the question in the portal, and an answer there closes the link", "shows and takes a question only from the account whose address was asked" | backend-engineer | Mitigated |
 | D-01 | Denial of service | A contact floods the company with requests or files. | 2 | 2 | 4 | Limits by the minute, 10 files for each message, 100 MB a day for each account. More with S-1992. | PortalTest | backend-engineer | Partly, rest with S-1992 |
 | D-02 | Denial of service | A mail program that opens links stops mails somebody wants. | 3 | 1 | 3 | Opening shows a page; only its button stops. | NoticeTest | backend-engineer | Mitigated |
 | E-01 | Elevation of privilege | An account of the portal gets a right of staff, by a role or in the database. | 2 | 3 | 6 | The type limits before the roles are read; the gate is before both; portal roles take only the right of the portal. | `PortalGateTest` | backend-engineer | Mitigated |
@@ -159,3 +160,4 @@ Trust boundaries:
 | 1 | 29.12.2026 | Initial model, before the code: the questions of E16 and their answers | security-engineer, 29.12.2026: one high, five medium, ten low findings |
 | 2 | 29.12.2026 | Repairs of the review: end of access (I-07), accounts that come back, private requests, T-02, R-02, erasure and export (I-08, S-1982), SD-1 and SD-3 to SD-10 | Second review, 30.12.2026: four medium, nine low findings |
 | 3 | 30.12.2026 | Repairs of the second review: private requests stay with the account (question 10), the bar follows the contact, erasure with a prospect and in replaced tasks (I-08), right to look at the portal, SD-6 to SD-10 | Open |
+| 4 | 30.12.2026 | Repairs of the review of S-2000: a question belongs to the address that was asked (I-09), a private request is asked about only with the account that sent it | Open |

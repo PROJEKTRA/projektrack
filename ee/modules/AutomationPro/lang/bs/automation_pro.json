@@ -234,8 +234,8 @@
     "stopped.ai": "Odobrenje \"{subject}\" je zaustavljeno: pitanje klijentu sada sadrži riječi koje je napisao AI, a niko iz firme ih nije pročitao.",
     "customer.title": "Pitanje za vas",
     "customer.until": "Molimo odgovorite do {time}. Bez odgovora se računa kao ne.",
-    "customer.note": "Ova stranica ne može provjeriti ko ste: odgovoriti može svako ko ima ovaj link. Vaš odgovor je obavezujući za vašu firmu. Uz njega se čuvaju ime koje upišete, vrijeme, skraćena adresa vaše veze, preglednik i upravo ovaj tekst.",
-    "customer.portal_note": "Vaš odgovor je obavezujući za vašu firmu. Uz njega se čuvaju vaše ime, vrijeme, skraćena adresa vaše veze, preglednik i upravo ovaj tekst.",
+    "customer.note": "Ova stranica ne može provjeriti ko ste: odgovoriti može svako ko ima ovaj link. Vaš odgovor je obavezujući za vašu firmu. Uz njega se čuvaju ime koje upišete, vrijeme, skraćena adresa vaše veze, preglednik i upravo ovaj tekst. Vrijeme i skraćena adresa ostaju i u dnevniku firme koja pita.",
+    "customer.portal_note": "Vaš odgovor je obavezujući za vašu firmu. Uz njega se čuvaju vaše ime, vrijeme, skraćena adresa vaše veze, preglednik i upravo ovaj tekst. Vrijeme i skraćena adresa ostaju i u dnevniku firme koja pita.",
     "customer.your_name": "Vaše ime",
     "customer.comment": "Komentar (potreban kod odgovora ne)",
     "customer.yes": "Da",
@@ -250,5 +250,10 @@
     "customer.mail.hello": "Poštovani,",
     "customer.mail.open": "Pročitaj i odgovori",
     "customer.mail.hint": "Otvaranje linka ne odlučuje ništa. Ne prosljeđujte ga: odgovoriti može svako ko ga ima.",
-    "errors.access_ended": "Pristup ovog kontakta portalu je ukinut, pa se tu više niko ne pita: {addresses}. Ništa nije poslano."
+    "errors.access_ended": "Pristup ovog kontakta portalu je ukinut, pa se tu više niko ne pita: {addresses}. Ništa nije poslano.",
+    "stopped.often": "Odobrenje \"{subject}\" je zaustavljeno: ono što bi se poslalo promijenjeno je deset puta. Pokrenite pravilo ponovo kada tekstovi budu konačni.",
+    "stopped.address": "Odobrenje \"{subject}\" je zaustavljeno: pitanje klijentu sada sadrži web adresu koja je došla s umetnutom riječju, a niko iz firme je nije pročitao.",
+    "errors.address_customer": "Umetnuta riječ donosi web adresu u pitanje klijentu. Ispred njega stavite korak u kojem ga osobe iz firme pročitaju i odobre.",
+    "notice.unsent": "Pitanje za osobu {name} nije moglo biti poslano e-poštom: {subject}",
+    "approvals.other_address": "Pitanja iz odobrenja slana su ovom kontaktu i na drugu adresu. Pronalaze se samo po toj adresi, uklonite i nju: {addresses}"
 }

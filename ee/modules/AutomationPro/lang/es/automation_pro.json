@@ -234,8 +234,8 @@
     "stopped.ai": "La aprobación \"{subject}\" se detuvo: la pregunta al cliente contiene ahora palabras escritas por la IA que nadie de la empresa ha leído.",
     "customer.title": "Una pregunta para usted",
     "customer.until": "Responda antes del {time}. La falta de respuesta cuenta como un no.",
-    "customer.note": "Esta página no puede comprobar quién es usted: puede responder cualquiera que tenga este enlace. Su respuesta es vinculante para su empresa. Con ella se guardan el nombre que indique, la hora, una dirección abreviada de su conexión, el navegador y exactamente este texto.",
-    "customer.portal_note": "Su respuesta es vinculante para su empresa. Con ella se guardan su nombre, la hora, una dirección abreviada de su conexión, el navegador y exactamente este texto.",
+    "customer.note": "Esta página no puede comprobar quién es usted: puede responder cualquiera que tenga este enlace. Su respuesta es vinculante para su empresa. Con ella se guardan el nombre que indique, la hora, una dirección abreviada de su conexión, el navegador y exactamente este texto. La hora y la dirección abreviada también quedan en el registro de la empresa que pregunta.",
+    "customer.portal_note": "Su respuesta es vinculante para su empresa. Con ella se guardan su nombre, la hora, una dirección abreviada de su conexión, el navegador y exactamente este texto. La hora y la dirección abreviada también quedan en el registro de la empresa que pregunta.",
     "customer.your_name": "Su nombre",
     "customer.comment": "Comentario (necesario para un no)",
     "customer.yes": "Sí",
@@ -250,5 +250,10 @@
     "customer.mail.hello": "Hola:",
     "customer.mail.open": "Leer y responder",
     "customer.mail.hint": "Abrir el enlace no decide nada. No lo reenvíe: puede responder cualquiera que lo tenga.",
-    "errors.access_ended": "Se retiró el acceso de este contacto al portal, así que ya no se pregunta a nadie allí: {addresses}. No se envió nada."
+    "errors.access_ended": "Se retiró el acceso de este contacto al portal, así que ya no se pregunta a nadie allí: {addresses}. No se envió nada.",
+    "stopped.often": "La aprobación \"{subject}\" se detuvo: lo que se enviaría se cambió diez veces. Inicie la regla de nuevo cuando los textos sean definitivos.",
+    "stopped.address": "La aprobación \"{subject}\" se detuvo: la pregunta al cliente contiene ahora una dirección web que llegó con una palabra insertada, y nadie de la empresa la ha leído.",
+    "errors.address_customer": "Una palabra insertada lleva una dirección web a la pregunta al cliente. Ponga antes un paso en el que personas de la empresa la lean y la aprueben.",
+    "notice.unsent": "La pregunta a {name} no se pudo enviar por correo: {subject}",
+    "approvals.other_address": "A este contacto también se le enviaron preguntas de aprobaciones a otra dirección. Solo se encuentran por esa dirección, elimínela también: {addresses}"
 }

@@ -298,15 +298,18 @@ final class ProSteps extends AutomationSource
     private function approve(array $settings, string $subject, Happened $happened, User $as, bool $trial): Done
     {
         $steps = [];
+        $type = $this->automations->itemsOf($happened->trigger);
+        // A step can be about a linked item of another project: its own project says who the customer is.
+        $project = ($happened->itemId === null ? null : $this->source($happened)->item($happened->itemId, $as))['project_id'] ?? ($type === 'work' && $happened->itemId !== null ? null : $happened->projectId);
         /** @var list<array<string, mixed>> $more */
         $more = is_array($settings['more'] ?? null) ? $settings['more'] : [];
         foreach ([$settings, ...$more] as $i => $step) {
             $text = fn (string $key): string => is_string($step[$key] ?? null) ? trim($step[$key]) : '';
             $customer = $text('asks') === 'customer';
-            abort_if($customer && ! $this->sends($as, $happened->projectId), 403);
+            abort_if($customer && ! $this->sends($as, $project), 403);
             $steps[] = [
                 'name' => $text('step'), 'ask' => $customer ? 'customer' : 'team', 'who' => $customer ? [] : $this->asked(is_array($step['who'] ?? null) ? $step['who'] : [], $happened, [$as->id, is_string($settings['author'] ?? null) ? $settings['author'] : ''], isset($settings['more']), $i),
-                'everybody' => $text('mode') === 'all', 'days' => (int) $text('days'), 'to' => $customer && ! $trial ? $this->questions->contacts($text('contacts'), $this->automations->itemsOf($happened->trigger), $happened->itemId, $happened->projectId, $as) : [], 'text' => $customer ? $text('question') : '',
+                'everybody' => $text('mode') === 'all', 'days' => (int) $text('days'), 'to' => $customer && ! $trial ? $this->questions->contacts($text('contacts'), $type, $happened->itemId, $project, $as) : [], 'text' => $customer ? $text('question') : '',
             ];
         }
         $customers = array_keys(array_filter($steps, fn (array $s): bool => $s['ask'] === 'customer'));
@@ -314,20 +317,24 @@ final class ProSteps extends AutomationSource
         if (($settings['unread'] ?? false) === true && $customers !== [] && ($customers[0] === 0 || ($settings['refused'] ?? false) === true)) {
             throw ValidationException::withMessages(['question' => __('automation_pro:errors.unread_customer')]);
         }
+        $texts = array_map(fn (int $at): string => $steps[$at]['text'], $customers);
+        if (Questions::bringsAddress($steps, is_array($settings['raw'] ?? null) ? Lists::strings($settings['raw']) : [], $texts)) {
+            throw ValidationException::withMessages(['question' => __('automation_pro:errors.address_customer')]);
+        }
         $did = (string) __('automation_pro:did.approve', ['subject' => $subject]);
         if ($trial) {
             return new Done($did, self::steps($settings, 'then'), values: ['ai.checked' => '1', 'approved' => '1']);
         }
         $due = $this->clock->after($steps[0]['days'] > 0 ? $steps[0]['days'] : 14, 'days');
-        $detail = Approvals::detail([...(is_array($settings['sends'] ?? null) ? $settings['sends'] : []), ...Approvals::forCustomer(array_map(fn (int $at): string => $steps[$at]['text'], $customers))], $happened->values['ai.answer'] ?? '');
+        $detail = Approvals::detail([...(is_array($settings['sends'] ?? null) ? $settings['sends'] : []), ...Approvals::forCustomer($texts)], $happened->values['ai.answer'] ?? '');
         if (mb_strlen($detail) > Approvals::MAX_SHOWN) {
             // Nobody says yes to what the page cannot show.
             throw ValidationException::withMessages(['then' => __('automation_pro:errors.shown', ['limit' => Approvals::MAX_SHOWN])]);
         }
         // An answer to an answer is still about what the first rule started on.
         $about = $happened->about ?? ['trigger' => $happened->trigger, 'item' => $happened->itemId];
-        $approval = $this->approvals->ask($subject, $happened->itemId === null ? null : $this->source($happened)->link($happened->itemId), $steps[0]['who'], $steps[0]['everybody'], $due, $as, $detail, $happened->projectId, ($settings['by_ai'] ?? false) === true, trim("{$about['trigger']} {$about['item']}"), [
-            'steps' => $steps, 'item' => $happened->itemId === null ? null : [(string) $this->automations->itemsOf($happened->trigger), $happened->itemId], 'started_by' => $happened->actorId,
+        $approval = $this->approvals->ask($subject, $happened->itemId === null ? null : $this->source($happened)->link($happened->itemId), $steps[0]['who'], $steps[0]['everybody'], $due, $as, $detail, $customers === [] ? $happened->projectId : $project, ($settings['by_ai'] ?? false) === true, trim("{$about['trigger']} {$about['item']}"), [
+            'steps' => $steps, 'item' => $happened->itemId === null ? null : [(string) $type, $happened->itemId], 'started_by' => $happened->actorId,
             'written_by' => is_string($settings['author'] ?? null) ? $settings['author'] : null, 'seal' => is_string($settings['seal'] ?? null) ? $settings['seal'] : '',
         ]);
 

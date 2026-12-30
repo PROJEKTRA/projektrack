@@ -234,8 +234,8 @@
     "stopped.ai": "Die Genehmigung \"{subject}\" wurde gestoppt: Die Frage an den Kunden enthält jetzt Worte der KI, die niemand in der Firma gelesen hat.",
     "customer.title": "Eine Frage an Sie",
     "customer.until": "Bitte antworten Sie bis {time}. Keine Antwort zählt als Nein.",
-    "customer.note": "Diese Seite kann nicht prüfen, wer Sie sind: Antworten kann, wer diesen Link hat. Ihre Antwort ist für Ihre Firma verbindlich. Aufbewahrt werden dazu der Name, den Sie eingeben, die Zeit, eine gekürzte Adresse Ihrer Verbindung, der Browser und genau dieser Text.",
-    "customer.portal_note": "Ihre Antwort ist für Ihre Firma verbindlich. Aufbewahrt werden dazu Ihr Name, die Zeit, eine gekürzte Adresse Ihrer Verbindung, der Browser und genau dieser Text.",
+    "customer.note": "Diese Seite kann nicht prüfen, wer Sie sind: Antworten kann, wer diesen Link hat. Ihre Antwort ist für Ihre Firma verbindlich. Aufbewahrt werden dazu der Name, den Sie eingeben, die Zeit, eine gekürzte Adresse Ihrer Verbindung, der Browser und genau dieser Text. Die Zeit und die gekürzte Adresse bleiben auch im Protokoll der Firma, die fragt.",
+    "customer.portal_note": "Ihre Antwort ist für Ihre Firma verbindlich. Aufbewahrt werden dazu Ihr Name, die Zeit, eine gekürzte Adresse Ihrer Verbindung, der Browser und genau dieser Text. Die Zeit und die gekürzte Adresse bleiben auch im Protokoll der Firma, die fragt.",
     "customer.your_name": "Ihr Name",
     "customer.comment": "Kommentar (bei einem Nein nötig)",
     "customer.yes": "Ja",
@@ -250,5 +250,10 @@
     "customer.mail.hello": "Guten Tag,",
     "customer.mail.open": "Lesen und antworten",
     "customer.mail.hint": "Das Öffnen des Links entscheidet nichts. Geben Sie ihn nicht weiter: Wer ihn hat, kann antworten.",
-    "errors.access_ended": "Der Zugang dieses Kontakts zum Portal wurde beendet, deshalb wird dort niemand mehr gefragt: {addresses}. Es wurde nichts gesendet."
+    "errors.access_ended": "Der Zugang dieses Kontakts zum Portal wurde beendet, deshalb wird dort niemand mehr gefragt: {addresses}. Es wurde nichts gesendet.",
+    "stopped.often": "Die Genehmigung \"{subject}\" wurde gestoppt: Was gesendet würde, wurde zehnmal geändert. Starten Sie die Regel neu, wenn die Texte endgültig sind.",
+    "stopped.address": "Die Genehmigung \"{subject}\" wurde gestoppt: Die Frage an den Kunden enthält jetzt eine Webadresse, die mit einem eingesetzten Wort kam, und niemand aus der Firma hat sie gelesen.",
+    "errors.address_customer": "Ein eingesetztes Wort bringt eine Webadresse in die Frage an den Kunden. Setzen Sie davor eine Stufe, in der Personen der Firma sie lesen und genehmigen.",
+    "notice.unsent": "Die Frage an {name} konnte nicht per E-Mail gesendet werden: {subject}",
+    "approvals.other_address": "Fragen aus Genehmigungen gingen an diesen Kontakt auch unter einer anderen Adresse. Sie werden nur über diese Adresse gefunden, entfernen Sie auch sie: {addresses}"
 }

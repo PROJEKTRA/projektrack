@@ -48,7 +48,7 @@ class ApprovalController extends Controller
         $user = $this->currentUser($request);
 
         return Inertia::render('AutomationPro::Approvals', [
-            'open' => self::rows($approvals->of($user, true)->limit(self::OPEN), $approvals, $user), 'done' => self::rows($approvals->of($user, false)->limit(self::DONE)), 'asked' => self::rows($approvals->askedBy($user)->limit(self::DONE)),
+            'open' => self::rows($approvals->of($user, true)->limit(self::OPEN), $approvals, $user), 'done' => self::rows($approvals->of($user, false)->limit(self::DONE), $approvals, $user, false), 'asked' => self::rows($approvals->askedBy($user)->limit(self::DONE), $approvals, $user, false),
             'secondFactor' => $approvals->needSecondFactor($user),
         ]);
     }
@@ -74,19 +74,19 @@ class ApprovalController extends Controller
         $user = $this->currentUser($request);
 
         return response()->json(['data' => match ($request->string('state')->toString()) {
-            'done' => self::rows($approvals->of($user, false)->limit(self::DONE)),
-            'asked' => self::rows($approvals->askedBy($user)->limit(self::DONE)),
+            'done' => self::rows($approvals->of($user, false)->limit(self::DONE), $approvals, $user, false),
+            'asked' => self::rows($approvals->askedBy($user)->limit(self::DONE), $approvals, $user, false),
             default => self::rows($approvals->of($user, true)->limit(self::OPEN), $approvals, $user),
         }]);
     }
 
-    #[ApiOperation(summary: 'One approval with all its steps, for who was asked and for who asks. "seen" is null when there is nothing to answer now; "for" names who is away when a deputy reads it.', scope: 'automation_pro:read', permission: null, response: self::ROW, tag: 'Automation')]
+    #[ApiOperation(summary: 'One approval with all its steps, for who was asked and for who asks. "seen" is null when there is nothing to answer now; "detail" is null for who only set the rule off; "for" names who is away when a deputy reads it.', scope: 'automation_pro:read', permission: null, response: self::ROW, tag: 'Automation')]
     public function one(Request $request, string $approval, Approvals $approvals): JsonResponse
     {
         return response()->json(self::row($approvals, $approval, $this->currentUser($request)));
     }
 
-    #[ApiOperation(summary: 'Approve or refuse the step that waits; a refusal needs a comment. Send "seen" as it was read, so that an answer never counts for another step or a changed text. Closed to connected apps: a person decides.', scope: 'automation_pro:write', permission: null, response: ['decided' => 'boolean'], request: ['approved' => 'boolean', 'comment' => 'string|null', 'seen' => 'string|null'], tag: 'Automation')]
+    #[ApiOperation(summary: 'Approve or refuse the step that waits; a refusal needs a comment. Send "seen" as it was read, so that an answer never counts for another step or a changed text. Closed to connected apps: a person decides.', scope: 'automation_pro:write', permission: null, response: ['decided' => 'boolean'], request: ['approved' => 'boolean', 'comment' => 'string|null', 'seen' => 'string'], tag: 'Automation')]
     public function vote(Request $request, string $approval, Approvals $approvals): JsonResponse
     {
         $token = $this->currentUser($request)->currentAccessToken();
@@ -98,8 +98,8 @@ class ApprovalController extends Controller
 
     private function answer(Request $request, string $id, Approvals $approvals): void
     {
-        $request->validate(['approved' => ['required', 'boolean'], 'comment' => ['nullable', 'string', 'max:2000'], 'seen' => ['nullable', 'string', 'max:100']]);
-        $approvals->decide($id, $request->boolean('approved'), $request->string('comment')->trim()->toString() ?: null, $this->currentUser($request), $request->string('seen')->toString() ?: null);
+        $request->validate(['approved' => ['required', 'boolean'], 'comment' => ['nullable', 'string', 'max:2000'], 'seen' => ['required', 'string', 'max:100']]);
+        $approvals->decide($id, $request->boolean('approved'), $request->string('comment')->trim()->toString() ?: null, $this->currentUser($request), $request->string('seen')->toString());
     }
 
     /** @return Row */
@@ -110,10 +110,10 @@ class ApprovalController extends Controller
 
     /**
      * @param  Builder<Approval>  $query
-     * @param  User|null  $reader  who may have something to answer
+     * @param  bool  $asks  whether the reader may have something to answer
      * @return list<Row>
      */
-    private static function rows(Builder $query, ?Approvals $approvals = null, ?User $reader = null): array
+    private static function rows(Builder $query, Approvals $approvals, User $reader, bool $asks = true): array
     {
         $found = $query->get();
         $ids = $found->flatMap(fn (Approval $a): array => [$a->asked_by, ...$a->votes->pluck('user_id')->all(), ...$a->votes->pluck('decided_by')->filter()->all(), ...array_merge(...array_column($a->plan ?? [], 'who'))])->unique()->values();
@@ -121,15 +121,15 @@ class ApprovalController extends Controller
         $names = User::query()->whereIn('id', $ids)->pluck('name', 'id')->all();
 
         $questions = Question::query()->whereIn('approval_id', $found->modelKeys())->orderBy('id')->get();
-        $away = $reader === null ? [] : $approvals?->away($reader);
+        $away = $approvals->away($reader);
 
-        return array_values($found->map(function (Approval $a) use ($names, $approvals, $reader, $away, $questions): array {
+        return array_values($found->map(function (Approval $a) use ($names, $approvals, $reader, $asks, $away, $questions): array {
             $status = $a->status === 'open' && $a->due_at->isPast() ? 'expired' : $a->status;
             $person = fn (Vote $v): array => ['name' => $names[$v->user_id] ?? '', 'by' => $v->decided_by === null ? null : $names[$v->decided_by] ?? '', 'approved' => $v->approved, 'comment' => $v->comment, 'at' => $v->decided_at?->toIso8601String(), 'unsent' => false];
 
             return [
-                'id' => $a->id, 'subject' => $a->subject, 'detail' => $a->detail, 'link' => $a->link, 'status' => $status, 'asked_by' => $names[$a->asked_by] ?? '', 'due_at' => $a->due_at->toIso8601String(),
-                'step' => $a->position, 'attempt' => $a->attempt, ...($reader === null || $approvals === null ? ['seen' => null, 'for' => null] : $approvals->answers($a, $reader, $away)), 'steps' => self::way($a, $status, $names, $person, $questions->where('approval_id', $a->id)),
+                'id' => $a->id, 'subject' => $a->subject, 'detail' => $approvals->reads($a, $reader, $away) ? $a->detail : null, 'link' => $a->link, 'status' => $status, 'asked_by' => $names[$a->asked_by] ?? '', 'due_at' => $a->due_at->toIso8601String(),
+                'step' => $a->position, 'attempt' => $a->attempt, ...($asks ? $approvals->answers($a, $reader, $away) : ['seen' => null, 'for' => null]), 'steps' => self::way($a, $status, $names, $person, $questions->where('approval_id', $a->id)),
                 // When the time was over, nobody is named as slow.
                 'votes' => array_values($a->votes->filter(fn (Vote $v): bool => $v->attempt === $a->attempt && ($v->approved !== null || $status === 'open'))->map($person)->all()),
             ];

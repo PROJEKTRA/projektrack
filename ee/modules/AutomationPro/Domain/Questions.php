@@ -51,8 +51,7 @@ final class Questions
      */
     public function contacts(string $to, ?string $type, ?string $itemId, ?string $projectId, User $as): array
     {
-        $request = $type === 'work' && $itemId !== null && app()->bound(RequestCustomers::class) ? app(RequestCustomers::class)->of($itemId) : null;
-        $company = $request['company_id'] ?? ($projectId === null ? null : $this->projects->projects([$projectId])[$projectId]['company_id'] ?? null);
+        [$company, $request] = $this->customer($type, $itemId, $projectId);
         if ($company === null || ! $this->companies->isActive($company)) {
             throw ValidationException::withMessages(['to' => __('automation_pro:errors.no_customer')]);
         }
@@ -64,7 +63,7 @@ final class Questions
         $strangers = [];
         if ($given === []) {
             $contact = ($request['contact_id'] ?? null) === null ? null : $this->contacts->find($request['contact_id']);
-            if ($contact === null || $contact['company_id'] !== $company || ($contact['email'] ?? '') === '') {
+            if ($contact === null || $contact['company_id'] !== $company || ($contact['email'] ?? '') === '' || ($request !== null && self::closed($request, $contact['email']))) {
                 throw ValidationException::withMessages(['to' => __('automation_pro:errors.no_contact')]);
             }
             $found[$contact['id']] = mb_strtolower((string) $contact['email']);
@@ -74,8 +73,7 @@ final class Questions
             $contact = array_find($known, fn (array $c): bool => $c['email'] !== null && mb_strtolower($c['email']) === $address);
             $contact === null ? $strangers[] = $address : $found[$contact['id']] = $address;
         }
-        // A contact with the address of a colleague would let the company answer for its customer.
-        $strangers = [...$strangers, ...array_filter($found, fn (string $a): bool => User::query()->whereRaw('lower(email) = ?', [$a])->where('user_type', '!=', 'portal')->exists())];
+        $strangers = [...$strangers, ...array_filter($found, fn (string $a): bool => self::colleague($a) || ($request !== null && self::closed($request, $a)))];
         if ($strangers !== []) {
             $this->audit->record('automation_pro.question_refused', null, ['count' => count($strangers), 'domains' => array_values(array_unique(array_map(fn (string $a): string => ExternalSharing::domainOf($a) ?? '', $strangers)))], $as);
 
@@ -99,9 +97,11 @@ final class Questions
     public function ask(Approval $approval, array $step): array
     {
         $asked = [];
+        // Days can lie between the rule and this step: whom it may ask is looked at again.
+        [$company, $request] = $this->customer($approval->item_type, $approval->item_id, $approval->project_id);
         foreach ($step['to'] as $id) {
             $contact = $this->contacts->find($id);
-            if ($contact === null || ($contact['email'] ?? '') === '' || ! $this->companies->isActive($contact['company_id']) || $this->ended($contact['company_id'], $id, (string) $contact['email'])) {
+            if ($contact === null || $contact['company_id'] !== $company || self::colleague((string) $contact['email']) || ($request !== null && self::closed($request, (string) $contact['email'])) || ($contact['email'] ?? '') === '' || ! $this->companies->isActive($contact['company_id']) || $this->ended($contact['company_id'], $id, (string) $contact['email'])) {
                 continue;
             }
             $locale = $this->languages->official($this->companies->billing($contact['company_id'], now()->toDateString())['document_locale'] ?? null);
@@ -119,6 +119,53 @@ final class Questions
         }
 
         return $asked;
+    }
+
+    /**
+     * Whether words of others bring a web address into a question that nobody of the company reads before the customer:
+     * mail programs make a link of it, in the name of the company.
+     *
+     * @param  list<Step>  $steps
+     * @param  list<string>  $raw  the questions as written in the rule, in the order of the steps
+     * @param  list<string>  $texts  the same with their words filled in
+     */
+    public static function bringsAddress(array $steps, array $raw, array $texts): bool
+    {
+        $count = fn (string $text): int => preg_match_all('~://|www\.~i', $text) ?: 0;
+        foreach ($steps as $i => $step) {
+            if ($step['ask'] === 'team') {
+                return false;
+            }
+            if ($count($texts[$i] ?? '') > $count($raw[$i] ?? '')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @return array{0: string|null, 1: array{company_id: string, contact_id: string|null, private: bool, address: string|null}|null} the customer the work is for, and the request it came with */
+    private function customer(?string $type, ?string $itemId, ?string $projectId): array
+    {
+        $request = $type === 'work' && $itemId !== null && app()->bound(RequestCustomers::class) ? app(RequestCustomers::class)->of($itemId) : null;
+
+        return [$request['company_id'] ?? ($projectId === null ? null : $this->projects->projects([$projectId])[$projectId]['company_id'] ?? null), $request];
+    }
+
+    /** A contact with the address of a colleague would let the company answer for its customer. */
+    private static function colleague(string $address): bool
+    {
+        return User::query()->whereRaw('lower(email) = ?', [mb_strtolower($address)])->where('user_type', '!=', 'portal')->exists();
+    }
+
+    /**
+     * A private request is between the company and the account that asked, also when the contact is somebody else by now.
+     *
+     * @param  array{company_id: string, contact_id: string|null, private: bool, address: string|null}  $request
+     */
+    private static function closed(array $request, ?string $address): bool
+    {
+        return $request['private'] && ($request['address'] === null || mb_strtolower($request['address']) !== mb_strtolower((string) $address));
     }
 
     /** @return Builder<Question> those of the step that waits and can still be answered */

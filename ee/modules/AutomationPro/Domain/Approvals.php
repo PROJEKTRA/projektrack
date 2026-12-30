@@ -42,6 +42,9 @@ final class Approvals
 
     public const int MAX_STEPS = 5;
 
+    /** Times an approval begins, so that changes do not ask people and customers for ever. */
+    public const int MAX_ATTEMPTS = 10;
+
     /** Characters an approval shows; what goes out after it has to fit in. */
     public const int MAX_SHOWN = 15000;
 
@@ -73,8 +76,8 @@ final class Approvals
         return $approval;
     }
 
-    /** @param string|null $seen what the page showed, from Approval::seen(); null from a program that shows nothing */
-    public function decide(string $id, bool $approved, ?string $comment, User $user, ?string $seen = null): void
+    /** @param string $seen what the reader was shown, from Approval::seen() */
+    public function decide(string $id, bool $approved, ?string $comment, User $user, string $seen): void
     {
         [$approval, $tell, $anew] = DB::transaction(function () use ($id, $approved, $comment, $user, $seen): array {
             $approval = Approval::query()->lockForUpdate()->find($id);
@@ -84,7 +87,7 @@ final class Approvals
             if (! $approval->waits() || $vote->approved !== null || $vote->attempt !== $approval->attempt || $vote->position !== $approval->position) {
                 throw ValidationException::withMessages(['approval' => __('automation_pro:errors.decided')]);
             }
-            if ($seen !== null && ! hash_equals($approval->seen(), $seen)) {
+            if (! hash_equals($approval->seen(), $seen)) {
                 throw ValidationException::withMessages(['approval' => __('automation_pro:errors.anew')]);
             }
             if (! $approved && trim((string) $comment) === '') {
@@ -115,9 +118,12 @@ final class Approvals
      */
     public function answer(string $questionId, bool $approved, ?string $comment, string $seen, array $how): void
     {
-        [$approval, $tell, $anew] = DB::transaction(function () use ($questionId, $approved, $comment, $seen, $how): array {
+        $this->audit->shortenAddress();
+        // Before the transaction: its first read has to be the lock, or it would not see an answer given a moment ago.
+        $approvalId = Question::query()->findOrFail($questionId)->approval_id;
+        [$approval, $tell, $anew] = DB::transaction(function () use ($approvalId, $questionId, $approved, $comment, $seen, $how): array {
             // The approval first, as for every answer: two at the same moment count once.
-            $approval = Approval::query()->lockForUpdate()->findOrFail(Question::query()->findOrFail($questionId)->approval_id);
+            $approval = Approval::query()->lockForUpdate()->findOrFail($approvalId);
             $question = Question::query()->lockForUpdate()->findOrFail($questionId);
             $say = fn (string $key): string => $this->strings->get("automation_pro:customer.{$key}", [], $question->locale);
             if (! $this->questions->open($question, $approval) || ! $this->questions->stands($question)) {
@@ -310,6 +316,17 @@ final class Approvals
         return $answer === '' ? $detail : trim(__('automation_pro:ai.written')."\n\n{$answer}\n\n{$detail}");
     }
 
+    /**
+     * Whether the person reads what goes out after a yes. Who only set the rule off reads the outcome and the reasons:
+     * the texts were written with the rights of the owner of the rule.
+     *
+     * @param  list<StandIn>|null  $away
+     */
+    public function reads(Approval $approval, User $user, ?array $away = null): bool
+    {
+        return $approval->asked_by === $user->id || $this->turnOf($approval, $user, $away)[0] !== null;
+    }
+
     private function knows(Approval $approval, User $user): bool
     {
         return in_array($user->id, [$approval->asked_by, $approval->started_by], true) || $this->turnOf($approval, $user)[0] !== null;
@@ -317,7 +334,8 @@ final class Approvals
 
     /**
      * What the person is asked now; else what somebody is asked whom they stand in for; else what they answered or
-     * were asked before. A deputy never answers for their own request or their own rule, and nobody has two voices.
+     * were asked before. A deputy never answers for their own request or their own rule, and nobody has two voices: who
+     * is named in any step of the approval answers for themselves only.
      *
      * @param  list<StandIn>|null  $away
      * @return array{Vote|null, User|null} the vote, and for whom it is
@@ -332,7 +350,7 @@ final class Approvals
         }
         $before = $votes->last(fn (Vote $v): bool => $v->user_id === $user->id || $v->decided_by === $user->id);
         $spoke = $votes->contains(fn (Vote $v): bool => $v->attempt === $approval->attempt && $v->approved !== null && ($v->user_id === $user->id || $v->decided_by === $user->id));
-        if (! $spoke && ! $this->owns($approval, $user)) {
+        if (! $spoke && ! $this->owns($approval, $user) && ! in_array($user->id, self::named($approval), true)) {
             $others = [];
             foreach ($away ?? $this->away($user) as $standIn) {
                 $vote = $turn->firstWhere('user_id', $standIn->person->id);
@@ -345,6 +363,12 @@ final class Approvals
         }
 
         return [$before, null];
+    }
+
+    /** @return list<string> everybody a step asks, also one to come */
+    private static function named(Approval $approval): array
+    {
+        return array_merge(...array_column($approval->plan ?? [], 'who'));
     }
 
     /** Whether the approval is about what the person asked for, or a rule of theirs. */
@@ -362,7 +386,7 @@ final class Approvals
      */
     private function stuck(Approval $approval, Collection $users): array
     {
-        $barred = User::query()->whereIn('id', array_filter([$approval->asked_by, $approval->started_by, $approval->written_by, ...$users->modelKeys()]))->whereNull('deactivated_at')->orderBy('id')->get();
+        $barred = User::query()->whereIn('id', array_filter([$approval->asked_by, $approval->started_by, $approval->written_by, ...$users->modelKeys(), ...self::named($approval)]))->whereNull('deactivated_at')->orderBy('id')->get();
         $away = [];
         foreach ($barred as $deputy) {
             foreach ([...$this->standIns->of($deputy), ...$this->standIns->behindSecondFactor($deputy)] as $standIn) {
@@ -441,6 +465,9 @@ final class Approvals
         if ($now === null) {
             return null;
         }
+        if ($approval->attempt >= self::MAX_ATTEMPTS) {
+            return $this->end($approval, 'stopped', 'often');
+        }
         $people = Lists::strings($approval->votes()->where('attempt', $approval->attempt)->distinct()->pluck('user_id'));
         $approval->fill(['attempt' => $approval->attempt + 1, 'detail' => self::detail([...$now['sends'], ...self::forCustomer($now['leaves'])], $now['answer']), 'sends_hash' => $now['seal']]);
         $texts = $now['leaves'];
@@ -457,6 +484,9 @@ final class Approvals
 
         if ($now['unread'] && ($plan[0]['ask'] ?? '') === 'customer') {
             return [...$told, ...$this->end($approval, 'stopped', 'ai')];
+        }
+        if (Questions::bringsAddress($plan, $now['raw'], $now['leaves'])) {
+            return [...$told, ...$this->end($approval, 'stopped', 'address')];
         }
 
         return [...$told, ...$this->begin($approval, 1, null, $people)];

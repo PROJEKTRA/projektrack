@@ -36,6 +36,9 @@ class SendQuestion implements ShouldBeEncrypted, ShouldQueue
 
     public int $tries = 3;
 
+    /** @var list<int> seconds, so that a short outage of the mail server does not end all tries */
+    public array $backoff = [300, 1800];
+
     public function __construct(private readonly string $tenantId, private readonly string $questionId)
     {
         $this->afterCommit();
@@ -54,7 +57,7 @@ class SendQuestion implements ShouldBeEncrypted, ShouldQueue
             $owner = User::query()->whereNull('deactivated_at')->find($question->approval->asked_by);
             // Begun anew, not a contact any more or not allowed any more while it waited.
             if ($owner === null || ! $questions->open($question, $question->approval) || ! $questions->stands($question) || ! app(ExternalSharing::class)->allows($question->recipient)) {
-                $question->update(['mail_status' => 'failed']);
+                self::unsent($question->id);
 
                 return;
             }
@@ -66,7 +69,7 @@ class SendQuestion implements ShouldBeEncrypted, ShouldQueue
             try {
                 $token = $links->create($owner, CustomerLink::TYPE, $question->id, $question->recipient, ['view', 'approve', 'refuse'], $days)['token'];
             } catch (AuthorizationException) {
-                $question->update(['mail_status' => 'failed']);
+                self::unsent($question->id);
 
                 return;
             }
@@ -79,7 +82,18 @@ class SendQuestion implements ShouldBeEncrypted, ShouldQueue
 
     public function failed(?Throwable $e): void
     {
-        app(TenantContext::class)->run(Tenant::query()->findOrFail($this->tenantId), fn () => Question::query()->whereKey($this->questionId)->where('mail_status', 'queued')->update(['mail_status' => 'failed']));
+        app(TenantContext::class)->run(Tenant::query()->findOrFail($this->tenantId), fn () => self::unsent($this->questionId));
+    }
+
+    /** Silence counts as no, so the owner of the rule hears that a contact was never asked by mail. */
+    private static function unsent(string $id): void
+    {
+        $question = Question::query()->with('approval')->find($id);
+        if ($question === null || Question::query()->whereKey($id)->where('mail_status', 'queued')->update(['mail_status' => 'failed']) !== 1 || ! app(Questions::class)->open($question, $question->approval)) {
+            return;
+        }
+        $owner = User::query()->whereNull('deactivated_at')->find($question->approval->written_by ?? $question->approval->asked_by);
+        $owner?->notify(new ApprovalNotice($question->approval->subject, $question->approval_id, 'unsent', $question->contact_name));
     }
 
     private function build(Question $question, string $token): MailMessage

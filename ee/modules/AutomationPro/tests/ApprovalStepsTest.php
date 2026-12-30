@@ -133,7 +133,8 @@ function stepTask(string $title, ?User $by = null): Issue
 
 function stepAnswer(User $who, bool $yes, string $comment = '', ?string $seen = null): TestResponse
 {
-    $response = stepSends($who, 'POST', '/approvals/'.Approval::query()->latest('id')->firstOrFail()->id, ['approved' => $yes, 'comment' => $comment, ...($seen === null ? [] : ['seen' => $seen])]);
+    $approval = Approval::query()->latest('id')->firstOrFail();
+    $response = stepSends($who, 'POST', "/approvals/{$approval->id}", ['approved' => $yes, 'comment' => $comment, 'seen' => $seen ?? $approval->seen()]);
     stepWork();
 
     return $response;
@@ -320,6 +321,9 @@ it('reads and answers by the API, step by step, but not for a connected app', fu
     };
     $seen = $call($this->emir, 'GET')->assertOk()->assertJsonPath('steps.0.state', 'now')->json('seen');
     $call($this->emir, 'POST', ['approved' => true, 'seen' => '1-2-x'])->assertUnprocessable();
+    // Nobody answers what they did not read, neither a program nor a form (L6).
+    $call($this->emir, 'POST', ['approved' => true])->assertUnprocessable()->assertJsonValidationErrorFor('seen');
+    stepSends($this->emir, 'POST', "/approvals/{$id}", ['approved' => true])->assertSessionHasErrors('seen');
     $call($this->emir, 'POST', ['approved' => true, 'seen' => $seen], '01JD8QA2H6W4C8E0G2J4L6N8Q0')->assertForbidden();
     $call($this->tarik, 'GET')->assertNotFound();
     expect(Approval::query()->sole()->position)->toBe(1);
@@ -401,7 +405,7 @@ it('never lets a deputy answer about their own request, and tells the owner of t
     stepAway($this->tarik, $this->selma, '2027-03-01');
     stepRule([stepOf('Owner', [$this->tarik->id])], subject: 'Second?');
     stepTask('More');
-    stepSends($this->selma, 'POST', '/approvals/'.Approval::query()->where('subject', 'Second?')->sole()->id, ['approved' => true])->assertNotFound();
+    stepSends($this->selma, 'POST', '/approvals/'.Approval::query()->where('subject', 'Second?')->sole()->id, ['approved' => true, 'seen' => Approval::query()->where('subject', 'Second?')->sole()->seen()])->assertNotFound();
 });
 
 it('gives one person one voice (S-2001)', function () {
@@ -439,4 +443,48 @@ it('shows a deputy nothing where the company does not want it (S-2001)', functio
     stepTask('News');
     expect(stepLists($this->emir)['open'])->toBe(0);
     stepAnswer($this->emir, true)->assertNotFound();
+});
+
+it('never lets a deputy answer who is named in a step of their own, and tells the owner of the rule', function () {
+    stepDeputies();
+    stepAway($this->amra, $this->emir, '2027-03-01');
+    stepRule([stepOf('First', [$this->amra->id]), stepOf('Last', [$this->emir->id])]);
+    stepTask('News');
+    expect(stepLists($this->emir)['open'])->toBe(0);
+    stepAnswer($this->emir, true)->assertNotFound();
+    expect(Approval::query()->sole()->position)->toBe(1);
+    Notification::assertSentTo($this->selma, ApprovalNotice::class, fn (ApprovalNotice $n): bool => $n->message() === 'automation_pro:notice.away' && $n->arguments()['name'] === 'Amra');
+});
+
+it('shows who only set the rule off the outcome and the reason, never what goes out', function () {
+    app(RoleManager::class)->grant(Role::query()->where('key', 'sees')->firstOrFail(), ['core.api_tokens.manage']);
+    stepRule([stepOf('Owner', [$this->amra->id])], [['do' => 'automation_pro.mail', 'settings' => ['to' => 'client@example.com', 'subject' => 'News', 'text' => 'We charge 4,711.00 EUR']]]);
+    stepTask('News', $this->lena);
+    $approval = Approval::query()->sole();
+    $detail = fn (User $who, string $path, string $at): mixed => data_get(stepSends($who, 'GET', $path)->assertOk()->viewData('page')['props'], $at);
+    $page = "/approvals/{$approval->id}";
+    expect($detail($this->amra, $page, 'approval.detail'))->toContain('4,711.00')->and($detail($this->selma, $page, 'approval.detail'))->toContain('4,711.00')->and($detail($this->lena, $page, 'approval.detail'))->toBeNull();
+    stepAnswer($this->amra, false, 'Too much')->assertSessionHasNoErrors();
+    $list = stepSends($this->lena, 'GET', '/approvals')->assertOk()->viewData('page')['props'];
+    $token = $this->lena->createToken('t', ['automation_pro:read'], now()->addDay())->plainTextToken;
+    auth()->forgetGuards();
+    app()->forgetScopedInstances();
+    $api = $this->flushSession()->withToken($token)->getJson("/api/v1/approvals/{$approval->id}")->assertOk()->assertJsonPath('detail', null)->getContent();
+    expect(json_encode($list))->not->toContain('4,711.00')->and($api)->not->toContain('4,711.00')->toContain('Too much');
+});
+
+it('stops an approval that would begin for the eleventh time', function () {
+    stepRule([stepOf('First', [$this->amra->id]), stepOf('Last', [$this->tarik->id])], [['do' => 'automation_pro.mail', 'settings' => ['to' => 'client@example.com', 'subject' => 'News', 'text' => 'About {{task.title}}']]]);
+    $issue = stepTask('News');
+    for ($i = 1; $i < 10; $i++) {
+        app()->forgetScopedInstances();
+        app(Issues::class)->change($issue->id, ['title' => "News {$i}"], null, null, $this->lena);
+        stepWork();
+    }
+    expect(Approval::query()->sole()->attempt)->toBe(10)->and(Approval::query()->sole()->status)->toBe('open');
+    app()->forgetScopedInstances();
+    app(Issues::class)->change($issue->id, ['title' => 'News again'], null, null, $this->lena);
+    stepWork();
+    expect(Approval::query()->sole()->only(['status', 'why', 'attempt']))->toEqual(['status' => 'stopped', 'why' => 'often', 'attempt' => 10]);
+    Notification::assertSentOnDemandTimes(StepMail::class, 0);
 });

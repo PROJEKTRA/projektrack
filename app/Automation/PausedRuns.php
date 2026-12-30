@@ -24,7 +24,7 @@ interface PausedRuns
      * sends the new words. Call it inside a transaction.
      *
      * @param  string  $seal  the "seal" the asking step was given
-     * @return array{sends: list<string>, leaves: list<string>, answer: string, unread: bool, seal: string}|null null while nothing has changed, or nobody waits
+     * @return array{sends: list<string>, leaves: list<string>, raw: list<string>, answer: string, unread: bool, seal: string}|null null while nothing has changed, or nobody waits
      */
     public function renew(string $key, string $seal): ?array;
 }

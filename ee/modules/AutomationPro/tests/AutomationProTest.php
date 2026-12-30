@@ -206,7 +206,7 @@ it('asks for an approval and goes on with the answer', function () {
     $answer = function (User $user, Approval $a, bool $yes, string $comment = '') {
         auth()->logout();
 
-        return $this->flushSession()->actingAs($user)->post("/approvals/{$a->id}", ['approved' => $yes, 'comment' => $comment]);
+        return $this->flushSession()->actingAs($user)->post("/approvals/{$a->id}", ['approved' => $yes, 'seen' => Approval::query()->findOrFail($a->id)->seen(), 'comment' => $comment]);
     };
 
     // Only who was asked, and only once.
@@ -407,7 +407,7 @@ it('asks AI only for who may, and nothing it wrote leaves without a person (PRD-
     $approval = Approval::query()->firstOrFail();
     expect($approval->detail)->toContain('customer@example.test')->toEndWith("News\nDear customer");
     auth()->logout();
-    $this->flushSession()->actingAs($this->boss)->post("/approvals/{$approval->id}", ['approved' => true])->assertSessionHasNoErrors();
+    $this->flushSession()->actingAs($this->boss)->post("/approvals/{$approval->id}", ['approved' => true, 'seen' => Approval::query()->findOrFail($approval->id)->seen()])->assertSessionHasNoErrors();
     proWork();
     Notification::assertSentOnDemandTimes(StepMail::class, 1);
     expect($fake->decided)->toBe([['01JD8QA2H6W4C8E0G2J4L6N8Q0', true, $this->boss->id]]);
@@ -573,7 +573,7 @@ it('sends after an approval what was shown when it was asked for (BL-174, WFL-2)
     expect($approval->detail)->toContain('customer@example.test')->toContain('Harmless is');
     app(Issues::class)->change($issue->id, ['title' => 'Something else'], null, null, $this->admin);
     auth()->logout();
-    $this->flushSession()->actingAs($this->boss)->post("/approvals/{$approval->id}", ['approved' => true])->assertSessionHasNoErrors();
+    $this->flushSession()->actingAs($this->boss)->post("/approvals/{$approval->id}", ['approved' => true, 'seen' => Approval::query()->findOrFail($approval->id)->seen()])->assertSessionHasNoErrors();
     proWork();
     // What the rule itself changed after the yes counts as it is now.
     Notification::assertSentOnDemand(StepMail::class, fn (StepMail $n, array $channels, object $to): bool => $n->toMail($to)->introLines[0] === 'Harmless is Done');
@@ -608,7 +608,7 @@ it('keeps the words of a task apart from those of its sub-tasks after a yes (BL-
     app(Issues::class)->comment($parent, 'Go', $this->admin);
     proWork();
     auth()->logout();
-    $this->flushSession()->actingAs($this->boss)->post('/approvals/'.Approval::query()->sole()->id, ['approved' => true])->assertSessionHasNoErrors();
+    $this->flushSession()->actingAs($this->boss)->post('/approvals/'.Approval::query()->sole()->id, ['approved' => true, 'seen' => Approval::query()->sole()->seen()])->assertSessionHasNoErrors();
     proWork();
     expect($child->refresh()->status)->toBe('done');
     Notification::assertSentOnDemand(StepMail::class, fn (StepMail $n, array $channels, object $to): bool => $n->toMail($to)->introLines[0] === 'Parent is To do');
@@ -627,7 +627,7 @@ it('counts a yes only for the item it was asked about (BL-174, review)', functio
     foreach ([['One?', false], ['Two?', true]] as [$subject, $yes]) {
         proWork();
         auth()->logout();
-        $this->flushSession()->actingAs($this->boss)->post('/approvals/'.Approval::query()->where('subject', $subject)->sole()->id, ['approved' => $yes, 'comment' => 'x'])->assertSessionHasNoErrors();
+        $this->flushSession()->actingAs($this->boss)->post('/approvals/'.Approval::query()->where('subject', $subject)->sole()->id, ['approved' => $yes, 'seen' => Approval::query()->where('subject', $subject)->sole()->seen(), 'comment' => 'x'])->assertSessionHasNoErrors();
     }
     proWork();
     expect(Run::query()->where('automation_rule_id', $rule->id)->sole()->status)->toBe('failed');
@@ -679,7 +679,7 @@ it('sends no answer of AI that somebody refused, and leaves the owner out where 
     expect(Approval::query()->sole()->votes()->pluck('user_id')->all())->toBe([$this->boss->id]);
     foreach ([[$this->boss, 'One', false], [$this->other, 'Two', true]] as [$who, $subject, $yes]) {
         auth()->logout();
-        $this->flushSession()->actingAs($who)->post('/approvals/'.Approval::query()->where('subject', $subject)->sole()->id, ['approved' => $yes, 'comment' => 'x'])->assertSessionHasNoErrors();
+        $this->flushSession()->actingAs($who)->post('/approvals/'.Approval::query()->where('subject', $subject)->sole()->id, ['approved' => $yes, 'seen' => Approval::query()->where('subject', $subject)->sole()->seen(), 'comment' => 'x'])->assertSessionHasNoErrors();
         proWork();
     }
     expect(Run::query()->where('automation_rule_id', $rule->id)->sole()->status)->toBe('failed');
@@ -758,7 +758,7 @@ it('knows nothing of the connections and approvals of another company (S-1779, A
     $this->withSession(['auth.password_confirmed_at' => now()->getTimestamp()])->actingAs($this->admin)->delete("/automation/connections/{$connection->id}")->assertNotFound();
     // The same person id asked from inside the other company finds nothing to decide.
     app(TenantContext::class)->run($foreign, function () use ($approval): void {
-        expect(fn () => app(Approvals::class)->decide($approval->id, true, null, $this->boss))->toThrow(NotFoundHttpException::class);
+        expect(fn () => app(Approvals::class)->decide($approval->id, true, null, $this->boss, $approval->seen()))->toThrow(NotFoundHttpException::class);
     });
     expect(DB::table('automation_connections')->count())->toBe(1)->and($approval->refresh()->status)->toBe('open');
 });
@@ -820,7 +820,7 @@ it('sends the title a person approved, not one written while an earlier step ran
         return Http::response('', 204);
     });
     auth()->logout();
-    $this->flushSession()->actingAs($this->boss)->post('/approvals/'.Approval::query()->sole()->id, ['approved' => true])->assertSessionHasNoErrors();
+    $this->flushSession()->actingAs($this->boss)->post('/approvals/'.Approval::query()->sole()->id, ['approved' => true, 'seen' => Approval::query()->sole()->seen()])->assertSessionHasNoErrors();
     proWork();
     expect($issue->refresh()->title)->toBe('Something else');
     Notification::assertSentOnDemand(StepMail::class, fn (StepMail $n, array $channels, object $to): bool => $n->toMail($to)->introLines[0] === 'About Harmless');
@@ -1046,7 +1046,7 @@ function askThem(array $who, string $subject): array
 function answerIt(User $who, string $subject, bool $yes): void
 {
     auth()->logout();
-    test()->flushSession()->actingAs($who)->post('/approvals/'.Approval::query()->where('subject', $subject)->where('status', 'open')->sole()->id, ['approved' => $yes, 'comment' => 'because of the secret'])->assertSessionHasNoErrors();
+    test()->flushSession()->actingAs($who)->post('/approvals/'.Approval::query()->where('subject', $subject)->where('status', 'open')->sole()->id, ['approved' => $yes, 'seen' => Approval::query()->where('subject', $subject)->where('status', 'open')->sole()->seen(), 'comment' => 'because of the secret'])->assertSessionHasNoErrors();
 }
 
 it('keeps a value for later steps, also after a wait of three days, and forgets it with the run', function () {
