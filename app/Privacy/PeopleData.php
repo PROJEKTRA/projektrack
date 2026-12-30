@@ -181,7 +181,7 @@ final readonly class PeopleData
             'email' => 'former-'.$number.'@anonymous.invalid', 'email_verified_at' => null,
             'password' => Str::random(64), 'remember_token' => null, 'must_change_password' => false,
             'two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_confirmed_at' => null,
-            'locale' => null, 'format_locale' => null, 'timezone' => null, 'skills' => [], 'languages' => [], 'department_id' => null, 'tour_seen_at' => null, 'anonymized_at' => now(), 'deactivated_at' => $locked->deactivated_at ?? now(),
+            'locale' => null, 'format_locale' => null, 'timezone' => null, 'skills' => [], 'languages' => [], 'first_day' => null, 'last_day' => null, 'department_id' => null, 'tour_seen_at' => null, 'anonymized_at' => now(), 'deactivated_at' => $locked->deactivated_at ?? now(),
         ])->save();
         $this->audit->record('privacy.anonymized', $locked, ['kept_until' => $until, 'reason' => $reason === '' ? null : $reason], $by);
 
