@@ -330,7 +330,7 @@ final class ProSteps extends AutomationSource
             abort_if($customer && ! $this->sends($as, $project), 403);
             $steps[] = [
                 'name' => $text('step'), 'ask' => $customer ? 'customer' : 'team', 'who' => $customer ? [] : $this->asked(is_array($step['who'] ?? null) ? $step['who'] : [], $happened, [$as->id, is_string($settings['author'] ?? null) ? $settings['author'] : ''], isset($settings['more']), $i),
-                'everybody' => $text('mode') === 'all', 'days' => (int) $text('days'), 'to' => $customer && ! $trial ? $this->questions->contacts($text('contacts'), $type, $happened->itemId, $project, $as) : [], 'text' => $customer ? $text('question') : '',
+                'everybody' => $text('mode') === 'all', 'days' => (int) $text('days'), 'to' => $customer && ! $trial ? $this->questions->contacts($text('contacts'), $type, $happened->itemId, $project, $as) : [], 'text' => $customer ? $text('question') : '', 'out' => AsksForWays::spoken($happened),
             ];
         }
         $customers = array_keys(array_filter($steps, fn (array $s): bool => $s['ask'] === 'customer'));
@@ -359,7 +359,7 @@ final class ProSteps extends AutomationSource
             'written_by' => is_string($settings['author'] ?? null) ? $settings['author'] : null, 'seal' => is_string($settings['seal'] ?? null) ? $settings['seal'] : '',
         ]);
 
-        return new Done($did, [['do' => 'automation_pro.decided', 'settings' => ['approval' => $approval->id, 'then' => self::steps($settings, 'then'), 'else' => self::steps($settings, 'else'), 'leaves' => $settings['raw'] ?? [], 'last' => ($settings['last'] ?? false) === true]]], $due, "approval:{$approval->id}");
+        return new Done($did, [['do' => 'automation_pro.decided', 'settings' => ['approval' => $approval->id, 'then' => self::steps($settings, 'then'), 'else' => self::steps($settings, 'else'), 'leaves' => $settings['raw'] ?? [], 'last' => ($settings['last'] ?? false) === true, 'in_place_of' => $settings['in_place_of'] ?? '']]], $due, "approval:{$approval->id}");
     }
 
     /**
@@ -385,6 +385,13 @@ final class ProSteps extends AutomationSource
         }
         // Who can answer at all: somebody who left does not count as another one.
         $ids = Lists::strings(User::query()->whereIn('id', array_unique($ids))->whereNull('deactivated_at')->whereNotIn('user_type', ['portal', 'service'])->pluck('id'));
+        $spoken = array_intersect($ids, AsksForWays::spoken($happened));
+        if ($spoken !== []) {
+            $ids = array_values(array_diff($ids, $spoken));
+            if ($ids === []) {
+                throw ValidationException::withMessages(['who' => __('automation_pro:errors.way_twice', ['step' => $step + 1])]);
+            }
+        }
         if (($happened->values['ai.answer'] ?? '') !== '' && count($ids) > 1) {
             // The author of the rule does not wave the words of AI through where others are asked (WFL-3).
             $ids = array_values(array_diff($ids, $own));
@@ -412,15 +419,20 @@ final class ProSteps extends AutomationSource
         }
         $yes = $approval->status === 'approved';
         // A way of a workflow opens with the last yes the rule asks for, and only for the task it was asked for (S-1915).
-        if ($yes && ($settings['last'] ?? false) === true && $happened->trigger === AsksForWays::WAY && $happened->itemId === ($happened->facts['task'] ?? null)) {
-            app(AsksForWays::class)->approved($approval, $happened, $as);
+        if ($yes && ($settings['last'] ?? false) === true && AsksForWays::isFor($happened)) {
+            app(AsksForWays::class)->approved($approval, $happened, $as, is_string($settings['in_place_of'] ?? null) ? $settings['in_place_of'] : '');
         }
         // What AI wrote was on the page of the approval.
         if (($happened->values['ai.request'] ?? '') !== '') {
             $this->gateway->decided($happened->values['ai.request'], $yes, $approval->votes->whereNotNull('approved')->sortBy('decided_at')->last()?->user_id);
         }
 
+        if ($approval->status === 'expired' && $happened->trigger === AsksForWays::WAY) {
+            $settings = AsksForWays::inPlaceOf($approval->id, $settings);
+        }
+
         return new Done((string) __("automation_pro:status.{$approval->status}"), self::steps($settings, $yes ? 'then' : 'else'), values: [
+            ...AsksForWays::leaves($approval, $happened),
             // A no to an answer stays until there is a new one, whoever is asked next (AUT-17).
             'ai.checked' => $yes && ($happened->values['ai.refused'] ?? '') === '' ? '1' : '', ...($yes ? [] : ['ai.refused' => '1']), 'approved' => $yes ? '1' : '',
         ]);

@@ -262,5 +262,7 @@
     "errors.way_waits": "Ya se ha solicitado una aprobación para esta tarea.",
     "errors.way_nobody": "Ninguna regla indica quién aprueba este paso. El administrador la añade en Automatización con la plantilla «Solicitar la aprobación de un cambio».",
     "errors.way_several": "Hay varias reglas que solicitarían esta aprobación. El administrador deja activada solo una.",
-    "errors.way_own": "Nadie aprueba el paso que ha solicitado. La tarea se queda donde está."
+    "errors.way_own": "Nadie aprueba el paso que ha solicitado. La tarea se queda donde está.",
+    "errors.way_refused": "El paso sigue cerrado: alguien lo rechazó antes o no respondió a tiempo. Solicite una nueva aprobación.",
+    "errors.way_twice": "El paso {step} pregunta solo a personas que ya respondieron en una aprobación anterior. Cada persona cuenta una vez."
 }

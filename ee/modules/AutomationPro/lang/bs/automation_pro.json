@@ -262,5 +262,7 @@
     "errors.way_waits": "Odobrenje za ovaj zadatak je već zatraženo.",
     "errors.way_nobody": "Nijedno pravilo ne kaže ko odobrava ovaj korak. Administrator ga dodaje pod Automatizacija, iz predloška „Zatraži odobrenje promjene“.",
     "errors.way_several": "Postoji više pravila koja bi tražila ovo odobrenje. Administrator ostavlja jedno uključeno.",
-    "errors.way_own": "Niko ne odobrava korak koji je sam zatražio. Zadatak ostaje gdje jeste."
+    "errors.way_own": "Niko ne odobrava korak koji je sam zatražio. Zadatak ostaje gdje jeste.",
+    "errors.way_refused": "Korak ostaje zatvoren: neko je ranije odbio ili nije odgovorio na vrijeme. Zatražite novo odobrenje.",
+    "errors.way_twice": "Korak {step} pita samo osobe koje su već odgovorile u ranijem odobrenju. Svako se računa jednom."
 }

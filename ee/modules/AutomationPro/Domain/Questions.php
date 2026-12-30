@@ -36,6 +36,9 @@ final class Questions
     /** Contacts one step can ask. */
     public const int MAX = 5;
 
+    /** Endings of files: a name with one of them is no web address. */
+    private const string FILES = 'pdf|docx?|xlsx?|pptx?|odt|ods|txt|csv|xml|json|png|jpe?g|gif|log';
+
     public function __construct(
         private readonly CompanyDirectory $companies, private readonly ContactDirectory $contacts, private readonly ProjectDirectory $projects,
         private readonly ExternalSharing $sharing, private readonly SharedLinks $links, private readonly AuditLog $audit,
@@ -123,7 +126,7 @@ final class Questions
 
     /**
      * Whether words of others bring a web address into a question that nobody of the company reads before the customer:
-     * mail programs make a link of it, in the name of the company.
+     * mail programs make a link of it, in the name of the company, also of a bare "bad.example/pay".
      *
      * @param  list<Step>  $steps
      * @param  list<string>  $raw  the questions as written in the rule, in the order of the steps
@@ -131,12 +134,15 @@ final class Questions
      */
     public static function bringsAddress(array $steps, array $raw, array $texts): bool
     {
-        $count = fn (string $text): int => preg_match_all('~://|www\.~i', $text) ?: 0;
+        $file = '[\p{L}\p{N}.-]+\.(?:'.self::FILES.')(?![\p{L}\p{N}/-]|\.[\p{L}\p{N}])';
+        $bare = "(?<![\\p{L}\\p{N}-])(?!{$file})[\\p{L}\\p{N}-]+(?:\\.[\\p{L}\\p{N}-]+)*\\.\\p{L}{2,}";
+        $count = fn (string $text): int => preg_match_all("~://|www\\.|{$bare}~iu", $text) ?: 0;
         foreach ($steps as $i => $step) {
             if ($step['ask'] === 'team') {
                 return false;
             }
-            if ($count($texts[$i] ?? '') > $count($raw[$i] ?? '')) {
+            // The name of a word in the rule is no address of the rule.
+            if ($count($texts[$i] ?? '') > $count((string) preg_replace('/\{\{[^{}]*\}\}/', ' ', $raw[$i] ?? ''))) {
                 return true;
             }
         }

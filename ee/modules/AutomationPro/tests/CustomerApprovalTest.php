@@ -547,6 +547,12 @@ it('mails no web address that a filled-in word brought in, unless the company re
     expect(Approval::query()->latest('id')->firstOrFail()->status)->toBe('open');
 });
 
+it('knows a web address without its beginning, and leaves names of files alone (L4)', function (string $title, bool $mailed) {
+    custRule(custStep(['question' => 'See demo.example.com. May we do this: {{task.title}}?']));
+    deskAsk($this->lena, $title);
+    expect(custMails())->toHaveCount($mailed ? 1 : 0)->and(Run::query()->sole()->status)->toBe($mailed ? 'waiting' : 'failed');
+})->with([['Pay at bad.example/pay', false], ['Pay at BAD.Example.Com', false], ['Pay at bäd.example', false], ['Pay at {{..bad.example-now}}', false], ['Read invoice.2027.pdf, 2.500,00 for Demo d.o.o.', true], ['Restart at 14.30. Then test', true]]);
+
 it('takes the answer out with the account of the portal, and names an earlier address', function () {
     custRule(custStep());
     deskAsk($this->lena);

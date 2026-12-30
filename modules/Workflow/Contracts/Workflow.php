@@ -7,6 +7,7 @@
 
 namespace Modules\Workflow\Contracts;
 
+use Closure;
 use InvalidArgumentException;
 
 /**
@@ -84,13 +85,25 @@ final readonly class Workflow
     /** Whether a status is reached only past a step for other eyes. */
     public function checked(string $status): bool
     {
-        if (! array_any($this->transitions, self::closed(...))) {
+        return $this->behind($status, self::closed(...));
+    }
+
+    /** Whether a status is reached only past an approval: whoever gives it is named for this workflow. */
+    public function approved(string $status): bool
+    {
+        return $this->behind($status, fn (array $t): bool => in_array(self::APPROVAL, $t['require'], true));
+    }
+
+    /** @param Closure(Transition): bool $closed */
+    private function behind(string $status, Closure $closed): bool
+    {
+        if (! array_any($this->transitions, $closed)) {
             return false;
         }
         $free = [$this->initial()['key']];
         for ($i = 0; isset($free[$i]); $i++) {
             foreach ($this->from($free[$i]) as $way) {
-                if (! self::closed($way) && ! in_array($way['to'], $free, true)) {
+                if (! $closed($way) && ! in_array($way['to'], $free, true)) {
                     $free[] = $way['to'];
                 }
             }

@@ -10,10 +10,13 @@ use App\Models\ProjectRole;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
+use Modules\Absences\Domain\AbsenceRequest;
 use Modules\Automation\Domain\Rule;
 use Modules\Automation\Domain\Run;
 use Modules\AutomationPro\Domain\Approval;
@@ -221,7 +224,7 @@ it('keeps the companies apart, and asks only who may move the task', function ()
     waySends($lena, 'POST', "/tasks/{$issue->id}/approval", ['transition' => 'approve'])->assertForbidden();
     waySends(deskUser('employee', 'Outside'), 'POST', "/tasks/{$issue->id}/approval", ['transition' => 'approve'])->assertNotFound();
     app(TenantContext::class)->run(Tenant::factory()->create(), function () use ($issue): void {
-        expect(fn () => app(Tasks::class)->approved($issue->id, 'approve', 'assessed', 'approved', $this->amra))->toThrow(ModelNotFoundException::class);
+        expect(fn () => app(Tasks::class)->approved($issue->id, $issue->workflow_id, 'approve', 'assessed', 'approved', $this->amra))->toThrow(ModelNotFoundException::class);
         expect(fn () => app(Issues::class)->askApproval($issue->id, 'approve', null, $this->amra))->toThrow(ModelNotFoundException::class);
     });
     expect(Approval::query()->count())->toBe(0)->and($issue->refresh()->status)->toBe('assessed');
@@ -251,4 +254,135 @@ it('asks the people of the rule for this way, where each workflow has its own', 
     $issue = wayChange();
     waySends($this->emir, 'POST', "/tasks/{$issue->id}/approval", ['transition' => 'approve'])->assertSessionHasNoErrors();
     expect(Approval::query()->sole()->votes->pluck('user_id')->all())->toBe([$this->selma->id]);
+});
+
+/** @param list<array<string, mixed>> $steps */
+function wayAsks(string $name, string $way, array $steps): void
+{
+    waySends(test()->amra, 'POST', '/automation', ['name' => $name, 'project_id' => null, 'trigger' => 'automation_pro.way', 'on' => ['way' => $way], 'query' => '', 'steps' => $steps])->assertSessionHasNoErrors();
+    waySends(test()->amra, 'PUT', '/automation/'.Rule::query()->where('name', $name)->sole()->id.'/switch', ['enabled' => true])->assertSessionHasNoErrors();
+}
+
+/**
+ * @param  list<array<string, mixed>>  $else
+ * @return array<string, mixed>
+ */
+function wayStep(User $who, array $else = [], string $days = '3'): array
+{
+    return ['do' => 'automation_pro.approve', 'settings' => ['step' => '', 'asks' => '', 'who' => [$who->id], 'mode' => 'one', 'days' => $days, 'more' => [], 'subject' => 'x', 'then' => [], 'else' => $else]];
+}
+
+/** Another type in the same project, with a workflow of its own from the template. */
+function wayType(string $template): IssueType
+{
+    $workflow = app(Definitions::class)->create("Of {$template}", $template, test()->amra);
+    $type = IssueType::query()->where('standard', '!=', 'task')->where('level', 0)->firstOrFail();
+    $type->update(['workflow_id' => $workflow->id]);
+    app()->forgetScopedInstances();
+
+    return $type;
+}
+
+function wayExpires(): void
+{
+    $tenant = app(TenantContext::class)->current();
+    test()->travel(10)->days();
+    Artisan::call('projektrack:automation:due');
+    app(TenantContext::class)->set($tenant);
+    app()->forgetScopedInstances();
+}
+
+it('opens the way only in the workflow it was asked for (A1)', function () {
+    $other = wayType('change');
+    wayAsks('A', "{$this->workflow->id}:approve", [wayStep($this->selma)]);
+    wayAsks('B', "{$other->workflow_id}:approve", [wayStep($this->tarik)]);
+    $issue = wayChange();
+    waySends($this->emir, 'POST', "/tasks/{$issue->id}/approval", ['transition' => 'approve'])->assertSessionHasNoErrors();
+    app(Issues::class)->change($issue->id, ['issue_type_id' => $other->id], null, null, $this->emir);
+    // The status of the same name is before the approval in both, so it stays.
+    expect($issue->refresh()->status)->toBe('assessed')->and($issue->workflow_id)->toBe($other->workflow_id);
+    wayYes($this->selma)->assertSessionHasNoErrors();
+    expect($issue->refresh()->status)->toBe('assessed')->and(Run::query()->sole()->status)->toBe('failed');
+});
+
+it('starts a task anew in a workflow whose approvers never saw it (A3)', function () {
+    $other = wayType('change');
+    wayRule([$this->selma]);
+    $issue = wayChange();
+    waySends($this->emir, 'POST', "/tasks/{$issue->id}/approval", ['transition' => 'approve'])->assertSessionHasNoErrors();
+    wayYes($this->selma)->assertSessionHasNoErrors();
+    expect($issue->refresh()->status)->toBe('approved');
+    app(Issues::class)->change($issue->id, ['issue_type_id' => $other->id], null, null, $this->emir);
+    expect($issue->refresh()->status)->toBe('requested');
+});
+
+it('starts a task anew that only a second person has looked at (A3)', function () {
+    // A workflow made without the edition for business asks for a second person in the place of the approval.
+    app(TenantModules::class)->disable('automation_pro');
+    app()->forgetScopedInstances();
+    $other = wayType('change');
+    app(TenantModules::class)->enable('automation_pro');
+    app()->forgetScopedInstances();
+    $issue = app(Issues::class)->create($this->project->id, ['title' => 'Looked at', 'issue_type_id' => $other->id], [], $this->emir);
+    app(Issues::class)->move($issue->id, 'assess', false, null, $this->emir);
+    app(Issues::class)->move($issue->id, 'approve', false, null, $this->selma);
+    expect($issue->refresh()->status)->toBe('approved');
+    app(Issues::class)->change($issue->id, ['issue_type_id' => $this->type->id], null, null, $this->emir);
+    expect($issue->refresh()->status)->toBe('requested');
+});
+
+it('keeps a no for the whole run, also when somebody else is asked after it (A2)', function (bool $else) {
+    wayAsks('No', "{$this->workflow->id}:approve", $else ? [wayStep($this->selma, [wayStep($this->tarik)])] : [wayStep($this->selma), wayStep($this->tarik)]);
+    $issue = wayChange();
+    waySends($this->emir, 'POST', "/tasks/{$issue->id}/approval", ['transition' => 'approve'])->assertSessionHasNoErrors();
+    wayYes($this->selma, false)->assertSessionHasNoErrors();
+    wayYes($this->tarik)->assertSessionHasNoErrors();
+    expect($issue->refresh()->status)->toBe('assessed')->and(Run::query()->sole()->status)->toBe('failed');
+})->with(['inside of the no' => true, 'as the next step' => false]);
+
+it('lets an approval that comes in the place of one nobody answered open the way, and no later one (A2)', function (bool $else) {
+    wayAsks('Late', "{$this->workflow->id}:approve", $else ? [wayStep($this->selma, [wayStep($this->tarik, [], '30')])] : [wayStep($this->selma), wayStep($this->tarik, [], '30')]);
+    $issue = wayChange();
+    waySends($this->emir, 'POST', "/tasks/{$issue->id}/approval", ['transition' => 'approve'])->assertSessionHasNoErrors();
+    wayExpires();
+    wayYes($this->tarik)->assertSessionHasNoErrors();
+    expect($issue->refresh()->status)->toBe($else ? 'approved' : 'assessed');
+})->with(['in its place' => true, 'after it' => false]);
+
+it('gives the task to nobody who only approved it from outside of the project', function () {
+    $outside = deskUser('employee', 'Outside');
+    $props = waySends($this->amra, 'GET', "/workflows/{$this->workflow->id}")->viewData('page')['props']['workflow'];
+    $ways = array_map(fn (array $w): array => $w['key'] === 'approve' ? [...$w, 'assign' => 'actor'] : $w, $props['transitions']);
+    waySends($this->amra, 'PUT', "/workflows/{$this->workflow->id}", ['name' => 'Change', 'version' => $props['version'], 'statuses' => $props['statuses'], 'transitions' => $ways, 'replace' => []])->assertSessionHasNoErrors();
+    wayRule([$outside, $this->selma]);
+    foreach ([[$outside, null], [$this->selma, $this->selma->id]] as [$who, $assignee]) {
+        $issue = wayChange("For {$who->name}");
+        waySends($this->emir, 'POST', "/tasks/{$issue->id}/approval", ['transition' => 'approve'])->assertSessionHasNoErrors();
+        wayYes($who)->assertSessionHasNoErrors();
+        expect($issue->refresh()->status)->toBe('approved')->and($issue->assignee_id)->toBe($assignee);
+    }
+});
+
+it('counts nobody twice over two approvals of one rule, also not as a deputy (A4)', function () {
+    app(TenantModules::class)->enable('absences');
+    app()->forgetScopedInstances();
+    app(Settings::class)->save('absences', ['deputies_decide' => true], $this->amra, only: true);
+    app()->forgetScopedInstances();
+    AbsenceRequest::query()->create(['user_id' => $this->selma->id, 'type' => 'vacation', 'start_date' => '2027-03-01', 'end_date' => '2027-03-19', 'half_start' => false, 'half_end' => false, 'halves' => 20, 'status' => 'approved', 'deputy_id' => $this->tarik->id]);
+    $issue = wayChange();
+    // Tarik answers for himself, then he would answer for Selma.
+    wayAsks('Two', "{$this->workflow->id}:approve", [wayStep($this->tarik), wayStep($this->selma)]);
+    waySends($this->emir, 'POST', "/tasks/{$issue->id}/approval", ['transition' => 'approve'])->assertSessionHasNoErrors();
+    wayYes($this->tarik)->assertSessionHasNoErrors();
+    wayYes($this->tarik)->assertNotFound();
+    expect($issue->refresh()->status)->toBe('assessed');
+    wayYes($this->selma)->assertSessionHasNoErrors();
+    expect($issue->refresh()->status)->toBe('approved');
+    // Named in both, the second step has nobody else and says so at once.
+    Rule::query()->delete();
+    wayAsks('Same', "{$this->workflow->id}:approve", [wayStep($this->tarik), wayStep($this->tarik)]);
+    $again = wayChange('Again');
+    waySends($this->emir, 'POST', "/tasks/{$again->id}/approval", ['transition' => 'approve'])->assertSessionHasNoErrors();
+    wayYes($this->tarik)->assertSessionHasNoErrors();
+    expect(Approval::query()->where('status', 'open')->count())->toBe(0)->and($again->refresh()->status)->toBe('assessed')->and(Run::query()->latest('id')->firstOrFail()->status)->toBe('failed');
 });

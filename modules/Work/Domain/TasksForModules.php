@@ -106,9 +106,9 @@ final readonly class TasksForModules implements Tasks
         }
     }
 
-    public function approved(string $id, string $way, string $from, string $to, User $by): void
+    public function approved(string $id, string $workflow, string $way, string $from, string $to, User $by): void
     {
-        $this->issues->approved($id, $way, $from, $to, $by);
+        $this->issues->approved($id, $workflow, $way, $from, $to, $by);
     }
 
     public function take(string $id, User $user, ?User $by = null): ?string
