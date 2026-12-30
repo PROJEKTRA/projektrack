@@ -189,8 +189,7 @@ final class Counting implements Figures
      */
     private function everIn(string $place, string $id): array
     {
-        $moved = fn (string $field, array $ids) => IssueEvent::query()->select('issue_id')->where('field', $field)->where(fn (Builder $q) => $q->whereIn('old_value', $ids)->orWhereIn('new_value', $ids));
-        $all = self::moments(Issue::query()->withTrashed()->where(fn (Builder $q) => $q->where("{$place}_id", $id)->orWhereIn('id', $moved("{$place}_id", [$id])))->limit(self::MOST + 1));
+        $all = self::everUnder("{$place}_id", [$id]);
         if ($place === 'sprint' || count($all) > self::MOST) {
             return $all;
         }
@@ -201,7 +200,25 @@ final class Counting implements Figures
             $epics += array_intersect_key($all, array_flip(Lists::strings(IssueEvent::query()->whereIn('issue_id', $ids)->where('field', 'issue_type_id')->pluck('issue_id'))));
         }
         foreach (array_chunk(array_keys($epics), self::AT_ONCE) as $ids) {
-            $all += self::moments(Issue::query()->withTrashed()->where(fn (Builder $q) => $q->whereIn('parent_id', $ids)->orWhereIn('id', $moved('parent_id', $ids)))->limit(self::MOST + 1));
+            $all += self::everUnder('parent_id', $ids);
+        }
+
+        return $all;
+    }
+
+    /**
+     * What is there now, and what the history knows of. Two questions: with "or" between them no index helps, and every
+     * task of the company is read.
+     *
+     * @param  list<string>  $ids
+     * @return array<string, Moment>
+     */
+    private static function everUnder(string $field, array $ids): array
+    {
+        $all = self::moments(Issue::query()->withTrashed()->whereIn($field, $ids)->limit(self::MOST + 1));
+        $moved = Lists::strings(IssueEvent::query()->where('field', $field)->where(fn (Builder $q) => $q->whereIn('old_value', $ids)->orWhereIn('new_value', $ids))->distinct()->pluck('issue_id'));
+        foreach (array_chunk(array_values(array_diff($moved, array_keys($all))), self::AT_ONCE) as $some) {
+            $all += self::moments(Issue::query()->withTrashed()->whereIn('id', $some));
         }
 
         return $all;

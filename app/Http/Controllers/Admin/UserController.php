@@ -66,8 +66,9 @@ class UserController extends Controller
         }
         $ids = array_values(array_map(fn (User $u): string => $u->id, $page->items()));
         // The last sign-in of each person on the page, from the audit log.
-        $lastLogin = AuditEntry::query()->where('action', 'auth.login')->whereIn('actor_id', $ids)
-            ->groupBy('actor_id')->selectRaw('actor_id, max(occurred_at) as at')->pluck('at', 'actor_id');
+        $lastLogin = User::query()->whereIn('id', $ids)->select('id')
+            ->selectSub(AuditEntry::query()->whereColumn('actor_id', 'users.id')->where('action', 'auth.login')->orderByDesc('occurred_at')->limit(1)->select('occurred_at'), 'at')->toBase()->pluck('at', 'id');
+        $locks = $throttle->accountLocks(array_values(array_map(fn (User $u): string => $u->email, $page->items())));
         // Invited, but never acted themselves: the invitation is unused even after its link ran out (QA-61).
         $unused = array_flip($this->people->unusedInvitations($ids));
 
@@ -81,7 +82,7 @@ class UserController extends Controller
                 'active' => $u->deactivated_at === null,
                 'anonymous' => $u->anonymized_at !== null,
                 // Seconds left of a sign-in lock after failed attempts (BL-005); 0 when none.
-                'locked_seconds' => $throttle->accountLock($u->email),
+                'locked_seconds' => $locks[$u->email],
                 'invitation_open' => $invited->has($u->email) || isset($unused[$u->id]),
                 'last_login' => is_string($lastLogin->get($u->id)) ? CarbonImmutable::parse($lastLogin->get($u->id), 'UTC')->toIso8601ZuluString() : null,
                 'roles' => $held->get($u->id)?->pluck('role_id')->all() ?? [],

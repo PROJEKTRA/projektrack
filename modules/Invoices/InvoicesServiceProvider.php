@@ -218,7 +218,7 @@ class InvoicesServiceProvider extends ServiceProvider
                     ($months['converted'] ? 'core:dashboard.result_other_rest' : 'core:dashboard.result_other') => $months['other'],
                 ])),
             ];
-        });
+        }, instead: true);
         // Income of the result of the period (S-1742): every issued document by its issue date, net and
         // signed, so credit notes and cancellations take off in the month they were issued.
         $this->app->make(Dashboard::class)->figures('invoices', 'income', function (User $user, string $first, string $last, string $currency): ?array {

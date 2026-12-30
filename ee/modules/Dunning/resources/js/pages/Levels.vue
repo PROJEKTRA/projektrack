@@ -42,9 +42,8 @@ defineOptions({
 });
 
 const MOST = 5;
-const form = useForm({
-    levels: props.levels.map((l) => structuredClone(l)),
-});
+// The form makes its own copy.
+const form = useForm({ levels: props.levels });
 const errors = computed(
     () => form.errors as Record<string, string | undefined>,
 );

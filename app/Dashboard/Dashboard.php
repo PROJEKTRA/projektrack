@@ -84,7 +84,7 @@ final class Dashboard
         }, 3);
     }
 
-    /** @var list<array{module: string, chart: Closure(User): ?array<string, mixed>}> */
+    /** @var list<array{module: string, chart: Closure(User): ?array<string, mixed>, instead: bool}> */
     private array $charts = [];
 
     /**
@@ -93,19 +93,20 @@ final class Dashboard
      * labels (one per column), series (label string id and one integer per column), notes (string ids, optional).
      *
      * @param  Closure(User): ?array<string, mixed>  $chart
+     * @param  bool  $instead  only for who does not see the result of the period, which counts otherwise (S-1742)
      */
-    public function chart(string $module, Closure $chart): void
+    public function chart(string $module, Closure $chart, bool $instead = false): void
     {
-        $this->charts[] = ['module' => $module, 'chart' => $chart];
+        $this->charts[] = ['module' => $module, 'chart' => $chart, 'instead' => $instead];
     }
 
     /** @return list<array<string, mixed>> */
-    public function chartsFor(User $user): array
+    public function chartsFor(User $user, bool $withResult = false): array
     {
         $modules = app(TenantModules::class);
         $charts = [];
         foreach ($this->charts as $source) {
-            if ($modules->isEnabled($source['module']) && ($chart = ($source['chart'])($user)) !== null) {
+            if (! ($withResult && $source['instead']) && $modules->isEnabled($source['module']) && ($chart = ($source['chart'])($user)) !== null) {
                 $charts[] = $chart;
             }
         }

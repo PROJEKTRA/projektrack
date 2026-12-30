@@ -171,11 +171,14 @@ final class Explanations
     {
         return $this->holders[implode(' ', array_merge(...$needs))] ??= (function () use ($project, $needs): array {
             $ids = Lists::strings(User::query()->whereNull('deactivated_at')->whereNotIn('user_type', ['portal', 'service'])->pluck('id'));
-            foreach (array_merge(...$needs) as $permission) {
-                $ids = $this->permissions->holders($permission, $project->id, $ids);
+            // The first ones are needed in the whole company, so a role in this project is not enough: no project has an empty id.
+            foreach ([[$needs[0], ''], [$needs[1], $project->id]] as [$permissions, $where]) {
+                foreach ($permissions as $permission) {
+                    $ids = $this->permissions->holders($permission, $where, $ids);
+                }
             }
 
-            return Lists::strings(User::query()->whereIn('id', $ids)->orderBy('name')->get()->filter(fn (User $u): bool => $this->holds($u, $project, $needs))->pluck('name'));
+            return Lists::strings(User::query()->whereIn('id', $ids)->orderBy('name')->pluck('name'));
         })();
     }
 

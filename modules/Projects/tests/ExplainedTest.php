@@ -5,10 +5,13 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Authorization\Permissions;
 use App\Authorization\RoleManager;
 use App\Models\ProjectRole;
 use App\Models\User;
 use App\Modules\TenantModules;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
 use Modules\Absences\Domain\WorkingTimes;
 use Modules\Projects\Domain\WorkPackage;
 use Modules\Rates\Domain\RateRule;
@@ -94,6 +97,31 @@ it('lists what is missing with who can repair it, and is empty once it is repair
     $texts->update(['planned_minutes' => 120]);
     // 10,200.00 less 4,240.00 less 300.00.
     expect(exOf($this->site->lejla)['missing'])->toBe([])->and(exFigure($this->site->lejla, 'margin'))->toMatchArray(['state' => 'known', 'value' => 566_000]);
+});
+
+it('names nobody whose right counts in this project alone where the whole company is needed, and asks nobody one by one', function () {
+    $this->site->worked();
+    exEndCost();
+    $this->site->time($this->site->launch, '2027-03-24', 60);
+    exGrant('project_lead', ['rates.manage', 'rates.view_cost', 'rates.view_sales']);
+    $asked = 0;
+    DB::listen(function (QueryExecuted $query) use (&$asked): void {
+        $asked += preg_match('/from .role_permissions/', $query->sql);
+    });
+    // The names, and how often rights of roles were read for them by a request of its own.
+    $names = function () use (&$asked): array {
+        app(Permissions::class)->flush();
+        $asked = 0;
+
+        return [exOf($this->site->lejla)['missing'][0]['who'], $asked];
+    };
+    [$who, $few] = $names();
+    expect($who)->toContain('Lejla')->not->toContain('Selma');
+    foreach (['Ana', 'Berina', 'Ceca'] as $name) {
+        WebsiteExample::person('admin', $name);
+    }
+    [$who, $many] = $names();
+    expect($who)->toContain('Ana', 'Lejla')->and($many)->toBe($few);
 });
 
 it('gives nobody a part he may not see, no rate, and another company nothing', function () {

@@ -50,7 +50,7 @@ class DashboardController extends Controller
 
         $result = $dashboard->resultFor($user, now($tenant->timezone)->toDateString(), $tenant->base_currency);
         // The result of the period replaces the older chart of invoiced amounts, which counts otherwise (S-1742).
-        $charts = array_values(array_filter($dashboard->chartsFor($user), fn (array $chart): bool => $result === null || $chart['key'] !== 'invoices.months'));
+        $charts = $dashboard->chartsFor($user, $result !== null);
 
         return Inertia::render('Dashboard', ['cards' => [...$dashboard->for($user), ...app(SavedViews::class)->cards($user)], 'actions' => $dashboard->actionsFor($user), 'charts' => $charts, 'steps' => $open === [] ? [] : $steps, 'tasks' => $dashboard->tasksFor($user), 'news' => $news, 'events' => $dashboard->eventsFor($user), 'result' => $result, 'boards' => $boards]);
     }

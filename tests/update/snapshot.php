@@ -48,8 +48,9 @@ switch ($argv[1] ?? '') {
         break;
     case 'structure':
         foreach (Schema::getTableListing(DB::connection()->getDatabaseName(), false) as $table) {
-            // The number of the next id is part of it.
-            echo array_values((array) DB::selectOne("SHOW CREATE TABLE `{$table}`"))[1]."\n";
+            // The number of the next id is part of it. MySQL names the character set of a column that came from a written
+            // collation, although it is the one the table has anyway.
+            echo str_replace(' CHARACTER SET utf8mb4 COLLATE', ' COLLATE', array_values((array) DB::selectOne("SHOW CREATE TABLE `{$table}`"))[1])."\n";
         }
         break;
     default:

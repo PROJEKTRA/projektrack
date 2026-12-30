@@ -55,7 +55,22 @@ final class LoginThrottle
     /** The lock of the account for devices it does not know, as administrators see it. */
     public function accountLock(string $email): int
     {
-        return max($this->wait($this->key($email)), $this->wait($this->key($email).self::OUTSIDE));
+        return $this->accountLocks([$email])[$email];
+    }
+
+    /**
+     * The same for a whole list, read at once.
+     *
+     * @param  list<string>  $emails
+     * @return array<string, int>
+     */
+    public function accountLocks(array $emails): array
+    {
+        $keys = array_combine($emails, array_map($this->key(...), $emails));
+        $states = $this->cache->many([...array_values($keys), ...array_map(fn (string $key): string => $key.self::OUTSIDE, array_values($keys))]);
+        $wait = fn (string $key): int => is_array($states[$key] ?? null) && is_int($states[$key]['until'] ?? null) ? max(0, $states[$key]['until'] - now()->getTimestamp()) : 0;
+
+        return array_map(fn (string $key): int => max($wait($key), $wait($key.self::OUTSIDE)), $keys);
     }
 
     /**

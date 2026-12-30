@@ -74,9 +74,10 @@ final class EntryTotals implements ApprovedMinutes, BookedTime, LateBookings, Pe
     public function firstDays(array $userIds): array
     {
         $first = [];
-        foreach (TimeEntry::query()->whereIn('user_id', $userIds)->select('user_id')->selectRaw('min(work_date) as day')->groupBy('user_id')->toBase()->get() as $row) {
-            if (is_string($row->user_id ?? null) && is_string($row->day ?? null)) {
-                $first[$row->user_id] = substr($row->day, 0, 10);
+        // One look into the index for each person; a grouped question reads every entry of the company.
+        foreach (User::query()->whereIn('id', $userIds)->select('id')->selectSub(TimeEntry::query()->whereColumn('user_id', 'users.id')->orderBy('work_date')->limit(1)->select('work_date'), 'day')->toBase()->get() as $row) {
+            if (is_string($row->id ?? null) && is_string($row->day ?? null)) {
+                $first[$row->id] = substr($row->day, 0, 10);
             }
         }
 
