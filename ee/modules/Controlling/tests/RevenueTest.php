@@ -18,6 +18,7 @@ use Illuminate\Testing\TestResponse;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Invoices\Domain\Invoices;
 use Modules\Invoices\Domain\Ledger;
+use Modules\Invoices\Domain\RecurringInvoice;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Rates\Domain\Rates;
 use Modules\Timesheets\Domain\TimeEntry;
@@ -247,6 +248,14 @@ it('keeps an invoice with the customer it was written for when the project goes 
     expect(rvRow('Demo d.o.o.'))->toMatchArray(['invoiced_minor' => 500_000, 'open_minor' => 0])->and(rvRow('Demo d.o.o.', query: ['customer_id' => $first]))->toMatchArray(['invoiced_minor' => 500_000])
         ->and(rvRow('Website', 'project', ['customer_id' => $first]))->toMatchArray(['invoiced_minor' => 500_000, 'open_minor' => 0])
         ->and(rvRow('Website', 'project', ['customer_id' => $other->id]))->toMatchArray(['invoiced_minor' => 0, 'open_minor' => 10_000]);
+});
+
+it('puts a monthly invoice to the project of its contract, also after the project went to another customer', function () {
+    $plan = RecurringInvoice::query()->create(['company_id' => $this->site->company->id, 'contract_id' => $this->site->contract->id, 'title' => 'Care', 'starts_on' => '2027-01-01', 'months' => 1, 'in_advance' => true, 'currency' => 'BAM', 'lines' => [], 'created_by' => $this->site->lejla->id]);
+    $this->site->invoice('500.00', null, '2027-03-10', ['project_id' => null, 'recurring_invoice_id' => $plan->id]);
+    $this->site->project->update(['company_id' => $this->site->customer('Nova d.o.o.')->id]);
+    expect(rvRow('Website', 'project'))->toMatchArray(['invoiced_minor' => 50_000])
+        ->and(rvAsk(['project_id' => $this->site->project->id])->json('sums.0.invoiced_minor'))->toBe(50_000);
 });
 
 it('expects handed-in time at the rate of its day and as it is rounded today', function () {

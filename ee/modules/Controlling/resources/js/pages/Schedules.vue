@@ -231,22 +231,21 @@ const when = (one: Schedule) =>
                         }}
                     </p>
                 </div>
-                <template v-if="mayChange">
-                    <Button
-                        type="button"
-                        variant="outline"
-                        data-test="edit"
-                        @click="edit(one)"
-                        >{{ $t('controlling:schedule.edit') }}</Button
-                    >
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        data-test="remove"
-                        @click="removing = one.id"
-                        >{{ $t('controlling:schedule.remove') }}</Button
-                    >
-                </template>
+                <Button
+                    v-if="mayChange"
+                    type="button"
+                    variant="outline"
+                    data-test="edit"
+                    @click="edit(one)"
+                    >{{ $t('controlling:schedule.edit') }}</Button
+                >
+                <Button
+                    type="button"
+                    variant="ghost"
+                    data-test="remove"
+                    @click="removing = one.id"
+                    >{{ $t('controlling:schedule.remove') }}</Button
+                >
             </li>
         </ul>
 

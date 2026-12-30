@@ -136,10 +136,13 @@ final readonly class Revenue
         // An invoice without a project names its contract: a monthly one by itself, one written by hand by the number.
         $ofContract = $ofNumber = [];
         $found = $this->income->sums($from, $to);
+        // The contract itself is certain, whoever its project belongs to today; a number is one of the customer.
+        foreach (Contract::query()->whereIn('id', array_values(array_unique(array_filter(array_column($found, 'contract_id')))))->get(['id', 'tenant_id', 'project_id']) as $contract) {
+            $ofContract[$contract->id] = $contract->project_id;
+        }
         $companies = array_values(array_unique(array_column($found, 'company_id')));
         $of = Project::query()->whereIn('company_id', $companies)->pluck('company_id', 'id')->all();
         foreach ($of === [] ? [] : Contract::query()->whereIn('project_id', array_keys($of))->get(['id', 'tenant_id', 'project_id', 'number']) as $contract) {
-            $ofContract[$contract->id] = $contract->project_id;
             $ofNumber[(is_string($of[$contract->project_id] ?? null) ? $of[$contract->project_id] : '').'|'.$contract->number][] = $contract->project_id;
         }
         $result = [];

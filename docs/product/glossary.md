@@ -194,6 +194,7 @@ The glossary fixes product terms in English (string source language), Bosnian (d
 | Plan vs. actual | Plan i ostvarenje | Soll-Ist-Vergleich | Comparison of planned and booked hours, cost and revenue. | `controlling` |
 | Earned value | Ostvarena vrijednost | Fertigstellungswert | Budgeted value of the work actually completed. | `controlling` |
 | Revenue | Prihodi | Umsatz | Net sum of the documents issued in a period, credit notes and cancellations with their sign in the month they were issued. Not the money received: that is a payment. | `controlling` |
+| Income of the work (for the margin) | Prihod od rada (za maržu) | Ertrag der Arbeit (für die Marge) | Value of approved time on contracts by the hour, plus what was invoiced on contracts with an agreed price in the month of the invoice. Not the revenue: that is the sum of the issued documents. | `controlling` |
 | Approved, not invoiced | Odobreno, nije fakturisano | Genehmigt, nicht abgerechnet | Approved time by the hour on no issued invoice, at the rate fixed with the approval. Time on an agreed price has hours here and no value. | `controlling` |
 | Expected revenue | Očekivani prihodi | Erwarteter Umsatz | What will probably be invoiced in the next months: approved hours on no invoice, recurring invoices, planned hours left and the rest of agreed prices. Quotes are never in it. | `controlling` |
 | Estimate at completion (EAC) | Procjena troškova po završetku (EAC) | Prognostizierte Gesamtkosten (EAC) | Forecast of total cost when the work is finished. | `controlling` |

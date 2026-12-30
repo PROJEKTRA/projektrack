@@ -3138,6 +3138,36 @@ it('leaves hours of an agreed price out of a draft from time and says how many (
     expect(fn () => app(Invoices::class)->draftFromTime($project->id, '2026-10-05', '2026-10-05', $this->controller))->toThrow(ValidationException::class, '0:20');
 });
 
+it('refuses a draft from a report with hours of an agreed price, and drafts the one of the hourly contract (S-1920)', function () {
+    Storage::fake('local');
+    [$project, $fixed, $hourly] = reportProject();
+    foreach ([['F-1', 'fixed_price', $fixed], ['T-1', 'time_and_material', $hourly]] as [$number, $type, $package]) {
+        $package->update(['contract_id' => Contract::query()->create(['project_id' => $project->id, 'number' => $number, 'contract_type' => $type, 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0])->id]);
+    }
+    $person = reportPerson($project, 'Consultant', '100');
+    foreach ([[$fixed, '2026-10-05'], [$fixed, '2026-10-06'], [$hourly, '2026-10-07']] as [$package, $date]) {
+        reportBook($person, $package->refresh(), $date, 600);
+    }
+    $report = approvedReport($project);
+    $reason = __('invoices:errors.report_agreed', ['hours' => '20:00', 'contracts' => 'F-1'], 'en');
+
+    fromReport($report)->assertSessionHasErrors(['report_id' => $reason]);
+    expect(Invoice::query()->exists())->toBeFalse()->and($reason)->toContain('F-1')->toContain('20:00');
+
+    $this->actingAs($this->controller)->post('/service-reports', ['project_id' => $project->id, 'period_from' => '2026-10-01', 'period_to' => '2026-10-31', 'with_amounts' => true, 'scope' => 'contract', 'scope_id' => $hourly->contract_id])->assertSessionHasNoErrors();
+    $only = ServiceReport::query()->where('scope', 'contract')->sole();
+    $this->post("/service-reports/{$only->id}/approve")->assertSessionHasNoErrors();
+    fromReport($only->refresh())->assertSessionHasNoErrors();
+    expect(Invoice::query()->sole()->net_minor)->toBe(100_000);
+
+    // The same reason over the API.
+    app(RoleManager::class)->grant(Role::query()->where('key', 'controller')->firstOrFail(), ['core.api_tokens.manage']);
+    app()->forgetScopedInstances();
+    app('auth')->forgetGuards();
+    $secret = app(ApiTokens::class)->create($this->controller, 'w', ['invoices:write'], 30)['secret'];
+    $this->withToken($secret)->postJson('/api/v1/invoices/from-report', ['report_id' => $report->id])->assertUnprocessable()->assertJsonPath('errors.report_id.0', $reason);
+});
+
 it('warns when corrected hours are taken off an invoice that has a credit note already (S-1920)', function () {
     [$project] = billedProject();
     $entry = TimeEntry::query()->orderBy('work_date')->firstOrFail();

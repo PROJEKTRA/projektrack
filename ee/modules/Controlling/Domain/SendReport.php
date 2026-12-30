@@ -83,6 +83,9 @@ class SendReport implements ShouldBeEncrypted, ShouldQueue
         }
         $day = $delivery->due_at->setTimezone(app(TenantContext::class)->current()->timezone)->toDateString();
         [$from, $to] = MovingPeriod::days($schedule->period, $day);
+        $address = '/controlling/reports?'.http_build_query(array_filter(['report' => $schedule->report, 'from' => $from, 'to' => $to, 'of' => $schedule->only_for]));
+        $name = __("controlling:reports.{$schedule->report}");
+        $mailed = in_array('mail', (new ReportReady($name, 'link', $from, $to, $address, null))->via($person), true);
         $file = null;
         try {
             $table = $reports->table($schedule->report, $person, $from, $to, $schedule->only_for);
@@ -90,7 +93,8 @@ class SendReport implements ShouldBeEncrypted, ShouldQueue
                 return 'empty';
             }
             $kind = $table['rows'] === [] ? 'empty' : 'link';
-            if ($kind === 'link' && in_array($schedule->report, Schedules::ATTACHED, true)) {
+            // A file goes only by mail and only to an address its owner has confirmed; the link asks for that by itself.
+            if ($kind === 'link' && $mailed && $person->hasVerifiedEmail() && in_array($schedule->report, Schedules::ATTACHED, true)) {
                 $file = app(ReportFile::class)->make($table, $schedule->file_format, $person, $reports->today());
                 $kind = 'file';
             }
@@ -100,8 +104,10 @@ class SendReport implements ShouldBeEncrypted, ShouldQueue
         }
         // Other mails of the day may have gone out before this one.
         app(PlanLimit::class)->ensureMails('mails');
-        $person->notifyNow(new ReportReady(__("controlling:reports.{$schedule->report}"), $kind, $from, $to, '/controlling/reports?'.http_build_query(array_filter(['report' => $schedule->report, 'from' => $from, 'to' => $to, 'of' => $schedule->only_for])), $file));
-        app(AuditLog::class)->record('controlling.report_mailed', ['users', $person->id], ['schedule' => $schedule->id, 'report' => $schedule->report, 'from' => $from, 'to' => $to, 'file' => $kind === 'file' ? $schedule->file_format : null]);
+        $person->notifyNow(new ReportReady($name, $kind, $from, $to, $address, $file));
+        if ($mailed) {
+            app(AuditLog::class)->record('controlling.report_mailed', ['users', $person->id], ['schedule' => $schedule->id, 'report' => $schedule->report, 'from' => $from, 'to' => $to, 'file' => $kind === 'file' ? $schedule->file_format : null]);
+        }
 
         return 'sent';
     }

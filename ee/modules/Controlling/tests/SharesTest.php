@@ -5,7 +5,9 @@
  * Proprietary. Not part of the Community Edition.
  */
 
+use App\Authorization\RoleManager;
 use App\Authorization\UserType;
+use App\Models\AuditEntry;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
@@ -20,6 +22,7 @@ use Modules\Controlling\Domain\Dashboards;
 use Modules\Controlling\Domain\DashboardShare;
 use Modules\Controlling\Domain\OwnDashboard;
 use Modules\Controlling\Domain\PersonalDashboards;
+use Modules\Controlling\Domain\ReportSchedule;
 use Tests\Support\BusinessLicense;
 use Tests\Support\WebsiteExample;
 
@@ -69,7 +72,7 @@ it('shows the same page with other numbers, and only its owner learns that someb
     $page = shOpen($this->site->selma, "/controlling/dashboards/{$this->monday->id}")->assertOk();
     expect(array_column($page->inertiaProps('cards'), 'figure'))->toBe(['booked_minutes'])
         ->and(json_encode($page->inertiaProps()))->not->toContain('margin');
-    WebsiteExample::api($this->site->selma, ['controlling:read', 'rates:read']);
+    WebsiteExample::api($this->site->selma, ['controlling:read', 'projects:read', 'rates:read']);
     expect($this->getJson("/api/v1/controlling/dashboards/{$this->monday->id}")->assertOk()->content())->not->toContain('margin');
 
     shOpen($this->amra, "/controlling/dashboards/{$this->monday->id}/shares")->assertInertia(fn (AssertableInertia $p) => $p->where('without', ['people' => 1, 'counted' => 1, 'cards' => [['name' => 'Margin', 'without' => 1]]]));
@@ -145,3 +148,47 @@ it('is not offered to who may see no card of it', function () {
         // A page named "Shared" is one of a public link and has another frame.
         ->component('Controlling::Offered', false)->where('offers.0.owner', 'Amra'));
 });
+
+it('lets its owner end sharing after the right to share is gone, and not share again', function () {
+    shShare(['everybody' => true])->assertRedirect();
+    app(RoleManager::class)->revokePermissions($this->amra->roles()->firstOrFail(), ['controlling.share']);
+    shOpen($this->amra, "/controlling/dashboards/{$this->monday->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('mayShare', false)->where('mayEnd', true));
+    shShare([])->assertRedirect();
+    expect(DashboardShare::query()->exists())->toBeFalse();
+    shShare(['everybody' => true])->assertForbidden();
+});
+
+it('can be ended and removed without a license, and the removal is written down', function () {
+    shShare(['everybody' => true])->assertRedirect();
+    BusinessLicense::gone();
+    shShare(['people' => [$this->site->selma->id]])->assertForbidden();
+    shShare([])->assertRedirect();
+    expect(DashboardShare::query()->exists())->toBeFalse();
+    DashboardShare::query()->create(['dashboard_id' => $this->monday->id]);
+    shAsk($this->amra, 'DELETE', $this->monday->id)->assertRedirect();
+    expect(OwnDashboard::query()->exists())->toBeFalse()
+        ->and(AuditEntry::query()->where('action', 'controlling.dashboard_shared')->orderByDesc('seq')->first()?->contextData())->toMatchArray(['everybody' => false, 'removed' => true]);
+});
+
+it('knows nothing of another company', function (string $method, string $path, array $values = []) {
+    [$dashboard, $schedule] = app(TenantContext::class)->run(Tenant::factory()->create(), function (): array {
+        $owner = User::factory()->create(['deactivated_at' => now()]);
+        $theirs = OwnDashboard::query()->create(['owner_id' => $owner->id, 'name' => 'Theirs', 'cards' => []]);
+        DashboardShare::query()->create(['dashboard_id' => $theirs->id]);
+
+        return [$theirs->id, ReportSchedule::query()->create(['owner_id' => $owner->id, 'report' => 'hours_by_project', 'period' => 'last_week', 'file_format' => 'pdf', 'every' => 'week', 'weekday' => 1, 'at_time' => '07:00', 'send_empty' => true])->id];
+    });
+    if (isset($values['people'][0])) {
+        $values['people'] = [$this->amra->id];
+    }
+    WebsiteExample::fresh();
+    $this->actingAs($this->amra)->json($method, '/controlling/'.strtr($path, ['{d}' => $dashboard, '{s}' => $schedule]), $values)->assertNotFound();
+    app(TenantContext::class)->run(User::query()->withoutGlobalScopes()->findOrFail(OwnDashboard::query()->withoutGlobalScopes()->findOrFail($dashboard)->owner_id)->tenant()->firstOrFail(), fn () => expect([OwnDashboard::query()->count(), ReportSchedule::query()->count()])->toBe([1, 1]));
+})->with([
+    'change' => ['PUT', 'dashboards/{d}', ['name' => 'Mine', 'cards' => []]], 'remove' => ['DELETE', 'dashboards/{d}'],
+    'sharing' => ['PUT', 'dashboards/{d}/shares', ['everybody' => false, 'departments' => [], 'people' => []]], 'who has it' => ['GET', 'dashboards/{d}/shares'],
+    'beside' => ['PUT', 'dashboards/{d}/beside', ['beside' => true, 'first' => false]], 'copy' => ['POST', 'dashboards/{d}/copy'],
+    'take over' => ['POST', 'dashboards/left/{d}'], 'remove one left' => ['DELETE', 'dashboards/left/{d}'],
+    'change a schedule' => ['PUT', 'schedules/{s}', ['report' => 'hours_by_project', 'period' => 'last_week', 'file_format' => 'pdf', 'every' => 'week', 'weekday' => 1, 'at_time' => '07:00', 'send_empty' => true, 'people' => ['{me}']]],
+    'remove a schedule' => ['DELETE', 'schedules/{s}'], 'take over a schedule' => ['POST', 'schedules/{s}/take-over'],
+]);
