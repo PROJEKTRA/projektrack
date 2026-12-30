@@ -177,8 +177,8 @@ Route::prefix('api/v1/service-desk')->name('api.v1.service_desk.')
         Route::controller(StartController::class)->prefix('start')->name('start.')->middleware('permission:servicedesk.portal.manage')->group(function () {
             Route::get('/', 'apiShow')->middleware('scope:servicedesk:read')->name('show');
             Route::put('steps/{step}', 'apiSkip')->middleware('scope:servicedesk:write')->name('skip');
-            Route::post('sample', 'apiAdd')->middleware(['scope:servicedesk:write', 'throttle:10,1'])->name('sample.add');
-            Route::delete('sample', 'apiRemove')->middleware(['scope:servicedesk:write', 'throttle:10,1'])->name('sample.remove');
+            Route::post('sample', 'apiAdd')->middleware(['scope:servicedesk:write', 'scope:crm:write', 'throttle:10,1'])->name('sample.add');
+            Route::delete('sample', 'apiRemove')->middleware(['scope:servicedesk:write', 'scope:crm:write', 'throttle:10,1'])->name('sample.remove');
         });
         Route::controller(SettingsApiController::class)->prefix('settings')->name('settings.')->group(function () {
             Route::get('/', 'edit')->middleware(['scope:servicedesk:read', 'permission:servicedesk.portal.manage'])->name('edit');

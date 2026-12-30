@@ -91458,7 +91458,7 @@
                 "tags": [
                     "servicedesk"
                 ],
-                "summary": "Book minutes of yours on the task of a request. A request that waits for a project needs \"project_id\" and \"work_package_id\" too: it gets them with the time, both or nothing.",
+                "summary": "Book minutes of yours on the task of a request. A request that waits for a project needs \"project_id\" and \"work_package_id\" too: it gets them with the time, both or nothing, and the token needs servicedesk:write as well.",
                 "x-scope": "timesheets:write",
                 "responses": {
                     "200": {
@@ -94812,7 +94812,7 @@
                 "tags": [
                     "servicedesk"
                 ],
-                "summary": "Add a sample: an invented customer with three kinds of requests, not offered in the portal, and four requests. Nobody is told. 422 while one is there.",
+                "summary": "Add a sample: an invented customer with three kinds of requests, not offered in the portal, and four requests. Nobody is told. 422 while one is there. Needs crm:write too.",
                 "x-scope": "servicedesk:write",
                 "responses": {
                     "201": {
@@ -94919,7 +94919,7 @@
                 "tags": [
                     "servicedesk"
                 ],
-                "summary": "Remove the sample. What the company uses or changed of its kinds and its customer stays.",
+                "summary": "Remove the sample. What the company uses or changed of its kinds and its customer stays. Needs crm:write too.",
                 "x-scope": "servicedesk:write",
                 "responses": {
                     "200": {
