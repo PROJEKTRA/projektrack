@@ -8,7 +8,9 @@
 namespace Modules\Controlling\Domain;
 
 use App\Audit\AuditLog;
+use App\Licensing\EditionGate;
 use App\Models\User;
+use App\Modules\Edition;
 use App\Support\Lists;
 use App\Users\Departments;
 use Illuminate\Database\Eloquent\Builder;
@@ -97,6 +99,9 @@ final readonly class SharedDashboards
     /** @param  Shares  $with */
     public function share(string $id, User $owner, array $with): void
     {
+        // Ending it is always possible, also after the right or the license has gone.
+        $ends = ! $with['everybody'] && $with['departments'] === [] && $with['people'] === [];
+        abort_unless($ends || ($owner->can('controlling.share') && app(EditionGate::class)->allows(Edition::Business)), 403);
         $dashboard = $this->own->find($id, $owner);
         $departments = array_column(app(Departments::class)->all(), 'id');
         // Only accounts of this company: no portal, no service account, nobody who left.

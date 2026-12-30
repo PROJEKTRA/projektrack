@@ -46,7 +46,7 @@ class IdeaController extends Screen
 
     private const array ASKED = ['company_id' => self::TEXT, 'contact_id' => self::NULLABLE];
 
-    #[ApiOperation(summary: 'Ideas of a product, 50 on a page: those with the most votes first, or with ?sort=new the newest. ?state and ?q (text in the title) narrow it down, ?page goes on.', scope: 'product:read', permission: 'product.view', response: ['type' => 'object', 'required' => ['ideas', 'more'], 'properties' => [...self::ROWS['properties'], 'more' => [...self::FLAG, 'description' => 'There is another page.'], 'portal' => ['type' => 'object', 'description' => 'Whether the portal of customers is there, whether they send ideas for this product, and whether they see how many voted.', 'properties' => ['there' => self::FLAG, 'open' => self::FLAG, 'votes' => self::FLAG]]]], tag: 'product')]
+    #[ApiOperation(summary: 'Ideas of a product, 50 on a page: those with the most votes first, or with ?sort=new the newest. ?state and ?q (text in the title) narrow it down, ?page goes on.', scope: 'product:read', permission: 'product.view', response: ['type' => 'object', 'required' => ['ideas', 'more'], 'properties' => [...self::ROWS['properties'], 'more' => [...self::FLAG, 'description' => 'There is another page.'], 'customer_portal' => ['type' => 'object', 'description' => 'Whether the portal of customers is there, whether they send ideas for this product, and whether they see how many voted.', 'properties' => ['there' => self::FLAG, 'open' => self::FLAG, 'votes' => self::FLAG]]]], tag: 'product')]
     public function index(Request $request, string $product, Access $access, Ideas $ideas, PortalCustomers $portal): Page|Response
     {
         $user = $this->currentUser($request);
@@ -55,7 +55,7 @@ class IdeaController extends Screen
         $by = ['state' => self::text($request, 'state'), 'q' => self::text($request, 'q'), 'sort' => $request->string('sort', 'votes')->toString(), 'page' => max(1, $request->integer('page', 1))];
         $found = $ideas->rows($model, $by['state'], $by['q'], $by['sort'] === 'new', $by['page'], $user);
 
-        return $this->show('Product::Ideas', ['ideas' => $found['rows'], 'more' => $found['more'], 'portal' => ['there' => $portal->isOpen(), 'open' => $model->portal_open, 'votes' => $model->portal_votes]], [
+        return $this->show('Product::Ideas', ['ideas' => $found['rows'], 'more' => $found['more'], 'customer_portal' => ['there' => $portal->isOpen(), 'open' => $model->portal_open, 'votes' => $model->portal_votes]], [
             'by' => $by, 'product' => $access->heading($model), 'may' => ['submit' => $access->may($user, 'product.ideas.submit'), 'manage' => $access->may($user, 'product.ideas.manage')], 'customers' => $access->may($user, 'product.ideas.submit') ? $ideas->customers($user) : [],
         ]);
     }
@@ -107,7 +107,7 @@ class IdeaController extends Screen
         return $this->show('Product::Idea', [
             'idea' => $ideas->read([$one], $user)[0], 'asked' => $ideas->asked($one, $user), 'files' => $ideas->files($one, $user), 'history' => $history->of($one->id, $user), 'work' => $work->of($one, $user),
             ...($manage ? ['inside' => ['internal_note' => $one->internal_note, 'mails' => $answers->mails($one, $user)]] : []),
-        ], ['product' => $access->heading($model), 'portal' => ['there' => $portal->isOpen()], 'may' => ['submit' => $submit, 'change' => $ideas->mayChange($one, $user), 'manage' => $manage, 'customers' => $ideas->seesCustomers($user), 'plan' => $access->may($user, 'product.manage')], 'notes' => $manage ? $notes->latest($model) : [], 'projects' => $manage ? $work->projects($model, $user) : [], 'customers' => $submit ? $ideas->customers($user) : []]);
+        ], ['product' => $access->heading($model), 'customer_portal' => ['there' => $portal->isOpen()], 'may' => ['submit' => $submit, 'change' => $ideas->mayChange($one, $user), 'manage' => $manage, 'customers' => $ideas->seesCustomers($user), 'plan' => $access->may($user, 'product.manage')], 'notes' => $manage ? $notes->latest($model) : [], 'projects' => $manage ? $work->projects($model, $user) : [], 'customers' => $submit ? $ideas->customers($user) : []]);
     }
 
     #[ApiOperation(summary: 'Change title and text of an idea: the own one while it is new, or any with the right to decide.', scope: 'product:write', permission: 'product.ideas.submit', response: self::DONE, request: ['type' => 'object', 'required' => ['title'], 'properties' => self::WRITTEN], tag: 'product')]

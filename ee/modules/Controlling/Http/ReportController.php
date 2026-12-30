@@ -83,7 +83,7 @@ class ReportController extends Controller
         return new Response($file['bytes'], 200, ['Content-Type' => $file['mime'], 'Content-Disposition' => "attachment; filename=\"{$file['name']}\"", 'Cache-Control' => 'private, no-store']);
     }
 
-    #[ApiOperation(summary: 'The fixed reports the token user may open.', scope: 'controlling:read', permission: 'controlling.view', response: self::LIST, tag: 'controlling')]
+    #[ApiOperation(summary: 'The fixed reports the token user may open. Those of projects, customers and amounts need the scope projects:read, the utilization timesheets:read.', scope: 'controlling:read', permission: 'controlling.view', response: self::LIST, tag: 'controlling')]
     public function apiIndex(Request $request): JsonResponse
     {
         return response()->json(['data' => $this->reports->for($this->currentUser($request))]);

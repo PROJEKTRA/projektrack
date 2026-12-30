@@ -812,7 +812,6 @@ erDiagram
         string phone
         string position
         string locale
-        ulid portal_user_id
         datetime anonymized_at
         datetime deleted_at
     }
@@ -887,7 +886,7 @@ erDiagram
 | vat_id_validations | Unchangeable answers of public registers about the VAT number of a client (S-1799). | 0.25 |
 | tax_exemption_certificates | US sales tax exemption. | 1.0 |
 | addresses | Index `(tenant_id, owner_type, owner_id, kind)`. Address format per country rendered by locale data. | 0.9 |
-| contacts | Unique `(tenant_id, company_id, email_normalized)` when email present. `portal_user_id` soft link to `users` with `user_type` portal. | 0.9 |
+| contacts | Unique `(tenant_id, company_id, email_normalized)` when email present. An account of the portal is tied to a contact in `portal_accounts` (section 16). | 0.9 |
 | payment_terms | System terms (Net 15/30/45/60, due on receipt) use `name_string`. | 0.9 |
 | price_lists, price_list_items | Hourly rates are not here: they live in `rate_rules` with `price_list_id`. Items cover fixed items, materials and licenses. | 0.9 (hourly), 0.10 (items for quotes) |
 | crm_activities | Projection rebuilt from domain events; never authoritative. | 0.9 |
@@ -2803,27 +2802,17 @@ Built in 0.32 (S-1893 to S-1896, S-1970 to S-1994, ADR-0012), smaller than the t
 | service_inbound_files | Files of a mail that waits; the file itself is in `files`. |
 | service_blocked_senders | An address, or a domain with all unknown senders, whose mails are spam. |
 
-Target model:
+Target model. What is built differs where the table above says so. There is one service desk in a company, which hangs on no project, so there is no table `service_desks` (ADR-0012, point 4). The hour budget of a contract is an internal budget and no quota sold to the customer, so requests have no table of used quotas (ADR-0010).
 
 ```mermaid
 erDiagram
-    service_desks {
-        ulid id PK
-        ulid project_id
-        string portal_key
-        string name
-        ulid brand_profile_id
-        bool portal_enabled
-    }
     request_type_groups {
         ulid id PK
-        ulid service_desk_id FK
         string name_string
         int sort_order
     }
     request_types {
         ulid id PK
-        ulid service_desk_id FK
         ulid request_type_group_id FK
         string key
         ulid issue_type_id
@@ -2854,7 +2843,6 @@ erDiagram
     service_requests {
         ulid id PK
         ulid issue_id UK
-        ulid service_desk_id FK
         ulid request_type_id FK
         ulid requester_contact_id
         ulid company_id
@@ -2872,7 +2860,6 @@ erDiagram
     }
     queues {
         ulid id PK
-        ulid service_desk_id FK
         string name
         text filter_pql
         string assignment_strategy
@@ -2891,7 +2878,6 @@ erDiagram
     }
     canned_responses {
         ulid id PK
-        ulid service_desk_id FK
         string key
         bool is_shared
         ulid owner_id
@@ -2905,7 +2891,6 @@ erDiagram
     }
     inbound_mailboxes {
         ulid id PK
-        ulid service_desk_id FK
         string protocol
         string address
         enc config
@@ -2936,14 +2921,6 @@ erDiagram
         text comment
         datetime responded_at
     }
-    support_quota_consumptions {
-        ulid id PK
-        ulid contract_id
-        ulid service_request_id FK
-        ulid time_entry_id
-        string period_key
-        int minutes
-    }
     change_assessments {
         ulid id PK
         ulid service_request_id FK
@@ -2972,43 +2949,34 @@ erDiagram
         ulid service_request_id PK
     }
 
-    service_desks ||--o{ request_type_groups : organizes
-    service_desks ||--o{ request_types : offers
     request_type_groups ||--o{ request_types : groups
     request_types ||--o{ request_type_translations : "translated in"
     request_types ||--o{ request_type_fields : asks
     request_types ||--o{ request_type_visibility : "visible to"
     request_types ||--o{ service_requests : classifies
-    service_desks ||--o{ service_requests : receives
     service_requests ||--o{ request_participants : involves
-    service_desks ||--o{ queues : sorts
     queues ||--o| queue_assignment_state : rotates
-    service_desks ||--o{ canned_responses : provides
     canned_responses ||--o{ canned_response_translations : "translated in"
-    service_desks ||--o{ inbound_mailboxes : listens
     inbound_mailboxes ||--o{ inbound_messages : receives
     service_requests ||--o{ inbound_messages : threads
     service_requests ||--o| csat_surveys : surveys
     csat_surveys ||--o| csat_responses : answered
-    service_requests ||--o{ support_quota_consumptions : consumes
     service_requests ||--o| change_assessments : assesses
     request_types ||--o{ kb_deflections : deflects
     customer_assets ||--o{ asset_links : "linked to"
     service_requests ||--o{ asset_links : concerns
 ```
 
-A service request is an issue (Work module) plus a `service_requests` extension row, so boards, PQL, workflows and time booking work unchanged.
+A service request is a row in `service_requests` with an issue (Work module) beside it, so boards, PQL, workflows and time booking work unchanged. Without a project it waits without an issue (ADR-0012, point 5).
 
 | Table | Key constraints and indexes | First release |
 |---|---|---|
-| service_desks | Unique `(tenant_id, portal_key)`. | 1.1 |
 | request_types | `itil_process` = incident, service_request, problem, change, major_incident. | 1.1 |
 | request_type_visibility | Service catalog per customer; no rows = visible to all. | 1.1 |
 | service_requests | Unique `(issue_id)`; index `(tenant_id, company_id, resolved_at)`. | 1.1 |
 | queue_assignment_state | Row lock for round robin. | 1.1 |
 | inbound_messages | Unique `(inbound_mailbox_id, message_id_header)`: idempotent email ingestion. | 1.1 |
 | csat_surveys, csat_responses | One survey per resolved request. | 1.1 |
-| support_quota_consumptions | Index `(tenant_id, contract_id, period_key)`; fires quota-low events. | 1.1 |
 | change_assessments | CAB approval through the approval engine. | 1.1 |
 | kb_deflections | Requires Knowledge module (soft reference to pages). | 1.3 |
 | customer_assets, asset_links | Assets light. | 1.3 |

@@ -108,11 +108,11 @@ final class ReleaseTime
         if (count(array_diff($team, [$user->id])) < self::LEAST || count($working) < self::LEAST) {
             return [...$fit, 'why' => 'few'];
         }
-        $usual = $this->hours->usual($team, $from, $to);
+        $usual = $this->hours->usual($team, $from, $to, $user);
         $all = array_sum($usual);
         // Hundredths of minutes until the one rounding at the end.
         $given = array_sum(array_map(fn (string $id): int => ($usual[$id] ?? 0) * ($release->shares[$id] ?? 100), $working));
-        $known = $this->hours->between($team, $from, $to);
+        $known = $this->hours->between($team, $from, $to, for: $user);
         $time = $all === 0 ? 0 : ($known === null || $known['full'] === 0 ? intdiv($given, 100)
             : BigRational::ofFraction($given, 100)->multipliedBy($known['free'])->dividedBy($known['full'])->toScale(0, RoundingMode::Down)->toInt());
 

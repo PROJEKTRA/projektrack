@@ -24,6 +24,6 @@ interface PortalCustomers
     /** @return array<string, array{name: string, contact_id: string}> by customer: the open ties of the visitor; none for anybody else */
     public function customers(): array;
 
-    /** Whether the company ended the access of this contact: then nothing is written to them any more. */
-    public function ended(string $companyId, string $contactId): bool;
+    /** Whether the company ended the access of this contact or closed the account with this address: then nothing is written to them any more. */
+    public function ended(string $companyId, string $contactId, string $address): bool;
 }

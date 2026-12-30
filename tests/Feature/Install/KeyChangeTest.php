@@ -167,7 +167,7 @@ it('leaves a value no key opens, and names its table and number (S-1881)', funct
 
 it('reaches every encrypted field of every module (S-1881)', function () {
     $fields = ['users' => ['two_factor_secret', 'two_factor_recovery_codes'], 'settings' => ['value']];
-    foreach (File::allFiles([app_path(), base_path('modules'), base_path('ee/modules')]) as $file) {
+    foreach (File::allFiles(array_filter([app_path(), base_path('modules'), base_path('ee/modules')], is_dir(...))) as $file) {
         $path = str_replace('\\', '/', $file->getPathname());
         if ($file->getExtension() !== 'php' || str_contains($path, '/tests/') || preg_match('/^namespace (.+);$/m', $file->getContents(), $space) !== 1 || ! str_contains($file->getContents(), 'encrypted')) {
             continue;

@@ -16,6 +16,8 @@ use App\Modules\TenantModules;
 use App\Privacy\PersonalRecords;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Modules\Controlling\Domain\OwnDashboard;
@@ -170,7 +172,7 @@ it('shows people only as the company allows it and writes each look down, over t
     // A token without the scopes for time of people and for values has neither card.
     WebsiteExample::api($this->site->lejla, ['controlling:read']);
     $this->getJson("/api/v1/controlling/dashboards/{$id}")->assertOk()->assertJsonPath('cards', []);
-    WebsiteExample::api($this->site->lejla, ['controlling:read', 'rates:read', 'timesheets:read']);
+    WebsiteExample::api($this->site->lejla, ['controlling:read', 'projects:read', 'rates:read', 'timesheets:read']);
     $this->getJson("/api/v1/controlling/dashboards/{$id}")->assertOk()->assertJsonCount(2, 'cards');
     $this->postJson('/api/v1/controlling/dashboards', ['name' => 'By token', 'cards' => []])->assertForbidden();
 });
@@ -185,6 +187,27 @@ it('hides the utilization of a team of too few people, and has no card of it in 
     expect(boCards($id))->toBe([]);
 });
 
+it('gives a token no figure of teams or of projects without the scope of where it is from', function () {
+    app(RoleManager::class)->grant($this->site->lejla->roles()->firstOrFail(), ['timesheets.view_utilization']);
+    app(Settings::class)->save('timesheets', ['people_figures' => 'teams'], $this->site->lejla, only: true);
+    boSave([boCard('team_utilization'), boCard('approved_minutes', ['form' => 'table', 'by' => 'project'])])->assertRedirect();
+    $id = OwnDashboard::query()->sole()->id;
+    $figures = function (string ...$scopes) use ($id): array {
+        WebsiteExample::api($this->site->lejla, ['controlling:read', ...$scopes]);
+
+        return array_column($this->getJson("/api/v1/controlling/dashboards/{$id}")->assertOk()->json('cards'), 'figure');
+    };
+
+    expect($figures())->toBe([]);
+    $this->getJson('/api/v1/controlling/reports')->assertOk()->assertJsonPath('data', []);
+    $this->getJson('/api/v1/controlling/reports/utilization_by_month')->assertNotFound();
+    $this->getJson('/api/v1/controlling/reports/hours_by_project')->assertNotFound();
+    expect($figures('timesheets:read'))->toBe(['team_utilization']);
+    $this->getJson('/api/v1/controlling/reports/utilization_by_month')->assertOk();
+    expect($figures('projects:read'))->toBe(['approved_minutes']);
+    $this->getJson('/api/v1/controlling/reports/hours_by_project')->assertOk();
+});
+
 it('goes with the name of its owner and is in the export of the person', function () {
     boSave([boCard('approved_minutes')]);
     $records = collect(app()->tagged(PersonalRecords::TAG))->first(fn ($r): bool => $r instanceof PersonalDashboards);
@@ -193,11 +216,47 @@ it('goes with the name of its owner and is in the export of the person', functio
     expect(OwnDashboard::query()->count())->toBe(0);
 });
 
+it('counts the hours of the teams once, however many cards show them', function () {
+    app(RoleManager::class)->grant($this->site->lejla->roles()->firstOrFail(), ['timesheets.view_utilization']);
+    app(Settings::class)->save('timesheets', ['people_figures' => 'teams'], $this->site->lejla, only: true);
+    $counts = [];
+    $asked = 0;
+    DB::listen(function (QueryExecuted $q) use (&$asked): void {
+        $asked += preg_match('/sum\(duration_minutes\)/', $q->sql);
+    });
+    foreach ([1, 12] as $n) {
+        boSave(array_fill(0, $n, boCard('team_utilization')), $counts === [] ? null : OwnDashboard::query()->sole()->id)->assertRedirect();
+        $asked = 0;
+        expect(boCards(OwnDashboard::query()->sole()->id))->toHaveCount($n);
+        $counts[] = $asked;
+    }
+    expect($counts[0])->toBeGreaterThan(0)->and($counts[1])->toBe($counts[0]);
+});
+
+it('ranks each currency by itself, so none hides the other', function () {
+    app(FigureList::class)->add('projects', BoTwoCurrencies::class, new Figure('margin', 'amount', ['project', 'customer'], ['projects.view']));
+    boSave([boCard('margin', ['form' => 'table', 'by' => 'customer'])])->assertRedirect();
+    $card = boCards(OwnDashboard::query()->sole()->id)[0];
+    expect(array_count_values(array_column($card['rows'], 'currency')))->toBe(['BAM' => 10, 'EUR' => 1])
+        ->and($card['rows'][10])->toMatchArray(['name' => 'In euros', 'value' => 60_000])->and($card['more'])->toBe(1);
+});
+
 /** A source that refuses, as one of a module that is broken. */
 class BoBroken implements FigureSource
 {
     public function rows(array $keys, bool $people, array $periods, User $user): array
     {
         abort(403);
+    }
+}
+
+/** Eleven customers with 1,000.00 BAM and one with 600.00 EUR. */
+class BoTwoCurrencies implements FigureSource
+{
+    public function rows(array $keys, bool $people, array $periods, User $user): array
+    {
+        $row = fn (string $name, string $currency, int $value): array => ['figure' => 'margin', 'of' => ['customer' => ['id' => $name, 'name' => $name]], 'currency' => $currency, 'value' => $value, 'missing' => 0];
+
+        return array_map(fn (): array => [...array_map(fn (int $i): array => $row("Customer {$i}", 'BAM', 100_000), range(1, 11)), $row('In euros', 'EUR', 60_000)], $periods);
     }
 }

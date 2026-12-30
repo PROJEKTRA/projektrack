@@ -7,6 +7,7 @@
 
 namespace Modules\Controlling\Domain;
 
+use App\Audit\AuditLog;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -27,7 +28,7 @@ final readonly class Dashboards
     /** Cards kept in one dashboard, with those its owner cannot see now. */
     private const int KEPT = 24;
 
-    public function __construct(private Cards $cards) {}
+    public function __construct(private Cards $cards, private AuditLog $audit) {}
 
     /** @return list<array{dashboard: OwnDashboard, first: bool}> those beside the start page */
     public function beside(User $user): array
@@ -117,16 +118,25 @@ final readonly class Dashboards
 
     public function delete(string $id, User $user): void
     {
-        $this->own($user)->findOrFail(strtolower($id))->delete();
+        DB::transaction(fn () => $this->remove($this->own($user)->findOrFail(strtolower($id)), $user));
     }
 
     /** As at the beginning: no own dashboard, and the start page of a new account. */
     public function reset(User $user): void
     {
         DB::transaction(function () use ($user): void {
-            $this->own($user)->delete();
+            $this->own($user)->get()->each(fn (OwnDashboard $one) => $this->remove($one, $user));
             DashboardUse::query()->where('user_id', $user->id)->delete();
         });
+    }
+
+    /** Removing a shared one ends sharing, so it is written down as that. */
+    private function remove(OwnDashboard $dashboard, User $user): void
+    {
+        if (DashboardShare::query()->where('dashboard_id', $dashboard->id)->exists()) {
+            $this->audit->record('controlling.dashboard_shared', $dashboard, ['everybody' => false, 'departments' => [], 'people' => [], 'removed' => true], $user);
+        }
+        $dashboard->delete();
     }
 
     /** @return Builder<OwnDashboard> */

@@ -92,7 +92,8 @@ final readonly class Schedules
     /** Its owner, or who manages the settings once the owner has left. */
     public function delete(string $id, User $actor): void
     {
-        $schedule = $this->own($actor)->find(strtolower($id)) ?? ($actor->can('core.settings.manage') ? $this->left() : $this->own($actor))->findOrFail(strtolower($id));
+        // A token needs the scope that taking over needs, too.
+        $schedule = $this->own($actor)->find(strtolower($id)) ?? ($actor->can('core.settings.manage') && Cards::scope($actor, 'core:admin') ? $this->left() : $this->own($actor))->findOrFail(strtolower($id));
         DB::transaction(function () use ($schedule, $actor): void {
             $this->audit->record('controlling.schedule_removed', $schedule, ['report' => $schedule->report, 'owner' => $schedule->owner_id], $actor);
             $schedule->delete();
@@ -170,9 +171,9 @@ final readonly class Schedules
         }
         $owner = SharedDashboards::people()->find($schedule->owner_id);
         if ($owner === null) {
-            // It stands still until somebody takes it over, so they are told once.
+            // It stands still until somebody takes it over, so those who can open the page and do it are told once.
             $schedule->update(['next_at' => null]);
-            Notification::send(SharedDashboards::people()->get()->filter(fn (User $person): bool => $person->can('core.settings.manage')), new ScheduleStopped);
+            Notification::send(SharedDashboards::people()->get()->filter(fn (User $person): bool => $person->can('core.settings.manage') && $this->reports->mayLook($person)), new ScheduleStopped);
 
             return;
         }
@@ -181,7 +182,7 @@ final readonly class Schedules
             return;
         }
         ReportDelivery::query()->where('schedule_id', $schedule->id)->where('due_at', '<', $now->subDays(self::KEPT_DAYS))->delete();
-        $others = $owner->can('controlling.share');
+        $others = $owner->can('controlling.share') && $this->reports->mayLook($owner);
         foreach (Lists::strings(SharedDashboards::people()->whereIn('id', $this->people($schedule))->when(! $others, fn (Builder $q) => $q->whereKey($owner->id))->orderBy('id')->pluck('id')) as $person) {
             $delivery = ReportDelivery::query()->firstOrCreate(['schedule_id' => $schedule->id, 'user_id' => $person, 'due_at' => $due], ['status' => 'queued']);
             if ($delivery->wasRecentlyCreated) {

@@ -7,7 +7,7 @@
     "edition": "business",
     "vendor": "projektra",
     "requires": ["core", "crm", "projects", "timesheets", "rates"],
-    "optional": ["invoices", "quotes"],
+    "optional": ["invoices", "quotes", "automation_pro"],
     "permissions": ["controlling.view", "controlling.share"],
     "permission_info": {
         "controlling.view": {

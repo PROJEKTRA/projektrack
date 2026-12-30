@@ -13815,7 +13815,7 @@
                 "tags": [
                     "controlling"
                 ],
-                "summary": "An own dashboard, or one that is shared with the token user, with the values of its cards as the token user may see them now. A figure that needs a right or a scope the token lacks is not there. By person it has the user and those whose figures the company shows to the user (each look is written down).",
+                "summary": "An own dashboard, or one that is shared with the token user, with the values of its cards as the token user may see them now. A figure that needs a right or a scope the token lacks is not there: figures of projects and customers need projects:read, the utilization of teams timesheets:read. By person it has the user and those whose figures the company shows to the user (each look is written down).",
                 "x-scope": "controlling:read",
                 "responses": {
                     "200": {
@@ -14627,7 +14627,7 @@
                 "tags": [
                     "controlling"
                 ],
-                "summary": "Share an own dashboard: only its cards and filters, never a number. What is sent takes the place of what was; nothing in it ends sharing at once.",
+                "summary": "Share an own dashboard: only its cards and filters, never a number. What is sent takes the place of what was; nothing in it ends sharing at once. Sharing needs controlling.share and a license; ending it needs neither.",
                 "x-scope": "controlling:write",
                 "responses": {
                     "204": {
@@ -14691,7 +14691,6 @@
                         }
                     }
                 },
-                "x-permission": "controlling.share",
                 "parameters": [
                     {
                         "name": "dashboard",
@@ -14972,7 +14971,7 @@
                 "tags": [
                     "controlling"
                 ],
-                "summary": "The fixed reports the token user may open.",
+                "summary": "The fixed reports the token user may open. Those of projects, customers and amounts need the scope projects:read, the utilization timesheets:read.",
                 "x-scope": "controlling:read",
                 "responses": {
                     "200": {
@@ -16592,7 +16591,7 @@
                 "tags": [
                     "controlling"
                 ],
-                "summary": "Remove an own schedule, or with core.settings.manage one whose owner has left.",
+                "summary": "Remove an own schedule, or with core.settings.manage and the scope core:admin one whose owner has left.",
                 "x-scope": "controlling:write",
                 "responses": {
                     "204": {
@@ -16665,7 +16664,7 @@
                 "tags": [
                     "controlling"
                 ],
-                "summary": "Take over a schedule whose owner has left; it goes on from the next time.",
+                "summary": "Take over a schedule whose owner has left; it goes on from the next time. Also needs controlling.view.",
                 "x-scope": "core:admin",
                 "responses": {
                     "204": {
@@ -32231,7 +32230,7 @@
                 "tags": [
                     "invoices"
                 ],
-                "summary": "Draft an invoice from an approved, current service report version with amounts. \"group_by\": \"package\" (default) or \"role\"; one line per group and rate, each rounded once, to the amount total of the report. The time of the report is held by the draft; a version goes into one invoice only.",
+                "summary": "Draft an invoice from an approved, current service report version with amounts. \"group_by\": \"package\" (default) or \"role\"; one line per group and rate, each rounded once, to the amount total of the report. The time of the report is held by the draft; a version goes into one invoice only. A report with hours of a contract with an agreed price is refused (422 on report_id, with the contract and the way out).",
                 "x-scope": "invoices:write",
                 "responses": {
                     "201": {
@@ -58840,7 +58839,7 @@
                                             "type": "boolean",
                                             "description": "There is another page."
                                         },
-                                        "portal": {
+                                        "customer_portal": {
                                             "type": "object",
                                             "description": "Whether the portal of customers is there, whether they send ideas for this product, and whether they see how many voted.",
                                             "properties": {

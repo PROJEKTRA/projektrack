@@ -136,6 +136,7 @@ const quotes = computed(() =>
         <Heading
             :title="$t('controlling:forecast.title')"
             :description="$t('controlling:forecast.description')"
+            about="revenue"
         />
         <RevenueTabs current="forecast" />
         <p
