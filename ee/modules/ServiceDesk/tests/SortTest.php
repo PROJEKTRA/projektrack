@@ -117,6 +117,8 @@ it('proposes from the lists of the company, and a person takes it in their name 
         ->and(ServiceClock::query()->where('service_request_id', $request->id)->where('kind', 'reply')->sole()->target_minutes)->toBe(60)
         ->and(AiRequest::query()->sole()->accepted)->toBeTrue()->and(sortHistory($request, 'sort_taken'))->toBe(['Tarik Service'])
         ->and(($this->said)($request)['state'])->toBe('accepted');
+    // A newer proposal would hide what can be undone.
+    $this->post("/service-desk/requests/{$request->id}/sort")->assertSessionHasErrors('sort');
 
     $this->post("/service-desk/requests/{$request->id}/sort/undo")->assertSessionHasNoErrors();
     expect($request->refresh()->only(['request_type_id', 'service_queue_id']))->toBe(['request_type_id' => null, 'service_queue_id' => null])
@@ -224,6 +226,22 @@ it('is only for who may use AI, may change the request and sees it', function ()
     $this->put($at, ['kind' => 'nonsense'])->assertSessionHasErrors('kind');
     $this->put($at, ['queue' => $this->support->id])->assertSessionHasNoErrors();
     expect($request->refresh()->service_queue_id)->toBe($this->support->id);
+    // Without a license everything can still be read, and nothing is asked or changed.
+    $keys = config('license-keys.keys');
+    $asked = AiRequest::query()->count();
+    config(['license-keys.keys' => []]);
+    app()->forgetScopedInstances();
+    foreach ($all as [$method, $url]) {
+        $this->{$method}($url, ['priority' => 'low'])->assertForbidden();
+    }
+    $this->get("/service-desk/requests/{$request->id}")->assertInertia(fn ($p) => $p->where('request.sorting.choices', null)->where('request.sorting.undo', false));
+    expect(AiRequest::query()->count())->toBe($asked);
+    config(['license-keys.keys' => $keys]);
+    app()->forgetScopedInstances();
+    // Nor when the request is solved.
+    $this->post("{$at}/undo")->assertSessionHasNoErrors();
+    $request->update(['public_status' => 'solved']);
+    $this->actingAs($this->tarik)->post($at)->assertSessionHasErrors('sort');
     // Nothing of it is for the customer.
     expect($this->actingAs($this->lena)->get("/portal/requests/{$request->number}")->assertOk()->getContent())->not->toContain('stands still')->not->toContain('sorting');
 

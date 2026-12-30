@@ -61,7 +61,9 @@ final readonly class Sorter
      */
     public function ask(ServiceRequest $request, User $user, ?array $rule = null, bool $self = false): Sorting
     {
-        $this->last($request)?->state === Sorting::PROPOSED && self::refuse('sort_open');
+        $request->public_status === 'solved' && self::refuse('sort_solved');
+        // A newer one would hide what AI has set, and the way to undo it.
+        in_array($this->last($request)?->state, [Sorting::PROPOSED, ...Sorting::STANDS], true) && self::refuse('sort_open');
         $was = $this->now($request);
         $lists = array_filter($this->lists($request), fn (string $part): bool => ! $self || $part === 'priority' || $was[$part] === null, ARRAY_FILTER_USE_KEY);
         $lists = array_filter($lists, fn (array $list): bool => $list !== []);

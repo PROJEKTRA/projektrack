@@ -2292,6 +2292,8 @@
     "audit.action.servicedesk.targets_deleted": "Service-Desk: Zielzeiten entfernt",
     "audit.action.servicedesk.said_solved": "Service-Desk: Kunde sagt, eine Anfrage ist gelöst",
     "audit.action.servicedesk.said_again": "Service-Desk: Kunde hat eine Anfrage wieder geöffnet",
+    "audit.action.servicedesk.request_sorted": "Service-Desk: Anfrage von der KI oder nach ihrem Vorschlag eingeordnet",
+    "audit.action.servicedesk.sorting_undone": "Service-Desk: Einordnung der KI zurückgenommen",
     "audit.action.servicedesk.request_handed": "Service-Desk: Anfrage durch eine Regel weitergegeben",
     "audit.action.servicedesk.request_given": "Service-Desk: Anfrage durch eine Regel verteilt",
     "audit.action.servicedesk.request_covered": "Service-Desk: Anfrage an Stellvertretung übergeben",

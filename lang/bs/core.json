@@ -2292,6 +2292,8 @@
     "audit.action.servicedesk.targets_deleted": "Servisni centar: rokovi uklonjeni",
     "audit.action.servicedesk.said_solved": "Servisni centar: klijent kaže da je zahtjev riješen",
     "audit.action.servicedesk.said_again": "Servisni centar: klijent je ponovo otvorio zahtjev",
+    "audit.action.servicedesk.request_sorted": "Servisni centar: zahtjev razvrstala AI ili je razvrstan po njenom prijedlogu",
+    "audit.action.servicedesk.sorting_undone": "Servisni centar: razvrstavanje uz AI poništeno",
     "audit.action.servicedesk.request_handed": "Servisni centar: zahtjev predan pravilom",
     "audit.action.servicedesk.request_given": "Servisni centar: zahtjev dodijelilo pravilo",
     "audit.action.servicedesk.request_covered": "Servisni centar: zahtjev predat zamjeniku",

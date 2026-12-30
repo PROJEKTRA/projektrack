@@ -37,6 +37,13 @@ const shown = computed(() =>
         ? props.sorting
         : null,
 );
+/** Below the fields of the form stands their own; without the form this is the only place. */
+const refused = computed(
+    () =>
+        errors.value.ai ??
+        errors.value.sort ??
+        (changing.value ? undefined : Object.values(errors.value)[0]),
+);
 const asks = computed(
     () => props.may && (!shown.value || shown.value.state === 'empty'),
 );
@@ -242,12 +249,8 @@ function change(): void {
                 }}</Button
             >
         </template>
-        <p
-            v-if="errors.ai ?? errors.sort"
-            class="text-destructive"
-            role="alert"
-        >
-            {{ errors.ai ?? errors.sort }}
+        <p v-if="refused" class="text-destructive" role="alert">
+            {{ refused }}
         </p>
     </section>
 </template>
