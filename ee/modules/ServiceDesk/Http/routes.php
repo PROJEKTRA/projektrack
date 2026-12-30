@@ -18,6 +18,8 @@ use Modules\ServiceDesk\Http\PortalAccessController;
 use Modules\ServiceDesk\Http\PortalController;
 use Modules\ServiceDesk\Http\QuestionController;
 use Modules\ServiceDesk\Http\RatingController;
+use Modules\ServiceDesk\Http\RatingReportApiController;
+use Modules\ServiceDesk\Http\RatingReportController;
 use Modules\ServiceDesk\Http\SettingsApiController;
 use Modules\ServiceDesk\Http\SettingsController;
 use Modules\ServiceDesk\Http\StartController;
@@ -83,6 +85,11 @@ Route::middleware(['web', 'auth', 'verified', 'module:servicedesk'])->prefix('se
             Route::put('{set}', 'update')->whereUlid('set')->name('update');
             Route::delete('{set}', 'destroy')->whereUlid('set')->name('destroy');
         });
+    });
+
+    Route::controller(RatingReportController::class)->prefix('reports/satisfaction')->name('reports.satisfaction.')->middleware('permission:servicedesk.reports.view')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('export', 'export')->middleware('throttle:20,1')->name('export');
     });
 
     // On the page of a customer: its contacts in the portal, and where its requests go.
@@ -172,6 +179,10 @@ Route::prefix('api/v1/service-desk')->name('api.v1.service_desk.')
             Route::put('steps/{step}', 'apiSkip')->middleware('scope:servicedesk:write')->name('skip');
             Route::post('sample', 'apiAdd')->middleware(['scope:servicedesk:write', 'throttle:10,1'])->name('sample.add');
             Route::delete('sample', 'apiRemove')->middleware(['scope:servicedesk:write', 'throttle:10,1'])->name('sample.remove');
+        });
+        Route::controller(RatingReportApiController::class)->prefix('reports/satisfaction')->name('reports.satisfaction.')->middleware(['scope:servicedesk:read', 'permission:servicedesk.reports.view'])->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('export', 'export')->middleware('throttle:20,1')->name('export');
         });
         Route::controller(SettingsApiController::class)->prefix('settings')->name('settings.')->group(function () {
             Route::get('/', 'edit')->middleware(['scope:servicedesk:read', 'permission:servicedesk.portal.manage'])->name('edit');

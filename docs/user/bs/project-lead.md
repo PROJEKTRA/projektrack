@@ -384,3 +384,17 @@ Ko smije odlučivati o idejama postavlja stanje: nova, razmatra se, planirana, u
 **Interna napomena** je drugo polje. Čitaju je samo oni koji odlučuju o idejama i nije ni u jednom mailu. Kad je ideja urađena, objavljene bilješke izdanja mogu poslužiti kao odgovor.
 
 **Pretvori u posao**: od ideje pravi epik, zadatak ili inicijativu. Naslov i tekst se preuzimaju, a možete ih prije toga izmijeniti. **Poveži posao** pokazuje na zadatak koji već postoji. Ideja i posao se zatim međusobno prikazuju: zadatak kaže iz koje je ideje i koliko glasova ona ima, a nikad koji je klijent tražio. Stanje ideje se mijenja samo ako to označite.
+
+<!-- help: ServiceDesk::RatingReport -->
+## Pogledajte koliko su klijenti zadovoljni
+
+Otvorite **Servisni centar** > **Zadovoljstvo**. Dio je izdanja Business. Stranica pokazuje šta su kontakti odgovorili kada su pitani o zatvorenom zahtjevu. Administrator uključuje pitanje u **Postavkama portala**.
+
+1. Izaberite dane, na primjer one prošlog mjeseca. "85 % zadovoljno, Odgovorilo 20 od 50" znači: poslano je 50 pitanja, odgovorilo je 20 osoba, a 17 ih je izabralo 4 ili 5 od 5.
+2. Ispod stoje isti brojevi za svakog klijenta i svaku vrstu zahtjeva, i za svaki mjesec ako ste ih izabrali više. Izaberite ime da vidite samo njega.
+3. Spisak počinje onima koji su najmanje zadovoljni, s komentarom. Broj vodi do zahtjeva.
+4. Pitanje se računa u mjesecu u kojem je zahtjev zatvoren. Ako neko promijeni odgovor, računa se samo posljednji. Pitanje čiji e-mail nije stigao ne računa se.
+5. Za manje od 10 odgovora nema postotka: rekao bi više nego što se zna.
+6. **Kao datoteka** daje brojeve za tabelu, bez komentara.
+
+Vidite klijente projekata koje vidite. Brojeva po osobama namjerno nema: ocjena se odnosi na zahtjev, ne na onoga ko je na njemu radio.

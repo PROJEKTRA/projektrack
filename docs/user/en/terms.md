@@ -187,6 +187,19 @@ Every job goes the same way. You do not always need all of it: take what fits yo
 
 **Example:** A month later Lena reports that one computer has no network. Emir takes the request.
 
+<!-- help: #rating ServiceDesk::RatingReport ServiceDesk::Request -->
+## What is a rating?
+
+**What it is:** A rating is what a customer answers to the question how satisfied they are with a closed request: one of five steps, and a comment if they like. It is part of the Business edition.
+
+**When you use it:** When you want to hear also from customers who do not complain. The question goes out by itself a day after the request was closed, once it is turned on.
+
+**What is the difference:** A rating says how the customer feels; **Targets met** says whether you kept to the time you promised. A rating is about the request, never about a person.
+
+**What comes next:** Read the low ratings first and call the customer.
+
+**Example:** Lena gives the request about the computer without a network 4 of 5 and writes "Fast".
+
 <!-- help: #time Timesheets::Week Timesheets::Day -->
 ## What is the timesheet?
 

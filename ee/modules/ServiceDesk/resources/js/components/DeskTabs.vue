@@ -8,6 +8,7 @@ import { computed } from 'vue';
 import DeskController from '@/actions/Modules/ServiceDesk/Http/DeskController';
 import MailboxesController from '@/actions/Modules/ServiceDesk/Http/MailboxesController';
 import MailsController from '@/actions/Modules/ServiceDesk/Http/MailsController';
+import RatingReportController from '@/actions/Modules/ServiceDesk/Http/RatingReportController';
 import SettingsController from '@/actions/Modules/ServiceDesk/Http/SettingsController';
 import TargetsController from '@/actions/Modules/ServiceDesk/Http/TargetsController';
 import ModuleTabs from '@/components/ModuleTabs.vue';
@@ -15,7 +16,13 @@ import { t } from '@/i18n/strings';
 
 const props = defineProps<{
     current:
-        'requests' | 'mails' | 'kinds' | 'targets' | 'mailboxes' | 'settings';
+        | 'requests'
+        | 'mails'
+        | 'satisfaction'
+        | 'kinds'
+        | 'targets'
+        | 'mailboxes'
+        | 'settings';
     requests: boolean;
     kinds: boolean;
     targets: boolean;
@@ -39,6 +46,12 @@ const items = computed(() => [
         text: t('servicedesk:mail.title'),
         href: MailsController.index.url(),
         show: may('servicedesk.agent'),
+    },
+    {
+        key: 'satisfaction',
+        text: t('servicedesk:satisfaction.title'),
+        href: RatingReportController.index.url(),
+        show: may('servicedesk.reports.view'),
     },
     {
         key: 'kinds',

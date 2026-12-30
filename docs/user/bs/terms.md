@@ -187,6 +187,19 @@ Svaki posao ide istim putem. Ne treba vam uvijek sve: uzmite ono što vašem pos
 
 **Primjer:** Mjesec dana kasnije Lena javlja da jedan računar nema mrežu. To je zahtjev. Emir ga preuzima.
 
+<!-- help: #rating ServiceDesk::RatingReport ServiceDesk::Request -->
+## Šta je ocjena?
+
+**Šta je to:** Ocjena je ono što klijent odgovori na pitanje koliko je zadovoljan zatvorenim zahtjevom: jedan od pet stepeni i komentar, ako želi. Dio je izdanja Business.
+
+**Kada vam treba:** Kad želite čuti i klijente koji se ne žale. Pitanje se šalje samo, dan nakon zatvaranja zahtjeva, čim ga uključite.
+
+**U čemu je razlika:** Ocjena kaže kako se klijent osjeća, a **Ispunjeni rokovi** kažu da li ste održali obećano vrijeme. Ocjena se odnosi na zahtjev, nikada na osobu.
+
+**Šta slijedi:** Prvo pročitajte niske ocjene i nazovite klijenta.
+
+**Primjer:** Lena zahtjevu o računaru bez mreže daje 4 od 5 i piše "Brzo".
+
 <!-- help: #time Timesheets::Week Timesheets::Day -->
 ## Šta je radno vrijeme?
 

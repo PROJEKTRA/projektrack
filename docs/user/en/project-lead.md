@@ -384,3 +384,17 @@ Whoever may decide about ideas sets the state: new, considered, planned, done or
 The **internal note** is a second field. Only those who decide about ideas read it, and it is in no mail. When an idea is done, the published notes of a release can be taken as the answer.
 
 **Make it work**: turns an idea into an epic, a task or an initiative. Title and text are taken over, and you can change them first. **Link work** points to a task that is there already. The idea and the work then show each other: the task says from which idea it is and how many votes that has, never which customer asked. The state of the idea changes only when you tick the box.
+
+<!-- help: ServiceDesk::RatingReport -->
+## See how satisfied customers are
+
+Open **Service desk** > **Satisfaction**. It is part of the Business edition. The page shows what contacts answered when they were asked about a closed request. An administrator turns the question on in the **Portal settings**.
+
+1. Choose the days, for example those of last month. "85 % satisfied, 20 of 50 answered" means: 50 questions went out, 20 people answered, and 17 of them chose 4 or 5 of 5.
+2. Below stand the same numbers for each customer and each kind of request, and for each month if you chose more than one. Choose a name to see only this one.
+3. The list begins with who is least satisfied, with the comment. The number leads to the request.
+4. A question counts in the month in which the request was closed. If somebody changes the answer, only the last one counts. A question whose mail did not arrive does not count.
+5. Of fewer than 10 answers there is no percentage: it would say more than is known.
+6. **As a file** gives the numbers for a spreadsheet, without the comments.
+
+You see the customers of the projects you see. There are no figures by person, on purpose: a rating is about the request, not about who worked on it.

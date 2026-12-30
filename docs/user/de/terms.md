@@ -187,6 +187,19 @@ Jeder Auftrag geht denselben Weg. Sie brauchen nicht immer alles: Nehmen Sie, wa
 
 **Beispiel:** Einen Monat später meldet Lena, dass ein Computer kein Netz hat. Das ist eine Anfrage. Emir übernimmt sie.
 
+<!-- help: #rating ServiceDesk::RatingReport ServiceDesk::Request -->
+## Was ist eine Bewertung?
+
+**Was es ist:** Eine Bewertung ist die Antwort eines Kunden auf die Frage, wie zufrieden er mit einer geschlossenen Anfrage ist: eine von fünf Stufen und, wenn er möchte, ein Kommentar. Sie gehört zur Edition Business.
+
+**Wann Sie es brauchen:** Wenn Sie auch von Kunden hören möchten, die sich nicht beschweren. Die Frage geht von selbst hinaus, einen Tag nach dem Schließen der Anfrage, sobald sie eingeschaltet ist.
+
+**Was ist der Unterschied:** Eine Bewertung sagt, wie der Kunde es erlebt hat, **Eingehaltene Zielzeiten** sagt, ob Sie die versprochene Zeit eingehalten haben. Eine Bewertung gilt der Anfrage, nie einer Person.
+
+**Wie es weitergeht:** Lesen Sie die niedrigen Bewertungen zuerst und rufen Sie den Kunden an.
+
+**Beispiel:** Lena gibt der Anfrage zum Computer ohne Netz 4 von 5 und schreibt "Schnell".
+
 <!-- help: #time Timesheets::Week Timesheets::Day -->
 ## Was ist der Stundenzettel?
 

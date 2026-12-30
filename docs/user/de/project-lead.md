@@ -385,3 +385,17 @@ Wer über Ideen entscheiden darf, setzt den Stand: neu, in Prüfung, geplant, er
 Die **interne Notiz** ist ein zweites Feld. Nur wer über Ideen entscheidet, liest sie, und sie steht in keiner Mail. Ist eine Idee erledigt, lassen sich die veröffentlichten Notizen eines Releases als Antwort übernehmen.
 
 **Arbeit daraus machen**: macht aus einer Idee ein Epic, einen Vorgang oder eine Initiative. Titel und Text werden übernommen, und Sie können sie vorher ändern. **Arbeit verknüpfen** zeigt auf einen Vorgang, den es schon gibt. Idee und Arbeit zeigen sich dann gegenseitig: Der Vorgang sagt, aus welcher Idee er kommt und wie viele Stimmen sie hat, nie welcher Kunde gefragt hat. Der Stand der Idee ändert sich nur, wenn Sie das Kästchen ankreuzen.
+
+<!-- help: ServiceDesk::RatingReport -->
+## Sehen, wie zufrieden Kunden sind
+
+Öffnen Sie **Service-Desk** > **Zufriedenheit**. Die Seite gehört zur Edition Business. Sie zeigt, was Kontakte geantwortet haben, als sie zu einer geschlossenen Anfrage gefragt wurden. Ein Administrator schaltet die Frage in den **Portal-Einstellungen** ein.
+
+1. Wählen Sie die Tage, zum Beispiel die des letzten Monats. "85 % zufrieden, 20 von 50 beantwortet" heißt: 50 Fragen gingen hinaus, 20 Personen haben geantwortet, und 17 davon haben 4 oder 5 von 5 gewählt.
+2. Darunter stehen dieselben Zahlen je Kunde und je Anfrageart, und je Monat, wenn Sie mehr als einen gewählt haben. Wählen Sie einen Namen, um nur diesen zu sehen.
+3. Die Liste beginnt mit denen, die am wenigsten zufrieden sind, mit ihrem Kommentar. Die Nummer führt zur Anfrage.
+4. Eine Frage zählt in dem Monat, in dem die Anfrage geschlossen wurde. Ändert jemand die Antwort, zählt nur die letzte. Eine Frage, deren E-Mail nicht ankam, zählt nicht.
+5. Bei weniger als 10 Antworten gibt es keine Prozentzahl: Sie würde mehr sagen, als man weiß.
+6. **Als Datei** liefert die Zahlen für eine Tabelle, ohne die Kommentare.
+
+Sie sehen die Kunden der Projekte, die Sie sehen. Zahlen nach Personen gibt es absichtlich nicht: Eine Bewertung gilt der Anfrage, nicht der Person, die daran gearbeitet hat.

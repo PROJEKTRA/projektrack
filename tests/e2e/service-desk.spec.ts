@@ -2,9 +2,12 @@
  * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
  * SPDX-License-Identifier: AGPL-3.0-only
  */
-import { mkdirSync } from 'node:fs';
+import { createHmac } from 'node:crypto';
+import { mkdirSync, readFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { E2E_ENV } from '../../playwright.config';
 import {
     business,
     confirmWithCode,
@@ -25,6 +28,35 @@ test.beforeAll(() => {
     business(true, ['servicedesk']);
 });
 test.afterAll(() => business(false, ['servicedesk']));
+
+/** The question that otherwise goes out a day after the closing (S-1906), and the address of its link. */
+function ask(number: number): string {
+    const id = '01E2ERATNG0000000000000000';
+    const database = new DatabaseSync(E2E_ENV.DB_DATABASE, { timeout: 5_000 });
+    const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
+
+    try {
+        database
+            .prepare(
+                `insert into service_ratings (id, tenant_id, service_request_id, user_id, email, closed_at, asked_at, created_at, updated_at)
+                 select ?, r.tenant_id, r.id, u.id, u.email, ?, ?, ?, ? from service_requests r join users u on u.email = ? where r.number = ?`,
+            )
+            .run(id, now, now, now, now, CONTACT, number);
+    } finally {
+        database.close();
+    }
+
+    const secret =
+        process.env.APP_KEY ??
+        /^APP_KEY=(.*)$/m.exec(readFileSync('.env', 'utf8'))?.[1].trim() ??
+        '';
+    const key = createHmac('sha256', secret)
+        .update(`service-rating|${id}|${CONTACT}`)
+        .digest('hex')
+        .slice(0, 40);
+
+    return `/service-desk/ratings/${id}/${key}`;
+}
 
 /** Nothing reaches past the screen, upright and across. */
 async function fits(page: Page, shot: string): Promise<void> {
@@ -190,6 +222,56 @@ test('a request goes from the portal to the task and its answer back', async ({
     await portal.getByTestId('solved').click();
     await expect(portal.getByTestId('again-form')).toBeVisible();
     await fits(portal, 'portal-solved');
+
+    // The satisfaction page before anybody was asked, the switches, the question in the portal and behind the link of
+    // the mail, and the figures (S-2003, S-1906, S-2005).
+    await staff.goto('/service-desk/reports/satisfaction');
+    await expect(
+        staff.getByText('Još niko nije pitan', { exact: true }),
+    ).toBeVisible();
+    await fits(staff, 'desk-satisfaction-none');
+    await staff.goto('/service-desk/settings');
+    await staff.locator('[name="ratings"]').check();
+    await staff.locator('[name="rules_close"]').check();
+    await fits(staff, 'desk-settings-ratings');
+    const saved = staff.waitForResponse((r) => r.request().method() !== 'GET');
+    await staff
+        .locator('form')
+        .filter({ has: staff.getByTestId('ratings') })
+        .locator('button[type="submit"]')
+        .click();
+    await saved;
+    await staff.reload();
+    await expect(staff.locator('[name="ratings"]')).toBeChecked();
+    await expect(staff.locator('[name="rules_close"]')).toBeChecked();
+
+    const link = ask(1001);
+    await portal.goto('/portal/requests/1001');
+    await fits(portal, 'portal-rate');
+    await portal.getByLabel('2 of 5: dissatisfied').check();
+    await portal.getByTestId('rate-form').locator('button').click();
+    await expect(
+        portal.getByTestId('rating').getByRole('status'),
+    ).toContainText('2');
+    await fits(portal, 'portal-rated');
+    const guest = await (await browser.newContext()).newPage();
+    await guest.goto(link);
+    await fits(guest, 'link-rate');
+    await guest.getByLabel('4 of 5: satisfied').check();
+    await guest.locator('[name="comment"]').fill('Fast, once you came');
+    await guest.getByTestId('rate-form').locator('button').focus();
+    await guest.keyboard.press('Enter');
+    await expect(guest.getByTestId('said')).toBeVisible();
+    await fits(guest, 'link-rated');
+    await staff.goto('/service-desk/reports/satisfaction');
+    await expect(staff.getByTestId('answers')).toContainText(
+        'Fast, once you came',
+    );
+    await expect(staff.getByTestId('satisfaction-total')).toContainText(
+        'Odgovorilo 1 od 1',
+    );
+    await fits(staff, 'desk-satisfaction');
+    await portal.goto('/portal/requests/1001');
     await portal.locator('[name="again"]').fill('Since this morning again');
     await portal.getByTestId('again-form').locator('button').click();
     await expect(portal.getByText('Since this morning again')).toBeVisible();
@@ -204,6 +286,7 @@ test('a request goes from the portal to the task and its answer back', async ({
         ['/service-desk?queue=open', 'rtl-queue'],
         ['/service-desk/settings/targets', 'rtl-targets'],
         ['/service-desk/requests/new', 'rtl-enter'],
+        ['/service-desk/reports/satisfaction', 'rtl-satisfaction'],
     ]) {
         await staff.goto(path);
         await fits(staff, shot);
