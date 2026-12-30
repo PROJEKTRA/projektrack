@@ -43,6 +43,8 @@ The rights of roles and people, the accounts themselves, the basics of the compa
 | I-04 | Information disclosure | The list of figures answers somebody without the right, or tells of what is hidden. | 2 | 3 | 6 | Each figure names its rights and scopes; the right is asked in every project; a sum over projects says how many of the projects the person may open are not in it, and nothing of others. | `modules/Projects/tests/FigureListTest.php` | Open: review |
 | T-01 | Tampering | Another country, currency or VAT status makes amounts or taxes of the past wrong. | 2 | 3 | 6 | Fixed once amounts or documents exist; the VAT status counts from a day; a fresh password; audit log. | `CompanyBasicsTest.php`, `VatStatusTest.php` | Mitigated |
 | T-02 | Tampering | Removing the samples deletes what the company entered. | 2 | 2 | 4 | See T-08 in `crm.md` and T-07 in `work.md`. | `SamplesTest.php` | Mitigated |
+| T-03 | Tampering | Links of the company on the sign-in page (help, legal notice, privacy, terms; S-1884) lead people to a foreign or harmful address. | 2 | 2 | 4 | Only who may change the brand sets them, with an audit entry. Allowed is https, for help also an e-mail address. The server fetches nothing from there; the page opens them without telling where it came from (`noopener noreferrer`). | `OwnLinksTest.php` | Mitigated |
+| I-05 | Information disclosure | The sign-in page tells strangers more than it has to: the address of the help, or which license the company has (S-1884). | 2 | 1 | 2 | Before sign-in only legal notice, privacy and terms are there. Whether the line of the maker is shown goes to the page About alone, and whether it may be switched off is decided by the license on the server, for page and API. | `OwnLinksTest.php` "switches the line of the maker off with the right license" | Mitigated |
 | R-01 | Repudiation | Nobody knows who changed a role, a person or the basics. | 1 | 2 | 2 | Each change is in the audit log, over the API with the person of the token. | `RolePageTest.php`, `UserAdminTest.php` | Mitigated |
 
 ## 4. Residual risks
@@ -62,3 +64,4 @@ The rights of roles and people, the accounts themselves, the basics of the compa
 | 3 | 26.12.2026 | Spreadsheets are read by the program itself (D-01) | Findings of four rounds of the security review of 26.12.2026 repaired, retest closed |
 | 4 | 26.12.2026 | Departments (I-03) | security-engineer (review of 26.12.2026, no finding) |
 | 5 | 30.12.2026 | List of figures (D-03, I-04), the lead of a department sees the utilization of the team (I-03) | security-engineer (pending) |
+| 6 | 30.12.2026 | Links of the company and the line of the maker (S-1884) | Open |

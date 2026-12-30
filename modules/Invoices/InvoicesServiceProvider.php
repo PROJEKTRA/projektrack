@@ -26,6 +26,7 @@ use App\Settings\Settings;
 use App\Settings\SettingsSaving;
 use App\Tenancy\TenantContext;
 use App\Update\Kept;
+use App\Update\WorkSince;
 use Brick\Math\BigRational;
 use Brick\Math\RoundingMode;
 use Illuminate\Console\Scheduling\Schedule;
@@ -131,6 +132,8 @@ class InvoicesServiceProvider extends ServiceProvider
         $this->app->tag([InvoiceViews::class], ListSource::TAG);
         $this->app->tag([ProspectInvoices::class], ProspectHold::TAG);
         $this->app->tag([KeptInvoices::class], Kept::TAG);
+        $this->app->bind('invoices.numbered', fn (): array => ['invoices']);
+        $this->app->tag(['invoices.numbered'], WorkSince::NUMBERED);
         $this->app->tag([QueuedDeliveries::class], QueuedMails::TAG);
         $this->app->tag([ContactInvoices::class], ContactRecords::TAG);
     }
