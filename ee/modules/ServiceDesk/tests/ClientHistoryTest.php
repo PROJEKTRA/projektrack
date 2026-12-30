@@ -12,7 +12,7 @@ use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
-use Modules\ServiceDesk\Domain\RequestEvents;
+use Modules\ServiceDesk\Domain\RequestsInHistory;
 use Modules\ServiceDesk\Domain\ServiceRequest;
 
 require_once __DIR__.'/desk.php';
@@ -118,7 +118,7 @@ it('S-1916 gives nothing to another company, and over the API only to a token th
         app(TenantModules::class)->enable('work');
         app(TenantModules::class)->enable('servicedesk');
         $stranger = deskUser('admin', 'Selma Stranger');
-        expect($stranger->can('servicedesk.view_queues'))->toBeTrue()->and(app(RequestEvents::class)->of($this->demo, $stranger))->toBeNull();
+        expect($stranger->can('servicedesk.view_queues'))->toBeTrue()->and(app(RequestsInHistory::class)->of($this->demo, $stranger))->toBeNull();
     });
 });
 
