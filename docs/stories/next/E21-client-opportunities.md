@@ -1,16 +1,16 @@
-# E21: Opportunities beside the clients (first new topic after 0.35)
+# E21: Opportunities before the quote (first new topic after 0.35)
 
 Format and Definition of Done as in `E02-owner-requests-21-12-2026.md`; what holds for every story stands in `E12-documents-money-0.27.md`. The code was read on 30.12.2026. Nothing here is built before the owner starts it, and nothing of it belongs to 0.35.
 
 ## Feature request
 
-Request of the owner, 30.12.2026: selling with opportunities on a board. Second message of the same day: extend what exists, and make nothing confusing for the user. Third: a client has ordered already, an opportunity often has not, so it does not belong under the title "Clients".
+Request of the owner, 30.12.2026: selling with opportunities on a board. Second message of the same day: extend what exists, and make nothing confusing for the user. Third: a client has ordered already, an opportunity often has not, so it does not belong under the title "Clients". Decision of the same day, after a comparison of three ways: an entry of its own in the group of the menu that exists, one record for each person or company, nothing entered twice.
 
 **Problem.** Projektrack begins with the quote. What comes before it, the call, the mail, the first meeting, the promise to call back on Thursday, lives in a head, a mailbox or a table. So inquiries get forgotten, nobody knows what next month will bring, and nobody can say why work is lost.
 
 **For whom.** People who sell in companies of 1 to 50 people, mostly beside other work: owners, project leads, a small sales team. Not call centres and not mass mailing.
 
-**What it does.** The entry "Clients" of the menu becomes "CRM" with two tabs, "Opportunities" and "Clients". Whoever does not use opportunities keeps the entry "Clients" as it is today. Every chance of an order is one card with a client, a value, an expected day and one next step. The cards stand on a board, one column for each stage. From the card the quote is one click away, from the accepted quote the project is one click away, and the invoice follows as today.
+**What it does.** The group "Sales and billing" of the menu gets the entry "Opportunities", above "Quotes", so the menu follows the way of the work: opportunities, quotes, invoices. The entry "Clients" stays where and as it is. Every chance of an order is one card with a client, a value, an expected day and one next step. The cards stand on a board, one column for each stage. From the card the quote is one click away, from the accepted quote the project is one click away, and the invoice follows as today.
 
 **How it helps.**
 
@@ -31,20 +31,21 @@ Request of the owner, 30.12.2026: selling with opportunities on a board. Second 
 
 This decides every question of design below. A user never has to ask where something belongs.
 
-| Thing                                                  | Its only place                                                                                                      | What is not built                      |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| Who has ordered, or works with us                      | Tab "Clients"                                                                                                       |                                        |
-| Who may order one day                                  | The opportunity, and behind it the prospect that exists today; it moves to "Clients" by itself with the first order | A second list of addresses or "leads"  |
-| Chance of an order, from somebody new or from a client | Tab "Opportunities", and the page of that client                                                                    | A second entry in the menu             |
-| Price and what is offered                              | The quote                                                                                                           | Lines and prices at the opportunity    |
-| What happened                                          | The history of the client (S-1834)                                                                                  | A second history                       |
-| What I do today                                        | The list of the day on the first page                                                                               | A page "My day"                        |
-| Work after the order                                   | Tasks of the project                                                                                                | Turning steps into tasks by themselves |
-| A client who needs help                                | A request in the service desk (0.32)                                                                                | Requests on the board of opportunities |
-| Texts of mails                                         | S-2008, for all modules together                                                                                    | Templates only for selling             |
-| An appointment for the calendar                        | S-2009                                                                                                              | A calendar only for selling            |
+| Thing                                                  | Its only place                                                                                                         | What is not built                      |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| A person or company                                    | One record in the list of clients that exists: a prospect until the first order, then a client, without a second entry | A second list of addresses or "leads"  |
+| Chance of an order, from somebody new or from a client | Menu "Opportunities"; the page of a client lists its opportunities and opens them there                                | A copy of them at the client           |
+| Price and what is offered                              | The quote                                                                                                              | Lines and prices at the opportunity    |
+| What happened                                          | The history of the client (S-1834)                                                                                     | A second history                       |
+| What I do today                                        | The list of the day on the first page                                                                                  | A page "My day"                        |
+| Work after the order                                   | Tasks of the project                                                                                                   | Turning steps into tasks by themselves |
+| A client who needs help                                | A request in the service desk (0.32)                                                                                   | Requests on the board of opportunities |
+| Texts of mails                                         | S-2008, for all modules together                                                                                       | Templates only for selling             |
+| An appointment for the calendar                        | S-2009                                                                                                                 | A calendar only for selling            |
 
-Words: the entry of the menu is "CRM", the tabs are "Opportunities" ("Prilike") and "Clients" ("Klijenti"), the title of the page is "Sales opportunities" ("Prodajne prilike"). A "client" is who has ordered; who has not is a "prospect". "Opportunity" ("prilika") is a chance to sell, "request" ("zahtjev") is a client who needs help. The two words are never mixed in texts, buttons and guides.
+**Nothing is entered twice.** Name, e-mail, phone and address are kept at the person or company only; the opportunity shows them from there. Before a new prospect is made, the window looks for the same name, number, address and VAT number and offers what it finds. The quote takes over client and title, the project takes over client and quote, the invoice takes over both, as today.
+
+**Words.** The entry of the menu is "Opportunities" ("Prilike"), the title of the page "Sales opportunities" ("Prodajne prilike"). The abbreviation "CRM" stands in no menu; the search offers "Opportunities" and "Clients" for it, and the website uses it. A "client" has ordered; who has not is a "prospect". "Opportunity" ("prilika") is a chance to sell, "request" ("zahtjev") is a client who needs help. The two words are never mixed in texts, buttons and guides.
 
 ## What exists
 
@@ -61,9 +62,9 @@ Missing: opportunity, stage, step, reason of a loss, form for a website. No line
 
 ## Before the code
 
-1. **A part of its own behind one entry of the menu.** Key `opportunities`, in `ee/modules/Opportunities`, needs `crm`; quotes, projects and mailboxes are optional. It can be switched off, then the menu says "Clients" again and nothing else changes. More than ten modules build on `crm`, so `crm` itself changes only where a prospect begins (point 3) and where a tab of another part is shown. Clients, prospects and quotes stay in Community. Edition: Business, see decision 1.
-2. **Rights.** `opportunities.view`, `opportunities.manage` (own ones), `opportunities.manage_all`, `opportunities.export`, `opportunities.settings.manage`. Whoever has none of them sees no tab. After an update only administrators have them, and the notes of the release say so.
-3. **A prospect may begin with a name only.** Today e-mail and address are required, because a quote needs them. The quote goes on requiring them; the first call does not. The tab "Clients" shows those who have ordered; prospects appear there with a filter.
+1. **A part of its own with one entry in the group "Sales and billing".** Key `opportunities`, in `ee/modules/Opportunities`, needs `crm`; quotes, projects and mailboxes are optional. When it is switched off, the entry is gone and nothing else changes. More than ten modules build on `crm`, so `crm` itself changes only where a prospect begins (point 3); its page takes the list of opportunities in by `ClientPanel`, which exists. Clients, prospects and quotes stay in Community. Edition: Business, see decision 1.
+2. **Rights.** `opportunities.view`, `opportunities.manage` (own ones), `opportunities.manage_all`, `opportunities.export`, `opportunities.settings.manage`. Whoever has none of them sees no entry in the menu. After an update only administrators have them, and the notes of the release say so.
+3. **A prospect may begin with a name only.** Today e-mail and address are required, because a quote needs them. The quote goes on requiring them; the first call does not. The list of clients shows those who have ordered; prospects appear there with a filter, as the same record that the opportunity shows.
 4. **The quote keeps the truth about money.** An opportunity has an estimated value. As soon as a quote was sent, the net total of its newest version is the value, and nobody types it again.
 5. **No table of another module is read.** Quotes and projects tell what happens by events and answer by contracts. Where quotes are switched off, the button is not shown.
 6. **A threat model** before S-2103 and S-2106, because both take in text and files of strangers.
@@ -123,7 +124,7 @@ Size: S is up to one day (8 ideal hours), M is up to two days (16 ideal hours) f
 5. Nothing goes to a client without a person who pressed the button. A rule or the AI only prepares it.
 6. What strangers send (form, mail) is text, never HTML and never an instruction; files go through the same check as all others.
 7. Losing or winning deletes nothing. The history keeps who did what and when.
-8. Who does not use opportunities is not disturbed: no tab without the right, no notice, no tile, no empty column. When the license ends, everything can be read and exported and nothing changed.
+8. Who does not use opportunities is not disturbed: no entry in the menu without the right, no notice, no tile, no empty column. When the license ends, everything can be read and exported and nothing changed.
 9. New pages work at 768 and 1024 px, by keyboard alone and from right to left. What is dragged can be done with keys and with a form.
 10. AI is off by default and proposes only. No score is given to a person.
 
@@ -672,8 +673,12 @@ Scenario: Only a proposal
 
 The proposals count if nothing else is said when the work starts.
 
-1. **Edition.** Proposal: Business. The whole tab is one part, so nothing is half locked, and it can become free later, while the other way round is not possible. Clients, prospects and quotes stay free.
+1. **Edition.** Proposal: Business. The page is one part, so nothing is half locked, and it can become free later, while the other way round is not possible. Clients, prospects and quotes stay free.
 2. **Who sees what at the start.** Proposal: everybody with the right sees all, as in a small team; one setting narrows it.
 3. **How long lost chances are kept.** Proposal: 12 months, the setting that prospects have already.
 4. **Which release.** Proposal: the 12 Musts as the first release after 0.35, the Shoulds after a pilot has used it for a month.
 5. **Reading the mailboxes of people.** Proposal: no. The address in copy (S-2106) does the job without it.
+
+## Check with people before the first line of code
+
+Five people who do not know the program see the menu and get three tasks: "Somebody calls and asks for a price for a website. Where do you write it down?", "Find the phone number of a client", "An old client wants something new. Where do you note it?" If four of five go to "Opportunities", "Clients" and "Opportunities" at once, the names stay. If not, the names change, not the way it works.
