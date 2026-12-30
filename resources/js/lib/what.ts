@@ -99,6 +99,32 @@ export const THINGS = {
         name: 'core:audit.object.rate_rules',
         next: [''],
     },
+    initiative: {
+        module: 'product',
+        name: 'product:initiative.title',
+        next: [''],
+    },
+    target: {
+        module: 'servicedesk',
+        name: 'servicedesk:targets.list',
+        next: [''],
+    },
+    approval: {
+        module: 'automation_pro',
+        name: 'automation_pro:approvals.title',
+        next: [''],
+    },
+    revenue: {
+        module: 'controlling',
+        name: 'controlling:revenue.title',
+        next: [''],
+    },
+    margin: { module: 'rates', name: 'rates:margin.title', next: [''] },
+    earned: {
+        module: 'controlling',
+        name: 'controlling:earned.earned_value',
+        next: [''],
+    },
 } satisfies Record<string, Entry>;
 
 export type Thing = keyof typeof THINGS;
@@ -115,6 +141,13 @@ const PAIRS: Record<string, Partial<Record<Thing, string>>> = {
     cancellation_credit: { cancellation: 'invoices', credit_note: 'invoices' },
     expense_incoming: { expense: 'einvoice_inbound', incoming: 'expenses' },
     budget_rate: { rate: 'projects' },
+    goal_initiative: { initiative: 'product' },
+    target_due: { target: 'work' },
+    approval_signoff: { approval: 'signoff' },
+    revenue_payment: { revenue: 'invoices' },
+    revenue_expected: { revenue: 'controlling' },
+    revenue_margin: { margin: 'controlling' },
+    earned_revenue: { earned: 'controlling' },
 };
 
 /** The strings about a thing, without what belongs to a module the company does not have. */

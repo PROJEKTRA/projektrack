@@ -48,6 +48,7 @@ const lists = computed(() =>
         <Heading
             :title="$t('automation_pro:approvals.title')"
             :description="$t('automation_pro:approvals.description')"
+            about="approval"
         />
         <p
             v-if="secondFactor.length > 0"
