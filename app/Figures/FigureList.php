@@ -82,14 +82,16 @@ final class FigureList
         foreach ($keys as $key) {
             $asked[$here[$key]['source']][] = $key;
         }
+        $months = in_array('month', $by, true) ? self::months($from, $to) : [[null, $from, $to]];
+        $found = [];
+        foreach ($asked as $own) {
+            $source = $this->container->make($here[$own[0]]['source']);
+            $found[] = $source instanceof FigureSource ? $source->rows($own, in_array('person', $by, true), array_map(fn (array $month): array => [$month[1], $month[2]], $months), $user) : [];
+        }
         $values = [];
-        foreach (in_array('month', $by, true) ? self::months($from, $to) : [[null, $from, $to]] as [$month, $first, $last]) {
-            foreach ($asked as $own) {
-                $source = $this->container->make($here[$own[0]]['source']);
-                $rows = $source instanceof FigureSource ? $source->rows($own, in_array('person', $by, true), $first, $last, $user) : [];
-                foreach ($this->together($rows, $by, $month, $here) as $id => $value) {
-                    $values[$id] = $value;
-                }
+        foreach ($months as $i => [$month]) {
+            foreach ($found as $rows) {
+                $values += $this->together($rows[$i] ?? [], $by, $month, $here);
                 if (count($values) > self::ROWS) {
                     throw ValidationException::withMessages(['figures' => __('core:figures.too_many', ['rows' => self::ROWS])]);
                 }
@@ -169,13 +171,15 @@ final class FigureList
             && (! $user->currentAccessToken() instanceof ApiToken || array_all([...$figure->scopes, ...($people ? $figure->personScopes : [])], fn (string $scope): bool => $user->tokenCan($scope)));
     }
 
-    /** @return list<array{0: string, 1: string, 2: string}> each month with its first and last day in the period */
+    /** @return non-empty-list<array{0: string, 1: string, 2: string}> each month with its first and last day in the period */
     private static function months(string $from, string $to): array
     {
         $months = [];
-        for ($at = CarbonImmutable::parse($from, 'UTC')->startOfMonth(); $at->toDateString() <= $to; $at = $at->addMonth()) {
+        $at = CarbonImmutable::parse($from, 'UTC')->startOfMonth();
+        do {
             $months[] = [$at->format('Y-m'), max($from, $at->toDateString()), min($to, $at->endOfMonth()->toDateString())];
-        }
+            $at = $at->addMonth();
+        } while ($at->toDateString() <= $to);
 
         return $months;
     }

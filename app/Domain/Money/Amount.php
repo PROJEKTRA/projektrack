@@ -42,7 +42,10 @@ final class Amount
     /** Minutes at an hourly rate, in minor units. */
     public static function time(int $minutes, string $hourlyRate, string $currency): int
     {
-        return self::minor(BigRational::of($hourlyRate)->multipliedBy($minutes)->dividedBy(60), $currency);
+        // Rounded once, by the division; the shortest exact way, as figures of many projects take it thousands of times.
+        $unit = BigDecimal::ten()->power(Currency::of($currency)->getDefaultFractionDigits());
+
+        return BigDecimal::of($hourlyRate)->multipliedBy($minutes)->multipliedBy($unit)->dividedBy(60, 0, RoundingMode::HalfUp)->toInt();
     }
 
     /**
@@ -60,6 +63,10 @@ final class Amount
      */
     public static function timeParts(array $minutes, string $hourlyRate, string $currency): array
     {
+        // One part is all of it, there is nothing to split.
+        if (count($minutes) === 1) {
+            return array_map(fn (int $only): int => self::time($only, $hourlyRate, $currency), $minutes);
+        }
         $unit = BigDecimal::ten()->power(Currency::of($currency)->getDefaultFractionDigits());
 
         return self::largestRemainder(array_map(fn (int $part): BigRational => BigRational::of($hourlyRate)->multipliedBy($part)->dividedBy(60)->multipliedBy($unit), $minutes), self::time(array_sum($minutes), $hourlyRate, $currency));

@@ -116,10 +116,25 @@ final class Figures
      */
     public function lines(array $projects, User $user, ?string $from = null, ?string $to = null): array
     {
-        $byId = $sees = $packages = $contracts = [];
+        return $this->periods($projects, $user, [[$from, $to]])[0];
+    }
+
+    /**
+     * lines() for several periods, such as the months of a year: projects, plan, contracts and rights are read once.
+     *
+     * @param  list<Project>  $projects
+     * @param  non-empty-list<array{0: string|null, 1: string|null}>  $periods
+     * @param  bool  $values  whether anything of value or cost is needed; without it the lines have none
+     * @param  bool  $booked  whether the hours booked in a period are needed
+     * @return non-empty-list<array<string, array<string, int|null>>> for each period, by project
+     */
+    public function periods(array $projects, User $user, array $periods, bool $values = true, bool $booked = true): array
+    {
+        $byId = $sees = $budget = $packages = $contracts = [];
         foreach ($projects as $project) {
             $byId[$project->id] = $project;
-            $sees[$project->id] = $this->sees($user, $project->id);
+            $sees[$project->id] = $values ? $this->sees($user, $project->id) : ['sales' => false, 'cost' => false, 'invoices' => false];
+            $budget[$project->id] = $values && $user->can('projects.budget.view', $project);
         }
         foreach (WorkPackage::query()->whereIn('project_id', array_keys($byId))->orderBy('path')->get() as $package) {
             $packages[$package->project_id][] = $package;
@@ -127,15 +142,19 @@ final class Figures
         foreach (Contract::query()->whereIn('project_id', array_keys($byId))->orderBy('number')->get() as $contract) {
             $contracts[$contract->project_id][] = $contract;
         }
-        $read = $this->read($byId, $contracts, $sees, $from, $to);
-        $booked = $from === null || $to === null ? null : $this->people->byPerson(array_keys($byId), $from, $to);
-        $lines = [];
-        foreach ($byId as $id => $project) {
-            $line = $this->count($project, $packages[$id] ?? [], $contracts[$id] ?? [], $sees[$id], $user->can('projects.budget.view', $project), $read, null)['project'];
-            $lines[$id] = $booked === null ? $line : [...$line, 'booked_minutes' => array_sum(array_column($booked[$id] ?? [], 'booked'))];
-        }
 
-        return $lines;
+        return array_map(function (array $period) use ($byId, $contracts, $packages, $sees, $budget, $booked): array {
+            [$from, $to] = $period;
+            $read = $this->read($byId, $contracts, $sees, $from, $to);
+            $people = ! $booked || $from === null || $to === null ? null : $this->people->byPerson(array_keys($byId), $from, $to);
+            $lines = [];
+            foreach ($byId as $id => $project) {
+                $line = $this->count($project, $packages[$id] ?? [], $contracts[$id] ?? [], $sees[$id], $budget[$id], $read, null)['project'];
+                $lines[$id] = $people === null ? $line : [...$line, 'booked_minutes' => array_sum(array_column($people[$id] ?? [], 'booked'))];
+            }
+
+            return $lines;
+        }, $periods);
     }
 
     /**
@@ -207,7 +226,8 @@ final class Figures
         $margins = $sees['sales'] && $sees['cost'];
         $invoiced = $read['invoiced'][$project->id] ?? null;
 
-        $percent = Progress::of($packages);
+        // The line of the project needs only the sums of its packages, not how each stands against its plan.
+        $percent = $billed === null ? [] : Progress::of($packages);
         $rows = [];
         $sums = [];
         foreach ($packages as $package) {
@@ -218,8 +238,10 @@ final class Figures
                 ...($sees['sales'] ? ['sales_minor' => $value['sales_minor'], 'without_sales' => $value['without_sales']] : []),
                 ...($sees['cost'] ? ['planned_cost_minor' => $package->planned_cost_minor, 'cost_minor' => $value['cost_minor'], 'without_cost' => $value['without_cost'], 'purchased_minor' => $bought[$package->id] ?? 0] : []),
             ];
-            $row += self::againstPlan(['planned_minutes' => $package->planned_minutes, ...$row], $percent[$package->id] === 100 || $package->status === 'closed');
-            if ($margins) {
+            if ($billed !== null) {
+                $row += self::againstPlan(['planned_minutes' => $package->planned_minutes, ...$row], $percent[$package->id] === 100 || $package->status === 'closed');
+            }
+            if ($margins && $billed !== null) {
                 // An agreed price belongs to the contract as a whole, so its packages have no income of their own.
                 // Its time may also be booked on a contract it had before.
                 $on = array_unique([$package->contract_id ?? '', ...array_keys($value['contracts'] ?? [])]);

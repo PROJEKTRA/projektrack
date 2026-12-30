@@ -104,7 +104,7 @@ final readonly class ProjectFigures implements FigureSource
         return $fields;
     }
 
-    public function rows(array $keys, bool $people, string $from, string $to, User $user): array
+    public function rows(array $keys, bool $people, array $periods, User $user): array
     {
         $projects = array_values($this->projects->visibleTo($user)->orderBy('name')->orderBy('id')->get()->all());
         $customers = $this->companies->names(array_values(array_unique(array_map(fn (Project $p): string => $p->company_id, $projects))));
@@ -113,26 +113,47 @@ final readonly class ProjectFigures implements FigureSource
             $of[$project->id] = ['project' => ['id' => $project->id, 'name' => $project->name], 'customer' => ['id' => $project->company_id, 'name' => $customers[$project->company_id] ?? '']];
         }
         if ($people) {
-            return $this->ofPeople($keys, $of, $from, $to, $user);
+            return array_map(fn (array $period): array => $this->ofPeople($keys, $of, $period[0], $period[1], $user), $periods);
         }
-        $period = array_values(array_diff($keys, self::TODAY));
+        // How things stand today is the same in each period.
+        $today = array_values(array_intersect($keys, self::TODAY));
+        $standing = $today === [] ? [] : $this->rowsOf($today, $projects, $of, $this->figures->lines($projects, $user));
+        $inPeriod = array_values(array_diff($keys, self::TODAY));
+        if ($inPeriod === []) {
+            return array_map(fn (): array => $standing, $periods);
+        }
+        // Values and booked hours are read only when something asked for needs them.
+        $values = array_intersect_key(self::PERMISSIONS, array_flip($inPeriod)) !== [];
+
+        return array_map(fn (array $lines): array => [...$standing, ...$this->rowsOf($inPeriod, $projects, $of, $lines)], $this->figures->periods($projects, $user, $periods, $values, in_array('booked_minutes', $inPeriod, true)));
+    }
+
+    /**
+     * @param  list<string>  $keys
+     * @param  list<Project>  $projects
+     * @param  array<string, array{project: array{id: string, name: string}, customer: array{id: string, name: string}}>  $of
+     * @param  array<string, array<string, int|null>>  $lines
+     * @return list<FigureRow>
+     */
+    private function rowsOf(array $keys, array $projects, array $of, array $lines): array
+    {
         $rows = [];
-        foreach ([[array_values(array_intersect($keys, self::TODAY)), null, null], [$period, $from, $to]] as [$asked, $first, $last]) {
-            $lines = $asked === [] ? [] : $this->figures->lines($projects, $user, $first, $last);
-            foreach ($projects as $project) {
-                foreach ($asked as $key) {
-                    [$unit, $field, , $counts] = [...self::FIGURES[$key], []];
-                    $line = $lines[$project->id] ?? [];
-                    // Not in the line: the person may not see it in this project, or it has no such budget.
-                    if (! array_key_exists($field, $line)) {
-                        continue;
-                    }
-                    $missing = array_sum(array_map(fn (string $count): int => $line[$count] ?? 0, $counts));
-                    // Every one of these is a sum with a gap while something is missing in it, but income and margin know which gaps matter.
-                    $gap = $missing > 0 && ! in_array($key, ['income', 'margin', 'margin_percent'], true);
-                    $value = $gap ? null : $line[$field];
-                    $rows[] = ['figure' => $key, 'of' => $of[$project->id], 'currency' => $unit === 'amount' ? $project->currency : null, 'value' => $value, 'missing' => $value === null ? $missing : 0];
+        foreach ($projects as $project) {
+            $line = $lines[$project->id] ?? [];
+            foreach ($keys as $key) {
+                [$unit, $field, , $counts] = [...self::FIGURES[$key], []];
+                // Not in the line: the person may not see it in this project, or it has no such budget.
+                if (! array_key_exists($field, $line)) {
+                    continue;
                 }
+                $missing = 0;
+                foreach ($counts as $count) {
+                    $missing += $line[$count] ?? 0;
+                }
+                // Every one of these is a sum with a gap while something is missing in it, but income and margin know which gaps matter.
+                $gap = $missing > 0 && ! in_array($key, ['income', 'margin', 'margin_percent'], true);
+                $value = $gap ? null : $line[$field];
+                $rows[] = ['figure' => $key, 'of' => $of[$project->id], 'currency' => $unit === 'amount' ? $project->currency : null, 'value' => $value, 'missing' => $value === null ? $missing : 0];
             }
         }
 

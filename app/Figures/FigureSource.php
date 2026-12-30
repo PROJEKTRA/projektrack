@@ -10,7 +10,7 @@ namespace App\Figures;
 use App\Models\User;
 
 /**
- * What a module knows about its figures. It answers for one stretch of days; the list splits months and adds up.
+ * What a module knows about its figures. The list splits months and adds up; a source gets all stretches of days at once, so that it reads only once what is the same in each.
  *
  * @phpstan-type FigureRow array{figure: string, of: array<string, array{id: string, name: string}>, currency: string|null, value: int|null, missing: int}
  */
@@ -24,7 +24,8 @@ interface FigureSource
      *
      * @param  list<string>  $keys  figures of this source
      * @param  bool  $people  whether it is asked by person
-     * @return list<FigureRow>
+     * @param  non-empty-list<array{0: string, 1: string}>  $periods  first and last day of each (Y-m-d), both included
+     * @return list<list<FigureRow>> for each period, in the same order
      */
-    public function rows(array $keys, bool $people, string $from, string $to, User $user): array;
+    public function rows(array $keys, bool $people, array $periods, User $user): array;
 }

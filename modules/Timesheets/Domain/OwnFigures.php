@@ -31,10 +31,12 @@ final readonly class OwnFigures implements FigureSource
         }
     }
 
-    public function rows(array $keys, bool $people, string $from, string $to, User $user): array
+    public function rows(array $keys, bool $people, array $periods, User $user): array
     {
-        $own = $this->utilization->of([$user->id], $from, $to)[$user->id];
+        return array_map(function (array $period) use ($keys, $user): array {
+            $own = $this->utilization->of([$user->id], ...$period)[$user->id];
 
-        return array_map(fn (string $key): array => ['figure' => $key, 'of' => ['person' => ['id' => $user->id, 'name' => $user->name]], 'currency' => null, 'value' => $own[self::FIGURES[$key][1]] ?? null, 'missing' => 0], $keys);
+            return array_map(fn (string $key): array => ['figure' => $key, 'of' => ['person' => ['id' => $user->id, 'name' => $user->name]], 'currency' => null, 'value' => $own[self::FIGURES[$key][1]] ?? null, 'missing' => 0], $keys);
+        }, $periods);
     }
 }
