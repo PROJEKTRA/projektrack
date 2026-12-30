@@ -444,7 +444,7 @@ Primjer: Demo d.o.o. je u prvom tromjesečju donio 10.000,00 BAM i koštao 4.460
 
 Izvještaj može dolaziti sam, na primjer sati prošle sedmice svakog ponedjeljka u 7:00.
 
-1. Otvorite **Izvještaji**, izaberite **Slanje e-poštom**, pa **Novi raspored**.
+1. Otvorite **Izvještaji kontrolinga**, izaberite **Slanje e-poštom**, pa **Novi raspored**.
 2. Izaberite izvještaj, period, kada se šalje i ko ga dobija. **Trećeg radnog dana u mjesecu** računa ponedjeljak do petka bez praznika, pa su i kasni unosi uključeni. Vrijeme je vrijeme firme.
 3. Sačuvajte. Spisak pokazuje sljedeće vrijeme, posljednje slanje i koliko osoba sada ne dobija ništa jer nema pravo.
 

@@ -446,7 +446,7 @@ Beispiel: Demo d.o.o. hat im ersten Quartal 10.000,00 BAM gebracht und 4.460,00 
 
 Ein Bericht kann von selbst kommen, zum Beispiel die Stunden der letzten Woche jeden Montag um 7:00.
 
-1. Öffnen Sie **Berichte**, wählen Sie **Per E-Mail senden** und dann **Neuer Zeitplan**.
+1. Öffnen Sie **Controlling-Berichte**, wählen Sie **Per E-Mail senden** und dann **Neuer Zeitplan**.
 2. Wählen Sie den Bericht, den Zeitraum, wann er kommt und wer ihn erhält. **Am dritten Arbeitstag des Monats** zählt Montag bis Freitag ohne Feiertage, damit späte Einträge dabei sind. Es gilt die Zeit der Firma.
 3. Speichern Sie. Die Liste zeigt das nächste Mal, das letzte Mal und wie viele zurzeit nichts erhalten, weil das Recht fehlt.
 
