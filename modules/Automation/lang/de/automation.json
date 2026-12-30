@@ -129,6 +129,7 @@
     "word.week.hours": "Stunden",
     "word.week.to": "Woche bis",
     "words": "Einsetzen:",
+    "words_customer": "Der Titel eines Vorgangs kann Worte eines Kunden enthalten. Bedenken Sie, wer liest, was diese Regel schreibt.",
     "validation.attributes.query": "Abfrage",
     "validation.attributes.steps": "Schritte",
     "validation.attributes.trigger": "Auslöser",

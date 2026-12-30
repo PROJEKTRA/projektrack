@@ -129,6 +129,7 @@
     "word.week.hours": "Hours",
     "word.week.to": "Week to",
     "words": "Fill in:",
+    "words_customer": "The title of a task can hold words of a customer. Think of who reads what this rule writes.",
     "validation.attributes.query": "query",
     "validation.attributes.steps": "steps",
     "validation.attributes.trigger": "trigger",

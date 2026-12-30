@@ -129,6 +129,7 @@
     "word.week.hours": "Heures",
     "word.week.to": "Semaine au",
     "words": "Insérer :",
+    "words_customer": "Le titre d’une tâche peut contenir des mots d’un client. Pensez à qui lit ce que cette règle écrit.",
     "validation.attributes.query": "requête",
     "validation.attributes.steps": "étapes",
     "validation.attributes.trigger": "déclencheur",
