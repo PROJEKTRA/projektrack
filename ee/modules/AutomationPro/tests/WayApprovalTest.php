@@ -117,7 +117,8 @@ it('refuses the way by hand, by the board, by several at once, by the API and by
     waySends($this->emir, 'GET', "/tasks/{$issue->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('issue.transitions', fn ($ways): bool => collect($ways)->firstWhere('key', 'approve')['approval'] === 'ask')->etc());
     waySends($this->emir, 'POST', "/tasks/{$issue->id}/approval", ['transition' => 'approve'])->assertSessionHasNoErrors();
     expect(Approval::query()->sole()->subject)->toBe('Approve: New switch');
-    // Not twice, and the first of two steps does not move it.
+    // Not twice, also long after the first click, and the first of two steps does not move it.
+    $this->travel(2)->minutes();
     waySends($this->emir, 'POST', "/tasks/{$issue->id}/approval", ['transition' => 'approve'])->assertSessionHasErrors('transition');
     wayYes($this->selma)->assertSessionHasNoErrors();
     expect($issue->refresh()->status)->toBe('assessed');
@@ -238,3 +239,16 @@ it('waits for the last approval the rule asks for, wherever it stands', function
     wayYes($this->tarik)->assertSessionHasNoErrors();
     expect($issue->refresh()->status)->toBe('approved');
 })->with(['inside of the yes' => true, 'as the next step' => false]);
+
+it('asks the people of the rule for this way, where each workflow has its own', function () {
+    $second = app(Definitions::class)->create('Second', 'change', $this->amra);
+    foreach ([[$second, $this->tarik], [$this->workflow, $this->selma]] as [$workflow, $who]) {
+        waySends($this->amra, 'POST', '/automation', ['name' => $workflow->id, 'project_id' => null, 'trigger' => 'automation_pro.way', 'on' => ['way' => "{$workflow->id}:approve"], 'query' => '', 'steps' => [
+            ['do' => 'automation_pro.approve', 'settings' => ['step' => '', 'asks' => '', 'who' => [$who->id], 'mode' => 'one', 'days' => '3', 'more' => [], 'subject' => 'x', 'then' => [], 'else' => []]],
+        ]])->assertSessionHasNoErrors();
+        waySends($this->amra, 'PUT', '/automation/'.Rule::query()->where('name', $workflow->id)->sole()->id.'/switch', ['enabled' => true])->assertSessionHasNoErrors();
+    }
+    $issue = wayChange();
+    waySends($this->emir, 'POST', "/tasks/{$issue->id}/approval", ['transition' => 'approve'])->assertSessionHasNoErrors();
+    expect(Approval::query()->sole()->votes->pluck('user_id')->all())->toBe([$this->selma->id]);
+});
