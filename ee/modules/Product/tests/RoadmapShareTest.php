@@ -5,10 +5,15 @@
  * Proprietary. Not part of the Community Edition.
  */
 
+use App\Models\Tenant;
+use App\Models\User;
+use App\Modules\TenantModules;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Sanctum\Sanctum;
+use Modules\Product\Domain\Goal;
 use Modules\Product\Domain\Initiative;
 use Modules\Product\Domain\RoadmapShare;
 
@@ -36,23 +41,31 @@ beforeEach(function () {
         return $url;
     };
     // The whole answer, not only what the page draws.
+    // What the page is made of, without tokens and names of files, which may hold any digits.
+    $this->columns = fn (string $url): string => json_encode($this->get($url)->assertOk()->inertiaProps('columns'), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     $this->open = fn (string $url): string => html_entity_decode((string) $this->get($url)->assertOk()->assertHeader('X-Robots-Tag')->getContent());
 });
 
 it('shows titles in now, next and later, and nothing else at first', function () {
-    $text = ($this->open)(($this->share)(['recipient' => 'weber@muster.example']));
+    $url = ($this->share)(['recipient' => 'weber@muster.example']);
+    expect(($this->columns)($url))->not->toContain('2027')->not->toContain('when')->not->toContain('state')->not->toContain('goal')->not->toContain('product');
+    $text = ($this->open)($url);
     expect($text)->toContain('Offline mode')->toContain('Faster search')->toContain('Barcode')->toContain('Export')->toContain('Primjer d.o.o.')
-        ->not->toContain('secret')->not->toContain('Secret')->not->toContain('2027')->not->toContain('Selma')->not->toContain('Order App')->not->toContain('Planned')->not->toContain('percent')->not->toContain('weber@');
+        ->not->toContain('secret')->not->toContain('Secret')->not->toContain('2027-0')->not->toContain('Selma')->not->toContain('Order App')->not->toContain('Planned')->not->toContain('percent')->not->toContain('weber@');
 });
 
 it('says the quarter without the day anywhere in the page', function () {
-    $text = ($this->open)(($this->share)(['dates' => 'quarter']));
-    expect($text)->toContain('second quarter 2027')->not->toContain('14')->not->toContain('2027-06')->not->toContain('06/');
+    $url = ($this->share)(['dates' => 'quarter']);
+    expect(($this->columns)($url))->toContain('second quarter 2027')->not->toContain('14')->not->toContain('03')->not->toContain('06');
+    expect(($this->open)($url))->not->toContain('2027-06')->not->toContain('06/14')->not->toContain('14/06')->not->toContain('14.06')->not->toContain('June');
 });
 
 it('shows days, state, product and goal when they are chosen', function () {
-    $text = ($this->open)(($this->share)(['dates' => 'day', 'states' => true, 'products' => true]));
-    expect($text)->toContain('Order App')->toContain('Planned')->toContain('14')->not->toContain('Selma');
+    $this->actingAs($this->selma)->post("/products/{$this->product->id}/goals", ['title' => 'Fewer calls'])->assertSessionHasNoErrors();
+    Initiative::query()->where('title', 'Export')->sole()->forceFill(['goal_id' => Goal::query()->sole()->id])->save();
+    $url = ($this->share)(['dates' => 'day', 'states' => true, 'products' => true, 'goals' => true]);
+    expect(($this->columns)($url))->toContain('Order App')->toContain('Planned')->toContain('14')->toContain('Fewer calls');
+    expect(($this->open)($url))->not->toContain('Selma');
 });
 
 it('follows the marks and the plan at the next visit', function () {
@@ -100,7 +113,34 @@ it('is for people with the right, and for apps with the scope', function () {
     $this->actingAs($mirza)->put("/products/{$this->product->id}/initiatives/{$entry->id}/outside", ['outside' => true])->assertForbidden();
     Sanctum::actingAs($this->selma, ['product:read', 'product:write']);
     $this->postJson($this->base)->assertForbidden();
-    expect(RoadmapShare::query()->count())->toBe(0);
+    $this->putJson("/api/v1/products/{$this->product->id}/initiatives/{$entry->id}/outside", ['outside' => true])->assertForbidden();
+    expect(RoadmapShare::query()->count())->toBe(0)->and($entry->refresh()->outside)->toBeFalse();
+    ($this->share)();
+    Sanctum::actingAs($this->selma, ['product:read', 'product:write']);
+    $this->deleteJson("{$this->base}/".RoadmapShare::query()->sole()->id)->assertForbidden();
+});
+
+it('shows nothing of it to another company, which can neither mark nor withdraw', function () {
+    $url = ($this->share)();
+    $share = RoadmapShare::query()->sole()->id;
+    $entry = Initiative::query()->where('title', 'Secret plan')->sole();
+    $other = Tenant::factory()->withDomain('other.test')->create();
+    $stranger = app(TenantContext::class)->run($other, function (): User {
+        foreach (['projects', 'work', 'product'] as $module) {
+            app(TenantModules::class)->enable($module);
+        }
+        app()->forgetScopedInstances();
+
+        return pdUser('Stranger', ['product.view', 'product.manage', 'product.roadmaps.share']);
+    });
+    app()->forgetScopedInstances();
+    $this->actingAs($stranger)->get('http://other.test/products/roadmap/shares')->assertInertia(fn (AssertableInertia $p) => $p->has('links', 0)->has('entries', 0));
+    $this->delete("http://other.test/products/roadmap/shares/{$share}")->assertNotFound();
+    $this->put("http://other.test/products/{$this->product->id}/initiatives/{$entry->id}/outside", ['outside' => true])->assertNotFound();
+    auth()->forgetGuards();
+    app()->forgetScopedInstances();
+    $this->get($url)->assertOk();
+    expect(DB::table('product_initiatives')->where('id', $entry->id)->value('outside'))->toBeFalsy();
 });
 
 it('makes no link when nothing is marked', function () {

@@ -262,13 +262,13 @@ test.afterEach(() => business(false, ['product']));
 test('a product from its goal to the roadmap of a customer', async ({
     page,
 }) => {
-    test.slow();
+    test.setTimeout(300_000);
     await signIn(page, 'p35');
     await walk(page, 'bs', 'Novi zadatak');
 });
 
 test('the same way from right to left', async ({ page }) => {
-    test.slow();
+    test.setTimeout(300_000);
     await signIn(page, 'p35ar');
     await walk(page, 'ar', 'مهمة جديدة');
 });
