@@ -84,6 +84,14 @@ it('reads HTML that is made to take minutes in no time, with all its words', fun
     'attributes without spaces' => ['<p>First &amp; last</p><div '.implode('/', array_map(fn (int $i): string => "a{$i}", range(1, 120_000))).'>Second</div>'],
 ]);
 
+it('reads a small mail that is made to take minutes in under two seconds', function (string $raw, string $words) {
+    $start = hrtime(true);
+    expect(WholeMail::read($raw)->text)->toBe($words)->and((hrtime(true) - $start) / 1e9)->toBeLessThan(2.0);
+})->with([
+    'scripts that never end' => fn (): array => [wmMail('<p>First</p>'.str_repeat('<script>', 124_000), ['Content-Type' => 'text/html']), 'First'],
+    'results that never end' => fn (): array => ['Authentication-Results: mx.example.net'.str_repeat(';', 130_000)."\r\n".str_repeat("Authentication-Results: x;\r\n", 5_000).wmMail(), 'Hello'],
+]);
+
 it('takes the plain words where a mail says the same twice, and every file beside them', function () {
     $alternative = wmParts('multipart/alternative', ["Content-Type: text/plain\r\n\r\nPlain words", "Content-Type: text/html\r\n\r\n<p>Other words</p>", "Content-Type: text/calendar; method=REQUEST\r\n\r\nBEGIN:VCALENDAR"], 'b2');
     $mail = WholeMail::read(wmMail('', ['Content-Type' => 'multipart/mixed; boundary="b1"']).implode('', array_map(fn (string $p): string => "--b1\r\n{$p}\r\n", [

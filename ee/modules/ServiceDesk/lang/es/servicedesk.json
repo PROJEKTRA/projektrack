@@ -432,6 +432,7 @@
     "portal.held.today": "llegó demasiado en 24 horas",
     "portal.held.type": "este tipo de archivo no se acepta",
     "portal.held.virus": "el antivirus encontró algo",
+    "portal.held.pixels": "una imagen con demasiados píxeles, o demasiadas imágenes grandes en un solo correo",
     "portal.held_title": "No incorporado",
     "portal.language": "Idioma",
     "portal.limit_messages": "Ha enviado muchos mensajes. El siguiente es posible a las {time}. Su texto se queda aquí.",

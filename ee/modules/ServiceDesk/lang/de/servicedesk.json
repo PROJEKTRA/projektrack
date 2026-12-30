@@ -432,6 +432,7 @@
     "portal.held.today": "in 24 Stunden kam zu viel an",
     "portal.held.type": "dieser Dateityp wird nicht angenommen",
     "portal.held.virus": "der Virenscanner hat etwas gefunden",
+    "portal.held.pixels": "ein Bild mit zu vielen Bildpunkten, oder zu viele große Bilder in einer Mail",
     "portal.held_title": "Nicht übernommen",
     "portal.language": "Sprache",
     "portal.limit_messages": "Sie haben viele Nachrichten gesendet. Die nächste ist um {time} möglich. Ihr Text bleibt hier stehen.",

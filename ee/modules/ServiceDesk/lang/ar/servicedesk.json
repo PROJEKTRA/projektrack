@@ -432,6 +432,7 @@
     "portal.held.today": "وصل الكثير خلال 24 ساعة",
     "portal.held.type": "هذا النوع من الملفات غير مقبول",
     "portal.held.virus": "وجد فاحص الفيروسات شيئًا",
+    "portal.held.pixels": "صورة بعدد كبير جدًا من البكسلات، أو صور كبيرة كثيرة في رسالة واحدة",
     "portal.held_title": "لم يُدرج",
     "portal.language": "اللغة",
     "portal.limit_messages": "أرسلت رسائل كثيرة. يمكن إرسال التالية في {time}. يبقى نصك هنا.",

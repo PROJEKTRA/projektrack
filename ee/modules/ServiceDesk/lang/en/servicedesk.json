@@ -432,6 +432,7 @@
     "portal.held.today": "too much arrived in 24 hours",
     "portal.held.type": "this type of file is not taken in",
     "portal.held.virus": "the virus scanner found something",
+    "portal.held.pixels": "a picture with too many pixels, or too many large pictures in one mail",
     "portal.held_title": "Did not come through",
     "portal.language": "Language",
     "portal.limit_messages": "You have sent many messages. The next one is possible at {time}. Your text stays here.",

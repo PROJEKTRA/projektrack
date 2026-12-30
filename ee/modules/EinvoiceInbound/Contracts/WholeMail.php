@@ -170,8 +170,9 @@ final class WholeMail
     private static function check(array $headers): array
     {
         $all = $headers['authentication-results'] ?? [];
-        $by = fn (string $line): string => strtolower(trim(explode(';', $line)[0]));
-        $said = strtolower(implode(' ', array_filter($all, fn (string $line): bool => $by($line) === $by($all[0]))));
+        $by = fn (string $line): string => strtolower(trim(explode(';', $line, 2)[0]));
+        $server = $by($all[0] ?? '');
+        $said = strtolower(implode(' ', array_filter($all, fn (string $line): bool => $by($line) === $server)));
         $said = (string) preg_replace('/\([^()]*\)/', ' ', $said);
         $of = fn (string $method): array => preg_match_all("/(?:^|[;\\s]){$method}\\s*=\\s*([a-z]{1,20})/", $said, $m) > 0 ? $m[1] : [];
         [$dmarc, $spf, $dkim] = [$of('dmarc'), $of('spf'), $of('dkim')];

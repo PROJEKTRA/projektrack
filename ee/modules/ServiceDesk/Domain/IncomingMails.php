@@ -38,10 +38,17 @@ final class IncomingMails
     /** Files of mails that wait, of all senders together in 24 hours. */
     private const int STRANGERS_MB = 200;
 
+    /** Points of a picture, and of all pictures of a mail: each is drawn anew, which takes 4 to 8 bytes and time for each point. */
+    private const int PHOTO = 25_000_000;
+
+    private const int PICTURE = 20_000_000;
+
+    private const int PICTURES = 75_000_000;
+
     /** Whether the virus scanner answers at all, asked once for each check. */
     private ?bool $scans = null;
 
-    public function __construct(private readonly Requests $requests, private readonly Senders $senders, private readonly Robot $robot, private readonly MessageFiles $files, private readonly FileStore $store, private readonly ContactDirectory $contacts, private readonly CompanyDirectory $companies, private readonly MailCare $care, private readonly AuditLog $audit, private readonly Limits $limits) {}
+    public function __construct(private readonly Requests $requests, private readonly Senders $senders, private readonly Robot $robot, private readonly MessageFiles $files, private readonly FileStore $store, private readonly ContactDirectory $contacts, private readonly CompanyDirectory $companies, private readonly MailCare $care, private readonly AuditLog $audit, private readonly Limits $limits, private readonly RequestMailboxes $mailboxes) {}
 
     /**
      * Takes one mail in.
@@ -57,7 +64,7 @@ final class IncomingMails
         try {
             $mail = WholeMail::read($raw ?? "{$head}\r\n\r\n");
             $key = WholeMail::fingerprint($raw ?? $head);
-            if (InboundMail::query()->where('mail_key', $key)->exists()) {
+            if (($raw !== null && $this->mailboxes->isTest($mailbox, $mail)) || InboundMail::query()->where('mail_key', $key)->exists()) {
                 $row->delete();
 
                 return true;
@@ -302,9 +309,17 @@ final class IncomingMails
         $room = $this->room($mail->from, $goes);
         $held = array_map(fn (string $name): array => ['name' => FileStore::safeName($name), 'why' => 'count'], $mail->more);
         $bytes = 0;
+        $points = 0;
         foreach ($mail->files as $file) {
             $size = strlen($file['content']);
-            $why = $bytes + $size > $room ? 'today' : $this->file($row, $file, $robot);
+            $picture = @getimagesizefromstring($file['content']);
+            $drawn = $picture === false ? 0 : $picture[0] * $picture[1];
+            $why = match (true) {
+                $bytes + $size > $room => 'today',
+                $picture !== false && ($drawn > ($picture[2] === IMAGETYPE_JPEG ? self::PHOTO : self::PICTURE) || $points + $drawn > self::PICTURES) => 'pixels',
+                default => $this->file($row, $file, $robot),
+            };
+            $points += $why === 'pixels' ? 0 : $drawn;
             if ($why === null) {
                 $bytes += $size;
             } else {

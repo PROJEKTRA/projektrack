@@ -80,13 +80,16 @@ final class Imap
             return null;
         }
 
-        return $this->command("UID FETCH {$uid} (BODY.PEEK[])", $limit)['literal'];
+        // The server may have said less than it holds: one byte more than the limit tells.
+        $mail = $this->command("UID FETCH {$uid} (BODY.PEEK[]<0.".($limit + 1).'>)', $limit)['literal'];
+
+        return $mail === null || strlen($mail) > $limit ? null : $mail;
     }
 
-    /** The lines above the text of a mail, for one that is too large to be read whole. */
+    /** The first lines above the text of a mail, for one that is too large to be read whole. */
     public function head(int $uid): ?string
     {
-        return $this->command("UID FETCH {$uid} (BODY.PEEK[HEADER])", 262_144)['literal'];
+        return $this->command("UID FETCH {$uid} (BODY.PEEK[HEADER]<0.262144>)", 262_144)['literal'];
     }
 
     /** When the server took the mail in; null when it does not say. What the mail itself says is only a claim. */

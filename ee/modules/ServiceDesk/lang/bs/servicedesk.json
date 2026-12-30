@@ -432,6 +432,7 @@
     "portal.held.today": "previše je stiglo u 24 sata",
     "portal.held.type": "ova vrsta datoteke se ne prima",
     "portal.held.virus": "skener virusa je nešto našao",
+    "portal.held.pixels": "slika s previše piksela ili previše velikih slika u jednom e-mailu",
     "portal.held_title": "Nije preuzeto",
     "portal.language": "Jezik",
     "portal.limit_messages": "Poslali ste mnogo poruka. Sljedeća je moguća u {time}. Vaš tekst ostaje ovdje.",
