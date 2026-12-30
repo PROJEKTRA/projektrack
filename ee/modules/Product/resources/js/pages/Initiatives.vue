@@ -8,6 +8,7 @@ import { Layers } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import InitiativeController from '@/actions/Modules/Product/Http/InitiativeController';
 import ProductController from '@/actions/Modules/Product/Http/ProductController';
+import AboutThing from '@/components/AboutThing.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/i18n/formats';
@@ -64,6 +65,7 @@ function restore(id: string): void {
 
     <div class="space-y-6 px-4 py-6">
         <ProductHead :product="product" current="initiatives">
+            <AboutThing thing="initiative" class="self-center" />
             <Button
                 v-if="editable && initiatives.length"
                 data-test="create-initiative"

@@ -9,12 +9,13 @@ Svaki posao ide istim putem. Ne treba vam uvijek sve: uzmite ono što vašem pos
 
 1. Dobiti posao: potencijalni klijent, klijent, kontakt, ponuda, potvrda narudžbe.
 2. Dogovoriti se: ugovor, cijena sata, budžet.
-3. Raditi: projekat, radni paket, zadatak, proizvod.
-4. Pomoći klijentu: zahtjev.
+3. Raditi: projekat, radni paket, zadatak, proizvod, inicijativa.
+4. Pomoći klijentu: zahtjev, rokovi servisa.
 5. Zapisati: radno vrijeme, trošak, odsustvo.
 6. Dokazati: servisni izvještaj, potvrda klijenta, otpremnica.
 7. Naplatiti: avans, faktura, storno, djelimični storno, opomena.
 8. Platiti drugima: ulazna faktura, dobavljač.
+9. Vidjeti kako je prošlo: prihodi, marža, ostvarena vrijednost.
 
 **Primjer:** Demo d.o.o. postavlja računarske mreže. Uzorak d.o.o. iz Zenice traži mrežu za novu kancelariju. Amra šalje ponudu, klijent je prihvata, a ona iz ponude pravi projekat s ugovorom. Emir radi i upisuje 20 sati. Amra ih odobrava i pravi servisni izvještaj, a zatim i fakturu na 1.872,00 KM. Uzorak d.o.o. je plati. Taj posao pratimo kroz cijelo uputstvo. Firme i ljudi su izmišljeni.
 
@@ -174,10 +175,23 @@ Svaki posao ide istim putem. Ne treba vam uvijek sve: uzmite ono što vašem pos
 
 **Primjer:** Mreža za Uzorak d.o.o. je projekat. Da Demo d.o.o. razvija vlastitu aplikaciju za nadzor mreža, ona bi bila proizvod.
 
+<!-- help: #initiative Product::Initiatives Product::Initiative Product::Goals Product::Releases Product::Release -->
+## Šta su inicijative?
+
+**Šta je to:** Inicijativa je veliki plan za proizvod, s poslom iz više projekata. Dio je izdanja Business.
+
+**Kada vam treba:** Kad više timova mjesecima radi na istom planu. Otvorite proizvod, pa **Inicijative**.
+
+**U čemu je razlika:** Cilj kaže šta proizvod treba postići, inicijativa šta za to radite, a izdanje šta izlazi zajedno i kojeg dana.
+
+**Šta slijedi:** Izaberite cilj kojem služi i dodajte epike i zadatke.
+
+**Primjer:** Aplikacija firme Demo d.o.o. ima cilj "Manje poziva". Inicijativa je "Narudžba bez poziva", a njen prvi dio izlazi s izdanjem 1.4.
+
 <!-- help: #request ServiceDesk::Requests ServiceDesk::Request ServiceDesk::Enter -->
 ## Šta je zahtjev?
 
-**Šta je to:** Zahtjev je ono što klijent traži od vas: pitanje, kvar ili želja. Dio je izdanja Business.
+**Šta je to:** Zahtjev je ono što klijent traži od vas: pitanje, kvar ili nešto što mu treba. Dio je izdanja Business.
 
 **Kada vam treba:** Kad se klijent javi i čeka odgovor. Šalje ga sam preko portala, ili ga vi upišete pod **Novi zahtjev** dok razgovarate telefonom.
 
@@ -186,6 +200,19 @@ Svaki posao ide istim putem. Ne treba vam uvijek sve: uzmite ono što vašem pos
 **Šta slijedi:** Preuzmite zahtjev i odgovorite klijentu. Vrijeme koje uz njega upišete ide na projekat.
 
 **Primjer:** Mjesec dana kasnije Lena javlja da jedan računar nema mrežu. To je zahtjev. Emir ga preuzima.
+
+<!-- help: #target ServiceDesk::Targets -->
+## Šta su rokovi servisa?
+
+**Šta je to:** Rok servisa kaže za koje vrijeme odgovarate na zahtjev i rješavate ga. Dio je izdanja Business.
+
+**Kada vam treba:** Kad klijentima obećate brzu pomoć. Pod **Vrijeme servisa** postavite rokove za sve klijente, jednog klijenta ili jedan ugovor.
+
+**U čemu je razlika:** Rok servisa teče od prijema zahtjeva, a rok zadatka je dan koji sami odredite.
+
+**Šta slijedi:** Prvo postavite radno vrijeme servisa, jer se vrijeme broji samo unutar njega.
+
+**Primjer:** Demo d.o.o. radi od ponedjeljka do petka, od 8:00 do 16:00, i odgovara u roku od jednog sata. Lena piše u petak u 15:30. Emir ima vremena do ponedjeljka u 8:30.
 
 <!-- help: #time Timesheets::Week Timesheets::Day -->
 ## Šta je radno vrijeme?
@@ -278,6 +305,19 @@ Svaki posao ide istim putem. Ne treba vam uvijek sve: uzmite ono što vašem pos
 
 **Primjer:** Lena otvara link, vidi 20 sati i odobrava izvještaj svojim imenom.
 
+<!-- help: #approval AutomationPro::Approvals AutomationPro::Approval -->
+## Šta su odobrenja?
+
+**Šta je to:** Kod odobrenja pravilo ili korak toka rada čeka dok neko ne kaže da ili ne. To je dio izdanja Business.
+
+**Kada vam treba:** Kad nešto ne smije izaći ili nastaviti dok to još neko ne pogleda. Pitanje stoji pod **Odobrenja**. Predani sati odobravaju se pod **Odobravanje vremena**.
+
+**U čemu je razlika:** Odobrenje pušta sljedeći korak u programu, a potvrdom klijenta klijent potvrđuje servisni izvještaj.
+
+**Šta slijedi:** Pročitajte šta će se desiti nakon potvrdnog odgovora, pa odobrite ili odbijte uz razlog.
+
+**Primjer:** Pravilo pripremi e-mail za Lenu. On odlazi tek kad Amra kaže da.
+
 <!-- help: #delivery Quotes::Quote -->
 ## Šta je otpremnica?
 
@@ -313,7 +353,7 @@ Svaki posao ide istim putem. Ne treba vam uvijek sve: uzmite ono što vašem pos
 
 **U čemu je razlika:** Servisni izvještaj nije faktura: on dokazuje šta je urađeno, a fakturom tražite novac za to.
 
-**Šta slijedi:** Pošaljite je klijentu, a kad novac stigne, evidentirajte uplatu.
+**Šta slijedi:** Pošaljite je klijentu, a kad novac stigne, evidentirajte uplatu. Upišite i **Broj fiskalnog računa**, može i poslije izdavanja.
 
 **Primjer:** 20 sati po 80,00 KM je 1.600,00 KM. S PDV-om od 272,00 KM to je 1.872,00 KM. Uzorak d.o.o. uplaćuje 1.872,00 KM i faktura je plaćena.
 
@@ -381,6 +421,45 @@ Svaki posao ide istim putem. Ne treba vam uvijek sve: uzmite ono što vašem pos
 **Šta slijedi:** Njegove račune vodite kao ulazne fakture.
 
 **Primjer:** Kablove za mrežu prodaje Proba d.o.o. Za Demo d.o.o. je to dobavljač.
+
+<!-- help: #revenue Controlling::Revenue Controlling::RevenueForecast -->
+## Šta su prihodi?
+
+**Šta je to:** Prihodi su ono što ste fakturisali u nekom periodu, bez PDV-a. Storna i djelimična storna se oduzimaju. Stranica je dio izdanja Business.
+
+**Kada vam treba:** Kad želite znati kakav je bio mjesec ili klijent. Otvorite **Prihodi**; **Očekivani prihodi** gledaju naredne mjesece.
+
+**U čemu je razlika:** Prihodi su ono što ste fakturisali, a uplata je novac koji je stigao. Očekivani prihodi još nisu fakturisani i mogu se promijeniti.
+
+**Šta slijedi:** Pogledajte šta je odobreno, a još nije fakturisano, i napravite fakture za to.
+
+**Primjer:** Faktura za Uzorak d.o.o. donosi 1.600,00 KM prihoda u mjesecu svog datuma.
+
+<!-- help: #margin Rates::Margin -->
+## Šta je marža?
+
+**Šta je to:** Marža je ono što ostane od vrijednosti rada kad se oduzme njegov trošak.
+
+**Kada vam treba:** Kad želite vidjeti da li se posao isplatio. Otvorite **Marža**. Kod fiksne cijene pogledajte stranicu projekta.
+
+**U čemu je razlika:** Prihodi dolaze iz faktura, a marža poredi vrijednost rada s njegovim troškom. Nije ni dobit: zakupnina, na primjer, nije u njoj.
+
+**Šta slijedi:** Ako na stranici piše "nije poznato", dodajte cijenu ili trošak koji nedostaje.
+
+**Primjer:** 20 sati vrijedi 1.600,00 KM. Ako jedan sat firmu Demo d.o.o. košta 45,00 KM, trošak je 900,00 KM, a marža 700,00 KM.
+
+<!-- help: #earned Controlling::EarnedValue -->
+## Šta je ostvarena vrijednost?
+
+**Šta je to:** Ostvarena vrijednost kaže koliki je dio plana urađen: planirani trošak pomnožen procentom završenosti. Dio je izdanja Business.
+
+**Kada vam treba:** Kod dužeg projekta, da na vrijeme vidite košta li rad više od plana. Otvorite projekat, pa **Ostvarena vrijednost i prognoza**.
+
+**U čemu je razlika:** Ostvarena vrijednost pokazuje napredak prema vašem planu, a prihodi ono što ste fakturisali.
+
+**Šta slijedi:** Kod radnih paketa redovno unosite procenat završenosti.
+
+**Primjer:** Nakon dva dana Emir je upisao 16 od 20 sati, a gotove su tri četvrtine mreže. To u planu vrijedi 15 sati: jedan sat manje nego što mu je trebalo.
 
 <!-- help: #role admin/Users admin/Roles -->
 ## Šta je uloga u firmi?

@@ -78,6 +78,7 @@ The glossary fixes product terms in English (string source language), Bosnian (d
 | Rounding rule | Pravilo zaokruživanja | Rundungsregel | Rule that rounds durations (for example up to 15 minutes) per tenant, customer or contract. | `timesheets` |
 | Submission | Predaja | Einreichung | The employee's act of handing in a week or month for approval. | `timesheets` |
 | Approval | Odobrenje | Freigabe | Confirmation by an authorized person that locks the approved items. | `approvals` |
+| Approvals (of a rule) | Odobrenja | Genehmigungen | Questions with which a rule or a step of a workflow waits for a yes or no. Not the customer sign-off of a service report and not the approval of hours. | `automation_pro` |
 | Correction entry | Korektivni unos | Korrekturbuchung | Traceable entry that corrects approved time without changing the original. | `timesheets` |
 | Period lock | Zaključavanje perioda | Periodensperre | Controller's monthly close that blocks new or changed bookings in that month. | `timesheets` |
 | Absence | Odsustvo | Abwesenheit | Time a person is not available: vacation, sick leave, training, travel, closure. | `absences` |
@@ -99,7 +100,7 @@ The glossary fixes product terms in English (string source language), Bosnian (d
 | Cost rate | Troškovna cijena sata | Kostensatz | Internal hourly cost of an employee or role, used for margin. | `rates` |
 | Price list | Cjenovnik | Preisliste | Set of rates and prices with a validity period. | `rates` |
 | Surcharge | Doplata | Zuschlag | Extra charge for weekend, holiday, night or on-call work, as percent or amount. | `rates` |
-| Contribution margin | Doprinos pokriću | Deckungsbeitrag | Revenue minus direct costs for a line, work package or project. | `controlling` |
+| Contribution margin | Marža (doprinos pokriću) | Deckungsbeitrag | Revenue minus direct costs for a line, work package or project. | `controlling` |
 | Service report | Servisni izvještaj | Leistungsnachweis | Document listing approved time for a period with totals, used for customer proof and invoicing. | `reports` |
 | Report preset | Unaprijed postavljeni izvještaj | Berichtsvorlage | Saved configuration (scope, period, columns, grouping) that generates a service report in one click. | `reports` |
 | Snapshot | Snimak stanja | Momentaufnahme | Frozen, hashed version of an approved report; changes create a new version. | `reports` |
@@ -155,8 +156,10 @@ The glossary fixes product terms in English (string source language), Bosnian (d
 | Term (en) | Bosnian (bs) | German (de) | Definition (en) | String component hint |
 |---|---|---|---|---|
 | Task (issue) | Zadatak | Vorgang | A unit of tracked work such as epic, story, task, bug or sub-task. | `tasks` |
-| Request (ticket) | Zahtjev | Anfrage | What a customer asks for: a question, a fault or a wish. Raised in the portal, by email or entered by the team, and handled in the service desk. | `servicedesk` |
+| Request (ticket) | Zahtjev | Anfrage | What a customer asks for: a question, a fault or something they need. A wish for a product is an idea. Raised in the portal, by email or entered by the team, and handled in the service desk. | `servicedesk` |
 | Product | Proizvod | Produkt | Something the tenant builds for a long time and in several projects. Not the goods it sells. | `product` |
+| Goal (of a product) | Cilj proizvoda | Ziel eines Produkts | What a product is to reach in a period. Its progress comes from the work of its initiatives. | `product` |
+| Initiatives | Inicijative | Initiativen | Large plans for a product with epics and tasks of several projects. An epic holds tasks of one project only. | `product` |
 | Board | Ploča | Board | Kanban or Scrum view of issues in columns by status. | `tasks` |
 | Backlog | Lista zadataka (backlog) | Backlog | Ranked list of work not yet planned into a sprint or release. | `tasks` |
 | Sprint | Sprint | Sprint | Time-boxed iteration with a committed set of issues. | `tasks` |
@@ -174,6 +177,7 @@ The glossary fixes product terms in English (string source language), Bosnian (d
 | Time of the team | Vrijeme tima | Zeit des Teams | The hours the people of a product have for a release until its planned day, beside the work that is open. A sum of the whole team, never of one person. | `product` |
 | Queue | Red čekanja | Warteschlange | Filtered list of tickets that a team works through. | `servicedesk` |
 | SLA | Ugovor o nivou usluge (SLA) | Service-Level-Vereinbarung (SLA) | Agreed response and resolution times per priority and contract, measured in business hours. | `sla` |
+| Targets (of the service desk) | Rokovi servisa | Zielzeiten | Within what time a request is answered and solved, by priority, for all customers, one customer or one contract. Counted only inside the hours of service. Not the due date of a task. | `servicedesk` |
 | Business-hour calendar | Kalendar radnih sati | Geschäftszeitenkalender | Working hours and holidays used to measure SLA time. | `sla` |
 | Escalation | Eskalacija | Eskalation | Action taken when an SLA threshold is reached or breached. | `sla` |
 | Canned response | Pripremljeni odgovor | Textbaustein | Reusable reply text for frequent questions. | `servicedesk` |
@@ -203,7 +207,7 @@ The glossary fixes product terms in English (string source language), Bosnian (d
 | Schedule (report by mail) | Raspored (izvještaj e-poštom) | Zeitplan (Bericht per E-Mail) | When a report comes by mail and to whom; made for each receiver with the own rights of that moment. Not a rule of the automation. | `controlling` |
 | Report (controlling) | Izvještaj kontrolinga | Controlling-Bericht | A fixed table of figures to take along as spreadsheet or PDF. Not the service report, which goes to a customer. | `controlling` |
 | Roadmap | Plan razvoja proizvoda | Roadmap | Time-based or Now / Next / Later view of goals, initiatives and releases. | `roadmap` |
-| Release | Izdanje verzije | Release | A dated version with scope and release notes. | `roadmap` |
+| Release | Izdanje | Release | A dated version with scope and release notes. | `roadmap` |
 | Space | Prostor | Bereich | Container of wiki pages with its own permissions. | `wiki` |
 
 ## AI (optional product feature, off by default)
