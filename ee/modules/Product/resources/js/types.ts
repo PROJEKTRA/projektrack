@@ -63,7 +63,7 @@ export type Release = {
     progress: Progress;
 };
 
-export type RoadmapRelease = Release & {
+export type RoadmapRelease = Omit<Release, 'progress'> & {
     product: Named & { color: string };
 };
 

@@ -29,9 +29,10 @@ final class Roadmap
 
     /**
      * @param  Filters  $filters
+     * @param  bool  $counted  whether releases come with their progress
      * @return array{initiatives: list<InitiativeRow>, releases: list<ReleaseRow>}
      */
-    public function read(array $filters, User $user): array
+    public function read(array $filters, User $user, bool $counted = true): array
     {
         $products = $this->products($filters);
         $state = $filters['state'] ?? null;
@@ -52,7 +53,7 @@ final class Roadmap
         if (! isset($filters['goal']) && ! isset($filters['person'])) {
             $marks = Release::query()->select(Release::LISTED)->whereIn('product_id', array_keys($products))->whereIn('state', array_map(fn (string $s): string => $s === 'done' ? 'released' : $s, $states))->orderByRaw('case when planned_on is null then 1 else 0 end')->orderBy('planned_on')->orderBy('id')->get()->groupBy('product_id');
             foreach ($marks as $id => $some) {
-                $releases = [...$releases, ...$this->releases->read($products[$id], array_values($some->all()), $user)];
+                $releases = [...$releases, ...$this->releases->read($products[$id], array_values($some->all()), $user, $counted)];
             }
         }
 

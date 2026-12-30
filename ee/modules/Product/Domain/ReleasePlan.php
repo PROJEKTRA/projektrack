@@ -21,7 +21,7 @@ use Modules\Work\Contracts\ProductTasks;
  * @phpstan-import-type Shown from Progress
  *
  * @phpstan-type Values array{name: string, version: string|null, description: string|null, state: string, starts_on: string|null, planned_on: string|null}
- * @phpstan-type Row array{id: string, product: array{id: string, name: string, color: string}, label: string, name: string, version: string|null, description: string|null, state: string, starts_on: string|null, planned_on: string|null, released_on: string|null, late: bool, days_late: int|null, progress: Shown}
+ * @phpstan-type Row array{id: string, product: array{id: string, name: string, color: string}, label: string, name: string, version: string|null, description: string|null, state: string, starts_on: string|null, planned_on: string|null, released_on: string|null, late: bool, days_late: int|null, progress: Shown|null}
  */
 final class ReleasePlan
 {
@@ -188,12 +188,13 @@ final class ReleasePlan
 
     /**
      * @param  list<Release>  $releases
+     * @param  bool  $counted  false where no progress is shown: counting reads every task
      * @return list<Row>
      */
-    public function read(Product $product, array $releases, User $user): array
+    public function read(Product $product, array $releases, User $user, bool $counted = true): array
     {
         // One that is out shows how it stood that day and is not counted again.
-        $figures = $this->figures->releases(array_values(array_map(fn (Release $r): string => $r->id, array_filter($releases, fn (Release $r): bool => $r->result === null))));
+        $figures = ! $counted ? [] : $this->figures->releases(array_values(array_map(fn (Release $r): string => $r->id, array_filter($releases, fn (Release $r): bool => $r->result === null))));
         $today = Access::today();
 
         return array_map(fn (Release $r): array => [
@@ -202,7 +203,7 @@ final class ReleasePlan
             'late' => $r->open() && $r->planned_on !== null && $r->planned_on->toDateString() < $today,
             'days_late' => $r->released_on === null || $r->planned_on === null ? null : (int) $r->planned_on->diffInDays($r->released_on),
             // Once it is out, it shows how it stood that day.
-            'progress' => $r->result === null ? $this->progress->of($product, $figures[$r->id] ?? [], $user) : $this->progress->read($r->result, $user),
+            'progress' => ! $counted ? null : ($r->result === null ? $this->progress->of($product, $figures[$r->id] ?? [], $user) : $this->progress->read($r->result, $user)),
         ], $releases);
     }
 }

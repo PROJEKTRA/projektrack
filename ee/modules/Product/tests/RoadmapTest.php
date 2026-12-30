@@ -118,3 +118,10 @@ it('has nothing yet: an empty roadmap', function () {
     $empty = pdProduct('Shop', 'SHO', []);
     $this->actingAs($this->selma)->get("/products/roadmap?product={$empty->id}")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('initiatives', [])->where('releases', []));
 });
+
+it('counts the progress of releases for an app, and not for the page that shows none', function () {
+    pdTask($this->app_, 'One', ['points' => '5', 'release_id' => pdRelease('1.4')->id]);
+    $this->actingAs($this->selma)->get('/products/roadmap')->assertInertia(fn (AssertableInertia $page) => $page->where('releases.0.progress', null)->etc());
+    Sanctum::actingAs($this->selma, ['product:read']);
+    $this->getJson('/api/v1/products/roadmap')->assertOk()->assertJsonPath('releases.0.progress.all', '5');
+});

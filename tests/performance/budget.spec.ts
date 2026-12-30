@@ -98,12 +98,10 @@ test('stays within the performance budget', async ({ page }) => {
     // The product with this project, and its release with the longest way.
     await page.goto('/products');
     const product = await page
-        .locator('a[href*="/products/"]')
-        .evaluateAll((all) =>
-            all
-                .map((a) => new URL((a as HTMLAnchorElement).href).pathname)
-                .find((path) => /^\/products\/[0-9a-z]{26}$/.test(path)),
-        );
+        .locator('a[href*="/products/"]', { hasText: 'Product 1' })
+        .first()
+        .getAttribute('href');
+    expect(product).toMatch(/^\/products\/[0-9a-z]{26}$/);
     await page.goto(`${product}/releases`);
     const release = await page
         .locator('a[href*="/releases/"]', { hasText: 'Release 0' })
