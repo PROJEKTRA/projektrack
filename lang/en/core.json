@@ -2282,6 +2282,7 @@
     "audit.action.auth.two_factor_replaced": "Two-factor authentication: authenticator app replaced",
     "audit.action.files.released": "File: released after the virus scan",
     "audit.action.bank.cash_sealed": "Cash book: month sealed",
+    "audit.action.projects.health_rules.changed": "Rules for the health of projects changed",
     "audit.action.projects.kickoff.ticked": "Start list of the project: item ticked",
     "audit.action.strings.overridden": "Text of the application: own wording saved",
     "audit.action.servicedesk.settings_changed": "Service desk: portal settings changed",

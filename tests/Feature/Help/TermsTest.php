@@ -81,7 +81,7 @@ it('names things as the program does, always in the same form', function (string
             expect($texts->has(html_entity_decode($word, ENT_QUOTES)))->toBeTrue("{$locale} {$id}: {$word}");
         }
     }
-})->with(['bs', 'en', 'de']);
+})->with(['bs', 'en', 'de'])->skip(fn (): bool => ! is_dir(base_path('ee/modules')), 'Needs the commercial editions');
 
 it('counts right in the one example of the guide, in every language', function () {
     $amounts = fn (string $locale): array => collect(terms($locale))->map(function (array $t): array {
@@ -117,4 +117,4 @@ it('has every thing of the guide in the glossary under the name of the program',
             expect($rows->contains(fn (array $row): bool => str_contains($row[$column] ?? '', $name)))->toBeTrue("{$thing} {$locale}: {$name}");
         }
     }
-});
+})->skip(fn (): bool => ! is_dir(base_path('ee/modules')), 'Needs the commercial editions');

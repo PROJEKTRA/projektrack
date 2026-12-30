@@ -2282,6 +2282,7 @@
     "audit.action.auth.two_factor_replaced": "Authentification à deux facteurs : changement d’application d’authentification",
     "audit.action.files.released": "Fichier : libération après l’analyse antivirus",
     "audit.action.bank.cash_sealed": "Livre de caisse : scellement du mois",
+    "audit.action.projects.health_rules.changed": "Règles de l’état des projets modifiées",
     "audit.action.projects.kickoff.ticked": "Liste de démarrage du projet : point coché",
     "audit.action.strings.overridden": "Texte de l’application : texte propre enregistré",
     "audit.action.servicedesk.settings_changed": "Centre de services : paramètres du portail modifiés",

@@ -137,7 +137,7 @@ it('keeps no line for a route that is not there, or that has its endpoint (S-187
 
     expect($left(PA_TWINS, fn (string $name): bool => paHasEndpoint($name)))->toBe([])
         ->and($left(PA_ONLY_PAGES, fn (string $name): bool => ! paHasEndpoint($name)))->toBe([]);
-});
+})->skip(fn (): bool => ! is_dir(base_path('ee/modules')), 'Needs the commercial editions');
 
 it('says that a body is required only when a field of it is (S-1873)', function () {
     $paths = app(OpenApiDocument::class)->build()['paths'];
