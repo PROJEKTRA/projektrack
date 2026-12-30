@@ -812,7 +812,6 @@ erDiagram
         string phone
         string position
         string locale
-        ulid portal_user_id
         datetime anonymized_at
         datetime deleted_at
     }
@@ -887,7 +886,7 @@ erDiagram
 | vat_id_validations | Unchangeable answers of public registers about the VAT number of a client (S-1799). | 0.25 |
 | tax_exemption_certificates | US sales tax exemption. | 1.0 |
 | addresses | Index `(tenant_id, owner_type, owner_id, kind)`. Address format per country rendered by locale data. | 0.9 |
-| contacts | Unique `(tenant_id, company_id, email_normalized)` when email present. `portal_user_id` soft link to `users` with `user_type` portal. | 0.9 |
+| contacts | Unique `(tenant_id, company_id, email_normalized)` when email present. An account of the portal is tied to a contact in `portal_accounts` (section 16). | 0.9 |
 | payment_terms | System terms (Net 15/30/45/60, due on receipt) use `name_string`. | 0.9 |
 | price_lists, price_list_items | Hourly rates are not here: they live in `rate_rules` with `price_list_id`. Items cover fixed items, materials and licenses. | 0.9 (hourly), 0.10 (items for quotes) |
 | crm_activities | Projection rebuilt from domain events; never authoritative. | 0.9 |
@@ -2792,27 +2791,17 @@ Built in 0.32 (S-1893 to S-1896, S-1970 to S-1994, ADR-0012), smaller than the t
 | service_mails | One mail to one address: kind, language, queued, sent or failed. |
 | service_mail_stops | Which mails an address does not want: of one request, of one kind, or all. |
 
-Target model:
+Target model. What is built differs where the table above says so. There is one service desk in a company, which hangs on no project, so there is no table `service_desks` (ADR-0012, point 4). The hour budget of a contract is an internal budget and no quota sold to the customer, so requests have no table of used quotas (ADR-0010).
 
 ```mermaid
 erDiagram
-    service_desks {
-        ulid id PK
-        ulid project_id
-        string portal_key
-        string name
-        ulid brand_profile_id
-        bool portal_enabled
-    }
     request_type_groups {
         ulid id PK
-        ulid service_desk_id FK
         string name_string
         int sort_order
     }
     request_types {
         ulid id PK
-        ulid service_desk_id FK
         ulid request_type_group_id FK
         string key
         ulid issue_type_id
@@ -2843,7 +2832,6 @@ erDiagram
     service_requests {
         ulid id PK
         ulid issue_id UK
-        ulid service_desk_id FK
         ulid request_type_id FK
         ulid requester_contact_id
         ulid company_id
@@ -2861,7 +2849,6 @@ erDiagram
     }
     queues {
         ulid id PK
-        ulid service_desk_id FK
         string name
         text filter_pql
         string assignment_strategy
@@ -2880,7 +2867,6 @@ erDiagram
     }
     canned_responses {
         ulid id PK
-        ulid service_desk_id FK
         string key
         bool is_shared
         ulid owner_id
@@ -2894,7 +2880,6 @@ erDiagram
     }
     inbound_mailboxes {
         ulid id PK
-        ulid service_desk_id FK
         string protocol
         string address
         enc config
@@ -2925,14 +2910,6 @@ erDiagram
         text comment
         datetime responded_at
     }
-    support_quota_consumptions {
-        ulid id PK
-        ulid contract_id
-        ulid service_request_id FK
-        ulid time_entry_id
-        string period_key
-        int minutes
-    }
     change_assessments {
         ulid id PK
         ulid service_request_id FK
@@ -2961,43 +2938,34 @@ erDiagram
         ulid service_request_id PK
     }
 
-    service_desks ||--o{ request_type_groups : organizes
-    service_desks ||--o{ request_types : offers
     request_type_groups ||--o{ request_types : groups
     request_types ||--o{ request_type_translations : "translated in"
     request_types ||--o{ request_type_fields : asks
     request_types ||--o{ request_type_visibility : "visible to"
     request_types ||--o{ service_requests : classifies
-    service_desks ||--o{ service_requests : receives
     service_requests ||--o{ request_participants : involves
-    service_desks ||--o{ queues : sorts
     queues ||--o| queue_assignment_state : rotates
-    service_desks ||--o{ canned_responses : provides
     canned_responses ||--o{ canned_response_translations : "translated in"
-    service_desks ||--o{ inbound_mailboxes : listens
     inbound_mailboxes ||--o{ inbound_messages : receives
     service_requests ||--o{ inbound_messages : threads
     service_requests ||--o| csat_surveys : surveys
     csat_surveys ||--o| csat_responses : answered
-    service_requests ||--o{ support_quota_consumptions : consumes
     service_requests ||--o| change_assessments : assesses
     request_types ||--o{ kb_deflections : deflects
     customer_assets ||--o{ asset_links : "linked to"
     service_requests ||--o{ asset_links : concerns
 ```
 
-A service request is an issue (Work module) plus a `service_requests` extension row, so boards, PQL, workflows and time booking work unchanged.
+A service request is a row in `service_requests` with an issue (Work module) beside it, so boards, PQL, workflows and time booking work unchanged. Without a project it waits without an issue (ADR-0012, point 5).
 
 | Table | Key constraints and indexes | First release |
 |---|---|---|
-| service_desks | Unique `(tenant_id, portal_key)`. | 1.1 |
 | request_types | `itil_process` = incident, service_request, problem, change, major_incident. | 1.1 |
 | request_type_visibility | Service catalog per customer; no rows = visible to all. | 1.1 |
 | service_requests | Unique `(issue_id)`; index `(tenant_id, company_id, resolved_at)`. | 1.1 |
 | queue_assignment_state | Row lock for round robin. | 1.1 |
 | inbound_messages | Unique `(inbound_mailbox_id, message_id_header)`: idempotent email ingestion. | 1.1 |
 | csat_surveys, csat_responses | One survey per resolved request. | 1.1 |
-| support_quota_consumptions | Index `(tenant_id, contract_id, period_key)`; fires quota-low events. | 1.1 |
 | change_assessments | CAB approval through the approval engine. | 1.1 |
 | kb_deflections | Requires Knowledge module (soft reference to pages). | 1.3 |
 | customer_assets, asset_links | Assets light. | 1.3 |
@@ -4016,10 +3984,10 @@ Modules never read or write another module's tables. They interact through:
 | CompanyCreated, CompanyUpdated | crm | licensing (license customer), crm_activities projection, search | 0.9 |
 | CompanyTaxStatusChanged | crm | invoices (tax preview for drafts), quotes | 0.9 |
 | ProjectCreated, ProjectStatusChanged | projects | time, work (default board), knowledge (space), automation, reporting | 0.9 |
-| ContractCreated, ContractChanged | projects | rates, service desk (quotas, SLA), invoices (recurring plans) | 0.9 |
+| ContractCreated, ContractChanged | projects | rates, service desk (targets), invoices (recurring plans) | 0.9 |
 | ContractBudgetThresholdReached | projects | notifications, automation, AI (risk alerts) | 0.9 |
 | WorkPackageMoved, WorkPackageClosed | projects | time (booking validation), gantt, reporting | 0.9 |
-| TimeEntryBooked, TimeEntryChanged | time | rates (valuation), reporting, service desk (quota), automation | 0.9 |
+| TimeEntryBooked, TimeEntryChanged | time | rates (valuation), reporting, service desk (hours used), automation | 0.9 |
 | TimesheetSubmitted | time | workflow/approvals, notifications, automation | 0.9 |
 | TimesheetApproved (TimeEntryApproved per entry) | time | rates (freeze valuation), service reports, invoices (billable pool), reporting | 0.9 |
 | TimesheetRejected | time | notifications | 0.9 |
@@ -4052,9 +4020,8 @@ Modules never read or write another module's tables. They interact through:
 | ApprovalRequested, ApprovalGranted, ApprovalRejected | workflow | originating module (time, absences, service desk, quotes, invoices), notifications, automation | 1.0 |
 | AutomationRuleFailed, AutomationLimitReached | automation | notifications (rule owner), audit | 1.0 |
 | SlaWarningReached, SlaBreached | sla (workflow) | automation (escalation), notifications, reporting | 1.1 |
-| ServiceRequestCreated, ServiceRequestResolved | servicedesk | automation, SLA, CSAT, AI (triage), support quota | 1.1 |
+| ServiceRequestCreated, ServiceRequestResolved | servicedesk | automation, SLA, CSAT, AI (triage) | 1.1 |
 | InboundEmailReceived | servicedesk | servicedesk (thread or create), automation | 1.1 |
-| SupportQuotaLow | servicedesk | notifications (account manager), automation | 1.1 |
 | CsatSubmitted | servicedesk | reporting, automation | 1.1 |
 | PagePublished, PageUpdated | knowledge | search, AI (summaries, answers index), service desk (deflection) | 1.3 |
 | product.idea_submitted, product.idea_answered (`Happened`) | product | notifications (requester feedback), automation | 1.2 |
