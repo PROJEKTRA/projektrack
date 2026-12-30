@@ -2688,6 +2688,8 @@
     "audit.action.product.idea_deleted": "Idee gelöscht",
     "doctor.sign_in_networks_proxy.title": "Eine Liste der Netze für die Anmeldung gilt nur mit einem genannten Proxy",
     "doctor.sign_in_networks_proxy.fix": "TRUSTED_PROXIES hält jeden, der anfragt, für einen Proxy. Ein Besucher kann also jede Adresse in die Kopfzeile schreiben und die Listen der Netze umgehen. Nennen Sie genau die Adresse Ihres Proxys, oder lassen Sie den Wert leer, wenn es keinen gibt.",
+    "audit.action.product.idea_outside": "Idee: Kunden gezeigt oder nicht mehr",
+    "audit.action.product.portal_changed": "Produkt: Ideen von Kunden geöffnet oder geschlossen",
     "users.days": "Erster und letzter Tag",
     "users.days_title": "Erster und letzter Tag von {name}",
     "users.days_description": "Die Arbeitsstunden zählen vom ersten bis zum letzten Tag, zum Beispiel in der Auslastung eines Sprints. Lassen Sie einen Tag leer, wenn er nicht bekannt ist. Das Konto bleibt offen; deaktivieren Sie es, wenn die Person geht. Die Person findet beide Tage im Export ihrer Daten.",

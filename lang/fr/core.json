@@ -2688,6 +2688,8 @@
     "audit.action.product.idea_deleted": "Idée supprimée",
     "doctor.sign_in_networks_proxy.title": "Une liste de réseaux de connexion ne vaut qu’avec un proxy nommé",
     "doctor.sign_in_networks_proxy.fix": "TRUSTED_PROXIES prend quiconque appelle pour un proxy : un visiteur peut écrire n’importe quelle adresse dans l’en-tête et contourner les listes de réseaux de connexion. Nommez exactement l’adresse de votre proxy, ou laissez vide s’il n’y en a pas.",
+    "audit.action.product.idea_outside": "Idée : montrée aux clients ou plus",
+    "audit.action.product.portal_changed": "Produit : idées des clients ouvertes ou fermées",
     "users.days": "Premier et dernier jour",
     "users.days_title": "Premier et dernier jour de {name}",
     "users.days_description": "Les heures de travail comptent du premier au dernier jour, par exemple dans la charge d'un sprint. Laissez un jour vide s'il n'est pas connu. Le compte reste ouvert ; désactivez-le quand la personne part. La personne trouve les deux jours dans l'export de ses données.",

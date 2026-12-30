@@ -16,10 +16,13 @@ use Modules\Product\Http\GoalApiController;
 use Modules\Product\Http\GoalController;
 use Modules\Product\Http\IdeaApiController;
 use Modules\Product\Http\IdeaController;
+use Modules\Product\Http\IdeaOutsideApiController;
+use Modules\Product\Http\IdeaOutsideController;
 use Modules\Product\Http\InitiativeApiController;
 use Modules\Product\Http\InitiativeController;
 use Modules\Product\Http\NotesApiController;
 use Modules\Product\Http\NotesController;
+use Modules\Product\Http\PortalIdeaController;
 use Modules\Product\Http\ProductApiController;
 use Modules\Product\Http\ProductController;
 use Modules\Product\Http\ReleaseApiController;
@@ -148,7 +151,13 @@ $ideas = [
     ['delete', '{product}/ideas/{idea}/files/{file}', 'detach', 'ideas.detach', $suggest],
 ];
 
+$outside = [
+    ['put', '{product}/portal', 'portal', 'ideas.portal', $decide, ['scope' => 'share', 'ending' => true]],
+    ['put', '{product}/ideas/{idea}/outside', 'mark', 'ideas.outside', $decide, ['scope' => 'share', 'ending' => true]],
+];
+
 $pages = [
+    [IdeaOutsideController::class, IdeaOutsideApiController::class, $outside],
     [RoadmapShareController::class, RoadmapShareApiController::class, $shares],
     [RoadmapController::class, RoadmapApiController::class, $roadmap],
     [BacklogController::class, BacklogApiController::class, $backlog],
@@ -172,6 +181,15 @@ Route::middleware(['web', 'auth', 'verified'])->prefix('products')->name('produc
                 ->middleware([isset($special['ending']) ? 'module:product,ending' : 'module:product', "permission:{$right}", ...$special['also'] ?? []])->name($name);
         }
     }
+});
+
+// In the portal of customers (S-2071): accounts of the portal reach no endpoint, so these pages have none.
+Route::middleware(['web', 'auth', 'module:servicedesk', 'module:product', 'portal.staff', 'access:portal'])->prefix('portal/ideas')->name('portal.ideas.')->controller(PortalIdeaController::class)->whereUlid(['idea'])->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::post('/', 'store')->middleware('throttle:60,1')->name('store');
+    Route::get('{idea}', 'show')->name('show');
+    Route::post('{idea}/vote', 'vote')->middleware('throttle:60,1')->name('vote');
+    Route::delete('{idea}/vote', 'unvote')->middleware('throttle:60,1')->name('unvote');
 });
 
 Route::prefix('api/v1/products')->name('api.v1.product.')

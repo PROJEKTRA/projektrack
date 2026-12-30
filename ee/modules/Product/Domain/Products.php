@@ -141,11 +141,21 @@ final class Products
 
     /**
      * @param  list<string>  $ids
-     * @return list<string> products with an entry that is shown outside
+     * @return list<string> products with an entry that is shown outside, and those whose name customers read in the portal
      */
     public static function outside(array $ids): array
     {
-        return Lists::strings(Initiative::query()->whereIn('product_id', $ids)->where('outside', true)->distinct()->pluck('product_id'));
+        return array_values(array_unique(Lists::strings([...Initiative::query()->whereIn('product_id', $ids)->where('outside', true)->distinct()->pluck('product_id'), ...Product::query()->whereIn('id', $ids)->where('portal_open', true)->pluck('id')])));
+    }
+
+    /** Whether customers send ideas for it in the portal, and whether they see how many voted (S-2071). */
+    public function portal(Product $product, bool $open, bool $votes, User $actor): void
+    {
+        $product->fill(['portal_open' => $open, 'portal_votes' => $votes]);
+        if ($product->isDirty()) {
+            $product->save();
+            $this->audit->record('product.portal_changed', $product, ['key' => $product->key, 'open' => $open ? 'yes' : 'no', 'votes' => $votes ? 'yes' : 'no'], $actor);
+        }
     }
 
     private function taken(): never

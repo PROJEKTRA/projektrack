@@ -4,12 +4,12 @@
 |---|---|
 | Module key | `product` |
 | Edition | Business |
-| Version of this model | 2 |
+| Version of this model | 3 |
 | Last updated | 30.12.2026 |
 | Authors | backend-engineer |
 | Independent reviewer | security-engineer: review of version 1 done on 30.12.2026 (6 medium, 7 low, repaired); retest open |
 | Status | Draft |
-| Related ADRs and stories | ADR-0003, ADR-0014, S-1937, S-1941, S-1942, S-2065, S-2072, S-2073 |
+| Related ADRs and stories | ADR-0003, ADR-0014, S-1937, S-1941, S-1942, S-2065, S-2071, S-2072, S-2073 |
 
 Rules: synthetic examples only; every threat has an owner, a mitigation and a test or review gate that verifies it. Open high risks block the milestone.
 
@@ -18,8 +18,9 @@ Rules: synthetic examples only; every threat has an owner, a mitigation and a te
 ## 1. Scope and assets
 
 - What the module does: a company plans products over several projects: goals, initiatives, releases, a backlog, notes of a release and ideas. A roadmap can be shown to somebody outside by a link, and an answer to an idea can go to contacts of customers by mail.
+- Customers send ideas in the portal and follow them there, and read ideas that are marked for all customers.
 - In scope: `ee/modules/Product`, its use of shared links, of the contacts of customers and of the contracts of the module Work.
-- Out of scope: shared links in general (model Quotes), tasks and their projects (model Work), AI in general (model AI), ideas in the portal of customers (S-2071, not built).
+- Out of scope: shared links in general (model Quotes), tasks and their projects (model Work), AI in general (model AI), the portal itself, its accounts and requests (model Service desk).
 
 | Asset | Classification | Why it matters |
 |---|---|---|
@@ -40,7 +41,7 @@ Rules: synthetic examples only; every threat has an owner, a mitigation and a te
 | `product.manage` | Medium | Write the plan; what stands outside only together with `product.roadmaps.share` |
 | `product.roadmaps.share` | Medium, reaches outside | Mark entries for outside, make and withdraw links |
 | API client | Medium, bound by scopes | `/api/v1/products`, scopes `product:read`, `product:write`, `product:share` for what leaves the company, `crm:read` for names of customers and `ai:write` for proposals |
-| Account of a customer | Low | None: the module has no page and no endpoint for it |
+| Account of a customer | Low | `/portal/ideas`: read, send an idea, vote. No endpoint of the API and no other page |
 
 ## 3. Data flow
 
@@ -49,7 +50,7 @@ Trust boundaries:
 1. Browser or app to the instance: session or token, right and scope on every route.
 2. Company to company: every table has `tenant_id`, a scope on every query and composite foreign keys.
 3. Product to project: tasks are read only through the contracts of the module Work, which leave out what the person may not open.
-4. Instance to a customer: the page behind a link, and a mail with an answer. Both are made from a list of what may be in them, never by leaving something out of a full record.
+4. Instance to a customer: the page behind a link, a mail with an answer, and the pages of ideas in the portal. All are made from a list of what may be in them, never by leaving something out of a full record.
 
 ## 4. Threats
 
@@ -76,10 +77,17 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I. The own
 | I-11 | Information disclosure | A link cannot be ended because the license is over. | 2 | 2 | 4 | Withdrawing and unmarking need no license; making and marking do. The same for links to reports for approval. | `RoadmapShareTest`, `SignoffTest`: without a license | Mitigated |
 | I-12 | Information disclosure | The link of a closed product goes on showing it. | 2 | 1 | 2 | Only active products are shown, and no link is made to a closed one. | `RoadmapShareTest`: a product that was closed | Mitigated |
 | I-13 | Information disclosure | The time of a team for a release tells that one person is away: by a share set to 0 or 50, or in a team of two. | 2 | 2 | 4 | Absences are taken as one share of the whole team and from everybody alike, so setting the time of a person changes only the usual hours. No figure with fewer than two people besides the reader. Names and shares only for who manages the product, of projects they may open. | `ReleaseTimeTest`: tells nobody who is away | Mitigated |
+| I-14 | Information disclosure | A customer reads of another one in the portal: its name, words, files, who voted, or that an idea exists. | 3 | 3 | 9 | Every query starts from the customers of the visitor. An idea of others is there only when it is marked and its product is open; title for outside, state, answer and own vote are put together field by field. Everything else is 404. The number of votes only where the product shows it, and the list is in the order of time, not of votes. | `PortalIdeaTest`: two contacts of one customer and one of another in each test; the whole answer is searched for names, text, files, note and ids | Mitigated |
+| I-15 | Information disclosure | An idea of the team is shown to a customer because staff named this customer on it. | 2 | 3 | 6 | Whose idea it is comes only from sending it in the portal, in a column of its own that no form of the team sets. | `PortalIdeaTest`: where staff named the customer | Mitigated |
+| I-16 | Information disclosure | The answer to one customer holds a name and goes to all when the idea is marked. | 2 | 2 | 4 | The window for marking shows title, state and answer as they will be read and asks for names; the title is not proposed from the inner one. Marking can be taken back at once, without a license too. | Review of the page; `PortalIdeaTest`: taken back | Mitigated |
+| I-17 | Information disclosure | A person of the company who may not see customers learns from the author of an idea or from its history who the customer is. | 2 | 2 | 4 | Accounts of customers are not named: "A customer" stands there. The name comes with the right to see customers. | `PortalIdeaTest`: the whole answer for Emir | Mitigated |
+| I-18 | Information disclosure | A mail with the answer, or what a contact is handed out about themselves, holds the words of another customer. | 2 | 3 | 6 | The title of a mail is chosen by who gets it and kept with the mail: the inner one only for the customer who sent the idea or whom the team named on its own idea, else the title for outside, else no mail. The same for both exports. | `PortalIdeaTest`: never mails them the words of another customer | Mitigated |
 | D-01 | Denial of service | A release with a long history makes the picture of its days slow or holds its row for long. | 2 | 1 | 2 | At most 400 days and 5,000 tasks; only what an event touches is counted anew, outside of the transaction; plain rows; the days of a release that is out are kept, not counted again and not read in lists. | `BurnTest`: 400 days, a big release in time, days in a list; performance budget | Mitigated |
 | D-02 | Denial of service | An answer mails hundreds of contacts by mistake, or the same answer again and again. | 2 | 2 | 4 | The people are shown before sending; who has this answer already does not get it again; 20 decisions a minute at most; the limit of mails of the company counts; the policy for outside addresses is asked again when the mail leaves. | `IdeaAnswerTest`: the same answer once, without an end, a mail that waited | Mitigated |
+| D-03 | Denial of service | One account floods a product with ideas or votes. | 2 | 1 | 2 | 10 ideas an hour for an account, counted while its row is locked; 60 requests a minute; one vote for each account. No files can be sent (BL-269). | `PortalIdeaTest`: the eleventh | Mitigated |
 | E-01 | Elevation of privilege | Turning an idea into work makes a task in a project the person may not write in. | 2 | 2 | 4 | The module Work checks its own right in the project; nothing is made when it refuses, and the idea stays as it was. | `IdeaWorkTest`: no right in the project; cannot open what it became | Mitigated |
-| E-02 | Elevation of privilege | An account of a customer reaches the plan. | 1 | 3 | 3 | The core keeps such accounts out of every page and endpoint of the module. | `ProductTest`: an account of a customer | Mitigated |
+| E-02 | Elevation of privilege | An account of a customer reaches the plan. | 1 | 3 | 3 | The core keeps such accounts out of every page and endpoint that is not marked for them; of this module only the five routes of `/portal/ideas` are. | `ProductTest`: an account of a customer; `PortalGateTest` | Mitigated |
+| E-03 | Elevation of privilege | Somebody of the company looks as a contact and votes or writes in their name. | 1 | 2 | 2 | The preview of the core refuses every change, and the page asks once more whether the account itself is there. Reading takes the own right to see products. | `PortalIdeaTest`: who looks as a contact | Mitigated |
 
 ## 5. Invisible by default
 
@@ -100,6 +108,8 @@ Making sentences for notes sends the text in the field and the language, nothing
 | Text a person writes into a title can name a customer | No software can tell; the preview shows the page before the link is made. | Open: product-owner | 31.03.2027 |
 | The title of a task without the label for inside can get into notes for customers | No software can tell what a title gives away; the page asks to read the draft, and only a person publishes. | Open: product-owner | 31.03.2027 |
 | In a small team the sum of a short period can show that somebody is away, not who | Sprints show the same sum of the team. | Open: product-owner | 31.03.2027 |
+| Everybody of a customer with access to the portal reads the ideas of this customer, also who sees only the own requests | The story says so, and the form tells the writer before sending. | Open: product-owner | 31.03.2027 |
+| Every customer with access reads the name of a product that is open for ideas | The window says so. Choosing customers is BL-270. | Open: product-owner | 31.03.2027 |
 | Every product is open to all who have `product.view` until S-2060 | Said in the plan of the release. | Open: product-owner | 31.03.2027 |
 
 ## 8. Change log
@@ -108,3 +118,4 @@ Making sentences for notes sends the text in the field and the language, nothing
 |---|---|---|---|
 | 1 | 29.12.2026 | Initial model | security-engineer, 30.12.2026 |
 | 2 | 30.12.2026 | Repairs of the review: who changes what stands outside, reports and ends of links, scopes for customers and AI, answers once, limits; tests named as proof instead of a review | open |
+| 3 | 30.12.2026 | Ideas in the portal (S-2071): I-14 to I-18, D-03, E-02, E-03 and two residual risks | open |

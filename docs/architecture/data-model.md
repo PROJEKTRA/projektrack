@@ -3382,10 +3382,15 @@ erDiagram
         text internal_note
         ulid issue_id
         ulid initiative_id
+        ulid company_id
+        boolean outside
+        string outside_title
     }
     product_idea_votes {
         ulid idea_id FK
         ulid user_id
+        ulid company_id
+        ulid contact_id
     }
     product_idea_requests {
         ulid idea_id FK
@@ -3419,7 +3424,7 @@ erDiagram
 | product_initiative_items, product_backlog_items | Unique `(tenant_id, issue_id)`: a task is in one initiative and in one order at most. | 0.35 |
 | product_releases | Sums of a release that is out are kept in `result`, by project. `shares` holds the percent of the time people have for it, only where it is not 100. | 0.35 |
 | product_release_notes | One row per version; the draft has no version. A published version does not change. | 0.35 |
-| product_ideas, product_idea_votes, product_idea_requests | Unique `(idea_id, user_id)`; public answer and internal note are two columns. Votes of contacts come with S-2071. | 0.35 |
+| product_ideas, product_idea_votes, product_idea_requests | Unique `(idea_id, user_id)`; public answer and internal note are two columns. `company_id` of an idea is set only when a customer sent it from the portal; votes of the portal keep customer and contact. `outside` and `outside_title` are what all customers read (S-2071). | 0.35 |
 | product_events | History of initiatives, releases and ideas. | 0.35 |
 | product_roadmap_shares | What a shared link shows (S-1937); the link itself is one of the core. | 0.35 |
 | scores (RICE, WSJF, MoSCoW, value and effort) | Planned with S-1940. | open |

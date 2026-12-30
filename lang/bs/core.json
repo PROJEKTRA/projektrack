@@ -2688,6 +2688,8 @@
     "audit.action.product.idea_deleted": "Ideja obrisana",
     "doctor.sign_in_networks_proxy.title": "Lista mreža za prijavu važi samo s imenovanim proxyjem",
     "doctor.sign_in_networks_proxy.fix": "TRUSTED_PROXIES svakoga ko se javi smatra proxyjem, pa posjetilac može u zaglavlje upisati bilo koju adresu i zaobići liste mreža za prijavu. Navedite baš adresu svog proxyja ili ostavite prazno ako ga nema.",
+    "audit.action.product.idea_outside": "Ideja: prikazana klijentima ili više ne",
+    "audit.action.product.portal_changed": "Proizvod: ideje klijenata otvorene ili zatvorene",
     "users.days": "Prvi i posljednji dan",
     "users.days_title": "Prvi i posljednji dan: {name}",
     "users.days_description": "Radni sati se računaju od prvog do posljednjeg dana, na primjer u opterećenju sprinta. Ostavite dan praznim ako nije poznat. Račun ostaje otvoren; deaktivirajte ga kada osoba ode. Osoba oba dana nalazi u izvozu svojih podataka.",

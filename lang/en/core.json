@@ -2688,6 +2688,8 @@
     "audit.action.product.idea_deleted": "Idea deleted",
     "doctor.sign_in_networks_proxy.title": "A list of sign-in networks counts only with a proxy that is named",
     "doctor.sign_in_networks_proxy.fix": "TRUSTED_PROXIES takes everybody who calls for a proxy, so a visitor can write any address into the header and get around the lists of sign-in networks. Name exactly the address of your proxy, or leave it empty when there is none.",
+    "audit.action.product.idea_outside": "Idea: shown to customers or not any more",
+    "audit.action.product.portal_changed": "Product: ideas from customers opened or closed",
     "users.days": "First and last day",
     "users.days_title": "First and last day of {name}",
     "users.days_description": "Hours to work are counted from the first to the last day, for example in the load of a sprint. Leave a day empty when it is not known. The account stays open; deactivate it when the person leaves. The person finds both days in the export of their data.",

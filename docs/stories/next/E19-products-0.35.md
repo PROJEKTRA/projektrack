@@ -1105,6 +1105,8 @@ Scenario: No ideas yet
 
 Security review: separate review with the portal; two customers of the same company in each test, texts from outside, uploads, limits.
 
+Built: whose idea it is comes only from sending it in the portal, never from a customer the team names on it. Everybody of the customer with access reads it, and the form says so before sending. Words of a customer are changed by nobody. The customer counts as one who asked, also with a vote. Nothing is mailed by itself: the state is read in the portal, and Selma chooses who gets a mail as in S-2072. Files (BL-269), chosen customers (BL-270) and ideas that sound alike (BL-271) are open.
+
 ## S-2072 Answer an idea and tell everybody who asked for it
 
 Persona: Selma, who wants to close the circle.
