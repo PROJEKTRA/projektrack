@@ -15,12 +15,15 @@ export type ReplyDraft = {
     say: string;
     busy: boolean;
     error: string | null;
+    /** The last one, while it stands below the reply or is part of it. */
     draft: Draft | null;
-    /** Its words are part of the reply. */
-    taken: boolean;
+    /** The requests of the drafts whose words are part of the reply. */
+    used: string[];
     ask: () => Promise<void>;
     take: () => void;
-    /** Tells the log what became of the draft, and forgets it. */
+    /** The draft below is not wanted; those in the reply stay. */
+    drop: () => void;
+    /** Tells the log what became of the drafts, and forgets them. */
     settle: (sent: boolean) => void;
     /** The page is gone: an answer that comes later was not used. */
     leave: () => void;
@@ -41,9 +44,9 @@ export function useReplyDraft(
         busy: false,
         error: null,
         draft: null,
-        taken: false,
+        used: [],
         async ask() {
-            state.settle(false);
+            state.drop();
             state.busy = true;
             state.error = null;
             const result = await requestJson<Draft>(
@@ -76,16 +79,23 @@ export function useReplyDraft(
                 form.body = [form.body.trimEnd(), state.draft.text]
                     .filter((part) => part !== '')
                     .join('\n\n');
-                state.taken = true;
+                state.used.push(state.draft.request);
             }
         },
-        settle(sent) {
-            if (state.draft) {
-                decideAi(state.draft.request, sent && state.taken);
+        drop() {
+            if (state.draft && !state.used.includes(state.draft.request)) {
+                decideAi(state.draft.request, false);
             }
 
             state.draft = null;
-            state.taken = false;
+        },
+        settle(sent) {
+            for (const used of state.used) {
+                decideAi(used, sent);
+            }
+
+            state.drop();
+            state.used = [];
         },
         leave() {
             gone = true;
@@ -97,7 +107,7 @@ export function useReplyDraft(
     watch(
         () => form.body,
         (body) => {
-            if (state.taken && body.trim() === '') {
+            if (state.used.length > 0 && body.trim() === '') {
                 state.settle(false);
             }
         },

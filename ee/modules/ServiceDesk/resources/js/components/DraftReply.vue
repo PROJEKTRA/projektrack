@@ -45,11 +45,19 @@ const emit = defineEmits<{ say: [text: string] }>();
         <p v-if="drafting.error" class="text-sm text-destructive" role="alert">
             {{ drafting.error }}
         </p>
+        <p
+            v-if="drafting.used.length > 0"
+            class="text-sm font-medium"
+            role="status"
+        >
+            {{ $t('servicedesk:draft.mark') }}
+        </p>
         <template v-if="drafting.draft">
-            <p v-if="drafting.taken" class="text-sm font-medium" role="status">
-                {{ $t('servicedesk:draft.mark') }}
-            </p>
-            <div v-else class="space-y-2" role="status">
+            <div
+                v-if="!drafting.used.includes(drafting.draft.request)"
+                class="space-y-2"
+                role="status"
+            >
                 <p class="text-sm">{{ $t('servicedesk:draft.below') }}</p>
                 <p
                     class="rounded-lg bg-muted p-3 text-sm break-words whitespace-pre-wrap"
@@ -70,7 +78,7 @@ const emit = defineEmits<{ say: [text: string] }>();
                         type="button"
                         size="sm"
                         variant="ghost"
-                        @click="drafting.settle(false)"
+                        @click="drafting.drop"
                         >{{ $t('servicedesk:draft.drop') }}</Button
                     >
                 </div>

@@ -55,6 +55,27 @@ it('leaves the words of the person alone until they take the draft', async () =>
     expect(decideAi).toHaveBeenLastCalledWith('a1', true);
 });
 
+it('counts a draft whose words stay in the reply as used, also after another one', async () => {
+    const form = reactive({ body: '' });
+    const draft = useReplyDraft('r1', form);
+    await draft.ask();
+    requestJson.mockResolvedValueOnce({
+        ok: true,
+        data: { ...answer.data, request: 'a2' },
+    });
+    await draft.ask();
+    expect(decideAi).not.toHaveBeenCalled();
+    draft.settle(true);
+    expect(decideAi.mock.calls).toEqual([
+        ['a1', true],
+        ['a2', false],
+    ]);
+    // Without its words nothing is left to decide.
+    decideAi.mockReset();
+    form.body = '';
+    expect(decideAi).not.toHaveBeenCalled();
+});
+
 it('says why there is none, and forgets an answer that comes too late', async () => {
     const form = reactive({ body: '' });
     const draft = useReplyDraft('r1', form);

@@ -182,6 +182,8 @@ class DeskController extends Controller
     public static function drafted(Request $request, string $item, RequestReader $reader, ReplyDraft $draft, User $user): array
     {
         $model = $reader->find($item, $user);
+        // Switched off or without a provider it says why; without the right there is nothing to say.
+        abort_unless($user->can('ai.use'), 403);
         $request->validate(['say' => ['required', 'string', 'max:2000']]);
 
         return $draft->write($model, $request->string('say')->trim()->toString(), $user);

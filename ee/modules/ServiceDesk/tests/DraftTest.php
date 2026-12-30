@@ -109,7 +109,7 @@ it('is only for who may use AI, write to customers and see the request', functio
     $stranger = deskOnly('Mia Elsewhere', 'servicedesk.view_queues', 'servicedesk.agent', 'servicedesk.reply_public', 'ai.use');
     deskJoin($plain, Project::query()->findOrFail($this->request->project_id));
     $this->actingAs($plain);
-    ($this->ask)()->assertJsonValidationErrors('ai');
+    ($this->ask)()->assertForbidden();
     $this->get("/service-desk/requests/{$this->request->id}")->assertInertia(fn ($p) => $p->where('request.may.draft', false));
     $this->actingAs($stranger);
     ($this->ask)()->assertNotFound();
@@ -129,5 +129,9 @@ it('does the same for a program with the scope of AI', function () {
     Sanctum::actingAs($this->selma, ['servicedesk:read', 'servicedesk:write']);
     $this->postJson($at, ['say' => 'Tomorrow'])->assertForbidden();
     Sanctum::actingAs($this->selma, ['servicedesk:read', 'ai:write']);
+    // Nobody known asked: the language of the company, not the one of the agent.
+    $this->request->update(['contact_id' => null, 'requester_id' => null]);
+    app(TenantContext::class)->current()->update(['default_locale' => 'bs']);
     $this->postJson($at, ['say' => 'Tomorrow'])->assertOk()->assertJsonPath('text', 'Die Kartusche kommt morgen.');
+    Http::assertSent(fn (Request $r): bool => str_contains((string) json_encode($r->data()), '(bs)'));
 });

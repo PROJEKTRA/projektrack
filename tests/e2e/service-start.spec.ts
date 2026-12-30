@@ -95,7 +95,22 @@ test('the first day leads to a sample, and AI drafts a reply that a person sends
         'Moje riječi',
     );
 
+    // From right to left.
+    const request = page.url();
+    await page.goto('/settings/profile');
+    await page.locator('select[name="locale"]').selectOption('ar');
+    await page.getByTestId('update-profile-button').click();
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    await page.goto(request);
+    await page.getByTestId('reply').click();
+    await page.locator('[name="say"]').fill('nova kaseta sutra');
+    await page.getByTestId('ask-draft').click();
+    await expect(reply).toHaveValue(DRAFT);
+    await fits(page, 'rtl-draft');
+
     await page.goto('/service-desk');
+    await expect(page.getByTestId('desk-start')).toBeVisible();
+    await fits(page, 'rtl-start');
     page.on('dialog', (dialog) => void dialog.accept());
     await page.getByTestId('remove-sample').click();
     await expect(page.getByTestId('add-sample')).toBeVisible();
