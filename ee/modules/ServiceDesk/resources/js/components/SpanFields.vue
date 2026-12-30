@@ -49,7 +49,7 @@ function change(at: number, part: keyof Span, value: string): void {
                     :model-value="s[part]"
                     type="time"
                     required
-                    class="w-28"
+                    class="w-36"
                     :aria-label="`${day} ${$t(`servicedesk:hours.${part}`)}`"
                     :aria-invalid="error ? true : undefined"
                     @update:model-value="change(i, part, String($event))"

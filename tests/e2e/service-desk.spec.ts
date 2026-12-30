@@ -48,6 +48,7 @@ async function fits(page: Page, shot: string): Promise<void> {
 test('a request goes from the portal to the task and its answer back', async ({
     browser,
 }) => {
+    test.slow();
     const portal = await (await browser.newContext()).newPage();
     await portal.goto('/login');
     await portal.locator('[name="email"]').fill(CONTACT);
@@ -113,7 +114,71 @@ test('a request goes from the portal to the task and its answer back', async ({
         staff.getByRole('row').filter({ hasText: CONTACT }),
     ).toContainText('Klijent');
 
-    // From right to left.
+    // Hours of service and targets, a request entered during a call, and the way through the queue by keyboard
+    // (S-1897, S-1899, S-1900, S-1972).
+    await staff.goto('/service-desk/settings/targets');
+    await fits(staff, 'desk-targets');
+    await staff.getByTestId('new-hours').click();
+    await staff.locator('[name="name"]').fill('E2E week');
+    await fits(staff, 'desk-hours');
+    await staff.getByRole('dialog').locator('button[type="submit"]').click();
+    await staff.getByTestId('new-targets').click();
+    await staff.locator('[name="targets.normal.reply"]').fill('4:00');
+    await staff.locator('[name="targets.normal.solve"]').fill('8:00');
+    await fits(staff, 'desk-target');
+    await staff.getByRole('dialog').locator('button[type="submit"]').click();
+    await expect(staff.getByRole('dialog')).toHaveCount(0);
+
+    await staff.goto('/service-desk/requests/new');
+    await staff
+        .locator('[name="company_id"]')
+        .selectOption({ label: 'E2E Customer GmbH' });
+    await staff.locator('[name="requester_name"]').fill('Lena');
+    await staff.locator('[name="subject"]').fill('Scanner is slow');
+    await staff.locator('[name="body"]').fill('Since noon.');
+    await fits(staff, 'desk-enter');
+    await staff.getByTestId('enter').click();
+    await expect(staff.getByText('Since noon.')).toBeVisible();
+    await fits(staff, 'desk-clock');
+
+    await staff.goto('/service-desk?queue=open');
+    await expect(staff.getByTestId('request-row')).toHaveCount(2);
+    await fits(staff, 'desk-queue');
+    await staff.keyboard.press('j');
+    await staff.keyboard.press('Enter');
+    await expect(staff.getByTestId('queue-position')).toContainText('1');
+    const first = await staff.locator('h1').first().textContent();
+    await staff.keyboard.press('j');
+    await expect(staff.locator('h1').first()).not.toHaveText(first ?? '');
+    await fits(staff, 'desk-next');
+
+    // The customer says that it is solved, and that it is not (S-1996).
+    await portal.goto('/portal/requests/1001');
+    await portal.getByTestId('solved').click();
+    await expect(portal.getByTestId('again-form')).toBeVisible();
+    await fits(portal, 'portal-solved');
+    await portal.locator('[name="again"]').fill('Since this morning again');
+    await portal.getByTestId('again-form').locator('button').click();
+    await expect(portal.getByText('Since this morning again')).toBeVisible();
+    await expect(portal.getByTestId('solved')).toBeVisible();
+
+    // From right to left, for staff and for the customer.
+    await staff.goto('/settings/profile');
+    await staff.locator('select[name="locale"]').selectOption('ar');
+    await staff.getByTestId('update-profile-button').click();
+    await expect(staff.locator('html')).toHaveAttribute('dir', 'rtl');
+    for (const [path, shot] of [
+        ['/service-desk?queue=open', 'rtl-queue'],
+        ['/service-desk/settings/targets', 'rtl-targets'],
+        ['/service-desk/requests/new', 'rtl-enter'],
+    ]) {
+        await staff.goto(path);
+        await fits(staff, shot);
+    }
+    await staff.goto('/service-desk?queue=open');
+    await staff.getByTestId('request-row').first().locator('a').first().click();
+    await fits(staff, 'rtl-staff-request');
+
     await portal.goto('/portal/settings');
     await portal.locator('[name="locale"]').selectOption('ar');
     await portal.locator('form button[type="submit"]').click();
