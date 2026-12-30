@@ -1,7 +1,7 @@
 // Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment node
-import { globSync, readFileSync } from 'node:fs';
+import { existsSync, globSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { THINGS, whatIs } from './what';
 import type { Thing } from './what';
@@ -23,6 +23,8 @@ const ALL = [
     'servicedesk',
 ];
 const things = Object.keys(THINGS) as Thing[];
+/** The source of the Community edition has no commercial modules. */
+const full = existsSync('ee/modules');
 const texts = (locale: string): Record<string, string> =>
     Object.fromEntries(
         globSync([
@@ -50,6 +52,16 @@ it('has a text for all it can say, in every language', () => {
             // With every module, and with only the one that has the thing.
             for (const on of [ALL, [THINGS[thing].module]]) {
                 const { name, is, next, not } = whatIs(thing, on);
+
+                if (
+                    !full &&
+                    !existsSync(`lang/${locale}/${name.split(':')[0]}.json`) &&
+                    globSync(
+                        `modules/*/lang/${locale}/${name.split(':')[0]}.json`,
+                    ).length === 0
+                ) {
+                    continue;
+                }
 
                 for (const key of [name, is, ...(next ? [next] : []), ...not]) {
                     expect(known[key], `${locale} ${key}`).toBeTruthy();
@@ -103,7 +115,9 @@ it('explains the thing of the main pages first in the guide, in each language', 
         );
     });
 
-    expect(new Set(pages.map((p) => p.page)).size).toBeGreaterThanOrEqual(18);
+    expect(new Set(pages.map((p) => p.page)).size).toBeGreaterThanOrEqual(
+        full ? 18 : 12,
+    );
 
     for (const locale of ['bs', 'en', 'de']) {
         const guide = readFileSync(`docs/user/${locale}/terms.md`, 'utf8');
