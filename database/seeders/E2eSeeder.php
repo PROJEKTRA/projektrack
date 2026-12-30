@@ -26,6 +26,7 @@ use App\SharedLinks\SharedLinks;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Absences\Domain\AbsenceDay;
@@ -396,6 +397,9 @@ class E2eSeeder extends Seeder
         $row = fn (array $values): array => ['id' => (string) Str::ulid(), 'tenant_id' => $desk->tenant_id, 'company_id' => $contact->company_id, 'created_at' => now(), 'updated_at' => now(), ...$values];
         DB::table('portal_accounts')->insert($row(['user_id' => $anna->id, 'contact_id' => $contact->id, 'sees_all' => false, 'invited_by' => $desk->id, 'invited_at' => now(), 'confirmed_at' => now()]));
         DB::table('service_places')->insert($row(['project_id' => $project->id]));
+        // A mail nobody knows, which waits for a decision (S-1977).
+        DB::table('service_inbound_mails')->insert(array_diff_key($row(['mailbox_id' => (string) Str::ulid(), 'uid' => 1, 'status' => 'waiting', 'reason' => 'unknown', 'email' => 'nina.with.a.rather.long.address@somewhere-else.example.test', 'arrived_at' => now(),
+            'sender' => Crypt::encryptString('Nina Nova'), 'subject' => Crypt::encryptString('A question about the scanner'), 'body' => Crypt::encryptString("Hello,\nthe scanner is slow since Monday.\nNina")]), ['company_id' => true]));
 
         foreach (['command_window', 'einvoice_inbound', 'ai', 'servicedesk'] as $module) {
             app(TenantModules::class)->disable($module);

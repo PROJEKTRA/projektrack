@@ -96,6 +96,18 @@
     {
       "type": "servicedesk.accepted",
       "label_string": "servicedesk:notice.accepted_label"
+    },
+    {
+      "type": "servicedesk.mailbox",
+      "label_string": "servicedesk:notice.mailbox_label"
+    },
+    {
+      "type": "servicedesk.flood",
+      "label_string": "servicedesk:notice.flood_label"
+    },
+    {
+      "type": "servicedesk.by_mail",
+      "label_string": "servicedesk:notice.by_mail_label"
     }
   ],
   "api_scopes": [

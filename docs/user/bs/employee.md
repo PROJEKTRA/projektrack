@@ -191,6 +191,22 @@ Ako je neko drugi odgovorio dok ste pisali, prvo vidite taj odgovor, a zatim pon
 
 **Čeka projekat** prikazuje zahtjeve klijenata bez projekta. Otvorite zahtjev, izaberite projekat i radni paket, pa **Svrstaj u projekat**. **Historija** pokazuje ko je šta i kada uradio.
 
+<!-- help: ServiceDesk::Mails ServiceDesk::Mail -->
+## E-mailovi koji čekaju vašu odluku
+
+**Servisni centar** > **Nepoznati pošiljaoci** sadrži e-mailove koji sami nisu postali zahtjev: adresa nije poznata, pripada kontaktima više klijenata, server e-pošte sumnja u pošiljaoca ili e-mail odgovara na zahtjev s druge adrese. Ko ih je poslao, nije dobio odgovor. Potrebno je pravo rada na zahtjevima.
+
+1. Otvorite e-mail i pročitajte zašto čeka. Adresa je ono što e-mail navodi; ne dokazuje ko ga je napisao.
+2. **Napravi zahtjev**: izaberite klijenta. Uz **Dodaj pošiljaoca kao kontakt** osoba dobija potvrdu i odgovore e-mailom. Za to je potrebno pravo izmjene kontakata.
+3. **Dodaj zahtjevu**: unesite broj. Klijent tada čita tekst u tom zahtjevu.
+4. **Spam** ga sklanja. **Blokiraj** šalje sve dalje e-mailove te adrese, ili svih nepoznatih pošiljalaca njene domene, pravo u spam. Kontakti klijenata nikad se ne blokiraju preko domene. Pod **Blokirani** poništavate blokadu.
+
+O čemu niko ne odluči, uklanja se nakon 30 dana zajedno s datotekama. **Dnevnik** 90 dana pokazuje koji su e-mailovi stigli i šta je s njima bilo.
+
+Na e-mailove klijentima može se odgovoriti. Odgovor stiže u zahtjev s oznakom da je došao e-mailom. Tekst ranijih e-mailova sklopljen je ispod njega. Pišite u programu, a ne iz svog programa za e-poštu: ono što zaposleni pošalju u sanduče ne ide klijentu. E-mail s riječju "Odobreno" samo je poruka i ništa ne odobrava.
+
+Ako klijent pošalje 10 e-mailova u 10 minuta, na primjer jer dva programa odgovaraju jedan drugom, automatski e-mailovi o tom zahtjevu prestaju na sat vremena, a osoba koja na njemu radi dobija obavijest. Vaši odgovori i dalje odlaze. Ako se e-mail vrati jer nije dostavljen, to piše uz zahtjev i na tu adresu se više ništa ne šalje dok neko ne izabere **Adresa je tačna**.
+
 <!-- help: Work::Tasks -->
 ## Pronađite zadatke
 

@@ -9,7 +9,10 @@ import TextareaField from '@/components/TextareaField.vue';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/i18n/formats';
 import FilesField from '../../components/FilesField.vue';
+import HeldBack from '../../components/HeldBack.vue';
 import PublicBadge from '../../components/PublicBadge.vue';
+import QuotedText from '../../components/QuotedText.vue';
+import type { HeldFile } from '../../types';
 
 /** One request with everything both sides wrote (S-1895). */
 const props = defineProps<{
@@ -28,6 +31,9 @@ const props = defineProps<{
             side: 'customer' | 'staff';
             author: string;
             body: string | null;
+            by_mail: boolean;
+            quoted: string | null;
+            held_back: HeldFile[];
             removed_at: string | null;
             at: string;
             files: { id: string; name: string; bytes: number }[];
@@ -96,6 +102,9 @@ function send(): void {
             <p class="flex flex-wrap gap-x-2 text-muted-foreground">
                 <bdi class="font-medium text-foreground">{{ m.author }}</bdi>
                 <bdi>{{ formatDateTime(m.at) }}</bdi>
+                <span v-if="m.by_mail">{{
+                    $t('servicedesk:portal.by_mail')
+                }}</span>
             </p>
             <p v-if="m.removed_at" class="italic">
                 {{
@@ -111,6 +120,7 @@ function send(): void {
             >
                 {{ m.body }}
             </p>
+            <QuotedText :text="m.quoted" />
             <ul v-if="m.files.length > 0" class="space-y-1">
                 <li v-for="f in m.files" :key="f.id">
                     <a
@@ -132,6 +142,7 @@ function send(): void {
                     >
                 </li>
             </ul>
+            <HeldBack :files="m.held_back" />
         </article>
     </section>
 

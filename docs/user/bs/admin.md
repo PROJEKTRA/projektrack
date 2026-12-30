@@ -301,6 +301,22 @@ Ako projekat klijenta pređe drugom klijentu, novi zahtjevi čekaju pod **Servis
 
 Tekst koji ne smije stajati u poruci, npr. lozinka, uklanja se na stranici zahtjeva s **Ukloni tekst**. Obje strane tada čitaju kada je uklonjen. Za to je potrebno pravo **Postavljanje portala**.
 
+<!-- help: ServiceDesk::Mailboxes -->
+## Zahtjevi e-mailom
+
+Klijenti mogu pisati i na vašu adresu, na primjer u sanduče samo za podršku. Za to je potrebno pravo **Upravljanje poštanskim sandučićima za zahtjeve**, a stranica traži vašu lozinku.
+
+1. Otvorite **Servisni centar** > **E-mail sandučad** i izaberite **Dodaj sanduče**. Unesite adresu na koju klijenti pišu, server e-pošte (IMAP), korisničko ime i lozinku. Neki pružaoci traže posebnu lozinku za aplikacije.
+2. **Testiraj** samo provjerava vezu. **Testiraj i sačuvaj** čuva sanduče kad veza radi. Lozinka se čuva šifrovana i više se ne prikazuje.
+3. Pod **I e-mailovi od** možete izabrati dan. Ako ostane prazno, čitaju se samo e-mailovi koji stignu od sada.
+4. Izaberite **Pošalji probni e-mail**. Kad se vrati, stranica kaže da slanje i primanje rade.
+
+Do 5 sandučadi čita se svakih 5 minuta. U sandučetu se ništa ne mijenja. Sanduče koje se čita za e-fakture ne može se koristiti ovdje. Ako se sanduče ne može čitati 30 minuta, svi s ovim pravom dobijaju obavijest, i još jednu kad ponovo radi. Stranica kaže koji server odbija i zašto.
+
+E-mail kontakta postaje zahtjev njegovog klijenta. Pošiljalac dobija potvrdu, najviše 5 na sat. E-mail veći od 15 MB ne preuzima se: stranica prikazuje pošiljaoca i naslov, a vi ga čitate u sandučetu. Programi, datoteke s dvostrukim nastavkom i druge datoteke koje nisu dozvoljene ostaju u sandučetu; zahtjev ih navodi s razlogom.
+
+Ako e-mail klijentu ne može biti dostavljen, obavijest o tome stiže na adresu s koje vaši e-mailovi odlaze. Da je vidite uz zahtjev, dodajte tu adresu ovdje kao sanduče ili je proslijedite u neko od njih.
+
 <!-- help: AutomationPro::Connections -->
 ## Povežite druge sisteme
 

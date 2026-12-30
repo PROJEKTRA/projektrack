@@ -100,6 +100,30 @@ test('a request goes from the portal to the task and its answer back', async ({
     await staff.getByTestId('add-question').click();
     await fits(staff, 'desk-kind');
 
+    // A mail of somebody nobody knows waits, and becomes a request by the keyboard (S-1977).
+    await staff.goto('/service-desk/mails');
+    await fits(staff, 'desk-mails');
+    await staff
+        .getByRole('link', { name: 'A question about the scanner' })
+        .click();
+    await expect(staff.getByTestId('mail-text')).toContainText(
+        'the scanner is slow since Monday.',
+    );
+    await fits(staff, 'desk-mail');
+    await staff
+        .locator('[name="company_id"]')
+        .selectOption({ label: 'E2E Customer GmbH' });
+    await staff
+        .getByTestId('make-request')
+        .locator('button[type="submit"]')
+        .focus();
+    await staff.keyboard.press('Enter');
+    await staff.waitForURL('**/service-desk/requests/*');
+    await expect(
+        staff.getByText('the scanner is slow since Monday.'),
+    ).toBeVisible();
+    await fits(staff, 'desk-by-mail');
+
     await staff.goto('/crm/companies');
     await staff.getByRole('link', { name: 'E2E Customer GmbH' }).click();
     await expect(staff.getByTestId('portal-card')).toBeVisible();
@@ -112,6 +136,14 @@ test('a request goes from the portal to the task and its answer back', async ({
     await expect(
         staff.getByRole('row').filter({ hasText: CONTACT }),
     ).toContainText('Klijent');
+
+    // Mailboxes, right after the confirmation (S-1976).
+    await staff.goto('/service-desk/settings/mailboxes');
+    await staff.getByTestId('add-mailbox').click();
+    await expect(
+        staff.getByTestId('mailbox').locator('input').first(),
+    ).toBeFocused();
+    await fits(staff, 'desk-mailbox');
 
     // From right to left.
     await portal.goto('/portal/settings');

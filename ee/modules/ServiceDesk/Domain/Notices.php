@@ -13,6 +13,8 @@ use App\Tenancy\TenantContext;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Work\Contracts\Tasks;
+use RuntimeException;
+use Throwable;
 
 /** Who hears of what happens to a request. Notes, assignees and time of the task tell nobody of the customer. */
 final readonly class Notices
@@ -37,13 +39,18 @@ final readonly class Notices
     }
 
     /** The customer wrote: whoever works on it hears of it. */
-    public function answered(ServiceRequest $request, User $customer): void
+    public function answered(ServiceRequest $request, string $customer): void
     {
-        $task = $request->issue_id === null ? null : $this->tasks->facts([$request->issue_id])[$request->issue_id] ?? null;
-        $person = ($task['assignee_id'] ?? null) === null ? null : User::query()->whereNull('deactivated_at')->find($task['assignee_id']);
-        if ($person !== null && $this->permissions->allows($person, 'servicedesk.view_queues')) {
-            $person->notify(new StaffNotice('answered', $request->id, ['number' => $request->label(), 'name' => $customer->name]));
+        // Many mails at once are one notice.
+        if ($request->mails_paused_until?->isFuture() !== true) {
+            $this->assignee($request)?->notify(new StaffNotice('answered', $request->id, ['number' => $request->label(), 'name' => $customer]));
         }
+    }
+
+    /** Two machines write to each other. */
+    public function flood(ServiceRequest $request): void
+    {
+        $this->assignee($request)?->notify(new StaffNotice('flood', $request->id, ['number' => $request->label()]));
     }
 
     /** The project for the requests of a customer takes no more: who leads it hears of it, once. */
@@ -58,6 +65,14 @@ final readonly class Notices
         }
     }
 
+    private function assignee(ServiceRequest $request): ?User
+    {
+        $task = $request->issue_id === null ? null : $this->tasks->facts([$request->issue_id])[$request->issue_id] ?? null;
+        $person = ($task['assignee_id'] ?? null) === null ? null : User::query()->whereNull('deactivated_at')->find($task['assignee_id']);
+
+        return $person !== null && $this->permissions->allows($person, 'servicedesk.view_queues') ? $person : null;
+    }
+
     private function news(ServiceRequest $request, string $kind): void
     {
         $this->accounts->reader($request)?->notify(new PortalNotice($kind, $request));
@@ -66,10 +81,18 @@ final readonly class Notices
     private function mail(ServiceRequest $request, string $kind, ?ServiceMessage $message): void
     {
         [$address, $locale] = $this->accounts->recipient($request);
-        if ($address === null || MailStops::stopped($address, $request->id, $kind)) {
+        if ($address === null || MailStops::stopped($address, $request->id, $kind) || ($kind !== 'answer' && $request->mails_paused_until?->isFuture() === true)) {
             return;
         }
-        $mail = ServiceMail::query()->create(['service_request_id' => $request->id, 'service_message_id' => $message?->id, 'kind' => $kind, 'recipient' => mb_strtolower($address), 'locale' => $locale ?? $this->tenant->current()->default_locale, 'status' => 'queued']);
-        SendCustomerMail::dispatch($this->tenant->id(), $mail->id);
+        $mail = new ServiceMail(['service_request_id' => $request->id, 'service_message_id' => $message?->id, 'kind' => $kind, 'recipient' => mb_strtolower($address), 'locale' => $locale ?? $this->tenant->current()->default_locale, 'status' => 'queued']);
+        $mail->id = $mail->newUniqueId();
+        $mail->reply_hash = MailThread::hash(MailThread::key($mail->id));
+        $mail->save();
+        try {
+            SendCustomerMail::dispatch($this->tenant->id(), $mail->id);
+        } catch (Throwable $e) {
+            // Without a queue the mail leaves at once: the answer is saved and stands in the portal whatever the mail server does.
+            report(new RuntimeException('A mail about a request could not be sent: '.$e::class));
+        }
     }
 }

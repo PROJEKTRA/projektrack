@@ -25,13 +25,18 @@ use LogicException;
  * @property string $side customer or staff
  * @property string|null $author_id
  * @property string|null $author_name only of somebody without an account
+ * @property string|null $author_email of who wrote by mail
  * @property string|null $body
+ * @property bool $by_mail its sender is a claim, nobody signed in
+ * @property string|null $quoted earlier mails below the words, and what is beyond the length of a message
+ * @property list<array{name: string, why: string}>|null $held_back files that did not come through
+ * @property string|null $mail_id
  * @property CarbonInterface|null $removed_at
  * @property string|null $removed_by
  * @property string|null $sent_key
  * @property CarbonInterface $written_at
  */
-#[Fillable(['service_request_id', 'side', 'author_id', 'author_name', 'body', 'removed_at', 'removed_by', 'sent_key', 'written_at'])]
+#[Fillable(['service_request_id', 'side', 'author_id', 'author_name', 'author_email', 'by_mail', 'quoted', 'held_back', 'mail_id', 'body', 'removed_at', 'removed_by', 'sent_key', 'written_at'])]
 class ServiceMessage extends Model
 {
     use BelongsToTenant, HasUlids;
@@ -45,7 +50,7 @@ class ServiceMessage extends Model
     protected static function booted(): void
     {
         static::updating(function (ServiceMessage $message): void {
-            if (array_diff(array_keys($message->getDirty()), ['body', 'removed_at', 'removed_by', 'updated_at']) !== [] || $message->body !== null) {
+            if (array_diff(array_keys($message->getDirty()), ['body', 'quoted', 'held_back', 'author_name', 'author_email', 'mail_id', 'removed_at', 'removed_by', 'updated_at']) !== [] || $message->body !== null || $message->quoted !== null) {
                 throw new LogicException('A message does not change after it was sent.');
             }
         });
@@ -54,6 +59,6 @@ class ServiceMessage extends Model
 
     protected function casts(): array
     {
-        return ['removed_at' => 'datetime', 'written_at' => 'datetime'];
+        return ['by_mail' => 'boolean', 'held_back' => 'encrypted:array', 'removed_at' => 'datetime', 'written_at' => 'datetime'];
     }
 }

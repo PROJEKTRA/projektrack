@@ -3,18 +3,26 @@
     Proprietary. Not part of the Community Edition.
 -->
 <script setup lang="ts">
+import { usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import DeskController from '@/actions/Modules/ServiceDesk/Http/DeskController';
+import MailboxesController from '@/actions/Modules/ServiceDesk/Http/MailboxesController';
+import MailsController from '@/actions/Modules/ServiceDesk/Http/MailsController';
 import SettingsController from '@/actions/Modules/ServiceDesk/Http/SettingsController';
 import ModuleTabs from '@/components/ModuleTabs.vue';
 import { t } from '@/i18n/strings';
 
 const props = defineProps<{
-    current: 'requests' | 'kinds' | 'settings';
+    current: 'requests' | 'mails' | 'kinds' | 'mailboxes' | 'settings';
     requests: boolean;
     kinds: boolean;
     settings: boolean;
 }>();
+
+// Mails and mailboxes: each page of the module shows them alike.
+const page = usePage();
+const may = (right: string): boolean =>
+    page.props.auth.permissions.includes(right);
 
 const items = computed(() => [
     {
@@ -24,10 +32,22 @@ const items = computed(() => [
         show: props.requests,
     },
     {
+        key: 'mails',
+        text: t('servicedesk:mail.title'),
+        href: MailsController.index.url(),
+        show: may('servicedesk.agent'),
+    },
+    {
         key: 'kinds',
         text: t('servicedesk:kinds.title'),
         href: SettingsController.types.url(),
         show: props.kinds,
+    },
+    {
+        key: 'mailboxes',
+        text: t('servicedesk:mailbox.title'),
+        href: MailboxesController.index.url(),
+        show: may('servicedesk.mailboxes.manage'),
     },
     {
         key: 'settings',

@@ -17,10 +17,13 @@ use App\Privacy\PersonalRecords;
 use App\Users\PersonLeft;
 use App\Users\PersonReturned;
 use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Crm\Contracts\ClientArchived;
 use Modules\Crm\Contracts\ClientPanel;
+use Modules\EinvoiceInbound\Contracts\ReadsMailbox;
+use Modules\ServiceDesk\Console\FetchMails;
 use Modules\ServiceDesk\Domain\ContactRequests;
 use Modules\ServiceDesk\Domain\CustomerCard;
 use Modules\ServiceDesk\Domain\CustomerPart;
@@ -29,6 +32,7 @@ use Modules\ServiceDesk\Domain\PersonalRequests;
 use Modules\ServiceDesk\Domain\PortalAccounts;
 use Modules\ServiceDesk\Domain\QueuedCustomerMails;
 use Modules\ServiceDesk\Domain\RequestGuard;
+use Modules\ServiceDesk\Domain\RequestMailboxes;
 use Modules\ServiceDesk\Domain\Requests;
 use Modules\ServiceDesk\Domain\Visitor;
 use Modules\Work\Contracts\TaskGone;
@@ -47,15 +51,19 @@ class ServiceDeskServiceProvider extends ServiceProvider
         $this->app->tag([ContactRequests::class], ContactRecords::TAG);
         $this->app->tag([QueuedCustomerMails::class], QueuedMails::TAG);
         $this->app->tag([RequestGuard::class], NoticeGuard::TAG);
+        $this->app->tag([RequestMailboxes::class], ReadsMailbox::TAG);
     }
 
     public function boot(): void
     {
         // What a data reset counts and keeps of this module (S-1743).
-        $this->app->make(DataAreas::class)->add('projects', ['service_requests', 'service_messages', 'service_message_files', 'service_events', 'service_mails', 'service_mail_stops', 'service_places', 'service_public_statuses', 'request_types']);
+        $this->app->make(DataAreas::class)->add('projects', ['service_requests', 'service_messages', 'service_message_files', 'service_events', 'service_mails', 'service_mail_stops', 'service_places', 'service_public_statuses', 'request_types', 'service_mailboxes', 'service_inbound_mails', 'service_inbound_files', 'service_blocked_senders']);
         $this->app->make(DataAreas::class)->add('customers', ['portal_accounts']);
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
+        $this->loadRoutesFrom(__DIR__.'/Http/mail-routes.php');
+        $this->commands([FetchMails::class]);
+        $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command(FetchMails::class)->everyFiveMinutes()->withoutOverlapping(30));
         Event::listen(Happened::class, fn (Happened $event) => $this->app->make(Requests::class)->onWork($event));
         Event::listen(TaskGone::class, fn (TaskGone $event) => $this->app->make(Requests::class)->onGone($event));
         Event::listen(ClientArchived::class, fn (ClientArchived $event) => $this->app->make(PortalAccounts::class)->closeAll($event->companyId, $event->actor));

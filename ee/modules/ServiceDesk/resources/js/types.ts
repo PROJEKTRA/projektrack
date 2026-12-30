@@ -12,6 +12,7 @@ export type RequestRow = {
     requester: string;
     public_status: string;
     arrived_at: string;
+    channel: string;
     type: string | null;
     task: {
         id: string;
@@ -21,18 +22,38 @@ export type RequestRow = {
     } | null;
 };
 
+/** A file of a mail that did not come through, and why. */
+export type HeldFile = { name: string; why: string };
+
+/** A mail in the list of those that wait. */
+export type MailRow = {
+    id: string;
+    status: string;
+    reason: string | null;
+    email: string | null;
+    sender: string;
+    subject: string;
+    mailbox: string | null;
+    arrived_at: string;
+};
+
 /** A request with everything staff read of it. */
 export type RequestDetails = RequestRow & {
     company_id: string;
     answers: { label: string; value: string }[];
     only_requester: boolean;
     mails_stopped: boolean;
+    /** Only when the last mail to the customer did not arrive. */
+    delivery: { state: 'queued' | 'failed' | 'bounced'; email: string } | null;
     staff_names: string;
     messages: {
         id: string;
         side: 'customer' | 'staff';
         author: string;
         body: string | null;
+        by_mail: boolean;
+        quoted: string | null;
+        held_back: HeldFile[];
         removed_at: string | null;
         removed_by: string | null;
         at: string;

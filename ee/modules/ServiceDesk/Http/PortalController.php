@@ -118,7 +118,7 @@ class PortalController extends Controller
                 'messages' => array_values($messages->map(fn (ServiceMessage $m): array => [
                     'id' => $m->id, 'side' => $m->side,
                     'author' => $m->side === 'staff' ? $this->desk->staffName($names[(string) $m->author_id] ?? null) : $names[(string) $m->author_id] ?? $m->author_name ?? '',
-                    'body' => $m->body, 'removed_at' => $m->removed_at?->toIso8601String(), 'at' => $m->written_at->toIso8601String(),
+                    'body' => $m->body, 'by_mail' => $m->by_mail, 'quoted' => $m->quoted, 'held_back' => $m->held_back ?? [], 'removed_at' => $m->removed_at?->toIso8601String(), 'at' => $m->written_at->toIso8601String(),
                     'files' => array_values($m->files->filter(fn (StoredFile $f): bool => ! $f->isInfected())->map(fn (StoredFile $f): array => ['id' => $f->id, 'name' => $f->original_name, 'bytes' => $f->size_bytes])->all()),
                 ])->all()),
             ],

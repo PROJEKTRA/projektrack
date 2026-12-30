@@ -192,6 +192,22 @@ Hat jemand anderes geantwortet, während Sie schreiben, sehen Sie zuerst diese A
 
 **Wartet auf ein Projekt** zeigt Anfragen von Kunden ohne Projekt. Öffnen Sie eine, wählen Sie Projekt und Arbeitspaket, dann **Einem Projekt zuordnen**. **Verlauf** zeigt, wer wann was getan hat.
 
+<!-- help: ServiceDesk::Mails ServiceDesk::Mail -->
+## Mails, die auf Sie warten
+
+**Service-Desk** > **Unbekannte Absender** enthält die Mails, die nicht von selbst zur Anfrage wurden: Niemand kennt die Adresse, sie gehört zu Kontakten mehrerer Kunden, der Mailserver zweifelt am Absender, oder die Mail antwortet von einer anderen Adresse auf eine Anfrage. Wer sie schrieb, hat keine Antwort bekommen. Sie brauchen das Recht, Anfragen zu bearbeiten.
+
+1. Öffnen Sie eine Mail und lesen Sie, warum sie wartet. Die Adresse ist eine Angabe der Mail; sie beweist nicht, wer sie schrieb.
+2. **Anfrage anlegen**: Wählen Sie den Kunden. Mit **Absender als Kontakt hinzufügen** bekommt die Person eine Bestätigung und die Antworten per E-Mail. Dafür braucht es das Recht, Kontakte zu ändern.
+3. **Zu einer Anfrage hinzufügen**: Geben Sie die Nummer ein. Der Kunde liest den Text dann in dieser Anfrage.
+4. **Spam** legt sie beiseite. **Blockieren** schickt alle weiteren Mails der Adresse, oder aller unbekannten Absender ihrer Domain, direkt in den Spam. Kontakte von Kunden werden nie über eine Domain blockiert. Unter **Blockiert** heben Sie eine Sperre auf.
+
+Worüber niemand entscheidet, wird nach 30 Tagen samt Dateien entfernt. Das **Protokoll** sagt 90 Tage lang, welche Mails kamen und was aus ihnen wurde.
+
+Auf Mails an Kunden kann geantwortet werden. Die Antwort kommt zur Anfrage, mit dem Vermerk, dass sie per E-Mail kam. Der Text früherer Mails steht eingeklappt darunter. Schreiben Sie im Programm, nicht aus Ihrem eigenen Mailprogramm: Was Mitarbeitende an das Postfach schreiben, geht nicht an den Kunden. Eine Mail mit "Genehmigt" ist nur eine Nachricht; sie genehmigt nichts.
+
+Schickt ein Kunde 10 Mails in 10 Minuten, zum Beispiel weil sich zwei Programme gegenseitig antworten, enden automatische Mails zu dieser Anfrage für eine Stunde, und wer daran arbeitet, erfährt es. Ihre eigenen Antworten gehen weiter hinaus. Kommt eine Mail unzustellbar zurück, steht das an der Anfrage, und an diese Adresse geht nichts mehr, bis jemand **Die Adresse stimmt** wählt.
+
 <!-- help: Work::Tasks -->
 ## Vorgänge finden
 

@@ -191,6 +191,22 @@ If somebody else has answered while you were writing, you see that answer first 
 
 **Waits for a project** lists requests of customers without a project. Open one, choose project and work package, and **Put into a project**. **History** shows who did what and when.
 
+<!-- help: ServiceDesk::Mails ServiceDesk::Mail -->
+## Mails that wait for you
+
+**Service desk** > **Unknown senders** holds the mails that did not become a request by themselves: nobody knows the address, it belongs to contacts of several customers, the mail server doubts the sender, or the mail answers a request from another address. Whoever wrote them has got no answer. You need the right to work on requests.
+
+1. Open a mail and read why it waits. The address is what the mail says; it does not prove who wrote it.
+2. **Make a request**: choose the customer. With **Add the sender as a contact** the person gets a receipt and the answers by mail. This box needs the right to change contacts.
+3. **Add to a request**: enter the number. The customer then reads the text in this request.
+4. **Spam** puts it aside. **Block** sends all further mails of the address, or of all unknown senders of its domain, straight to spam. Contacts of customers are never blocked by a domain. Under **Blocked** you take a block back.
+
+What nobody decides on is removed after 30 days with its files. The **Log** says for 90 days which mails came and what became of them.
+
+Mails to customers can be answered. The answer comes to the request, marked "by mail". Text of earlier mails is folded below it. Write in the program, not from your own mail program: what staff write to the mailbox does not go to the customer. A mail with "Approved" is only a message; it approves nothing.
+
+If a customer sends 10 mails in 10 minutes, for example because two programs answer each other, automatic mails about this request stop for an hour and the person who works on it is told. Your own answers still go out. If a mail comes back undelivered, the request says so, and nothing more goes to this address until somebody chooses **The address is right**.
+
 <!-- help: Work::Tasks -->
 ## Find tasks
 

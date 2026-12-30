@@ -303,6 +303,22 @@ Geht das Projekt eines Kunden an einen anderen Kunden, warten neue Anfragen unte
 
 Ein Text, der nicht in einer Nachricht stehen darf, zum Beispiel ein Passwort, wird auf der Seite der Anfrage mit **Text entfernen** gelöscht. Beide Seiten lesen dann, wann er entfernt wurde. Dafür braucht es das Recht **Portal einrichten**.
 
+<!-- help: ServiceDesk::Mailboxes -->
+## Anfragen per E-Mail
+
+Kunden können auch an eine Adresse von Ihnen schreiben, zum Beispiel an ein Postfach nur für den Support. Dafür braucht es das Recht **Postfächer für Anfragen verwalten**, und die Seite fragt nach Ihrem Passwort.
+
+1. Öffnen Sie **Service-Desk** > **Postfächer** und wählen Sie **Postfach hinzufügen**. Tragen Sie die Adresse ein, an die Kunden schreiben, den Mailserver (IMAP), Benutzername und Passwort. Manche Anbieter brauchen ein Passwort für Apps.
+2. **Testen** prüft nur die Verbindung. **Testen und speichern** speichert das Postfach, wenn die Verbindung steht. Das Passwort wird verschlüsselt gespeichert und nie wieder gezeigt.
+3. Unter **Auch Mails seit** können Sie einen Tag wählen. Bleibt das Feld leer, werden nur Mails gelesen, die ab jetzt eintreffen.
+4. Wählen Sie **Testmail senden**. Kommt sie zurück, sagt die Seite, dass Senden und Empfangen funktionieren.
+
+Bis zu 5 Postfächer werden alle 5 Minuten gelesen. Im Postfach ändert sich nichts. Ein Postfach, das für E-Rechnungen gelesen wird, geht hier nicht. Lässt sich ein Postfach 30 Minuten lang nicht lesen, bekommen alle mit diesem Recht eine Mitteilung, und eine weitere, wenn es wieder geht. Die Seite sagt, welcher Server ablehnt und warum.
+
+Die Mail eines Kontakts wird eine Anfrage seines Kunden. Der Absender bekommt eine Bestätigung, höchstens 5 in einer Stunde. Eine Mail über 15 MB wird nicht übernommen: Die Seite zeigt Absender und Betreff, und Sie lesen sie im Postfach. Programme, Dateien mit doppelter Endung und andere nicht erlaubte Dateien bleiben im Postfach; die Anfrage nennt sie mit dem Grund.
+
+Kann eine Mail an einen Kunden nicht zugestellt werden, geht die Meldung an die Adresse, von der Ihre Mails ausgehen. Damit sie an der Anfrage steht, tragen Sie diese Adresse hier als Postfach ein oder leiten Sie sie in eines weiter.
+
 <!-- help: AutomationPro::Connections -->
 ## Andere Systeme verbinden
 

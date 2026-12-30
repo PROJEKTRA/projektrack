@@ -301,6 +301,22 @@ If the project of a customer changes to another customer, new requests wait unde
 
 A text that must not stand in a message, such as a password, is removed on the page of the request with **Remove text**. Both sides then read when it was removed. This needs the right **Set up the portal**.
 
+<!-- help: ServiceDesk::Mailboxes -->
+## Requests by mail
+
+Customers can also write to an address of yours, for example a mailbox only for support. This needs the right **Manage mailboxes for requests**, and the page asks for your password.
+
+1. Open **Service desk** > **Mailboxes** and choose **Add mailbox**. Enter the address customers write to, the mail server (IMAP), user name and password. Some providers need a password for apps.
+2. **Test** only tries the connection. **Test and save** saves the mailbox when the connection works. The password is stored encrypted and never shown again.
+3. Under **Also mails since** you can choose a day. If it stays empty, only mails from now on are read.
+4. Choose **Send a test mail**. When it comes back, the page says that sending and receiving work.
+
+Up to 5 mailboxes are read every 5 minutes. Nothing in the mailbox is changed. A mailbox that is read for e-invoices cannot be used here. If a mailbox cannot be read for 30 minutes, everybody with this right gets a notice, and another one when it works again. The page says which server refuses and why.
+
+The mail of a contact becomes a request of its customer. The sender gets a receipt, at most 5 in an hour. A mail over 15 MB is not taken in: the page shows sender and subject, and you read it in the mailbox. Programs, files with a double ending and other files that are not allowed stay in the mailbox; the request names them with the reason.
+
+If a mail to a customer cannot be delivered, the notice about it goes to the address your mails leave from. To see it on the request, add this address here as a mailbox, or forward it to one.
+
 <!-- help: AutomationPro::Connections -->
 ## Connect other systems
 
