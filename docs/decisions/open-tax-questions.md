@@ -187,4 +187,47 @@ Papers read by the assistant, and receipts (S-1862 to S-1866), 28.12.2026. Built
 - An invoice made from a quote: which day of service counts when nobody names one? The program takes the day of the invoice.
 - Germany: new business customers start with a plain PDF. Is that acceptable from 1.1.2027 (§ 27 (38) UStG)?
 
+Service desk, and time booked on requests (S-1899 to S-1905, S-1982), 30.12.2026. For the accountant and, where marked, for a lawyer:
+
+| No. | Question | What Projektrack does until then | Where |
+|---|---|---|---|
+| 29 | An invoice line made from booked time names the work package and the rate; which requests were worked on stands in the service report. Is that enough as the extent and kind of the service (Germany: § 14 (4) no. 5 UStG, § 31 UStDV; Bosnia and Herzegovina: article 55 of the VAT Act, article 107 of the regulation), and must the invoice then name the report? To be answered before the first invoice of time on requests. | The line names package and rate; the report can go along as an annex. | S-1905, extends question 27 |
+| 30 | Accountant and lawyer: may the subject of a request stay in booked time, reports and invoices when the person behind it asks for erasure, and for how long? Is a signed service report a voucher with the same time to keep it? | It stays in time that was handed in and in what was made of it. | S-1982 |
+| 31 | Time booked after the last day of a contract: may it be billed on that contract at the old rate? | It goes to the contract of the work package, also after its end. | S-1905 |
+| 32 | Rounding and the minimum: for each day, work package and role, or for each request? What does the contract with the customer have to say? | For each person, work package, role, day and contract. | S-1836, S-1905 |
+| 33 | Lawyer: when a contract has a penalty for a missed target, does the record of the program count as evidence, and does an answer on the telephone count as the first reply? | Only a written message counts as the first reply. The program works out no penalty. | S-1899, S-1900 |
+| 34 | A project changes its customer: must it be closed and a new one opened, so that finished invoices and reports keep their customer? | It can change; that time on old requests then goes to the new customer is an open finding (R35-50). | `docs/qa/0.35.md` |
+| 35 | Lawyer: do the replies of staff to a person belong into the answer to a request for access? | They are not in the file, and neither are internal notes. | S-1982 |
+
+Second look before a quote or an invoice goes out (S-1890, S-1891), 30.12.2026. It is a rule of the company and no check of the law. For the accountant:
+
+| No. | Question | What Projektrack does until then | Where |
+|---|---|---|---|
+| 36 | Does the approval belong to the voucher, to the description of the procedures or to neither, how long must it be kept in Bosnia and Herzegovina and in Germany, and may the name of who approved go before that time ends? | The audit log keeps who approved which version, amount and limit. | S-1890, S-1891 |
+| 37 | Federation of Bosnia and Herzegovina: can it serve as the check of documents before they are booked (law on accounting and audit, article 13 (6), wording to be confirmed), or is that a step of its own? | The guide says that it is no legal or tax check. | S-1891 |
+| 38 | Must an export for an examiner show the approval beside the document? | It stands at the document and in the audit log, not in the export for the accounting. | S-1891 |
+| 39 | Are these rules right for the limit: quotes without tax and with every option, invoices with tax and before down payments, credit notes on one invoice added up, discounts not seen? | As named. | S-1890, S-1891 |
+| 40 | Does an approval need an end, for example the end of the month? | It has none and counts once, for exactly what was shown. | S-1890, S-1891 |
+| 41 | Is an exchange rate up to 31 days old, also one worked out through EUR, good enough for this limit and for controlling? | Yes. Without such a rate the document always needs the approval. | `ExchangeRates::MAX_AGE_DAYS` |
+
+Figures of projects (S-1917 to S-1919, S-2034), 30.12.2026. They are for steering and no books. For the accountant and, where marked, for a lawyer:
+
+| No. | Question | What Projektrack does until then | Where |
+|---|---|---|---|
+| 42 | Does the planned cost hold expenses that nobody passes on, beside time and purchases, and from which day do they count? | The cost so far holds them, by the day they were spent, and the pages say so. | `EarnedValue`, S-1918 |
+| 43 | A purchase that is sold on, in a contract by the hour: bought for 300.00, invoiced for 360.00. Does it raise the income? | No: the income is the value of the approved time, and only the cost counts the 300.00. | S-1917 |
+| 44 | Discounts and credit notes out of goodwill on invoices of time: do they lower the income of the project? | No, for the same reason. | S-1917 |
+| 45 | Down payments and invoices in advance count as income in the month they are issued. Is a note enough that this is no income of the books? | They count so. | S-1917, beside the questions on S-1823 |
+| 46 | Expenses count by the day they were spent, purchases by the day of the invoice, time by the day of work. Can months be compared like this? | They count so. | S-1917, extends the question on S-1748 |
+| 47 | Germany: may the tax on a receipt from another country with the euro count as refunded? | Yes, like tax of the own country, because only the currency of the receipt is known. | `ProjectExpenses::refunded()`, extends question 2 |
+| 48 | Sums of a closed period use the exchange rate of its last day, issued invoices keep their own. Is that right for reports that stand beside the books? | As named. | S-2033 |
+| 49 | Does time off that uses up overtime lower the available hours in the utilization, as other leave does? | Yes. | S-1919, S-2034 |
+| 50 | Lawyer or data protection officer: does showing the utilization of teams or of single people need the consent of the works council in Germany, and what do the GDPR and the data protection law of Bosnia and Herzegovina ask for? | At first everybody sees only the own figures; the company switches more on. | S-2036, S-2037 |
+
+Numbers of documents (S-1870), 30.12.2026. For the accountant:
+
+| No. | Question | What Projektrack does until then | Where |
+|---|---|---|---|
+| 51 | Bosnia and Herzegovina: may an invoice and a credit note carry the same number when each has a series of its own? | No: the program refuses two formats that could give the same number. | `CheckNumbering` |
+
 Still to answer before they are built: exempt services with their reasons (S-1839), and sellers in other countries of the EU (S-1858).
