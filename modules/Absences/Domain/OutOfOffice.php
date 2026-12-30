@@ -10,6 +10,7 @@ namespace Modules\Absences\Domain;
 use App\Models\ApiToken;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Support\Lists;
 use Illuminate\Support\Facades\Auth;
 use Modules\Work\Contracts\Availability;
 
@@ -28,8 +29,8 @@ final class OutOfOffice implements Availability
         if ($viewer->currentAccessToken() instanceof ApiToken && ! $viewer->tokenCan('absences:read')) {
             return [];
         }
-        $seen = $this->absences->visibleTo($viewer)->whereIn('id', $userIds)->pluck('id')->all();
+        $seen = Lists::strings($this->absences->visibleTo($viewer)->whereIn('id', $userIds)->pluck('id'));
 
-        return array_map(fn (array $a): string => $a['until'], $this->away->today(array_values($seen)));
+        return array_map(fn (array $a): string => $a['until'], $this->away->today($seen));
     }
 }
