@@ -118,18 +118,18 @@ Das gehört zur Business-Edition; das Modul **Planung** muss eingeschaltet sein,
 
 Stunden insgesamt stehen auf den Tagen, an denen die Person im Zeitraum arbeitet, an jedem gleich viele: 80:00 auf zehn Tage sind 8:00 am Tag. Ist an zwei davon eine Abwesenheit genehmigt, sind es 10:00 an acht Tagen. Eine später genehmigte Abwesenheit verschiebt nichts; öffnen Sie die Stunden und speichern Sie sie erneut, um sie neu zu verteilen. Ein Plan bucht keine Zeit, kostet nichts und ändert die geplanten Stunden des Arbeitspakets nicht.
 
-Verlässt jemand die Firma, bleiben die Stunden nach dem letzten Tag als offene Arbeit mit durchgestrichenem Namen stehen, und Sie bekommen eine Benachrichtigung. Wählen Sie **Jemand anderem geben**; was bis zum letzten Tag geplant war, bleibt, wie es war. Löschen Sie Stunden, die niemand mehr arbeiten wird, auch bei einem geschlossenen Projekt, sonst zählen sie weiter als geplant.
+Verlässt jemand die Firma, bleiben die Stunden nach dem letzten Tag als offene Arbeit mit durchgestrichenem Namen stehen, und Sie bekommen eine Benachrichtigung. Gezählt werden sie gleichmäßig über die Arbeitstage der Firma. Wählen Sie **Jemand anderem geben**; was bis zum letzten Tag geplant war, bleibt bei der Person, die gegangen ist. Löschen Sie Stunden, die niemand mehr arbeiten wird, auch bei einem geschlossenen Projekt, sonst zählen sie weiter als geplant.
 
 <!-- help: Planning::Capacity -->
 ## Sehen, wie viel Zeit die Personen haben
 
 1. Öffnen Sie **Kapazität**. Jede Zeile ist eine Person, jede Spalte eine Woche: verfügbare Stunden, geplante Stunden und was frei oder zu viel ist. Wählen Sie oben 12 Monate, eine Abteilung, ein Projekt oder eine Arbeitsrolle.
-2. Die Zeile **Alle Personen darunter** zählt sie zusammen und sagt, wie viele Personen zu viel haben. So verdeckt eine gute Summe niemanden.
+2. Die Zeile **Alle Personen darunter** zählt sie zusammen und sagt, wie viele Personen zu viel haben. So verdeckt eine gute Summe niemanden. Nach Monaten zählt eine Person auch, wenn nur eine einzelne Woche zu viel hat; der Monat sagt, wie viele Wochen das sind.
 3. Vorläufige Stunden sind in einer anderen Farbe gezeichnet. Ohne das Häkchen bei **Vorläufige Stunden mitzählen** bleiben sie weg.
 
 Verfügbar sind die Arbeitsstunden ohne Feiertage, freie Tage der Firma und genehmigte Abwesenheiten. Ein Antrag, über den noch niemand entschieden hat, senkt nichts; wer darüber entscheidet, sieht einen Hinweis. Warum jemand nicht da ist, steht hier nie.
 
-Was Sie von einer anderen Person sehen, hängt von der Firma ab: Verfügbare Stunden, zu viel und **in anderen Projekten** sehen Sie nur, wenn die Firma Zahlen einzelner Personen zeigt und Sie das Recht haben oder die Abteilung leiten. Jeder solche Blick wird festgehalten, und die Person kann ihn sehen. Sonst sehen Sie nur die Stunden aus Ihren Projekten, gleichmäßig auf die Arbeitstage der Firma verteilt.
+Was Sie von einer anderen Person sehen, hängt von der Firma ab: Verfügbare Stunden, zu viel und **in anderen Projekten** sehen Sie nur, wenn die Firma Zahlen einzelner Personen zeigt und Sie das Recht haben oder die Abteilung leiten. Jeder solche Blick wird festgehalten, und die Person kann ihn sehen. Sonst sehen Sie nur die Stunden aus Ihren Projekten, gleichmäßig auf die Arbeitstage der Firma verteilt. Abteilungen stehen dann als Auslastung in Schritten von zehn Prozent da, gemessen an den Arbeitsstunden, als hätte niemand Urlaub.
 
 <!-- help: Projects::Portfolio -->
 ## Alle Projekte im Portfolio sehen

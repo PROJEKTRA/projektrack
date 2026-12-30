@@ -32,11 +32,13 @@ use Modules\Projects\Domain\WorkPackage;
  * @property bool $tentative
  * @property bool $told whether the person heard of it
  * @property string|null $planned_by
+ * @property CarbonInterface|null $left_on last day of somebody whose account was deleted
+ * @property int $lock_version
  * @property-read User|null $user
  * @property-read WorkPackage $package
  * @property-read Collection<int, AllocationDay> $days
  */
-#[Fillable(['project_id', 'work_package_id', 'user_id', 'start_date', 'end_date', 'minutes', 'minutes_per_week', 'tentative', 'told', 'planned_by'])]
+#[Fillable(['project_id', 'work_package_id', 'user_id', 'start_date', 'end_date', 'minutes', 'minutes_per_week', 'tentative', 'told', 'planned_by', 'left_on', 'lock_version'])]
 class Allocation extends Model
 {
     use BelongsToTenant, HasUlids;
@@ -63,6 +65,6 @@ class Allocation extends Model
 
     protected function casts(): array
     {
-        return ['start_date' => 'date', 'end_date' => 'date', 'minutes' => 'integer', 'minutes_per_week' => 'integer', 'tentative' => 'boolean', 'told' => 'boolean'];
+        return ['start_date' => 'date', 'end_date' => 'date', 'minutes' => 'integer', 'minutes_per_week' => 'integer', 'tentative' => 'boolean', 'told' => 'boolean', 'left_on' => 'date', 'lock_version' => 'integer'];
     }
 }

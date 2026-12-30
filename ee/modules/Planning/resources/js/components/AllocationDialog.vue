@@ -7,6 +7,7 @@ import { useForm } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import AllocationController from '@/actions/Modules/Planning/Http/AllocationController';
 import FormDialog from '@/components/FormDialog.vue';
+import InputError from '@/components/InputError.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { formatDay } from '@/i18n/formats';
@@ -55,7 +56,7 @@ function values() {
 }
 
 const form = useForm(values());
-const errors = computed(() => ({
+const errors = computed((): Record<string, string | undefined> => ({
     ...(form.errors as Record<string, string | undefined>),
     hours:
         (form.errors as Record<string, string | undefined>).minutes ??
@@ -158,7 +159,10 @@ function submit(): void {
         return;
     }
 
-    const request = form.transform(() => input.value);
+    const request = form.transform(() => ({
+        ...input.value,
+        ...(props.allocation ? { version: props.allocation.version } : {}),
+    }));
     const then = {
         preserveScroll: true,
         onSuccess: () => (open.value = false),
@@ -255,6 +259,7 @@ function submit(): void {
                 }}</span></span
             >
         </label>
+        <InputError class="sm:col-span-2" :message="errors.version" />
         <div
             class="space-y-1 rounded-card border bg-card p-3 text-sm sm:col-span-2"
             aria-live="polite"

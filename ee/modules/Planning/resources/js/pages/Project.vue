@@ -26,7 +26,8 @@ const props = defineProps<{
     past: boolean;
     packages: Package[];
     members: Member[];
-    can: { plan: boolean; members: boolean };
+    /** Hours are deleted in a closed project as well. */
+    can: { plan: boolean; delete: boolean; members: boolean };
     today: string;
 }>();
 
@@ -217,7 +218,7 @@ const hours = (a: Allocation) =>
                             <th scope="col" class="p-3 text-start">
                                 {{ $t('planning:plan.state') }}
                             </th>
-                            <th v-if="can.plan" scope="col" class="p-3">
+                            <th v-if="can.delete" scope="col" class="p-3">
                                 <span class="sr-only">{{
                                     $t('planning:plan.actions')
                                 }}</span>
@@ -293,10 +294,10 @@ const hours = (a: Allocation) =>
                                     }}</span
                                 >
                             </td>
-                            <td v-if="can.plan" class="p-3">
+                            <td v-if="can.delete" class="p-3">
                                 <div class="flex flex-wrap justify-end gap-2">
                                     <Button
-                                        v-if="group.package.open"
+                                        v-if="can.plan && group.package.open"
                                         size="sm"
                                         variant="outline"
                                         data-test="edit"

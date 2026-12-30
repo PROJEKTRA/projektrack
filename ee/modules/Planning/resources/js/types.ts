@@ -18,6 +18,7 @@ export type Member = { id: string; name: string; shown: boolean };
 
 export type Allocation = {
     id: string;
+    version: number;
     project_id: string;
     work_package: { id: string; code: string; name: string };
     /** Null when the account was deleted. */

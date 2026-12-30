@@ -50770,6 +50770,7 @@
                                                 "type": "object",
                                                 "required": [
                                                     "id",
+                                                    "version",
                                                     "project_id",
                                                     "work_package",
                                                     "person",
@@ -50784,6 +50785,10 @@
                                                 "properties": {
                                                     "id": {
                                                         "type": "string"
+                                                    },
+                                                    "version": {
+                                                        "type": "integer",
+                                                        "description": "Give it back when changing the hours: then nothing is lost that somebody else changed meanwhile."
                                                     },
                                                     "project_id": {
                                                         "type": "string"
@@ -50852,7 +50857,7 @@
                                                     },
                                                     "open_minutes": {
                                                         "type": "integer",
-                                                        "description": "Of them on days after the person left; nobody does them."
+                                                        "description": "Of them on days after the person left, spread evenly over the working days of the company; nobody does them."
                                                     },
                                                     "open_from": {
                                                         "type": [
@@ -51066,7 +51071,7 @@
                                     "minutes": {
                                         "type": "integer",
                                         "minimum": 1,
-                                        "description": "In all; or give \"minutes_per_week\"."
+                                        "description": "In all; or give \"minutes_per_week\". At most 24 hours for each day of the period."
                                     },
                                     "minutes_per_week": {
                                         "type": "integer",
@@ -51251,7 +51256,7 @@
                 "tags": [
                     "planning"
                 ],
-                "summary": "Change planned hours; all fields are given, and the hours are spread again. When the person left and somebody else is named, the days until then stay with who left, and the answer has the id of a new allocation.",
+                "summary": "Change planned hours; all fields are given, and the hours are spread again. When the person left and somebody else is named, the days until then stay with who left, and the answer has the id of a new allocation. Refused with 422 when \"version\" is given and somebody else was faster, and when nothing is open any more of the hours of somebody who left.",
                 "x-scope": "planning:write",
                 "responses": {
                     "200": {
@@ -51365,7 +51370,7 @@
                                     "minutes": {
                                         "type": "integer",
                                         "minimum": 1,
-                                        "description": "In all; or give \"minutes_per_week\"."
+                                        "description": "In all; or give \"minutes_per_week\". At most 24 hours for each day of the period."
                                     },
                                     "minutes_per_week": {
                                         "type": "integer",
@@ -51374,6 +51379,10 @@
                                     },
                                     "tentative": {
                                         "type": "boolean"
+                                    },
+                                    "version": {
+                                        "type": "integer",
+                                        "minimum": 1
                                     }
                                 }
                             }
@@ -51598,9 +51607,13 @@
                                                                     ],
                                                                     "description": "Planned of available, whole percent, half up; null when nothing is available."
                                                                 },
+                                                                "weeks_over": {
+                                                                    "type": "integer",
+                                                                    "description": "By month only: how many weeks that touch it have too much."
+                                                                },
                                                                 "waiting": {
                                                                     "type": "boolean",
-                                                                    "description": "There, and true, when an absence is asked for that the token user decides on; it lowers nothing."
+                                                                    "description": "There, and true, when an absence is asked for that the token user decides on; it lowers nothing. Needs the scope absences:read as well."
                                                                 }
                                                             }
                                                         }
@@ -51646,14 +51659,14 @@
                                                             "integer",
                                                             "null"
                                                         ],
-                                                        "description": "How many people have too much."
+                                                        "description": "How many people have too much, by month also those with a single week that has."
                                                     }
                                                 }
                                             }
                                         },
                                         "groups": {
                                             "type": "array",
-                                            "description": "Where not all people are shown singly and the company shows teams: the load of the company (department null) and of departments by week, in steps of ten percent. \"few\": too few people stand behind it.",
+                                            "description": "Where not all people are shown singly and the company shows teams: the load of the company (department null) and of departments by week, in steps of ten percent, measured by the hours to work as if nobody had leave. \"few\": too few people stand behind it.",
                                             "items": {
                                                 "type": "object",
                                                 "required": [

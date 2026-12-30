@@ -10,7 +10,7 @@ namespace Modules\Planning\Domain;
 use App\Authorization\Permissions;
 use App\Models\User;
 use App\Support\Lists;
-use Illuminate\Database\Eloquent\Builder;
+use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
@@ -18,21 +18,21 @@ use Modules\Projects\Domain\ProjectMember;
 /** Planned hours of people who left (S-1926): the days after the last one are open. Nothing is moved, it is only counted so. */
 final readonly class OpenWork
 {
-    public function __construct(private Permissions $permissions, private Allocations $allocations) {}
+    public function __construct(private Permissions $permissions, private Allocations $allocations, private TenantContext $tenant) {}
 
     /** Called inside the transaction that closes the account; the notices go out when it is done. */
     public function left(User $person): void
     {
-        if ($person->deactivated_at === null) {
+        $day = $this->allocations->lastDay($person);
+        if ($day === null) {
             return;
         }
-        $day = $this->allocations->dayOf($person->deactivated_at);
         $open = [];
         $planners = [];
-        foreach (Allocation::query()->where('user_id', $person->id)->whereDate('end_date', '>', $day)->withSum(['days as open_minutes' => fn (Builder $q): Builder => $q->where('day', '>', $day)], 'minutes')->orderBy('id')->get() as $allocation) {
-            $minutes = $allocation->getAttribute('open_minutes');
-            if (is_numeric($minutes) && (int) $minutes > 0) {
-                $open[$allocation->project_id] = ($open[$allocation->project_id] ?? 0) + (int) $minutes;
+        foreach (Allocation::query()->where('user_id', $person->id)->whereDate('end_date', '>', $day)->orderBy('id')->get() as $allocation) {
+            $minutes = array_sum($this->allocations->open($allocation->setRelation('user', $person)));
+            if ($minutes > 0) {
+                $open[$allocation->project_id] = ($open[$allocation->project_id] ?? 0) + $minutes;
                 $planners[$allocation->project_id][] = $allocation->planned_by;
             }
         }
@@ -50,10 +50,10 @@ final readonly class OpenWork
         });
     }
 
-    /** A person whose account is deleted leaves the hours open, without a name. */
+    /** A person whose account is deleted leaves the hours open, without a name; the last day says what was done. */
     public function deleted(User $person): void
     {
-        Allocation::query()->where('user_id', $person->id)->update(['user_id' => null]);
+        Allocation::query()->where('user_id', $person->id)->update(['user_id' => null, 'left_on' => $this->allocations->lastDay($person) ?? now($this->tenant->current()->timezone)->toDateString()]);
         Allocation::query()->where('planned_by', $person->id)->update(['planned_by' => null]);
     }
 

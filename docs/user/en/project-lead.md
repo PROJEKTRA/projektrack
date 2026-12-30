@@ -117,18 +117,18 @@ This is part of the Business edition; the module **Planning** has to be switched
 
 Hours in all stand on the days the person works in the period, the same on each day: 80:00 on ten days are 8:00 a day. When the person has approved leave on two of them, they are 10:00 on eight days. An absence approved later moves nothing; open the hours and save them again to spread them anew. A plan books no time, costs nothing and does not change the planned hours of the work package.
 
-When somebody leaves, the hours after the last day stay as open work with the name crossed out, and you get a notice. Choose **Give to somebody else**; what was planned until the last day stays as it was. Delete hours that will not be worked, also of a closed project, or they still count as planned for the person.
+When somebody leaves, the hours after the last day stay as open work with the name crossed out, and you get a notice. They are counted evenly over the working days of the company. Choose **Give to somebody else**; what was planned until the last day stays with the person who left. Delete hours that will not be worked, also of a closed project, or they still count as planned for the person.
 
 <!-- help: Planning::Capacity -->
 ## See how much time people have
 
 1. Open **Capacity**. Each row is a person, each column a week: hours available, hours planned, and what is free or too much. Choose 12 months, a department, a project or a work role above.
-2. The row **All people below** adds them up and says how many people have too much, so a good sum hides nobody.
+2. The row **All people below** adds them up and says how many people have too much, so a good sum hides nobody. By month a person also counts when a single week has too much; the month says how many weeks have.
 3. Tentative hours are drawn in another colour. Without the tick at **Count tentative hours** they are left out.
 
 Available are the hours to work without public holidays, company days and approved absences. A request nobody decided on yet lowers nothing; who decides on it sees a mark. Why somebody is not there is never shown.
 
-What you see of another person depends on the company: only when it shows figures of single people, and you have the right or lead the department, do you see available hours, too much and **in other projects**. Each such look is written down, and the person can see it. Otherwise you see only the hours planned in your projects, spread evenly over the working days of the company.
+What you see of another person depends on the company: only when it shows figures of single people, and you have the right or lead the department, do you see available hours, too much and **in other projects**. Each such look is written down, and the person can see it. Otherwise you see only the hours planned in your projects, spread evenly over the working days of the company. Departments then stand as a load in steps of ten percent, measured by the hours to work as if nobody had leave.
 
 <!-- help: Projects::Portfolio -->
 ## See all projects in the portfolio

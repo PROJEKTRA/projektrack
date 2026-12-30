@@ -29,9 +29,10 @@ interface TeamHours
      *
      * @param  list<string>  $userIds
      * @param  User|null  $for  as in between()
+     * @param  bool  $secret  leaves out a last day still to come whoever asks: for what others see later
      * @return array<string, array<string, array{full: int, free: int, assumed: bool}>>|null person => date => minutes; days without hours to work are missing, "assumed" is a day of eight hours because no working time is set
      */
-    public function days(array $userIds, string $from, string $to, ?User $for = null): ?array;
+    public function days(array $userIds, string $from, string $to, ?User $for = null, bool $secret = false): ?array;
 
     /**
      * Days on which people asked for an absence nobody decided on yet, of whatever sort, only of those on whom the

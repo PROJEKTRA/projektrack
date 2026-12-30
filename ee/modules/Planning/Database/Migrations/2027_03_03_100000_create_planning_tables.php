@@ -32,6 +32,9 @@ return new class extends Migration
             $table->boolean('tentative')->default(false);
             $table->boolean('told')->default(false);
             $table->foreignUlid('planned_by')->nullable();
+            // The last day of the person, kept when the account goes.
+            $table->date('left_on')->nullable();
+            $table->unsignedInteger('lock_version')->default(1);
             $table->timestamps();
 
             $table->index(['tenant_id', 'project_id', 'end_date']);

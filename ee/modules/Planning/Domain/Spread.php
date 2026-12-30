@@ -19,6 +19,7 @@ use Modules\Timesheets\Contracts\CompanyDays;
  * a refusal would tell of an absence.
  *
  * @phpstan-type Hours array<string, array{full: int, free: int, assumed: bool}>
+ * @phpstan-type Weeks list<array{from: string, to: string, days: list<string>}>
  */
 final readonly class Spread
 {
@@ -46,27 +47,87 @@ final readonly class Spread
     }
 
     /**
-     * @param  string  $from  first and last day (Y-m-d), both included
-     * @param  Hours|null  $hours  of the person, as TeamHours::days() gives them; null spreads by the days of the company alone
+     * Whole weeks of the company that touch the period, with the days it works, read once for many plans.
+     *
+     * @return Weeks
+     */
+    public function weeks(string $from, string $to): array
+    {
+        $weeks = $at = [];
+        for ($week = Week::first(CarbonImmutable::parse($from, 'UTC')); $week->toDateString() <= $to; $week = $week->addWeek()) {
+            foreach (self::dates($week->toDateString(), $week->addDays(6)->toDateString()) as $day) {
+                $at[$day] = count($weeks);
+            }
+            $weeks[] = ['from' => $week->toDateString(), 'to' => $week->addDays(6)->toDateString(), 'days' => []];
+        }
+        foreach ($weeks === [] ? [] : $this->company->workingDays($weeks[0]['from'], $weeks[count($weeks) - 1]['to']) as $day) {
+            if (isset($at[$day], $weeks[$at[$day]])) {
+                $weeks[$at[$day]]['days'][] = $day;
+            }
+        }
+
+        return $weeks;
+    }
+
+    /**
+     * The same minutes over the working days of the company alone, whatever is known of the person: for who may not see
+     * figures of the person, and for what nobody does any more. The sum is the one that was saved.
+     *
+     * @param  Weeks|null  $weeks
      * @return array<string, int>
      */
-    public function days(string $from, string $to, int $minutes, ?int $perWeek, ?array $hours): array
+    public function evenly(Allocation $allocation, ?array $weeks = null): array
     {
-        if ($perWeek === null) {
-            return self::over($minutes, $this->on($from, $to, $this->company->workingDays($from, $to), $hours));
+        [$from, $to] = [$allocation->start_date->toDateString(), $allocation->end_date->toDateString()];
+        $weeks ??= $this->weeks($from, $to);
+        $shape = $allocation->minutes_per_week === null ? [] : $this->days($from, $to, 0, $allocation->minutes_per_week, null, $weeks);
+        $whole = array_sum($shape);
+        if ($whole === 0) {
+            return $this->days($from, $to, $allocation->minutes, null, null, $weeks);
         }
+        // The company may have closed on a day since it was saved: the shape is of today, the sum stays.
         $spread = [];
-        for ($week = Week::first(CarbonImmutable::parse($from, 'UTC')); $week->toDateString() <= $to; $week = $week->addWeek()) {
-            [$first, $last] = [$week->toDateString(), $week->addDays(6)->toDateString()];
-            $whole = $this->company->workingDays($first, $last);
-            [$first, $last] = [max($first, $from), min($last, $to)];
-            $part = array_values(array_filter($whole, fn (string $day): bool => $day >= $first && $day <= $last));
-            // A week that is cut has its share of the hours, half a minute up; a week the company does not work has none.
-            $share = $whole === [] ? 0 : intdiv(2 * $perWeek * count($part) + count($whole), 2 * count($whole));
-            $spread += self::over($share, $this->on($first, $last, $part, $hours));
+        $until = $given = 0;
+        foreach ($shape as $day => $minutes) {
+            $until += $minutes;
+            $spread[$day] = intdiv($allocation->minutes * $until, $whole) - $given;
+            $given += $spread[$day];
         }
 
         return $spread;
+    }
+
+    /**
+     * @param  string  $from  first and last day (Y-m-d), both included
+     * @param  Hours|null  $hours  of the person, as TeamHours::days() gives them; null spreads by the days of the company alone
+     * @param  Weeks|null  $weeks  as weeks() gives them, for this period or a longer one; null reads them
+     * @return array<string, int>
+     */
+    public function days(string $from, string $to, int $minutes, ?int $perWeek, ?array $hours, ?array $weeks = null): array
+    {
+        $weeks = array_filter($weeks ?? $this->weeks($from, $to), fn (array $week): bool => $week['to'] >= $from && $week['from'] <= $to);
+        if ($perWeek === null) {
+            return self::over($minutes, $this->on($from, $to, self::within(array_merge(...array_column($weeks, 'days')), $from, $to), $hours));
+        }
+        $spread = [];
+        foreach ($weeks as $week) {
+            $whole = $week['days'];
+            $part = self::within($whole, $from, $to);
+            // A week that is cut has its share of the hours, half a minute up; a week the company does not work has none.
+            $share = $whole === [] ? 0 : intdiv(2 * $perWeek * count($part) + count($whole), 2 * count($whole));
+            $spread += self::over($share, $this->on(max($week['from'], $from), min($week['to'], $to), $part, $hours));
+        }
+
+        return $spread;
+    }
+
+    /**
+     * @param  list<string>  $days
+     * @return list<string>
+     */
+    private static function within(array $days, string $from, string $to): array
+    {
+        return array_values(array_filter($days, fn (string $day): bool => $day >= $from && $day <= $to));
     }
 
     /**

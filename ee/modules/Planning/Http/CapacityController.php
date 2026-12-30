@@ -30,7 +30,8 @@ class CapacityController extends Controller
         'planned_minutes' => ['type' => 'integer', 'description' => 'In all projects where "shown" is true, else in those whose plan the token user may see, spread over the working days of the company.'], 'tentative_minutes' => ['type' => 'integer', 'description' => 'Of the planned ones.'],
         'available_minutes' => ['type' => ['integer', 'null'], 'description' => 'Hours to work without public holidays, company days and approved absences; null when the module of absences is off.'], 'other_minutes' => ['type' => 'integer', 'description' => 'Of the planned ones in projects the token user may not see, without a name.'],
         'free_minutes' => self::MAYBE, 'over_minutes' => ['type' => ['integer', 'null'], 'description' => 'Too much.'], 'percent' => ['type' => ['integer', 'null'], 'description' => 'Planned of available, whole percent, half up; null when nothing is available.'],
-        'waiting' => ['type' => 'boolean', 'description' => 'There, and true, when an absence is asked for that the token user decides on; it lowers nothing.'],
+        'weeks_over' => ['type' => 'integer', 'description' => 'By month only: how many weeks that touch it have too much.'],
+        'waiting' => ['type' => 'boolean', 'description' => 'There, and true, when an absence is asked for that the token user decides on; it lowers nothing. Needs the scope absences:read as well.'],
     ]];
 
     private const array ANSWER = ['type' => 'object', 'required' => ['scale', 'tentative', 'step', 'least', 'periods', 'people', 'more', 'total', 'groups', 'open'], 'properties' => [
@@ -40,8 +41,8 @@ class CapacityController extends Controller
             'id' => ['type' => 'string'], 'name' => ['type' => 'string'], 'shown' => ['type' => 'boolean', 'description' => 'Whether the token user may see figures of this person; each such look at somebody else is written down.'], 'assumed' => ['type' => 'boolean', 'description' => 'No working time is set, so eight hours from Monday to Friday were taken.'], 'periods' => ['type' => 'array', 'items' => self::CELL],
         ]]],
         'more' => ['type' => 'boolean', 'description' => 'There are more people than the 200 that are listed.'],
-        'total' => ['type' => ['array', 'null'], 'description' => 'Of all people listed; null when figures of one of them are not shown.', 'items' => ['type' => 'object', 'properties' => ['available_minutes' => self::MAYBE, 'planned_minutes' => self::MINUTES, 'tentative_minutes' => self::MINUTES, 'percent' => self::MAYBE, 'people_over' => ['type' => ['integer', 'null'], 'description' => 'How many people have too much.']]]],
-        'groups' => ['type' => 'array', 'description' => 'Where not all people are shown singly and the company shows teams: the load of the company (department null) and of departments by week, in steps of ten percent. "few": too few people stand behind it.', 'items' => ['type' => 'object', 'required' => ['department', 'periods'], 'properties' => [
+        'total' => ['type' => ['array', 'null'], 'description' => 'Of all people listed; null when figures of one of them are not shown.', 'items' => ['type' => 'object', 'properties' => ['available_minutes' => self::MAYBE, 'planned_minutes' => self::MINUTES, 'tentative_minutes' => self::MINUTES, 'percent' => self::MAYBE, 'people_over' => ['type' => ['integer', 'null'], 'description' => 'How many people have too much, by month also those with a single week that has.']]]],
+        'groups' => ['type' => 'array', 'description' => 'Where not all people are shown singly and the company shows teams: the load of the company (department null) and of departments by week, in steps of ten percent, measured by the hours to work as if nobody had leave. "few": too few people stand behind it.', 'items' => ['type' => 'object', 'required' => ['department', 'periods'], 'properties' => [
             'department' => ['type' => ['object', 'null'], 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string']]], 'periods' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['state'], 'properties' => ['state' => ['type' => 'string', 'enum' => ['known', 'few']], 'percent' => self::MAYBE]]],
         ]]],
         'open' => ['type' => 'array', 'description' => 'Planned hours in projects the token user sees that nobody has any more, because the person left.', 'items' => ['type' => 'object', 'required' => ['person', 'periods'], 'properties' => ['person' => ['type' => ['object', 'null'], 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string']]], 'periods' => ['type' => 'array', 'items' => self::MINUTES]]]],
@@ -65,7 +66,7 @@ class CapacityController extends Controller
     {
         $user = $this->currentUser($request);
 
-        return response()->json($this->capacity->of($user, ...$this->asked($request, $user)));
+        return response()->json($this->capacity->of($user, ...$this->asked($request, $user), waiting: $user->tokenCan('absences:read')));
     }
 
     /** @return array{scale: 'weeks'|'months', from: string|null, of: array{department: string|null, project: string|null, role: string|null}, tentative: bool} */

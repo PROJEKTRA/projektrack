@@ -19,7 +19,9 @@ use Modules\Timesheets\Contracts\PeoplePrivacy;
  * Reads allocations for who may see the plan of their projects (S-1926). The days of a person and the weeks with too
  * much are there only for who may see figures of this person.
  *
- * @phpstan-type Row array{id: string, project_id: string, work_package: array{id: string, code: string, name: string}, person: array{id: string, name: string, left: bool, member: bool}|null, start_date: string, end_date: string, minutes: int, minutes_per_week: int|null, tentative: bool, open_minutes: int, open_from: string|null, days?: array<string, int>, weeks_over?: list<array{from: string, to: string, over_minutes: int}>}
+ * @phpstan-import-type Weeks from Spread
+ *
+ * @phpstan-type Row array{id: string, version: int, project_id: string, work_package: array{id: string, code: string, name: string}, person: array{id: string, name: string, left: bool, member: bool}|null, start_date: string, end_date: string, minutes: int, minutes_per_week: int|null, tentative: bool, open_minutes: int, open_from: string|null, days?: array<string, int>, weeks_over?: list<array{from: string, to: string, over_minutes: int}>}
  */
 final readonly class PlanView
 {
@@ -28,7 +30,7 @@ final readonly class PlanView
     /** Weeks from the current one on in which too much is looked for. */
     private const int WEEKS = 53;
 
-    public function __construct(private Allocations $allocations, private Load $load, private PeoplePrivacy $privacy, private TenantContext $tenant) {}
+    public function __construct(private Allocations $allocations, private Spread $spread, private Load $load, private PeoplePrivacy $privacy, private TenantContext $tenant) {}
 
     /**
      * @param  list<string>  $projectIds
@@ -37,7 +39,7 @@ final readonly class PlanView
      */
     public function of(array $projectIds, User $viewer, array $of = []): array
     {
-        $rows = Allocation::query()->whereIn('project_id', $projectIds)->with(['user', 'package', 'days'])
+        $rows = Allocation::query()->whereIn('project_id', $projectIds)->with(['user', 'package'])
             ->when($of['user'] ?? null, fn (Builder $q, string $id) => $q->where('user_id', $id))
             ->when($of['from'] ?? null, fn (Builder $q, string $day) => $q->whereDate('end_date', '>=', $day))
             ->when($of['to'] ?? null, fn (Builder $q, string $day) => $q->whereDate('start_date', '<=', $day))
@@ -57,32 +59,40 @@ final readonly class PlanView
         $load = $seen === [] ? [] : $this->load->of(array_keys($seen), $week->toDateString(), $week->addWeeks(self::WEEKS)->subDay()->toDateString(), $viewer);
         $members = $this->members($projectIds);
 
+        // Only the days that are given out, and never as models: 500 plans over a year have 130,000 of them.
+        $days = [];
+        foreach (AllocationDay::query()->whereIn('allocation_id', $rows->filter(fn (Allocation $row): bool => isset($seen[$row->user_id ?? '']))->modelKeys())->orderBy('day')->toBase()->select(['allocation_id', 'day', 'minutes'])->cursor() as $day) {
+            if (is_string($day->allocation_id ?? null) && is_string($day->day ?? null) && is_numeric($day->minutes ?? null)) {
+                $days[$day->allocation_id][substr($day->day, 0, 10)] = (int) $day->minutes;
+            }
+        }
+        $left = $rows->filter(fn (Allocation $row): bool => $row->user?->deactivated_at !== null || $row->user === null);
+        $weeks = $left->isEmpty() ? [] : $this->spread->weeks($left->min(fn (Allocation $row): string => $row->start_date->toDateString()) ?? '', $left->max(fn (Allocation $row): string => $row->end_date->toDateString()) ?? '');
+
         $data = [];
         foreach ($rows as $row) {
-            $data[] = $this->row($row, isset($members[$row->project_id][$row->user_id ?? '']), $load[$row->user_id ?? '']['weeks'] ?? null);
+            $data[] = $this->row($row, isset($members[$row->project_id][$row->user_id ?? '']), $days[$row->id] ?? [], $load[$row->user_id ?? '']['weeks'] ?? null, $weeks);
         }
 
         return ['data' => $data, 'more' => $more];
     }
 
     /**
+     * @param  array<string, int>  $days
      * @param  list<array{from: string, to: string, available: int|null, planned: int}>|null  $weeks  null where the viewer may not see figures of the person
+     * @param  Weeks  $company
      * @return Row
      */
-    private function row(Allocation $allocation, bool $member, ?array $weeks): array
+    private function row(Allocation $allocation, bool $member, array $days, ?array $weeks, array $company): array
     {
         $person = $allocation->user;
-        $days = [];
-        foreach ($allocation->days as $day) {
-            $days[$day->day->toDateString()] = $day->minutes;
-        }
-        $left = $person?->deactivated_at === null ? null : $this->allocations->dayOf($person->deactivated_at);
-        $open = $person === null ? $days : ($left === null ? [] : array_filter($days, fn (string $day): bool => $day > $left, ARRAY_FILTER_USE_KEY));
+        $left = $this->allocations->doneUntil($allocation);
+        $open = $this->allocations->open($allocation, $company);
         $row = [
-            'id' => $allocation->id, 'project_id' => $allocation->project_id, 'work_package' => ['id' => $allocation->work_package_id, 'code' => $allocation->package->wbs_code, 'name' => $allocation->package->name],
+            'id' => $allocation->id, 'version' => $allocation->lock_version, 'project_id' => $allocation->project_id, 'work_package' => ['id' => $allocation->work_package_id, 'code' => $allocation->package->wbs_code, 'name' => $allocation->package->name],
             'person' => $person === null ? null : ['id' => $person->id, 'name' => $person->name, 'left' => $left !== null, 'member' => $member],
             'start_date' => $allocation->start_date->toDateString(), 'end_date' => $allocation->end_date->toDateString(), 'minutes' => $allocation->minutes, 'minutes_per_week' => $allocation->minutes_per_week, 'tentative' => $allocation->tentative,
-            'open_minutes' => array_sum($open), 'open_from' => $open === [] ? null : ($person === null || $left === null ? $allocation->start_date->toDateString() : max($allocation->start_date->toDateString(), CarbonImmutable::parse($left, 'UTC')->addDay()->toDateString())),
+            'open_minutes' => array_sum($open), 'open_from' => $open === [] ? null : ($left === null || $left === '' ? $allocation->start_date->toDateString() : max($allocation->start_date->toDateString(), CarbonImmutable::parse($left, 'UTC')->addDay()->toDateString())),
         ];
         if ($weeks === null) {
             return $row;

@@ -29,7 +29,9 @@ use Modules\Timesheets\Domain\Utilization;
  * others as one number without names, too much. Everybody else sees only what is planned in the projects he sees,
  * spread over the working days of the company, so that not even the week in which it stands tells of an absence.
  *
- * @phpstan-type Cell array{planned_minutes: int, tentative_minutes: int, available_minutes?: int|null, other_minutes?: int, free_minutes?: int|null, over_minutes?: int|null, percent?: int|null, waiting?: true}
+ * @phpstan-import-type Weeks from Spread
+ *
+ * @phpstan-type Cell array{planned_minutes: int, tentative_minutes: int, available_minutes?: int|null, other_minutes?: int, free_minutes?: int|null, over_minutes?: int|null, percent?: int|null, weeks_over?: int, waiting?: true}
  * @phpstan-type Total array{available_minutes: int|null, planned_minutes: int, tentative_minutes: int, percent: int|null, people_over: int|null}
  * @phpstan-type Period array{from: string, to: string}
  */
@@ -54,9 +56,10 @@ final readonly class Capacity
      * @param  string|null  $from  a day in the first week or month; null for the current one
      * @param  array{department?: string|null, project?: string|null, role?: string|null}  $of
      * @param  bool  $tentative  whether tentative hours count
+     * @param  bool  $waiting  whether the viewer may be told that an absence is asked for
      * @return array{scale: string, tentative: bool, step: string, least: int, periods: list<Period>, people: list<array{id: string, name: string, shown: bool, assumed: bool, periods: list<Cell>}>, more: bool, total: list<Total>|null, groups: list<array{department: array{id: string, name: string}|null, periods: list<array{state: 'known'|'few', percent?: int|null}>}>, open: list<array{person: array{id: string, name: string}|null, periods: list<int>}>}
      */
-    public function of(User $viewer, string $scale = 'weeks', ?string $from = null, array $of = [], bool $tentative = true): array
+    public function of(User $viewer, string $scale = 'weeks', ?string $from = null, array $of = [], bool $tentative = true, bool $waiting = true): array
     {
         $periods = $this->periods($scale, $from ?? $this->today());
         [$first, $last] = [$periods[0]['from'], $periods[count($periods) - 1]['to']];
@@ -70,9 +73,15 @@ final readonly class Capacity
         $seen = array_map(fn (User $person): string => $person->id, $seen);
 
         $at = $this->index($periods);
-        $hours = $this->hours->days($seen, $first, $last, $viewer);
-        $waiting = $this->hours->waiting($viewer, $ids, $first, $last);
-        $sums = $this->sums($this->load->rows($seen, $first, $last), $at, $projects, $tentative);
+        // By month a week can be too full without the month being so; a week belongs to every month it touches.
+        $weeks = $scale === 'months' ? $this->spread->weeks($first, $last) : [];
+        [$begin, $end] = $weeks === [] ? [$first, $last] : [$weeks[0]['from'], $weeks[count($weeks) - 1]['to']];
+        $hours = $this->hours->days($seen, $begin, $end, $viewer);
+        $waiting = $waiting ? $this->hours->waiting($viewer, $ids, $first, $last) : [];
+        $rows = $this->load->rows($seen, $begin, $end);
+        $sums = $this->sums($rows, $at, $projects, $tentative);
+        $in = $this->index($weeks);
+        $byWeek = $this->sums($rows, $in, $projects, $tentative);
         $plain = $this->plain(array_values(array_diff($ids, $seen)), $projects, $first, $last, $at, $tentative);
 
         $rows = [];
@@ -89,6 +98,13 @@ final readonly class Capacity
                     $available = $free[$i] ?? null;
                     $cells[$i] = [...$cell, 'available_minutes' => $available, 'other_minutes' => $sums[$person->id][$i]['other'] ?? 0,
                         'free_minutes' => $available === null ? null : max(0, $available - $cell['planned_minutes']), 'over_minutes' => $available === null ? null : max(0, $cell['planned_minutes'] - $available), 'percent' => Utilization::share($cell['planned_minutes'], $available)];
+                }
+            }
+            if ($shown && $weeks !== []) {
+                $free = $this->free($hours === null ? null : $hours[$person->id] ?? [], $in, count($weeks));
+                $over = array_filter($weeks, fn (int $w): bool => ($byWeek[$person->id][$w]['planned'] ?? 0) > ($free[$w] ?? PHP_INT_MAX), ARRAY_FILTER_USE_KEY);
+                foreach ($cells as $i => $cell) {
+                    $cells[$i] = [...$cell, 'weeks_over' => count(array_filter($over, fn (array $week): bool => $week['to'] >= $periods[$i]['from'] && $week['from'] <= $periods[$i]['to']))];
                 }
             }
             foreach ($waiting[$person->id] ?? [] as $day) {
@@ -138,7 +154,7 @@ final readonly class Capacity
     }
 
     /**
-     * @param  list<Period>  $periods
+     * @param  list<array{from: string, to: string, ...}>  $periods
      * @return array<string, int> day => which period it is in
      */
     private function index(array $periods): array
@@ -203,28 +219,40 @@ final readonly class Capacity
      * Hours in the projects of the viewer of people whose figures the viewer may not see, over the days of the company.
      *
      * @param  list<string>  $userIds
-     * @param  list<string>  $projects
+     * @param  list<string>|null  $projects  null for all of the company
      * @param  array<string, int>  $at
      * @return array<string, array<int, array{planned: int, tentative: int, other: int}>>
      */
-    private function plain(array $userIds, array $projects, string $from, string $to, array $at, bool $tentative): array
+    private function plain(array $userIds, ?array $projects, string $from, string $to, array $at, bool $tentative): array
     {
         $rows = [];
-        foreach ($userIds === [] ? [] : Allocation::query()->whereIn('user_id', $userIds)->whereIn('project_id', $projects)->whereDate('start_date', '<=', $to)->whereDate('end_date', '>=', $from)->get() as $allocation) {
-            foreach ($this->spread->days($allocation->start_date->toDateString(), $allocation->end_date->toDateString(), $allocation->minutes, $allocation->minutes_per_week, null) as $day => $minutes) {
+        $plans = $userIds === [] ? new Collection : Allocation::query()->whereIn('user_id', $userIds)->when($projects !== null, fn (Builder $q) => $q->whereIn('project_id', $projects ?? []))->whereDate('start_date', '<=', $to)->whereDate('end_date', '>=', $from)->get();
+        $weeks = $this->weeksOf($plans);
+        foreach ($plans as $allocation) {
+            foreach ($this->spread->evenly($allocation, $weeks) as $day => $minutes) {
                 $rows[] = ['user' => (string) $allocation->user_id, 'project' => $allocation->project_id, 'day' => $day, 'tentative' => $allocation->tentative, 'minutes' => $minutes];
             }
         }
 
-        return $this->sums($rows, $at, $projects, $tentative);
+        return $this->sums($rows, $at, $projects ?? [], $tentative);
+    }
+
+    /**
+     * @param  Collection<int, Allocation>  $plans
+     * @return Weeks the weeks all of them touch
+     */
+    private function weeksOf(Collection $plans): array
+    {
+        return $plans->isEmpty() ? [] : $this->spread->weeks($plans->min(fn (Allocation $a): string => $a->start_date->toDateString()) ?? '', $plans->max(fn (Allocation $a): string => $a->end_date->toDateString()) ?? '');
     }
 
     /**
      * @param  array<string, array{full: int, free: int, assumed: bool}>|null  $days
      * @param  array<string, int>  $at
+     * @param  'free'|'full'  $what  hours to work without or with approved absences
      * @return list<int|null>
      */
-    private function free(?array $days, array $at, int $count): array
+    private function free(?array $days, array $at, int $count, string $what = 'free'): array
     {
         if ($days === null) {
             return array_fill(0, $count, null);
@@ -232,7 +260,7 @@ final readonly class Capacity
         $free = array_fill(0, $count, 0);
         foreach ($days as $day => $own) {
             if (isset($at[$day])) {
-                $free[$at[$day]] = ($free[$at[$day]] ?? 0) + $own['free'];
+                $free[$at[$day]] = ($free[$at[$day]] ?? 0) + $own[$what];
             }
         }
 
@@ -252,7 +280,7 @@ final readonly class Capacity
             $planned = array_sum(array_column($cells, 'planned_minutes'));
 
             return ['available_minutes' => $available, 'planned_minutes' => $planned, 'tentative_minutes' => array_sum(array_column($cells, 'tentative_minutes')), 'percent' => Utilization::share($planned, $available),
-                'people_over' => $known ? count(array_filter($cells, fn (array $cell): bool => ($cell['over_minutes'] ?? 0) > 0)) : null];
+                'people_over' => $known ? count(array_filter($cells, fn (array $cell): bool => ($cell['over_minutes'] ?? 0) > 0 || ($cell['weeks_over'] ?? 0) > 0)) : null];
         }, range(0, $count - 1));
     }
 
@@ -261,6 +289,9 @@ final readonly class Capacity
      * the company allows it (S-2037). Hidden or not is decided over the whole company and never by what was chosen on
      * the page, and only those count behind a figure whom the viewer does not see. Tentative hours are always in it:
      * without them the difference would tell of one person.
+     *
+     * Whoever gets these rows sees the planned hours of everybody by name, or plans them. So nothing in them may depend on
+     * an absence: hours are spread evenly, and measured by the hours to work as if nobody had leave.
      *
      * @param  list<Period>  $periods
      * @param  array<string, int>  $at
@@ -278,26 +309,29 @@ final readonly class Capacity
         if ($hours === null) {
             return [];
         }
-        $sums = $this->sums($this->load->rows($ids, $first, $last), $at, [], true);
+        $sums = $this->plain($ids, null, $first, $last, $at, true);
         $names = array_column($this->departments->all(), 'name', 'id');
-        $in = $free = [];
+        $in = $full = [];
         /** @var Collection<int, User> $people */
         foreach ($people as $person) {
             $in[isset($names[$person->department_id ?? '']) ? (string) $person->department_id : self::REST][] = $person->id;
-            $free[$person->id] = $this->free($hours[$person->id] ?? [], $at, count($periods));
+            $full[$person->id] = $this->free($hours[$person->id] ?? [], $at, count($periods), 'full');
         }
         $hidden = $people->reject(fn (User $person): bool => $this->privacy->mayLook($viewer, $person))->map(fn (User $person): string => $person->id)->flip()->all();
         // Where the viewer sees everybody the names say it already.
         $in = array_filter($in, fn (array $list): bool => array_any($list, fn (string $id): bool => isset($hidden[$id])));
-        $cells = [];
+        $cells = $looked = [];
         foreach (array_keys($periods) as $i) {
-            $behind = array_map(fn (array $list): array => array_values(array_filter($list, fn (string $id): bool => isset($hidden[$id]) && ($sums[$id][$i]['planned'] ?? 0) > 0 && ($free[$id][$i] ?? 0) > 0)), $in);
+            $behind = array_map(fn (array $list): array => array_values(array_filter($list, fn (string $id): bool => isset($hidden[$id]) && ($sums[$id][$i]['planned'] ?? 0) > 0)), $in);
             $few = SmallGroups::hidden($behind, $this->privacy->least());
             foreach ($in as $group => $list) {
-                $cells[$group][] = $this->about($list, $i, $sums, $free, in_array((string) $group, $few['groups'], true));
+                $cells[$group][] = $cell = $this->about($list, $i, $sums, $full, in_array((string) $group, $few['groups'], true));
+                $looked = $cell['state'] === 'known' && $group !== self::REST ? [...$looked, ...array_flip($behind[$group] ?? [])] : $looked;
             }
-            $cells[''][] = $this->about($ids, $i, $sums, $free, $few['all']);
+            $cells[''][] = $cell = $this->about($ids, $i, $sums, $full, $few['all']);
+            $looked = $cell['state'] === 'known' ? [...$looked, ...array_flip(array_merge(...array_values($behind)))] : $looked;
         }
+        $this->privacy->looked($viewer, ...array_values($people->filter(fn (User $person): bool => isset($looked[$person->id]))->all()));
         $groups = [['department' => null, 'periods' => $cells[''] ?? []]];
         foreach ($names as $id => $name) {
             if (isset($cells[$id])) {
@@ -311,10 +345,10 @@ final readonly class Capacity
     /**
      * @param  list<string>  $people
      * @param  array<string, array<int, array{planned: int, ...}>>  $sums
-     * @param  array<string, list<int|null>>  $free
+     * @param  array<string, list<int|null>>  $full
      * @return array{state: 'known'|'few', percent?: int|null}
      */
-    private function about(array $people, int $period, array $sums, array $free, bool $few): array
+    private function about(array $people, int $period, array $sums, array $full, bool $few): array
     {
         if ($few) {
             return ['state' => 'few'];
@@ -322,7 +356,7 @@ final readonly class Capacity
         $planned = $available = 0;
         foreach ($people as $id) {
             $planned += $sums[$id][$period]['planned'] ?? 0;
-            $available += $free[$id][$period] ?? 0;
+            $available += $full[$id][$period] ?? 0;
         }
         // The tens at once: rounded to whole percent first, 44.6 would become 50.
         $tens = Utilization::share($planned, 10 * $available);
@@ -340,16 +374,16 @@ final readonly class Capacity
     private function open(array $projects, string $from, string $to, array $at, int $count, bool $tentative): array
     {
         $open = $people = [];
-        foreach (Allocation::query()->whereIn('project_id', $projects)->with(['user', 'days'])->whereDate('start_date', '<=', $to)->whereDate('end_date', '>=', $from)->when(! $tentative, fn (Builder $q) => $q->where('tentative', false))
-            ->where(fn (Builder $q) => $q->whereNull('user_id')->orWhereIn('user_id', User::query()->whereNotNull('deactivated_at')->select('id')))->orderBy('id')->get() as $allocation) {
-            $left = $allocation->user?->deactivated_at === null ? '' : $this->allocations->dayOf($allocation->user->deactivated_at);
-            foreach ($allocation->days as $day) {
-                $date = $day->day->toDateString();
-                if ($date > $left && isset($at[$date])) {
+        $plans = Allocation::query()->whereIn('project_id', $projects)->with(['user'])->whereDate('start_date', '<=', $to)->whereDate('end_date', '>=', $from)->when(! $tentative, fn (Builder $q) => $q->where('tentative', false))
+            ->where(fn (Builder $q) => $q->whereNull('user_id')->orWhereIn('user_id', User::query()->whereNotNull('deactivated_at')->select('id')))->orderBy('id')->get();
+        $weeks = $this->weeksOf($plans);
+        foreach ($plans as $allocation) {
+            foreach ($this->allocations->open($allocation, $weeks) as $date => $minutes) {
+                if (isset($at[$date])) {
                     $id = (string) $allocation->user_id;
                     $people[$id] = $allocation->user === null ? null : ['id' => $allocation->user->id, 'name' => $allocation->user->name];
                     $open[$id] ??= array_fill(0, $count, 0);
-                    $open[$id][$at[$date]] = ($open[$id][$at[$date]] ?? 0) + $day->minutes;
+                    $open[$id][$at[$date]] = ($open[$id][$at[$date]] ?? 0) + $minutes;
                 }
             }
         }

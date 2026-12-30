@@ -72,6 +72,12 @@ const hours = (key: string, minutes: number) =>
             }}</span
         >
         <span
+            v-if="(cell.weeks_over ?? 0) > 0"
+            class="block font-medium"
+            data-test="weeks-over"
+            >{{ $t('planning:cell.weeks_over', { n: cell.weeks_over }) }}</span
+        >
+        <span
             v-if="cell.percent != null && cell.planned_minutes > 0"
             class="block text-xs text-muted-foreground"
             ><bdi>{{

@@ -39,22 +39,24 @@ class AllocationController extends Controller
 
     private const array MINUTES = ['type' => 'integer'];
 
-    private const array ROW = ['type' => 'object', 'required' => ['id', 'project_id', 'work_package', 'person', 'start_date', 'end_date', 'minutes', 'minutes_per_week', 'tentative', 'open_minutes', 'open_from'], 'properties' => [
-        'id' => ['type' => 'string'], 'project_id' => ['type' => 'string'],
+    private const array ROW = ['type' => 'object', 'required' => ['id', 'version', 'project_id', 'work_package', 'person', 'start_date', 'end_date', 'minutes', 'minutes_per_week', 'tentative', 'open_minutes', 'open_from'], 'properties' => [
+        'id' => ['type' => 'string'], 'version' => ['type' => 'integer', 'description' => 'Give it back when changing the hours: then nothing is lost that somebody else changed meanwhile.'], 'project_id' => ['type' => 'string'],
         'work_package' => ['type' => 'object', 'required' => ['id', 'code', 'name'], 'properties' => ['id' => ['type' => 'string'], 'code' => ['type' => 'string'], 'name' => ['type' => 'string']]],
         'person' => ['type' => ['object', 'null'], 'description' => 'Null when the account was deleted. "left": closed; "member": still in the project.', 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string'], 'left' => ['type' => 'boolean'], 'member' => ['type' => 'boolean']]],
         'start_date' => self::DAY, 'end_date' => self::DAY, 'minutes' => ['type' => 'integer', 'description' => 'In all.'], 'minutes_per_week' => ['type' => ['integer', 'null'], 'description' => 'As entered, when the hours were given for each week.'], 'tentative' => ['type' => 'boolean'],
-        'open_minutes' => ['type' => 'integer', 'description' => 'Of them on days after the person left; nobody does them.'], 'open_from' => ['type' => ['string', 'null'], 'format' => 'date'],
+        'open_minutes' => ['type' => 'integer', 'description' => 'Of them on days after the person left, spread evenly over the working days of the company; nobody does them.'], 'open_from' => ['type' => ['string', 'null'], 'format' => 'date'],
         'days' => ['type' => 'object', 'description' => 'Day (YYYY-MM-DD) and its minutes; only where the token user may see figures of the person.', 'additionalProperties' => ['type' => 'integer']],
         'weeks_over' => ['type' => 'array', 'description' => 'Weeks from the current one on in which more is planned for the person, in all projects, than they have; only where the token user may see figures of the person.', 'items' => ['type' => 'object', 'required' => ['from', 'to', 'over_minutes'], 'properties' => ['from' => self::DAY, 'to' => self::DAY, 'over_minutes' => self::MINUTES]]],
     ]];
 
     private const array FIELDS = [
         'work_package_id' => ['type' => 'string'], 'user_id' => ['type' => 'string', 'description' => 'A member of the project; anybody else is refused with 422. Add the person to the project first.'], 'start_date' => self::DAY, 'end_date' => self::DAY,
-        'minutes' => ['type' => 'integer', 'minimum' => 1, 'description' => 'In all; or give "minutes_per_week".'], 'minutes_per_week' => ['type' => 'integer', 'minimum' => 1, 'description' => 'For each week; a week that is cut has its share by the working days of the company.'], 'tentative' => ['type' => 'boolean'],
+        'minutes' => ['type' => 'integer', 'minimum' => 1, 'description' => 'In all; or give "minutes_per_week". At most 24 hours for each day of the period.'], 'minutes_per_week' => ['type' => 'integer', 'minimum' => 1, 'description' => 'For each week; a week that is cut has its share by the working days of the company.'], 'tentative' => ['type' => 'boolean'],
     ];
 
     private const array INPUT = ['type' => 'object', 'required' => ['work_package_id', 'user_id', 'start_date', 'end_date'], 'properties' => self::FIELDS];
+
+    private const array CHANGE = ['type' => 'object', 'required' => self::INPUT['required'], 'properties' => [...self::FIELDS, 'version' => ['type' => 'integer', 'minimum' => 1]]];
 
     private const array ID = ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => ['type' => 'string']]];
 
@@ -76,7 +78,8 @@ class AllocationController extends Controller
         $past = $request->boolean('past');
         $today = now($this->tenant->current()->timezone)->toDateString();
         $plan = $this->view->of([$model->id], $user, ['from' => $past ? null : $today]);
-        $may = $model->status !== 'closed' && $permissions->allows($user, 'planning.plan', $model->id);
+        $delete = $permissions->allows($user, 'planning.plan', $model->id);
+        $may = $delete && $model->status !== 'closed';
         $sums = Allocation::query()->where('project_id', $model->id)->groupBy('work_package_id')->selectRaw('work_package_id, sum(minutes) as total')->pluck('total', 'work_package_id')->all();
 
         return Inertia::render('Planning::Project', [
@@ -86,7 +89,7 @@ class AllocationController extends Controller
                 'allocated_minutes' => is_numeric($sums[$p->id] ?? null) ? (int) $sums[$p->id] : 0,
             ])->all()),
             'members' => $may ? array_values(User::query()->whereIn('id', $memberships->memberIds($model->id))->orderBy('name')->orderBy('id')->get()->map(fn (User $u): array => ['id' => $u->id, 'name' => $u->name, 'shown' => $privacy->mayLook($user, $u)])->all()) : [],
-            'can' => ['plan' => $may, 'members' => $permissions->allows($user, 'projects.members.manage', $model->id)], 'today' => $today,
+            'can' => ['plan' => $may, 'delete' => $delete, 'members' => $permissions->allows($user, 'projects.members.manage', $model->id)], 'today' => $today,
         ]);
     }
 
@@ -131,7 +134,7 @@ class AllocationController extends Controller
         return $this->saved('planning:toast.saved');
     }
 
-    #[ApiOperation(summary: 'Change planned hours; all fields are given, and the hours are spread again. When the person left and somebody else is named, the days until then stay with who left, and the answer has the id of a new allocation.', scope: 'planning:write', permission: 'planning.plan', response: self::ID, request: self::INPUT, tag: 'planning', notFound: true)]
+    #[ApiOperation(summary: 'Change planned hours; all fields are given, and the hours are spread again. When the person left and somebody else is named, the days until then stay with who left, and the answer has the id of a new allocation. Refused with 422 when "version" is given and somebody else was faster, and when nothing is open any more of the hours of somebody who left.', scope: 'planning:write', permission: 'planning.plan', response: self::ID, request: self::CHANGE, tag: 'planning', notFound: true)]
     public function apiUpdate(Request $request, string $allocation): JsonResponse
     {
         return response()->json(['id' => $this->save($request, $allocation)->id]);
@@ -158,8 +161,9 @@ class AllocationController extends Controller
         // First what may be changed at all, then what is written.
         $allocation = $id === null ? null : $this->reach->allocation($user, $id);
         $input = $this->input($request);
+        $request->validate(['version' => ['sometimes', 'nullable', 'integer', 'min:1']]);
 
-        return $this->allocations->save($allocation, $this->reach->package($user, $input['work_package_id']), $input, $user);
+        return $this->allocations->save($allocation, $this->reach->package($user, $input['work_package_id']), $input, $user, $request->filled('version') ? $request->integer('version') : null);
     }
 
     private function remove(Request $request, string $id): void
@@ -189,6 +193,8 @@ class AllocationController extends Controller
         ]);
         $from = $request->string('start_date')->toString();
         $request->validate(['end_date' => ['before_or_equal:'.CarbonImmutable::parse($from, 'UTC')->addYear()->subDay()->toDateString()]]);
+        // No day has more than 24 hours.
+        $request->validate(['minutes' => ['nullable', 'max:'.(1440 * ((int) CarbonImmutable::parse($from, 'UTC')->diffInDays(CarbonImmutable::parse($request->string('end_date')->toString(), 'UTC')) + 1)), 'integer']]);
         $minutes = fn (string $key): ?int => $request->filled($key) ? $request->integer($key) : null;
 
         return ['work_package_id' => $request->string('work_package_id')->toString(), 'user_id' => strtolower($request->string('user_id')->toString()), 'start_date' => $from, 'end_date' => $request->string('end_date')->toString(), 'minutes' => $minutes('minutes'), 'minutes_per_week' => $minutes('minutes_per_week'), 'tentative' => $request->boolean('tentative')];

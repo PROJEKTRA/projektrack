@@ -12,6 +12,8 @@ export type Cell = {
     free_minutes?: number | null;
     over_minutes?: number | null;
     percent?: number | null;
+    /** By month: weeks in it that have too much. */
+    weeks_over?: number;
     waiting?: boolean;
 };
 
