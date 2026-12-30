@@ -163,6 +163,9 @@ it('lets nobody measure the value of the time by moving the budget of money', fu
     hrSet([['budget', 'on', 80, 100]]);
     $change(1_000_000)->assertForbidden();
     $change(1_900_000)->assertSessionHasNoErrors()->assertRedirect();
+    // The locked dialog leaves the field out: the budget stays.
+    $this->put("/projects/{$project->id}", ['name' => 'Website 2', 'company_id' => $project->company_id, 'billing_model' => 'time_and_material', 'currency' => 'BAM', 'budget_minutes' => 12_000])->assertSessionHasNoErrors()->assertRedirect();
+    expect($project->refresh()->name)->toBe('Website 2');
     expect($project->refresh()->budget_minor)->toBe(1_900_000)
         ->and($this->get("/projects/{$project->id}")->inertiaProps('form.can.budget_locked'))->toBeTrue();
     // Who sees the values anyway may, and a token only with rates:read.
