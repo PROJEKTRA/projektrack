@@ -679,5 +679,9 @@
     "portal.questions.comment": "Comentario (necesario para un no)",
     "portal.questions.yes": "Sí",
     "portal.questions.no": "No",
-    "portal.questions.answered": "Su respuesta se ha guardado."
+    "portal.questions.answered": "Su respuesta se ha guardado.",
+    "title": "Solicitudes",
+    "client_event.opened": "Solicitud {number} abierta{named, select, yes {: {title}} other {}}",
+    "client_event.closed": "Solicitud {number} cerrada{named, select, yes {: {title}} other {}}",
+    "client_event.reopened": "Solicitud {number} reabierta{named, select, yes {: {title}} other {}}"
 }

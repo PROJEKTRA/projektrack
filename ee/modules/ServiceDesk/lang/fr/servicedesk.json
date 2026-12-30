@@ -679,5 +679,9 @@
     "portal.questions.comment": "Commentaire (nécessaire pour un refus)",
     "portal.questions.yes": "Oui",
     "portal.questions.no": "Non",
-    "portal.questions.answered": "Votre réponse a été enregistrée."
+    "portal.questions.answered": "Votre réponse a été enregistrée.",
+    "title": "Demandes",
+    "client_event.opened": "Demande {number} ouverte{named, select, yes { : {title}} other {}}",
+    "client_event.closed": "Demande {number} clôturée{named, select, yes { : {title}} other {}}",
+    "client_event.reopened": "Demande {number} rouverte{named, select, yes { : {title}} other {}}"
 }
