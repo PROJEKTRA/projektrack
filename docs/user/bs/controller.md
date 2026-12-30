@@ -265,6 +265,35 @@ Naknada i kamata traže se u dopisu, ali se ne dodaju na fakturu, pa **Otvorene 
 
 Zaokruživanje i minimalno vrijeme računaju se jednom za svaku osobu, radni paket, ulogu, dan i ugovor, jer je svaka uloga stavka s vlastitom cijenom.
 
+## Drugi pogled: druga osoba odobrava prije slanja
+
+Kad vaša firma postavi iznos, ponuda ili faktura od tog iznosa ide klijentu tek kad je odobri druga osoba. Ispod tog iznosa ništa se ne mijenja.
+
+1. Na nacrtu pod **Drugi pogled** odaberite **Zatraži odobrenje**. Svi koji smiju odobriti dobiju obavijest, a stoji im i na početnoj stranici.
+2. Druga osoba otvori nacrt i odabere **Odobri**, ili **Odbij** s razlogom. Niko ne može odobriti ono što je sam napisao, mijenjao ili za šta je tražio odobrenje; kod ponude to važi za sve njene verzije. Ako su svi s tim pravom radili na nacrtu, administrator daje pravo još jednoj osobi.
+3. Nakon odobrenja pošaljite ponudu ili izdajte fakturu kao i uvijek. Faktura tek tada dobija broj.
+
+Odobrenje važi tačno za ono što je bilo prikazano. Kad se promijeni cijena, tekst, porezni slučaj ili dan dospijeća, zatražite ga ponovo. Naknadno se smije dodati samo broj fiskalnog računa. Svako odobrenje važi jednom. Ono ne ističe i ne može se povući: ako se predomislite, javite osobi koja šalje dokument ili promijenite nacrt. Nakon odbijanja se za isti nacrt odobrenje može tražiti ponovo, i od nekog drugog; historija pokazuje oba odgovora.
+
+Odobrenje znači da je druga osoba pogledala dokument. To nije pravna ni porezna provjera.
+
+Kod ponude se računa sve što klijent može odabrati, bez poreza. Kod fakture se računa iznos s porezom, prije odbitka avansa. Ponuda ili faktura u valuti bez kursa iz zadnjih 31 dan uvijek treba odobrenje. Iznos se prije poređenja zaokružuje kao na dokumentu.
+
+**Popusti se prema iznosu ne vide.** Računa se iznos nakon svih popusta. Faktura od 10.000,00 s popustom od 100 % iznosi 0,00 i ne treba odobrenje, a isto važi za fakturu sa stavkom od 10.000,00 i stavkom od -9.500,00. Ako vaša firma želi drugi pogled na velike popuste, dogovorite to: program ga ne traži.
+
+Iznosi u pravilu i u drugom pogledu nisu uvijek isti:
+
+| Dokument | U uslovu pravila | U drugom pogledu |
+|---|---|---|
+| Završna faktura od 2.340,00 s odbijenim avansom od 1.170,00 | 1.170,00 | 2.340,00 |
+| Poslana ponuda od 3.000,00 s opcijom od 2.000,00 | 3.000,00 | 5.000,00 |
+
+Ponuda se mjeri bez poreza, a faktura s porezom. Ako je za obje postavljen iznos 1.000,00, ponuda od 900,00 ne treba odobrenje, a njena faktura od 1.053,00 treba.
+
+Od tog iznosa odobrenje trebaju i storno, ispravka i djelimični storno: prozor to kaže i nudi **Zatraži odobrenje**. Nakon odobrenja ponovite isto, s istim razlogom i istim iznosima. Djelimična storna jedne fakture se sabiraju: od onog koji zajedno s ranijim dostigne iznos, svako treba odobrenje.
+
+Ponavljajuća faktura čeka kao nacrt, a odobrenje se odmah traži od onih koji ga smiju dati. Ono što je izdato prije uključivanja ostaje kako jeste.
+
 <!-- help: Invoices::Invoice -->
 ## Prije izdavanja, brojevi i djelimični storno
 

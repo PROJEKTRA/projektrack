@@ -111,6 +111,12 @@ class E2eSeeder extends Seeder
         'p30doc' => ['email' => 'e2e-p30doc@example.test', 'secret' => 'ASSISTANTPAPERAA', 'locale' => 'bs'],
         'p30photo' => ['email' => 'e2e-p30photo@example.test', 'secret' => 'ASSISTANTPHOTOAA', 'locale' => 'bs'],
         'p30ar' => ['email' => 'e2e-p30ar@example.test', 'secret' => 'ASSISTANTRIGHTAA', 'locale' => 'ar'],
+        // Rules and service accounts of 0.33 (tests/e2e/rules.spec.ts), each user for one test.
+        'p33' => ['email' => 'e2e-p33@example.test', 'secret' => 'RULESWITHOUTAMAN', 'locale' => 'bs'],
+        'p33ar' => ['email' => 'e2e-p33ar@example.test', 'secret' => 'RULESFROMTHERIGH', 'locale' => 'ar'],
+        // Release 0.35: a product from its goal to a shared roadmap, also from right to left.
+        'p35' => ['email' => 'e2e-p35@example.test', 'secret' => 'PRODUCTWITHAGOAL', 'locale' => 'bs'],
+        'p35ar' => ['email' => 'e2e-p35ar@example.test', 'secret' => 'PRODUCTFROMRIGHT', 'locale' => 'ar'],
         'p16fa' => ['email' => 'e2e-p16fa@example.test', 'secret' => 'PAGEFIELDSADMINA', 'locale' => 'bs'],
         'p16fv' => ['email' => 'e2e-p16fv@example.test', 'secret' => 'PAGEFIELDSVIEWER', 'locale' => 'bs'],
         'p16pa' => ['email' => 'e2e-p16pa@example.test', 'secret' => 'PAGEPORTFOLIOADM', 'locale' => 'bs'],
@@ -227,7 +233,7 @@ class E2eSeeder extends Seeder
                     'password' => self::PASSWORD,
                     'locale' => $user['locale'],
                     'two_factor_secret' => encrypt($user['secret']),
-                    'two_factor_recovery_codes' => json_encode(in_array($key, ['phone', 'users', 'qr', 'people', 'roles', 'setup', 'passkey', 'display', 'p29', 'p29ar'], true) ? array_map(RecoveryCodes::hash(...), self::RECOVERY_CODES) : []),
+                    'two_factor_recovery_codes' => json_encode(in_array($key, ['phone', 'users', 'qr', 'people', 'roles', 'setup', 'passkey', 'display', 'p29', 'p29ar', 'p33', 'p33ar'], true) ? array_map(RecoveryCodes::hash(...), self::RECOVERY_CODES) : []),
                     'two_factor_confirmed_at' => now(),
                     // The product tour (S-1714) does not start by itself over the pages under test.
                     'tour_seen_at' => $key === 'tour' ? null : now(),
@@ -379,7 +385,7 @@ class E2eSeeder extends Seeder
         ], sodium_crypto_sign_secretkey($pair)));
         app()->forgetScopedInstances();
 
-        foreach (['ai', 'einvoice_inbound', 'command_window'] as $module) {
+        foreach (['ai', 'einvoice_inbound', 'command_window', 'automation', 'automation_pro', 'product'] as $module) {
             app(TenantModules::class)->enable($module);
         }
         // The model of the assistant is a small server inside its test (tests/e2e/assistant.spec.ts).
@@ -401,7 +407,7 @@ class E2eSeeder extends Seeder
         DB::table('service_inbound_mails')->insert(array_diff_key($row(['mailbox_id' => (string) Str::ulid(), 'uid' => 1, 'status' => 'waiting', 'reason' => 'unknown', 'email' => 'nina.with.a.rather.long.address@somewhere-else.example.test', 'arrived_at' => now(),
             'sender' => Crypt::encryptString('Nina Nova'), 'subject' => Crypt::encryptString('A question about the scanner'), 'body' => Crypt::encryptString("Hello,\nthe scanner is slow since Monday.\nNina")]), ['company_id' => true]));
 
-        foreach (['command_window', 'einvoice_inbound', 'ai', 'servicedesk'] as $module) {
+        foreach (['product', 'automation_pro', 'automation', 'command_window', 'einvoice_inbound', 'ai', 'servicedesk'] as $module) {
             app(TenantModules::class)->disable($module);
         }
         DB::table('instance_licenses')->update(['is_active' => false]);

@@ -19,6 +19,7 @@ use App\Models\User;
 use App\Privacy\ContactRecords;
 use App\SavedViews\ListSource;
 use App\Search\SearchSource;
+use App\SecondLook\SecondLooks;
 use App\Settings\CompanyBasics;
 use App\Settings\CountryChanging;
 use App\Settings\Settings;
@@ -189,6 +190,7 @@ class InvoicesServiceProvider extends ServiceProvider
                 ['label' => 'invoices:dashboard.overdue', 'value' => (string) $overdue, 'detail' => $sum($late()), 'href' => route('invoices.index', ['show' => 'open'], absolute: false), 'alert' => $overdue > 0],
             ];
         });
+        $this->app->make(Dashboard::class)->add('invoices', fn (User $user): array => $this->app->make(SecondLooks::class)->card('invoices', 'invoices', $user));
         $this->app->make(Dashboard::class)->chart('invoices', function (User $user): ?array {
             if (! $user->can('invoices.view')) {
                 return null;

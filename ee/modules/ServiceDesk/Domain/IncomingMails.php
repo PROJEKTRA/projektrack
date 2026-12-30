@@ -371,7 +371,10 @@ final class IncomingMails
         // The receipt goes only to who wrote, never to somebody who was chosen for the mail.
         $origin = new MailOrigin($mail, $this->robot->account(), $name !== '' ? $name : ($mail->sender ?: $email), $email === '' ? null : $email, $body, $quoted, $by, $receipt && $this->senders->reaches($companyId, $contactId, $email) && self::receipts($email) < 5);
 
-        return $this->requests->arrive(['company_id' => $companyId, 'contact_id' => $contactId, 'type' => $type, 'subject' => $origin->subject(), 'body' => $body === '' ? null : $body, 'answers' => [], 'files' => [], 'sent_key' => null], $this->senders->account($companyId, $contactId), $origin);
+        // A mail with the key of a request that somebody made a new one of: staff read which one it was.
+        $follows = $mail->service_request_id === null ? null : ServiceRequest::query()->where('company_id', $companyId)->whereKey($mail->service_request_id)->first()?->id;
+
+        return $this->requests->arrive(['company_id' => $companyId, 'contact_id' => $contactId, 'type' => $type, 'subject' => $origin->subject(), 'body' => $body === '' ? null : $body, 'answers' => [], 'files' => [], 'sent_key' => null, 'follows_id' => $follows], $this->senders->account($companyId, $contactId), $origin);
     }
 
     /** Two machines that write to each other end here. */

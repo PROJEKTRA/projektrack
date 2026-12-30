@@ -9,13 +9,16 @@ import DeskController from '@/actions/Modules/ServiceDesk/Http/DeskController';
 import MailboxesController from '@/actions/Modules/ServiceDesk/Http/MailboxesController';
 import MailsController from '@/actions/Modules/ServiceDesk/Http/MailsController';
 import SettingsController from '@/actions/Modules/ServiceDesk/Http/SettingsController';
+import TargetsController from '@/actions/Modules/ServiceDesk/Http/TargetsController';
 import ModuleTabs from '@/components/ModuleTabs.vue';
 import { t } from '@/i18n/strings';
 
 const props = defineProps<{
-    current: 'requests' | 'mails' | 'kinds' | 'mailboxes' | 'settings';
+    current:
+        'requests' | 'mails' | 'kinds' | 'targets' | 'mailboxes' | 'settings';
     requests: boolean;
     kinds: boolean;
+    targets: boolean;
     settings: boolean;
 }>();
 
@@ -42,6 +45,12 @@ const items = computed(() => [
         text: t('servicedesk:kinds.title'),
         href: SettingsController.types.url(),
         show: props.kinds,
+    },
+    {
+        key: 'targets',
+        text: t('servicedesk:targets.title'),
+        href: TargetsController.index.url(),
+        show: props.targets,
     },
     {
         key: 'mailboxes',

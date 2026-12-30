@@ -581,6 +581,10 @@
     "errors.wbs_moved": "Neko je u međuvremenu promijenio redoslijed radnih paketa. Sada vidite trenutni redoslijed; ništa nije pomjereno.",
     "assistant.create_project": "Novi projekat",
     "assistant.no_company": "Nema aktivnog klijenta s tim nazivom ili brojem.",
+    "auto.created": "Projekat je napravljen",
+    "auto.held": "Projekat je stavljen na čekanje",
+    "auto.resumed": "Projekat je nastavljen",
+    "auto.closed": "Projekat je zatvoren",
     "errors.budget_hours": "Unesite sate, npr. 120 ili 37:30, najviše {max}.",
     "errors.budget_amount": "Unesite iznos, npr. 1234,50, najviše {max} i s najviše onoliko decimala koliko ima valuta."
 }

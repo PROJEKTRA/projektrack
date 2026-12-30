@@ -642,5 +642,21 @@
     "assistant.no_project": "Nema projekta s tim nazivom ili brojem koji smijete koristiti.",
     "assistant.no_task": "Nijedan zadatak ne odgovara. Navedite ga po oznaci, na primjer PORT-12.",
     "assistant.no_person": "Nijednoj osobi s tim imenom ne može se dodijeliti ovaj zadatak.",
-    "assistant.no_status": "Zadatak sada ne može dobiti ovaj status ili za to treba još nešto što se unosi na njegovoj stranici."
+    "assistant.no_status": "Zadatak sada ne može dobiti ovaj status ili za to treba još nešto što se unosi na njegovoj stranici.",
+    "field.release": "Izdanje",
+    "errors.release": "Ovo izdanje nije otvoreno za zadatke ovog projekta.",
+    "errors.release_part": "Podzadatak ide u izdanje zajedno sa svojim zadatkom.",
+    "field.size": "Veličina",
+    "field.initiative": "Inicijativa",
+    "backlog.product_order": "Redoslijed: {name}",
+    "field.idea": "Iz ideje",
+    "idea_customers": "{n, plural, one {tražio # klijent} few {tražila # klijenta} other {tražilo # klijenata}}",
+    "idea_votes": "{n, plural, =0 {bez glasova} one {# glas} few {# glasa} other {# glasova}}",
+    "auto.project_event": "Projekat u kojem se to dogodilo",
+    "errors.no_event_project": "Ono što je pokrenulo pravilo ne pripada nijednom projektu. Izaberite projekat u koraku.",
+    "auto.template.start": "Napraviti prve zadatke novog projekta",
+    "auto.template.start_hint": "Tri zadatka za početak. Promijenite naslove u ono što uvijek radite prvo.",
+    "auto.template.start_kickoff": "Održati početni sastanak",
+    "auto.template.start_contacts": "Prikupiti kontakte i pristupe",
+    "auto.template.start_plan": "Dogovoriti plan i rokove"
 }

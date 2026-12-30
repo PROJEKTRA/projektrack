@@ -40,6 +40,7 @@ const props = defineProps<{
     may: {
         requests: boolean;
         kinds: boolean;
+        targets: boolean;
         settings: boolean;
     };
 }>();
@@ -156,6 +157,7 @@ function remove(mailbox: Mailbox): void {
             current="mailboxes"
             :requests="may.requests"
             :kinds="may.kinds"
+            :targets="may.targets"
             :settings="may.settings"
         />
 

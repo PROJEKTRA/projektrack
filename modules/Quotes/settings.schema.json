@@ -76,6 +76,14 @@
             "default": true,
             "x-label": "quotes:settings.convert_prospect",
             "x-help": "quotes:settings.convert_prospect_help"
+        },
+        "approval_from": {
+            "type": ["string", "null"],
+            "default": null,
+            "maxLength": 13,
+            "pattern": "^\\d{1,10}([.,]\\d{1,2})?$",
+            "x-label": "quotes:settings.approval_from",
+            "x-help": "quotes:settings.approval_from_help"
         }
     }
 }

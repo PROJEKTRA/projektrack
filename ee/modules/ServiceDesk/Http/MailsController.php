@@ -40,7 +40,7 @@ class MailsController extends Controller
 
         return Inertia::render('ServiceDesk::Mails', [
             'show' => $show, 'mails' => $reader->page($show), 'waiting' => $reader->waiting(), 'blocks' => $show === 'blocks' ? $reader->blocks() : [],
-            'may' => ['kinds' => $user->can('servicedesk.request_types.manage'), 'settings' => $user->can('servicedesk.portal.manage')],
+            'may' => ['kinds' => $user->can('servicedesk.request_types.manage'), 'targets' => $user->can(TargetsController::MANAGE), 'settings' => $user->can('servicedesk.portal.manage')],
         ]);
     }
 

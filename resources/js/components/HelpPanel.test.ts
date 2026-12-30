@@ -10,7 +10,10 @@ import HelpPanel from './HelpPanel.vue';
 vi.mock('@inertiajs/vue3', () => ({
     usePage: () => ({
         component: 'Dashboard',
-        props: { auth: { user: { id: 'u' } } },
+        props: {
+            auth: { user: { id: 'u' } },
+            brand: { links: { help: 'help@example.com' } },
+        },
     }),
     router: { on: () => () => undefined },
 }));
@@ -95,5 +98,13 @@ describe('help without a network (S-1817)', () => {
         await vi.waitFor(() => expect(text()).toContain('core:help.failed'));
         panel.unmount();
         expect(localStorage.length).toBe(0);
+    });
+
+    it('has the own help of the company beside the guide (S-1884)', async () => {
+        vi.stubGlobal('fetch', () => answer({ guides: guides('Time') }));
+        await opened();
+        const link = document.querySelector('[data-test="own-help"]');
+        expect(link?.getAttribute('href')).toBe('mailto:help@example.com');
+        expect(link?.getAttribute('rel')).toBe('noopener noreferrer');
     });
 });

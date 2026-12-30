@@ -27,6 +27,7 @@ use App\Privacy\AccountRecords;
 use App\Privacy\ContactLinks;
 use App\Privacy\ContactRecords;
 use App\Privacy\PersonalRecords;
+use App\SecondLook\SecondLooks;
 use App\Settings\Settings;
 use App\Settings\SettingsSaving;
 use App\SharedLinks\SharedLinks;
@@ -63,6 +64,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // Settings of the current tenant, read once per request (S-0912).
         $this->app->scoped(Settings::class);
+        // It knows while somebody only asks.
+        $this->app->scoped(SecondLooks::class);
         // Shareable object types; modules register theirs (S-0987).
         $this->app->singleton(SharedLinkTargets::class);
         // What each module holds of the company's data (S-1743); the areas of the core first.
@@ -70,6 +73,7 @@ class AppServiceProvider extends ServiceProvider
             $areas = new DataAreas;
             $areas->add('people', ['users', 'departments', 'user_identities', 'passkeys', 'invitation_tokens', 'saved_views', 'saved_view_tiles', 'notifications', 'notification_preferences', 'api_tokens', 'password_reset_tokens']);
             $areas->add('settings', ['settings', 'string_overrides', 'tenant_languages', 'brand_profiles', 'sample_records']);
+            $areas->add('invoices', ['second_looks']);
             $areas->add('files', ['files', 'shared_links', 'shared_link_accesses']);
             $areas->add('automation', ['webhooks', 'webhook_calls', 'chat_webhooks', 'identity_providers', 'oauth_apps', 'oauth_grants']);
 
@@ -108,7 +112,7 @@ class AppServiceProvider extends ServiceProvider
         // REST API (S-0913): tokens in their own tenant-scoped table, 60 requests a minute per token.
         Sanctum::usePersonalAccessTokenModel(ApiToken::class);
         // A token of a deactivated user is refused at use, however it was made (BL-033).
-        Sanctum::authenticateAccessTokensUsing(fn (ApiToken $token, bool $valid): bool => $valid && ! ($token->tokenable instanceof User && $token->tokenable->deactivated_at !== null));
+        Sanctum::authenticateAccessTokensUsing(fn (ApiToken $token, bool $valid): bool => $valid && ! ($token->tokenable instanceof User && ! $token->tokenable->canSignIn()));
         RateLimiter::for('api', function (Request $request): array {
             $user = $request->user();
             $token = $user instanceof User ? $user->currentAccessToken() : null;
@@ -130,6 +134,9 @@ class AppServiceProvider extends ServiceProvider
                 app(OwnApproval::class)->check($saving->values, $saving->actor);
             }
         });
+
+        // S-1890, S-1891: nobody could look at what the only person with the right wrote.
+        Event::listen(SettingsSaving::class, fn (SettingsSaving $saving) => app(SecondLooks::class)->check($saving));
 
         // Webhooks (PRD-INT-02).
         Event::listen(Happened::class, fn (Happened $happened) => app(Webhooks::class)->happened($happened));

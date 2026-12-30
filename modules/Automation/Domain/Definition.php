@@ -8,8 +8,10 @@
 namespace Modules\Automation\Domain;
 
 use App\Authorization\Permissions;
+use App\Authorization\UserType;
 use App\Automation\Automations;
 use App\Automation\AutomationSource;
+use App\Automation\Happened;
 use App\Models\User;
 use Brick\Math\BigDecimal;
 use Illuminate\Validation\ValidationException;
@@ -21,6 +23,7 @@ use Illuminate\Validation\ValidationException;
  * @phpstan-import-type Trigger from AutomationSource
  * @phpstan-import-type Action from AutomationSource
  * @phpstan-import-type Setting from AutomationSource
+ * @phpstan-import-type Option from AutomationSource
  * @phpstan-import-type Step from AutomationSource
  * @phpstan-import-type Condition from AutomationSource
  *
@@ -39,6 +42,9 @@ final class Definition
 
     private int $count = 0;
 
+    /** @var list<string> words that steps before the one checked now have kept */
+    private array $kept = [];
+
     public function __construct(private readonly Automations $automations, private readonly Permissions $permissions, private readonly Conditions $conditions) {}
 
     /** @return list<Trigger> those the person may use */
@@ -49,7 +55,18 @@ final class Definition
             array_push($found, ...array_filter($source->triggers(), fn (array $t): bool => $this->sees($t, $user, $projectId)));
         }
 
-        return $found;
+        return array_map(fn (array $t): array => [...$t, 'settings' => array_map(fn (array $s): array => isset($s['options']) ? [...$s, 'options' => self::here($s['options'], $projectId)] : $s, $t['settings'])], $found);
+    }
+
+    /**
+     * Without what belongs to other projects only.
+     *
+     * @param  list<Option>  $options
+     * @return list<Option>
+     */
+    private static function here(array $options, ?string $projectId): array
+    {
+        return array_values(array_map(fn (array $o): array => ['value' => $o['value'], 'text' => $o['text']], array_filter($options, fn (array $o): bool => $projectId === null || ! isset($o['projects']) || in_array($projectId, $o['projects'], true))));
     }
 
     /**
@@ -59,7 +76,30 @@ final class Definition
      */
     public function sees(array $trigger, User $user, ?string $projectId): bool
     {
-        return array_all([$trigger['permission'], ...($trigger['also'] ?? [])], fn (string $right): bool => $this->permissions->allows($user, $right, $projectId));
+        return array_all([$trigger['permission'], ...($trigger['also'] ?? [])], fn (string $right): bool => ($right === 'automation.manage' && $user->user_type === UserType::Service) || $this->permissions->allows($user, $right, $projectId));
+    }
+
+    /**
+     * Whether a person may read what a rule wrote about something. A clock or a hook tells nothing of a record; the
+     * right it asks for is the one to make rules.
+     */
+    public function shows(string $trigger, ?string $itemId, User $user, ?string $projectId): bool
+    {
+        $about = $this->trigger($trigger);
+        if ($about === null || ($about['permission'] !== 'automation.manage' && ! $this->sees($about, $user, $projectId))) {
+            return false;
+        }
+
+        return $about['items'] === null || $itemId === null || $this->automations->source($about['items'])?->item($itemId, $user) !== null;
+    }
+
+    /** What happened as a person may know it: without words that tell of what another rule started on, where that is not theirs to see. */
+    public function told(Happened $happened, User $user): Happened
+    {
+        $about = $happened->about;
+
+        return $about === null || $this->shows($about['trigger'], $about['item'], $user, $happened->projectId) ? $happened
+            : $happened->saying([...$happened->values, ...array_fill_keys($about['words'], '')]);
     }
 
     /**
@@ -76,7 +116,7 @@ final class Definition
         }
         $trigger = array_find($this->triggers($user, $projectId), fn (array $t): bool => $t['key'] === $content['trigger']);
 
-        return $trigger !== null && array_diff($asked, array_column($this->conditions->fields($trigger, $user, $projectId), 'key')) === [];
+        return $trigger !== null && array_diff($asked, array_column($this->conditions->fields($trigger, $user, $projectId, $asked), 'key')) === [];
     }
 
     /** @return Trigger|null */
@@ -119,6 +159,7 @@ final class Definition
     public function check(array $given, User $user, ?string $projectId): array
     {
         $this->count = 0;
+        $this->kept = [];
         $key = is_string($given['trigger'] ?? null) ? $given['trigger'] : '';
         $trigger = array_find($this->triggers($user, $projectId), fn (array $t): bool => $t['key'] === $key) ?? self::refuse('trigger', 'trigger');
         $query = is_string($given['query'] ?? null) ? trim($given['query']) : '';
@@ -161,6 +202,10 @@ final class Definition
             $wrong = $this->automations->source(explode('.', $do)[0])?->wrong($do, $settings);
             if ($wrong !== null) {
                 throw ValidationException::withMessages(["{$path}.{$i}.settings.{$wrong[0]}" => $wrong[1]]);
+            }
+            $name = $this->automations->source(explode('.', $do)[0])?->keeps($do, $settings);
+            if ($name !== null) {
+                $this->kept[] = "kept.{$name}";
             }
             $steps[] = ['do' => $do, 'settings' => $settings];
         }
@@ -274,7 +319,7 @@ final class Definition
         if (! $words && $used !== []) {
             self::refuse($path, 'no_words');
         }
-        $unknown = array_diff($used, $this->words($trigger));
+        $unknown = array_diff($used, $this->words($trigger), $this->kept);
         if ($unknown !== []) {
             self::refuse($path, 'word', ['word' => (string) reset($unknown)]);
         }

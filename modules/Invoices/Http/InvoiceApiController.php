@@ -11,6 +11,7 @@ use App\Api\ApiOperation;
 use App\Audit\AuditLog;
 use App\Files\FileStore;
 use App\Http\Controllers\Controller;
+use App\SecondLook\SecondLooks;
 use App\Settings\Settings;
 use App\Support\Lists;
 use App\Tenancy\TenantContext;
@@ -88,6 +89,7 @@ class InvoiceApiController extends Controller
             'replaces_id' => ['type' => ['string', 'null']], 'copied_from_id' => ['type' => ['string', 'null']], 'intro' => ['type' => ['string', 'null']], 'closing' => ['type' => ['string', 'null']], 'internal_note' => ['type' => ['string', 'null']], 'discount_ppm' => ['type' => 'integer', 'description' => 'Discount on the whole in millionths; set with PUT discount, in percent.'], 'discount_minor' => ['type' => 'integer'], 'cancels_id' => ['type' => ['string', 'null']], 'credits_id' => ['type' => ['string', 'null']],
             'lines' => ['type' => 'array', 'items' => self::LINE],
             'fields' => ['type' => ['object', 'array']],
+            'looks' => SecondLooks::SCHEMA,
             'payments' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'paid_on', 'amount_minor'], 'properties' => ['id' => ['type' => 'string'], 'paid_on' => ['type' => 'string'], 'amount_minor' => ['type' => 'integer'], 'note' => ['type' => ['string', 'null']]]]],
         ],
     ];
@@ -162,9 +164,11 @@ class InvoiceApiController extends Controller
         response: self::INVOICE,
         tag: 'invoices',
     )]
-    public function show(string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
+    public function show(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
     {
-        return response()->json(self::describe(Invoice::query()->findOrFail($invoice), $invoices, $tenant));
+        $model = Invoice::query()->findOrFail($invoice);
+
+        return response()->json([...self::describe($model, $invoices, $tenant), 'looks' => InvoiceController::looksOf($model, $invoices, $this->currentUser($request))]);
     }
 
     #[ApiOperation(
@@ -663,6 +667,38 @@ class InvoiceApiController extends Controller
         $issued = $invoices->finalize($model, $this->currentUser($request), InvoiceController::seenInput($request));
 
         return response()->json(self::describe($issued->refresh(), $invoices, $tenant));
+    }
+
+    #[ApiOperation(
+        summary: 'Ask a second person for the approval an invoice, a cancellation or a credit note needs from the amount in the settings on: "action" and what that action takes ("seen", "reason", "lines"). Refused (422) when it needs none, when it was asked for already or when nobody else may give it. Needs invoices.finalize or, for a cancellation or a credit note, invoices.cancel.',
+        scope: 'invoices:issue',
+        permission: 'invoices.view',
+        response: self::INVOICE,
+        request: ['type' => 'object', 'required' => ['action'], 'properties' => ['action' => ['type' => 'string', 'enum' => ['finalize', 'cancel', 'credit']], 'seen' => ['type' => 'string', 'minLength' => 64, 'maxLength' => 64], 'reason' => ['type' => ['string', 'null'], 'maxLength' => 500], 'lines' => ['type' => 'object', 'additionalProperties' => ['type' => ['string', 'null']]]]],
+        tag: 'invoices',
+    )]
+    public function askLook(Request $request, string $invoice, Invoices $invoices, TenantContext $tenant): JsonResponse
+    {
+        $model = Invoice::query()->findOrFail($invoice);
+        InvoiceController::askFor($request, $model, $invoices, $this->currentUser($request));
+
+        return response()->json([...self::describe($model->refresh(), $invoices, $tenant), 'looks' => InvoiceController::looksOf($model, $invoices, $this->currentUser($request))]);
+    }
+
+    #[ApiOperation(
+        summary: 'Approve or refuse what somebody else asked for. A changed draft has to be asked for again, and nobody approves what they wrote, changed or asked for. Not for tokens of an app: a person decides.',
+        scope: 'invoices:issue',
+        permission: 'invoices.approve',
+        response: self::INVOICE,
+        request: SecondLooks::ANSWER,
+        tag: 'invoices',
+    )]
+    public function decideLook(Request $request, string $invoice, string $look, Invoices $invoices, TenantContext $tenant): JsonResponse
+    {
+        $model = Invoice::query()->findOrFail($invoice);
+        InvoiceController::answerLook($request, $model, $look, $invoices, $this->currentUser($request));
+
+        return response()->json([...self::describe($model->refresh(), $invoices, $tenant), 'looks' => InvoiceController::looksOf($model, $invoices, $this->currentUser($request))]);
     }
 
     #[ApiOperation(

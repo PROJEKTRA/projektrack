@@ -8,6 +8,7 @@
 namespace Modules\Work\Contracts;
 
 use App\Models\User;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
 
@@ -40,6 +41,17 @@ interface Tasks
      */
     public function facts(array $ids): array;
 
+    /**
+     * The ids of tasks for a query of the module that asks, such as whereIn('issue_id', ...). Whose projects it may
+     * be is not asked here.
+     *
+     * @param  array{assignee?: string, priorities?: list<string>, text?: string}  $by  assignee: a person, or "none" for tasks nobody holds; text: in the title, the description or a comment
+     */
+    public function matching(array $by): Builder;
+
+    /** What to order a query by: 1 for the highest priority, 5 for the lowest. The column of the query holds the id of the task. */
+    public function rank(string $column): Builder;
+
     /** @return list<string>|null projects in which the person sees the tasks; null for all of them */
     public function projectIds(User $user): ?array;
 
@@ -48,6 +60,31 @@ interface Tasks
 
     /** Takes the way of the workflow to this status; false when there is none for the person now. */
     public function move(string $id, string $status, User $actor): bool;
+
+    /**
+     * Gives the task to the person, unless somebody holds it already.
+     *
+     * @return string|null who holds it instead; null when it is with the person now
+     */
+    public function take(string $id, User $user): ?string;
+
+    /** @return list<array{to: string, name: string}> the steps the person can take now that ask for nothing more */
+    public function steps(string $id, User $user): array;
+
+    /**
+     * The time of a task with its parts, and what the person may choose when booking some. Without a task yet: nothing
+     * booked, and the same choice as before a package is known.
+     *
+     * @return array{minutes: int, book: bool, today: string, roles: list<array{id: string, name: string}>}
+     */
+    public function time(?string $id, User $user): array;
+
+    /**
+     * Books minutes of the person on the task, under all rules of the timesheet.
+     *
+     * @throws ValidationException when the day, the package or the month takes no time
+     */
+    public function book(string $id, string $date, int $minutes, ?string $note, ?string $jobRoleId, User $user): void;
 
     public function attach(string $id, UploadedFile $file, User $actor): void;
 

@@ -642,5 +642,21 @@
     "assistant.no_project": "No hay ningún proyecto con este nombre o número que usted pueda usar.",
     "assistant.no_task": "Ninguna tarea coincide. Indíquela por su clave, por ejemplo PORT-12.",
     "assistant.no_person": "No hay ninguna persona con este nombre a la que se pueda asignar esta tarea.",
-    "assistant.no_status": "La tarea no puede recibir este estado ahora, o falta algo que se indica en su página."
+    "assistant.no_status": "La tarea no puede recibir este estado ahora, o falta algo que se indica en su página.",
+    "field.release": "Versión",
+    "errors.release": "Esta versión no está abierta para tareas de este proyecto.",
+    "errors.release_part": "Una subtarea va con su tarea a una versión.",
+    "field.size": "Talla",
+    "field.initiative": "Iniciativa",
+    "backlog.product_order": "Orden de {name}",
+    "field.idea": "De una idea",
+    "idea_customers": "{n, plural, one {pedido por # cliente} many {pedido por # clientes} other {pedido por # clientes}}",
+    "idea_votes": "{n, plural, =0 {sin votos} one {# voto} many {# votos} other {# votos}}",
+    "auto.project_event": "El proyecto en el que ocurrió",
+    "errors.no_event_project": "Lo que inició la regla no pertenece a ningún proyecto. Elija un proyecto en el paso.",
+    "auto.template.start": "Crear las primeras tareas de un proyecto nuevo",
+    "auto.template.start_hint": "Tres tareas para empezar. Cambie los títulos por lo que siempre hace primero.",
+    "auto.template.start_kickoff": "Celebrar la reunión inicial",
+    "auto.template.start_contacts": "Reunir contactos y accesos",
+    "auto.template.start_plan": "Acordar el plan y las fechas"
 }

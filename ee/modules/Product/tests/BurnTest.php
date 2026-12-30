@@ -1,0 +1,144 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * Proprietary. Not part of the Community Edition.
+ */
+
+use Carbon\CarbonImmutable;
+use Laravel\Sanctum\Sanctum;
+use Modules\Product\Domain\Burn;
+use Modules\Product\Domain\ReleasePlan;
+use Modules\Work\Domain\Issue;
+use Modules\Work\Domain\Issues;
+use Modules\Work\Domain\Sprints;
+
+require_once __DIR__.'/world.php';
+
+/*
+ * S-1943: burnup and burndown of a release, rebuilt from the history. Sarajevo is one hour ahead of UTC in winter and
+ * two in summer; the clocks change on 28.3.2027.
+ */
+
+beforeEach(function () {
+    pdWorld('2027-03-01 08:00:00');
+    $this->product = pdProduct();
+    $this->actingAs($this->selma);
+    $this->release = pdRelease('1.4', ['starts_on' => '2027-03-01', 'planned_on' => '2027-04-30']);
+    $this->put = fn (string $title, string $points, array $more = []): Issue => pdTask($this->app_, $title, ['points' => $points, 'release_id' => $this->release->id, ...$more]);
+    $this->on = fn (string $at) => $this->travelTo(CarbonImmutable::parse($at, 'Europe/Sarajevo'));
+    $this->days = function ($user = null): array {
+        $burn = app(Burn::class)->read($this->product, $this->release->refresh(), $user ?? $this->selma);
+
+        return array_map(fn (array $d): array => [$d['all'], $d['done']], array_column($burn['days'], null, 'day'));
+    };
+});
+
+it('raises all work on the day new work comes and leaves the days before', function () {
+    ($this->put)('Login', '40');
+    ($this->on)('2027-03-15 10:00');
+    ($this->put)('Search', '10');
+    ($this->on)('2027-03-17 10:00');
+    $days = ($this->days)();
+    expect(count($days))->toBe(17)->and($days['2027-03-01'])->toBe(['40', '0'])->and($days['2027-03-14'])->toBe(['40', '0'])->and($days['2027-03-15'])->toBe(['50', '0']);
+});
+
+it('counts a task that was opened again only on the days it was done', function () {
+    $task = ($this->put)('Login', '5');
+    ($this->on)('2027-03-10 12:00');
+    pdDone($task);
+    ($this->on)('2027-03-12 12:00');
+    app(Issues::class)->move($task->id, 'todo', true, null, $this->selma);
+    ($this->on)('2027-03-13 12:00');
+    $days = ($this->days)();
+    expect($days['2027-03-09'][1])->toBe('0')->and($days['2027-03-10'][1])->toBe('5')->and($days['2027-03-11'][1])->toBe('5')->and($days['2027-03-12'][1])->toBe('0');
+});
+
+it('takes the day of the company as the border, also when the clocks change', function () {
+    [$a, $b] = [($this->put)('Late', '1'), ($this->put)('Early', '2')];
+    // 23:30 and 00:30 in Sarajevo on both sides of the night in which the clocks change.
+    ($this->on)('2027-03-27 23:30');
+    pdDone($a);
+    ($this->on)('2027-03-29 00:30');
+    pdDone($b);
+    ($this->on)('2027-03-30 08:00');
+    $days = ($this->days)();
+    expect(array_map(fn (array $d): string => $d[1], array_slice($days, -5)))->toBe(['2027-03-26' => '0', '2027-03-27' => '1', '2027-03-28' => '1', '2027-03-29' => '3', '2027-03-30' => '3']);
+});
+
+it('lets a deleted task leave on its day', function () {
+    $task = ($this->put)('Login', '5');
+    ($this->put)('Search', '3');
+    ($this->on)('2027-03-20 10:00');
+    app(Issues::class)->delete($task->id, $this->selma);
+    ($this->on)('2027-03-22 10:00');
+    app(Issues::class)->restore(Issue::query()->withTrashed()->findOrFail($task->id), $this->selma);
+    ($this->on)('2027-03-23 10:00');
+    $days = ($this->days)();
+    expect($days['2027-03-19'][0])->toBe('8')->and($days['2027-03-20'][0])->toBe('3')->and($days['2027-03-21'][0])->toBe('3')->and($days['2027-03-22'][0])->toBe('8');
+});
+
+it('follows the epic: its tasks come and go with it', function () {
+    $epic = pdTask($this->app_, 'Offline mode', [], 'epic');
+    pdTask($this->app_, 'Cache', ['parent_id' => $epic->id, 'points' => '2.5']);
+    ($this->on)('2027-03-05 10:00');
+    app(Issues::class)->change($epic->id, ['release_id' => $this->release->id], null, null, $this->selma);
+    ($this->on)('2027-03-08 10:00');
+    app(Issues::class)->change($epic->id, ['release_id' => null], null, null, $this->selma);
+    ($this->on)('2027-03-09 10:00');
+    $days = ($this->days)();
+    expect($days['2027-03-04'][0])->toBe('0')->and($days['2027-03-05'][0])->toBe('2.5')->and($days['2027-03-07'][0])->toBe('2.5')->and($days['2027-03-08'][0])->toBe('0');
+});
+
+it('counts as a sprint with the same tasks does', function () {
+    $sprint = app(Sprints::class)->save($this->app_->id, null, ['name' => 'Sprint 1', 'goal' => null, 'start_date' => '2027-03-01', 'end_date' => '2027-03-14'], $this->selma);
+    $tasks = array_map(fn (string $p): Issue => ($this->put)("Task {$p}", $p, ['sprint_id' => $sprint->id]), ['3', '0.5', '8']);
+    app(Sprints::class)->start($sprint->id, $this->selma);
+    ($this->on)('2027-03-04 10:00');
+    pdDone($tasks[0]);
+    ($this->on)('2027-03-06 10:00');
+    app(Issues::class)->change($tasks[1]->id, ['points' => '1.5'], null, null, $this->selma);
+    pdDone($tasks[2]);
+    ($this->on)('2027-03-08 10:00');
+    $left = array_map(fn (array $d): float => (float) $d[0] - (float) $d[1], ($this->days)());
+    $figures = array_column(app(Sprints::class)->burndown($sprint->refresh()), 'points', 'day');
+    expect(array_map(floatval(...), $figures))->toBe($left)->and($left['2027-03-08'])->toBe(1.5);
+});
+
+it('estimates an end from the pace of four weeks, and says why when it does not', function () {
+    $read = fn (): array => app(Burn::class)->read($this->product, $this->release->refresh(), $this->selma);
+    $tasks = array_map(fn (int $n): Issue => ($this->put)("Task {$n}", '10'), range(1, 6));
+    ($this->on)('2027-03-02 10:00');
+    pdDone($tasks[0]);
+    ($this->on)('2027-03-10 10:00');
+    expect($read())->toMatchArray(['end' => null, 'why' => 'early']);
+    ($this->on)('2027-03-20 10:00');
+    pdDone($tasks[1]);
+    ($this->on)('2027-04-05 10:00');
+    // 10 points in the last 28 days and 40 are left: 112 days.
+    expect($read())->toMatchArray(['end' => '2027-07-26', 'why' => null]);
+    ($this->on)('2027-05-05 10:00');
+    expect($read())->toMatchArray(['end' => null, 'why' => 'still']);
+});
+
+it('stays as it was on the day the release went out', function () {
+    $task = ($this->put)('Login', '5');
+    ($this->put)('Search', '3');
+    pdDone($task);
+    ($this->on)('2027-03-04 10:00');
+    app(ReleasePlan::class)->release($this->product, $this->release->id, '2027-03-04', null, $this->selma);
+    $before = ($this->days)();
+    ($this->on)('2027-05-04 10:00');
+    app(Issues::class)->change($task->id, ['points' => '50'], null, null, $this->selma);
+    expect(($this->days)())->toBe($before)->and(array_key_last($before))->toBe('2027-03-04')->and(array_last($before))->toBe(['8', '5']);
+});
+
+it('answers 403 to who may not see products, and counts only open projects', function () {
+    ($this->put)('Login', '5');
+    pdTask($this->backend, 'Secret plan', ['points' => '7', 'release_id' => $this->release->id]);
+    $url = "/api/v1/products/{$this->product->id}/releases/{$this->release->id}/progress";
+    Sanctum::actingAs(pdUser('Nobody', []), ['product:read']);
+    $this->getJson($url)->assertForbidden();
+    Sanctum::actingAs(pdUser('Lena', ['product.view'], [$this->app_]), ['product:read']);
+    $this->getJson($url)->assertOk()->assertJsonPath('days.0.all', '5')->assertJsonPath('unit', 'points');
+});

@@ -433,6 +433,7 @@ it('marks exactly these routes as sensitive, and no route of the API', function 
         'admin.users.set_password', 'admin.users.store', 'admin.users.unlock', 'admin.users.update',
         'ai.providers.destroy', 'ai.providers.store', 'ai.providers.update', 'ai.update', 'ai.uses.update',
         'api-tokens.store',
+        'automation.runs_as',
         'crm.companies.prospect.destroy',
         'expenses.payee.forget', 'expenses.payee.save',
         'invoices.cancel', 'invoices.confirm', 'invoices.correct', 'invoices.credit', 'invoices.design.qr.store', 'invoices.finalize', 'invoices.fiscal',
@@ -440,7 +441,7 @@ it('marks exactly these routes as sensitive, and no route of the API', function 
         'sso.connect',
         'users.two-factor.reset',
         // The source of the Community edition has none of these.
-        ...(is_dir(base_path('ee/modules')) ? ['automation_pro.connections.destroy', 'automation_pro.connections.store', 'einvoice_inbound.mailbox.remove', 'einvoice_inbound.mailbox.save', 'service_desk.mailboxes.destroy', 'service_desk.mailboxes.store', 'service_desk.mailboxes.test', 'service_desk.mailboxes.update'] : []),
+        ...(is_dir(base_path('ee/modules')) ? ['automation_pro.accounts.destroy', 'automation_pro.accounts.store', 'automation_pro.accounts.update', 'automation_pro.connections.destroy', 'automation_pro.connections.store', 'einvoice_inbound.mailbox.remove', 'einvoice_inbound.mailbox.save', 'service_desk.mailboxes.destroy', 'service_desk.mailboxes.store', 'service_desk.mailboxes.test', 'service_desk.mailboxes.update'] : []),
     ];
     sort($expected);
 
@@ -453,7 +454,8 @@ it('closes to apps what asks for a confirmation on its page', function (string $
     expect($route)->not->toBeNull()->and(GuardApiRequest::needsPerson($route))->toBe($needsPerson);
 })->with([
     ['api.v1.invoices.finalize', true],
-    ...(is_dir(__DIR__.'/../../../ee/modules') ? [['api.v1.automation_pro.connections.store', true], ['api.v1.automation_pro.connections.destroy', true]] : []),
+    ...(is_dir(__DIR__.'/../../../ee/modules') ? [['api.v1.automation_pro.connections.store', true], ['api.v1.automation_pro.connections.destroy', true], ['api.v1.automation_pro.accounts.store', true], ['api.v1.automation_pro.accounts.update', true], ['api.v1.automation_pro.accounts.destroy', true]] : []),
+    ['api.v1.automation.runs_as', true],
     ['api.v1.crm.companies.prospect.destroy', true],
     // Pages of the administration (0.24): the data of people, modules, addresses and connections stay with a person.
     ['api.v1.users.data', true], ['api.v1.users.anonymize', true], ['api.v1.outside_people.data', true], ['api.v1.outside_people.remove', true],

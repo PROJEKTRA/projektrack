@@ -273,3 +273,4 @@ Scheduler pokreće i ove dvije; svaka se može pokrenuti i ručno.
 |---|---|---|
 | `php artisan projektrack:work:prune` | svaki dan, 04:20 | Trajno uklanja zadatke i komentare izbrisane prije više od 90 dana, s njihovim datotekama. Zadaci s knjiženim vremenom zadržavaju broj i naslov. Radi i gdje je modul Zadaci isključen. |
 | `php artisan projektrack:addresses:look` | ponedjeljkom, 05:10 | Provjerava vode li vlastite adrese još na ovaj server i obavještava administratore kada neka dva puta zaredom vodi drugdje. |
+| `php artisan projektrack:servicedesk:clocks` (novo u 0.32) | svake minute | Obavještava onoga ko ima zahtjev servisnog centra da rok ističe ili je istekao, po jednom. Ako je server bio ugašen, računa se od trenutka kada je vrijeme isteklo. |

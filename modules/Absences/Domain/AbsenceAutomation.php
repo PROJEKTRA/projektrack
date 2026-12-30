@@ -29,6 +29,13 @@ final class AbsenceAutomation extends AutomationSource
 
     public function triggers(): array
     {
-        return array_map(fn (string $what): array => ['key' => "absences.{$what}", 'label' => "absences:auto.{$what}", 'items' => null, 'permission' => 'absences.approve', 'settings' => [], 'values' => ['absence.person', 'absence.from', 'absence.to']], ['requested', 'approved']);
+        return array_map(fn (string $what): array => ['key' => "absences.{$what}", 'label' => "absences:auto.{$what}", 'items' => null, 'permission' => 'absences.approve', 'settings' => [], 'values' => ['absence.person', 'absence.from', 'absence.to']], ['requested', 'approved', 'rejected', 'cancelled']);
+    }
+
+    public function templates(): array
+    {
+        return [['name' => 'absences:auto.template.rejected', 'hint' => 'absences:auto.template.rejected_hint', 'content' => ['trigger' => 'absences.rejected', 'on' => [], 'query' => '', 'steps' => [
+            ['do' => 'automation.notify', 'settings' => ['to' => [], 'text' => (string) __('absences:auto.template.rejected_text')]],
+        ]]]];
     }
 }

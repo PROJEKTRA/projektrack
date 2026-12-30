@@ -32,7 +32,7 @@ class MailboxesController extends Controller
             'kinds' => array_values(RequestType::query()->where('active', true)->orderBy('sort_order')->orderBy('id')->get()->map(fn (RequestType $t): array => ['id' => $t->id, 'name' => $desk->text($t->name)])->all()),
             // Mails that come back go to the sender of the installation; when that is another mailbox, nobody here learns of them.
             'sender' => config()->string('mail.from.address'),
-            'may' => ['requests' => $user->can('servicedesk.view_queues'), 'kinds' => $user->can('servicedesk.request_types.manage'), 'settings' => $user->can('servicedesk.portal.manage')],
+            'may' => ['requests' => $user->can('servicedesk.view_queues'), 'kinds' => $user->can('servicedesk.request_types.manage'), 'targets' => $user->can(TargetsController::MANAGE), 'settings' => $user->can('servicedesk.portal.manage')],
         ]);
     }
 

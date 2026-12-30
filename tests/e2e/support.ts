@@ -200,9 +200,30 @@ export const USERS = {
         secret: 'ASSISTANTRIGHTAA',
         locale: 'ar',
     },
+    // Rules and service accounts (rules.spec.ts).
+    p33: {
+        email: 'e2e-p33@example.test',
+        secret: 'RULESWITHOUTAMAN',
+        locale: 'bs',
+    },
+    p33ar: {
+        email: 'e2e-p33ar@example.test',
+        secret: 'RULESFROMTHERIGH',
+        locale: 'ar',
+    },
     p29ar: {
         email: 'e2e-p29ar@example.test',
         secret: 'LEAVEFROMTHERIGH',
+        locale: 'ar',
+    },
+    p35: {
+        email: 'e2e-p35@example.test',
+        secret: 'PRODUCTWITHAGOAL',
+        locale: 'bs',
+    },
+    p35ar: {
+        email: 'e2e-p35ar@example.test',
+        secret: 'PRODUCTFROMRIGHT',
         locale: 'ar',
     },
     p16fa: {

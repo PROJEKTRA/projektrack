@@ -65,6 +65,12 @@ final class AuditLog
         }
     }
 
+    /** Whether an entry of this kind stands in the log from this request, so one that a transaction took back is seen. */
+    public function wrote(string $action): bool
+    {
+        return $this->correlationId !== null && DB::table('audit_log')->where('tenant_id', $this->tenant->id())->where('action', $action)->where('correlation_id', $this->correlationId)->exists();
+    }
+
     /**
      * @param  Model|array{0: string, 1: string|null}|null  $subject  a model, or [type, id]
      * @param  array<string, mixed>  $context

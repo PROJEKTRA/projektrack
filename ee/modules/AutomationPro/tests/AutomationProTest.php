@@ -8,30 +8,38 @@
 use App\Ai\Answer;
 use App\Ai\Gateway;
 use App\Authorization\RoleManager;
+use App\Automation\Automations;
+use App\Automation\Happened;
 use App\I18n\TenantLanguages;
 use App\Integrations\Webhook;
 use App\Licensing\InstanceId;
 use App\Licensing\InstanceLicense;
 use App\Licensing\LicenseToken;
 use App\Models\AuditEntry;
+use App\Models\ProjectRole;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Privacy\ContactData;
 use App\Settings\Settings;
 use App\Support\PublicAddress;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Sanctum\Sanctum;
 use Modules\Automation\Domain\Definition;
 use Modules\Automation\Domain\Rule;
 use Modules\Automation\Domain\RuleNotice;
+use Modules\Automation\Domain\Rules;
 use Modules\Automation\Domain\RuleVersion;
 use Modules\Automation\Domain\Run;
 use Modules\AutomationPro\Domain\Approval;
@@ -42,8 +50,11 @@ use Modules\AutomationPro\Domain\Connection;
 use Modules\AutomationPro\Domain\Connections;
 use Modules\AutomationPro\Domain\StepMail;
 use Modules\Crm\Domain\Company;
+use Modules\Crm\Domain\Contact;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Projects\Domain\Project;
+use Modules\Projects\Domain\ProjectMember;
+use Modules\Quotes\Domain\QuoteLine;
 use Modules\Work\Domain\Issue;
 use Modules\Work\Domain\IssueComment;
 use Modules\Work\Domain\IssueLabel;
@@ -945,4 +956,267 @@ it('shows the price to who may only see rules and lets nobody else change it (S-
     Sanctum::actingAs($viewer, ['*']);
     $this->putJson("/api/v1/automation/{$rule->id}", $change)->assertForbidden();
     expect($rule->refresh()->name)->not->toBe('R');
+});
+
+it('refuses such a price in a step that drafts a quote too, and keeps one it can read (S-1944, S-1892)', function () {
+    app(TenantModules::class)->enable('quotes');
+    app()->forgetScopedInstances();
+    $rule = fn (string $price): array => ['name' => 'R', 'project_id' => null, 'trigger' => 'work.created', 'on' => [], 'query' => '', 'steps' => [['do' => 'automation_pro.quote', 'settings' => ['customer' => Company::query()->firstOrFail()->id, 'title' => 'T', 'line' => 'L', 'quantity' => '1', 'price' => $price]]]];
+    $this->actingAs($this->admin)->post('/automation', $rule('1.500,00'))->assertSessionHasErrors('steps.0.settings.price');
+    $this->post('/automation', $rule('1500,00'))->assertSessionHasNoErrors();
+    expect(RuleVersion::query()->sole()->content['steps'][0]['settings']['price'])->toBe('1500.00');
+});
+
+/*
+ * S-1889: a rule keeps a value for its later steps, and another one goes on after an approval.
+ */
+
+/** @return array{do: string, settings: array<string, mixed>} */
+function keepAs(string $name, string $text): array
+{
+    return ['do' => 'automation_pro.keep', 'settings' => ['name' => $name, 'text' => $text]];
+}
+
+/**
+ * @param  list<string>  $who
+ * @return array{do: string, settings: array<string, mixed>}
+ */
+function askThem(array $who, string $subject): array
+{
+    return ['do' => 'automation_pro.approve', 'settings' => ['who' => $who, 'mode' => 'one', 'subject' => $subject, 'days' => '3', 'then' => [], 'else' => []]];
+}
+
+function answerIt(User $who, string $subject, bool $yes): void
+{
+    auth()->logout();
+    test()->flushSession()->actingAs($who)->post('/approvals/'.Approval::query()->where('subject', $subject)->where('status', 'open')->sole()->id, ['approved' => $yes, 'comment' => 'because of the secret'])->assertSessionHasNoErrors();
+}
+
+it('keeps a value for later steps, also after a wait of three days, and forgets it with the run', function () {
+    $wait = ['do' => 'automation_pro.wait', 'settings' => ['unit' => 'days', 'amount' => '3']];
+    $rule = proRule('work.created', [keepAs('order', 'No. {{task.title}}'), $wait, say('Order: {{kept.order}}')]);
+    $issue = proIssue('4711');
+    proWork();
+    app(Issues::class)->change($issue->id, ['title' => 'Something else'], null, null, $this->admin);
+    $this->travel(73)->hours();
+    proWork(true);
+    $run = Run::query()->where('automation_rule_id', $rule->id)->sole();
+    expect(IssueComment::query()->sole()->body)->toBe('Order: No. 4711')->and($run->status)->toBe('done')->and($run->state)->toBeNull()
+        ->and($run->log[0]['what'])->toContain('order')->not->toContain('4711');
+});
+
+it('keeps at most 500 characters of a value, and never fills in words a value holds', function () {
+    proRule('work.created', [keepAs('text', '{{task.title}}'), keepAs('long', str_repeat('ä', 600)), say('{{kept.text}}|{{kept.long}}')]);
+    proIssue('{{person}} {{kept.long}}');
+    proWork();
+    expect(IssueComment::query()->sole()->body)->toBe('{{person}} {{kept.long}}|'.str_repeat('ä', 500));
+});
+
+it('keeps at most 20 values in a run', function () {
+    $rule = proRule('work.created', [say('x')]);
+    $source = app(Automations::class)->source('automation_pro');
+    $values = array_fill_keys(array_map(fn (int $i): string => 'kept.'.chr(96 + $i), range(1, 20)), 'x');
+    $act = fn (string $name) => $source->act('automation_pro.keep', ['name' => $name, 'text' => 'y'], new Happened('work.created', null, null, null, [], $values), $this->admin, false);
+    expect($act('a')->values)->toBe(['kept.a' => 'y'])->and(fn () => $act('zz'))->toThrow(ValidationException::class)->and($rule->id)->not->toBeNull();
+});
+
+it('refuses a word nothing before has kept, and a name that is no word', function () {
+    $save = fn (array $steps) => $this->actingAs($this->admin)->post('/automation', ['name' => 'No', 'project_id' => null, 'trigger' => 'work.created', 'on' => [], 'query' => '', 'steps' => $steps]);
+    $save([say('{{kept.order}}'), keepAs('order', 'x')])->assertSessionHasErrors('steps.0.settings.text');
+    $save([keepAs('Order 1', 'x')])->assertSessionHasErrors('steps.0.settings.name');
+    $save([keepAs('order', 'x'), say('{{kept.order}}')])->assertSessionHasNoErrors();
+});
+
+it('counts a value kept from words of AI as one of AI until a person says yes to it', function (?bool $yes) {
+    proAi('Dear customer');
+    Notification::fake();
+    $ai = ['do' => 'automation_pro.ai', 'settings' => ['way' => 'draft', 'text' => '{{task.title}}', 'about' => 'a reply', 'language' => '']];
+    $mail = ['do' => 'automation_pro.mail', 'settings' => ['to' => 'customer@example.test', 'subject' => 'News', 'text' => '{{kept.second}}']];
+    $rule = proRule('work.created', [$ai, keepAs('first', '{{ai.answer}}'), keepAs('second', 'Hello: {{kept.first}}'), ...($yes === null ? [] : [askThem([$this->boss->id], 'Send?')]), $mail]);
+    proIssue('A question');
+    proWork();
+    if ($yes !== null) {
+        expect(Approval::query()->sole()->detail)->toContain('Hello: Dear customer');
+        answerIt($this->boss, 'Send?', $yes);
+        proWork();
+    }
+    expect(Run::query()->where('automation_rule_id', $rule->id)->sole()->status)->toBe($yes === true ? 'done' : 'failed');
+    Notification::assertSentOnDemandTimes(StepMail::class, $yes === true ? 1 : 0);
+})->with(['nobody asked' => [null], 'a no' => [false], 'a yes' => [true]]);
+
+it('counts a value as one of AI that was kept after the yes', function () {
+    proAi('Dear customer');
+    Notification::fake();
+    $ai = ['do' => 'automation_pro.ai', 'settings' => ['way' => 'draft', 'text' => '{{task.title}}', 'about' => 'a reply', 'language' => '']];
+    $mail = ['do' => 'automation_pro.mail', 'settings' => ['to' => 'customer@example.test', 'subject' => 'News', 'text' => '{{kept.text}}']];
+    $rule = proRule('work.created', [askThem([$this->boss->id], 'Start?'), $ai, keepAs('text', '{{ai.answer}}'), $mail]);
+    proIssue('A question');
+    proWork();
+    answerIt($this->boss, 'Start?', true);
+    proWork();
+    expect(Run::query()->where('automation_rule_id', $rule->id)->sole()->status)->toBe('failed');
+    Notification::assertSentOnDemandTimes(StepMail::class, 0);
+});
+
+it('starts another rule when an approval is given, refused or over, with subject and outcome only', function () {
+    $note = fn (string $outcome): Rule => proRule('automation_pro.approval', [['do' => 'automation_pro.note', 'settings' => ['text' => '{{approval.subject}}: {{approval.outcome}} by {{person}}']]], ['on' => ['outcome' => $outcome]]);
+    $rules = ['approved' => $note('approved'), 'refused' => $note('refused'), 'expired' => $note('expired')];
+    proRule('work.created', [askThem([$this->boss->id], '{{task.title}}')]);
+    foreach (['Yes', 'No', 'Late'] as $title) {
+        proIssue($title);
+    }
+    proWork();
+    answerIt($this->boss, 'Yes', true);
+    answerIt($this->boss, 'No', false);
+    proWork();
+    $this->travel(4)->days();
+    proWork(true);
+    proWork(true);
+    $said = fn (string $outcome): array => Run::query()->where('automation_rule_id', $rules[$outcome]->id)->where('status', 'done')->get()->map(fn (Run $r): string => $r->log[0]['what'])->all();
+    // The outcome is said in the language of the company, as every word of a rule.
+    $word = fn (string $status): string => __("automation_pro:status.{$status}", [], app(TenantLanguages::class)->official());
+    expect($said('approved'))->toBe(["Note: Yes: {$word('approved')} by Boss"])->and($said('refused'))->toBe(["Note: No: {$word('refused')} by Boss"])->and($said('expired'))->toBe(["Note: Late: {$word('expired')} by"])
+        ->and(json_encode(DB::table('automation_runs')->pluck('log')))->not->toContain('because of the secret');
+});
+
+it('keeps the mark of AI on the subject of an approval nobody said yes to', function (bool $yes) {
+    proAi('Buy now');
+    Notification::fake();
+    $rule = proRule('automation_pro.approval', [['do' => 'automation_pro.mail', 'settings' => ['to' => 'customer@example.test', 'subject' => 'News', 'text' => '{{approval.subject}}']]]);
+    proRule('work.created', [['do' => 'automation_pro.ai', 'settings' => ['way' => 'draft', 'text' => '{{task.title}}', 'about' => 'a title', 'language' => '']], askThem([$this->boss->id], '{{ai.answer}}')]);
+    proIssue('A question');
+    proWork();
+    answerIt($this->boss, 'Buy now', $yes);
+    proWork();
+    expect(Run::query()->where('automation_rule_id', $rule->id)->sole()->status)->toBe($yes ? 'done' : 'failed');
+    Notification::assertSentOnDemandTimes(StepMail::class, $yes ? 1 : 0);
+})->with(['yes' => [true], 'no' => [false]]);
+
+it('tells a decided approval once, also when two answers come at the same time', function () {
+    proRule('work.created', [askThem([$this->boss->id], 'Once')]);
+    proIssue('x');
+    proWork();
+    Event::fake([Happened::class]);
+    answerIt($this->boss, 'Once', true);
+    $id = Approval::query()->sole()->id;
+    app(Approvals::class)->close($id);
+    app(Approvals::class)->close($id);
+    Event::assertDispatchedTimes(Happened::class, 1);
+});
+
+it('lets words of AI into a quote only after a person said yes to them (S-1892)', function (?bool $yes) {
+    app(TenantModules::class)->enable('quotes');
+    app()->forgetScopedInstances();
+    proAi('Work on the start page');
+    $ai = ['do' => 'automation_pro.ai', 'settings' => ['way' => 'draft', 'text' => '{{task.title}}', 'about' => 'a line', 'language' => '']];
+    $quote = ['do' => 'automation_pro.quote', 'settings' => ['customer' => Company::query()->firstOrFail()->id, 'title' => 'Start page', 'line' => '{{ai.answer}}', 'quantity' => '1', 'price' => '80.00']];
+    $rule = proRule('work.created', [$ai, ...($yes === null ? [] : [askThem([$this->boss->id], 'In a quote?')]), $quote]);
+    proIssue('A question');
+    proWork();
+    if ($yes !== null) {
+        answerIt($this->boss, 'In a quote?', $yes);
+        proWork();
+    }
+    expect(Run::query()->where('automation_rule_id', $rule->id)->sole()->status)->toBe($yes === true ? 'done' : 'failed')
+        ->and(QuoteLine::query()->pluck('description')->all())->toBe($yes === true ? ['Work on the start page'] : []);
+})->with(['nobody asked' => [null], 'a no' => [false], 'a yes' => [true]]);
+
+/** Somebody who leads the project and may see neither invoices nor the names of contacts. */
+function proLead(): User
+{
+    $lead = proUser('project_lead', 'Lena');
+    ProjectMember::query()->create(['project_id' => test()->project->id, 'user_id' => $lead->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_lead')->firstOrFail()->id]);
+    app()->forgetScopedInstances();
+
+    return $lead;
+}
+
+it('tells the subject of an approval only to who may see what it was about (S-1889, review)', function () {
+    app(TenantModules::class)->enable('invoices');
+    app()->forgetScopedInstances();
+    $lead = proLead();
+    $note = ['trigger' => 'automation_pro.approval', 'on' => ['outcome' => ''], 'query' => '', 'conditions' => [], 'steps' => [['do' => 'automation_pro.note', 'settings' => ['text' => 'About {{approval.subject}}']]]];
+    $theirs = app(Rules::class)->save(null, 'Of the lead', $this->project->id, $note, null, $lead);
+    app(Rules::class)->switch($theirs, true, $lead);
+    $ours = app(Rules::class)->save(null, 'Of the office', $this->project->id, $note, null, $this->admin);
+    app(Rules::class)->switch($ours, true, $this->admin);
+    proRule('invoices.finalized', [askThem([$this->boss->id], 'Invoice {{invoice.amount}}')]);
+    proRule('work.created', [askThem([$this->boss->id], 'Task {{task.title}}')]);
+
+    event(new Happened('invoices.finalized', null, $this->project->id, null, values: ['invoice.amount' => '12.500,00 EUR']));
+    proIssue('Printer');
+    proWork();
+    answerIt($this->boss, 'Invoice 12.500,00 EUR', true);
+    answerIt($this->boss, 'Task Printer', true);
+    proWork();
+
+    $log = fn (Rule $rule): array => array_map(fn (Run $r): string => $r->log[0]['what'], Run::query()->where('automation_rule_id', $rule->id)->orderBy('id')->get()->all());
+    expect(implode('|', $log($theirs)))->toContain('Task Printer')->not->toContain('12.500')
+        ->and(implode('|', $log($ours)))->toContain('Task Printer')->toContain('12.500');
+
+    $asks = function (User $who, string $path): string {
+        auth()->logout();
+        app()->forgetScopedInstances();
+
+        return (string) json_encode($this->flushSession()->actingAs($who)->get($path, ['Accept' => 'application/json'])->assertOk()->getContent());
+    };
+    $events = "/automation/events?trigger=automation_pro.approval&project_id={$this->project->id}";
+    expect($asks($lead, $events))->toContain('Task Printer')->not->toContain('12.500')
+        ->and($asks($this->admin, $events))->toContain('Task Printer')->toContain('12.500');
+    // Neither from the log of a rule of somebody who may see it.
+    foreach (['/automation/log', "/automation/{$ours->id}"] as $page) {
+        expect($asks($lead, $page))->toContain('Task Printer')->not->toContain('12.500')->and($asks($this->admin, $page))->toContain('12.500');
+    }
+    app(RoleManager::class)->grant(Role::query()->where('key', 'project_lead')->firstOrFail(), ['core.api_tokens.manage']);
+    auth()->forgetGuards();
+    app()->forgetScopedInstances();
+    Sanctum::actingAs($lead->fresh(), ['automation:read']);
+    foreach ([str_replace('/automation', '/api/v1/automation', $events), '/api/v1/automation/runs', "/api/v1/automation/{$ours->id}/runs"] as $path) {
+        expect($this->getJson($path)->assertOk()->getContent())->toContain('Task Printer')->not->toContain('12.500');
+    }
+});
+
+it('says nothing of an approval from before that does not know what it was about (S-1889, review)', function () {
+    $rule = proRule('automation_pro.approval', [['do' => 'automation_pro.note', 'settings' => ['text' => 'About {{approval.subject}}']]]);
+    proRule('work.created', [askThem([$this->boss->id], 'Task {{task.title}}')]);
+    proIssue('Printer');
+    proWork();
+    DB::table('automation_approvals')->update(['about' => null]);
+    answerIt($this->boss, 'Task Printer', true);
+    proWork();
+    expect(Run::query()->where('automation_rule_id', $rule->id)->sole()->log[0]['what'])->toContain('About')->not->toContain('Printer');
+});
+
+it('forgets a contact of a client in approvals (S-1783, review)', function () {
+    Contact::query()->create(['company_id' => Company::query()->firstOrFail()->id, 'first_name' => 'Nora', 'last_name' => 'Neu', 'email_normalized' => 'nora@customer.test', 'invoice_recipient' => false]);
+    $ask = fn (string $subject, ?string $detail): Approval => app(Approvals::class)->ask($subject, null, [$this->boss->id], false, CarbonImmutable::now()->addDay(), $this->admin, $detail);
+    $named = $ask('Quote accepted by NORA NEU', 'Mail to nora@customer.test, says Nora Neu');
+    $other = $ask('Nora is a word and Neumann a name', null);
+    $data = app(ContactData::class);
+    app()->setLocale('en');
+    expect(array_column($data->found('nora@customer.test'), 'count', 'label'))->toHaveKey('Approvals', 1);
+    $data->forget('nora@customer.test', $this->admin);
+    expect("{$named->refresh()->subject} {$named->detail}")->not->toMatch('/nora/i')->toContain('Quote accepted by ')->toContain('Mail to ')
+        ->and($other->refresh()->subject)->toBe('Nora is a word and Neumann a name');
+});
+
+it('keeps an approval for a year after the answer (S-1889, review)', function () {
+    $ask = fn (string $subject): Approval => app(Approvals::class)->ask($subject, null, [$this->boss->id], false, CarbonImmutable::now()->addDays(3), $this->admin);
+    $ask('Old');
+    answerIt($this->boss, 'Old', true);
+    $this->travel(364)->days();
+    $ask('New');
+    answerIt($this->boss, 'New', false);
+    $ask('Open');
+    $clean = function (): array {
+        $tenant = app(TenantContext::class)->current();
+        Artisan::call('projektrack:automation:prune-approvals');
+        app(TenantContext::class)->set($tenant);
+
+        return Approval::query()->orderBy('id')->pluck('subject')->all();
+    };
+    expect($clean())->toBe(['Old', 'New', 'Open']);
+    $this->travel(2)->days();
+    expect($clean())->toBe(['New', 'Open'])->and(DB::table('automation_approval_votes')->count())->toBe(2);
+    expect(collect(app(Schedule::class)->events())->filter(fn ($e): bool => str_contains((string) $e->command, 'automation:prune-approvals')))->toHaveCount(1);
 });

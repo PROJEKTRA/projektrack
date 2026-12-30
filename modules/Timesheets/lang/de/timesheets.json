@@ -246,5 +246,7 @@
     "assistant.booked": "Zeit gebucht am {date}",
     "kept.approved": "Freigegebene Zeiten",
     "week.waits": "Eingereicht: {hours}. Wartet auf Genehmigung.",
-    "tasks.none_open": "Ihnen ist keine offene Aufgabe zugewiesen. Geben Sie einen Schlüssel oder Wörter eines Titels ein, um eine andere zu finden."
+    "tasks.none_open": "Ihnen ist keine offene Aufgabe zugewiesen. Geben Sie einen Schlüssel oder Wörter eines Titels ein, um eine andere zu finden.",
+    "auto.approved": "Zeiten werden genehmigt",
+    "auto.rejected": "Zeiten werden zurückgegeben"
 }

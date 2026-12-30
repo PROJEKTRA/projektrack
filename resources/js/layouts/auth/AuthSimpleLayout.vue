@@ -6,6 +6,7 @@
 import { Link } from '@inertiajs/vue3';
 import AppLogo from '@/components/AppLogo.vue';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
+import LegalLinks from '@/components/LegalLinks.vue';
 import { home } from '@/routes';
 
 const {
@@ -57,6 +58,7 @@ const {
                     </div>
                 </div>
                 <slot />
+                <LegalLinks />
             </div>
         </div>
     </main>

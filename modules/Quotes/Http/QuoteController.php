@@ -20,6 +20,7 @@ use App\Models\SharedLink;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\SavedViews\SavedViews;
+use App\SecondLook\SecondLooks;
 use App\SharedLinks\ExternalSharing;
 use App\Support\TableFile;
 use App\Support\TextTable;
@@ -124,6 +125,7 @@ class QuoteController extends Controller
                 'versions' => $model->versions()->get()->map(fn (QuoteVersion $v): array => ['version' => $v->version, 'status' => $v->shownStatus($today)])->all(),
             ],
             'version' => self::details($model, $version, $quotes, $costs),
+            'looks' => self::looksOf($model, $model->latest(), $quotes, $user),
             'roles' => array_map(fn (array $r): array => [...$r, 'cost' => $costs ? $r['cost'] : null], $user->can('quotes.create') ? $rates->roles($model->currency, $today, $model->company_id) : []),
             'companies' => $user->can('quotes.create') ? array_map(fn (array $c): array => ['value' => $c['id'], 'text' => $c['name']], $companies->choices()) : [],
             'recipients' => $user->can('quotes.send') ? $companies->contactAddresses($model->company_id) : [],
@@ -341,6 +343,42 @@ class QuoteController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('quotes:toast.sent')]);
 
         return to_route('quotes.show', $quote);
+    }
+
+    /** Asks a second person for the yes (S-1890). */
+    public function askLook(Request $request, string $quote, Quotes $quotes): RedirectResponse
+    {
+        $quotes->askLook(Quote::query()->findOrFail($quote), $this->currentUser($request), self::seenOrFail($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('core:second_look.toast.asked')]);
+
+        return to_route('quotes.show', $quote);
+    }
+
+    public function decideLook(Request $request, string $quote, string $look, Quotes $quotes): RedirectResponse
+    {
+        self::answerLook($request, Quote::query()->findOrFail($quote), $look, $quotes, $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('core:second_look.toast.decided')]);
+
+        return to_route('quotes.show', $quote);
+    }
+
+    public static function answerLook(Request $request, Quote $quote, string $look, Quotes $quotes, User $user): void
+    {
+        $request->validate(['approved' => ['required', 'boolean'], 'reason' => ['nullable', 'string', 'max:500']]);
+        $quotes->decideLook($quote, strtolower($look), $request->boolean('approved'), $request->filled('reason') ? $request->string('reason')->toString() : null, $user);
+    }
+
+    public static function seenOrFail(Request $request): string
+    {
+        return self::seen($request) ?? throw ValidationException::withMessages(['seen' => __('validation.required', ['attribute' => 'seen'])]);
+    }
+
+    /** @return array{needed: bool, answers: list<array<string, mixed>>} the second look at the latest version (S-1890) */
+    public static function looksOf(Quote $quote, QuoteVersion $version, Quotes $quotes, User $user): array
+    {
+        $looks = app(SecondLooks::class);
+
+        return ['needed' => $quotes->needsLook($quote, $version), 'answers' => $looks->history('quotes', $quote, $user, $looks->on('quotes') ? $quotes->authors($quote) : [], $version->isDraft() ? ['send' => $quotes->markOf($quote, $version)] : [])];
     }
 
     /** A link to hand over in another way; shown once. */

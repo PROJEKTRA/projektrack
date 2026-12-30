@@ -10,15 +10,20 @@ namespace App\Privacy;
 use App\Models\User;
 use Illuminate\Support\Str;
 
-/** Finds a person in texts (S-1766): the whole name or the address, in any case, never as a part of a longer word. */
+/**
+ * Finds a person in texts (S-1766): the whole name or the address, in any case, never as a part of a longer word. Somebody
+ * without an account is given as the list of both.
+ */
 final class Mentions
 {
-    public static function in(string $text, User $person): bool
+    /** @param User|list<string> $person */
+    public static function in(string $text, User|array $person): bool
     {
         return preg_match(self::pattern($person), $text) === 1;
     }
 
-    public static function replace(string $text, User $person, string $former): string
+    /** @param User|list<string> $person */
+    public static function replace(string $text, User|array $person, string $former): string
     {
         return (string) preg_replace_callback(self::pattern($person), fn (): string => $former, $text);
     }
@@ -38,8 +43,11 @@ final class Mentions
         return self::in($text, $person);
     }
 
-    private static function pattern(User $person): string
+    /** @param User|list<string> $person */
+    private static function pattern(User|array $person): string
     {
-        return '/(?<![\p{L}\p{N}])(?:'.preg_quote($person->name, '/').'|'.preg_quote($person->email, '/').')(?![\p{L}\p{N}])/iu';
+        $words = array_map(fn (string $word): string => preg_quote($word, '/'), is_array($person) ? $person : [$person->name, $person->email]);
+
+        return '/(?<![\p{L}\p{N}])(?:'.implode('|', $words).')(?![\p{L}\p{N}])/iu';
     }
 }

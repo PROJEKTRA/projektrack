@@ -103,7 +103,7 @@ class ProjectController extends Controller
     /** @return list<array{value: string, text: string}> who can join a project */
     public static function people(): array
     {
-        return array_values(User::query()->where('user_type', '!=', 'portal')->whereNull('deactivated_at')->orderBy('name')->get()->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all());
+        return array_values(User::query()->whereNotIn('user_type', ['portal', 'service'])->whereNull('deactivated_at')->orderBy('name')->get()->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all());
     }
 
     /** @return array{can: array<string, bool>, ...<string, mixed>} */

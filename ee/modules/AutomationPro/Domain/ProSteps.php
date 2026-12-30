@@ -50,6 +50,12 @@ final class ProSteps extends AutomationSource
 
     private const int MAX_EACH = 10;
 
+    /** Characters of a value a rule keeps for later steps (S-1889). */
+    private const int MAX_KEPT = 500;
+
+    /** Values a rule keeps in one run. */
+    private const int MAX_VALUES = 20;
+
     /** Characters an approval shows; what goes out after it has to fit in. */
     private const int MAX_SHOWN = 15000;
 
@@ -70,6 +76,7 @@ final class ProSteps extends AutomationSource
         private readonly Causation $causation,
         private readonly TenantLanguages $languages,
         private readonly Permissions $permissions,
+        private readonly QuoteStep $quotes,
     ) {}
 
     public function answers(): array
@@ -79,12 +86,26 @@ final class ProSteps extends AutomationSource
 
     public function outward(): array
     {
-        return ['automation_pro.mail', 'automation_pro.webhook', 'automation_pro.invoice'];
+        return ['automation_pro.mail', 'automation_pro.webhook', 'automation_pro.invoice', 'automation_pro.quote'];
     }
 
     public function asks(): array
     {
         return ['automation_pro.approve'];
+    }
+
+    public function keeps(string $action, array $settings): ?string
+    {
+        return $action === 'automation_pro.keep' && is_string($settings['name'] ?? null) ? $settings['name'] : null;
+    }
+
+    public function reads(string $action): ?array
+    {
+        return match ($action) {
+            'automation_pro.invoice' => ['right' => 'invoices.view', 'label' => 'automation_pro:do.invoice'],
+            'automation_pro.quote' => ['right' => 'quotes.view', 'label' => 'automation_pro:do.quote'],
+            default => null,
+        };
     }
 
     public function triggers(): array
@@ -106,6 +127,7 @@ final class ProSteps extends AutomationSource
             self::trigger('schedule', null, 'automation.manage', $clock, []),
             ...($this->modules->isEnabled('work') ? [self::trigger('tasks', 'work', 'work.view', $clock, [])] : []),
             ...($hooks === [] ? [] : [self::trigger('webhook', null, 'automation.manage', [self::setting('hook', 'choice', true, $hooks)], array_map(fn (string $f): string => "hook.{$f}", array_keys(Connections::FIELDS)))]),
+            self::trigger('approval', null, 'automation.logs.view', [self::setting('outcome', 'choice', false, array_map(fn (string $s): array => ['value' => $s, 'text' => (string) __("automation_pro:status.{$s}")], ['approved', 'refused', 'expired']))], ['approval.subject', 'approval.outcome']),
         ];
     }
 
@@ -117,7 +139,7 @@ final class ProSteps extends AutomationSource
             array_push($roles, ...$source->roles());
             array_push($relations, ...$source->relations());
         }
-        $people = array_values(User::query()->whereNull('deactivated_at')->where('user_type', '!=', 'portal')->orderBy('name')->get(['id', 'name'])->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all());
+        $people = array_values(User::query()->whereNull('deactivated_at')->whereNotIn('user_type', ['portal', 'service'])->orderBy('name')->get(['id', 'name'])->map(fn (User $u): array => ['value' => $u->id, 'text' => $u->name])->all());
         $targets = $this->connections->choices('out');
         $customers = $this->invoices($user) ? array_map(fn (array $c): array => ['value' => $c['id'], 'text' => $c['name']], app(CompanyDirectory::class)->choices()) : [];
 
@@ -137,6 +159,8 @@ final class ProSteps extends AutomationSource
             ...($this->sends($user, $projectId) ? [self::action('mail', null, [self::setting('to', 'text', true), self::setting('subject', 'text', true), self::setting('text', 'long', true)])] : []),
             ...($targets === [] || ! $this->sends($user, $projectId) ? [] : [self::action('webhook', null, [self::setting('target', 'choice', true, $targets), self::setting('text', 'long', false)])]),
             ...($customers === [] ? [] : [self::action('invoice', null, [self::setting('customer', 'choice', true, $customers), self::setting('line', 'text', true), self::setting('quantity', 'number', true), self::setting('price', 'amount', true)])]),
+            ...(($clients = $this->quotes->customers($user)) === [] ? [] : [self::action('quote', null, [self::setting('customer', 'choice', true, $clients), self::setting('title', 'text', true), self::setting('line', 'text', true), self::setting('quantity', 'number', true), self::setting('price', 'amount', true)])]),
+            self::action('keep', null, [[...self::setting('name', 'text', true), 'words' => false, 'keeps' => true], self::setting('text', 'long', true)]),
             self::action('note', null, [self::setting('text', 'text', true)]),
         ];
     }
@@ -180,10 +204,13 @@ final class ProSteps extends AutomationSource
 
     public function wrong(string $action, array $settings): ?array
     {
+        if ($action === 'automation_pro.keep') {
+            return preg_match('/^[a-z_]{1,30}\z/', (string) $this->keeps($action, $settings)) === 1 ? null : ['name', (string) __('automation_pro:errors.keep_name')];
+        }
         $price = is_string($settings['price'] ?? null) ? str_replace(',', '.', trim($settings['price'])) : '';
 
         // What a word fills in is looked at when the rule runs.
-        return $action === 'automation_pro.invoice' && preg_match('/\{\{\s*[a-z_.]+\s*\}\}/', $price) !== 1 && preg_match(self::PRICE, $price) !== 1 ? ['price', (string) __('automation_pro:errors.price_unread')] : null;
+        return in_array($action, ['automation_pro.invoice', 'automation_pro.quote'], true) && preg_match('/\{\{\s*[a-z_.]+\s*\}\}/', $price) !== 1 && preg_match(self::PRICE, $price) !== 1 ? ['price', (string) __('automation_pro:errors.price_unread')] : null;
     }
 
     public function act(string $action, array $settings, Happened $happened, User $as, bool $trial): Done
@@ -200,6 +227,9 @@ final class ProSteps extends AutomationSource
             'automation_pro.mail' => $this->mail($text('to'), $text('subject'), $text('text'), $happened, $as, $trial),
             'automation_pro.webhook' => $this->webhook($text('target'), $text('text'), $happened, $as, $trial),
             'automation_pro.invoice' => $this->invoice($text('customer'), $text('line'), $text('quantity'), str_replace(',', '.', $text('price')), $as, $trial),
+            'automation_pro.quote' => $this->quotes->take($text('customer'), $text('title'), $text('line'), $text('quantity'), $text('price'), $as, $trial),
+            // The log stays longer than the run, so it does not hold the value.
+            'automation_pro.keep' => self::keep($text('name'), $text('text'), $happened),
             'automation_pro.note' => $this->note($text('text'), $happened, $as, $trial),
             default => parent::act($action, $settings, $happened, $as, $trial),
         };
@@ -248,10 +278,10 @@ final class ProSteps extends AutomationSource
             }
         }
         // Who can answer at all: somebody who left does not count as another one.
-        $ids = Lists::strings(User::query()->whereIn('id', array_unique($ids))->whereNull('deactivated_at')->where('user_type', '!=', 'portal')->pluck('id'));
+        $ids = Lists::strings(User::query()->whereIn('id', array_unique($ids))->whereNull('deactivated_at')->whereNotIn('user_type', ['portal', 'service'])->pluck('id'));
         if (($happened->values['ai.answer'] ?? '') !== '' && count($ids) > 1) {
             // The author of the rule does not wave the words of AI through where others are asked (WFL-3).
-            $ids = array_values(array_diff($ids, [$as->id]));
+            $ids = array_values(array_diff($ids, [$as->id, is_string($settings['author'] ?? null) ? $settings['author'] : '']));
         }
         $did = (string) __('automation_pro:did.approve', ['subject' => $subject]);
         if ($trial) {
@@ -267,7 +297,9 @@ final class ProSteps extends AutomationSource
             // Nobody says yes to what the page cannot show.
             throw ValidationException::withMessages(['then' => __('automation_pro:errors.shown', ['limit' => self::MAX_SHOWN])]);
         }
-        $approval = $this->approvals->ask($subject, $happened->itemId === null ? null : $this->source($happened)->link($happened->itemId), $ids, $everybody, $due, $as, $detail);
+        // An answer to an answer is still about what the first rule started on.
+        $about = $happened->about ?? ['trigger' => $happened->trigger, 'item' => $happened->itemId];
+        $approval = $this->approvals->ask($subject, $happened->itemId === null ? null : $this->source($happened)->link($happened->itemId), $ids, $everybody, $due, $as, $detail, $happened->projectId, ($settings['by_ai'] ?? false) === true, trim("{$about['trigger']} {$about['item']}"));
 
         return new Done($did, [['do' => 'automation_pro.decided', 'settings' => ['approval' => $approval->id, 'then' => self::steps($settings, 'then'), 'else' => self::steps($settings, 'else')]]], $due, "approval:{$approval->id}");
     }
@@ -326,7 +358,7 @@ final class ProSteps extends AutomationSource
             }
         }
 
-        return new Done((string) __('automation_pro:did.mail', ['to' => implode(', ', $addresses)]));
+        return new Done((string) __('automation_pro:did.mail', ['to' => implode(', ', $addresses)]), reached: array_map(mb_strtolower(...), $addresses));
     }
 
     private function webhook(string $target, string $text, Happened $happened, User $as, bool $trial): Done
@@ -367,6 +399,16 @@ final class ProSteps extends AutomationSource
         }
 
         return new Done((string) __('automation_pro:did.invoice', ['name' => $name]));
+    }
+
+    private static function keep(string $name, string $text, Happened $happened): Done
+    {
+        $kept = array_filter(array_keys($happened->values), fn (string $w): bool => str_starts_with($w, 'kept.') && $w !== "kept.{$name}");
+        if (count($kept) >= self::MAX_VALUES) {
+            throw ValidationException::withMessages(['name' => __('automation_pro:errors.keep_many', ['limit' => self::MAX_VALUES])]);
+        }
+
+        return new Done((string) __('automation_pro:did.keep', ['name' => $name]), values: ["kept.{$name}" => mb_substr($text, 0, self::MAX_KEPT)]);
     }
 
     private function note(string $text, Happened $happened, User $as, bool $trial): Done

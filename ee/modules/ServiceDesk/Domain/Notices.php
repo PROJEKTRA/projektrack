@@ -43,14 +43,26 @@ final readonly class Notices
     {
         // Many mails at once are one notice.
         if ($request->mails_paused_until?->isFuture() !== true) {
-            $this->assignee($request)?->notify(new StaffNotice('answered', $request->id, ['number' => $request->label(), 'name' => $customer]));
+            $this->holder($request)?->notify(new StaffNotice('answered', $request->id, ['number' => $request->label(), 'name' => $customer]));
         }
+    }
+
+    /** The customer says that it is solved, or that it is not (S-1996). */
+    public function said(ServiceRequest $request, string $kind, User $customer): void
+    {
+        $this->holder($request)?->notify(new StaffNotice($kind, $request->id, ['number' => $request->label(), 'name' => $customer->name]));
+    }
+
+    /** The time for a reply or a solution runs out or has run out: whoever has the request hears of it, no customer (S-1900). */
+    public function target(ServiceRequest $request, string $kind): void
+    {
+        $this->holder($request)?->notify(new StaffNotice($kind, $request->id, ['number' => $request->label()]));
     }
 
     /** Two machines write to each other. */
     public function flood(ServiceRequest $request): void
     {
-        $this->assignee($request)?->notify(new StaffNotice('flood', $request->id, ['number' => $request->label()]));
+        $this->holder($request)?->notify(new StaffNotice('flood', $request->id, ['number' => $request->label()]));
     }
 
     /** The project for the requests of a customer takes no more: who leads it hears of it, once. */
@@ -65,7 +77,8 @@ final readonly class Notices
         }
     }
 
-    private function assignee(ServiceRequest $request): ?User
+    /** Who has the task, as long as the person may see requests. */
+    private function holder(ServiceRequest $request): ?User
     {
         $task = $request->issue_id === null ? null : $this->tasks->facts([$request->issue_id])[$request->issue_id] ?? null;
         $person = ($task['assignee_id'] ?? null) === null ? null : User::query()->whereNull('deactivated_at')->find($task['assignee_id']);

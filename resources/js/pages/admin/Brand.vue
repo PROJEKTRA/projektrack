@@ -30,7 +30,13 @@ const props = defineProps<{
         primary_color: string | null;
         email_sender_name: string | null;
         logo_light: boolean;
+        help_address: string | null;
+        legal_notice_url: string | null;
+        privacy_url: string | null;
+        terms_url: string | null;
     };
+    /** Null without a license that allows to switch the line of the maker off. */
+    showPoweredBy: boolean | null;
     instanceName: string;
     logoUrl: string | null;
     faviconUrl: string | null;
@@ -45,6 +51,11 @@ const form = useForm<{
     logo_light: boolean;
     favicon: File | null;
     remove_favicon: boolean;
+    help_address: string;
+    legal_notice_url: string;
+    privacy_url: string;
+    terms_url: string;
+    show_powered_by?: boolean;
 }>({
     product_name: props.profile.product_name ?? '',
     primary_color: props.profile.primary_color ?? '',
@@ -54,7 +65,20 @@ const form = useForm<{
     logo_light: props.profile.logo_light,
     favicon: null,
     remove_favicon: false,
+    help_address: props.profile.help_address ?? '',
+    legal_notice_url: props.profile.legal_notice_url ?? '',
+    privacy_url: props.profile.privacy_url ?? '',
+    terms_url: props.profile.terms_url ?? '',
+    ...(props.showPoweredBy === null
+        ? {}
+        : { show_powered_by: props.showPoweredBy }),
 });
+
+const addresses = [
+    { field: 'legal_notice_url', label: 'core:links.legal_notice' },
+    { field: 'privacy_url', label: 'core:links.privacy' },
+    { field: 'terms_url', label: 'core:links.terms' },
+] as const;
 
 // The colour of the standard theme (--pt-blue, resources/css/tokens.css): what an empty field means.
 const STANDARD_COLOR = '#005eff';
@@ -326,6 +350,64 @@ function save(): void {
                 {{ $t('core:brand.email_sender_name_help') }}
             </p>
             <InputError :message="form.errors.email_sender_name" />
+        </div>
+
+        <fieldset class="space-y-4" data-test="own-addresses">
+            <legend class="text-base font-medium">
+                {{ $t('core:brand.links') }}
+            </legend>
+            <p id="links-help" class="text-sm text-muted-foreground">
+                {{ $t('core:brand.links_help') }}
+            </p>
+            <div
+                v-for="address in addresses"
+                :key="address.field"
+                class="grid gap-2"
+            >
+                <Label :for="address.field">{{ $t(address.label) }}</Label>
+                <Input
+                    :id="address.field"
+                    v-model="form[address.field]"
+                    type="url"
+                    dir="ltr"
+                    maxlength="500"
+                    aria-describedby="links-help"
+                />
+                <InputError :message="form.errors[address.field]" />
+            </div>
+            <div class="grid gap-2">
+                <Label for="help_address">{{
+                    $t('core:brand.help_address')
+                }}</Label>
+                <Input
+                    id="help_address"
+                    v-model="form.help_address"
+                    dir="ltr"
+                    maxlength="500"
+                    aria-describedby="help_address-help"
+                />
+                <p id="help_address-help" class="text-sm text-muted-foreground">
+                    {{ $t('core:brand.help_address_help') }}
+                </p>
+                <InputError :message="form.errors.help_address" />
+            </div>
+        </fieldset>
+
+        <div v-if="showPoweredBy !== null" class="grid gap-2">
+            <label class="flex items-center gap-2 text-sm">
+                <input
+                    v-model="form.show_powered_by"
+                    type="checkbox"
+                    class="size-4 rounded border-input"
+                    aria-describedby="powered_by-help"
+                    data-test="show-powered-by"
+                />
+                {{ $t('core:brand.powered_by') }}
+            </label>
+            <p id="powered_by-help" class="text-sm text-muted-foreground">
+                {{ $t('core:brand.powered_by_help') }}
+            </p>
+            <InputError :message="form.errors.show_powered_by" />
         </div>
 
         <Button

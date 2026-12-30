@@ -642,5 +642,21 @@
     "assistant.no_project": "لا يوجد مشروع بهذا الاسم أو الرقم يحق لك استخدامه.",
     "assistant.no_task": "لا توجد مهمة مطابقة. اذكرها بمعرّفها، مثل PORT-12.",
     "assistant.no_person": "لا يوجد شخص بهذا الاسم يمكن إسناد هذه المهمة إليه.",
-    "assistant.no_status": "لا يمكن أن تأخذ هذه المهمة هذه الحالة الآن، أو يلزم إدخال المزيد في صفحتها."
+    "assistant.no_status": "لا يمكن أن تأخذ هذه المهمة هذه الحالة الآن، أو يلزم إدخال المزيد في صفحتها.",
+    "field.release": "الإصدار",
+    "errors.release": "هذا الإصدار غير مفتوح لمهام هذا المشروع.",
+    "errors.release_part": "تنتقل المهمة الفرعية مع مهمتها إلى الإصدار.",
+    "field.size": "الحجم",
+    "field.initiative": "المبادرة",
+    "backlog.product_order": "ترتيب {name}",
+    "field.idea": "من فكرة",
+    "idea_customers": "{n, plural, zero {لم يطلبها عميل} one {طلبها عميل واحد} two {طلبها عميلان} few {طلبها # عملاء} many {طلبها # عميلًا} other {طلبها # عميل}}",
+    "idea_votes": "{n, plural, zero {لا أصوات} one {صوت واحد} two {صوتان} few {# أصوات} many {# صوتًا} other {# صوت}}",
+    "auto.project_event": "المشروع الذي حدث فيه ذلك",
+    "errors.no_event_project": "ما بدأ القاعدة لا ينتمي إلى أي مشروع. اختر مشروعًا في الخطوة.",
+    "auto.template.start": "إنشاء المهام الأولى لمشروع جديد",
+    "auto.template.start_hint": "ثلاث مهام للبداية. غيّر عناوينها إلى ما تبدأ به دائمًا.",
+    "auto.template.start_kickoff": "عقد اجتماع الانطلاق",
+    "auto.template.start_contacts": "جمع جهات الاتصال وصلاحيات الوصول",
+    "auto.template.start_plan": "الاتفاق على الخطة والمواعيد"
 }

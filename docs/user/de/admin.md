@@ -83,7 +83,7 @@ Ein Kontakt eines Kunden fragt, was Sie über ihn speichern, oder möchte entfer
 2. Wählen Sie **Datei herunterladen** für ein ZIP mit einer lesbaren Datei je Bereich. Geben Sie es nur dieser Person.
 3. Wählen Sie **Endgültig entfernen** und bestätigen Sie. Hier wird jedes Mal nach Ihrem Code gefragt.
 
-- Was geht: der Kontakt bei Kunden und die Adresse an Links, Statusberichten und Angeboten, aus denen nichts wurde. Aus einem Angebot wurde nichts, wenn keine Version angenommen wurde und alle abgelehnt oder seit mehr als 90 Tagen abgelaufen sind. Offene Links für die Adresse enden.
+- Was geht: der Kontakt bei Kunden und die Adresse an Links, Statusberichten und Angeboten, aus denen nichts wurde. Aus einem Angebot wurde nichts, wenn keine Version angenommen wurde und alle abgelehnt oder seit mehr als 90 Tagen abgelaufen sind. Offene Links für die Adresse enden. In der Automatisierung verschwinden die Adresse und der volle Name aus dem Protokoll der Regeln, aus Fragen nach einer Genehmigung und aus dem, was zum Ausprobieren aufgehoben wird; eine Regel, die mit dem Namen noch wartet, wird angehalten.
 - Was als Nachweis bleibt: an wen Rechnungen, Mahnungen und offene oder angenommene Angebote gingen, mit ihren Links, wer um eine Freigabe gebeten wurde und was unterschrieben wurde.
 - Aus dem Kundenportal gehen auch das Konto, die Nachrichten, Antworten und Dateien der Person und die Adresse an E-Mails. Die Anfragen bleiben unter ihrer Nummer, mit "Ehemaliger Kontakt" und der gebuchten Zeit. Antworten Ihres Teams, Notizen und Texte zu gebuchter Zeit bleiben, ebenso Dateien, die jemand in den Vorgang kopiert hat.
 - Vor dem Entfernen warnt die Seite, wenn bei einem Kunden niemand mehr die Rechnungen bekäme, wenn eine Privatperson selbst Kunde ist und wenn jemand aus Ihrer Firma die Adresse nutzt. Das Konto einer Person Ihrer Firma bleibt unberührt. Für das Portal nennt sie noch offene Anfragen und Antworten, in denen der Name steht: Lesen Sie diese und entfernen Sie den Text, wenn nötig.
@@ -129,6 +129,10 @@ Geschützte Seiten fragen nach einem Code Ihrer Authenticator-App oder einem Wie
 2. Wählen Sie **Texte bearbeiten** für eigene Formulierungen. Behalten Sie die Platzhalter in Klammern.
 3. Weitere Sprache nötig? Wählen Sie **Sprache kopieren**, dann **Exportieren**, übersetzen und **Importieren**.
 4. Öffnen Sie **Marke**. Legen Sie **Produktname**, **Absendername für E-Mails**, **Logo**, **Symbol des Browser-Tabs** und **Primärfarbe** fest, dann **Speichern**. Das Symbol ist ein eigenes quadratisches Bild, damit ein breites Logo es nicht verdirbt; ohne Symbol zeigt der Tab das Logo.
+
+Unter **Eigene Adressen** tragen Sie **Impressum**, **Datenschutz** und **Nutzungsbedingungen** ein, nur mit https. Sie stehen am Fuß der Anmeldung und jeder Seite, die ein Kunde über einen Link öffnet, und im Menü jeder Person. **Hilfe** nimmt eine Adresse mit https oder eine E-Mail-Adresse und steht in der Hilfe des Programms. Was leer bleibt, wird nicht angezeigt.
+
+Mit einer Lizenz der Enterprise-Edition oder einer mit dem Zusatz dafür lässt sich **Zeile des Herstellers anzeigen** ausschalten. Endet die Lizenz, ist die Zeile wieder da. **Über** zeigt immer die Lizenzen des Programms und seiner Teile, in jeder Edition.
 
 Français, Español, العربية und فارسی tragen den Hinweis **Vorschau**: maschinell übersetzt und noch nicht geprüft. Aktivieren Sie eine, dann kann sie jede Person im Profil wählen. Sie kann nicht die Sprache der Organisation sein, und Dokumente an Kunden nutzen sie nie. Texte, die Sie unter **Texte bearbeiten** ändern, gelten sofort. Exporte für die Buchhaltung, die Bankdatei und was Regeln versenden, nutzen dann die Sprache der Organisation. Für eine eigene Fassung für Personen kopieren Sie die Vorschau als regionale Sprache, zum Beispiel `fr-FR`; für die Organisation und ihre Dokumente gilt auch eine solche Kopie als Vorschau.
 
@@ -232,6 +236,7 @@ Firmen in den USA haben außerdem **Abwesenheiten > Überstunden für die Lohnab
 
 1. Schalten Sie **Angebote** unter **Admin > Module** ein. Die Daten Ihrer Firma kommen aus den Einstellungen der Rechnungen.
 2. Legen Sie unter **Admin > Einstellungen** fest, wie viele Tage ein neues Angebot gilt, und den Schlusstext, zum Beispiel die Zahlungsbedingungen.
+3. Soll eine zweite Person große Angebote freigeben, tragen Sie den Betrag unter **Angebote brauchen ab diesem Betrag eine zweite Person** ein, und für Rechnungen dasselbe in deren Einstellungen. Ohne Betrag ist es aus. Mindestens zwei Personen brauchen das Recht **Angebote anderer freigeben** oder **Rechnungen anderer freigeben**; Administratoren und Controller haben es. Wer den Betrag später ändert oder entfernt, bestätigt seine Identität, und es steht im Prüfprotokoll. Jedes Dokument wird für sich gemessen: mehrere kleine für einen Auftrag werden nicht zusammengezählt, die Rechnungskorrekturen einer Rechnung aber schon. Der Betrag gilt in der Währung der Firma, die sich nach dem ersten Angebot, der ersten Rechnung oder dem ersten Kurs nicht mehr ändern lässt. Große Rabatte sieht er nicht: Es zählt nur, was danach übrig bleibt. Die Freigabe sagt, dass eine zweite Person das Dokument angesehen hat; sie ist keine rechtliche oder steuerliche Prüfung.
 
 Kosten, Marge und die Kalkulation (XLSX) sind nur für Personen mit dem Recht `rates.view_cost`. Administratoren, Controller und Projektleiter sehen in der Voreinstellung alle Angebote.
 
@@ -282,16 +287,18 @@ Unter **Vorgänge** > **Eigene Felder** legen Sie an, was Ihre Firma von einem V
 
 Gelöschte Vorgänge und Kommentare werden nach 90 Tagen endgültig entfernt. Ein Vorgang mit gebuchter Zeit behält Nummer und Titel, damit die Zeit weiter zeigt, wofür sie war.
 
-<!-- help: ServiceDesk::Settings ServiceDesk::Kinds -->
+<!-- help: ServiceDesk::Settings ServiceDesk::Kinds ServiceDesk::Targets -->
 ## Service-Desk und Kundenportal
 
 Mit dem Modul **Service-Desk** stellen Kontakte Ihrer Kunden Anfragen in einem eigenen Portal. Jede Anfrage wird ein Vorgang, und Ihr Team beantwortet sie dort. Konten von Kunden kosten nichts: Sie zählen nicht als Personen Ihrer Lizenz.
 
-1. Öffnen Sie die Seite eines Kunden unter **Kunden**. Wählen Sie bei **Kundenportal** **Projekt festlegen**: Neue Anfragen dieses Kunden werden dort Vorgänge, im gewählten Arbeitspaket. Das Paket entscheidet, zu welchem Vertrag die Zeit gehört. Die Titel der Vorgänge lesen alle, die das Projekt sehen; am besten ist deshalb ein eigenes Projekt für Anfragen. Ohne Projekt warten Anfragen unter **Service-Desk**, bis jemand eines wählt.
+1. Öffnen Sie die Seite eines Kunden unter **Kunden**. Wählen Sie bei **Kundenportal** **Projekt festlegen**: Neue Anfragen dieses Kunden werden dort Vorgänge, im gewählten Arbeitspaket. Das Paket entscheidet, zu welchem Vertrag die Zeit gehört. Die Titel der Vorgänge lesen alle, die das Projekt sehen; am besten ist deshalb ein eigenes Projekt für Anfragen. Ohne Projekt warten Anfragen unter **Service-Desk** > **Zuzuordnen**, bis jemand eines wählt.
 2. Wählen Sie neben einem Kontakt **Einladen**. Die Person bekommt eine E-Mail mit einem Link zum Festlegen des Passworts; er gilt 7 Tage. **Erneut senden** macht einen neuen Link und beendet den alten. Eine Adresse Ihrer Mitarbeitenden geht nicht.
 3. Ein Kontakt sieht nur die eigenen Anfragen. Setzen Sie **Sieht alle Anfragen des Kunden** für jemanden, der den Überblick braucht.
 4. **Service-Desk** > **Anfragearten**: Schreiben Sie für jede Art den Namen und bis zu 20 Fragen in den Sprachen Ihrer Kunden. Eine Frage kann ein eigenes Feld des Vorgangs füllen. **Wie der Kunde es sieht** zeigt das Formular vor dem Speichern. Ohne Arten bietet das Portal eine allgemeine Anfrage an.
-5. **Service-Desk** > **Portal-Einstellungen**: der Text zur Begrüßung, ob Kunden nur das Team oder auch den Namen der antwortenden Person lesen, ob sie zum Anmelden einen zweiten Schritt brauchen und was sie bei jedem Status Ihrer Vorgänge lesen.
+5. **Service-Desk** > **Portal-Einstellungen**: der Text zur Begrüßung, ob Kunden nur das Team oder auch den Namen der antwortenden Person lesen, ob sie zum Anmelden einen zweiten Schritt brauchen und was sie bei jedem Status Ihrer Vorgänge lesen. Unter **Tage, in denen Kunden eine geschlossene Anfrage wieder öffnen können** legen Sie fest, wie lange **Nicht gelöst** angeboten wird; ohne Änderung 14 Tage, 0 für nie.
+6. **Service-Desk** > **Warteschlange hinzufügen**: eine Warteschlange für alle, zum Beispiel die dringenden Anfragen eines Kunden, mit eigener Reihenfolge. **Neu**, **Meine**, **Wartet auf den Kunden** und **Zuzuordnen** gibt es immer. Jede Person findet darin nur Anfragen von Projekten, die sie sieht.
+7. **Service-Desk** > **Servicezeiten**: innerhalb welcher Zeit Sie antworten und lösen. Fügen Sie zuerst **Servicestunden** hinzu: die Woche, die Zeitzone, die Feiertage einer Region und eigene Tage, zum Beispiel bis Mittag am 24. Dezember. Ohne den Abwesenheitskalender tragen Sie Feiertage als eigene Tage ein. Dann **Zielzeiten hinzufügen**: Minuten bis zur ersten Antwort und bis zur Lösung je Priorität, für alle Kunden, für einen Kunden oder für einen Vertrag. Der Vertrag geht dem Kunden vor, der Kunde allen; ein Vertrag zählt, wenn er am Tag des Eingangs läuft. Eine Zielzeit von 60 Minuten bei Service bis 16:00 heißt: Was am Freitag um 15:30 eingeht, ist am Montag um 08:30 fällig. Offene Anfragen behalten die Zielzeiten, mit denen sie eingegangen sind. Ohne Zielzeiten gilt nichts als verspätet. Unter **Portal-Einstellungen** markieren Sie Status, in denen **Die Zielzeit steht still**, zum Beispiel solange ein Teil bestellt ist; solange eine Anfrage auf den Kunden wartet, ist das immer so. Ändern Sie Servicestunden, werden offene Anfragen von diesem Moment an nach den neuen gezählt. Dafür braucht es das Recht **Reaktionszeiten verwalten**. Kunden sehen nie Zielzeiten.
 
 Personen eines Kunden erreichen nur das Portal. Sie sehen nie Notizen, Kommentare, Schätzungen, Preise, Dateien des Vorgangs oder andere Kunden. Zum Prüfen öffnen Sie **Administration** > **Benutzer** und sehen das Programm mit den Augen dieser Person.
 
@@ -301,7 +308,7 @@ Wer eingeladen hat, erfährt, wenn die Einladung angenommen wurde. Kontakten wir
 
 Geht das Projekt eines Kunden an einen anderen Kunden, warten neue Anfragen unter **Service-Desk**, bis Sie ein Projekt wählen. Der Vorgang einer Anfrage, die nur die anfragende Person sehen darf, heißt "Anfrage" mit ihrer Nummer, denn den Titel lesen alle im Projekt. Wenn Sie einen Kunden archivieren, schließen sich alle seine Konten; das Programm fragt vorher. Ein Kontakt mit einer neuen Adresse meldet sich mit der alten an, bis Sie die neue einladen.
 
-Ein Text, der nicht in einer Nachricht stehen darf, zum Beispiel ein Passwort, wird auf der Seite der Anfrage mit **Text entfernen** gelöscht. Beide Seiten lesen dann, wann er entfernt wurde. Dafür braucht es das Recht **Portal einrichten**.
+Ein Text, der nicht in einer Nachricht stehen darf, zum Beispiel ein Passwort, wird auf der Seite der Anfrage mit **Text entfernen** gelöscht. Beide Seiten lesen dann, wann er entfernt wurde. Dafür braucht es das Recht **Portal und Warteschlangen einrichten**.
 
 <!-- help: ServiceDesk::Mailboxes -->
 ## Anfragen per E-Mail
@@ -332,6 +339,20 @@ Ohne Signatur kann jeder, der die Adresse hat, die Regel auslösen. Schreibt die
 Die Adresse einer ausgehenden Verbindung wird verschlüsselt gespeichert; die Seite zeigt nur ihren Host. Der Empfänger darf mit bis zu 1 MB antworten. Eine längere Antwort beendet den Aufruf, und der Schritt gilt als fehlgeschlagen.
 
 Wer Regeln nach außen senden lassen darf, hat das Recht `automation_pro.send`. Es gilt für die Schritte **E-Mail senden** und **An ein anderes System senden**. Ohne dieses Recht kann eine Person weiter Regeln anlegen, aber nicht mit diesen zwei Schritten. In neuen Firmen haben es Administratoren und Projektleitungen. Mit der Aktualisierung auf 0.24 bekam es jede Rolle, die Regeln verwalten durfte, einmal. Eine Rolle, der es später entzogen wird, bekommt es nicht zurück.
+
+<!-- help: AutomationPro::Accounts -->
+## Regeln als ein Konto laufen lassen, das niemandem gehört
+
+Eine Regel darf, was ihr Besitzer darf. Geht diese Person, steht die Regel still. Mit dem Modul Erweiterte Automatisierung kann eine Regel für die ganze Firma stattdessen als **Dienstkonto** laufen.
+
+1. Öffnen Sie **Dienstkonten**, geben Sie dem Konto einen Namen und wählen Sie seine Rollen. Sie können nur Rollen geben, deren Rechte Sie selbst haben, und nie die der Administration. Geben Sie so wenige, wie die Regeln brauchen: Am besten ist eine eigene Rolle dafür.
+2. Öffnen Sie die Regel. Wählen Sie unter **Läuft als** das Konto und dann **Festlegen, als wer sie läuft**.
+
+Niemand kann sich mit einem solchen Konto anmelden. Es hat kein Passwort, keine Adresse und kein Token, braucht keine Lizenz und steht in keiner Liste von Personen. Es wird nie um eine Genehmigung gebeten. Eine Nachricht an **Besitzer der Regel** erreicht dann niemanden, und der Schritt scheitert: Wählen Sie stattdessen Personen. Der Verlauf eines Vorgangs nennt das Konto und die Regel.
+
+Wer eine solche Regel ändert oder einschaltet, braucht das Recht **Dienstkonten verwenden und verwalten** und jedes Recht, das das Konto hat. Ausschalten kann sie jeder, der Regeln der Firma verwaltet. Eine verbundene App kann sie nur ausschalten. Scheitert ein Schritt oder kann das Konto nicht mehr verwendet werden, bekommen alle Administratoren eine Nachricht, weil es keinen Besitzer gibt. Eine Regel ohne verwendbares Konto steht still, bis Sie sie als Person oder als anderes Konto laufen lassen.
+
+Eine Firma kann fünf Konten haben. Anlegen, Ändern und Löschen und das Festlegen bei einer Regel fragen jedes Mal nach Ihrem Passwort und stehen im Prüfprotokoll. Verbundene Apps können das nicht. Mit dem Update auf 0.33 bekommen Administratoren das neue Recht einmal.
 
 <!-- help: Ai::Ai -->
 ## KI

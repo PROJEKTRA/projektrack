@@ -28,6 +28,15 @@ const fields: Field[] = [
             { value: 'b', text: 'Shop' },
         ],
     },
+    {
+        key: 'time',
+        label: 'automation:field.time',
+        kind: 'window',
+        options: ['1', '2', '3', '4', '5', '6', '7'].map((d) => ({
+            value: d,
+            text: d,
+        })),
+    },
 ];
 
 function list(conditions: Condition[], more = {}) {
@@ -108,5 +117,25 @@ describe('ConditionList', () => {
         expect(now(wrapper)).toEqual([
             { field: 'days', op: 'min', value: '2' },
         ]);
+    });
+
+    it('asks for days and hours, and turns them around', async () => {
+        const wrapper = list([]);
+        await wrapper.get('[data-test="add-condition"]').trigger('click');
+        await wrapper.get('[name="conditions.0.field"]').setValue('time');
+        await wrapper.get('[name="conditions.0.from"]').setValue('07:30');
+        await wrapper.get('[name="conditions.0.op"]').setValue('not');
+        const boxes = wrapper.findAll('input[type="checkbox"]');
+        // Seven days and the public holidays.
+        expect(boxes).toHaveLength(8);
+        await boxes[7]?.setValue(true);
+        expect(now(wrapper)[0]).toEqual({
+            field: 'time',
+            op: 'not',
+            value: ['1', '2', '3', '4', '5'],
+            from: '07:30',
+            to: '16:00',
+            holidays: true,
+        });
     });
 });

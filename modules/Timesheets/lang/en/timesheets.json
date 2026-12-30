@@ -246,5 +246,7 @@
     "assistant.booked": "Time booked on {date}",
     "kept.approved": "Approved time",
     "week.waits": "Submitted: {hours}. Waiting for approval.",
-    "tasks.none_open": "No open task is assigned to you. Type a key or words of a title to find another one."
+    "tasks.none_open": "No open task is assigned to you. Type a key or words of a title to find another one.",
+    "auto.approved": "Time is approved",
+    "auto.rejected": "Time is sent back"
 }

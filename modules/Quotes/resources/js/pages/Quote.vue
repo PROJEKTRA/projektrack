@@ -13,12 +13,15 @@ import FormDialog from '@/components/FormDialog.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import LookChoice from '@/components/LookChoice.vue';
+import SecondLook from '@/components/SecondLook.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDateTime, formatDay, formatMoney } from '@/i18n/formats';
 import { formatDecimal } from '@/lib/decimal';
+import { looked } from '@/lib/secondLook';
+import type { Looks } from '@/lib/secondLook';
 import { t } from '@/i18n/strings';
 import CostingDialog from '../components/CostingDialog.vue';
 import QuoteFiles from '../components/QuoteFiles.vue';
@@ -41,6 +44,8 @@ type QuoteData = {
 const props = defineProps<{
     quote: QuoteData;
     version: Version;
+    /** The yes of a second person the draft needs from an amount on (S-1890). */
+    looks?: Looks;
     roles: Role[];
     /** Quotes a draft can start from; null where nobody writes drafts. */
     past?: { value: string; text: string }[] | null;
@@ -501,8 +506,7 @@ function errorsOf(form: { errors: unknown }) {
                 >
                 <Button
                     v-if="
-                        can.send &&
-                        (open || (isLatest && version.status === 'draft'))
+                        can.send && (open || (draft && looked(looks, 'send')))
                     "
                     :disabled="version.problems.length > 0"
                     data-test="send-quote"
@@ -634,6 +638,17 @@ function errorsOf(form: { errors: unknown }) {
             </ul>
         </section>
 
+        <SecondLook
+            v-if="looks && isLatest"
+            :looks="looks"
+            action="send"
+            :ask="can.send ? QuoteController.askLook.url(quote.id) : null"
+            :seen="version.seen"
+            :answer="
+                (look) =>
+                    QuoteController.decideLook.url({ quote: quote.id, look })
+            "
+        />
         <InputError :message="errorsOf(linking).quote" />
         <div v-if="link" class="space-y-2 rounded-lg border p-4 text-sm">
             <p>{{ $t('quotes:link_shown') }}</p>
@@ -1064,6 +1079,10 @@ function errorsOf(form: { errors: unknown }) {
             </p>
             <InputError :message="errorsOf(send).message" />
         </div>
+        <InputError
+            class="sm:col-span-2"
+            :message="errorsOf(send).second_look"
+        />
     </FormDialog>
 
     <FormDialog

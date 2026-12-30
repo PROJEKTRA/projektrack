@@ -18,6 +18,7 @@ use Modules\Timesheets\Contracts\TaskTimeBooked;
 use Modules\Timesheets\Contracts\TaskTimer;
 use Modules\Timesheets\Contracts\TimeBooking;
 use Modules\Timesheets\Contracts\TimeEntryDropped;
+use Modules\Work\Contracts\TimeLabels;
 
 /**
  * Time on tasks (PRD-TASK-08): it goes into the timesheet of the person on the
@@ -25,7 +26,7 @@ use Modules\Timesheets\Contracts\TimeEntryDropped;
  */
 final class IssueTimes
 {
-    public function __construct(private readonly TenantModules $modules, private readonly TenantContext $tenant) {}
+    public function __construct(private readonly TenantModules $modules, private readonly TenantContext $tenant, private readonly TimeLabels $labels) {}
 
     /** The work package time of a task counts at: its own, else the one of the task above. */
     public function package(Issue $issue): ?string
@@ -57,7 +58,7 @@ final class IssueTimes
         $package = $this->package($issue) ?? throw ValidationException::withMessages(['minutes' => __('work:errors.no_package')]);
 
         return DB::transaction(function () use ($issue, $key, $date, $minutes, $note, $package, $user, $jobRoleId): IssueTime {
-            $entry = app(TimeBooking::class)->add($user, $package, $date, $minutes, "{$key}: ".($note ?? $issue->title), $jobRoleId);
+            $entry = app(TimeBooking::class)->add($user, $package, $date, $minutes, $this->line($issue, $key, $note), $jobRoleId);
 
             return IssueTime::query()->create(['issue_id' => $issue->id, 'user_id' => $user->id, 'work_date' => $date, 'minutes' => $minutes, 'note' => $note, 'time_entry_id' => $entry]);
         }, 3);
@@ -87,7 +88,7 @@ final class IssueTimes
             if ($more > 0 && $this->package($issue) !== $package) {
                 throw ValidationException::withMessages(['issue_id' => __('work:errors.other_package')]);
             }
-            $text = fn (?string $said): string => "{$key}: ".($said ?? $issue->title);
+            $text = fn (?string $said): string => $this->line($issue, $key, $said);
 
             // Several notes were written on the task: each stays with its time.
             $one = $times->count() === 1 ? $times->sole() : null;
@@ -123,7 +124,7 @@ final class IssueTimes
         abort_unless($this->open($user), 403);
         $package = $this->package($issue) ?? throw ValidationException::withMessages(['timer' => __('work:errors.no_package')]);
 
-        return app(TaskTimer::class)->startOn($user, $package, $issue->id, "{$key}: {$issue->title}", $jobRoleId);
+        return app(TaskTimer::class)->startOn($user, $package, $issue->id, $this->line($issue, $key, null), $jobRoleId);
     }
 
     /** @return int the minutes booked */
@@ -187,16 +188,46 @@ final class IssueTimes
             return [];
         }
         $key = app(IssueReader::class)->key($issue);
-        $others = IssueTime::query()->where('time_entry_id', $time->time_entry_id)->where('issue_id', $time->issue_id)->whereKeyNot($time->id)->pluck('note')->all();
+        $name = $this->name($issue);
+        // Parts of a request stand under its name too, so its text is theirs as well.
+        $others = IssueTime::query()->where('time_entry_id', $time->time_entry_id)->whereKeyNot($time->id)->get()->filter(fn (IssueTime $t): bool => $t->issue_id === $time->issue_id
+            || ($name !== null && ($other = Issue::query()->withTrashed()->find($t->issue_id)) !== null && $this->name($other) === $name))->pluck('note')->all();
         if ($others !== []) {
             // The timer writes title and note as two texts; the title is still needed.
-            return $time->note === null || in_array($time->note, $others, true) ? [] : ["{$key}: {$time->note}", $time->note];
+            return $time->note === null || in_array($time->note, $others, true) ? [] : [...($name === null ? [] : ["{$name['label']}: {$time->note}"]), "{$key}: {$time->note}", $time->note];
         }
         // The text keeps the title the task had when the time was booked.
         $titles = array_unique([$issue->title, ...Lists::strings(IssueEvent::query()->where('issue_id', $issue->id)->where('field', 'title')->whereNotNull('old_value')->pluck('old_value'))]);
 
-        return $time->note === null ? array_map(fn (string $title): string => "{$key}: {$title}", array_values($titles))
-            : [...array_map(fn (string $title): string => "{$key}: {$title}; {$time->note}", array_values($titles)), "{$key}: {$time->note}"];
+        $texts = array_map(fn (string $title): string => "{$key}: {$title}", array_values($titles));
+        if ($name !== null) {
+            array_unshift($texts, $this->line($issue, $key, null));
+        }
+
+        return $time->note === null ? $texts : [...array_map(fn (string $text): string => "{$text}; {$time->note}", $texts), ...($name === null ? [] : ["{$name['label']}: {$time->note}"]), "{$key}: {$time->note}"];
+    }
+
+    /** What stands in the timesheet for time on a task: its key and title or note, or the name another module knows it by (S-1905). */
+    private function line(Issue $issue, string $key, ?string $note): string
+    {
+        $name = $this->name($issue);
+        $text = $note ?? ($name === null ? $issue->title : $name['title']);
+
+        return ($name['label'] ?? $key).($text === null ? '' : ": {$text}");
+    }
+
+    /** @return array{label: string, title: string|null}|null of the task, else of the one above it */
+    private function name(Issue $issue): ?array
+    {
+        for ($at = $issue, $step = 0; $at !== null && $step < 3; $step++) {
+            $name = $this->labels->of($at->id);
+            if ($name !== null) {
+                return $name;
+            }
+            $at = $at->parent_id === null ? null : Issue::query()->withTrashed()->find($at->parent_id);
+        }
+
+        return null;
     }
 
     /** Somebody emptied the cell in the timesheet: nothing was worked after all. */

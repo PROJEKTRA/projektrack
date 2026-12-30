@@ -23,6 +23,12 @@ final class Automations
     /** @var Closure(string, string, string, User): list<array{id: string, name: string}>|null */
     private ?Closure $buttons = null;
 
+    /** @var Closure(list<string>, User): array<string, string>|null */
+    private ?Closure $runs = null;
+
+    /** @var Closure(): ServiceAccounts|null */
+    private ?Closure $accounts = null;
+
     /** @param class-string<AutomationSource> $source */
     public function add(string $module, string $source): void
     {
@@ -60,6 +66,33 @@ final class Automations
     public function answerButtons(Closure $buttons): void
     {
         $this->buttons = $buttons;
+    }
+
+    /** @param Closure(): ServiceAccounts $accounts */
+    public function serveAccounts(Closure $accounts): void
+    {
+        $this->accounts = $accounts;
+    }
+
+    /** The accounts rules can run as (S-2006); null where no module brings any. */
+    public function accounts(): ?ServiceAccounts
+    {
+        return $this->accounts === null ? null : ($this->accounts)();
+    }
+
+    /** @param Closure(list<string>, User): array<string, string> $runs */
+    public function answerRuns(Closure $runs): void
+    {
+        $this->runs = $runs;
+    }
+
+    /**
+     * @param  list<string>  $ids  runs of rules
+     * @return array<string, string> where a person can read them, by id; without those that are gone or not for them
+     */
+    public function runs(array $ids, User $user): array
+    {
+        return $this->runs === null || $ids === [] || ! app(TenantModules::class)->isEnabled('automation') ? [] : ($this->runs)($ids, $user);
     }
 
     /** @return list<array{id: string, name: string}> rules a person may start by hand on an item */

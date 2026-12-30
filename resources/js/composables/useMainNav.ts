@@ -10,6 +10,7 @@ import {
     BadgeCheck,
     BellRing,
     Blocks,
+    Bot,
     BriefcaseBusiness,
     Building2,
     CalendarCheck,
@@ -29,6 +30,7 @@ import {
     LayoutGrid,
     ListChecks,
     ListTodo,
+    Package,
     Palette,
     UserRound,
     Receipt,
@@ -137,6 +139,16 @@ export function useMainNav() {
                           group: 'work' as const,
                           href: '/service-desk',
                           icon: Headset,
+                      },
+                  ]
+                : []),
+            ...(permissions.includes('product.view')
+                ? [
+                      {
+                          title: t('product:title'),
+                          group: 'work' as const,
+                          href: '/products',
+                          icon: Package,
                       },
                   ]
                 : []),
@@ -335,6 +347,16 @@ export function useMainNav() {
                           group: 'automation' as const,
                           href: '/automation/connections',
                           icon: Webhook,
+                      },
+                  ]
+                : []),
+            ...(permissions.includes('automation_pro.service_actor.manage')
+                ? [
+                      {
+                          title: t('automation_pro:accounts.title'),
+                          group: 'automation' as const,
+                          href: '/automation/accounts',
+                          icon: Bot,
                       },
                   ]
                 : []),

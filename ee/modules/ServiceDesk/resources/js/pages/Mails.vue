@@ -28,7 +28,7 @@ const props = defineProps<{
         by: string | null;
         at: string | null;
     }[];
-    may: { kinds: boolean; settings: boolean };
+    may: { kinds: boolean; targets: boolean; settings: boolean };
 }>();
 
 defineOptions({
@@ -68,6 +68,7 @@ const page = (n: number): string =>
             current="mails"
             requests
             :kinds="may.kinds"
+            :targets="may.targets"
             :settings="may.settings"
         />
 

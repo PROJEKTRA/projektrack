@@ -6,6 +6,7 @@
  */
 
 use App\Authorization\RoleManager;
+use App\Files\MalwareScan;
 use App\Models\AuditEntry;
 use App\Models\Role;
 use App\Models\StoredFile;
@@ -275,3 +276,17 @@ it('does the same over the API', function () {
     Sanctum::actingAs($this->admin->fresh(), ['quotes:read']);
     $this->deleteJson("{$url}/{$one}")->assertForbidden();
 });
+
+it('keeps in the audit log that a file was refused as malware, once, although the change was taken back', function (bool $json) {
+    [$ours, $theirs] = stream_socket_pair(PHP_OS_FAMILY === 'Windows' ? STREAM_PF_INET : STREAM_PF_UNIX, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+    fwrite($theirs, "stream: Win.Test.Synthetic FOUND\0");
+    stream_socket_shutdown($theirs, STREAM_SHUT_WR);
+    app()->bind(MalwareScan::class, fn (): MalwareScan => new MalwareScan('unix:///fake', 5, fn () => $ours));
+    $url = "/quotes/{$this->quote->id}/attachments";
+    $file = ['file' => UploadedFile::fake()->createWithContent('bad.csv', 'a;b')];
+    $json ? $this->post($url, $file, ['Accept' => 'application/json'])->assertUnprocessable() : $this->post($url, $file)->assertSessionHasErrors('file');
+
+    $entry = AuditEntry::query()->where('action', 'files.refused')->sole();
+    expect($entry->actor_id)->toBe($this->admin->id)->and(json_encode($entry->context))->toContain('infected')->not->toContain('bad.csv')
+        ->and(QuoteFile::query()->exists())->toBeFalse();
+})->with(['page' => false, 'json' => true]);
