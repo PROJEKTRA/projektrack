@@ -2203,6 +2203,7 @@
     "audit.action.servicedesk.targets_deleted": "مركز الخدمة: أزيلت المهل",
     "audit.action.servicedesk.said_solved": "مركز الخدمة: يقول العميل إن الطلب حُل",
     "audit.action.servicedesk.said_again": "مركز الخدمة: أعاد العميل فتح طلب",
+    "audit.action.servicedesk.request_handed": "مركز الخدمة: سُلّم طلب بواسطة قاعدة",
     "audit.action.signoff.commented": "اعتماد العميل: إعادة مع تعليق",
     "audit.action.licensing.plan.retired": "باقة الترخيص: سحب من العرض",
     "audit.action.licensing.plan.offered": "باقة الترخيص: طرح للبيع",

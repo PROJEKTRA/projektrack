@@ -38,8 +38,7 @@ final readonly class Placing
     /** Where a new request goes by itself; when it cannot, it waits, and the project lead is told once. */
     public function auto(ServiceRequest $request): void
     {
-        $places = ServicePlace::query()->where('company_id', $request->company_id)->whereIn('request_type_id', ['', (string) $request->request_type_id])->get()->keyBy('request_type_id');
-        $place = $places->get((string) $request->request_type_id) ?? $places->get('');
+        $place = ServicePlace::of($request);
         if ($place === null) {
             return;
         }

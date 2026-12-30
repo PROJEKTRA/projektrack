@@ -99,6 +99,7 @@ Trust boundaries:
 | Answer the customer | `servicedesk.reply_public` | As above | Global scope | the same |
 | Place a request | `servicedesk.agent` | A project of the same customer in which the person may create tasks | Global scope | `ee/modules/ServiceDesk/tests/PlacingTest.php` |
 | Give a project to another customer | `projects.contracts.manage` | Refused while the project holds requests of its customer: their subjects and time would reach the other one on a report or an invoice | Global scope | `ee/modules/ServiceDesk/tests/PlacingTest.php` |
+| Hand a request on by a rule (S-1911) | `automation.manage` for the rule, `servicedesk.agent` of its owner | `work.assign` in the project of the request, asked at every run; to nobody outside the project. Heads of queues are told only when they may open the request; the customer is told nothing | Global scope | `ee/modules/ServiceDesk/tests/RuleTest.php` |
 | Remove the text of a message | `servicedesk.portal.manage` | As reading | Global scope | `ee/modules/ServiceDesk/tests/RequestTest.php` |
 | Invite, close, change what a contact sees | `servicedesk.portal.invite` | Allowed domains of the company; an account deactivated under Users also needs `core.users.manage`; requests only the requester may see are never handed over | Global scope | `ee/modules/ServiceDesk/tests/InvitationTest.php`, `AccessEndTest.php` |
 | Look at the portal as a contact | `core.roles.manage` and `servicedesk.view_queues` | Of the own roles, asked on every request | Global scope | `ee/modules/ServiceDesk/tests/AccessEndTest.php` |

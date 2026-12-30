@@ -32,6 +32,8 @@ const form = useForm({
     name: '',
     sort: 'oldest',
     filter: {} as Record<string, string>,
+    head_id: '',
+    handed_only: false,
 });
 const errors = computed(() =>
     Object.fromEntries(
@@ -47,6 +49,8 @@ watch(open, (now) => {
         form.clearErrors();
         form.name = props.queue?.name ?? '';
         form.sort = props.queue?.sort ?? 'oldest';
+        form.head_id = props.queue?.head_id ?? '';
+        form.handed_only = props.queue?.handed_only ?? false;
         form.filter = {
             ...Object.fromEntries(PARTS.map((p) => [p, ''])),
             ...(props.queue?.filter ?? { status: OPEN }),
@@ -117,6 +121,26 @@ function remove(): void {
                 }))
             "
         />
+        <SelectField
+            v-model="form.head_id"
+            name="head_id"
+            :label="$t('servicedesk:queues.head')"
+            :errors="errors"
+            :options="[
+                { value: '', text: $t('servicedesk:queues.no_head') },
+                ...choices.people.map((p) => ({ value: p.id, text: p.name })),
+            ]"
+        />
+        <label class="flex min-h-10 items-center gap-2 text-sm sm:col-span-2"
+            ><input
+                v-model="form.handed_only"
+                type="checkbox"
+                name="handed_only"
+            />{{ $t('servicedesk:queues.handed_only') }}</label
+        >
+        <p class="text-sm text-muted-foreground sm:col-span-2">
+            {{ $t('servicedesk:queues.rules_hint') }}
+        </p>
         <div v-if="queue" class="sm:col-span-2">
             <Button
                 type="button"

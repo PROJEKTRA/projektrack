@@ -56,6 +56,8 @@ export type TargetSet = {
     service_hours_id: string;
     targets: Record<string, { reply: number | null; solve: number | null }>;
     warn_percent: number;
+    /** After so long rules hear that nobody has a request (S-1911). */
+    nobody_minutes: number | null;
 };
 
 /** How far a target is: what is left counts in minutes of service (S-1900). */
@@ -87,6 +89,10 @@ export type Queue = {
     filter: Record<string, string>;
     sort: string;
     own: boolean;
+    /** Holds only what a rule handed to it (S-1911). */
+    handed_only: boolean;
+    /** Whom rules tell when something is wrong in it. */
+    head_id: string | null;
     count: number;
 };
 

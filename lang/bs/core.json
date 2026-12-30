@@ -2203,6 +2203,7 @@
     "audit.action.servicedesk.targets_deleted": "Servisni centar: rokovi uklonjeni",
     "audit.action.servicedesk.said_solved": "Servisni centar: klijent kaže da je zahtjev riješen",
     "audit.action.servicedesk.said_again": "Servisni centar: klijent je ponovo otvorio zahtjev",
+    "audit.action.servicedesk.request_handed": "Servisni centar: zahtjev predan pravilom",
     "audit.action.signoff.commented": "Potvrda klijenta: vraćanje s komentarom",
     "audit.action.licensing.plan.retired": "Plan licence: povlačenje iz ponude",
     "audit.action.licensing.plan.offered": "Plan licence: stavljanje u ponudu",

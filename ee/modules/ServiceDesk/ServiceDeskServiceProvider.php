@@ -7,6 +7,7 @@
 
 namespace Modules\ServiceDesk;
 
+use App\Automation\Automations;
 use App\Automation\Happened;
 use App\Backup\QueuedMails;
 use App\DataReset\DataAreas;
@@ -34,6 +35,7 @@ use Modules\ServiceDesk\Domain\ContactRequests;
 use Modules\ServiceDesk\Domain\CustomerCard;
 use Modules\ServiceDesk\Domain\CustomerPart;
 use Modules\ServiceDesk\Domain\Desk;
+use Modules\ServiceDesk\Domain\DeskAutomation;
 use Modules\ServiceDesk\Domain\PersonalRequests;
 use Modules\ServiceDesk\Domain\PortalAccounts;
 use Modules\ServiceDesk\Domain\QueuedCustomerMails;
@@ -72,6 +74,7 @@ class ServiceDeskServiceProvider extends ServiceProvider
         // What a data reset counts and keeps of this module (S-1743).
         $this->app->make(DataAreas::class)->add('projects', ['service_requests', 'service_messages', 'service_message_files', 'service_events', 'service_mails', 'service_mail_stops', 'service_places', 'service_public_statuses', 'service_queues', 'service_hours', 'service_target_sets', 'service_clocks', 'request_types']);
         $this->app->make(DataAreas::class)->add('customers', ['portal_accounts']);
+        $this->app->make(Automations::class)->add('servicedesk', DeskAutomation::class);
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         Event::listen(Happened::class, fn (Happened $event) => $this->app->make(Requests::class)->onWork($event));

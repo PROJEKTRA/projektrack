@@ -15,6 +15,7 @@
     ],
     "optional": [
         "absences",
+        "automation",
         "timesheets"
     ],
     "permissions": [

@@ -118,6 +118,11 @@ const step = (e: RequestDetails['history'][number]): string => {
         who: String(e.data.who ?? t('servicedesk:unassigned')),
         status: String(e.data.status ?? ''),
         project: String(e.data.project ?? ''),
+        receiver:
+            typeof e.data.queue === 'string'
+                ? t('servicedesk:auto.to_queue', { name: e.data.queue })
+                : String(e.data.who ?? ''),
+        rule: String(e.data.rule ?? ''),
         task: String(e.data.task ?? ''),
         to: typeof to === 'string' ? t(`servicedesk:portal.status.${to}`) : '',
         channel:

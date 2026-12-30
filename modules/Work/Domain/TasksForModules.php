@@ -119,6 +119,11 @@ final readonly class TasksForModules implements Tasks
         }, 3);
     }
 
+    public function assign(string $id, ?string $userId, User $actor): void
+    {
+        $this->issues->change($id, ['assignee_id' => $userId], null, null, $actor);
+    }
+
     public function steps(string $id, User $user): array
     {
         $issue = Issue::query()->find($id);

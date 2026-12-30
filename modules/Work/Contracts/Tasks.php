@@ -68,6 +68,13 @@ interface Tasks
      */
     public function take(string $id, User $user): ?string;
 
+    /**
+     * Gives the task to somebody of its project, or to nobody.
+     *
+     * @throws ValidationException when the person is not in the project
+     */
+    public function assign(string $id, ?string $userId, User $actor): void;
+
     /** @return list<array{to: string, name: string}> the steps the person can take now that ask for nothing more */
     public function steps(string $id, User $user): array;
 

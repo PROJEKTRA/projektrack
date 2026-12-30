@@ -20,14 +20,16 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $name
  * @property array<string, string> $filter as RequestFilter reads it
  * @property string $sort
+ * @property string|null $head_id who is told by rules when something is wrong in it (S-1911)
+ * @property bool $handed_only holds only what was handed to it
  */
-#[Fillable(['name', 'filter', 'sort'])]
+#[Fillable(['name', 'filter', 'sort', 'head_id', 'handed_only'])]
 class ServiceQueue extends Model
 {
     use BelongsToTenant, HasUlids;
 
     protected function casts(): array
     {
-        return ['filter' => 'array'];
+        return ['filter' => 'array', 'handed_only' => 'boolean'];
     }
 }

@@ -57,7 +57,7 @@ final class Notices
 
     /**
      * The time for a reply or a solution runs out or has run out: whoever has the request hears of it, and while
-     * nobody has it those who lead the project. No customer does (S-1900).
+     * nobody has it those who lead the project, or the one it should go to. No customer does (S-1900).
      */
     public function target(ServiceRequest $request, string $kind): void
     {
@@ -103,7 +103,12 @@ final class Notices
     /** @return iterable<User> who leads the project of a request that nobody has, and may open it */
     private function leads(ServiceRequest $request): iterable
     {
-        $task = $request->unplaced() ? null : $this->tasks->facts([(string) $request->issue_id])[(string) $request->issue_id] ?? null;
+        if ($request->unplaced()) {
+            $project = ServicePlace::of($request)?->project_id;
+
+            return $project === null ? [] : $this->leaders($project)->filter(fn (User $person): bool => $this->permissions->allows($person, RequestReader::AGENT));
+        }
+        $task = $this->tasks->facts([(string) $request->issue_id])[(string) $request->issue_id] ?? null;
 
         return $task === null || $task['assignee_id'] !== null ? [] : $this->leaders($task['project_id'])->filter(fn (User $person): bool => $this->permissions->allows($person, RequestReader::VIEW));
     }

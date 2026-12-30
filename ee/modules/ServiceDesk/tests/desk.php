@@ -220,10 +220,13 @@ function deskTargetsInput(ServiceHours $hours, ?array $targets = null, string $f
     return ['for' => $for, 'for_id' => $id, 'service_hours_id' => $hours->id, 'targets' => $targets ?? ['high' => ['reply' => 60, 'solve' => 480]], 'warn_percent' => $warn];
 }
 
-/** @param array<string, array{reply: int|null, solve: int|null}>|null $targets */
-function deskTargets(ServiceHours $hours, ?array $targets = null, string $for = 'all', ?string $id = null, int $warn = 75): TargetSet
+/**
+ * @param  array<string, array{reply: int|null, solve: int|null}>|null  $targets
+ * @param  array<string, mixed>  $more
+ */
+function deskTargets(ServiceHours $hours, ?array $targets = null, string $for = 'all', ?string $id = null, int $warn = 75, array $more = []): TargetSet
 {
-    test()->actingAs(test()->amra)->post('/service-desk/settings/targets', deskTargetsInput($hours, $targets, $for, $id, $warn))->assertSessionHasNoErrors()->assertRedirect();
+    test()->actingAs(test()->amra)->post('/service-desk/settings/targets', [...deskTargetsInput($hours, $targets, $for, $id, $warn), ...$more])->assertSessionHasNoErrors()->assertRedirect();
 
     return TargetSet::query()->orderByDesc('id')->firstOrFail();
 }

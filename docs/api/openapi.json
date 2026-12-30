@@ -79783,6 +79783,17 @@
                                                             }
                                                         }
                                                     },
+                                                    "head_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Whom rules tell when something is wrong in it."
+                                                    },
+                                                    "handed_only": {
+                                                        "type": "boolean",
+                                                        "description": "Holds only what a rule handed to it."
+                                                    },
                                                     "own": {
                                                         "type": "boolean",
                                                         "description": "Added by the company."
@@ -79946,6 +79957,17 @@
                                                 "type": "string"
                                             }
                                         }
+                                    },
+                                    "head_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "Whom rules tell when something is wrong in it."
+                                    },
+                                    "handed_only": {
+                                        "type": "boolean",
+                                        "description": "Holds only what a rule handed to it."
                                     }
                                 }
                             }
@@ -80090,6 +80112,17 @@
                                                 "type": "string"
                                             }
                                         }
+                                    },
+                                    "head_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "Whom rules tell when something is wrong in it."
+                                    },
+                                    "handed_only": {
+                                        "type": "boolean",
+                                        "description": "Holds only what a rule handed to it."
                                     }
                                 }
                             }
@@ -84244,6 +84277,14 @@
                                                         "maximum": 99,
                                                         "description": "Share of the time after which the assignee is warned."
                                                     },
+                                                    "nobody_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "minimum": 1,
+                                                        "description": "Minutes of service after which rules hear that nobody has the request."
+                                                    },
                                                     "name": {
                                                         "type": [
                                                             "string",
@@ -84365,6 +84406,14 @@
                                             "maximum": 99,
                                             "description": "Share of the time after which the assignee is warned."
                                         },
+                                        "nobody_minutes": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ],
+                                            "minimum": 1,
+                                            "description": "Minutes of service after which rules hear that nobody has the request."
+                                        },
                                         "name": {
                                             "type": [
                                                 "string",
@@ -84480,6 +84529,14 @@
                                         "minimum": 10,
                                         "maximum": 99,
                                         "description": "Share of the time after which the assignee is warned."
+                                    },
+                                    "nobody_minutes": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 1,
+                                        "description": "Minutes of service after which rules hear that nobody has the request."
                                     }
                                 }
                             }
@@ -84562,6 +84619,14 @@
                                             "minimum": 10,
                                             "maximum": 99,
                                             "description": "Share of the time after which the assignee is warned."
+                                        },
+                                        "nobody_minutes": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ],
+                                            "minimum": 1,
+                                            "description": "Minutes of service after which rules hear that nobody has the request."
                                         },
                                         "name": {
                                             "type": [
@@ -84698,6 +84763,14 @@
                                         "minimum": 10,
                                         "maximum": 99,
                                         "description": "Share of the time after which the assignee is warned."
+                                    },
+                                    "nobody_minutes": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 1,
+                                        "description": "Minutes of service after which rules hear that nobody has the request."
                                     }
                                 }
                             }
