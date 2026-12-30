@@ -48,7 +48,8 @@ interface TeamHours
      * so it is also there without that module.
      *
      * @param  list<string>  $userIds
+     * @param  User|null  $for  as in between()
      * @return array<string, int> person => minutes
      */
-    public function usual(array $userIds, string $from, string $to): array;
+    public function usual(array $userIds, string $from, string $to, ?User $for = null): array;
 }
