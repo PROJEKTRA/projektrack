@@ -359,3 +359,17 @@ Ko smije odlučivati o idejama postavlja stanje: nova, razmatra se, planirana, u
 **Interna napomena** je drugo polje. Čitaju je samo oni koji odlučuju o idejama i nije ni u jednom mailu. Kad je ideja urađena, objavljene bilješke izdanja mogu poslužiti kao odgovor.
 
 **Pretvori u posao**: od ideje pravi epik, zadatak ili inicijativu. Naslov i tekst se preuzimaju, a možete ih prije toga izmijeniti. **Poveži posao** pokazuje na zadatak koji već postoji. Ideja i posao se zatim međusobno prikazuju: zadatak kaže iz koje je ideje i koliko glasova ona ima, a nikad koji je klijent tražio. Stanje ideje se mijenja samo ako to označite.
+
+<!-- help: ServiceDesk::TargetReport -->
+## Pokažite klijentu koliko je rokova ispunjeno
+
+Otvorite **Servisni centar** > **Ispunjeni rokovi**. Dio je Business izdanja. Stranica odgovara na jedno pitanje: koliko ste se često držali obećanog roka? Rok se postavlja u **Vrijeme servisa**; ova stranica samo broji.
+
+1. Izaberite dane, na primjer prošli mjesec. Svaki klijent i ugovor ima svoj red, za projekte koje vidite.
+2. "38 od 40, 95,0 %" znači: izbrojano je 40 prvih odgovora, a 38 je stiglo na vrijeme. Zahtjev koji je još otvoren, a rok mu je istekao, broji se kao zakašnjeli. Onaj koji još ima vremena ne broji se nigdje.
+3. Rok se broji na dan kada je ispunjen ili na dan kada je istekao. Svaki zahtjev mjeri se rokom s kojim je počeo, i kada su rokovi u međuvremenu promijenjeni.
+4. Kod manje od 10 nema procenta: rekao bi više nego što se zna.
+5. **2 zakašnjela** otvara te zahtjeve: za koliko kasne i zašto im je vrijeme stajalo. "0:00 radnih sati servisa" znači da je odgovor stigao nakon kraja radnog vremena.
+6. **Kao datoteka** daje iste brojeve za tabelu, s vremenskom zonom i danom kada je napravljena.
+
+Brojki po osobi nema, i to je namjerno.

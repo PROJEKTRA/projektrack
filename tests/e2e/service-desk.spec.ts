@@ -90,6 +90,7 @@ test('a request goes from the portal to the task and its answer back', async ({
     await fits(portal, 'portal-closed');
 
     for (const [path, shot] of [
+        ['/service-desk/reports/targets', 'desk-report-empty'],
         ['/service-desk/settings', 'desk-settings'],
         ['/service-desk/settings/kinds', 'desk-kinds'],
     ]) {
@@ -171,6 +172,16 @@ test('a request goes from the portal to the task and its answer back', async ({
     await staff.getByTestId('enter').click();
     await expect(staff.getByText('Since noon.')).toBeVisible();
     await fits(staff, 'desk-clock');
+    // Answered within its hours, so it counts as met (S-1907).
+    await staff.getByTestId('reply').click();
+    await staff.locator('[name="reply"]').fill('We clean the glass.');
+    await staff.getByTestId('send-reply').click();
+    await expect(staff.getByText('We clean the glass.')).toBeVisible();
+    await staff.goto('/service-desk/reports/targets');
+    await expect(staff.getByTestId('report')).toContainText(
+        'E2E Customer GmbH',
+    );
+    await fits(staff, 'desk-report');
 
     await staff.goto('/service-desk?queue=open');
     await expect(staff.getByTestId('request-row')).toHaveCount(3);
@@ -201,6 +212,7 @@ test('a request goes from the portal to the task and its answer back', async ({
     for (const [path, shot] of [
         ['/service-desk?queue=open', 'rtl-queue'],
         ['/service-desk/settings/targets', 'rtl-targets'],
+        ['/service-desk/reports/targets', 'rtl-report'],
         ['/service-desk/requests/new', 'rtl-enter'],
     ]) {
         await staff.goto(path);

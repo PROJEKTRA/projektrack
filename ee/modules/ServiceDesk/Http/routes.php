@@ -19,6 +19,8 @@ use Modules\ServiceDesk\Http\QuestionController;
 use Modules\ServiceDesk\Http\SettingsApiController;
 use Modules\ServiceDesk\Http\SettingsController;
 use Modules\ServiceDesk\Http\StopController;
+use Modules\ServiceDesk\Http\TargetReportApiController;
+use Modules\ServiceDesk\Http\TargetReportController;
 use Modules\ServiceDesk\Http\TargetsApiController;
 use Modules\ServiceDesk\Http\TargetsController;
 
@@ -71,6 +73,11 @@ Route::middleware(['web', 'auth', 'verified', 'module:servicedesk'])->prefix('se
             Route::put('{set}', 'update')->whereUlid('set')->name('update');
             Route::delete('{set}', 'destroy')->whereUlid('set')->name('destroy');
         });
+    });
+
+    Route::controller(TargetReportController::class)->prefix('reports/targets')->name('reports.targets.')->middleware('permission:servicedesk.reports.view')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('export', 'export')->middleware('throttle:20,1')->name('export');
     });
 
     // On the page of a customer: its contacts in the portal, and where its requests go.
@@ -143,6 +150,10 @@ Route::prefix('api/v1/service-desk')->name('api.v1.service_desk.')
                 Route::get('files/{file}', 'file')->whereUlid('file')->middleware('scope:servicedesk:read')->name('files.show');
                 Route::post('files/{file}/task', 'attach')->whereUlid('file')->middleware(['scope:servicedesk:write', 'throttle:60,1'])->name('files.attach');
             });
+        });
+        Route::controller(TargetReportApiController::class)->prefix('reports/targets')->name('reports.targets.')->middleware(['scope:servicedesk:read', 'permission:servicedesk.reports.view'])->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('export', 'export')->middleware('throttle:20,1')->name('export');
         });
         Route::controller(SettingsApiController::class)->prefix('settings')->name('settings.')->group(function () {
             Route::get('/', 'edit')->middleware(['scope:servicedesk:read', 'permission:servicedesk.portal.manage'])->name('edit');
