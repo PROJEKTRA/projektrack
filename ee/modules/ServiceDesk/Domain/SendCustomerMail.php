@@ -82,7 +82,7 @@ class SendCustomerMail implements ShouldBeEncrypted, ShouldQueue
             ->greeting($strings->get('servicedesk:portal.mail.hello', [], $locale))
             ->line($strings->get("servicedesk:portal.mail.{$mail->kind}.body", $safe, $locale));
         if ($message !== null && $message->body !== null) {
-            $name = app(Desk::class)->staffName($message->author_id === null ? null : User::query()->find($message->author_id)?->name);
+            $name = app(Desk::class)->staffName($message->author_id === null || $message->rule !== null ? null : User::query()->find($message->author_id)?->name);
             $built->line(self::line("{$name}:"));
             foreach (preg_split('/\R/u', $message->body) ?: [] as $line) {
                 $built->line(self::line($line));

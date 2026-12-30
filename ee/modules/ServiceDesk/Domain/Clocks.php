@@ -443,7 +443,7 @@ final readonly class Clocks
 
     private function firstReply(ServiceRequest $request): ?CarbonImmutable
     {
-        $first = ServiceMessage::query()->where('service_request_id', $request->id)->where('side', 'staff')->orderBy('written_at')->first();
+        $first = ServiceMessage::query()->where('service_request_id', $request->id)->where('side', 'staff')->whereNull('rule')->orderBy('written_at')->first();
 
         return $first === null ? null : CarbonImmutable::instance($first->written_at);
     }

@@ -2303,6 +2303,7 @@
     "audit.action.servicedesk.mails_removed": "Service-Desk: wartende Mails eines Absenders entfernt",
     "audit.action.servicedesk.numbers_guessed": "Portal: ein Konto hat viele Anfragenummern ausprobiert",
     "audit.action.servicedesk.mails_confirmed": "Service-Desk: Adresse nach einer zurückgekommenen Mail bestätigt",
+    "audit.action.servicedesk.closed_by_rule": "Service-Desk: Anfrage durch eine Regel geschlossen",
     "audit.action.signoff.commented": "Kundenabnahme: Rückgabe mit Kommentar",
     "audit.action.licensing.plan.retired": "Lizenztarif: nicht mehr angeboten",
     "audit.action.licensing.plan.offered": "Lizenztarif: Aufnahme ins Angebot",

@@ -54,6 +54,25 @@ final class ServiceTime
         return null;
     }
 
+    /** The same time of day so many days of service later; null when there never are as many. */
+    public function days(CarbonInterface $from, int $days): ?CarbonImmutable
+    {
+        $local = self::whole($from)->setTimezone($this->zone);
+        $day = $local->toDateString();
+        for ($ahead = 0; $ahead < self::AHEAD && $days > 0; $ahead++) {
+            $day = self::next($day);
+            $days -= $this->spans($day) === [] ? 0 : 1;
+        }
+
+        return $days > 0 ? null : $this->instant(CarbonImmutable::parse($day, 'UTC'), $local->hour * 60 + $local->minute);
+    }
+
+    /** The first minute of service from an instant on, which can be this one; null when there is none. */
+    public function open(CarbonInterface $at): ?CarbonImmutable
+    {
+        return $this->due($at, 1)?->subMinute();
+    }
+
     /** Minutes of service between two instants. */
     public function minutes(CarbonInterface $from, CarbonInterface $to): int
     {

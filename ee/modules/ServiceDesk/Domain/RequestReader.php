@@ -174,14 +174,14 @@ final readonly class RequestReader
         return $this->permissions->allows($user, self::AGENT) && ($this->tasks->may($user, 'work.transition', $projectId) || $this->tasks->may($user, 'work.assign', $projectId));
     }
 
-    /** @return list<array{id: string, side: string, author: string, body: string|null, by_mail: bool, quoted: string|null, held_back: list<array{name: string, why: string}>, removed_at: string|null, removed_by: string|null, at: string, files: list<array{id: string, name: string, bytes: int, scanned: bool}>}> */
+    /** @return list<array{id: string, side: string, author: string, body: string|null, by_mail: bool, rule: string|null, quoted: string|null, held_back: list<array{name: string, why: string}>, removed_at: string|null, removed_by: string|null, at: string, files: list<array{id: string, name: string, bytes: int, scanned: bool}>}> */
     private function messages(ServiceRequest $request): array
     {
         $messages = $request->messages()->with('files')->get();
         $names = People::names([...$messages->pluck('author_id'), ...$messages->pluck('removed_by')]);
 
         return array_values($messages->map(fn (ServiceMessage $m): array => [
-            'id' => $m->id, 'side' => $m->side, 'author' => $names[(string) $m->author_id] ?? $m->author_name ?? __('servicedesk:privacy.former'), 'body' => $m->body, 'by_mail' => $m->by_mail, 'quoted' => $m->quoted, 'held_back' => $m->held_back ?? [],
+            'id' => $m->id, 'side' => $m->side, 'author' => $names[(string) $m->author_id] ?? $m->author_name ?? __('servicedesk:privacy.former'), 'body' => $m->body, 'by_mail' => $m->by_mail, 'rule' => $m->rule, 'quoted' => $m->quoted, 'held_back' => $m->held_back ?? [],
             'removed_at' => $m->removed_at?->toIso8601String(), 'removed_by' => $names[(string) $m->removed_by] ?? null, 'at' => $m->written_at->toIso8601String(),
             'files' => array_values($m->files->filter(fn (StoredFile $f): bool => ! $f->isInfected())->map(MessageFiles::row(...))->all()),
         ])->all());

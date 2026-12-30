@@ -39,6 +39,14 @@ final class Notices
         $this->news($request, 'answer');
     }
 
+    /** Whether the customer was told: its mail has left, or who has no mail about it reads it in the portal. */
+    public function reached(ServiceRequest $request, ServiceMessage $message): bool
+    {
+        $mail = ServiceMail::query()->where('service_message_id', $message->id)->first();
+
+        return $mail === null ? $this->accounts->reader($request) !== null : $mail->status === 'sent';
+    }
+
     public function solved(ServiceRequest $request): void
     {
         $this->mail($request, 'solved', null);

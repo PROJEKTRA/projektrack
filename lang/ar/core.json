@@ -2303,6 +2303,7 @@
     "audit.action.servicedesk.mails_removed": "مركز الخدمة: أُزيلت رسائل مرسل كانت تنتظر",
     "audit.action.servicedesk.numbers_guessed": "البوابة: جرّب حساب أرقام طلبات كثيرة",
     "audit.action.servicedesk.mails_confirmed": "مركز الخدمة: تأكد عنوان بعد رجوع رسالة",
+    "audit.action.servicedesk.closed_by_rule": "مركز الخدمة: أُغلق طلب بواسطة قاعدة",
     "audit.action.signoff.commented": "اعتماد العميل: إعادة مع تعليق",
     "audit.action.licensing.plan.retired": "باقة الترخيص: سحب من العرض",
     "audit.action.licensing.plan.offered": "باقة الترخيص: طرح للبيع",

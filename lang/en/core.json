@@ -2303,6 +2303,7 @@
     "audit.action.servicedesk.mails_removed": "Service desk: waiting mails of a sender removed",
     "audit.action.servicedesk.numbers_guessed": "Portal: an account tried many request numbers",
     "audit.action.servicedesk.mails_confirmed": "Service desk: address confirmed after a mail came back",
+    "audit.action.servicedesk.closed_by_rule": "Service desk: request closed by a rule",
     "audit.action.signoff.commented": "Customer sign-off: sent back with a comment",
     "audit.action.licensing.plan.retired": "License plan: no longer offered",
     "audit.action.licensing.plan.offered": "License plan: offered",

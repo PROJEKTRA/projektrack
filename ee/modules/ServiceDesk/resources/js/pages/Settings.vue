@@ -25,6 +25,7 @@ const props = defineProps<{
         staff_names: string;
         shows_owner: boolean;
         deputies_take: boolean;
+        rules_close: boolean;
         welcome: Record<string, string> | [];
         two_factor: boolean;
         reopen_days: number;
@@ -76,6 +77,7 @@ const form = useForm({
     staff_names: props.settings.staff_names,
     shows_owner: props.settings.shows_owner,
     deputies_take: props.settings.deputies_take,
+    rules_close: props.settings.rules_close,
     two_factor: props.settings.two_factor,
     reopen_days: String(props.settings.reopen_days),
     limit_requests: String(props.settings.limit_requests),
@@ -196,6 +198,18 @@ const word = (workflow: string, status: string) =>
                 >
                 <p class="text-muted-foreground">
                     {{ $t('servicedesk:settings.deputies_take_hint') }}
+                </p>
+            </div>
+            <div class="space-y-1 text-sm">
+                <label class="flex min-h-10 items-center gap-2"
+                    ><input
+                        v-model="form.rules_close"
+                        type="checkbox"
+                        name="rules_close"
+                    />{{ $t('servicedesk:settings.rules_close') }}</label
+                >
+                <p class="text-muted-foreground">
+                    {{ $t('servicedesk:settings.rules_close_hint') }}
                 </p>
             </div>
 

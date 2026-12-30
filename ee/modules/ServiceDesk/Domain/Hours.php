@@ -10,6 +10,7 @@ namespace Modules\ServiceDesk\Domain;
 use App\Audit\AuditLog;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Tenancy\TenantContext;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +23,7 @@ final readonly class Hours
     /** As many as somebody can still tell apart. */
     public const int MOST = 20;
 
-    public function __construct(private Container $app, private TenantModules $modules, private AuditLog $audit) {}
+    public function __construct(private Container $app, private TenantModules $modules, private AuditLog $audit, private TenantContext $tenant) {}
 
     /** @return list<string> regions of public holidays to choose from; only "none" without the module Absences */
     public function regions(): array
@@ -42,6 +43,14 @@ final readonly class Hours
             array_column($hours->days, 'spans', 'date'),
             fn (string $from, string $to): array => $holidays?->daysOff($region, $from, $to, $companyDays) ?? [],
         );
+    }
+
+    /** The hours a request is served in: those it is counted by, else the first of the company, else Monday to Friday from 8 to 16. */
+    public function of(ServiceRequest $request): ServiceTime
+    {
+        $hours = ServiceHours::query()->find($request->agreement['hours_id'] ?? '') ?? ServiceHours::query()->orderBy('id')->first();
+
+        return $hours !== null ? $this->time($hours) : new ServiceTime($this->tenant->current()->timezone, array_fill_keys(range(1, 5), [[480, 960]]), [], fn (): array => []);
     }
 
     /**

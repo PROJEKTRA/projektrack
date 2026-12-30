@@ -88978,6 +88978,13 @@
                                                         "type": "boolean",
                                                         "description": "It came by mail: nobody signed in, so the sender is what the mail says."
                                                     },
+                                                    "rule": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "The name of the rule that wrote it."
+                                                    },
                                                     "quoted": {
                                                         "type": [
                                                             "string",
@@ -90182,6 +90189,10 @@
                                             "type": "boolean",
                                             "description": "The deputy of an approved absence takes over the requests of who is away."
                                         },
+                                        "rules_close": {
+                                            "type": "boolean",
+                                            "description": "Rules may close requests of customers who do not answer, always after a reminder; off as long as nobody switched it on."
+                                        },
                                         "welcome": {
                                             "type": "object",
                                             "additionalProperties": {
@@ -90363,6 +90374,10 @@
                                             "type": "boolean",
                                             "description": "The deputy of an approved absence takes over the requests of who is away."
                                         },
+                                        "rules_close": {
+                                            "type": "boolean",
+                                            "description": "Rules may close requests of customers who do not answer, always after a reminder; off as long as nobody switched it on."
+                                        },
                                         "welcome": {
                                             "type": "object",
                                             "additionalProperties": {
@@ -90543,6 +90558,10 @@
                                     "deputies_take": {
                                         "type": "boolean",
                                         "description": "The deputy of an approved absence takes over the requests of who is away."
+                                    },
+                                    "rules_close": {
+                                        "type": "boolean",
+                                        "description": "Rules may close requests of customers who do not answer, always after a reminder; off as long as nobody switched it on."
                                     },
                                     "welcome": {
                                         "type": "object",
@@ -92382,6 +92401,10 @@
                                         "deputies_take": {
                                             "type": "boolean",
                                             "description": "The deputy of an approved absence takes over the requests of who is away."
+                                        },
+                                        "rules_close": {
+                                            "type": "boolean",
+                                            "description": "Rules may close requests of customers who do not answer, always after a reminder; off as long as nobody switched it on."
                                         },
                                         "welcome": {
                                             "type": "object",

@@ -8,6 +8,7 @@
 namespace Modules\ServiceDesk\Domain;
 
 use App\Automation\Happened;
+use App\Automation\Woken;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonInterface;
 use Modules\Crm\Contracts\CompanyDirectory;
@@ -24,7 +25,22 @@ final readonly class RequestEvents
 
     public const string NOBODY = 'servicedesk.nobody';
 
+    public const string WAITING = 'servicedesk.waiting';
+
     public function __construct(private Tasks $tasks, private QueueContents $queues, private CompanyDirectory $companies, private TenantContext $tenant) {}
+
+    /** What rules wait for that watch whether the customer answers (S-2003). */
+    public static function moves(string $requestId): string
+    {
+        return "servicedesk.moves:{$requestId}";
+    }
+
+    /** The request waits for the customer from now on, or no longer: rules that watched it look again, and others begin. */
+    public function waits(ServiceRequest $request, CarbonInterface $at): void
+    {
+        event(new Woken(self::moves($request->id)));
+        $request->public_status !== 'waiting' || $this->raise(self::WAITING, $request, $at);
+    }
 
     /**
      * @param  CarbonInterface  $at  when it happened, also when the scheduler comes by later

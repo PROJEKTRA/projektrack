@@ -445,6 +445,9 @@ final class Engine implements PausedRuns
             // A trial shows what would leave the company, with its words filled in.
             $log[] = self::entry($step['do'], $trial && $outward ? implode("\n", [$done->what, ...self::texts($settings)]) : $done->what, true);
             $happened = $leaves === [] ? $happened : self::with($happened, $leaves);
+            if ($done->stop) {
+                break;
+            }
             $steps = [...(isset($step['item']) ? array_map(fn (array $s): array => ['item' => $step['item'], ...$s], $done->next) : $done->next), ...$steps];
             if ($done->resumeAt !== null && ! $trial) {
                 return ['ok' => true, 'log' => $log, 'rest' => $steps, 'resume_at' => $done->resumeAt, 'wake' => $done->wake, 'reached' => $reached];

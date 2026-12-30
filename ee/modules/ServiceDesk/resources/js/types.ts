@@ -185,6 +185,7 @@ export type RequestDetails = RequestRow & {
         author: string;
         body: string | null;
         by_mail: boolean;
+        rule: string | null;
         quoted: string | null;
         held_back: HeldFile[];
         removed_at: string | null;

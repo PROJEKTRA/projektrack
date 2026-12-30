@@ -13,7 +13,11 @@ use App\Automation\Causation;
 use App\Automation\Done;
 use App\Automation\Happened;
 use App\I18n\Formats;
+use App\I18n\TenantLanguages;
 use App\Models\User;
+use App\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Validation\ValidationException;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Work\Contracts\Tasks;
@@ -24,6 +28,9 @@ use Modules\Work\Contracts\Tasks;
  *
  * @phpstan-import-type Option from AutomationSource
  * @phpstan-import-type Setting from AutomationSource
+ * @phpstan-import-type Action from AutomationSource
+ * @phpstan-import-type Step from AutomationSource
+ * @phpstan-import-type Template from AutomationSource
  * @phpstan-import-type Trigger from AutomationSource
  */
 final class DeskAutomation extends AutomationSource
@@ -32,6 +39,12 @@ final class DeskAutomation extends AutomationSource
 
     /** How long a run waits at most for the time of a request to go on. */
     private const int STILL_DAYS = 30;
+
+    /** Days of service a rule waits for the customer at most (S-2003). */
+    private const int MOST_DAYS = 60;
+
+    /** What a text to a customer may name of the request: its other words are of the team. */
+    private const array WORDS = ['request.number', 'today'];
 
     public function __construct(
         private readonly Clocks $clocks,
@@ -47,6 +60,11 @@ final class DeskAutomation extends AutomationSource
         private readonly Permissions $permissions,
         private readonly Causation $causation,
         private readonly Formats $formats,
+        private readonly Requests $requests,
+        private readonly Hours $hours,
+        private readonly PortalAccounts $accounts,
+        private readonly TenantLanguages $languages,
+        private readonly TenantContext $tenant,
     ) {}
 
     public function triggers(): array
@@ -64,6 +82,7 @@ final class DeskAutomation extends AutomationSource
             self::trigger(RequestEvents::WARNING, [$target, ...$which], ['request.target']),
             self::trigger(RequestEvents::MISSED, [$target, ...$which], ['request.target']),
             self::trigger(RequestEvents::NOBODY, $which),
+            self::trigger(RequestEvents::WAITING, [self::setting('kind', $kinds), ...$which]),
         ];
     }
 
@@ -76,9 +95,12 @@ final class DeskAutomation extends AutomationSource
 
     public function actions(User $user, ?string $projectId): array
     {
-        if (! $this->permissions->allows($user, RequestReader::AGENT)) {
-            return [];
-        }
+        return [...($this->permissions->allows($user, RequestReader::AGENT) ? $this->giving($user) : []), ...($this->permissions->allows($user, RequestReader::REPLY) ? $this->asking() : [])];
+    }
+
+    /** @return list<Action> */
+    private function giving(User $user): array
+    {
         $to = [
             ...array_map(fn (array $q): array => ['value' => self::QUEUE.$q['id'], 'text' => (string) __('servicedesk:auto.to_queue', ['name' => $q['name']])], self::ownQueues()),
             ...array_map(fn (array $p): array => ['value' => $p['id'], 'text' => $p['name']], $this->filter->people($user)),
@@ -93,6 +115,67 @@ final class DeskAutomation extends AutomationSource
             [...self::setting('to', $to), 'required' => true],
             ['key' => 'after', 'label' => 'servicedesk:auto.set.after', 'kind' => 'number', 'required' => false, 'range' => ['min' => '1', 'max' => '9999', 'digits' => 0, 'error' => 'servicedesk:errors.auto_after']],
         ]]];
+    }
+
+    /** @return list<Action> steps for a customer who does not answer (S-2003) */
+    private function asking(): array
+    {
+        $texts = array_map(fn (string $l): array => [
+            'key' => "text_{$l}", 'label' => 'servicedesk:auto.set.text', 'name' => (string) __('servicedesk:auto.set.text_in', ['language' => $this->languages->label($l)]), 'kind' => 'long', 'required' => $l === $this->tenant->current()->default_locale,
+        ], $this->languages->locales()->available());
+
+        return [
+            ['key' => 'servicedesk.wait', 'label' => 'servicedesk:auto.do.wait', 'items' => 'work', 'settings' => [
+                ['key' => 'days', 'label' => 'servicedesk:auto.set.days', 'kind' => 'number', 'required' => true, 'range' => ['min' => '1', 'max' => (string) self::MOST_DAYS, 'digits' => 0, 'error' => 'servicedesk:auto.error.days']],
+            ]],
+            ['key' => 'servicedesk.remind', 'label' => 'servicedesk:auto.do.remind', 'items' => 'work', 'settings' => $texts],
+            ['key' => 'servicedesk.close', 'label' => 'servicedesk:auto.do.close', 'items' => 'work', 'settings' => [...$texts, ['key' => 'also', 'label' => 'servicedesk:auto.set.also', 'kind' => 'choices', 'required' => false, 'options' => [['value' => 'highest', 'text' => (string) __('servicedesk:auto.also.highest')]]]]],
+        ];
+    }
+
+    public function outward(): array
+    {
+        return ['servicedesk.remind', 'servicedesk.close'];
+    }
+
+    public function wrong(string $action, array $settings): ?array
+    {
+        if (! in_array($action, $this->outward(), true)) {
+            return null;
+        }
+        $own = "text_{$this->tenant->current()->default_locale}";
+        if ($action === 'servicedesk.close' && ! $this->desk->settings()->rules_close) {
+            return [$own, (string) __('servicedesk:auto.error.off')];
+        }
+        foreach ($settings as $key => $text) {
+            if (str_starts_with($key, 'text_') && is_string($text) && preg_match_all('/\{\{\s*(.*?)\s*\}\}/u', $text, $words) > 0 && array_diff($words[1], self::WORDS) !== []) {
+                return [$key, (string) __('servicedesk:auto.error.words', ['words' => implode(', ', array_map(fn (string $w): string => "{{{$w}}}", self::WORDS))])];
+            }
+        }
+
+        return null;
+    }
+
+    public function templates(): array
+    {
+        $text = fn (string $which): array => array_combine(array_map(fn (string $l): string => "text_{$l}", $all = $this->languages->locales()->available()), array_map(fn (string $l): string => (string) __("servicedesk:auto.template.{$which}", [], $l), $all));
+        $wait = ['do' => 'servicedesk.wait', 'settings' => ['days' => '5']];
+        $remind = [$wait, ['do' => 'servicedesk.remind', 'settings' => $text('text_remind')]];
+
+        return [
+            self::ready('remind', $remind),
+            // Only where the company lets rules close.
+            ...($this->desk->settings()->rules_close ? [self::ready('quiet', [...$remind, $wait, ['do' => 'servicedesk.close', 'settings' => $text('text_close')]])] : []),
+        ];
+    }
+
+    /**
+     * @param  list<Step>  $steps
+     * @return Template
+     */
+    private static function ready(string $name, array $steps): array
+    {
+        return ['name' => "servicedesk:auto.template.{$name}", 'hint' => "servicedesk:auto.template.{$name}_hint", 'content' => ['trigger' => RequestEvents::WAITING, 'on' => [], 'query' => '', 'steps' => $steps]];
     }
 
     public function roles(): array
@@ -118,6 +201,8 @@ final class DeskAutomation extends AutomationSource
         return match ($action) {
             'servicedesk.give' => $this->give($settings, $happened, $as, $trial),
             'servicedesk.hand' => $this->hand($settings, $happened, $as, $trial),
+            'servicedesk.wait' => $this->wait($settings, $happened, $as, $trial),
+            'servicedesk.remind', 'servicedesk.close' => $this->tell($action, $settings, $happened, $as, $trial),
             default => parent::act($action, $settings, $happened, $as, $trial),
         };
     }
@@ -168,6 +253,107 @@ final class DeskAutomation extends AutomationSource
         }
 
         return new Done((string) __($trial && $after > 0 ? 'servicedesk:auto.did.hand_after' : 'servicedesk:auto.did.hand', ['to' => $to instanceof User ? $to->name : (string) __('servicedesk:auto.to_queue', ['name' => $to->name]), 'minutes' => $after]));
+    }
+
+    /** @param array<string, mixed> $settings  "until" beside that of the rule: when the wait is over */
+    private function wait(array $settings, Happened $happened, User $as, bool $trial): Done
+    {
+        $request = $this->asked($happened, $as);
+        $days = is_numeric($settings['days'] ?? null) ? (int) $settings['days'] : 0;
+        if ($days < 1 || $days > self::MOST_DAYS) {
+            throw ValidationException::withMessages(['days' => __('servicedesk:auto.error.days')]);
+        }
+        if ($trial) {
+            return new Done((string) __('servicedesk:auto.did.wait_days', ['days' => $days]));
+        }
+        if ($this->over($request, $happened)) {
+            return $this->ended();
+        }
+        if (is_string($settings['until'] ?? null)) {
+            $until = CarbonImmutable::parse($settings['until']);
+        } else {
+            // From what the customer read last, also when that was a reminder.
+            $said = ServiceMessage::query()->where('service_request_id', $request->id)->where('side', 'staff')->orderByDesc('written_at')->first();
+            $since = CarbonImmutable::parse($happened->at);
+            $until = $this->hours->of($request)->days($said === null ? $since : $since->max($said->written_at), $days) ?? throw ValidationException::withMessages(['days' => __('servicedesk:auto.error.no_hours')]);
+        }
+
+        return $until->isFuture()
+            ? $this->later('waits', $until, ['do' => 'servicedesk.wait', 'settings' => ['days' => (string) $days, 'until' => $until->utc()->toIso8601String()]], $request, $as)
+            : new Done((string) __('servicedesk:auto.did.quiet', ['days' => $days]));
+    }
+
+    /**
+     * Writes to the customer in their language, and closes the request where the step says so.
+     *
+     * @param  array<string, mixed>  $settings
+     */
+    private function tell(string $action, array $settings, Happened $happened, User $as, bool $trial): Done
+    {
+        $request = $this->asked($happened, $as);
+        $refuse = fn (string $why) => throw ValidationException::withMessages(['do' => __("servicedesk:auto.error.{$why}")]);
+        $close = $action === 'servicedesk.close';
+        ! $close || $this->desk->settings()->rules_close || $refuse('off');
+        [$address, $locale, $account] = $this->accounts->recipient($request);
+        if ($address === null || (! $account && MailStops::stopped($address, $request->id, 'answer'))) {
+            $refuse('nobody');
+        }
+        $own = $this->tenant->current()->default_locale;
+        $locale = $this->languages->official($locale ?? $own);
+        $text = fn (string $l): string => is_string($settings["text_{$l}"] ?? null) ? trim($settings["text_{$l}"]) : '';
+        $locale = $text($locale) === '' ? $own : $locale;
+        $text($locale) !== '' || $refuse('no_text');
+        if (! $trial) {
+            if ($this->over($request, $happened)) {
+                return $this->ended();
+            }
+            $task = $this->tasks->facts([(string) $request->issue_id])[(string) $request->issue_id] ?? null;
+            if ($close && ($task['priority'] ?? null) === 'highest' && ! in_array('highest', is_array($settings['also'] ?? null) ? $settings['also'] : [], true)) {
+                return new Done((string) __('servicedesk:auto.did.highest'), stop: true);
+            }
+            $open = $this->hours->of($request)->open(now()) ?? $refuse('no_hours');
+            if ($open->isFuture()) {
+                return $this->later('night', $open, ['do' => $action, 'settings' => $settings], $request, $as);
+            }
+            $this->requests->byRule($request, $as, implode("\n\n", [$text($locale), ...($close ? [$this->reopening($locale)] : [])]), (string) $this->causation->rule(), $close);
+        }
+
+        return new Done((string) __($close ? 'servicedesk:auto.did.close' : 'servicedesk:auto.did.remind'), reached: [$address]);
+    }
+
+    /** How the customer opens it again, below every notice of a closing. */
+    private function reopening(string $locale): string
+    {
+        $days = $this->desk->settings()->reopen_days;
+
+        return (string) __($days > 0 ? 'servicedesk:auto.reopen' : 'servicedesk:auto.anew', ['days' => $days], $locale);
+    }
+
+    /** Whether the customer has answered, or a person has written since this run began: then another one has begun. */
+    private function over(ServiceRequest $request, Happened $happened): bool
+    {
+        return $request->public_status !== 'waiting' || ServiceMessage::query()->where('service_request_id', $request->id)->whereNull('rule')->where('written_at', '>', CarbonImmutable::parse($happened->at))->exists();
+    }
+
+    private function ended(): Done
+    {
+        return new Done((string) __('servicedesk:auto.did.ended'), stop: true);
+    }
+
+    /** @param Step $step */
+    private function later(string $what, CarbonInterface $at, array $step, ServiceRequest $request, User $as): Done
+    {
+        return new Done((string) __("servicedesk:auto.did.{$what}", ['time' => $this->formats->for($as)->dateTime($at)]), [$step], $at->toImmutable(), RequestEvents::moves($request->id));
+    }
+
+    /** The request of the task, for a person who may write to its customer. */
+    private function asked(Happened $happened, User $as): ServiceRequest
+    {
+        $found = self::of((string) $happened->itemId) ?? throw ValidationException::withMessages(['do' => __('servicedesk:errors.auto_no_request')]);
+        $request = $this->reader->find($found->id, $as);
+        abort_unless($this->permissions->allows($as, RequestReader::REPLY), 403);
+
+        return $request;
     }
 
     /** The request of the task, for a person who may give it to somebody. */

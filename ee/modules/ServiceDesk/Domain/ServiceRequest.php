@@ -42,6 +42,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonInterface|null $solved_at
  * @property CarbonInterface|null $mails_paused_until no automatic mail before then
  * @property CarbonInterface|null $said_solved_at the customer said so, and the workflow asks staff for something first (S-1996)
+ * @property CarbonInterface|null $rule_closed_at when a rule closed it because the customer was quiet (S-2003)
  * @property string|null $follows_id the closed request this one is about
  * @property string|null $sent_key
  * @property string|null $contract_id of the package of its task, when it was put there
@@ -50,7 +51,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * @phpstan-import-type Agreement from Targets
  */
-#[Fillable(['number', 'company_id', 'contact_id', 'requester_id', 'requester_name', 'requester_email', 'mailbox_id', 'request_type_id', 'only_requester', 'subject', 'answers', 'channel', 'public_status', 'issue_id', 'project_id', 'task_gone', 'entered_by', 'arrived_at', 'solved_at', 'mails_paused_until', 'sent_key', 'agreement', 'said_solved_at', 'follows_id', 'contract_id', 'service_queue_id'])]
+#[Fillable(['number', 'company_id', 'contact_id', 'requester_id', 'requester_name', 'requester_email', 'mailbox_id', 'request_type_id', 'only_requester', 'subject', 'answers', 'channel', 'public_status', 'issue_id', 'project_id', 'task_gone', 'entered_by', 'arrived_at', 'solved_at', 'mails_paused_until', 'sent_key', 'agreement', 'said_solved_at', 'rule_closed_at', 'follows_id', 'contract_id', 'service_queue_id'])]
 class ServiceRequest extends Model
 {
     use BelongsToTenant, HasUlids;
@@ -92,6 +93,6 @@ class ServiceRequest extends Model
 
     protected function casts(): array
     {
-        return ['number' => 'integer', 'only_requester' => 'boolean', 'answers' => 'array', 'agreement' => 'array', 'task_gone' => 'boolean', 'arrived_at' => 'datetime', 'solved_at' => 'datetime', 'said_solved_at' => 'datetime', 'mails_paused_until' => 'datetime'];
+        return ['number' => 'integer', 'only_requester' => 'boolean', 'answers' => 'array', 'agreement' => 'array', 'task_gone' => 'boolean', 'arrived_at' => 'datetime', 'solved_at' => 'datetime', 'said_solved_at' => 'datetime', 'rule_closed_at' => 'datetime', 'mails_paused_until' => 'datetime'];
     }
 }
