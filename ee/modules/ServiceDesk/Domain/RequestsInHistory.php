@@ -16,7 +16,7 @@ use Modules\Crm\Contracts\ClientEvents;
  * Requests opened, closed and opened again in the history of a client (S-1916). It starts from what the person sees
  * in the lists of requests; a private one is named by its number only, as on its task and beside its time.
  */
-final readonly class RequestEvents implements ClientEvents
+final readonly class RequestsInHistory implements ClientEvents
 {
     public function __construct(private TenantContext $tenant, private RequestReader $reader) {}
 

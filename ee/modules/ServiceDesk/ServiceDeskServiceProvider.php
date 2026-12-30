@@ -47,11 +47,11 @@ use Modules\ServiceDesk\Domain\NoQuestions;
 use Modules\ServiceDesk\Domain\PersonalRequests;
 use Modules\ServiceDesk\Domain\PortalAccounts;
 use Modules\ServiceDesk\Domain\QueuedCustomerMails;
-use Modules\ServiceDesk\Domain\RequestEvents;
 use Modules\ServiceDesk\Domain\RequestGuard;
 use Modules\ServiceDesk\Domain\RequestLabels;
 use Modules\ServiceDesk\Domain\RequestMailboxes;
 use Modules\ServiceDesk\Domain\Requests;
+use Modules\ServiceDesk\Domain\RequestsInHistory;
 use Modules\ServiceDesk\Domain\RequestsOfProject;
 use Modules\ServiceDesk\Domain\Visitor;
 use Modules\ServiceDesk\Http\RequestSearchSource;
@@ -78,7 +78,7 @@ class ServiceDeskServiceProvider extends ServiceProvider
         $this->app->tag([ContactRequests::class], ContactRecords::TAG);
         $this->app->tag([QueuedCustomerMails::class], QueuedMails::TAG);
         $this->app->tag([RequestGuard::class], NoticeGuard::TAG);
-        $this->app->tag([RequestEvents::class], ClientEvents::TAG);
+        $this->app->tag([RequestsInHistory::class], ClientEvents::TAG);
         $this->app->tag([RequestsOfProject::class], CustomerHold::TAG);
         $this->app->tag([RequestMailboxes::class], ReadsMailbox::TAG);
     }
