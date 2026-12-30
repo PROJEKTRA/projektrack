@@ -2312,6 +2312,8 @@
     "audit.action.servicedesk.targets_deleted": "Centre de services : objectifs supprimés",
     "audit.action.servicedesk.said_solved": "Centre de services : le client dit qu'une demande est résolue",
     "audit.action.servicedesk.said_again": "Centre de services : le client a rouvert une demande",
+    "audit.action.servicedesk.request_sorted": "Centre de services : demande triée par l'IA ou d'après sa proposition",
+    "audit.action.servicedesk.sorting_undone": "Centre de services : tri de l'IA annulé",
     "audit.action.servicedesk.request_handed": "Centre de services : demande transmise par une règle",
     "audit.action.servicedesk.request_given": "Centre de services : demande attribuée par une règle",
     "audit.action.servicedesk.request_covered": "Centre de services : demande remise à un remplaçant",

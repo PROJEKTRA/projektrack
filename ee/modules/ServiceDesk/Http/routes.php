@@ -47,6 +47,12 @@ Route::middleware(['web', 'auth', 'verified', 'module:servicedesk'])->prefix('se
             Route::post('messages', 'reply')->middleware(['permission:servicedesk.reply_public', 'throttle:60,1'])->name('reply');
             // A page waits for it while the person goes on; nothing of the request changes.
             Route::post('draft', 'draft')->middleware(['permission:servicedesk.reply_public', 'throttle:20,1', KeepFlash::class])->name('draft');
+            Route::prefix('sort')->name('sort.')->middleware('permission:servicedesk.agent')->group(function () {
+                Route::post('/', 'sort')->middleware('throttle:20,1')->name('ask');
+                Route::put('/', 'decideSort')->name('decide');
+                Route::delete('/', 'dismissSort')->name('dismiss');
+                Route::post('undo', 'undoSort')->name('undo');
+            });
             Route::post('place', 'place')->middleware('permission:servicedesk.agent')->name('place');
             Route::post('take', 'take')->middleware('permission:servicedesk.agent')->name('take');
             Route::post('time', 'time')->middleware(['permission:timesheets.book', 'throttle:60,1'])->name('time');
@@ -162,6 +168,12 @@ Route::prefix('api/v1/service-desk')->name('api.v1.service_desk.')
                 Route::get('/', 'show')->middleware('scope:servicedesk:read')->name('show');
                 Route::post('messages', 'reply')->middleware(['scope:servicedesk:write', 'permission:servicedesk.reply_public', 'throttle:60,1'])->name('reply');
                 Route::post('draft', 'draft')->middleware(['scope:ai:write', 'scope:servicedesk:read', 'permission:servicedesk.reply_public', 'throttle:20,1'])->name('draft');
+                Route::prefix('sort')->name('sort.')->middleware(['scope:servicedesk:write', 'permission:servicedesk.agent'])->group(function () {
+                    Route::post('/', 'sort')->middleware(['scope:ai:write', 'throttle:20,1'])->name('ask');
+                    Route::put('/', 'decideSort')->name('decide');
+                    Route::delete('/', 'dismissSort')->name('dismiss');
+                    Route::post('undo', 'undoSort')->name('undo');
+                });
                 Route::post('place', 'place')->middleware(['scope:servicedesk:write', 'permission:servicedesk.agent'])->name('place');
                 Route::put('contact', 'contact')->middleware(['scope:servicedesk:write', 'permission:servicedesk.agent'])->name('contact');
                 Route::post('take', 'take')->middleware(['scope:servicedesk:write', 'permission:servicedesk.agent'])->name('take');

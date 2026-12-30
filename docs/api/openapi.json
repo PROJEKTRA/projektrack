@@ -6449,6 +6449,13 @@
                                                 "null"
                                             ]
                                         },
+                                        "figures": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            },
+                                            "description": "Sentences on how the steps of the rule did, for example how many proposals of AI were taken as they were."
+                                        },
                                         "hidden": {
                                             "type": "boolean",
                                             "description": "The conditions ask for what the user may not know: they are left out, and so are the runs."
@@ -6668,6 +6675,13 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "figures": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            },
+                                            "description": "Sentences on how the steps of the rule did, for example how many proposals of AI were taken as they were."
                                         },
                                         "hidden": {
                                             "type": "boolean",
@@ -7227,6 +7241,13 @@
                                                 "string",
                                                 "null"
                                             ]
+                                        },
+                                        "figures": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            },
+                                            "description": "Sentences on how the steps of the rule did, for example how many proposals of AI were taken as they were."
                                         },
                                         "hidden": {
                                             "type": "boolean",
@@ -90935,6 +90956,124 @@
                                                 }
                                             }
                                         },
+                                        "sorting": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The last proposal of AI for kind, queue and priority; null without one. No customer reads it.",
+                                            "properties": {
+                                                "state": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "proposed",
+                                                        "set",
+                                                        "accepted",
+                                                        "changed",
+                                                        "dismissed",
+                                                        "undone",
+                                                        "empty"
+                                                    ],
+                                                    "description": "set: by itself, for a rule. empty: AI was not sure of anything."
+                                                },
+                                                "rule": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The rule that asked; null when a person did."
+                                                },
+                                                "by": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Who decided."
+                                                },
+                                                "proposed": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "kind": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "string"
+                                                                },
+                                                                "name": {
+                                                                    "type": "string"
+                                                                }
+                                                            }
+                                                        },
+                                                        "queue": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "string"
+                                                                },
+                                                                "name": {
+                                                                    "type": "string"
+                                                                }
+                                                            }
+                                                        },
+                                                        "priority": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    }
+                                                },
+                                                "set": {
+                                                    "type": [
+                                                        "object",
+                                                        "array"
+                                                    ],
+                                                    "description": "What was changed in the request, by name."
+                                                },
+                                                "unsure": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    },
+                                                    "description": "What AI was not sure of."
+                                                },
+                                                "reason": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "undo": {
+                                                    "type": "boolean"
+                                                },
+                                                "choices": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "additionalProperties": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "value": {
+                                                                    "type": "string"
+                                                                },
+                                                                "text": {
+                                                                    "type": "string"
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
                                         "may": {
                                             "type": "object",
                                             "additionalProperties": {
@@ -91789,6 +91928,794 @@
                 }
             }
         },
+        "/api/v1/service-desk/requests/{item}/sort": {
+            "post": {
+                "operationId": "api.v1.service_desk.sort.ask",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "Ask AI how to sort the request: kind, queue and priority from the lists of the company. Nothing is set before somebody takes the proposal. Needs ai:write too, ai.use of the person, and AI switched on for this use.",
+                "x-scope": "servicedesk:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": [
+                                        "object",
+                                        "null"
+                                    ],
+                                    "description": "The last proposal of AI for kind, queue and priority; null without one. No customer reads it.",
+                                    "properties": {
+                                        "state": {
+                                            "type": "string",
+                                            "enum": [
+                                                "proposed",
+                                                "set",
+                                                "accepted",
+                                                "changed",
+                                                "dismissed",
+                                                "undone",
+                                                "empty"
+                                            ],
+                                            "description": "set: by itself, for a rule. empty: AI was not sure of anything."
+                                        },
+                                        "rule": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The rule that asked; null when a person did."
+                                        },
+                                        "by": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Who decided."
+                                        },
+                                        "proposed": {
+                                            "type": "object",
+                                            "properties": {
+                                                "kind": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "name": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                },
+                                                "queue": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "name": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                },
+                                                "priority": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            }
+                                        },
+                                        "set": {
+                                            "type": [
+                                                "object",
+                                                "array"
+                                            ],
+                                            "description": "What was changed in the request, by name."
+                                        },
+                                        "unsure": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            },
+                                            "description": "What AI was not sure of."
+                                        },
+                                        "reason": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "undo": {
+                                            "type": "boolean"
+                                        },
+                                        "choices": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "value": {
+                                                            "type": "string"
+                                                        },
+                                                        "text": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.agent",
+                "parameters": [
+                    {
+                        "name": "item",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            },
+            "put": {
+                "operationId": "api.v1.service_desk.sort.decide",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "Set kind, queue and priority after a proposal of AI, as proposed or otherwise, in the name of the user. The values are among \"choices\"; what is left out stays as it is. Who has the request keeps it. The priority needs work.edit.",
+                "x-scope": "servicedesk:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": [
+                                        "object",
+                                        "null"
+                                    ],
+                                    "description": "The last proposal of AI for kind, queue and priority; null without one. No customer reads it.",
+                                    "properties": {
+                                        "state": {
+                                            "type": "string",
+                                            "enum": [
+                                                "proposed",
+                                                "set",
+                                                "accepted",
+                                                "changed",
+                                                "dismissed",
+                                                "undone",
+                                                "empty"
+                                            ],
+                                            "description": "set: by itself, for a rule. empty: AI was not sure of anything."
+                                        },
+                                        "rule": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The rule that asked; null when a person did."
+                                        },
+                                        "by": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Who decided."
+                                        },
+                                        "proposed": {
+                                            "type": "object",
+                                            "properties": {
+                                                "kind": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "name": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                },
+                                                "queue": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "name": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                },
+                                                "priority": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            }
+                                        },
+                                        "set": {
+                                            "type": [
+                                                "object",
+                                                "array"
+                                            ],
+                                            "description": "What was changed in the request, by name."
+                                        },
+                                        "unsure": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            },
+                                            "description": "What AI was not sure of."
+                                        },
+                                        "reason": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "undo": {
+                                            "type": "boolean"
+                                        },
+                                        "choices": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "value": {
+                                                            "type": "string"
+                                                        },
+                                                        "text": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.agent",
+                "parameters": [
+                    {
+                        "name": "item",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "kind": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "queue": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "priority": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "api.v1.service_desk.sort.dismiss",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "Dismiss a proposal of AI that is still open. Nothing of the request changes.",
+                "x-scope": "servicedesk:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": [
+                                        "object",
+                                        "null"
+                                    ],
+                                    "description": "The last proposal of AI for kind, queue and priority; null without one. No customer reads it.",
+                                    "properties": {
+                                        "state": {
+                                            "type": "string",
+                                            "enum": [
+                                                "proposed",
+                                                "set",
+                                                "accepted",
+                                                "changed",
+                                                "dismissed",
+                                                "undone",
+                                                "empty"
+                                            ],
+                                            "description": "set: by itself, for a rule. empty: AI was not sure of anything."
+                                        },
+                                        "rule": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The rule that asked; null when a person did."
+                                        },
+                                        "by": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Who decided."
+                                        },
+                                        "proposed": {
+                                            "type": "object",
+                                            "properties": {
+                                                "kind": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "name": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                },
+                                                "queue": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "name": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                },
+                                                "priority": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            }
+                                        },
+                                        "set": {
+                                            "type": [
+                                                "object",
+                                                "array"
+                                            ],
+                                            "description": "What was changed in the request, by name."
+                                        },
+                                        "unsure": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            },
+                                            "description": "What AI was not sure of."
+                                        },
+                                        "reason": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "undo": {
+                                            "type": "boolean"
+                                        },
+                                        "choices": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "value": {
+                                                            "type": "string"
+                                                        },
+                                                        "text": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.agent",
+                "parameters": [
+                    {
+                        "name": "item",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
+        "/api/v1/service-desk/requests/{item}/sort/undo": {
+            "post": {
+                "operationId": "api.v1.service_desk.sort.undo",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "Take back what came of the last proposal, also what a rule set by itself. What somebody has set since stays.",
+                "x-scope": "servicedesk:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": [
+                                        "object",
+                                        "null"
+                                    ],
+                                    "description": "The last proposal of AI for kind, queue and priority; null without one. No customer reads it.",
+                                    "properties": {
+                                        "state": {
+                                            "type": "string",
+                                            "enum": [
+                                                "proposed",
+                                                "set",
+                                                "accepted",
+                                                "changed",
+                                                "dismissed",
+                                                "undone",
+                                                "empty"
+                                            ],
+                                            "description": "set: by itself, for a rule. empty: AI was not sure of anything."
+                                        },
+                                        "rule": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The rule that asked; null when a person did."
+                                        },
+                                        "by": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Who decided."
+                                        },
+                                        "proposed": {
+                                            "type": "object",
+                                            "properties": {
+                                                "kind": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "name": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                },
+                                                "queue": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "name": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                },
+                                                "priority": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            }
+                                        },
+                                        "set": {
+                                            "type": [
+                                                "object",
+                                                "array"
+                                            ],
+                                            "description": "What was changed in the request, by name."
+                                        },
+                                        "unsure": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            },
+                                            "description": "What AI was not sure of."
+                                        },
+                                        "reason": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "undo": {
+                                            "type": "boolean"
+                                        },
+                                        "choices": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "value": {
+                                                            "type": "string"
+                                                        },
+                                                        "text": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.agent",
+                "parameters": [
+                    {
+                        "name": "item",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
         "/api/v1/service-desk/requests/{item}/take": {
             "post": {
                 "operationId": "api.v1.service_desk.take",
@@ -92055,6 +92982,13 @@
                                             },
                                             "description": "By language."
                                         },
+                                        "ai_note": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "type": "string"
+                                            },
+                                            "description": "What customers read where they write a new request, about AI and their data, by language. Empty: nothing."
+                                        },
                                         "two_factor": {
                                             "type": "boolean",
                                             "description": "Accounts of customers need a second factor."
@@ -92236,6 +93170,13 @@
                                             },
                                             "description": "By language."
                                         },
+                                        "ai_note": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "type": "string"
+                                            },
+                                            "description": "What customers read where they write a new request, about AI and their data, by language. Empty: nothing."
+                                        },
                                         "two_factor": {
                                             "type": "boolean",
                                             "description": "Accounts of customers need a second factor."
@@ -92416,6 +93357,13 @@
                                             "type": "string"
                                         },
                                         "description": "By language."
+                                    },
+                                    "ai_note": {
+                                        "type": "object",
+                                        "additionalProperties": {
+                                            "type": "string"
+                                        },
+                                        "description": "What customers read where they write a new request, about AI and their data, by language. Empty: nothing."
                                     },
                                     "two_factor": {
                                         "type": "boolean"
@@ -94255,6 +95203,13 @@
                                                 "type": "string"
                                             },
                                             "description": "By language."
+                                        },
+                                        "ai_note": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "type": "string"
+                                            },
+                                            "description": "What customers read where they write a new request, about AI and their data, by language. Empty: nothing."
                                         },
                                         "two_factor": {
                                             "type": "boolean",

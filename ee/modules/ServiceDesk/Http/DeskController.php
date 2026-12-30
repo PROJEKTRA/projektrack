@@ -52,6 +52,7 @@ use Modules\ServiceDesk\Domain\RequestTypes;
 use Modules\ServiceDesk\Domain\ServiceMessage;
 use Modules\ServiceDesk\Domain\ServiceQueue;
 use Modules\ServiceDesk\Domain\ServiceRequest;
+use Modules\ServiceDesk\Domain\Sorter;
 use Modules\Work\Contracts\Tasks;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -209,6 +210,56 @@ class DeskController extends Controller
         $request->validate(['say' => ['required', 'string', 'max:2000']]);
 
         return $draft->write($model, $request->string('say')->trim()->toString(), $user);
+    }
+
+    /** AI proposes kind, queue and priority (S-1913). */
+    public function sort(Request $request, string $item, RequestReader $reader, Sorter $sorter): RedirectResponse
+    {
+        self::sorted('ask', $request, $item, $reader, $sorter, $this->currentUser($request));
+
+        return back();
+    }
+
+    public function decideSort(Request $request, string $item, RequestReader $reader, Sorter $sorter): RedirectResponse
+    {
+        self::sorted('decide', $request, $item, $reader, $sorter, $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('servicedesk:toast.sorted')]);
+
+        return back();
+    }
+
+    public function dismissSort(Request $request, string $item, RequestReader $reader, Sorter $sorter): RedirectResponse
+    {
+        self::sorted('dismiss', $request, $item, $reader, $sorter, $this->currentUser($request));
+
+        return back();
+    }
+
+    public function undoSort(Request $request, string $item, RequestReader $reader, Sorter $sorter): RedirectResponse
+    {
+        self::sorted('undo', $request, $item, $reader, $sorter, $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('servicedesk:toast.unsorted')]);
+
+        return back();
+    }
+
+    /**
+     * @param  'ask'|'decide'|'dismiss'|'undo'  $what
+     * @return array<string, mixed>|null the proposal as it is then
+     */
+    public static function sorted(string $what, Request $request, string $item, RequestReader $reader, Sorter $sorter, User $user): ?array
+    {
+        $model = $reader->find($item, $user);
+        abort_unless($sorter->changes($model, $user) && ($what !== 'ask' || $user->can('ai.use')), 403);
+        if ($what === 'decide') {
+            $request->validate(['kind' => ['nullable', 'string'], 'queue' => ['nullable', 'string'], 'priority' => ['nullable', 'string']]);
+            $value = fn (string $part): ?string => $request->string($part)->toString() ?: null;
+            $sorter->decide($model, ['kind' => $value('kind'), 'queue' => $value('queue'), 'priority' => $value('priority')], $user);
+        } else {
+            $sorter->{$what}($model, $user);
+        }
+
+        return $sorter->of($model->refresh(), $user);
     }
 
     public function reply(Request $request, string $item, RequestReader $reader, Requests $requests): RedirectResponse

@@ -73,6 +73,7 @@ use Modules\ServiceDesk\Domain\RequestsOfProject;
 use Modules\ServiceDesk\Domain\RequestType;
 use Modules\ServiceDesk\Domain\ServiceMailbox;
 use Modules\ServiceDesk\Domain\ServicePlace;
+use Modules\ServiceDesk\Domain\Sorter;
 use Modules\ServiceDesk\Domain\TargetSet;
 use Modules\ServiceDesk\Domain\Visitor;
 use Modules\ServiceDesk\Http\LeadStaffToDesk;
@@ -112,10 +113,11 @@ class ServiceDeskServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // What a data reset counts and keeps of this module (S-1743).
-        $this->app->make(DataAreas::class)->add('projects', ['service_requests', 'service_messages', 'service_message_files', 'service_events', 'service_mails', 'service_mail_stops', 'service_places', 'service_public_statuses', 'service_queues', 'service_queue_people', 'service_hours', 'service_target_sets', 'service_clocks', 'service_covers', 'service_handovers', 'request_types', 'service_mailboxes', 'service_inbound_mails', 'service_inbound_files', 'service_blocked_senders']);
+        $this->app->make(DataAreas::class)->add('projects', ['service_requests', 'service_messages', 'service_message_files', 'service_events', 'service_mails', 'service_mail_stops', 'service_places', 'service_public_statuses', 'service_queues', 'service_queue_people', 'service_hours', 'service_target_sets', 'service_clocks', 'service_covers', 'service_handovers', 'service_sortings', 'request_types', 'service_mailboxes', 'service_inbound_mails', 'service_inbound_files', 'service_blocked_senders']);
         $this->app->make(DataAreas::class)->add('customers', ['portal_accounts']);
         $this->app->make(Automations::class)->add('servicedesk', DeskAutomation::class);
         $this->app->make(UseCases::class)->add(new UseCase(ReplyDraft::USE, 'customer', ['texts']));
+        $this->app->make(UseCases::class)->add(new UseCase(Sorter::USE, 'internal', ['texts'], fields: true));
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         // For pages other modules add to the portal (S-2071).
         $this->app->make(Router::class)->aliasMiddleware('portal.staff', LeadStaffToDesk::class);

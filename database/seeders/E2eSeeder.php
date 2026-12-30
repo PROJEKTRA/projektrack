@@ -403,6 +403,7 @@ class E2eSeeder extends Seeder
         UseCaseSetting::query()->create(['use_case' => 'command_window.document', 'enabled' => true, 'provider_id' => $model->id, 'categories' => ['documents', 'commands']]);
         UseCaseSetting::query()->create(['use_case' => 'command_window.picture', 'enabled' => true, 'provider_id' => $model->id, 'categories' => ['pictures']]);
         UseCaseSetting::query()->create(['use_case' => 'servicedesk.reply', 'enabled' => true, 'provider_id' => $model->id, 'categories' => ['texts']]);
+        UseCaseSetting::query()->create(['use_case' => 'servicedesk.sort', 'enabled' => true, 'provider_id' => $model->id, 'categories' => ['texts']]);
         // A contact of the customer who has set a password already, and the project for requests (S-1893, S-1994).
         app(TenantModules::class)->enable('servicedesk');
         $contact = Contact::query()->where('email_normalized', self::CONTACT_EMAIL)->sole();

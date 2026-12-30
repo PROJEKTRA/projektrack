@@ -2312,6 +2312,8 @@
     "audit.action.servicedesk.targets_deleted": "مركز الخدمة: أزيلت المهل",
     "audit.action.servicedesk.said_solved": "مركز الخدمة: يقول العميل إن الطلب حُل",
     "audit.action.servicedesk.said_again": "مركز الخدمة: أعاد العميل فتح طلب",
+    "audit.action.servicedesk.request_sorted": "مركز الخدمة: صُنّف طلب بالذكاء الاصطناعي أو وفق اقتراحه",
+    "audit.action.servicedesk.sorting_undone": "مركز الخدمة: أُلغي تصنيف الذكاء الاصطناعي",
     "audit.action.servicedesk.request_handed": "مركز الخدمة: سُلّم طلب بواسطة قاعدة",
     "audit.action.servicedesk.request_given": "مركز الخدمة: وُزّع طلب بواسطة قاعدة",
     "audit.action.servicedesk.request_covered": "مركز الخدمة: سُلّم طلب إلى نائب",

@@ -27,6 +27,7 @@ use Modules\ServiceDesk\Domain\RequestTypes;
 use Modules\ServiceDesk\Domain\ServiceClock;
 use Modules\ServiceDesk\Domain\ServiceQueue;
 use Modules\ServiceDesk\Domain\ServiceRequest;
+use Modules\ServiceDesk\Domain\Sorter;
 use Modules\ServiceDesk\Domain\Targets;
 use Modules\Work\Contracts\Tasks;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -51,6 +52,10 @@ class DeskApiController extends Controller
 
     private const array QUEUE_IN = ['type' => 'object', 'required' => ['name', 'filter', 'sort'], 'properties' => self::QUEUE_PARTS];
 
+    private const array THING = ['type' => ['object', 'null'], 'properties' => ['id' => self::TEXT, 'name' => self::TEXT]];
+
+    private const array SORTING = ['type' => ['object', 'null'], 'description' => 'The last proposal of AI for kind, queue and priority; null without one. No customer reads it.', 'properties' => ['state' => ['type' => 'string', 'enum' => ['proposed', 'set', 'accepted', 'changed', 'dismissed', 'undone', 'empty'], 'description' => 'set: by itself, for a rule. empty: AI was not sure of anything.'], 'rule' => [...self::NONE, 'description' => 'The rule that asked; null when a person did.'], 'by' => [...self::NONE, 'description' => 'Who decided.'], 'proposed' => ['type' => 'object', 'properties' => ['kind' => self::THING, 'queue' => self::THING, 'priority' => self::NONE]], 'set' => ['type' => ['object', 'array'], 'description' => 'What was changed in the request, by name.'], 'unsure' => ['type' => 'array', 'items' => self::TEXT, 'description' => 'What AI was not sure of.'], 'reason' => self::NONE, 'undo' => ['type' => 'boolean'], 'choices' => ['type' => ['object', 'null'], 'additionalProperties' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['value' => self::TEXT, 'text' => self::TEXT]]]]]];
+
     private const array DETAILS = ['type' => 'object', 'required' => ['id', 'number', 'subject', 'public_status', 'messages', 'history'], 'properties' => [
         ...self::ROW, 'company_id' => self::TEXT, 'only_requester' => ['type' => 'boolean'], 'solved_at' => ['type' => ['string', 'null'], 'format' => 'date-time'], 'said_solved_at' => ['type' => ['string', 'null'], 'format' => 'date-time', 'description' => 'The customer said it is solved, and the workflow asks staff for something before it closes.'], 'follows' => ['type' => ['object', 'null'], 'description' => 'The closed request this one is about.', 'properties' => ['id' => self::NONE, 'number' => self::TEXT]], 'mails_stopped' => ['type' => 'boolean', 'description' => 'The contact stopped the mails about this request.'], 'nobody_reads' => ['type' => 'boolean', 'description' => 'Nobody at the customer has access or gets mails: a reply is kept, and nobody reads it.'], 'staff_names' => ['type' => 'string', 'enum' => ['team', 'first', 'full']], 'delivery' => ['type' => ['object', 'null'], 'description' => 'Only when the last mail to the customer did not arrive: queued (it is tried again), failed, or bounced (the address gets nothing until somebody confirms it).', 'properties' => ['state' => ['type' => 'string', 'enum' => ['queued', 'failed', 'bounced']], 'email' => self::TEXT]], 'cover' => ['type' => ['object', 'null'], 'description' => 'Who stands in for the person who has it, and until which day; never why.', 'properties' => ['until' => ['type' => 'string', 'format' => 'date'], 'deputy' => self::TEXT]],
         'contact_id' => self::NONE, 'entered_by' => ['type' => ['string', 'null'], 'description' => 'Who of the company entered it for the customer.'],
@@ -61,6 +66,7 @@ class DeskApiController extends Controller
         'answers' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['label' => self::TEXT, 'value' => self::TEXT]]],
         'messages' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'side' => ['type' => 'string', 'enum' => ['customer', 'staff']], 'author' => self::TEXT, 'body' => self::NONE, 'by_mail' => ['type' => 'boolean', 'description' => 'It came by mail: nobody signed in, so the sender is what the mail says.'], 'quoted' => ['type' => ['string', 'null'], 'description' => 'Earlier mails below the text, and what is longer than a message.'], 'held_back' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['name' => self::TEXT, 'why' => self::TEXT]], 'description' => 'Files of the mail that did not come through.'], 'removed_at' => self::NONE, 'removed_by' => self::NONE, 'at' => self::AT, 'files' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'bytes' => ['type' => 'integer'], 'scanned' => ['type' => 'boolean']]]]]]],
         'history' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'kind' => self::TEXT, 'at' => self::AT, 'by' => self::NONE, 'data' => ['type' => ['object', 'array']]]]],
+        'sorting' => self::SORTING,
         'may' => ['type' => 'object', 'additionalProperties' => ['type' => 'boolean']],
     ]];
 
@@ -177,6 +183,30 @@ class DeskApiController extends Controller
     public function draft(Request $request, string $item, RequestReader $reader, ReplyDraft $draft): JsonResponse
     {
         return response()->json(DeskController::drafted($request, $item, $reader, $draft, $this->currentUser($request)));
+    }
+
+    #[ApiOperation(summary: 'Ask AI how to sort the request: kind, queue and priority from the lists of the company. Nothing is set before somebody takes the proposal. Needs ai:write too, ai.use of the person, and AI switched on for this use.', scope: 'servicedesk:write', permission: RequestReader::AGENT, response: self::SORTING, tag: 'servicedesk')]
+    public function sort(Request $request, string $item, RequestReader $reader, Sorter $sorter): JsonResponse
+    {
+        return response()->json(DeskController::sorted('ask', $request, $item, $reader, $sorter, $this->currentUser($request)));
+    }
+
+    #[ApiOperation(summary: 'Set kind, queue and priority after a proposal of AI, as proposed or otherwise, in the name of the user. The values are among "choices"; what is left out stays as it is. Who has the request keeps it. The priority needs work.edit.', scope: 'servicedesk:write', permission: RequestReader::AGENT, response: self::SORTING, request: ['type' => 'object', 'properties' => ['kind' => self::NONE, 'queue' => self::NONE, 'priority' => self::NONE]], tag: 'servicedesk')]
+    public function decideSort(Request $request, string $item, RequestReader $reader, Sorter $sorter): JsonResponse
+    {
+        return response()->json(DeskController::sorted('decide', $request, $item, $reader, $sorter, $this->currentUser($request)));
+    }
+
+    #[ApiOperation(summary: 'Dismiss a proposal of AI that is still open. Nothing of the request changes.', scope: 'servicedesk:write', permission: RequestReader::AGENT, response: self::SORTING, tag: 'servicedesk')]
+    public function dismissSort(Request $request, string $item, RequestReader $reader, Sorter $sorter): JsonResponse
+    {
+        return response()->json(DeskController::sorted('dismiss', $request, $item, $reader, $sorter, $this->currentUser($request)));
+    }
+
+    #[ApiOperation(summary: 'Take back what came of the last proposal, also what a rule set by itself. What somebody has set since stays.', scope: 'servicedesk:write', permission: RequestReader::AGENT, response: self::SORTING, tag: 'servicedesk')]
+    public function undoSort(Request $request, string $item, RequestReader $reader, Sorter $sorter): JsonResponse
+    {
+        return response()->json(DeskController::sorted('undo', $request, $item, $reader, $sorter, $this->currentUser($request)));
     }
 
     #[ApiOperation(summary: 'Answer the customer: public, never for a note. A note inside is a comment on the task (POST tasks/{issue}/comments). It cannot be changed or taken back. "seen" is the id of the last message you read: when somebody wrote meanwhile the answer is refused. "wait" shows "Waiting for you" to the customer; on a solved request it does nothing. With files as multipart/form-data.', scope: 'servicedesk:write', permission: 'servicedesk.reply_public', response: ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => self::TEXT]], status: 201, request: ['type' => 'object', 'required' => ['body'], 'properties' => ['body' => self::TEXT, 'wait' => ['type' => 'boolean'], 'seen' => self::NONE, 'files' => ['type' => 'array', 'items' => ['type' => 'string', 'contentMediaType' => 'application/octet-stream']]]], tag: 'servicedesk')]

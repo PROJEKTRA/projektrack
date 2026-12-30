@@ -2312,6 +2312,8 @@
     "audit.action.servicedesk.targets_deleted": "میز خدمت: مهلت‌ها حذف شد",
     "audit.action.servicedesk.said_solved": "میز خدمت: مشتری می‌گوید درخواست حل شده است",
     "audit.action.servicedesk.said_again": "میز خدمت: مشتری درخواستی را دوباره باز کرد",
+    "audit.action.servicedesk.request_sorted": "میز خدمت: درخواست توسط هوش مصنوعی یا بر پایه پیشنهاد آن دسته‌بندی شد",
+    "audit.action.servicedesk.sorting_undone": "میز خدمت: دسته‌بندی هوش مصنوعی برگردانده شد",
     "audit.action.servicedesk.request_handed": "میز خدمت: درخواست با یک قاعده سپرده شد",
     "audit.action.servicedesk.request_given": "میز خدمت: درخواست با یک قاعده داده شد",
     "audit.action.servicedesk.request_covered": "میز خدمت: درخواست به جانشین سپرده شد",

@@ -173,6 +173,7 @@ final readonly class CustomerWords
             $touched[$request->id] = true;
         }
         foreach (ServiceRequest::query()->whereIn('id', array_keys($touched))->get() as $request) {
+            Sorting::forget($request->id);
             $this->history->add($request, 'text_removed', null);
         }
     }

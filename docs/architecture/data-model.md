@@ -2787,6 +2787,7 @@ Built in 0.32 (S-1893 to S-1896, S-1970 to S-1994, ADR-0012), smaller than the t
 | service_public_statuses | What customers read for a status of a workflow, and whether the clocks stand still in it; no row for the usual. |
 | service_queues | A queue the company adds: name, filter as JSON, order and its head (`head_id`, whom rules tell). What it holds is asked for each person; with `handed_only` only what a rule handed to it. |
 | service_covers, service_handovers | Who stands in for whom on requests and until when, never why; each request that went to a deputy (`taken`), or stayed because the deputy may not open it. |
+| service_sortings | What AI proposed for a request (S-1913): kind, queue, priority, what it was not sure of, a reason of one sentence, the rule that asked, the state, and for undoing what was set (`set`) and what stood there (`before`). The last one of a request counts. The reason goes when words of the customer are erased. |
 | service_queue_people | Among whom a rule gives requests of a queue out: the place in the list and `turn`, the lowest is next. |
 | service_hours | When the service works: time zone, seven days with their spans in minutes of the day, region of public holidays, own days. |
 | service_target_sets | Minutes to the first reply and the solution by priority, for all, a customer or a contract (`scope`); `nobody_minutes` after which rules hear that nobody has a request. Unique `(tenant_id, scope)`. |

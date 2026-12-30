@@ -2312,6 +2312,8 @@
     "audit.action.servicedesk.targets_deleted": "Service desk: targets removed",
     "audit.action.servicedesk.said_solved": "Service desk: customer says a request is solved",
     "audit.action.servicedesk.said_again": "Service desk: customer opened a request again",
+    "audit.action.servicedesk.request_sorted": "Service desk: request sorted by AI or after its proposal",
+    "audit.action.servicedesk.sorting_undone": "Service desk: sorting by AI undone",
     "audit.action.servicedesk.request_handed": "Service desk: request handed on by a rule",
     "audit.action.servicedesk.request_given": "Service desk: request given out by a rule",
     "audit.action.servicedesk.request_covered": "Service desk: request handed to a deputy",

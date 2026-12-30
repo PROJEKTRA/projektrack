@@ -181,6 +181,12 @@ abstract class AutomationSource
         return null;
     }
 
+    /** A sentence for the page of a rule on how the steps of this module did for it (S-1913); null when there is nothing to say to this person. */
+    public function figure(string $ruleId, User $user): ?string
+    {
+        return null;
+    }
+
     /** When a trigger that follows the clock is due next; null for all others. */
     public function next(string $trigger, mixed $settings, CarbonImmutable $after): ?CarbonImmutable
     {
