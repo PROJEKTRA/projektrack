@@ -13,7 +13,7 @@ import {
 } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import type { Chart } from '@/lib/chart';
-import { hoursMinutes, niceMax, stackTotals } from '@/lib/chart';
+import { axisEnds, hoursMinutes, stackTotals } from '@/lib/chart';
 
 const props = defineProps<{ chart: Chart }>();
 
@@ -51,7 +51,7 @@ const SWATCHES = [
 ];
 
 const totals = computed(() => stackTotals(props.chart));
-const step = computed(() =>
+const unit = computed(() =>
     props.chart.unit === 'minutes'
         ? 60
         : 10 **
@@ -60,15 +60,34 @@ const step = computed(() =>
               currency: props.chart.currency ?? 'EUR',
           }).resolvedOptions().maximumFractionDigits ?? 2),
 );
-const top = computed(() => niceMax(Math.max(0, ...totals.value), step.value));
+// What stands above the line and what hangs below it, of the largest column each.
+const stack = (sign: 1 | -1) =>
+    Math.max(
+        0,
+        ...props.chart.labels.map((_, i) =>
+            props.chart.series.reduce(
+                (sum, s) => sum + Math.max(0, sign * (s.values[i] ?? 0)),
+                0,
+            ),
+        ),
+    );
+const ends = computed(() => axisEnds(stack(1), stack(-1), unit.value));
 const plotH = H - PAD.top - PAD.bottom;
 const slot = computed(
     () =>
         (W.value - PAD.start - PAD.end) /
         Math.max(1, props.chart.labels.length),
 );
-const y = (v: number) => PAD.top + plotH - (v / top.value) * plotH;
-const ticks = computed(() => [0, 1, 2, 3, 4].map((i) => (top.value / 4) * i));
+const scale = computed(() => plotH / (ends.value.top + ends.value.low));
+const y = (v: number) => PAD.top + (ends.value.top - v) * scale.value;
+const ticks = computed(() => {
+    const { top, low, step } = ends.value;
+
+    return Array.from(
+        { length: Math.round((top + low) / step) + 1 },
+        (_, i) => i * step - low,
+    );
+});
 
 function value(v: number): string {
     return props.chart.unit === 'minutes'
@@ -79,9 +98,9 @@ function value(v: number): string {
 function axis(v: number): string {
     // Whole hours or whole major units on the axis; the tooltip has the exact value.
     return new Intl.NumberFormat(formatsLocale(), {
-        notation: v / step.value >= 10000 ? 'compact' : 'standard',
+        notation: Math.abs(v) / unit.value >= 10000 ? 'compact' : 'standard',
         maximumFractionDigits: 0,
-    }).format(v / step.value);
+    }).format(v / unit.value);
 }
 
 function label(l: string): string {
@@ -90,27 +109,34 @@ function label(l: string): string {
 
 type Segment = { series: number; d: string };
 
-/** Stacked from the baseline; a 2px gap between parts, the top part rounded. */
+/** Stacked from the line of zero, up or down; a 2px gap between parts, the outer one rounded. */
 const columns = computed(() =>
     props.chart.labels.map((l, i) => {
         const x = PAD.start + i * slot.value + (slot.value - BAR) / 2;
-        const parts = props.chart.series
-            .map((s, n) => ({ n, v: Math.max(0, s.values[i] ?? 0) }))
-            .filter((p) => p.v > 0);
         const segments: Segment[] = [];
-        let base = PAD.top + plotH;
 
-        parts.forEach((p, k) => {
-            const h = (p.v / top.value) * plotH - (k > 0 ? GAP : 0);
-            const bottom = base - (k > 0 ? GAP : 0);
-            const tip = bottom - Math.max(h, 1);
-            const r = k === parts.length - 1 ? Math.min(4, bottom - tip) : 0;
-            segments.push({
-                series: p.n,
-                d: `M${x},${bottom}V${tip + r}Q${x},${tip} ${x + r},${tip}H${x + BAR - r}Q${x + BAR},${tip} ${x + BAR},${tip + r}V${bottom}Z`,
+        for (const sign of [1, -1]) {
+            const parts = props.chart.series
+                .map((s, n) => ({ n, v: sign * (s.values[i] ?? 0) }))
+                .filter((p) => p.v > 0);
+            let base = y(0);
+
+            parts.forEach((p, k) => {
+                const h = p.v * scale.value - (k > 0 ? GAP : 0);
+                const from = base - sign * (k > 0 ? GAP : 0);
+                const tip = from - sign * Math.max(h, 1);
+                const r =
+                    k === parts.length - 1
+                        ? Math.min(4, Math.abs(from - tip))
+                        : 0;
+                const turn = tip + sign * r;
+                segments.push({
+                    series: p.n,
+                    d: `M${x},${from}V${turn}Q${x},${tip} ${x + r},${tip}H${x + BAR - r}Q${x + BAR},${tip} ${x + BAR},${turn}V${from}Z`,
+                });
+                base = tip;
             });
-            base = tip;
-        });
+        }
 
         return { label: l, i, x, segments };
     }),
@@ -237,7 +263,12 @@ const labelEvery = computed(() => Math.max(1, Math.ceil(64 / slot.value)));
                             :x2="W - PAD.end"
                             :y1="y(v)"
                             :y2="y(v)"
-                            class="stroke-border"
+                            :class="
+                                v === 0 && ends.low > 0
+                                    ? 'stroke-muted-foreground'
+                                    : 'stroke-border'
+                            "
+                            :data-test="v === 0 ? 'chart-zero' : undefined"
                             stroke-width="1"
                         />
                         <text
@@ -324,5 +355,12 @@ const labelEvery = computed(() => Math.max(1, Math.ceil(64 / slot.value)));
                 </p>
             </div>
         </div>
+        <ul
+            v-if="chart.notes?.length"
+            class="mt-2 space-y-1 text-sm text-muted-foreground"
+            data-test="chart-notes"
+        >
+            <li v-for="note in chart.notes" :key="note">{{ $t(note) }}</li>
+        </ul>
     </section>
 </template>
