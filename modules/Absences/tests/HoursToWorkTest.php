@@ -179,3 +179,23 @@ it('begins without a first day at the account, a working time or the first time 
     $new->forceFill(['first_day' => '2027-01-07'])->save();
     expect($january($new))->toBe(['full' => 2 * 240, 'free' => 2 * 240]);
 });
+
+it('does not tell colleagues that somebody leaves, not even by a number', function () {
+    foreach ([$this->emir, $this->selma] as $person) {
+        ($this->join)($person);
+    }
+    Sprint::query()->create(['project_id' => $this->website->id, 'name' => 'Sprint 1', 'state' => 'planned', 'start_date' => '2027-06-28', 'end_date' => '2027-07-04']);
+    $sees = function (User $viewer): array {
+        $days = collect(app(TeamCalendar::class)->month($viewer->fresh(), '2027-07', projectId: $this->website->id)['days'])->pluck('planned', 'date');
+
+        return [$days['2027-07-01'], app(IssueReader::class)->backlog($this->website->id, $viewer->fresh())['sprints'][0]['hours']['full']];
+    };
+    $before = $sees($this->selma);
+    $this->emir->forceFill(['last_day' => '2027-06-30'])->save();
+    expect($before)->toBe([4, 2 * 5 * 480])->and($sees($this->selma))->toBe($before)
+        // Emir himself and who manages people count without him from then on.
+        ->and($sees($this->emir))->toBe([2, 8 * 480])->and($sees($this->amra))->toBe([2, 8 * 480]);
+    // Once it is over everybody may know it.
+    $this->travelTo('2027-07-01 09:00:00');
+    expect($sees($this->selma))->toBe([2, 8 * 480]);
+});

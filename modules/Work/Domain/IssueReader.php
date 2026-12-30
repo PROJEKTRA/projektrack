@@ -364,17 +364,17 @@ final class IssueReader
 
         return [
             // The hours the team has without holidays and absences (PRD-ABS-07).
-            'sprints' => array_values($sprints->map(fn (Sprint $s): array => [...self::sprint($s), 'hours' => $s->start_date === null || $s->end_date === null ? null : $this->hoursOf($projectId, $s->start_date->toDateString(), $s->end_date->toDateString())])->all()), 'issues' => $rows,
+            'sprints' => array_values($sprints->map(fn (Sprint $s): array => [...self::sprint($s), 'hours' => $s->start_date === null || $s->end_date === null ? null : $this->hoursOf($projectId, $s->start_date->toDateString(), $s->end_date->toDateString(), $user)])->all()), 'issues' => $rows,
             'may' => ['plan' => $this->access->may($user, 'work.edit', $projectId), 'sprints' => $this->access->may($user, 'work.sprints.manage', $projectId), 'create' => $this->access->may($user, 'work.create', $projectId)],
         ];
     }
 
     /** @return array{full: int, free: int}|null of those in the project on each day, also when they left it since (S-2034) */
-    private function hoursOf(string $projectId, string $from, string $to): ?array
+    private function hoursOf(string $projectId, string $from, string $to, User $for): ?array
     {
         $team = $this->memberships->membersBetween([$projectId], $from, $to);
 
-        return $this->hours->between(array_keys($team), $from, $to, $team);
+        return $this->hours->between(array_keys($team), $from, $to, $team, $for);
     }
 
     /** @return array{id: string, name: string, goal: string|null, state: string, start_date: string|null, end_date: string|null, plan: array{points: float, count: int}|null} */

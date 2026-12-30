@@ -7,6 +7,7 @@
 
 namespace Modules\Absences\Domain;
 
+use App\Authorization\Permissions;
 use App\Models\User;
 use App\Modules\TenantModules;
 use Carbon\CarbonImmutable;
@@ -23,11 +24,11 @@ final class HoursOfTeam implements TeamHours
 {
     private const int DAY = 480;
 
-    public function __construct(private readonly WorkCalendar $calendar, private readonly TenantModules $modules, private readonly WorkedTime $worked) {}
+    public function __construct(private readonly WorkCalendar $calendar, private readonly TenantModules $modules, private readonly WorkedTime $worked, private readonly Permissions $permissions) {}
 
-    public function between(array $userIds, string $from, string $to, ?array $within = null): ?array
+    public function between(array $userIds, string $from, string $to, ?array $within = null, ?User $for = null): ?array
     {
-        $people = $this->days($userIds, $from, $to);
+        $people = $this->read($userIds, $from, $to, $for);
         if ($people === null) {
             return null;
         }
@@ -52,6 +53,15 @@ final class HoursOfTeam implements TeamHours
 
     public function days(array $userIds, string $from, string $to): ?array
     {
+        return $this->read($userIds, $from, $to, null);
+    }
+
+    /**
+     * @param  list<string>  $userIds
+     * @return array<string, array<string, array{full: int, free: int, assumed: bool}>>|null
+     */
+    private function read(array $userIds, string $from, string $to, ?User $for): ?array
+    {
         if (! $this->modules->isEnabled('absences')) {
             return null;
         }
@@ -62,7 +72,7 @@ final class HoursOfTeam implements TeamHours
             $away[$day->user_id][$day->day->toDateString()][] = $day;
         }
 
-        return $this->of(User::query()->whereIn('id', $userIds)->get(['id', 'tenant_id', 'first_day', 'last_day', 'deactivated_at', 'created_at']), $from, $to, $this->calendar->off($userIds, $from, $to), $away);
+        return $this->of(User::query()->whereIn('id', $userIds)->get(['id', 'tenant_id', 'first_day', 'last_day', 'deactivated_at', 'created_at']), $from, $to, $this->calendar->off($userIds, $from, $to), $away, $for);
     }
 
     /**
@@ -71,16 +81,17 @@ final class HoursOfTeam implements TeamHours
      * @param  iterable<User>  $people
      * @param  array<string, array<string, string>>  $off  as WorkCalendar::off() gives them
      * @param  array<string, array<string, list<AbsenceDay>>>  $away  by person and day: approved, on which the person does not work
+     * @param  User|null  $for  as in between()
      * @return array<string, array<string, array{full: int, free: int, assumed: bool}>>
      */
-    public function of(iterable $people, string $from, string $to, array $off, array $away): array
+    public function of(iterable $people, string $from, string $to, array $off, array $away, ?User $for = null): array
     {
         $weekdays = [];
         $monday = CarbonImmutable::parse($from, 'UTC')->dayOfWeekIso - 1;
         foreach (WorkCalendar::dates($from, $to) as $i => $date) {
             $weekdays[$date] = ($monday + $i) % 7;
         }
-        $here = $this->here($people);
+        $here = $this->here($people, $for);
         $times = $this->calendar->timesOf(array_keys($here));
         $result = [];
         foreach ($here as $id => $spans) {
@@ -126,17 +137,21 @@ final class HoursOfTeam implements TeamHours
      * @param  iterable<User>  $people
      * @return array<string, list<array{0: string, 1: string}>>
      */
-    private function here(iterable $people): array
+    private function here(iterable $people, ?User $for): array
     {
         $here = [];
+        // That a colleague leaves is told by who manages people, not by a number that falls on a day to come.
+        $secret = $for !== null && ! $this->permissions->allows($for, 'core.users.manage');
+        $today = $this->calendar->today();
         $people = [...$people];
         $unknown = array_values(array_map(fn (User $person): string => $person->id, array_filter($people, fn (User $person): bool => $person->first_day === null)));
         $booked = $unknown === [] ? [] : $this->worked->firstDays($unknown);
         $times = $unknown === [] ? [] : WorkingTime::query()->whereIn('user_id', $unknown)->orderByDesc('valid_from')->get()->mapWithKeys(fn (WorkingTime $time): array => [$time->user_id => $time->valid_from->toDateString()])->all();
         foreach ($people as $person) {
             $known = array_filter([$person->created_at === null ? null : $this->calendar->dayOf($person->created_at), $times[$person->id] ?? null, $booked[$person->id] ?? null]);
+            $last = $person->last_day?->toDateString();
             $closed = $person->deactivated_at === null ? '9999-12-31' : $this->calendar->dayOf($person->deactivated_at);
-            $here[$person->id] = [[$person->first_day?->toDateString() ?? ($known === [] ? '' : min($known)), min($closed, $person->last_day?->toDateString() ?? $closed)]];
+            $here[$person->id] = [[$person->first_day?->toDateString() ?? ($known === [] ? '' : min($known)), min($closed, $last === null || ($secret && $last >= $today && $person->id !== $for->id) ? $closed : $last)]];
         }
         foreach (AwayPeriod::query()->whereIn('user_id', array_keys($here))->orderBy('first_day')->get() as $gap) {
             $spans = [];

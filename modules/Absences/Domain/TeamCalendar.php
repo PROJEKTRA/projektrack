@@ -137,7 +137,7 @@ final class TeamCalendar
         }
 
         $reasons = $this->permissions->allows($viewer, 'absences.view_reasons');
-        $work = $this->hours->of($people, $from, $to, $off, $gone);
+        $work = $this->hours->of($people, $from, $to, $off, $gone, $viewer);
         foreach ($within === null ? [] : $work as $id => $dates) {
             $work[$id] = array_filter($dates, fn (string $date): bool => HoursOfTeam::counts($within, $id, $date), ARRAY_FILTER_USE_KEY);
         }
