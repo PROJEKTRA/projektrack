@@ -299,10 +299,23 @@ it('blocks one address and not another that only looks like it, and names the co
     expect(BlockedSender::query()->pluck('email')->sort()->values()->all())->toBe(['lena@example.com', 'léna@example.com']);
 });
 
-it('cuts a link that stops mails also when a mail program wrote it anew (L6)', function () {
-    $link = 'https://links.example.net/?url=https%3A%2F%2Fapp.example.com%2Fservice-desk%2Fmails%2Fq4711xkey%2Fstop&data=1';
+it('cuts a link that stops mails also when a mail program wrote it anew (L6, F-4)', function (string $link) {
     expect(implode(' ', MailWords::split("Thank you\n\n> No more mails: <{$link}>\n> Bye", true)))->not->toContain('q4711xkey')->toContain('Thank you')->toContain('Bye');
-});
+})->with([
+    'once' => 'https://links.example.net/?url=https%3A%2F%2Fapp.example.com%2Fservice-desk%2Fmails%2Fq4711xkey%2Fstop&data=1',
+    'twice' => 'https://links.example.net/?url=https%253A%252F%252Fapp.example.com%252Fservice-desk%252Fmails%252Fq4711xkey%252Fstop&data=1',
+    'in signs of its own' => 'https://links.example.net/v2/url?u=https-3A__app.example.com_service-2Ddesk_mails_q4711xkey_stop&d=1',
+]);
+
+it('keeps a very long word of a mail and needs no time for it (F-3)', function (string $jit, string $end, int $left) {
+    $before = (string) ini_set('pcre.jit', $jit);
+    $word = str_repeat('http://', 142857).$end;
+    $start = hrtime(true);
+    $words = MailWords::split($word, false);
+    $seconds = (hrtime(true) - $start) / 1e9;
+    ini_set('pcre.jit', $before);
+    expect(strlen(preg_replace('/\s/', '', implode('', $words))))->toBe($left)->and($seconds)->toBeLessThan(1);
+})->with(['with the compiler' => '1', 'without it' => '0'])->with(['without our link' => ['s', 1000000], 'with our link' => ['x/service-desk/mails/q4711xkey', 0]]);
 
 it('leaves a mailbox alone that somebody changed while it was read (L7)', function () {
     InboundMail::created(fn () => DB::table('service_mailboxes')->update(['host' => 'other.example.com', 'last_uid' => 2]));
