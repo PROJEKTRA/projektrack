@@ -137,10 +137,10 @@ function deskLends(Rule $rule, ?User $account, ?User $by = null): TestResponse
     return deskSends($by ?? test()->selma, 'PUT', "/automation/{$rule->id}/runs-as", ['runs_as' => $account?->id, 'version' => app(Rules::class)->version($rule->refresh())->version_no]);
 }
 
-function deskTask(string $title = 'Printer'): Issue
+function deskTask(string $title = 'Printer', ?User $by = null): Issue
 {
     $type = array_find(app(IssueTypes::class)->all(), fn ($t) => $t->standard === 'task')->id;
-    $issue = app(Issues::class)->create(test()->project->id, ['title' => $title, 'issue_type_id' => $type], [], test()->amra);
+    $issue = app(Issues::class)->create(test()->project->id, ['title' => $title, 'issue_type_id' => $type], [], $by ?? test()->amra);
     deskWorks();
 
     return $issue->refresh();
@@ -544,7 +544,8 @@ it('does not let the author alone wave words of AI through where others are aske
     ]);
     deskLends($rule, $account)->assertSessionHasNoErrors();
     app()->forgetScopedInstances();
-    deskTask();
+    // By somebody who is not asked: nobody approves their own request (S-1909).
+    deskTask(by: $this->emir);
     expect(Approval::query()->sole()->votes()->pluck('user_id')->all())->toBe([$this->amra->id]);
 });
 
