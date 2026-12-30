@@ -83,7 +83,8 @@ Kontakt klijenta pita šta o njemu čuvate ili želi da ga uklonite? Tražite po
 
 - Šta se uklanja: kontakt kod klijenata, te adresa na linkovima, izvještajima o statusu i ponudama iz kojih nije bilo ništa. Iz ponude nije bilo ništa kad nijedna verzija nije prihvaćena, a sve su odbijene ili istekle prije više od 90 dana. Otvoreni linkovi za tu adresu prestaju važiti.
 - Šta ostaje kao dokaz: kome su poslane fakture, opomene i otvorene ili prihvaćene ponude, s njihovim linkovima, od koga je traženo odobrenje i šta je potpisano.
-- Iz portala za klijente uklanjaju se i nalog, poruke, odgovori i datoteke te osobe, te adresa na e-mailovima. Zahtjevi ostaju pod svojim brojem, s oznakom "Bivši kontakt" i evidentiranim vremenom. Odgovori vašeg tima, bilješke i tekstovi uz evidentirano vrijeme ostaju, kao i datoteke koje je neko kopirao u zadatak.
+- Iz portala za klijente uklanjaju se i nalog, poruke, odgovori i datoteke te osobe, te adresa na e-mailovima. Zahtjevi ostaju pod svojim brojem, s oznakom "Bivši kontakt" i evidentiranim vremenom. Odgovori vašeg tima i bilješke ostaju. U vremenu koje je već predato naslov može i dalje stajati u tekstu, a time i na servisnim izvještajima i na stavkama faktura; ostaju i datoteke koje je neko kopirao u zadatak. U datoteci za tu osobu poslane datoteke su navedene samo po nazivu.
+- Ako umjesto toga uklonite ime kontakta s nalogom pod **Korisnici**, stranica te osobe kaže isto, i da kontakt kod klijenta ostaje. Njega uklonite ovdje.
 - Prije uklanjanja stranica vas upozori kad bi klijent ostao bez ikoga ko prima fakture, kad je privatna osoba i sama klijent i kad adresu koristi neko iz vaše firme. Korisnički račun osobe iz vaše firme se ne dira. Za portal navodi zahtjeve koji su još otvoreni i odgovore u kojima stoji ime: pročitajte ih i po potrebi uklonite tekst.
 
 Uklanjanje se ne može poništiti. Ime i dalje može stajati na dokumentima, u tekstovima i u sigurnosnim kopijama. Ako osoba koristi više adresa, potražite svaku. Adresa ne stoji ni u adresi stranice ni u revizijskom zapisniku; zapisnik čuva ko je to uradio, kada, koliko je zapisa bilo u kojem području i brojeve klijenata.
@@ -296,9 +297,11 @@ Osobe klijenta mogu otvoriti samo portal. Nikad ne vide bilješke, komentare, pr
 
 Ko je poslao pozivnicu, dobija obavijest kad je prihvaćena. Kontaktima se na prvoj stranici nudi drugi korak za prijavu; mogu izabrati **Ne sada**.
 
-**Zatvori nalog** odmah odjavljuje osobu i zaustavlja sve e-mailove. Zahtjevi ostaju kod klijenta; izaberite ko od sada dobija odgovore. Zahtjevi koje smije vidjeti samo podnosilac ne predaju se; program kaže koliko ih je. Ako uklonite kontakt ili deaktivirate nalog pod **Korisnici**, pristup i e-mailovi također prestaju. Nalog deaktiviran pod **Korisnici** može ponovo pozvati samo onaj ko smije upravljati korisnicima.
+**Zatvori nalog** odmah odjavljuje osobu i zaustavlja sve e-mailove. Zahtjevi ostaju kod klijenta; izaberite ko od sada dobija odgovore. Zahtjevi koje smije vidjeti samo podnosilac ne predaju se; program kaže koliko ih je. Ako uklonite kontakt ili deaktivirate nalog pod **Korisnici**, pristup i e-mailovi također prestaju. Nalog deaktiviran pod **Korisnici** može ponovo pozvati samo onaj ko smije upravljati korisnicima, i s novom adresom. Nalog zatvoren s **Zatvori nalog** može ponovo otvoriti svako ko smije pozivati. Ko je koristio portal, ne može se obrisati pod **Korisnici**, samo deaktivirati.
 
-Ako projekat klijenta pređe drugom klijentu, novi zahtjevi čekaju pod **Servisni centar** dok ne izaberete projekat. Zadatak zahtjeva koji smije vidjeti samo podnosilac zove se "Zahtjev" i broj, jer naslov čitaju svi u projektu. Kada arhivirate klijenta, zatvaraju se svi njegovi nalozi; program prije toga pita. Kontakt koji dobije drugu adresu i dalje se prijavljuje starom dok ne pozovete novu.
+Prije nego što odgovorite, stranica zahtjeva kaže ako kod klijenta to niko ne bi pročitao: ni nalog ni e-pošta ne dolaze ni do koga.
+
+Ako projekat klijenta pređe drugom klijentu, novi zahtjevi čekaju pod **Servisni centar** dok ne izaberete projekat. Zadatak zahtjeva koji smije vidjeti samo podnosilac zove se "Zahtjev" i broj, jer naslov čitaju svi u projektu. Kada arhivirate klijenta, zatvaraju se svi njegovi nalozi; program prije toga pita. Kontakt koji dobije drugu adresu i dalje se prijavljuje starom dok ne pozovete novu. Zahtjevi koje smije vidjeti samo podnosilac ostaju uz stari nalog; program kaže koliko ih je.
 
 Tekst koji ne smije stajati u poruci, npr. lozinka, uklanja se na stranici zahtjeva s **Ukloni tekst**. Obje strane tada čitaju kada je uklonjen. Za to je potrebno pravo **Postavljanje portala**.
 
