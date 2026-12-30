@@ -318,13 +318,23 @@ services:
       - ./clamd.conf:/etc/clamav/clamd.conf:ro
     security_opt:
       - no-new-privileges:true
-    # clamd.conf says "User clamav": only the three capabilities a start as root needs to hand over to that user.
+    # clamd.conf says "User clamav": only what a start as root needs to hand over to that user. Without DAC_OVERRIDE
+    # the updater cannot open its log and ends, so the signatures stay as old as the first start.
     cap_drop:
       - ALL
     cap_add:
       - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
       - SETGID
       - SETUID
+    # That of the image asks "localhost", which can be ::1, where clamd does not listen.
+    healthcheck:
+      test: ['CMD-SHELL', '[ "$$(echo PING | nc 127.0.0.1 3310)" = PONG ]']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 360s
     # A new set of signatures is loaded beside the old one.
     mem_limit: ${CLAMAV_MEMORY:-4g}
     cpus: ${CLAMAV_CPUS:-1}
