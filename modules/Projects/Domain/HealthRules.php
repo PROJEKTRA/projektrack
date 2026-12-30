@@ -8,6 +8,7 @@
 namespace Modules\Projects\Domain;
 
 use App\Audit\AuditLog;
+use App\Models\ApiToken;
 use App\Models\User;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
@@ -27,8 +28,9 @@ use Modules\Projects\Contracts\CompletionCost;
  *
  * @phpstan-type Limits array{amber: int, red: int}
  * @phpstan-type Said array{mode: string, amber: int|null, red: int|null}
- * @phpstan-type Reason array{rule: string|null, percent?: int, name?: string, days?: int}
+ * @phpstan-type Reason array{rule: string|null, percent?: int, at_least?: true, limit?: int, side?: string, name?: string, days?: int}
  * @phpstan-type Light array{health: string, reasons: list<Reason>, unknown: list<string>}
+ * @phpstan-type Found array{0: string, 1: array{percent: int, limit?: int, side?: string}}
  * @phpstan-type Row array{rule: string, may: bool, mode: string|null, amber: int|null, red: int|null, inherited: Limits|null}
  */
 final class HealthRules
@@ -42,6 +44,9 @@ final class HealthRules
     public const array MODES = ['inherit', 'off', 'on'];
 
     private const array ORDER = ['green' => 0, 'amber' => 1, 'red' => 2];
+
+    /** Beside the rules that lack something: a margin that cannot be there yet. */
+    public const string NO_INCOME = 'no_income';
 
     /** Above the limit of the budget is red, as it always was. */
     private const int WHOLE_BUDGET = 100;
@@ -74,6 +79,9 @@ final class HealthRules
             $light = $all[$project->id];
             // Asked only where a rule has something to say.
             $hidden = $light['reasons'] === [] && $light['unknown'] === [] ? [] : array_diff(array_keys(self::RULES), $this->seen($user, $project));
+            if (in_array('margin', $hidden, true)) {
+                $hidden[] = self::NO_INCOME;
+            }
             $reasons = array_values(array_filter($light['reasons'], fn (array $r): bool => ! in_array($r['rule'], $hidden, true)));
             $lights[$project->id] = [
                 'health' => $light['health'],
@@ -95,6 +103,12 @@ final class HealthRules
     public function wider(Project $project): bool
     {
         return array_diff(array_keys($this->counting([$project])[$project->id]), ['hours']) !== [];
+    }
+
+    /** Whether a rule is on for a project. */
+    public function counts(string $rule, Project $project): bool
+    {
+        return isset($this->counting([$project])[$project->id][$rule]);
     }
 
     /**
@@ -173,10 +187,14 @@ final class HealthRules
      */
     private function seen(User $user, ?Project $project): array
     {
-        $sees = $project === null ? ['sales' => $user->can('rates.view_sales'), 'cost' => $user->can('rates.view_cost'), 'invoices' => $user->can('invoices.view')] : $this->figures->sees($user, $project->id);
+        // A token needs the scopes too, as in a project.
+        $scope = fn (string $scope): bool => ! $user->currentAccessToken() instanceof ApiToken || $user->tokenCan($scope);
+        $sees = $project === null
+            ? ['sales' => $user->can('rates.view_sales') && $scope('rates:read'), 'cost' => $user->can('rates.view_cost') && $scope('rates:read'), 'invoices' => $user->can('invoices.view') && $scope('invoices:read')]
+            : $this->figures->sees($user, $project->id);
         $budget = $user->can('projects.budget.view', $project === null ? [] : [$project]);
 
-        return ['milestones', 'packages', ...($budget ? ['hours'] : []), ...($budget && $sees['sales'] ? ['budget'] : []), ...($sees['sales'] && $sees['cost'] && $sees['invoices'] ? ['margin'] : []), ...($sees['cost'] ? ['completion'] : [])];
+        return ['milestones', 'packages', ...($budget ? ['hours'] : []), ...($budget && $sees['sales'] ? ['budget'] : []), ...($sees['sales'] && $sees['cost'] && $sees['invoices'] ? ['margin'] : []), ...($sees['cost'] && $this->completion->seenBy($user, $project) ? ['completion'] : [])];
     }
 
     /**
@@ -200,13 +218,18 @@ final class HealthRules
             foreach ($rules[$id] as $rule => $limits) {
                 $found = match ($rule) {
                     'hours' => self::share($booked[$id] ?? 0, $project->budget_minutes, $limits),
-                    'budget' => ($lines[$id]['without_sales'] ?? 0) > 0 || ($lines[$id]['expenses_not_counted'] ?? 0) > 0 ? (($project->budget_minor ?? 0) > 0 ? 'unknown' : null) : self::share($lines[$id]['used_minor'] ?? 0, $project->budget_minor, $limits),
+                    'budget' => self::share($lines[$id]['used_minor'] ?? 0, $project->budget_minor, $limits),
                     'margin' => self::margin($project, $lines[$id] ?? [], $limits),
                     'completion' => isset($ends[$id]) ? self::overrun($ends[$id]['planned_minor'], $ends[$id]['at_completion_minor'], $limits) : null,
                     default => isset($late[$rule][$id]) ? [self::level($late[$rule][$id]['days'] >= $limits['amber'], $late[$rule][$id]['days'] >= $limits['red']), $late[$rule][$id]] : null,
                 };
-                if ($found === 'unknown') {
+                // What has no value yet can only add to the money used: the known part may be too much already.
+                if ($rule === 'budget' && is_array($found) && (($lines[$id]['without_sales'] ?? 0) > 0 || ($lines[$id]['expenses_not_counted'] ?? 0) > 0)) {
                     $light['unknown'][] = $rule;
+                    $found[1] = ['percent' => $found[1]['percent'] ?? 0, 'at_least' => true, ...$found[1]];
+                }
+                if (is_string($found)) {
+                    $light['unknown'][] = $found === 'unknown' ? $rule : $found;
                 } elseif ($found !== null && $found[0] !== 'green' && self::ORDER[$found[0]] >= self::ORDER[$light['health']]) {
                     $light = ['health' => $found[0], 'reasons' => [...($found[0] === $light['health'] ? $light['reasons'] : []), ['rule' => $rule, ...$found[1]]], 'unknown' => $light['unknown']];
                 }
@@ -292,12 +315,12 @@ final class HealthRules
      * Amber from a share of the budget, red above one.
      *
      * @param  Limits  $limits
-     * @return array{0: string, 1: array{percent: int}}|null null without a budget
+     * @return Found|null null without a budget
      */
     private static function share(int $used, ?int $budget, array $limits): ?array
     {
         return $budget === null || $budget === 0 ? null
-            : [self::level($used * 100 >= $budget * $limits['amber'], $used * 100 > $budget * $limits['red']), ['percent' => self::percent($used, $budget)]];
+            : self::found($used * 100 >= $budget * $limits['amber'], $used * 100 > $budget * $limits['red'], self::percent($used, $budget), $limits, 'from', 'above');
     }
 
     /**
@@ -305,7 +328,7 @@ final class HealthRules
      *
      * @param  array<string, int|null>  $line
      * @param  Limits  $limits
-     * @return array{0: string, 1: array{percent: int}}|'unknown'|null null for own projects and before there is income or cost
+     * @return Found|'unknown'|'no_income'|null null for own projects and before there is income or cost
      */
     private static function margin(Project $project, array $line, array $limits): array|string|null
     {
@@ -313,18 +336,21 @@ final class HealthRules
         if ($project->billing_model === 'internal' || ($income === 0 && $margin === 0)) {
             return null;
         }
-        if ($income === null || $margin === null || $income <= 0) {
+        if ($income === null || $margin === null) {
             return 'unknown';
         }
+        if ($income <= 0) {
+            return self::NO_INCOME;
+        }
 
-        return [self::level($margin * 100 < $income * $limits['amber'], $margin * 100 < $income * $limits['red']), ['percent' => $line['margin_percent'] ?? 0]];
+        return self::found($margin * 100 < $income * $limits['amber'], $margin * 100 < $income * $limits['red'], $line['margin_percent'] ?? 0, $limits, 'below', 'below');
     }
 
     /**
      * More than a share above the plan.
      *
      * @param  Limits  $limits
-     * @return array{0: string, 1: array{percent: int}}|'unknown'|null
+     * @return Found|'unknown'|null
      */
     private static function overrun(int $planned, ?int $end, array $limits): array|string|null
     {
@@ -333,7 +359,20 @@ final class HealthRules
         }
         $over = $end === null ? null : $end - $planned;
 
-        return $over === null ? 'unknown' : [self::level($over * 100 > $planned * $limits['amber'], $over * 100 > $planned * $limits['red']), ['percent' => self::percent(max(0, $over), $planned)]];
+        return $over === null ? 'unknown' : self::found($over * 100 > $planned * $limits['amber'], $over * 100 > $planned * $limits['red'], self::percent(max(0, $over), $planned), $limits, 'above', 'above');
+    }
+
+    /**
+     * The level with the limit that was passed: a rounded percent alone does not say on which side of it the figure is.
+     *
+     * @param  Limits  $limits
+     * @return Found
+     */
+    private static function found(bool $amber, bool $red, int $percent, array $limits, string $amberSide, string $redSide): array
+    {
+        $level = self::level($amber, $red);
+
+        return [$level, ['percent' => $percent, ...($level === 'green' ? [] : ['limit' => $limits[$level], 'side' => $red ? $redSide : $amberSide])]];
     }
 
     private static function level(bool $amber, bool $red): string

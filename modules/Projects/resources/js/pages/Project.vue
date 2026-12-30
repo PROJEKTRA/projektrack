@@ -43,6 +43,7 @@ import PackageDialog from '../components/PackageDialog.vue';
 import ProjectTotals from '../components/ProjectTotals.vue';
 import PasteRows from '../components/PasteRows.vue';
 import ProjectDialog from '../components/ProjectDialog.vue';
+import type { Explanation } from '../explained';
 import { againstPlan, costAgainstPlan, invoiceBalance } from '../figures';
 import type { Figure } from '../figures';
 import { fieldText } from '../customFields';
@@ -63,6 +64,8 @@ import type {
 const page = usePage();
 const props = defineProps<{
     project: ProjectDetails;
+    /** How its figures are made, and what is missing. */
+    explained: Explanation;
     /** What the project was made from, for example a quote. */
     origin: { label: string; href: string } | null;
     form: ProjectFormMeta;
@@ -103,6 +106,13 @@ const quotasOpen = ref(false);
 const contract = ref<ContractData | null>(null);
 const packageOpen = ref(false);
 const workPackage = ref<PackageData | null>(null);
+
+/** The window of a work package from the list of what is missing, or of a new one. */
+function plan(id: string | null): void {
+    workPackage.value =
+        props.project.work_packages.find((p) => p.id === id) ?? null;
+    packageOpen.value = true;
+}
 
 // The work packages as a list or as a board (BL-091), as the person left it.
 const VIEW = 'projects.packages';
@@ -803,8 +813,9 @@ const contractValues = computed(() =>
 
         <ProjectTotals
             :project="project"
+            :explained="explained"
             :can-plan="form.can.wbs"
-            @plan="((workPackage = null), (packageOpen = true))"
+            @plan="plan"
         />
 
         <KickoffPoints
@@ -828,7 +839,7 @@ const contractValues = computed(() =>
             </dl>
         </section>
 
-        <section class="space-y-3">
+        <section id="packages" class="scroll-mt-20 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 class="me-auto font-medium">
                     {{ $t('projects:section.wbs') }}
@@ -1198,7 +1209,7 @@ const contractValues = computed(() =>
                 </form>
             </section>
 
-            <section class="space-y-3">
+            <section id="contracts" class="scroll-mt-20 space-y-3">
                 <div class="flex items-center justify-between gap-4">
                     <div class="flex items-center gap-1">
                         <h2 class="font-medium">

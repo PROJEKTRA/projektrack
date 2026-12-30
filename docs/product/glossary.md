@@ -62,6 +62,7 @@ The glossary fixes product terms in English (string source language), Bosnian (d
 | Budget | Budžet | Budget | Planned hours and/or money for a project, contract or work package. | `projects` |
 | Budget alert | Upozorenje o budžetu | Budgetwarnung | Notification when consumption reaches a threshold (default 70 %, 90 %, 100 %). | `contracts` |
 | Work breakdown structure (WBS) | Struktura raščlanjivanja posla (WBS) | Projektstrukturplan (PSP) | Hierarchical tree of work packages with numbering such as 1, 1.1, 1.1.2. | `projects` |
+| What is missing | Šta nedostaje | Was fehlt | List on the page of a project (S-2045): what its figures need and do not have, such as entries without a cost, plans and working times, with who can repair each. Not the health of the project, and not a list of tasks. | `projects` |
 | Work package | Radni paket | Arbeitspaket | Unit of planned work with owner, hours, cost, dates, status, billable flag, contract and service category. | `projects` |
 | Service category | Kategorija usluge | Leistungsart | Configurable type of work such as consulting, development or support, used for grouping and rates. | `projects` |
 | Milestone | Prekretnica | Meilenstein | A dated checkpoint in a project plan with no duration. | `projects` |

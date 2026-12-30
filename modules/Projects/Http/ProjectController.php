@@ -55,8 +55,13 @@ class ProjectController extends Controller
         $model = Project::query()->findOrFail($project);
         $mayMembers = $user->can('projects.members.manage', $model);
 
+        ['explained' => $explained] = $details = $view->details($model, $user, true);
+        unset($details['explained']);
+
         return Inertia::render('Projects::Project', [
-            'project' => $view->details($model, $user),
+            'project' => $details,
+            // How its figures are made, and what is missing (S-2045).
+            'explained' => $explained,
             'origin' => $origin->of($model->id, $user),
             'form' => $form = self::form($user, $companies, $tenant, $model),
             // A copy is a new project: other customers and rights than the one it comes from.
@@ -135,6 +140,8 @@ class ProjectController extends Controller
                 'money' => $user->can('projects.budget.view', $on),
                 // The budget of money of a contract (S-1826).
                 'sales' => $project !== null && app(Figures::class)->sees($user, $project->id)['sales'],
+                // A rule for the light counts the budget of money, and the person may not see what is held against it (S-1921).
+                'budget_locked' => $project !== null && app(ProjectInput::class)->budgetLocked($project, $user),
                 'members' => $project !== null && $user->can('projects.members.manage', $on),
                 'contracts' => $project !== null && $user->can('projects.contracts.manage', $on),
                 'wbs' => $project !== null && $user->can('projects.wbs.manage', $on),

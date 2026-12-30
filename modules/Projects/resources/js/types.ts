@@ -19,6 +19,11 @@ export type CustomField = {
 export type HealthReason = {
     rule: string | null;
     percent?: number;
+    /** Something has no value yet: it is this much or more. */
+    at_least?: boolean;
+    /** The limit that was passed, and on which side of it the figure is. */
+    limit?: number;
+    side?: 'from' | 'above' | 'below';
     name?: string;
     days?: number;
 };
@@ -50,6 +55,7 @@ export type PortfolioRow = {
     lead: { id: string; name: string } | null;
     health?: 'green' | 'amber' | 'red';
     health_reasons?: HealthReason[];
+    health_unknown?: string[];
     planned_minutes: number | null;
     booked_minutes: number;
     budget_used?: number | null;
@@ -295,6 +301,8 @@ export type ProjectFormMeta = {
         cost?: boolean;
         /** Whether values may be seen: the budget of money of a contract. */
         sales?: boolean;
+        /** A rule counts the budget of money, and the person may not see what is held against it. */
+        budget_locked?: boolean;
     };
 };
 

@@ -99,4 +99,26 @@ it('says why a project is not green, and hides what one may not see', () => {
         expect.stringMatching(/^Milestone .?Go-live.? is 4 days late$/),
         'Not counted, because something is missing: Margin',
     ]);
+    // The limit says on which side of it a rounded percent is.
+    const more = mount(HealthReasons, {
+        props: {
+            reasons: [
+                { rule: 'hours', percent: 100, limit: 100, side: 'above' },
+                {
+                    rule: 'budget',
+                    percent: 105,
+                    at_least: true,
+                    limit: 100,
+                    side: 'above',
+                },
+            ],
+            unknown: ['no_income'],
+        },
+        global: { mocks: { $t: t } },
+    });
+    expect(more.findAll('li').map((li) => li.text())).toEqual([
+        '100% of the hour budget is used (limit: more than 100%)',
+        'At least 105% of the budget of money is used (limit: more than 100%)',
+        'Margin not counted, because there is no income yet',
+    ]);
 });

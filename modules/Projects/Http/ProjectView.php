@@ -17,6 +17,7 @@ use Modules\Projects\Contracts\ContractRates;
 use Modules\Projects\Domain\BudgetAccess;
 use Modules\Projects\Domain\Categories;
 use Modules\Projects\Domain\Contract;
+use Modules\Projects\Domain\Explanations;
 use Modules\Projects\Domain\Figures;
 use Modules\Projects\Domain\HealthRules;
 use Modules\Projects\Domain\Progress;
@@ -49,6 +50,7 @@ final class ProjectView
         private readonly ContractBilling $billing,
         private readonly ContractRates $rates,
         private readonly HealthRules $health,
+        private readonly Explanations $explanations,
     ) {}
 
     /**
@@ -75,8 +77,11 @@ final class ProjectView
         ], $projects);
     }
 
-    /** @return array<string, mixed> */
-    public function details(Project $project, User $user): array
+    /**
+     * @param  bool  $explain  also how the figures are made and what is missing (S-2045)
+     * @return array<string, mixed>
+     */
+    public function details(Project $project, User $user, bool $explain = false): array
     {
         $booked = $this->time->minutesByWorkPackage($project->id);
         $names = User::query()->whereIn('id', ProjectMember::query()->where('project_id', $project->id)->select('user_id'))->get()->keyBy('id');
@@ -133,7 +138,18 @@ final class ProjectView
             $rows[$id]['including_children'] = $sums;
         }
 
+        $line = ['booked_minutes' => $this->time->minutesByProject([$project->id])[$project->id] ?? 0, ...$figures['project']];
+        $explained = [];
+        if ($explain) {
+            $own = [];
+            foreach ($packages as $p) {
+                $own[$p->id] = ['planned_minutes' => $p->planned_minutes, 'booked_minutes' => $booked[$p->id] ?? 0, ...($figures['packages'][$p->id] ?? [])];
+            }
+            $explained = ['explained' => $this->explanations->of($project, $user, array_values($packages->all()), $own, $figures['contracts'], $line)];
+        }
+
         return [
+            ...$explained,
             ...$this->rows([$project])[0],
             ...self::budget($project, $this->budgets->of($user, [$project->id])[$project->id] ? $this->health->lights([$project], $this->time->minutesByProject([$project->id]), $user)[$project->id] : null),
             'company_id' => $project->company_id,
@@ -168,7 +184,7 @@ final class ProjectView
             ])->all(),
             'work_packages' => array_values($rows),
             // Plan and actual of the whole project (S-1917).
-            'totals' => ['booked_minutes' => $this->time->minutesByProject([$project->id])[$project->id] ?? 0, ...$figures['project']],
+            'totals' => $line,
             'wbs_seen' => WorkBreakdown::order($packages),
         ];
     }

@@ -20,6 +20,8 @@ use Modules\Projects\Contracts\PeopleMinutes;
  * reports use. Nothing is counted here.
  *
  * @phpstan-import-type FigureRow from FigureSource
+ *
+ * @phpstan-type Explained array{key: string, unit: string, state: 'known'|'not_known', value: int|null, parts: list<array{key: string, name: string, sign: int, value: int|null}>, lacks: list<array{what: string, count: int}>}
  */
 final readonly class ProjectFigures implements FigureSource
 {
@@ -67,6 +69,20 @@ final readonly class ProjectFigures implements FigureSource
         'expenses_passed_on' => ['amount', 'expenses_minor', ['project', 'customer'], ['expenses_not_counted']],
     ];
 
+    /** What a figure is made of, a part that is taken away with -1 (S-2045); the parts of the income depend on its contracts. */
+    private const array PARTS = [
+        'left_minutes' => ['planned_minutes' => 1, 'approved_minutes' => -1],
+        'deviation_minutes' => ['approved_minutes' => 1, 'planned_minutes' => -1],
+        'cost' => ['cost_of_time' => 1, 'purchased' => 1, 'own_expenses_in_cost' => 1],
+        'deviation_cost' => ['cost' => 1, 'planned_cost' => -1],
+        'margin' => ['income' => 1, 'cost_of_time' => -1, 'purchased' => -1, 'own_expenses_in_cost' => -1],
+        'budget_used' => ['value_of_time' => 1, 'expenses_passed_on' => 1],
+        'budget_left' => ['budget' => 1, 'value_of_time' => -1, 'expenses_passed_on' => -1],
+    ];
+
+    /** Counts of the line that say the same of another part of it. */
+    private const array SAME = ['income_without_sales' => 'without_sales', 'own_expenses_missing' => 'own_expenses_other'];
+
     /** How things stand today: a plan, what is left of it and a budget know no period. */
     private const array TODAY = ['planned_minutes', 'left_minutes', 'deviation_minutes', 'deviation_percent', 'percent_complete', 'planned_cost', 'deviation_cost', 'deviation_cost_percent', 'budget', 'budget_used', 'budget_left', 'expenses_passed_on'];
 
@@ -105,6 +121,84 @@ final readonly class ProjectFigures implements FigureSource
         }
 
         return $fields;
+    }
+
+    /**
+     * How the figures of one project are made (S-2045): the value and the state of each as in the list of figures, its
+     * parts, and what is missing in it.
+     *
+     * @param  array<string, int|null>  $line  of Figures
+     * @param  array<string, array<string, int|null>>  $contracts  of Figures, by contract
+     * @return list<Explained> without those the person may not see
+     */
+    public function explained(Project $project, array $line, array $contracts): array
+    {
+        $rows = [];
+        foreach ($this->rowsOf(array_keys(self::FIGURES), [$project], [$project->id => ['project' => ['id' => $project->id, 'name' => $project->name], 'customer' => ['id' => $project->company_id, 'name' => '']]], [$project->id => $line]) as $row) {
+            if (! ($row['left_out'] ?? false)) {
+                $rows[$row['figure']] = $row['value'];
+            }
+        }
+        $explained = [];
+        foreach ($rows as $key => $value) {
+            $lacks = [];
+            foreach ($value === null ? self::gaps(array_intersect_key($line, array_flip(self::FIGURES[$key][3] ?? []))) : [] as $what => $count) {
+                $lacks[] = ['what' => $what, 'count' => $count];
+            }
+            $parts = [];
+            foreach (self::PARTS[$key] ?? [] as $part => $sign) {
+                // Nothing of it is no part; one whose value is not known is.
+                if (array_key_exists($part, $rows) && ($rows[$part] !== 0 || $part === 'income')) {
+                    $parts[] = ['key' => $part, 'name' => (string) __("projects:figure.{$part}"), 'sign' => $sign, 'value' => $rows[$part]];
+                }
+            }
+            $explained[] = [
+                'key' => $key, 'unit' => self::FIGURES[$key][0], 'state' => $value === null ? 'not_known' : 'known', 'value' => $value,
+                'parts' => $key === 'income' ? self::income($value, $rows['value_of_time'] ?? null, $contracts) : $parts,
+                'lacks' => $lacks,
+            ];
+        }
+
+        return $explained;
+    }
+
+    /**
+     * What the counts of a line say is missing, each thing once; time without a contract in minutes.
+     *
+     * @param  array<string, int|null>  $line
+     * @return array<string, int>
+     */
+    public static function gaps(array $line): array
+    {
+        $gaps = [];
+        foreach (array_unique(array_merge(...array_values(array_map(fn (array $figure): array => $figure[3] ?? [], self::FIGURES)))) as $count) {
+            if (($line[$count] ?? 0) !== 0) {
+                $what = self::SAME[$count] ?? $count;
+                $gaps[$what] = max($gaps[$what] ?? 0, abs($line[$count] ?? 0));
+            }
+        }
+
+        return $gaps;
+    }
+
+    /**
+     * The value of the time by the hour, and what was invoiced where a price is agreed.
+     *
+     * @param  array<string, array<string, int|null>>  $contracts
+     * @return list<array{key: string, name: string, sign: int, value: int|null}>
+     */
+    private static function income(?int $income, ?int $time, array $contracts): array
+    {
+        $agreed = array_filter($contracts, fn (array $c): bool => ($c['margin_from_invoices'] ?? 0) === 1);
+        if ($agreed === []) {
+            return [['key' => 'value_of_time', 'name' => (string) __('projects:figure.value_of_time'), 'sign' => 1, 'value' => $time]];
+        }
+        $invoiced = array_sum(array_map(fn (array $c): int => $c['invoiced_net_minor'] ?? 0, $agreed));
+
+        return [
+            ['key' => 'income_hourly', 'name' => (string) __('projects:figure.income_hourly'), 'sign' => 1, 'value' => $income === null ? null : $income - $invoiced],
+            ['key' => 'income_invoiced', 'name' => (string) __('projects:figure.income_invoiced'), 'sign' => 1, 'value' => $invoiced],
+        ];
     }
 
     public function rows(array $keys, bool $people, array $periods, User $user): array

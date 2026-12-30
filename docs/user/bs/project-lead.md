@@ -93,6 +93,27 @@ Takav izvještaj sadrži samo projekte u kojima smijete praviti izvještaje. Ako
 
 Okvir **Plan i ostvarenje** na vrhu projekta sabira njegove radne pakete: odobrene sate od planiranih, procenat završenosti i ono što smijete vidjeti od troška, prihoda i marže. Radni paket pokazuje **Odstupanje od plana** tek kada je gotov ili iznad plana, na primjer +4:00 h (+10%); prije toga pokazuje koliko je preostalo. Budžet sati projekta računa unesene sate, a budžet ugovora odobrene.
 
+<!-- help: Projects::Project -->
+## Saznajte kako nastaje brojka i šta nedostaje
+
+Brojka piše "nije poznato" kada u njoj nešto nedostaje. Stranica projekta kaže šta nedostaje i ko to može popraviti.
+
+1. U dijelu **Plan i ostvarenje** izaberite upitnik pored brojke, na primjer **Marža**. Tu piše kako se računa, od kojih je dijelova s iznosima i za koji dan. Primjer: prihod 10.000,00 umanjen za trošak vremena 4.160,00 i za nabavku od dobavljača 300,00 iznosi 5.540,00.
+2. Izaberite dio sa strelicom, na primjer trošak vremena, da vidite zbir po radnim paketima. **Prikaži pojedinačne unose** postoji samo za onoga ko smije vidjeti vrijednosti i troškove cijele firme.
+3. Ispod brojki otvorite **Šta nedostaje**. Svaki red kaže šta je to, gdje je i ko može popraviti. Ako smijete sami, vidite **Popravi** ili naziv radnog paketa kao link.
+
+| Nedostaje | Šta uraditi |
+|---|---|
+| Unosi bez vrijednosti ili troška | Odredite cijenu sata, pa unosima dajte vrijednost na stranici marži |
+| Radni paketi bez planiranih sati, planiranog troška ili dana | Otvorite radni paket i unesite ih. Paket iznad drugih uzima ih od njih; zatvoren paket se ne traži |
+| Osobe bez radnog vremena | Unesite ga u **Odsustva** > **Radni sati (plan)**. Do tada se uzima osam sati od ponedjeljka do petka |
+| Dogovorena cijena bez ugovora, vrijeme bez ugovora | Napravite ugovor i navedite ga u radnom paketu |
+| Fakture ili troškovi u drugoj valuti | Ostaju kakvi jesu. Uzmite ih u obzir ručno |
+
+- Ono što ne smijete vidjeti ne spominje se: brojke s takvim dijelom nema, a lista ne navodi cijene.
+- Osobe bez radnog vremena vidi samo onaj ko vodi projekat ili upravlja odsustvima.
+- U novom projektu lista je otvorena i kaže čime početi. Kada ništa ne nedostaje, to piše u jednom redu.
+
 <!-- help: Projects::HealthRules -->
 ## Odredite kada projekat postaje žut ili crven
 
@@ -106,13 +127,17 @@ Na početku svaki projekat ima jedno pravilo: žuto od udjela koji postavite s *
 |---|---|---|
 | Utrošeni sati | Knjiženi sati od budžeta sati | Žuto od 80%, crveno iznad 100% |
 | Utrošen novčani budžet | Odobreni sati i prefakturisani troškovi od novčanog budžeta | Žuto od 80%, crveno iznad 100% |
-| Marža | Šta ostaje od prihoda nakon troška | Žuto ispod 20%, crveno ispod 10% |
+| Marža | Šta ostaje od prihoda nakon troška. Kod dogovorene cijene kao prihod se računa samo ono što je fakturisano | Žuto ispod 20%, crveno ispod 10% |
 | Prekretnice koje kasne | Otvorena prekretnica koja najduže kasni | Žuto od 3 dana, crveno od 10 |
 | Radni paketi koji kasne | Otvoren radni paket čiji je kraj najdavnije prošao | Žuto od 5 dana, crveno od 15 |
-| Trošak na kraju | Koliko je očekivani trošak iznad plana (Business, modul **Kontroling**) | Žuto iznad 5%, crveno iznad 15% |
+| Trošak na kraju | Koliko je očekivani trošak radnih paketa s planiranim troškom iznad tog plana. Ono što je potrošeno na druge nije uračunato (Business, modul **Kontroling**) | Žuto iznad 5%, crveno iznad 15% |
 
 - Računa se najgore pravilo, a ispod svjetla piše zašto, na primjer „Prekretnica Go-live kasni 4 dana“.
-- Kada za neko pravilo nešto nedostaje, na primjer trošak jednog unosa, ono se ne računa i stranica to kaže.
+- Kada za maržu ili trošak na kraju nešto nedostaje, na primjer trošak jednog unosa, pravilo se ne računa, a projekat, lista i portfolio to kažu. Dok nema prihoda, nema ni marže.
+- Kod novčanog budžeta računa se ono što je poznato: ako je već to previše, svjetlo se mijenja, na primjer „Utrošeno je najmanje 105 % novčanog budžeta“.
+- Pored razloga stoji granica, jer 100 % može biti tačno budžet ili malo više.
+- Izvještaj o stanju uzima svjetlo svih pravila. Autor to pročita dok ga piše: klijent vidi „Potrebna pažnja“ ili „Kritično“.
+- Dok neko pravilo računa novčani budžet, može ga mijenjati samo onaj ko smije vidjeti prodajne vrijednosti.
 - **Upozorenje od (%)** u projektu važi samo dok ni firma ni projekat nemaju pravilo za sate.
 - Svi koji smiju vidjeti budžet vide isto svjetlo. Razlog o brojkama koje ne smijete vidjeti zove se „Pravilo koje ne smijete vidjeti“, a takvo pravilo može postaviti samo onaj ko te brojke smije vidjeti.
 - Zatvoren projekat nikad ne kasni.

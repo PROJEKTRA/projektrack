@@ -54,7 +54,9 @@ function hrMilestone(string $name, string $due): Milestone
 it('keeps the light of before until somebody sets a rule', function () {
     $this->site->project->update(['amber_percent' => 80]);
     expect(array_map(fn (int $minutes): string => hrLight($minutes)['health'], [6_240, 9_599, 9_600, 12_000, 12_001]))->toBe(['green', 'green', 'amber', 'amber', 'red'])
-        ->and(hrLight(9_600)['reasons'])->toBe([['rule' => 'hours', 'percent' => 80]])
+        ->and(hrLight(9_600)['reasons'])->toBe([['rule' => 'hours', 'percent' => 80, 'limit' => 80, 'side' => 'from']])
+        // Both are 100 percent when rounded; the limit says which side.
+        ->and([hrLight(12_000)['reasons'][0], hrLight(12_001)['reasons'][0]])->toBe([['rule' => 'hours', 'percent' => 100, 'limit' => 80, 'side' => 'from'], ['rule' => 'hours', 'percent' => 100, 'limit' => 100, 'side' => 'above']])
         ->and(HealthRule::query()->exists())->toBeFalse();
     // A rule for something else leaves the hours as they were.
     hrSet([['milestones', 'on', 5, 10]]);
@@ -68,7 +70,7 @@ it('lets the worst rule count and names it with the page of the project', functi
     $page = $this->actingAs($this->site->lejla)->get("/projects/{$this->site->project->id}")->assertOk();
     expect($page->inertiaProps('project.health'))->toBe('amber')->and($page->inertiaProps('project.health_reasons'))->toBe([['rule' => 'milestones', 'name' => 'Go-live', 'days' => 4]]);
     // Red of the hours is worse than amber of the milestone.
-    expect(hrLight(12_060))->toMatchArray(['health' => 'red', 'reasons' => [['rule' => 'hours', 'percent' => 101]]]);
+    expect(hrLight(12_060))->toMatchArray(['health' => 'red', 'reasons' => [['rule' => 'hours', 'percent' => 101, 'limit' => 100, 'side' => 'above']]]);
     // A closed project waits for nothing.
     $this->site->project->update(['status' => 'closed']);
     expect(hrLight()['health'])->toBe('green');
@@ -78,9 +80,9 @@ it('counts money, margin and late packages exactly at their limits', function ()
     $this->site->worked();
     // 100:00 for the customer at 100.00 of 20,000.00; cost 4,160.00 and 300.00 bought leave 55 percent.
     hrSet([['budget', 'on', 50, 90]]);
-    expect(hrLight())->toMatchArray(['health' => 'amber', 'reasons' => [['rule' => 'budget', 'percent' => 50]]]);
+    expect(hrLight())->toMatchArray(['health' => 'amber', 'reasons' => [['rule' => 'budget', 'percent' => 50, 'limit' => 50, 'side' => 'from']]]);
     hrSet([['budget', 'on', 51, 90], ['margin', 'on', 56, 55]]);
-    expect(hrLight())->toMatchArray(['health' => 'amber', 'reasons' => [['rule' => 'margin', 'percent' => 55]]]);
+    expect(hrLight())->toMatchArray(['health' => 'amber', 'reasons' => [['rule' => 'margin', 'percent' => 55, 'limit' => 56, 'side' => 'below']]]);
     hrSet([['margin', 'on', 60, 56]]);
     expect(hrLight()['health'])->toBe('red');
     hrSet([['margin', 'off'], ['packages', 'on', 1, 19]]);
@@ -95,6 +97,90 @@ it('counts no rule on the margin while an entry has no cost, and says so', funct
     DB::table('time_entry_valuations')->where('time_entry_id', $entry->id)->where('kind', 'cost')->delete();
     hrSet([['margin', 'on', 90, 80]]);
     expect(hrLight())->toMatchArray(['health' => 'green', 'reasons' => [], 'unknown' => ['margin']]);
+});
+
+it('counts the known part of the money when it is already too much, and still says that something is missing', function () {
+    $this->site->project->update(['budget_minutes' => null]);
+    hrSet([['budget', 'on', 80, 100]]);
+    // No rate was in force yet on this day.
+    $this->site->time($this->site->design, '2025-12-30', 60);
+    foreach (range(1, 5) as $day) {
+        $this->site->time($this->site->design, "2027-03-0{$day}", 600);
+    }
+    // 50:00 are 5,000.00 of 20,000.00: nobody knows yet whether that is all.
+    expect(hrLight())->toMatchArray(['health' => 'green', 'reasons' => [], 'unknown' => ['budget']]);
+    foreach (range(6, 21) as $day) {
+        $this->site->time($this->site->build, sprintf('2027-03-%02d', $day), 600);
+    }
+    // 210:00 are 21,000.00.
+    expect(hrLight())->toBe(['health' => 'red', 'reasons' => [['rule' => 'budget', 'percent' => 105, 'at_least' => true, 'limit' => 100, 'side' => 'above']], 'unknown' => ['budget']]);
+});
+
+it('says that there is no income yet instead of something missing', function () {
+    // 10:00 for nobody to pay cost 400.00.
+    $this->site->time($this->site->design, '2027-03-01', 600, billable: false);
+    hrSet([['margin', 'on', 20, 10]]);
+    expect(hrLight())->toBe(['health' => 'green', 'reasons' => [], 'unknown' => ['no_income']]);
+    // Who may not see the margin does not hear of it.
+    app(RoleManager::class)->grantInProject(ProjectRole::query()->where('key', 'project_lead')->firstOrFail(), ['projects.view', 'projects.budget.view']);
+    expect(hrLight(by: $this->site->selma)['unknown'])->toBe([]);
+});
+
+it('says in the list, the portfolio and to the author of a report what is not counted', function () {
+    $this->site->worked();
+    $this->site->project->update(['budget_minutes' => null]);
+    $entry = $this->site->time($this->site->launch, '2027-03-24', 60);
+    DB::table('time_entry_valuations')->where('time_entry_id', $entry->id)->where('kind', 'cost')->delete();
+    hrSet([['margin', 'on', 20, 10]]);
+    WebsiteExample::fresh();
+    $this->actingAs($this->site->lejla);
+    expect($this->get('/projects')->assertOk()->inertiaProps('projects.data.0.health_unknown') ?? $this->get('/projects')->inertiaProps('projects.0.health_unknown'))->toBe(['margin'])
+        ->and($this->get('/projects/portfolio')->assertOk()->inertiaProps('groups.0.rows.0.health_unknown'))->toBe(['margin'])
+        ->and($this->get("/projects/{$this->site->project->id}/status-reports")->assertOk()->inertiaProps('light'))->toBe(['by_rules' => true, 'unknown' => ['margin']]);
+});
+
+it('does not tell who may not see the budget that other rules decide the light of a report', function () {
+    app(RoleManager::class)->grantInProject(ProjectRole::query()->where('key', 'project_lead')->firstOrFail(), ['projects.view', 'projects.reports.manage']);
+    hrSet([['margin', 'on', 20, 10]]);
+    $url = "/projects/{$this->site->project->id}/status-reports";
+    $this->actingAs($this->site->lejla)->post($url, ['period_from' => '2027-03-01', 'period_to' => '2027-03-31'])->assertSessionHasNoErrors();
+    expect($this->get($url)->inertiaProps('reports.0.figures'))->toHaveKey('health_by_rules');
+    WebsiteExample::fresh();
+    $page = $this->actingAs($this->site->selma)->get($url)->assertOk();
+    expect($page->inertiaProps('reports.0.figures'))->not->toHaveKey('health_by_rules')->not->toHaveKey('health')->and($page->inertiaProps('light'))->toBeNull();
+});
+
+it('lets nobody measure the value of the time by moving the budget of money', function () {
+    app(RoleManager::class)->grantInProject(ProjectRole::query()->where('key', 'project_lead')->firstOrFail(), ['projects.view', 'projects.manage', 'projects.budget.view']);
+    $project = $this->site->project;
+    $change = function (int $minor) use ($project) {
+        WebsiteExample::fresh();
+
+        return $this->actingAs($this->site->selma)->put("/projects/{$project->id}", ['name' => 'Website', 'company_id' => $project->company_id, 'billing_model' => 'time_and_material', 'currency' => 'BAM', 'budget_minutes' => 12_000, 'budget_minor' => $minor]);
+    };
+    // While no rule counts it, a lead with the budget sets it as before.
+    $change(1_900_000)->assertSessionHasNoErrors()->assertRedirect();
+    hrSet([['budget', 'on', 80, 100]]);
+    $change(1_000_000)->assertForbidden();
+    $change(1_900_000)->assertSessionHasNoErrors()->assertRedirect();
+    expect($project->refresh()->budget_minor)->toBe(1_900_000)
+        ->and($this->get("/projects/{$project->id}")->inertiaProps('form.can.budget_locked'))->toBeTrue();
+    // Who sees the values anyway may, and a token only with rates:read.
+    $input = ['name' => 'Website', 'company_id' => $project->company_id, 'billing_model' => 'time_and_material', 'currency' => 'BAM', 'budget_minor' => 1_000_000];
+    WebsiteExample::api($this->site->lejla, ['projects:read', 'projects:write']);
+    $this->putJson("/api/v1/projects/{$project->id}", $input)->assertForbidden();
+    WebsiteExample::api($this->site->lejla, ['projects:read', 'projects:write', 'rates:read']);
+    $this->putJson("/api/v1/projects/{$project->id}", $input)->assertSuccessful();
+});
+
+it('asks a token for its scopes also in the rules of the company', function () {
+    hrSet([['margin', 'on', 20, 10], ['budget', 'on', 80, 100]]);
+    WebsiteExample::api($this->amra, ['projects:read', 'core:admin']);
+    $rules = array_column($this->getJson('/api/v1/projects/health-rules')->assertOk()->json('rules'), null, 'rule');
+    expect($rules['margin'])->toMatchArray(['may' => false, 'amber' => null])->and($rules['budget']['may'])->toBeFalse()->and($rules['milestones']['may'])->toBeTrue();
+    $this->putJson('/api/v1/projects/health-rules', ['rules' => [['rule' => 'margin', 'mode' => 'on', 'amber' => 60, 'red' => 50]]])->assertForbidden();
+    WebsiteExample::api($this->amra, ['projects:read', 'core:admin', 'rates:read', 'invoices:read']);
+    $this->putJson('/api/v1/projects/health-rules', ['rules' => [['rule' => 'margin', 'mode' => 'on', 'amber' => 60, 'red' => 50]]])->assertOk();
 });
 
 it('sets another rule for one project alone and keeps the old and the new limit', function () {

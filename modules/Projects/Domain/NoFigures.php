@@ -72,4 +72,9 @@ final class NoFigures implements ApprovedMinutes, BilledWork, WorkValues
     {
         return false;
     }
+
+    public function days(string $projectId, string $currency): array
+    {
+        return ['all' => null, 'sales' => null, 'cost' => null];
+    }
 }

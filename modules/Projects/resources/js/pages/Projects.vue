@@ -304,6 +304,7 @@ function applyFilter(): void {
                             <HealthReasons
                                 class="mt-1"
                                 :reasons="project.health_reasons ?? []"
+                                :unknown="project.health_unknown"
                             />
                         </td>
                         <td

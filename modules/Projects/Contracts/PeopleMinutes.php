@@ -29,4 +29,12 @@ interface PeopleMinutes
      * @return list<string>
      */
     public function shownTo(User $viewer, array $userIds): array;
+
+    /**
+     * Those of these people for whom nobody has set how long they work, so eight hours a day are assumed (S-2045).
+     *
+     * @param  list<string>  $userIds
+     * @return list<string>
+     */
+    public function withoutWorkingTime(array $userIds, string $day): array;
 }

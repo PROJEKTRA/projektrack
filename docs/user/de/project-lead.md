@@ -94,6 +94,27 @@ Ein solcher Nachweis enthält nur Projekte, in denen Sie Nachweise erstellen dü
 
 Der Kasten **Plan und Ist** oben im Projekt zählt die Arbeitspakete zusammen: genehmigte Stunden von den geplanten, Fertigstellung in Prozent und, was Sie davon sehen dürfen, Kosten, Ertrag und Marge. Ein Arbeitspaket zeigt **Abweichung vom Plan**, sobald es fertig oder über dem Plan ist, zum Beispiel +4:00 h (+10%); vorher zeigt es, was übrig ist. Das Stundenbudget des Projekts zählt gebuchte Stunden, das eines Vertrags genehmigte.
 
+<!-- help: Projects::Project -->
+## Herausfinden, wie eine Zahl entsteht und was fehlt
+
+Eine Zahl steht auf "nicht bekannt", wenn in ihr etwas fehlt. Die Projektseite sagt, was fehlt und wer es beheben kann.
+
+1. Wählen Sie unter **Plan und Ist** das Fragezeichen neben einer Zahl, zum Beispiel **Marge**. Sie lesen, wie gerechnet wird, die Teile mit ihren Beträgen und den Tag. Beispiel: Einnahmen 10.000,00 abzüglich Kosten der Zeit 4.160,00 abzüglich Einkauf bei Lieferanten 300,00 sind 5.540,00.
+2. Wählen Sie einen Teil mit Pfeil, zum Beispiel die Kosten der Zeit, um die Summe je Arbeitspaket zu sehen. **Einzelne Einträge anzeigen** gibt es nur für den, der Werte und Kosten der ganzen Firma sehen darf.
+3. Öffnen Sie unter den Zahlen **Was fehlt**. Jede Zeile sagt, was es ist, wo und wer es beheben kann. Dürfen Sie es selbst, sehen Sie **Beheben** oder den Namen des Arbeitspakets als Link.
+
+| Fehlt | Was zu tun ist |
+|---|---|
+| Einträge ohne Wert oder ohne Kosten | Stundensatz festlegen, dann den Einträgen auf der Seite der Margen ihren Wert geben |
+| Arbeitspakete ohne geplante Stunden, geplante Kosten oder Tage | Arbeitspaket öffnen und eintragen. Eines über anderen übernimmt sie von dort; ein geschlossenes wird nicht verlangt |
+| Personen ohne Arbeitszeit | Unter **Abwesenheiten** > **Arbeitszeit (Plan)** eintragen. Bis dahin gelten acht Stunden von Montag bis Freitag |
+| Vereinbarter Preis ohne Vertrag, Zeit ohne Vertrag | Vertrag anlegen und im Arbeitspaket angeben |
+| Rechnungen oder Auslagen in anderer Währung | Sie bleiben, wie sie sind. Berücksichtigen Sie sie von Hand |
+
+- Was Sie nicht sehen dürfen, wird nicht genannt: Eine Zahl mit einem solchen Teil fehlt, und die Liste nennt keine Sätze.
+- Personen ohne Arbeitszeit sieht nur, wer das Projekt führt oder Abwesenheiten verwaltet.
+- In einem neuen Projekt ist die Liste offen und sagt, womit Sie beginnen. Fehlt nichts, steht das in einer Zeile.
+
 <!-- help: Projects::HealthRules -->
 ## Festlegen, wann ein Projekt gelb oder rot wird
 
@@ -107,13 +128,17 @@ Am Anfang hat jedes Projekt eine Regel: gelb ab dem Anteil, den Sie mit **Warnun
 |---|---|---|
 | Verbrauchte Stunden | Gebuchte Stunden vom Stundenbudget | Gelb ab 80 %, rot über 100 % |
 | Verbrauchtes Geldbudget | Genehmigte Stunden und weiterberechnete Auslagen vom Geldbudget | Gelb ab 80 %, rot über 100 % |
-| Marge | Was vom Ertrag nach den Kosten bleibt | Gelb unter 20 %, rot unter 10 % |
+| Marge | Was vom Ertrag nach den Kosten bleibt. Bei einem vereinbarten Preis zählt nur das Berechnete als Ertrag | Gelb unter 20 %, rot unter 10 % |
 | Verspätete Meilensteine | Der offene Meilenstein, der am längsten verspätet ist | Gelb ab 3 Tagen, rot ab 10 |
 | Verspätete Arbeitspakete | Das offene Arbeitspaket, dessen Ende am längsten zurückliegt | Gelb ab 5 Tagen, rot ab 15 |
-| Kosten am Ende | Wie weit die erwarteten Kosten über dem Plan liegen (Business, Modul **Controlling**) | Gelb über 5 %, rot über 15 % |
+| Kosten am Ende | Wie weit die erwarteten Kosten der Arbeitspakete mit geplanten Kosten über diesem Plan liegen. Was auf andere verbraucht wurde, ist nicht enthalten (Business, Modul **Controlling**) | Gelb über 5 %, rot über 15 % |
 
 - Die schlechteste Regel zählt, und unter der Ampel steht warum, zum Beispiel „Meilenstein Go-live ist 4 Tage verspätet“.
-- Fehlt etwas für eine Regel, zum Beispiel die Kosten eines Eintrags, zählt sie nicht, und die Seite sagt es.
+- Fehlt etwas für die Marge oder die Kosten am Ende, zum Beispiel die Kosten eines Eintrags, zählt die Regel nicht, und Projekt, Liste und Portfolio sagen es. Solange es keinen Ertrag gibt, gibt es auch keine Marge.
+- Beim Geldbudget zählt, was bekannt ist: Ist schon das zu viel, ändert sich die Ampel, zum Beispiel „Mindestens 105 % des Geldbudgets sind verbraucht“.
+- Neben dem Grund steht die Grenze, denn 100 % können genau das Budget sein oder etwas mehr.
+- Ein Statusbericht übernimmt die Ampel aller Regeln. Wer ihn schreibt, liest das dabei: Der Kunde sieht „Braucht Aufmerksamkeit“ oder „Kritisch“.
+- Solange eine Regel das Geldbudget zählt, ändert es nur, wer Verkaufswerte sehen darf.
 - **Warnung ab (%)** im Projekt zählt nur, solange weder die Firma noch das Projekt eine Regel für die Stunden hat.
 - Alle, die das Budget sehen dürfen, sehen dieselbe Ampel. Ein Grund zu Zahlen, die Sie nicht sehen dürfen, heißt „Eine Regel, die Sie nicht sehen dürfen“, und nur wer die Zahlen sehen darf, kann so eine Regel setzen.
 - Ein geschlossenes Projekt ist nie verspätet.

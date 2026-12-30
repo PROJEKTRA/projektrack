@@ -67,7 +67,7 @@ final class StatusReports
 
     /**
      * A row as a person without projects.budget.view on the project gets it (BL-124): the figures lack the hour
-     * budget and the health that follows from it. The health the author gave the report stays. Only what is shown
+     * budget, the health that follows from it, and whether other rules decided it. The health the author gave the report stays. Only what is shown
      * is cut: the sealed figures are not touched.
      *
      * @param  Row  $row
@@ -75,7 +75,7 @@ final class StatusReports
      */
     public static function withoutBudget(array $row): array
     {
-        unset($row['figures']['budget_minutes'], $row['figures']['health']);
+        unset($row['figures']['budget_minutes'], $row['figures']['health'], $row['figures']['health_by_rules']);
 
         return $row;
     }

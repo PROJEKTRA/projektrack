@@ -25,7 +25,10 @@ class HealthRuleController extends Controller
     private const array LIMIT = ['type' => ['integer', 'null']];
 
     /** Why a light is not green, for every answer that has one. */
-    public const array REASONS = ['type' => 'array', 'description' => 'Why the light is not green: every rule that made it so. "rule" is null for one you may not see.', 'items' => ['type' => 'object', 'required' => ['rule'], 'properties' => ['rule' => ['type' => ['string', 'null'], 'enum' => ['hours', 'budget', 'margin', 'milestones', 'packages', 'completion', null]], 'percent' => ['type' => 'integer'], 'name' => ['type' => 'string'], 'days' => ['type' => 'integer']]]];
+    public const array REASONS = ['type' => 'array', 'description' => 'Why the light is not green: every rule that made it so. "rule" is null for one you may not see.', 'items' => ['type' => 'object', 'required' => ['rule'], 'properties' => ['rule' => ['type' => ['string', 'null'], 'enum' => ['hours', 'budget', 'margin', 'milestones', 'packages', 'completion', null]], 'percent' => ['type' => 'integer', 'description' => 'Rounded.'], 'at_least' => ['type' => 'boolean', 'description' => 'Something has no value yet: it is this much or more.'], 'limit' => ['type' => 'integer', 'description' => 'The limit that was passed, in percent.'], 'side' => ['type' => 'string', 'enum' => ['from', 'above', 'below'], 'description' => 'On which side of the limit it is.'], 'name' => ['type' => 'string'], 'days' => ['type' => 'integer']]]];
+
+    /** What could not be counted for a light. */
+    public const array UNKNOWN = ['type' => 'array', 'description' => 'Rules that are on and could not be counted, or not in full, because something is missing. A budget of money that is already used too much is in the reasons as well. "no_income": the margin, because there is no income yet.', 'items' => ['type' => 'string', 'enum' => ['hours', 'budget', 'margin', 'milestones', 'packages', 'completion', HealthRules::NO_INCOME]]];
 
     private const array SCHEMA = ['type' => 'object', 'required' => ['rules'], 'properties' => ['rules' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['rule', 'may', 'mode', 'amber', 'red', 'inherited'], 'properties' => [
         'rule' => ['type' => 'string', 'enum' => ['hours', 'budget', 'margin', 'milestones', 'packages', 'completion']],

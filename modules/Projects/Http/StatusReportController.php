@@ -21,6 +21,8 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Crm\Contracts\CompanyDirectory;
+use Modules\Projects\Contracts\BookedTime;
+use Modules\Projects\Domain\HealthRules;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\StatusReport;
 use Modules\Projects\Domain\StatusReportDraft;
@@ -50,7 +52,7 @@ class StatusReportController extends Controller
     /** The addresses of the customer's contacts the page offers to whoever may send, at most. */
     private const int MAX_CONTACTS = 50;
 
-    public function index(Request $request, string $project, StatusReports $reports, CompanyDirectory $companies, Gateway $gateway): Response
+    public function index(Request $request, string $project, StatusReports $reports, CompanyDirectory $companies, Gateway $gateway, HealthRules $health, BookedTime $time): Response
     {
         $model = Project::query()->findOrFail($project);
         $user = $this->currentUser($request);
@@ -63,6 +65,8 @@ class StatusReportController extends Controller
         return Inertia::render('Projects::StatusReports', [
             'project' => $model->only(['id', 'name', 'number']),
             'reports' => $rows,
+            // For the author: what decides the light the report takes, and what is not counted in it.
+            'light' => $manage && $budget ? ['by_rules' => $health->wider($model), 'unknown' => $health->lights([$model], $time->minutesByProject([$model->id]), $user)[$model->id]['unknown']] : null,
             'can' => ['manage' => $manage, 'approve' => $user->can('projects.reports.approve', $model), 'send' => $send, 'budget' => $budget],
             // Whether a draft can get a suggestion of text: only whoever edits drafts, and only when there is one.
             'ai' => $manage && array_filter($rows, fn (array $r): bool => $r['status'] === 'draft') !== [] && $gateway->available($user, StatusReportDraft::USE),
