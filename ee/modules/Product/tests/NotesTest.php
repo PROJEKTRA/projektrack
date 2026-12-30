@@ -9,7 +9,6 @@ use App\Ai\Answer;
 use App\Ai\Gateway;
 use App\Models\AuditEntry;
 use App\Tenancy\TenantContext;
-
 use Inertia\Testing\AssertableInertia;
 use Laravel\Sanctum\Sanctum;
 use Modules\Product\Domain\ReleaseNote;
@@ -38,7 +37,7 @@ beforeEach(function () {
         return $task;
     };
     $this->page = fn (): array => $this->getJson('/api/v1'.$this->url)->assertOk()->json();
-    Sanctum::actingAs($this->selma, ['product:read', 'product:write']);
+    Sanctum::actingAs($this->selma, ['product:read', 'product:write', 'ai:write']);
 });
 
 it('makes a draft from finished tasks, without keys, without those for inside', function () {
@@ -113,4 +112,16 @@ it('makes sentences only where AI is switched on, and keeps none of them', funct
     $this->app->instance(Gateway::class, $gateway);
     $this->postJson("/api/v1{$this->url}/proposal", $ask)->assertOk()->assertExactJson(['text' => 'You find an order at once.']);
     expect(ReleaseNote::query()->count())->toBe(0);
+});
+
+it('gives an app a proposal only with the scope for AI', function () {
+    $gateway = Mockery::mock(Gateway::class);
+    $gateway->shouldReceive('available')->andReturn(true);
+    $gateway->shouldReceive('ask')->once()->andReturn(new Answer('01JD8QA2H6W4C8E0G2J4L6N8Q0', 'You find an order at once.'));
+    $this->app->instance(Gateway::class, $gateway);
+    $ask = ['text' => 'Search is faster', 'language' => 'en'];
+    Sanctum::actingAs($this->selma, ['product:read', 'product:write']);
+    $this->postJson("/api/v1{$this->url}/proposal", $ask)->assertForbidden();
+    Sanctum::actingAs($this->selma, ['product:write', 'ai:write']);
+    $this->postJson("/api/v1{$this->url}/proposal", $ask)->assertOk();
 });

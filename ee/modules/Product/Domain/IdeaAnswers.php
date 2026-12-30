@@ -62,6 +62,7 @@ final class IdeaAnswers
 
         return DB::transaction(function () use ($product, $idea, $state, $answer, $note, $to, $actor): array {
             $idea = Idea::query()->lockForUpdate()->findOrFail($idea->id);
+            $to = self::news($idea, $state, $answer, $to);
             $news = $idea->state !== $state || ($idea->answer !== $answer && $answer !== null);
             $changed = $idea->state !== $state || $idea->answer !== $answer;
             $idea->fill(['state' => $state, 'answer' => $answer, 'internal_note' => $note]);
@@ -81,6 +82,19 @@ final class IdeaAnswers
 
             return ['people' => count($people), 'mails' => count($to)];
         }, 3);
+    }
+
+    /**
+     * Who has this answer already as the last one does not get it again.
+     *
+     * @param  array<string, string>  $to
+     * @return array<string, string>
+     */
+    private static function news(Idea $idea, string $state, ?string $answer, array $to): array
+    {
+        $last = $to === [] ? [] : IdeaMail::query()->where('idea_id', $idea->id)->whereIn('status', ['queued', 'sent'])->oldest('id')->get()->keyBy('recipient')->all();
+
+        return array_filter($to, fn (string $email): bool => ! isset($last[$email]) || $last[$email]->state !== $state || $last[$email]->answer !== $answer, ARRAY_FILTER_USE_KEY);
     }
 
     /** @return list<array{to: string, state: string, at: string, status: string}> mails of an idea, the last first; for who may see customers */
