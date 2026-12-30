@@ -88,10 +88,34 @@ Such a report holds only projects in which you may make reports. If others have 
 <!-- help: Projects::Projects Projects::Project -->
 ## Watch the budget
 
-1. Open **Projects** and look at **Health**: **Good**, **Budget nearly used** or **Over budget**.
+1. Open **Projects** and look at **Health**: **Good**, **Budget nearly used** or **Over budget**. With other rules (see below) also **Needs attention** or **Critical**, with the reason beside it.
 2. Open a project to see the booked hours per work package.
 
 The box **Plan and actual** at the top of the project adds up its work packages: approved hours of the planned ones, percent complete, and what you may see of cost, income and margin. A work package shows **Against the plan** once it is done or above its plan, for example +4:00 h (+10%); before that it shows what is left. The hour budget of the project counts booked hours, that of a contract approved ones.
+
+<!-- help: Projects::HealthRules -->
+## Say when a project turns amber or red
+
+At first each project has one rule: amber from the share you set with **Warning from (%)**, red above the hour budget. Your company can add rules, and each project can have its own.
+
+1. For all projects: open **Projects** > **Health of projects** (for whoever manages the settings). For one project: open it and choose **Health rules**.
+2. Switch a rule **On** and give both limits. Amber comes first.
+3. Save. The light changes at once; approved status reports keep theirs.
+
+| Rule | What is counted | Example |
+|---|---|---|
+| Hours used | Booked hours of the hour budget | Amber from 80%, red above 100% |
+| Budget of money used | Approved hours and expenses passed on, of the budget of money | Amber from 80%, red above 100% |
+| Margin | What is left of the income after its cost | Amber below 20%, red below 10% |
+| Late milestones | The open milestone that is late the longest | Amber from 3 days, red from 10 |
+| Late work packages | The open work package whose end has passed the longest ago | Amber from 5 days, red from 15 |
+| Cost at completion | How far the expected cost is above the plan (Business, module **Controlling**) | Amber above 5%, red above 15% |
+
+- The worst rule counts, and under the light you read why, for example "Milestone Go-live is 4 days late".
+- When something is missing for a rule, for example the cost of an entry, it does not count and the page says so.
+- **Warning from (%)** in the project counts only while neither the company nor the project has a rule for the hours.
+- Everybody who may see the budget sees the same light. A reason about figures you may not see is called "A rule you may not see", and only who may see the figures can set such a rule.
+- With the late rules a closed project is never late.
 
 <!-- help: Controlling::EarnedValue -->
 ## See what a project will cost in the end

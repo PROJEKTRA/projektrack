@@ -88,10 +88,34 @@ Takav izvještaj sadrži samo projekte u kojima smijete praviti izvještaje. Ako
 <!-- help: Projects::Projects Projects::Project -->
 ## Pratite budžet
 
-1. Otvorite **Projekti** i pogledajte **Stanje**: **Dobro**, **Budžet skoro potrošen** ili **Preko budžeta**.
+1. Otvorite **Projekti** i pogledajte **Stanje**: **Dobro**, **Budžet skoro potrošen** ili **Preko budžeta**. Uz druga pravila (vidi dolje) i **Potrebna pažnja** ili **Kritično**, a pored toga piše razlog.
 2. Otvorite projekat da vidite knjižene sate po radnom paketu.
 
 Okvir **Plan i ostvarenje** na vrhu projekta sabira njegove radne pakete: odobrene sate od planiranih, procenat završenosti i ono što smijete vidjeti od troška, prihoda i marže. Radni paket pokazuje **Odstupanje od plana** tek kada je gotov ili iznad plana, na primjer +4:00 h (+10%); prije toga pokazuje koliko je preostalo. Budžet sati projekta računa unesene sate, a budžet ugovora odobrene.
+
+<!-- help: Projects::HealthRules -->
+## Odredite kada projekat postaje žut ili crven
+
+Na početku svaki projekat ima jedno pravilo: žuto od udjela koji postavite s **Upozorenje od (%)**, crveno iznad budžeta sati. Firma može dodati pravila, a svaki projekat može imati svoja.
+
+1. Za sve projekte: otvorite **Projekti** > **Stanje projekata** (za one koji upravljaju postavkama). Za jedan projekat: otvorite ga i izaberite **Pravila stanja**.
+2. Postavite pravilo na **Uključeno** i upišite obje granice. Žuto dolazi prvo.
+3. Sačuvajte. Svjetlo se mijenja odmah; odobreni izvještaji o stanju zadržavaju svoje.
+
+| Pravilo | Šta se računa | Primjer |
+|---|---|---|
+| Utrošeni sati | Knjiženi sati od budžeta sati | Žuto od 80%, crveno iznad 100% |
+| Utrošen novčani budžet | Odobreni sati i prefakturisani troškovi od novčanog budžeta | Žuto od 80%, crveno iznad 100% |
+| Marža | Šta ostaje od prihoda nakon troška | Žuto ispod 20%, crveno ispod 10% |
+| Prekretnice koje kasne | Otvorena prekretnica koja najduže kasni | Žuto od 3 dana, crveno od 10 |
+| Radni paketi koji kasne | Otvoren radni paket čiji je kraj najdavnije prošao | Žuto od 5 dana, crveno od 15 |
+| Trošak na kraju | Koliko je očekivani trošak iznad plana (Business, modul **Kontroling**) | Žuto iznad 5%, crveno iznad 15% |
+
+- Računa se najgore pravilo, a ispod svjetla piše zašto, na primjer „Prekretnica Go-live kasni 4 dana“.
+- Kada za neko pravilo nešto nedostaje, na primjer trošak jednog unosa, ono se ne računa i stranica to kaže.
+- **Upozorenje od (%)** u projektu važi samo dok ni firma ni projekat nemaju pravilo za sate.
+- Svi koji smiju vidjeti budžet vide isto svjetlo. Razlog o brojkama koje ne smijete vidjeti zove se „Pravilo koje ne smijete vidjeti“, a takvo pravilo može postaviti samo onaj ko te brojke smije vidjeti.
+- Zatvoren projekat nikad ne kasni.
 
 <!-- help: Controlling::EarnedValue -->
 ## Pogledajte koliko će projekat na kraju koštati

@@ -49,7 +49,7 @@ The glossary fixes product terms in English (string source language), Bosnian (d
 | Document language | Jezik dokumenata | Dokumentsprache | Language in which documents for a customer are generated, independent of the user's UI language. | `crm` |
 | Project | Projekat | Projekt | A piece of work for a customer with lead, period, billing model, budget and health indicator. | `projects` |
 | Project lead | Voditelj projekta | Projektleiter | Person responsible for planning, approvals and reporting of a project. | `projects` |
-| Health indicator | Pokazatelj stanja projekta | Projektampel | Traffic light showing project status from configurable rules. | `projects` |
+| Health indicator | Pokazatelj stanja projekta | Projektampel | Light of a project: green, amber or red. The worst of the rules of the company or of the project counts (S-1921): hours or money used, margin, late milestones or work packages, cost at completion. | `projects` |
 | Contract | Ugovor | Vertrag | Agreement under a project defining type, budget, term, rates and quotas. Several per project. | `contracts` |
 | Statement of work (SOW) | Opis obima radova (SOW) | Leistungsbeschreibung (SOW) | The contract document that defines scope, budget and rates of work. Modeled as a contract. | `contracts` |
 | Framework agreement | Okvirni ugovor | Rahmenvertrag | Contract type with call-offs drawn against agreed conditions. | `contracts` |

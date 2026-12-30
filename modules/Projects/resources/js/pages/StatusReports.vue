@@ -60,6 +60,8 @@ type Report = {
     figures: {
         as_of: string;
         health: Health;
+        /** Rules besides the hour budget may have decided it (S-1921). */
+        health_by_rules?: boolean;
         booked_minutes: number;
         approved_minutes: number;
         /** Hours of the period; reports approved before they existed lack them. */
@@ -447,7 +449,10 @@ function act(
                         <CircleDashed aria-hidden="true" />
                         {{ $t('projects:reports.status.draft') }}
                     </Badge>
-                    <HealthBadge :health="r.health" />
+                    <HealthBadge
+                        :health="r.health"
+                        :other="r.figures.health_by_rules === true"
+                    />
                 </div>
 
                 <div

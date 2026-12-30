@@ -13,7 +13,7 @@
 <table>
     <tr><td>{{ $t('projects:reports.pdf.period') }}</td><td>{{ $bidi($t('projects:reports.period', ['from' => $isolate($format->day($r['period_from'])), 'to' => $isolate($format->day($r['period_to']))])) }}</td></tr>
     <tr><td>{{ $t('projects:reports.version', ['version' => $r['version']]) }}</td><td>{{ $bidi($t('projects:reports.pdf.approved_on', ['date' => $isolate($format->date($approved_at))])) }}</td></tr>
-    <tr><td>{{ $t('projects:reports.field.health') }}</td><td>{{ $t('projects:health.'.$r['health']) }}</td></tr>
+    <tr><td>{{ $t('projects:reports.field.health') }}</td><td>{{ $t('projects:health.'.$r['health'].(($r['health'] !== 'green' && ($f['health_by_rules'] ?? false)) ? '_other' : '')) }}</td></tr>
 </table>
 @foreach (['highlights', 'risks', 'next_steps'] as $field)
     <h2>{{ $t('projects:reports.field.'.$field) }}</h2>

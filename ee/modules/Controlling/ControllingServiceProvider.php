@@ -20,11 +20,13 @@ use App\Tenancy\TenantContext;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\ServiceProvider;
+use Modules\Controlling\Domain\CompletionOfProjects;
 use Modules\Controlling\Domain\Dashboards;
 use Modules\Controlling\Domain\PersonalDashboards;
 use Modules\Controlling\Domain\QueuedReports;
 use Modules\Controlling\Domain\Schedules;
 use Modules\Controlling\Domain\SharedDashboards;
+use Modules\Projects\Contracts\CompletionCost;
 
 /** Forecasts and other figures for steering projects (S-1918) and dashboards of them (S-2048), Business edition. It counts from the figures of the core and keeps none itself. */
 class ControllingServiceProvider extends ServiceProvider
@@ -33,6 +35,7 @@ class ControllingServiceProvider extends ServiceProvider
     {
         $this->app->tag([PersonalDashboards::class], PersonalRecords::TAG);
         $this->app->tag([QueuedReports::class], QueuedMails::TAG);
+        $this->app->bind(CompletionCost::class, CompletionOfProjects::class);
     }
 
     public function boot(): void

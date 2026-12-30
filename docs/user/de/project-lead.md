@@ -89,10 +89,34 @@ Ein solcher Nachweis enthält nur Projekte, in denen Sie Nachweise erstellen dü
 <!-- help: Projects::Projects Projects::Project -->
 ## Budget beobachten
 
-1. Öffnen Sie **Projekte** und sehen Sie auf **Zustand**: **Gut**, **Budget fast verbraucht** oder **Über Budget**.
+1. Öffnen Sie **Projekte** und sehen Sie auf **Zustand**: **Gut**, **Budget fast verbraucht** oder **Budget überschritten**. Mit anderen Regeln (siehe unten) auch **Braucht Aufmerksamkeit** oder **Kritisch**, daneben steht der Grund.
 2. Öffnen Sie ein Projekt, um die gebuchten Stunden je Arbeitspaket zu sehen.
 
 Der Kasten **Plan und Ist** oben im Projekt zählt die Arbeitspakete zusammen: genehmigte Stunden von den geplanten, Fertigstellung in Prozent und, was Sie davon sehen dürfen, Kosten, Ertrag und Marge. Ein Arbeitspaket zeigt **Abweichung vom Plan**, sobald es fertig oder über dem Plan ist, zum Beispiel +4:00 h (+10%); vorher zeigt es, was übrig ist. Das Stundenbudget des Projekts zählt gebuchte Stunden, das eines Vertrags genehmigte.
+
+<!-- help: Projects::HealthRules -->
+## Festlegen, wann ein Projekt gelb oder rot wird
+
+Am Anfang hat jedes Projekt eine Regel: gelb ab dem Anteil, den Sie mit **Warnung ab (%)** angeben, rot über dem Stundenbudget. Ihre Firma kann Regeln hinzufügen, und jedes Projekt kann eigene haben.
+
+1. Für alle Projekte: Öffnen Sie **Projekte** > **Zustand der Projekte** (für alle, die Einstellungen verwalten). Für ein Projekt: Öffnen Sie es und wählen Sie **Zustandsregeln**.
+2. Stellen Sie eine Regel auf **Ein** und geben Sie beide Grenzen an. Gelb kommt zuerst.
+3. Speichern Sie. Die Ampel ändert sich sofort; genehmigte Statusberichte behalten ihre.
+
+| Regel | Was zählt | Beispiel |
+|---|---|---|
+| Verbrauchte Stunden | Gebuchte Stunden vom Stundenbudget | Gelb ab 80 %, rot über 100 % |
+| Verbrauchtes Geldbudget | Genehmigte Stunden und weiterberechnete Auslagen vom Geldbudget | Gelb ab 80 %, rot über 100 % |
+| Marge | Was vom Ertrag nach den Kosten bleibt | Gelb unter 20 %, rot unter 10 % |
+| Verspätete Meilensteine | Der offene Meilenstein, der am längsten verspätet ist | Gelb ab 3 Tagen, rot ab 10 |
+| Verspätete Arbeitspakete | Das offene Arbeitspaket, dessen Ende am längsten zurückliegt | Gelb ab 5 Tagen, rot ab 15 |
+| Kosten am Ende | Wie weit die erwarteten Kosten über dem Plan liegen (Business, Modul **Controlling**) | Gelb über 5 %, rot über 15 % |
+
+- Die schlechteste Regel zählt, und unter der Ampel steht warum, zum Beispiel „Meilenstein Go-live ist 4 Tage verspätet“.
+- Fehlt etwas für eine Regel, zum Beispiel die Kosten eines Eintrags, zählt sie nicht, und die Seite sagt es.
+- **Warnung ab (%)** im Projekt zählt nur, solange weder die Firma noch das Projekt eine Regel für die Stunden hat.
+- Alle, die das Budget sehen dürfen, sehen dieselbe Ampel. Ein Grund zu Zahlen, die Sie nicht sehen dürfen, heißt „Eine Regel, die Sie nicht sehen dürfen“, und nur wer die Zahlen sehen darf, kann so eine Regel setzen.
+- Ein geschlossenes Projekt ist nie verspätet.
 
 <!-- help: Controlling::EarnedValue -->
 ## Sehen, was ein Projekt am Ende kosten wird
