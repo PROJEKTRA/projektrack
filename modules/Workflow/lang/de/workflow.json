@@ -133,5 +133,6 @@
     "transition.decline": "Ablehnen",
     "template.change": "Änderung mit Genehmigung",
     "require.approval": "Eine Genehmigung",
-    "require.approval_off": "Eine Genehmigung (nicht eingeschaltet, niemand kann diesen Schritt machen)"
+    "require.approval_off": "Eine Genehmigung (nicht eingeschaltet, niemand kann diesen Schritt machen)",
+    "require.approval_help": "Um eine Genehmigung werden die Personen gebeten, die eine Regel unter Automatisierung nennt, in einer oder mehreren Stufen; nach dem letzten Ja geht der Vorgang von selbst weiter. „Nicht die Person, die den Schritt davor gemacht hat“ ist nur ein zweiter Blick: Jede andere Person darf den Schritt machen."
 }

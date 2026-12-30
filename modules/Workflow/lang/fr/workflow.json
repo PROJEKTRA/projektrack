@@ -133,5 +133,6 @@
     "transition.decline": "Refuser",
     "template.change": "Changement avec validation",
     "require.approval": "Une validation",
-    "require.approval_off": "Une validation (non activée, personne ne peut effectuer cette étape)"
+    "require.approval_off": "Une validation (non activée, personne ne peut effectuer cette étape)",
+    "require.approval_help": "Une validation est demandée aux personnes que désigne une règle dans Automatisation, en une ou plusieurs étapes ; après le dernier accord, la tâche avance d’elle-même. « Pas la personne qui a effectué l’étape précédente » n’est qu’un second regard : toute autre personne peut effectuer l’étape."
 }

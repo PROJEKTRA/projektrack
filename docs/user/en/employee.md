@@ -163,7 +163,7 @@ The IBAN is stored encrypted and only its last characters are shown.
 If the module **Tasks** is on, **Tasks** lists those of your projects. Choose **Me** under **Assignee** to see your own.
 
 1. Open a task. **Take it** makes an unassigned task yours.
-2. Choose the next step under **Status**, or drag the card on the **Board**. If something is missing, the page names it.
+2. Choose the next step under **Status**, or drag the card on the **Board**. If something is missing, the page names it. Some steps need an approval: choose **Ask for approval** there. Until it is given the task shows **Waiting for approval**; after the last yes it moves by itself.
 3. Write a comment. Type **@** and choose a name to tell a member of the project. Attach files under **Files**. A comment written by a rule says so beside the name and the time, for example: by the rule "Follow up".
 4. **Start timer** measures your time on the task, on its page or in the panel. **Stop and book** puts it on the task and in your timesheet. Only one timer runs: when you start it on another task, the time so far is booked first. Did you forget to stop it? Open **Timesheet** and enter when you stopped.
 

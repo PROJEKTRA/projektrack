@@ -478,12 +478,13 @@ final class ProSteps extends AutomationSource
 
     private function webhook(string $target, string $text, Happened $happened, User $as, bool $trial): Done
     {
-        abort_unless($this->sends($as, $this->projectOf($happened, $as)), 403);
+        $project = $this->projectOf($happened, $as);
+        abort_unless($this->sends($as, $project), 403);
         $connection = Connection::query()->where('direction', 'out')->find($target) ?? throw ValidationException::withMessages(['target' => __('automation:errors.choice')]);
         if (! $trial) {
             $answered = false;
             try {
-                $this->connections->send($connection, ['id' => (string) Str::ulid(), 'trigger' => $happened->trigger, 'item_id' => $happened->itemId, 'project_id' => $happened->projectId, 'text' => $text]);
+                $this->connections->send($connection, ['id' => (string) Str::ulid(), 'trigger' => $happened->trigger, 'item_id' => $happened->itemId, 'project_id' => $project, 'text' => $text]);
                 $answered = true;
             } finally {
                 // Also without a good answer the text may have arrived.

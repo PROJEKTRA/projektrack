@@ -163,7 +163,7 @@ IBAN se čuva šifrovan, a prikazuju se samo njegove posljednje znamenke.
 Ako je modul **Zadaci** uključen, **Zadaci** prikazuju zadatke vaših projekata. Pod **Izvršilac** izaberite **Ja** da vidite svoje.
 
 1. Otvorite zadatak. **Preuzmi** vam dodjeljuje zadatak koji niko nema.
-2. Izaberite sljedeći korak pod **Status** ili prevucite karticu na **Ploči**. Ako nešto nedostaje, stranica to navodi.
+2. Izaberite sljedeći korak pod **Status** ili prevucite karticu na **Ploči**. Ako nešto nedostaje, stranica to navodi. Neki koraci trebaju odobrenje: tamo izaberite **Zatraži odobrenje**. Dok ne stigne, zadatak pokazuje **Čeka odobrenje**; nakon posljednjeg odobrenja sam prelazi dalje.
 3. Napišite komentar. Upišite **@** i izaberite ime da obavijestite člana projekta. Datoteke dodajte pod **Datoteke**. Ako je komentar napisalo pravilo, to piše pored imena i vremena, na primjer: po pravilu „Podsjetnik“.
 4. **Pokreni štopericu** mjeri vaše vrijeme na zadatku, na njegovoj stranici ili u panelu. **Zaustavi i knjiži** upisuje ga na zadatak i u vaše radno vrijeme. Radi samo jedna štoperica: kad je pokrenete na drugom zadatku, dosadašnje vrijeme se prvo knjiži. Zaboravili ste je zaustaviti? Otvorite **Radno vrijeme** i unesite kada ste prestali.
 

@@ -663,7 +663,7 @@
     "errors.needs_approval": "Ovaj korak treba odobrenje. Zatražite ga na stranici zadatka.",
     "errors.approval_off": "Ovaj korak treba odobrenje, a odobrenja nisu uključena. Administrator uključuje Naprednu automatizaciju ili mijenja tok rada.",
     "errors.approval_late": "Odobreno, ali je zadatak u međuvremenu promijenio status ili je njegov tok rada izmijenjen. Ostaje gdje jeste.",
-    "toast.approval_asked": "Odobrenje je zatraženo. Zadatak prelazi sam nakon posljednjeg odobrenja.",
+    "toast.approval_asked": "Odobrenje je zatraženo. Nakon posljednjeg odobrenja zadatak sam prelazi dalje.",
     "ask_approval": "Zatraži odobrenje: {name}",
-    "ask_approval_hint": "Ovaj korak treba odobrenje. Nakon posljednjeg odobrenja zadatak prelazi sam."
+    "ask_approval_hint": "Ovaj korak treba odobrenje. Nakon posljednjeg odobrenja zadatak sam prelazi dalje."
 }

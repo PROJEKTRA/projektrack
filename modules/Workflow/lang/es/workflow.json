@@ -133,5 +133,6 @@
     "transition.decline": "Rechazar",
     "template.change": "Cambio con aprobación",
     "require.approval": "Una aprobación",
-    "require.approval_off": "Una aprobación (no activada, nadie puede dar este paso)"
+    "require.approval_off": "Una aprobación (no activada, nadie puede dar este paso)",
+    "require.approval_help": "La aprobación se pide a las personas que nombra una regla en Automatización, en una o varias etapas; tras el último sí la tarea avanza sola. «No la persona que dio el paso anterior» es solo una segunda mirada: cualquier otra persona puede dar el paso."
 }

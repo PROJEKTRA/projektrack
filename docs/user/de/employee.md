@@ -164,7 +164,7 @@ Die IBAN wird verschlüsselt gespeichert, angezeigt werden nur ihre letzten Zeic
 Ist das Modul **Vorgänge** eingeschaltet, listet **Vorgänge** die Ihrer Projekte auf. Wählen Sie unter **Zuständig** **Ich**, um Ihre eigenen zu sehen.
 
 1. Öffnen Sie einen Vorgang. **Übernehmen** weist Ihnen einen freien Vorgang zu.
-2. Wählen Sie unter **Status** den nächsten Schritt oder ziehen Sie die Karte auf dem **Board**. Fehlt etwas, nennt die Seite es.
+2. Wählen Sie unter **Status** den nächsten Schritt oder ziehen Sie die Karte auf dem **Board**. Fehlt etwas, nennt die Seite es. Manche Schritte brauchen eine Genehmigung: Wählen Sie dort **Genehmigung einholen**. Bis sie da ist, zeigt der Vorgang **Wartet auf Genehmigung**; nach dem letzten Ja geht er von selbst weiter.
 3. Schreiben Sie einen Kommentar. Tippen Sie **@** und wählen Sie einen Namen, um ein Projektmitglied zu benachrichtigen. Dateien hängen Sie unter **Dateien** an. Hat eine Regel den Kommentar geschrieben, steht das neben Name und Zeit, zum Beispiel: durch die Regel „Nachfassen“.
 4. **Timer starten** misst Ihre Zeit an der Aufgabe, auf ihrer Seite oder im Bereich an der Seite. **Stoppen und buchen** trägt sie an der Aufgabe und in Ihrem Stundenzettel ein. Es läuft nur ein Timer: Starten Sie ihn an einer anderen Aufgabe, wird die bisherige Zeit zuerst gebucht. Vergessen zu stoppen? Geben Sie im **Stundenzettel** ein, wann Sie aufgehört haben.
 

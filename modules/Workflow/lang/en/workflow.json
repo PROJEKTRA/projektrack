@@ -133,5 +133,6 @@
     "transition.decline": "Decline",
     "template.change": "Change with approval",
     "require.approval": "An approval",
-    "require.approval_off": "An approval (not switched on, nobody can take this step)"
+    "require.approval_off": "An approval (not switched on, nobody can take this step)",
+    "require.approval_help": "An approval is asked of the people a rule under Automation names, in one or more steps; after the last yes the task moves by itself. \"Not the person who took the step before\" is only a second look: any other person may take the step."
 }
