@@ -9,12 +9,12 @@ namespace Modules\Projects\Domain;
 
 use App\Notifications\AppNotice;
 
-/** The hours of a job role in a contract reached a threshold (S-1841). */
+/** The hours of a job role in a contract (S-1841), or of a whole contract for a month or quarter (S-1908), reached a threshold. */
 class RoleHoursReached extends AppNotice
 {
     public function __construct(
         private readonly string $contract,
-        private readonly string $role,
+        private readonly ?string $role,
         private readonly int $threshold,
         private readonly string $projectId,
         private readonly string $period,
@@ -29,13 +29,13 @@ class RoleHoursReached extends AppNotice
 
     public function message(): string
     {
-        return 'projects:notice.role_hours';
+        return $this->role === null ? 'projects:notice.contract_hours' : 'projects:notice.role_hours';
     }
 
     /** @return array<string, scalar> */
     public function arguments(): array
     {
-        return ['contract' => $this->contract, 'role' => $this->role, 'percent' => $this->threshold, 'period' => $this->period, 'from' => $this->from ?? '', 'to' => $this->to ?? ''];
+        return ['contract' => $this->contract, ...($this->role === null ? [] : ['role' => $this->role]), 'percent' => $this->threshold, 'period' => $this->period, 'from' => $this->from ?? '', 'to' => $this->to ?? ''];
     }
 
     public function url(): string

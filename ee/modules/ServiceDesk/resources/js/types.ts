@@ -120,6 +120,20 @@ export type Choices = {
 };
 
 /** A request with everything staff read of it. */
+export type ContractUse = {
+    contract: string;
+    periods:
+        | {
+              period: string;
+              minutes: number;
+              used_minutes: number;
+              waiting_minutes: number;
+              left_minutes: number;
+          }[]
+        | null;
+    ask: string | null;
+};
+
 export type RequestDetails = RequestRow & {
     company_id: string;
     answers: { label: string; value: string }[];
@@ -134,6 +148,8 @@ export type RequestDetails = RequestRow & {
     cover: { until: string; deputy: string } | null;
     channel: string;
     time: RequestTime;
+    /** Hours planned for its contract (S-1908); without the right only whom to ask once they are used up. */
+    hours: ContractUse | null;
     clocks: RequestClocks | null;
     /** Who of the team entered it for the customer. */
     entered_by: string | null;

@@ -1194,10 +1194,15 @@ const contractValues = computed(() =>
                         >
                             <template
                                 v-for="q in c.quotas"
-                                :key="q.job_role_id + q.period"
+                                :key="`${q.job_role_id}${q.period}`"
                             >
                                 <dt>
-                                    <bdi>{{ q.role }}</bdi> ·
+                                    <bdi>{{
+                                        q.job_role_id === null
+                                            ? $t('projects:quota.whole')
+                                            : q.role
+                                    }}</bdi>
+                                    ·
                                     {{ $t(`projects:quota.now_${q.period}`) }}
                                 </dt>
                                 <dd
@@ -1220,6 +1225,17 @@ const contractValues = computed(() =>
                                             },
                                         )
                                     }}
+                                    <span
+                                        v-if="q.waiting_minutes"
+                                        class="block"
+                                        >{{
+                                            $t('projects:quota.waiting', {
+                                                waiting: hours(
+                                                    q.waiting_minutes,
+                                                ),
+                                            })
+                                        }}</span
+                                    >
                                     <span v-if="q.part" class="block">{{
                                         $t('projects:quota.part')
                                     }}</span>
@@ -1227,11 +1243,7 @@ const contractValues = computed(() =>
                             </template>
                         </dl>
                         <Button
-                            v-if="
-                                form.can.contracts &&
-                                c.quotas &&
-                                jobRoles.length
-                            "
+                            v-if="form.can.contracts && c.quotas"
                             variant="link"
                             size="sm"
                             class="h-auto px-0"

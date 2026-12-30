@@ -174,6 +174,11 @@ function psrApproved(int $minutes, int $period = 0, int $open = 0): void
             return [];
         }
 
+        public function openByContract(array $contractIds, string $from, string $to): array
+        {
+            return [];
+        }
+
         public function approvedInPeriod(string $projectId, string $from, string $to): int
         {
             return $this->period;
@@ -290,6 +295,11 @@ it('shows live figures on a draft: time, plan and the milestones of the period o
         }
 
         public function byRole(array $contractIds, ?string $from, ?string $to): array
+        {
+            return [];
+        }
+
+        public function openByContract(array $contractIds, string $from, string $to): array
         {
             return [];
         }

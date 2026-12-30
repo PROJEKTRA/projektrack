@@ -12,6 +12,7 @@ use App\Models\StoredFile;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Crm\Contracts\CompanyDirectory;
+use Modules\Projects\Contracts\ContractHours;
 use Modules\Work\Contracts\Tasks;
 
 /**
@@ -28,7 +29,7 @@ final readonly class RequestReader
 
     public const string REPLY = 'servicedesk.reply_public';
 
-    public function __construct(private Tasks $tasks, private CompanyDirectory $companies, private Permissions $permissions, private Desk $desk, private History $history, private PortalAccounts $accounts, private Clocks $clocks, private Covers $covers) {}
+    public function __construct(private Tasks $tasks, private CompanyDirectory $companies, private Permissions $permissions, private Desk $desk, private History $history, private PortalAccounts $accounts, private Clocks $clocks, private Covers $covers, private Targets $targets, private ContractHours $hours) {}
 
     /** @return Builder<ServiceRequest> every request the person sees: all lists, numbers and ways from one to the next start here */
     public function seen(User $user): Builder
@@ -97,6 +98,7 @@ final readonly class RequestReader
             'company_id' => $request->company_id, 'contact_id' => $request->contact_id, 'channel' => $request->channel, 'entered_by' => People::names([$request->entered_by])[(string) $request->entered_by] ?? null, 'answers' => array_map(fn (array $a): array => ['label' => $a['label'], 'value' => $a['value']], $request->answers ?? []),
             'only_requester' => $request->only_requester, 'solved_at' => $request->solved_at?->toIso8601String(), 'said_solved_at' => $request->said_solved_at?->toIso8601String(), 'follows' => $this->follows($request, $user),
             'messages' => $this->messages($request), 'mails_stopped' => $address !== null && MailStops::silent($address, $request->id), 'history' => $this->history->of($request),
+            'hours' => $this->hours($task['work_package_id'] ?? null, $user),
             'time' => $this->tasks->time($task['id'] ?? null, $user), 'clocks' => $this->clocks->of($request),
             'steps' => $task === null ? [] : $this->tasks->steps($task['id'], $user),
             'staff_names' => $this->desk->settings()->staff_names, 'cover' => $this->cover($task['assignee_id'] ?? null),
@@ -108,6 +110,14 @@ final readonly class RequestReader
                 'attach' => $task !== null && $this->tasks->may($user, 'work.edit', $task['project_id']),
             ],
         ];
+    }
+
+    /** @return array{contract: string, periods: list<array<string, int|string|null>>|null, ask: string|null}|null hours of the contract the time of the request goes to, for staff only (S-1908) */
+    private function hours(?string $packageId, User $user): ?array
+    {
+        $contract = $this->targets->contractOf($packageId);
+
+        return $contract === null ? null : $this->hours->of($contract, $user);
     }
 
     /** @return array{until: string, deputy: string}|null who stands in for the person who has it; only until when, never why (S-1914) */

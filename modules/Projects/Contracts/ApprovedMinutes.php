@@ -32,6 +32,15 @@ interface ApprovedMinutes
     public function byRole(array $contractIds, ?string $from, ?string $to): array;
 
     /**
+     * Minutes booked on contracts on the days from $from to $to (Y-m-d), both included, that are not approved yet:
+     * drafts, submitted and returned ones, before rounding.
+     *
+     * @param  list<string>  $contractIds
+     * @return array<string, int> contract id => minutes
+     */
+    public function openByContract(array $contractIds, string $from, string $to): array;
+
+    /**
      * Approved minutes of one project on the days from $from to $to (Y-m-d), both included: the sum of
      * byWorkPackage() restricted by the work date. A correction carries the day of the entry it corrects.
      */
