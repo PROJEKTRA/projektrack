@@ -194,7 +194,7 @@ final class Backups
     public function tables(): array
     {
         $needs = [];
-        foreach (Schema::getTableListing($this->connection()->getDriverName() === 'sqlite' ? null : $this->connection()->getDatabaseName(), false) as $table) {
+        foreach (Schema::getTableListing(Schema::getCurrentSchemaListing(), false) as $table) {
             if ($table !== 'migrations' && ! in_array($table, self::SKIP, true)) {
                 $needs[$table] = array_values(array_unique(array_filter(array_map(fn (array $k): string => $k['foreign_table'], Schema::getForeignKeys($table)), fn (string $t): bool => $t !== $table)));
             }

@@ -200,10 +200,13 @@ final class IssueTimes
         $tasks = [$issue->id, ...$parts, ...Issue::query()->withTrashed()->whereIn('parent_id', $parts)->pluck('id')];
         foreach (IssueTime::query()->whereIn('issue_id', $tasks)->get() as $time) {
             $user = User::query()->find($time->user_id);
+            if ($user === null) {
+                continue;
+            }
             $rest = $time->note === null ? '' : "; {$time->note}";
             $words = [["{$key}: {$old}{$rest}", "{$key}: {$new}{$rest}"], ...($label === null ? [] : [["{$label}: {$old}{$rest}", "{$label}{$rest}"]])];
             try {
-                foreach ($user === null ? [] : $words as [$from, $to]) {
+                foreach ($words as [$from, $to]) {
                     app(TimeBooking::class)->reword($user, $time->time_entry_id, [$from], $to, true);
                 }
             } catch (ModelNotFoundException|ValidationException) {
