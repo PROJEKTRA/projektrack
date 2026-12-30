@@ -47,15 +47,10 @@ final readonly class RatingReport
     {
         $cells = $this->cells($user, $from, $to, $companyId, $kindId);
         [$companies, $kinds] = $this->names($cells);
-        $sort = function (array $rows): array {
-            usort($rows, fn (array $a, array $b): int => mb_strtolower($a['name']) <=> mb_strtolower($b['name']));
-
-            return $rows;
-        };
 
         return [
-            'total' => self::figure($cells), 'months' => $sort(self::rows($cells, 'month')),
-            'customers' => $sort(self::rows($cells, 'company_id', $companies)), 'kinds' => $sort(self::rows($cells, 'kind_id', $kinds)),
+            'total' => self::figure($cells), 'months' => self::rows($cells, 'month'),
+            'customers' => self::rows($cells, 'company_id', $companies), 'kinds' => self::rows($cells, 'kind_id', $kinds),
             'answers' => $this->answers($user, $from, $to, $companyId, $kindId),
         ];
     }
@@ -157,7 +152,7 @@ final readonly class RatingReport
      * @param  list<Cell>  $cells
      * @param  'month'|'company_id'|'kind_id'  $by
      * @param  array<string, string>|null  $names  null when the value names itself
-     * @return list<Row>
+     * @return list<Row> by name
      */
     private static function rows(array $cells, string $by, ?array $names = null): array
     {
@@ -169,6 +164,7 @@ final readonly class RatingReport
         foreach ($groups as $id => $of) {
             $rows[] = ['id' => (string) $id, 'name' => $names === null ? (string) $id : $names[$id] ?? '', ...self::figure($of)];
         }
+        usort($rows, fn (array $a, array $b): int => mb_strtolower($a['name']) <=> mb_strtolower($b['name']));
 
         return $rows;
     }

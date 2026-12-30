@@ -65,7 +65,11 @@ function stop(what: string, here: string): void {
             }"
         />
         <p v-else role="status" data-test="said">{{ words[rating.state] }}</p>
-        <Button v-if="rating.state === 'thanks'" as-child variant="outline"
+        <Button
+            v-if="rating.state === 'thanks'"
+            as-child
+            variant="outline"
+            class="me-4"
             ><a :href="here">{{ words.again }}</a></Button
         >
         <Button
