@@ -81,7 +81,7 @@ Kontakt klijenta pita šta o njemu čuvate ili želi da ga uklonite? Tražite po
 2. Izaberite **Preuzmi datoteku** za ZIP s po jednom čitljivom datotekom za svako područje. Dajte ga samo toj osobi.
 3. Izaberite **Ukloni trajno** i potvrdite. Ovdje se kod traži svaki put.
 
-- Šta se uklanja: kontakt kod klijenata, te adresa na linkovima, izvještajima o statusu i ponudama iz kojih nije bilo ništa. Iz ponude nije bilo ništa kad nijedna verzija nije prihvaćena, a sve su odbijene ili istekle prije više od 90 dana. Otvoreni linkovi za tu adresu prestaju važiti.
+- Šta se uklanja: kontakt kod klijenata, te adresa na linkovima, izvještajima o statusu i ponudama iz kojih nije bilo ništa. Iz ponude nije bilo ništa kad nijedna verzija nije prihvaćena, a sve su odbijene ili istekle prije više od 90 dana. Otvoreni linkovi za tu adresu prestaju važiti. U automatizaciji se adresa i puno ime uklanjaju iz dnevnika pravila, iz pitanja za odobrenje i iz onoga što se čuva za isprobavanje pravila; pravilo koje još čeka s tim imenom stane.
 - Šta ostaje kao dokaz: kome su poslane fakture, opomene i otvorene ili prihvaćene ponude, s njihovim linkovima, od koga je traženo odobrenje i šta je potpisano.
 - Iz portala za klijente uklanjaju se i nalog, poruke, odgovori i datoteke te osobe, te adresa na e-mailovima. Zahtjevi ostaju pod svojim brojem, s oznakom "Bivši kontakt" i evidentiranim vremenom. Odgovori vašeg tima, bilješke i tekstovi uz evidentirano vrijeme ostaju, kao i datoteke koje je neko kopirao u zadatak.
 - Prije uklanjanja stranica vas upozori kad bi klijent ostao bez ikoga ko prima fakture, kad je privatna osoba i sama klijent i kad adresu koristi neko iz vaše firme. Korisnički račun osobe iz vaše firme se ne dira. Za portal navodi zahtjeve koji su još otvoreni i odgovore u kojima stoji ime: pročitajte ih i po potrebi uklonite tekst.
@@ -326,7 +326,7 @@ Pravilo smije ono što smije njegov vlasnik. Kad ta osoba ode, pravilo stane. Uz
 
 Takvim računom se niko ne može prijaviti. Nema lozinku, adresu ni token, ne treba licencu i nema ga ni na jednom spisku ljudi. Nikad ga niko ne pita za odobrenje. Poruka za **Vlasnik pravila** tada ne stiže nikome i korak ne uspije: umjesto toga izaberite ljude. Historija zadatka navodi račun i pravilo.
 
-Ko takvo pravilo mijenja ili uključuje, treba pravo **Koristiti i uređivati servisne račune** i sva prava koja račun ima. Isključiti ga može svako ko uređuje pravila firme. Kad korak ne uspije ili se račun više ne može koristiti, obavijest dobijaju svi administratori, jer nema vlasnika. Pravilo bez upotrebljivog računa miruje dok ne postavite da radi kao osoba ili kao drugi račun.
+Ko takvo pravilo mijenja ili uključuje, treba pravo **Koristiti i uređivati servisne račune** i sva prava koja račun ima. Isključiti ga može svako ko uređuje pravila firme. Povezana aplikacija ga može samo isključiti. Kad korak ne uspije ili se račun više ne može koristiti, obavijest dobijaju svi administratori, jer nema vlasnika. Pravilo bez upotrebljivog računa miruje dok ne postavite da radi kao osoba ili kao drugi račun.
 
 Firma može imati pet računa. Pravljenje, izmjena i brisanje, kao i postavljanje pravila da radi kao račun, svaki put traže vašu lozinku i upisuju se u revizijski zapisnik. Povezane aplikacije to ne mogu. S nadogradnjom na 0.33 administratori jednom dobijaju novo pravo.
 
