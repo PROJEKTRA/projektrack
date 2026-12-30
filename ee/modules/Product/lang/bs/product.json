@@ -506,7 +506,7 @@
     "time.sprints": "{needed, plural, one {Treba oko # sprint} few {Treba oko # sprinta} other {Treba oko # sprintova}}, {left, plural, =0 {do {day} nema više nijednog} one {do {day} ostaje #} few {do {day} ostaju #} other {do {day} ostaje #}}.",
     "portal.nav": "Ideje",
     "portal.title": "Ideje",
-    "portal.what": "Ideja je želja: nešto što biste voljeli da proizvod jednom može. Ako nešto ne radi ili vam pomoć treba sada, pošaljite zahtjev.",
+    "portal.what": "Ideja je želja: nešto što biste voljeli da proizvod jednom može. Kad nešto ne radi ili vam pomoć treba sada, to je zahtjev.",
     "portal.new_request": "Pošaljite zahtjev",
     "portal.write": "Napišite ideju",
     "portal.empty": "Još nema ideja. Napišite prvu.",
@@ -562,5 +562,6 @@
     "customers.unmark": "Više ne prikazuj",
     "customers.mark_hint": "Svi klijenti u portalu čitaju ovaj naslov, stanje i odgovor i mogu glasati. Ne vide ni tekst, ni datoteke, ni ko je tražio.",
     "customers.check": "Ovo čitaju. Ima li u tome ime koje nije za druge?",
-    "field.outside_title": "Naslov za van"
+    "field.outside_title": "Naslov za van",
+    "idea.untitled": "ne može se obavijestiti: ideja je drugog klijenta i nema naslov za van"
 }

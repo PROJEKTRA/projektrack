@@ -32,14 +32,14 @@ final class ContactIdeas implements ContactRecords
         foreach ($this->of(IdeaRequest::class, $email) as $request) {
             $idea = Idea::query()->find($request->idea_id);
             if ($idea !== null) {
-                $rows[] = ['title' => $idea->title, 'state' => $idea->state];
+                $rows[] = ['title' => $idea->titleFor($request->company_id, false), 'state' => $idea->state];
             }
         }
 
         $answers = OneAddress::rows(IdeaMail::query(), 'recipient', $email);
         $titles = Idea::query()->whereIn('id', $answers->pluck('idea_id'))->pluck('title', 'id');
 
-        return ['asked_for' => $rows, 'answers' => array_values($answers->map(fn (IdeaMail $m): array => ['title' => $titles->get($m->idea_id), 'state' => $m->state, 'answer' => $m->answer, 'at' => $m->created_at->toIso8601ZuluString()])->all())];
+        return ['asked_for' => $rows, 'answers' => array_values($answers->map(fn (IdeaMail $m): array => ['title' => $m->title ?? $titles->get($m->idea_id), 'state' => $m->state, 'answer' => $m->answer, 'at' => $m->created_at->toIso8601ZuluString()])->all())];
     }
 
     public function forget(string $email): void

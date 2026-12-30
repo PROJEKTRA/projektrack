@@ -54453,6 +54453,10 @@
                                                     "ended": {
                                                         "type": "boolean",
                                                         "description": "The company ended the access to the portal."
+                                                    },
+                                                    "untitled": {
+                                                        "type": "boolean",
+                                                        "description": "The idea is of another customer and has no title for outside, so there is nothing to call it by."
                                                     }
                                                 }
                                             }

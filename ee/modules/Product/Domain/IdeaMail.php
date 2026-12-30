@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $id
  * @property string $idea_id
  * @property string $recipient
+ * @property string|null $title as the contact may read it (S-2071)
  * @property string $locale
  * @property string $state
  * @property string|null $answer
@@ -26,7 +27,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $actor_id
  * @property CarbonInterface $created_at
  */
-#[Fillable(['idea_id', 'recipient', 'locale', 'state', 'answer', 'status', 'actor_id'])]
+#[Fillable(['idea_id', 'recipient', 'title', 'locale', 'state', 'answer', 'status', 'actor_id'])]
 class IdeaMail extends Model
 {
     use BelongsToTenant, HasUlids;

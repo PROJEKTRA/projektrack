@@ -37,6 +37,8 @@ type Audience = {
         /** Voted in the portal and did not ask. */
         voted: boolean;
         ended: boolean;
+        /** Of another customer, and without a title for outside. */
+        untitled: boolean;
     }[];
 };
 
@@ -222,9 +224,11 @@ function save(): void {
                             <span class="block text-muted-foreground">{{
                                 c.ended
                                     ? $t('product:idea.ended')
-                                    : c.reachable
-                                      ? $t('product:idea.by_mail')
-                                      : $t('product:idea.no_address')
+                                    : c.untitled
+                                      ? $t('product:idea.untitled')
+                                      : c.reachable
+                                        ? $t('product:idea.by_mail')
+                                        : $t('product:idea.no_address')
                             }}</span></label
                         >
                     </li>

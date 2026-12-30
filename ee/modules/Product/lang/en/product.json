@@ -506,7 +506,7 @@
     "time.sprints": "{needed, plural, one {About # sprint is needed} other {About # sprints are needed}}, {left, plural, =0 {none is left until {day}} one {# is left until {day}} other {# are left until {day}}}.",
     "portal.nav": "Ideas",
     "portal.title": "Ideas",
-    "portal.what": "An idea is a wish: something you would like a product to do one day. If something does not work or you need help now, send a request instead.",
+    "portal.what": "An idea is a wish: something you would like a product to do one day. When something does not work or you need help now, that is a request.",
     "portal.new_request": "Send a request",
     "portal.write": "Write an idea",
     "portal.empty": "There are no ideas yet. Write the first one.",
@@ -562,5 +562,6 @@
     "customers.unmark": "Do not show any more",
     "customers.mark_hint": "All customers in the portal read this title, the state and the answer, and can vote. They see neither text, files nor who asked.",
     "customers.check": "This is what they read. Is there a name in it that is not for others?",
-    "field.outside_title": "Title for outside"
+    "field.outside_title": "Title for outside",
+    "idea.untitled": "cannot be told: the idea is of another customer and has no title for outside"
 }

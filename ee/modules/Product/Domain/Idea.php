@@ -46,6 +46,15 @@ class Idea extends Model
         return $this->outside || $this->company_id !== null;
     }
 
+    /**
+     * The title a customer may read: the inner one is for the customer who sent the idea, or whom the team named on its
+     * own; everybody else knows only the one for outside. Null when there is none.
+     */
+    public function titleFor(?string $companyId, bool $voted): ?string
+    {
+        return $this->company_id === $companyId || ($this->company_id === null && ! $voted) ? $this->title : $this->outside_title;
+    }
+
     protected function casts(): array
     {
         return ['outside' => 'boolean'];

@@ -8,7 +8,6 @@ import { watch } from 'vue';
 import IdeaOutsideController from '@/actions/Modules/Product/Http/IdeaOutsideController';
 import FormDialog from '@/components/FormDialog.vue';
 import InputError from '@/components/InputError.vue';
-import { Checkbox } from '@/components/ui/checkbox';
 import type { Errors } from '../types';
 
 /** Whether customers send ideas for the product in the portal, and what they see (S-2071). */
@@ -46,12 +45,14 @@ function save(): void {
         :processing="form.processing"
         @submit="save"
     >
-        <label class="flex items-start gap-2 text-sm sm:col-span-2"
-            ><Checkbox
-                :model-value="form.open"
+        <label
+            class="flex items-start gap-2 text-sm sm:col-span-2 pointer-coarse:min-h-10"
+            ><input
+                v-model="form.open"
+                type="checkbox"
+                class="mt-0.5 size-4 shrink-0"
                 :disabled="!active && !now.open"
                 data-test="portal-open"
-                @update:model-value="form.open = $event === true"
             /><span
                 >{{ $t('product:customers.open') }}
                 <span class="block text-muted-foreground">{{
@@ -59,11 +60,13 @@ function save(): void {
                 }}</span></span
             ></label
         >
-        <label class="flex items-start gap-2 text-sm sm:col-span-2"
-            ><Checkbox
-                :model-value="form.votes"
+        <label
+            class="flex items-start gap-2 text-sm sm:col-span-2 pointer-coarse:min-h-10"
+            ><input
+                v-model="form.votes"
+                type="checkbox"
+                class="mt-0.5 size-4 shrink-0"
                 :disabled="!form.open"
-                @update:model-value="form.votes = $event === true"
             />{{ $t('product:customers.votes') }}</label
         >
         <InputError

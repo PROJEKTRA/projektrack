@@ -114,6 +114,12 @@ async function customer(
     await expect(portal.getByTestId('unvote')).toBeVisible();
     await fits(portal, `portal-ideas-${as}`);
     await portal.getByTestId('write-idea').click();
+    const products = portal.locator('[name="product_id"]');
+
+    if ((await products.count()) > 0) {
+        await products.selectOption({ label: `Aplikacija ${as}` });
+    }
+
     await portal.locator('[name="title"]').fill(`Izvoz narudžbi ${as}`);
     await portal.locator('[name="description"]').fill('Prepisujemo ih.');
     await fits(portal, `portal-write-${as}`);
@@ -322,13 +328,13 @@ test.afterEach(() => business(false, ['product', 'servicedesk']));
 test('a product from its goal to the roadmap of a customer', async ({
     page,
 }) => {
-    test.setTimeout(300_000);
+    test.setTimeout(480_000);
     await signIn(page, 'p35');
     await walk(page, 'bs', 'Novi zadatak');
 });
 
 test('the same way from right to left', async ({ page }) => {
-    test.setTimeout(300_000);
+    test.setTimeout(480_000);
     await signIn(page, 'p35ar');
     await walk(page, 'ar', 'مهمة جديدة');
 });

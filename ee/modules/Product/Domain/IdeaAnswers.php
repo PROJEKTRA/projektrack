@@ -25,7 +25,7 @@ use Modules\ServiceDesk\Contracts\PortalCustomers;
  * What becomes of an idea, and who hears of it (S-2072). Two texts with two names: the answer everybody who asked
  * reads, and the internal note that stays with those who decide. The caller checks the permissions.
  *
- * @phpstan-type Contact array{id: string, name: string, company: string, reachable: bool, voted: bool, ended: bool}
+ * @phpstan-type Contact array{id: string, name: string, company: string, reachable: bool, voted: bool, ended: bool, untitled: bool}
  */
 final class IdeaAnswers
 {
@@ -45,7 +45,7 @@ final class IdeaAnswers
         }
         $contacts = [];
         foreach ($this->asking($idea) as $id => $contact) {
-            $contacts[] = ['id' => (string) $id, 'name' => $contact['name'], 'company' => $contact['company'], 'reachable' => $contact['email'] !== null && ! $contact['ended'], 'voted' => $contact['voted'], 'ended' => $contact['ended']];
+            $contacts[] = ['id' => (string) $id, 'name' => $contact['name'], 'company' => $contact['company'], 'reachable' => $contact['email'] !== null && ! $contact['ended'] && $contact['title'] !== null, 'voted' => $contact['voted'], 'ended' => $contact['ended'], 'untitled' => $contact['title'] === null];
         }
 
         return ['people' => $people, 'contacts' => $contacts];
@@ -77,8 +77,8 @@ final class IdeaAnswers
             if ($people !== []) {
                 TellOfIdea::dispatch($this->context->id(), $people, $idea->id, $state, $actor->name);
             }
-            foreach ($to as $email => $locale) {
-                $mail = IdeaMail::query()->create(['idea_id' => $idea->id, 'recipient' => $email, 'locale' => $locale, 'state' => $state, 'answer' => $answer, 'actor_id' => $actor->id]);
+            foreach ($to as $email => $how) {
+                $mail = IdeaMail::query()->create(['idea_id' => $idea->id, 'recipient' => $email, 'title' => $how['title'], 'locale' => $how['locale'], 'state' => $state, 'answer' => $answer, 'actor_id' => $actor->id]);
                 SendIdeaMail::dispatch($this->context->id(), $mail->id);
             }
 
@@ -89,8 +89,8 @@ final class IdeaAnswers
     /**
      * Who has this answer already as the last one does not get it again.
      *
-     * @param  array<string, string>  $to
-     * @return array<string, string>
+     * @param  array<string, array{title: string, locale: string}>  $to
+     * @return array<string, array{title: string, locale: string}>
      */
     private static function news(Idea $idea, string $state, ?string $answer, array $to): array
     {
@@ -113,7 +113,7 @@ final class IdeaAnswers
         return Lists::strings(User::query()->whereIn('id', $ids)->whereNull('deactivated_at')->where('user_type', '!=', UserType::Portal)->pluck('id'));
     }
 
-    /** @return array<string, array{name: string, company: string, company_id: string, email: string|null, voted: bool, ended: bool}> contacts who asked, then those who voted in the portal, each once */
+    /** @return array<string, array{name: string, company: string, company_id: string, email: string|null, voted: bool, ended: bool, title: string|null}> contacts who asked, then those who voted in the portal, each once */
     private function asking(Idea $idea): array
     {
         $found = [];
@@ -121,10 +121,15 @@ final class IdeaAnswers
         $all = [...$requests->all(), ...Ideas::voters($idea, $requests)];
         $companies = $this->companies->names(Lists::strings(array_unique(array_map(fn (IdeaRequest|IdeaVote $r): ?string => $r->company_id, $all))));
         foreach ($all as $request) {
+            $voted = $request instanceof IdeaVote;
+            // Whoever knew it only while it was shown to all hears nothing of it afterwards.
+            if ($voted && ! $idea->outside && $request->company_id !== $idea->company_id) {
+                continue;
+            }
             $contact = $request->contact_id === null ? null : $this->contacts->find($request->contact_id);
             if ($contact !== null) {
                 $company = (string) $request->company_id;
-                $found[$contact['id']] = ['name' => $contact['name'], 'company' => $companies[$company] ?? '', 'company_id' => $company, 'email' => $contact['email'], 'voted' => $request instanceof IdeaVote, 'ended' => $this->portal->ended($company, $contact['id'])];
+                $found[$contact['id']] = ['name' => $contact['name'], 'company' => $companies[$company] ?? '', 'company_id' => $company, 'email' => $contact['email'], 'voted' => $voted, 'title' => $idea->titleFor($company, $voted), 'ended' => $this->portal->ended($company, $contact['id'])];
             }
         }
 
@@ -133,7 +138,7 @@ final class IdeaAnswers
 
     /**
      * @param  list<string>  $contactIds
-     * @return array<string, string> address => language of its customer; an address of two contacts once
+     * @return array<string, array{title: string, locale: string}> by address: the title they may read and the language of the customer; an address of two contacts once
      */
     private function addresses(Idea $idea, array $contactIds, User $actor): array
     {
@@ -145,10 +150,13 @@ final class IdeaAnswers
         $to = [];
         foreach ($contactIds as $id) {
             $contact = $asking[$id] ?? null;
-            if ($contact === null || $contact['email'] === null || $contact['ended']) {
+            if ($contact === null || $contact['email'] === null || $contact['ended'] || $contact['title'] === null) {
                 throw ValidationException::withMessages(['contacts' => __('product:errors.contacts')]);
             }
-            $to[$contact['email']] = $this->languages->official($this->companies->billing($contact['company_id'], Access::today())['document_locale'] ?? null);
+            // Two contacts with one address, at two customers: the title for outside.
+            if (! isset($to[$contact['email']]) || $contact['title'] !== $idea->title) {
+                $to[$contact['email']] = ['title' => $contact['title'], 'locale' => $this->languages->official($this->companies->billing($contact['company_id'], Access::today())['document_locale'] ?? null)];
+            }
         }
         $this->sharing->ensure(array_map(strval(...), array_keys($to)), 'idea_answer', $actor, 'contacts');
         $this->limit->ensureMails('contacts', count($to));

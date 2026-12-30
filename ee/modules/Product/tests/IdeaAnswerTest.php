@@ -48,7 +48,7 @@ beforeEach(function () {
 
 it('shows who is told and tells each of them once, in their language', function () {
     ($this->as)($this->lena);
-    $this->getJson("{$this->url}/audience")->assertOk()->assertExactJson(['people' => ['Emir', 'Selma'], 'contacts' => [['id' => $this->weber->id, 'name' => 'Eva Weber', 'company' => 'Muster GmbH', 'reachable' => true, 'voted' => false, 'ended' => false]]]);
+    $this->getJson("{$this->url}/audience")->assertOk()->assertExactJson(['people' => ['Emir', 'Selma'], 'contacts' => [['id' => $this->weber->id, 'name' => 'Eva Weber', 'company' => 'Muster GmbH', 'reachable' => true, 'voted' => false, 'ended' => false, 'untitled' => false]]]);
     $this->putJson("{$this->url}/state", ['state' => 'planned', 'answer' => "Comes in the *second* quarter\nWe tell you", 'contacts' => [$this->weber->id]])->assertOk()->assertJson(['people' => 2, 'mails' => 1]);
     Notification::assertSentTo($this->emir, IdeaNotice::class);
     Notification::assertSentTo($this->selma, IdeaNotice::class);

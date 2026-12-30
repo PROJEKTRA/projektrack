@@ -30,10 +30,13 @@ return new class extends Migration
             $table->ulid('company_id')->nullable();
             $table->ulid('contact_id')->nullable();
         });
+        // Not everybody who gets an answer may read the title the idea has inside.
+        Schema::table('product_idea_mails', fn (Blueprint $table) => $table->string('title', 200)->nullable());
     }
 
     public function down(): void
     {
+        Schema::table('product_idea_mails', fn (Blueprint $table) => $table->dropColumn('title'));
         Schema::table('product_idea_votes', fn (Blueprint $table) => $table->dropColumn(['company_id', 'contact_id']));
         Schema::table('product_ideas', function (Blueprint $table): void {
             $table->dropIndex(['tenant_id', 'company_id']);

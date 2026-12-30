@@ -194,13 +194,9 @@ const choice = (from: Named[]) => [
                     $t(`product:portal.state.${i.state}`)
                 }}</Badge>
             </div>
-            <p
-                v-if="i.answer"
-                class="line-clamp-2 border-s-2 border-primary ps-3 text-sm"
-                dir="auto"
-            >
-                {{ i.answer }}
-            </p>
+            <div v-if="i.answer" class="border-s-2 border-primary ps-3 text-sm">
+                <p class="line-clamp-2" dir="auto">{{ i.answer }}</p>
+            </div>
             <PortalVote :idea="i" />
         </li>
     </ul>

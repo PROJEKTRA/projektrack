@@ -13,6 +13,7 @@ use App\Privacy\ContactRecords;
 use App\Privacy\PersonalRecords;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -170,13 +171,29 @@ it('keeps ideas and votes when the account ends, and mails the contact no more',
     expect(IdeaVote::query()->sole()->company_id)->toBe($this->demo);
 });
 
-it('offers a contact who voted for the mail without choosing them', function () {
+it('offers a contact who voted for the mail without choosing them, and never mails them the words of another customer', function () {
     $idea = ($this->sent)($this->lena);
-    ($this->mark)($idea, 'Export');
+    ($this->mark)($idea, 'Export for everybody');
     $this->actingAs($this->tarik)->post("/portal/ideas/{$idea->id}/vote");
     $this->actingAs($this->selma)->getJson(($this->address)($idea).'/audience')->assertJsonCount(2, 'contacts')->assertJsonPath('contacts.1.id', $this->tarikCard->id)->assertJsonPath('contacts.1.voted', true);
     $this->put(($this->address)($idea).'/state', ['state' => 'planned', 'contacts' => [$this->tarikCard->id]])->assertSessionHasNoErrors();
     Notification::assertSentOnDemandTimes(AnswerMail::class, 1);
+    Notification::assertSentOnDemand(AnswerMail::class, function (AnswerMail $mail, array $channels, AnonymousNotifiable $to): bool {
+        $message = $mail->toMail($to);
+        expect($to->routes['mail'])->toBe('tarik@example.com')->and($message->subject)->toContain('Export for everybody')->and($message->subject.implode(' ', $message->introLines))->not->toContain('orders as a table');
+
+        return true;
+    });
+    // What he is handed out about himself does not hold them either, and Lena reads her own.
+    $of = fn (string $tag, string $class) => collect(app()->tagged($tag))->sole(fn ($r): bool => $r instanceof $class);
+    expect(json_encode([$of(PersonalRecords::TAG, PersonalIdeas::class)->export($this->tarik), $of(ContactRecords::TAG, ContactIdeas::class)->export('tarik@example.com')]))->toContain('Export for everybody')->not->toContain('orders as a table')
+        ->and($of(ContactRecords::TAG, ContactIdeas::class)->export('lena@example.com')['asked_for'][0]['title'])->toBe('Export of orders as a table');
+    // Not shown any more, he is not offered; named by the team, he cannot be written to without a title for him.
+    $idea->refresh()->update(['outside' => false]);
+    $this->getJson(($this->address)($idea).'/audience')->assertJsonCount(1, 'contacts');
+    $idea->update(['outside_title' => null]);
+    app(Ideas::class)->ask($idea, $this->muster, $this->tarikCard->id, $this->selma);
+    $this->getJson(($this->address)($idea).'/audience')->assertJsonPath('contacts.1.reachable', false)->assertJsonPath('contacts.1.untitled', true);
     // An app says with a scope of its own what customers read.
     Sanctum::actingAs($this->selma, ['product:read', 'product:write', 'crm:read']);
     $this->putJson("/api/v1/products/{$this->product->id}/ideas/{$idea->id}/state", ['state' => 'done'])->assertForbidden();

@@ -506,7 +506,7 @@
     "time.sprints": "{needed, plural, one {Etwa # Sprint ist nötig} other {Etwa # Sprints sind nötig}}, {left, plural, =0 {bis {day} bleibt keiner} one {bis {day} bleibt #} other {bis {day} bleiben #}}.",
     "portal.nav": "Ideen",
     "portal.title": "Ideen",
-    "portal.what": "Eine Idee ist ein Wunsch: etwas, das ein Produkt einmal können soll. Wenn etwas nicht funktioniert oder Sie jetzt Hilfe brauchen, senden Sie eine Anfrage.",
+    "portal.what": "Eine Idee ist ein Wunsch: etwas, das ein Produkt einmal können soll. Wenn etwas nicht funktioniert oder Sie jetzt Hilfe brauchen, ist das eine Anfrage.",
     "portal.new_request": "Anfrage senden",
     "portal.write": "Idee schreiben",
     "portal.empty": "Es gibt noch keine Ideen. Schreiben Sie die erste.",
@@ -562,5 +562,6 @@
     "customers.unmark": "Nicht mehr zeigen",
     "customers.mark_hint": "Alle Kunden im Portal lesen diesen Titel, den Stand und die Antwort und können abstimmen. Sie sehen weder Text noch Dateien noch, wer gefragt hat.",
     "customers.check": "Das lesen sie. Steht ein Name darin, der andere nichts angeht?",
-    "field.outside_title": "Titel für außen"
+    "field.outside_title": "Titel für außen",
+    "idea.untitled": "nicht möglich: Die Idee ist von einem anderen Kunden und hat keinen Titel für außen"
 }
