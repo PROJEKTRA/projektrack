@@ -31,7 +31,7 @@ final readonly class Requests
     /** Steps of a task that show in the history of the request. */
     private const array STEPS = ['work.moved', 'work.changed', 'work.commented'];
 
-    public function __construct(private Desk $desk, private Placing $placing, private Tasks $tasks, private History $history, private MessageFiles $files, private Notices $notices, private AuditLog $audit, private ContactDirectory $contacts, private Clocks $clocks, private Steps $steps, private Limits $limits, private Handover $handover, private RequestHooks $hooks) {}
+    public function __construct(private Desk $desk, private Placing $placing, private Tasks $tasks, private History $history, private MessageFiles $files, private Notices $notices, private AuditLog $audit, private ContactDirectory $contacts, private Clocks $clocks, private Steps $steps, private Limits $limits, private Handover $handover, private RequestHooks $hooks, private RequestEvents $events) {}
 
     /**
      * A request a contact wrote in the portal or by mail. By mail nobody signed in: the requester is who the address
@@ -48,12 +48,14 @@ final readonly class Requests
         // Counted under the lock of the account, so that two at once are two.
         $count = fn () => $mail !== null || $requester === null ? null : $this->limits->request($requester);
         try {
-            $request = $this->sent($key) ?? $this->files->saving($mail->keeper ?? $requester ?? throw new LogicException('Somebody asks.'), function () use ($given, $requester, $key, $mail, $actor, $channel, $count): ServiceRequest {
+            // What follows a request only the requester may see is as private: it can come from its mails, which name no kind.
+            $private = ($given['type']->only_requester ?? false) || ($given['follows_id'] !== null && ServiceRequest::query()->whereKey($given['follows_id'])->where('only_requester', true)->exists());
+            $request = $this->sent($key) ?? $this->files->saving($mail->keeper ?? $requester ?? throw new LogicException('Somebody asks.'), function () use ($given, $requester, $key, $mail, $actor, $channel, $count, $private): ServiceRequest {
                 $count();
                 $request = ServiceRequest::query()->create([
                     'number' => $this->desk->nextNumber(), 'company_id' => $given['company_id'], 'contact_id' => $given['contact_id'], 'requester_id' => $requester?->id,
                     'requester_name' => $requester === null ? $mail->name : null, 'requester_email' => $mail?->email, 'mailbox_id' => $mail?->mail->mailbox_id,
-                    'request_type_id' => $given['type']?->id, 'only_requester' => $given['type']->only_requester ?? false, 'subject' => $given['subject'], 'answers' => $given['answers'] === [] ? null : $given['answers'],
+                    'request_type_id' => $given['type']?->id, 'only_requester' => $private, 'subject' => $given['subject'], 'answers' => $given['answers'] === [] ? null : $given['answers'],
                     'channel' => $channel, 'public_status' => 'received', 'arrived_at' => $mail->mail->arrived_at ?? now(), 'sent_key' => $key, 'follows_id' => $given['follows_id'],
                 ]);
                 $message = $given['body'] === null && $given['files'] === [] && $mail?->isEmpty() !== false ? null : $this->write($request, 'customer', $requester, $given['body'], $given['files'], null, $mail);
@@ -142,9 +144,9 @@ final readonly class Requests
         if ($again) {
             return;
         }
-        $waited = false;
+        [$waited, $opened] = [false, false];
         try {
-            $this->files->saving($mail->keeper ?? $customer ?? throw new LogicException('Somebody answers.'), function () use ($request, $customer, $body, $files, $key, $mail, $actor, &$waited): void {
+            $this->files->saving($mail->keeper ?? $customer ?? throw new LogicException('Somebody answers.'), function () use ($request, $customer, $body, $files, $key, $mail, $actor, &$waited, &$opened): void {
                 $locked = ServiceRequest::query()->lockForUpdate()->findOrFail($request->id);
                 $message = $this->write($locked, 'customer', $customer, $body, $files, $key, $mail);
                 $mail?->done($locked, 'message', $message);
@@ -154,13 +156,21 @@ final readonly class Requests
                     $locked->update(['public_status' => 'in_work']);
                     $this->history->add($locked, 'public_status', $actor, ['to' => 'in_work']);
                 }
+                // A rule closed it because nobody answered, and now somebody does (S-2003).
+                $opened = $locked->rule_closed_at !== null && $this->canOpen($locked);
+                if ($opened) {
+                    $locked->update(['public_status' => 'received', 'solved_at' => null, 'rule_closed_at' => null]);
+                    $this->history->add($locked, 'public_status', $actor, ['to' => 'received']);
+                }
                 $this->clocks->follow($locked);
                 $this->audit->record('servicedesk.message_arrived', $locked, $mail === null ? [] : ['channel' => 'mail'], $actor);
             });
         } catch (UniqueConstraintViolationException) {
             return;
         }
+        $opened && $this->steps->take($request->refresh(), false);
         $this->handover->pass($request->refresh(), $actor);
+        $waited && $this->events->waits($request->refresh(), now());
         $this->notices->answered($request->refresh(), $customer->name ?? $mail->name ?? '');
     }
 
@@ -189,6 +199,7 @@ final readonly class Requests
         }, 3);
         if ($first) {
             $this->steps->take($request->refresh(), true);
+            $this->events->waits($request->refresh(), now());
             $this->notices->said($request->refresh(), 'said_solved', $customer);
         }
     }
@@ -212,7 +223,7 @@ final readonly class Requests
                 }
                 $closed = $locked->public_status === 'solved';
                 $this->write($locked, 'customer', $customer, $body, [], $key);
-                $locked->update(['said_solved_at' => null, ...($closed ? ['public_status' => 'received', 'solved_at' => null] : [])]);
+                $locked->update(['said_solved_at' => null, 'rule_closed_at' => null, ...($closed ? ['public_status' => 'received', 'solved_at' => null] : [])]);
                 $this->history->add($locked, 'said_again', $customer);
                 if ($closed) {
                     $this->history->add($locked, 'public_status', $customer, ['to' => 'received']);
@@ -264,8 +275,47 @@ final readonly class Requests
             return $message;
         });
         $this->notices->replied($request->refresh(), $message);
+        $this->events->waits($request, $message->written_at);
 
         return $message;
+    }
+
+    /**
+     * What a rule writes to a customer who has not answered (S-2003), and the closing after it. It stands under the
+     * name of the rule; who the rule runs as is kept with it.
+     *
+     * @throws ValidationException when it does not wait for the customer, was written to within a day, or closes
+     *                             without a message before that has left
+     */
+    public function byRule(ServiceRequest $request, User $as, string $text, string $rule, bool $close): void
+    {
+        $refuse = fn (string $why) => throw ValidationException::withMessages(['do' => __("servicedesk:auto.error.{$why}")]);
+        $message = DB::transaction(function () use ($request, $as, $text, $rule, $close, $refuse): ServiceMessage {
+            $locked = ServiceRequest::query()->lockForUpdate()->findOrFail($request->id);
+            $locked->public_status === 'waiting' || $refuse('not_waiting');
+            $last = ServiceMessage::query()->where('service_request_id', $locked->id)->orderByDesc('written_at')->orderByDesc('id')->first();
+            $told = $last?->rule !== null ? $last : null;
+            // An hour less than a day: a reminder can leave some seconds late, and the next day of service begins at the same time.
+            $told?->written_at->addHours(23)->isFuture() !== true || $refuse('twice');
+            if ($close) {
+                $this->desk->settings()->rules_close || $refuse('off');
+                $told !== null && $this->notices->reached($locked, $told) || $refuse('not_told');
+            }
+            $message = $this->write($locked, 'staff', $as, $text, [], null, null, $rule);
+            $this->history->add($locked, $close ? 'rule_closed' : 'rule_reminded', null, ['rule' => $rule]);
+            $this->hooks->replied($locked, $message, $as);
+            if ($close) {
+                $locked->update(['public_status' => 'solved', 'solved_at' => now(), 'rule_closed_at' => now()]);
+                $this->history->add($locked, 'public_status', null, ['to' => 'solved']);
+                $this->steps->take($locked, true);
+                $this->steps->reads($locked) !== false || $refuse('workflow');
+            }
+            $this->clocks->follow($locked);
+            $this->audit->record($close ? 'servicedesk.closed_by_rule' : 'servicedesk.message_sent', $locked, ['rule' => $rule], $as);
+
+            return $message;
+        }, 3);
+        $this->notices->replied($request->refresh(), $message);
     }
 
     /** What must not stand there goes, with its files; both sides read that it was removed (S-1896). */
@@ -349,13 +399,14 @@ final readonly class Requests
 
     private function moved(ServiceRequest $request, string $status, string $public, bool $pauses, ?User $actor): void
     {
-        [$solved, $said] = [false, false];
-        DB::transaction(function () use ($request, $status, $public, $pauses, $actor, &$solved, &$said): void {
+        [$solved, $said, $changed] = [false, false, false];
+        DB::transaction(function () use ($request, $status, $public, $pauses, $actor, &$solved, &$said, &$changed): void {
             $locked = ServiceRequest::query()->lockForUpdate()->findOrFail($request->id);
             $solved = $public === 'solved' && $locked->public_status !== 'solved';
             $this->history->add($locked, 'status', $actor, ['status' => $status, 'pauses' => $pauses]);
-            if ($public !== $locked->public_status) {
-                $locked->update(['public_status' => $public, 'solved_at' => $public === 'solved' ? now() : null]);
+            $changed = $public !== $locked->public_status;
+            if ($changed) {
+                $locked->update(['public_status' => $public, 'solved_at' => $public === 'solved' ? now() : null, 'rule_closed_at' => null]);
                 $this->history->add($locked, 'public_status', $actor, ['to' => $public]);
             }
             // Closed by what the customer said: they know. Somebody has seen to it in any case.
@@ -367,6 +418,7 @@ final readonly class Requests
         if ($solved && ! $said) {
             $this->notices->solved($request->refresh());
         }
+        $changed && $this->events->waits($request->refresh(), now());
     }
 
     /**
@@ -388,10 +440,10 @@ final readonly class Requests
     }
 
     /** @param list<UploadedFile> $files */
-    private function write(ServiceRequest $request, string $side, ?User $author, ?string $body, array $files, ?string $key, ?MailOrigin $mail = null): ServiceMessage
+    private function write(ServiceRequest $request, string $side, ?User $author, ?string $body, array $files, ?string $key, ?MailOrigin $mail = null, ?string $rule = null): ServiceMessage
     {
         $side !== 'customer' || $author === null || $mail !== null || $this->limits->message($author);
-        $message = ServiceMessage::query()->create(['service_request_id' => $request->id, 'side' => $side, 'author_id' => $author?->id, 'body' => $body, 'sent_key' => $key, 'written_at' => now(), ...$mail?->message() ?? []]);
+        $message = ServiceMessage::query()->create(['service_request_id' => $request->id, 'side' => $side, 'author_id' => $author?->id, 'body' => $body, 'sent_key' => $key, 'written_at' => now(), 'rule' => $rule, ...$mail?->message() ?? []]);
         $author === null || $this->files->keep($message, $files, $author);
 
         return $message;

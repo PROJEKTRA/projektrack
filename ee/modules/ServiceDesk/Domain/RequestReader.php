@@ -31,7 +31,7 @@ final readonly class RequestReader
 
     public const string REPLY = 'servicedesk.reply_public';
 
-    public function __construct(private Tasks $tasks, private CompanyDirectory $companies, private Permissions $permissions, private Desk $desk, private History $history, private PortalAccounts $accounts, private Clocks $clocks, private Covers $covers, private Targets $targets, private ContractHours $hours, private Gateway $gateway, private DeskOpen $open, private Sorter $sorter) {}
+    public function __construct(private Tasks $tasks, private CompanyDirectory $companies, private Permissions $permissions, private Desk $desk, private History $history, private PortalAccounts $accounts, private Clocks $clocks, private Covers $covers, private Targets $targets, private ContractHours $hours, private Gateway $gateway, private DeskOpen $open, private Ratings $ratings, private Sorter $sorter) {}
 
     /** @return Builder<ServiceRequest> every request the person sees: all lists, numbers and ways from one to the next start here */
     public function seen(User $user): Builder
@@ -105,7 +105,7 @@ final readonly class RequestReader
         return [
             ...$this->rows([$request])[0],
             'company_id' => $request->company_id, 'contact_id' => $request->contact_id, 'entered_by' => People::names([$request->entered_by])[(string) $request->entered_by] ?? null, 'answers' => array_map(fn (array $a): array => ['label' => $a['label'], 'value' => $a['value']], $request->answers ?? []),
-            'only_requester' => $request->only_requester, 'solved_at' => $request->solved_at?->toIso8601String(), 'said_solved_at' => $request->said_solved_at?->toIso8601String(), 'follows' => $this->follows($request, $user),
+            'only_requester' => $request->only_requester, 'solved_at' => $request->solved_at?->toIso8601String(), 'said_solved_at' => $request->said_solved_at?->toIso8601String(), 'follows' => $this->follows($request, $user), 'ratings' => $this->ratings->of($request),
             'messages' => $this->messages($request), 'mails_stopped' => $address !== null && MailStops::silent($address, $request->id), 'nobody_reads' => $this->accounts->nobodyReads($request), 'history' => $this->history->of($request),
             'delivery' => $this->delivery($request, $address),
             'hours' => $this->hours($task['work_package_id'] ?? null, $user),
@@ -175,14 +175,14 @@ final readonly class RequestReader
         return $this->permissions->allows($user, self::AGENT) && ($this->tasks->may($user, 'work.transition', $projectId) || $this->tasks->may($user, 'work.assign', $projectId));
     }
 
-    /** @return list<array{id: string, side: string, author: string, body: string|null, by_mail: bool, quoted: string|null, held_back: list<array{name: string, why: string}>, removed_at: string|null, removed_by: string|null, at: string, files: list<array{id: string, name: string, bytes: int, scanned: bool}>}> */
+    /** @return list<array{id: string, side: string, author: string, body: string|null, by_mail: bool, rule: string|null, quoted: string|null, held_back: list<array{name: string, why: string}>, removed_at: string|null, removed_by: string|null, at: string, files: list<array{id: string, name: string, bytes: int, scanned: bool}>}> */
     private function messages(ServiceRequest $request): array
     {
         $messages = $request->messages()->with('files')->get();
         $names = People::names([...$messages->pluck('author_id'), ...$messages->pluck('removed_by')]);
 
         return array_values($messages->map(fn (ServiceMessage $m): array => [
-            'id' => $m->id, 'side' => $m->side, 'author' => $names[(string) $m->author_id] ?? $m->author_name ?? __('servicedesk:privacy.former'), 'body' => $m->body, 'by_mail' => $m->by_mail, 'quoted' => $m->quoted, 'held_back' => $m->held_back ?? [],
+            'id' => $m->id, 'side' => $m->side, 'author' => $names[(string) $m->author_id] ?? $m->author_name ?? __('servicedesk:privacy.former'), 'body' => $m->body, 'by_mail' => $m->by_mail, 'rule' => $m->rule, 'quoted' => $m->quoted, 'held_back' => $m->held_back ?? [],
             'removed_at' => $m->removed_at?->toIso8601String(), 'removed_by' => $names[(string) $m->removed_by] ?? null, 'at' => $m->written_at->toIso8601String(),
             'files' => array_values($m->files->filter(fn (StoredFile $f): bool => ! $f->isInfected())->map(MessageFiles::row(...))->all()),
         ])->all());

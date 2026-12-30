@@ -45,6 +45,11 @@ export const THINGS = {
         name: 'core:what.request.name',
         next: [''],
     },
+    rating: {
+        module: 'servicedesk',
+        name: 'core:what.rating.name',
+        next: [''],
+    },
     product: {
         module: 'product',
         name: 'core:audit.object.products',

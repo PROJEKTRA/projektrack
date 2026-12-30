@@ -452,9 +452,23 @@ Die **interne Notiz** ist ein zweites Feld. Nur wer über Ideen entscheidet, lie
 
 1. Wählen Sie die Tage, zum Beispiel den letzten Monat. Jeder Kunde und jeder Vertrag hat eine Zeile, aus den Projekten, die Sie sehen.
 2. "38 von 40, 95,0 %" heißt: 40 erste Antworten wurden gezählt, 38 davon kamen rechtzeitig. Eine Anfrage, die noch offen ist und deren Zeit abgelaufen ist, zählt als verspätet. Eine, die noch Zeit hat, zählt noch nirgends.
-3. Eine Zielzeit zählt an dem Tag, an dem sie eingehalten wurde oder abgelaufen ist. Jede Anfrage wird an der Zielzeit gemessen, mit der sie begonnen hat, auch wenn die Zielzeiten seither geändert wurden. Eine andere Priorität ändert die Zielzeit nur, solange sie nicht verpasst ist. Eine Anfrage, die ohne Antwort gelöst wurde, zählt bei den Lösungen, nicht bei den ersten Antworten.
+3. Eine Zielzeit zählt an dem Tag, an dem sie eingehalten wurde oder abgelaufen ist. Jede Anfrage wird an der Zielzeit gemessen, mit der sie begonnen hat, auch wenn die Zielzeiten seither geändert wurden. Eine andere Priorität ändert die Zielzeit nur, solange sie nicht verpasst ist. Eine Anfrage, die ohne Antwort gelöst wurde, zählt bei den Lösungen, nicht bei den ersten Antworten. Eine Anfrage, die eine Regel geschlossen hat, weil niemand geantwortet hat, zählt an diesem Tag als gelöst, und was eine Regel geschrieben hat, ist keine erste Antwort.
 4. Bei weniger als 10 steht kein Prozentsatz: Er würde mehr sagen, als bekannt ist.
 5. **2 verspätet** listet diese Anfragen auf: um wie viel, und warum ihre Zeit stillstand. "0:00 Servicestunden" heißt, dass die Antwort nach Ende der Servicestunden kam.
 6. **Als Datei** liefert dieselben Zahlen für eine Tabelle, mit der Zeitzone und dem Tag der Erstellung. Eine Anfrage wieder zu öffnen oder einem anderen Vertrag zuzuordnen ändert auch frühere Monate. Bewahren Sie die Datei auf, die Sie gesendet haben.
 
 Zahlen nach Person gibt es nicht, und das ist Absicht.
+
+<!-- help: ServiceDesk::RatingReport -->
+## Sehen, wie zufrieden Kunden sind
+
+Öffnen Sie **Service-Desk** > **Zufriedenheit**. Die Seite gehört zur Edition Business. Sie zeigt, was Kontakte geantwortet haben, als sie zu einer geschlossenen Anfrage gefragt wurden. Ein Administrator schaltet die Frage in den **Portal-Einstellungen** ein.
+
+1. Wählen Sie die Tage, zum Beispiel die des letzten Monats. "85 % zufrieden, 20 von 50 beantwortet" heißt: 50 Fragen gingen hinaus, 20 Personen haben geantwortet, und 17 davon haben 4 oder 5 von 5 gewählt.
+2. Darunter stehen dieselben Zahlen je Kunde und je Anfrageart, und je Monat, wenn Sie mehr als einen gewählt haben. Wählen Sie einen Namen, um nur diesen zu sehen.
+3. Die Liste beginnt mit denen, die am wenigsten zufrieden sind, mit ihrem Kommentar. Die Nummer führt zur Anfrage.
+4. Eine Frage zählt in dem Monat, in dem die Anfrage geschlossen wurde. Ändert jemand die Antwort, zählt nur die letzte. Eine Frage, deren E-Mail nicht ankam, zählt nicht. Ein vergangener Monat kann sich noch ändern: Antworten lassen sich bis 14 Tage nach der Frage geben oder ändern.
+5. Bei weniger als 10 Antworten gibt es keine Prozentzahl: Sie würde mehr sagen, als man weiß.
+6. **Als Datei** liefert die Zahlen für eine Tabelle, ohne die Kommentare.
+
+Sie sehen die Kunden der Projekte, die Sie sehen. Zahlen nach Personen gibt es absichtlich nicht: Eine Bewertung gilt der Anfrage, nicht der Person, die daran gearbeitet hat.

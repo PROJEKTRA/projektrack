@@ -451,9 +451,23 @@ Open **Service desk** > **Targets met**. It is part of the Business edition. The
 
 1. Choose the days, for example those of last month. Each customer and contract has a row, of the projects you see.
 2. "38 of 40, 95.0 %" means: 40 first replies were counted, 38 of them came in time. A request that is still open and whose time has run out counts as late. One that still has time counts nowhere yet.
-3. A target counts on the day it was met or on the day its time ran out. Each request is judged by the target it began with, also when the targets were changed since. Another priority changes the target only while it is not missed. A request that was solved without a reply counts among the solutions, not among the first replies.
+3. A target counts on the day it was met or on the day its time ran out. Each request is judged by the target it began with, also when the targets were changed since. Another priority changes the target only while it is not missed. A request that was solved without a reply counts among the solutions, not among the first replies. A request a rule closed because nobody answered counts as solved on that day, and what a rule wrote is no first reply.
 4. Of fewer than 10 there is no percentage: it would say more than is known.
 5. **2 late** lists these requests: by how much, and why their time stood still. "0:00 hours of service" means that the reply came after closing time.
 6. **As a file** gives the same numbers for a spreadsheet, with the time zone and the day it was made. Opening a request again or moving it to another contract also changes earlier months. Keep the file you sent.
 
 There are no figures by person, on purpose.
+
+<!-- help: ServiceDesk::RatingReport -->
+## See how satisfied customers are
+
+Open **Service desk** > **Satisfaction**. It is part of the Business edition. The page shows what contacts answered when they were asked about a closed request. An administrator turns the question on in the **Portal settings**.
+
+1. Choose the days, for example those of last month. "85 % satisfied, 20 of 50 answered" means: 50 questions went out, 20 people answered, and 17 of them chose 4 or 5 of 5.
+2. Below stand the same numbers for each customer and each kind of request, and for each month if you chose more than one. Choose a name to see only this one.
+3. The list begins with who is least satisfied, with the comment. The number leads to the request.
+4. A question counts in the month in which the request was closed. If somebody changes the answer, only the last one counts. A question whose mail did not arrive does not count. A past month can still change: answers can be given or changed for 14 days after the question.
+5. Of fewer than 10 answers there is no percentage: it would say more than is known.
+6. **As a file** gives the numbers for a spreadsheet, without the comments.
+
+You see the customers of the projects you see. There are no figures by person, on purpose: a rating is about the request, not about who worked on it.

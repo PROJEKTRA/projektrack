@@ -5,12 +5,19 @@
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
+import RateForm from '../components/RateForm.vue';
 
 /**
- * Stops mails about requests with the link of a mail (S-1974). Opening the page stops nothing: a mail program may do
+ * Stops mails about requests with the link of a mail (S-1974), or asks how satisfied the contact is (S-1906). Opening the page stops nothing: a mail program may do
  * that by itself. A guest has no texts of modules, so every word comes with the page.
  */
 defineProps<{
+    rating?: {
+        number: string;
+        subject: string;
+        state: 'ask' | 'thanks' | 'many' | 'over' | 'stopped';
+        stop: string;
+    };
     locale: string;
     dir: 'ltr' | 'rtl';
     done: boolean | null;
@@ -35,7 +42,47 @@ function stop(what: string, here: string): void {
 <template>
     <Head :title="words.title" />
 
-    <div :lang="locale" :dir="dir" class="space-y-4 text-sm">
+    <div
+        v-if="rating"
+        :lang="locale"
+        :dir="dir"
+        class="space-y-4 text-sm"
+        data-test="rating"
+    >
+        <p class="font-medium break-words">
+            <bdi>{{ rating.number }}</bdi> <bdi>{{ rating.subject }}</bdi>
+        </p>
+        <RateForm
+            v-if="rating.state === 'ask'"
+            :to="here"
+            :score="null"
+            comment=""
+            :words="{
+                text: words.text!,
+                comment: words.comment!,
+                send: words.send!,
+                scores: [5, 4, 3, 2, 1].map((n) => words[`score${n}`]!),
+            }"
+        />
+        <p v-else role="status" data-test="said">{{ words[rating.state] }}</p>
+        <Button
+            v-if="rating.state === 'thanks'"
+            as-child
+            variant="outline"
+            class="me-4"
+            ><a :href="here">{{ words.again }}</a></Button
+        >
+        <Button
+            v-if="rating.state !== 'stopped'"
+            variant="link"
+            class="h-auto p-0 whitespace-normal"
+            :disabled="form.processing"
+            data-test="stop-asking"
+            @click="form.post(rating.stop)"
+            >{{ words.stop }}</Button
+        >
+    </div>
+    <div v-else :lang="locale" :dir="dir" class="space-y-4 text-sm">
         <p v-if="done" role="status" data-test="stopped">{{ words.done }}</p>
         <template v-else>
             <p>{{ words.text }}</p>

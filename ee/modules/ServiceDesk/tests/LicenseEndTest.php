@@ -9,13 +9,17 @@ use App\Api\ApiTokens;
 use App\Branding\Brand;
 use App\Modules\TenantModules;
 use Illuminate\Support\Facades\Notification;
+use Modules\Automation\Domain\Run;
+use Modules\ServiceDesk\Domain\Desk;
 use Modules\ServiceDesk\Domain\InboundMail;
 use Modules\ServiceDesk\Domain\MailStops;
 use Modules\ServiceDesk\Domain\PortalAccount;
+use Modules\ServiceDesk\Domain\Ratings;
 use Modules\ServiceDesk\Domain\ServiceClock;
 use Modules\ServiceDesk\Domain\ServiceMail;
 use Modules\ServiceDesk\Domain\ServiceMailbox;
 use Modules\ServiceDesk\Domain\ServiceMessage;
+use Modules\ServiceDesk\Domain\ServiceRating;
 use Modules\ServiceDesk\Domain\ServiceRequest;
 use Modules\ServiceDesk\Domain\StaffNotice;
 use Modules\Work\Domain\Issue;
@@ -109,6 +113,27 @@ it('takes access and texts back without a license, and gives no more (F-2)', fun
     expect($tie->refresh()->closed_at)->not->toBeNull();
     app()->forgetScopedInstances();
     $this->flushSession()->actingAs($this->lena)->get("/portal/requests/{$request->number}")->assertNotFound();
+});
+
+it('lets no rule write or close without a license, asks nobody, and stops questions all the same', function () {
+    app(TenantModules::class)->enable('automation');
+    deskHours();
+    app(Desk::class)->save(['ratings_since' => now()], $this->amra);
+    $rule = deskRule($this->amra, 'servicedesk.waiting', [['do' => 'servicedesk.wait', 'settings' => ['days' => '1']], ['do' => 'servicedesk.remind', 'settings' => ['text_bs' => 'Molimo odgovor.', 'text_en' => 'Please answer.']]]);
+    $request = deskAsk($this->lena);
+    deskReply($this->amra, $request, 'Which model?', true)->assertSessionHasNoErrors();
+    $rating = ServiceRating::query()->create(['service_request_id' => $request->id, 'email' => 'lena@example.com', 'user_id' => $this->lena->id, 'closed_at' => now(), 'asked_at' => now()]);
+    $link = "/service-desk/ratings/{$rating->id}/".Ratings::key($rating);
+    ($this->license)(false);
+    $this->travel(3)->days();
+    $this->artisan('projektrack:automation:due')->assertSuccessful();
+    $run = Run::query()->where('automation_rule_id', $rule->id)->sole();
+    expect(ServiceMessage::query()->whereNotNull('rule')->exists())->toBeFalse()->and($run->status)->toBe('failed')->and(json_encode($run->log))->toContain('license');
+    app()->forgetScopedInstances();
+    $this->flushSession()->get($link)->assertInertia(fn ($page) => $page->where('rating.state', 'over'));
+    $this->post($link, ['score' => 5])->assertForbidden();
+    $this->post("{$link}/stop")->assertRedirect();
+    expect(MailStops::declined('lena@example.com', Ratings::KIND))->toBeTrue();
 });
 
 it('leaves mails in the mailbox while the license has ended, and reads them later with the time they arrived', function () {

@@ -8,6 +8,7 @@
 namespace Modules\ServiceDesk\Domain;
 
 use App\Tenancy\BelongsToTenant;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
@@ -23,13 +24,16 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $limit_messages of one account, or one sender by mail, in an hour
  * @property int $limit_sender new requests of one sender by mail in 24 hours
  * @property int $limit_mails that go on by themselves in 24 hours, of all senders
+ * @property bool $rules_close whether rules may close requests of customers who do not answer (S-2003)
+ * @property CarbonInterface|null $ratings_since contacts are asked how satisfied they are about what was closed since then; null for off (S-1906)
+ * @property list<string>|null $rating_kinds only for these kinds of requests; null for all
  * @property string $staff_names team, first or full: what customers read as the name of who answers
  * @property bool $shows_owner customers read who is in charge of them (S-2002), unless staff is only the team
  * @property bool $deputies_take deputies of who is away take over requests (S-1914)
  * @property array<string, string>|null $welcome text by language
  * @property array<string, string>|null $ai_note what customers read about AI and their data, by language (S-1913)
  */
-#[Fillable(['next_number', 'staff_names', 'shows_owner', 'deputies_take', 'welcome', 'ai_note', 'reopen_days', ...self::LIMITS])]
+#[Fillable(['next_number', 'staff_names', 'shows_owner', 'deputies_take', 'rules_close', 'ratings_since', 'rating_kinds', 'welcome', 'ai_note', 'reopen_days', ...self::LIMITS])]
 class DeskSettings extends Model
 {
     use BelongsToTenant, HasUlids;
@@ -47,10 +51,10 @@ class DeskSettings extends Model
     public const array LIMITS = ['limit_requests', 'limit_messages', 'limit_sender', 'limit_mails'];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['next_number' => self::FIRST_NUMBER, 'staff_names' => 'team', 'shows_owner' => false, 'deputies_take' => false, 'reopen_days' => 14, 'limit_requests' => 10, 'limit_messages' => 60, 'limit_sender' => 20, 'limit_mails' => 500];
+    protected $attributes = ['next_number' => self::FIRST_NUMBER, 'staff_names' => 'team', 'shows_owner' => false, 'deputies_take' => false, 'rules_close' => false, 'reopen_days' => 14, 'limit_requests' => 10, 'limit_messages' => 60, 'limit_sender' => 20, 'limit_mails' => 500];
 
     protected function casts(): array
     {
-        return ['next_number' => 'integer', 'reopen_days' => 'integer', 'limit_requests' => 'integer', 'limit_messages' => 'integer', 'limit_sender' => 'integer', 'limit_mails' => 'integer', 'shows_owner' => 'boolean', 'deputies_take' => 'boolean', 'welcome' => 'array', 'ai_note' => 'array'];
+        return ['next_number' => 'integer', 'reopen_days' => 'integer', 'limit_requests' => 'integer', 'limit_messages' => 'integer', 'limit_sender' => 'integer', 'limit_mails' => 'integer', 'shows_owner' => 'boolean', 'deputies_take' => 'boolean', 'rules_close' => 'boolean', 'ratings_since' => 'datetime', 'rating_kinds' => 'array', 'welcome' => 'array', 'ai_note' => 'array'];
     }
 }

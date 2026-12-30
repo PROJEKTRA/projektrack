@@ -246,6 +246,9 @@ final class IncomingMails
             // The key finds the request. Only who gets its mails may write there: a key can be passed on.
             return match (true) {
                 $request === null => self::waits('unknown_key'),
+                // A rule closed it, and the days to open it again are over: a new one that names the old one (S-2003).
+                $request->rule_closed_at !== null && ! $this->requests->canOpen($request) && $this->senders->isReader($request, $from) => ($why = $this->limits->mail($from, 'request')) !== null ? self::waits($why, $request->id)
+                    : ['status' => 'request', 'reason' => null, 'company_id' => $request->company_id, 'contact_id' => $request->contact_id, 'name' => $this->contacts->find((string) $request->contact_id)['name'] ?? '', 'request_id' => $request->id],
                 $this->senders->isReader($request, $from) => ($why = $this->limits->mail($from, 'message')) !== null ? self::waits($why, $request->id) : ['status' => 'message', 'reason' => null, 'company_id' => $request->company_id, 'contact_id' => $request->contact_id, 'name' => $this->contacts->find((string) $request->contact_id)['name'] ?? '', 'request_id' => $request->id],
                 default => self::waits('other_address', $request->id),
             };

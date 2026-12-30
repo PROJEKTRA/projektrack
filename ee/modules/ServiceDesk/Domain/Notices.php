@@ -39,6 +39,28 @@ final class Notices
         $this->news($request, 'answer');
     }
 
+    /** Asks how satisfied the contact is (S-1906). Without a mail it only stands in the portal. */
+    public function rate(ServiceRequest $request): ?ServiceMail
+    {
+        $this->news($request, Ratings::KIND);
+
+        return $this->mail($request, Ratings::KIND, null);
+    }
+
+    /** The contact answered: about the request, not about who has it. */
+    public function rated(ServiceRequest $request, int $score): void
+    {
+        $this->holder($request)?->notify(new StaffNotice('rated', $request->id, ['number' => $request->label(), 'score' => $score]));
+    }
+
+    /** Whether the customer was told: its mail has left, or who has no mail about it reads it in the portal. */
+    public function reached(ServiceRequest $request, ServiceMessage $message): bool
+    {
+        $mail = ServiceMail::query()->where('service_message_id', $message->id)->first();
+
+        return $mail === null ? $this->accounts->reader($request) !== null : $mail->status === 'sent';
+    }
+
     public function solved(ServiceRequest $request): void
     {
         $this->mail($request, 'solved', null);
@@ -182,12 +204,12 @@ final class Notices
         $this->open->writes() && $this->accounts->reader($request)?->notify(new PortalNotice($kind, $request));
     }
 
-    private function mail(ServiceRequest $request, string $kind, ?ServiceMessage $message): void
+    private function mail(ServiceRequest $request, string $kind, ?ServiceMessage $message): ?ServiceMail
     {
         [$address, $locale] = $this->accounts->recipient($request);
         // Without a license nobody could answer what comes back.
         if ($address === null || ! $this->open->writes() || MailStops::stopped($address, $request->id, $kind) || ($kind !== 'answer' && $request->mails_paused_until?->isFuture() === true)) {
-            return;
+            return null;
         }
         $mail = new ServiceMail(['service_request_id' => $request->id, 'service_message_id' => $message?->id, 'kind' => $kind, 'recipient' => mb_strtolower($address), 'locale' => $locale ?? $this->tenant->current()->default_locale, 'status' => 'queued']);
         $mail->id = $mail->newUniqueId();
@@ -199,5 +221,7 @@ final class Notices
             // Without a queue the mail leaves at once: the answer is saved and stands in the portal whatever the mail server does.
             report(new RuntimeException('A mail about a request could not be sent: '.$e::class));
         }
+
+        return $mail;
     }
 }

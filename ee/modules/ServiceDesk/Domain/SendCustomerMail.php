@@ -82,13 +82,16 @@ class SendCustomerMail implements ShouldBeEncrypted, ShouldQueue
             ->greeting($strings->get('servicedesk:portal.mail.hello', [], $locale))
             ->line($strings->get("servicedesk:portal.mail.{$mail->kind}.body", $safe, $locale));
         if ($message !== null && $message->body !== null) {
-            $name = app(Desk::class)->staffName($message->author_id === null ? null : User::query()->find($message->author_id)?->name);
+            $name = app(Desk::class)->staffName($message->author_id === null || $message->rule !== null ? null : User::query()->find($message->author_id)?->name);
             $built->line(self::line("{$name}:"));
             foreach (preg_split('/\R/u', $message->body) ?: [] as $line) {
                 $built->line(self::line($line));
             }
         }
-        if ($account) {
+        $rating = $mail->kind === Ratings::KIND ? ServiceRating::query()->where('service_request_id', $request->id)->whereNotNull('asked_at')->orderByDesc('closed_at')->first() : null;
+        if ($rating !== null) {
+            $built->action($strings->get('servicedesk:portal.mail.rating.action', [], $locale), route('service_desk.rating.show', ['rating' => $rating->id, 'key' => Ratings::key($rating)]));
+        } elseif ($account) {
             $built->action($strings->get('servicedesk:portal.mail.open', [], $locale), route('portal.requests.show', $request->number));
         }
 

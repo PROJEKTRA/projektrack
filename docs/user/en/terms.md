@@ -201,6 +201,19 @@ Every job goes the same way. You do not always need all of it: take what fits yo
 
 **Example:** A month later Lena reports that one computer has no network. Emir takes the request.
 
+<!-- help: #rating ServiceDesk::RatingReport ServiceDesk::Request -->
+## What is a rating?
+
+**What it is:** A rating is what a customer answers to the question how satisfied they are with a closed request: one of five steps, and a comment if they like.
+
+**When you use it:** When you want to hear also from customers who do not complain. The question goes out by itself a day after the closing.
+
+**What is the difference:** A rating is about the request, never about the person who worked on it.
+
+**What comes next:** Read the low ratings first and call the customer.
+
+**Example:** Lena gives the request about the computer without a network 4 of 5 and writes "Fast".
+
 <!-- help: #target ServiceDesk::Targets -->
 ## What are targets?
 

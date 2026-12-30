@@ -34,9 +34,10 @@ use LogicException;
  * @property CarbonInterface|null $removed_at
  * @property string|null $removed_by
  * @property string|null $sent_key
+ * @property string|null $rule its name, when a rule wrote it as its author (S-2003)
  * @property CarbonInterface $written_at
  */
-#[Fillable(['service_request_id', 'side', 'author_id', 'author_name', 'author_email', 'by_mail', 'quoted', 'held_back', 'mail_id', 'body', 'removed_at', 'removed_by', 'sent_key', 'written_at'])]
+#[Fillable(['service_request_id', 'side', 'author_id', 'author_name', 'author_email', 'by_mail', 'quoted', 'held_back', 'mail_id', 'body', 'removed_at', 'removed_by', 'sent_key', 'written_at', 'rule'])]
 class ServiceMessage extends Model
 {
     use BelongsToTenant, HasUlids;

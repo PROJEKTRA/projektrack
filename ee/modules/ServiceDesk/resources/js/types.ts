@@ -202,6 +202,14 @@ export type RequestDetails = RequestRow & {
     closed: boolean;
     /** The customer said so; staff have something to do before it closes (S-1996). */
     said_solved_at: string | null;
+    /** One for each closing, the latest first (S-1906). */
+    ratings: {
+        state: string;
+        closed_at: string;
+        score: number | null;
+        comment: string | null;
+        answered_at: string | null;
+    }[];
     /** The closed request this one is about. */
     follows: { id: string | null; number: string } | null;
     nobody_reads: boolean;
@@ -224,6 +232,7 @@ export type RequestDetails = RequestRow & {
         author: string;
         body: string | null;
         by_mail: boolean;
+        rule: string | null;
         quoted: string | null;
         held_back: HeldFile[];
         removed_at: string | null;

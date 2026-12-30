@@ -135,6 +135,7 @@ const step = (e: RequestDetails['history'][number]): string => {
             .filter((part) => typeof part === 'string')
             .join(', '),
         rule: String(e.data.rule ?? ''),
+        score: Number(e.data.score ?? 0),
         way:
             typeof e.data.way === 'string'
                 ? t(`servicedesk:auto.way.${e.data.way}`)
@@ -189,6 +190,37 @@ const step = (e: RequestDetails['history'][number]): string => {
             >
             <bdi v-else>{{ request.follows.number }}</bdi>
         </p>
+        <section
+            v-if="request.ratings.length > 0"
+            class="space-y-2 rounded-lg border p-4 text-sm"
+            :aria-label="$t('servicedesk:rating.title')"
+            data-test="ratings"
+        >
+            <h2 class="font-medium">{{ $t('servicedesk:rating.title') }}</h2>
+            <div v-for="r in request.ratings" :key="r.closed_at">
+                <p v-if="r.score">
+                    {{
+                        $t('servicedesk:rating.answered', {
+                            score: r.score,
+                            at: formatDateTime(r.answered_at!),
+                        })
+                    }}
+                </p>
+                <p v-else class="text-muted-foreground">
+                    {{ $t(`servicedesk:rating.${r.state}`) }}
+                </p>
+                <p
+                    v-if="r.comment"
+                    class="break-words whitespace-pre-wrap"
+                    dir="auto"
+                >
+                    {{ r.comment }}
+                </p>
+            </div>
+            <p class="text-muted-foreground">
+                {{ $t('servicedesk:rating.hint') }}
+            </p>
+        </section>
         <section
             v-if="request.task"
             class="space-y-3 text-sm"

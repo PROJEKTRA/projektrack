@@ -214,6 +214,9 @@ function remove(id: string): void {
             >
                 <bdi class="font-medium text-foreground">{{ m.author }}</bdi>
                 <bdi>{{ formatDateTime(m.at) }}</bdi>
+                <Badge v-if="m.rule" variant="outline">{{
+                    $t('servicedesk:by_rule', { rule: m.rule })
+                }}</Badge>
                 <Badge v-if="m.by_mail" variant="outline">{{
                     $t('servicedesk:portal.by_mail')
                 }}</Badge>

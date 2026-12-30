@@ -6,6 +6,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import PortalController from '@/actions/Modules/ServiceDesk/Http/PortalController';
+import RatingController from '@/actions/Modules/ServiceDesk/Http/RatingController';
 import TextareaField from '@/components/TextareaField.vue';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/i18n/formats';
@@ -14,6 +15,7 @@ import FilesField from '../../components/FilesField.vue';
 import HeldBack from '../../components/HeldBack.vue';
 import PublicBadge from '../../components/PublicBadge.vue';
 import QuotedText from '../../components/QuotedText.vue';
+import RateForm from '../../components/RateForm.vue';
 import type { HeldFile } from '../../types';
 
 /** One request with everything both sides wrote (S-1895). */
@@ -32,6 +34,12 @@ const props = defineProps<{
         requester: string;
         /** The customer said so, and the team has something to do before it closes. */
         said_solved: boolean;
+        /** Only for the account that was asked (S-1906). */
+        rating: {
+            score: number | null;
+            comment: string | null;
+            until: string;
+        } | null;
         can: { solved: boolean; again: boolean; new: boolean };
         answers: { label: string; value: string }[];
         messages: {
@@ -226,6 +234,35 @@ function open(): void {
                 >{{ $t('servicedesk:portal.again') }}</Button
             >
         </form>
+    </section>
+
+    <section
+        v-if="request.rating"
+        class="space-y-3 rounded-lg border p-4 text-sm"
+        :aria-label="$t('servicedesk:portal.rating.text')"
+        data-test="rating"
+    >
+        <p v-if="request.rating.score" role="status">
+            {{
+                $t('servicedesk:portal.rating.given', {
+                    score: request.rating.score,
+                    until: formatDateTime(request.rating.until),
+                })
+            }}
+        </p>
+        <RateForm
+            :to="RatingController.rate.url(request.number)"
+            :score="request.rating.score"
+            :comment="request.rating.comment"
+            :words="{
+                text: $t('servicedesk:portal.rating.text'),
+                comment: $t('servicedesk:portal.rating.comment'),
+                send: $t('servicedesk:portal.rating.send'),
+                scores: [5, 4, 3, 2, 1].map((n) =>
+                    $t(`servicedesk:portal.rating.score.${n}`),
+                ),
+            }"
+        />
     </section>
 
     <ClosedNote v-if="closed" />

@@ -149,7 +149,7 @@ Scenario: No more mails wanted
   Then this address gets no question any more, and other mails of the service desk go on
 ```
 
-Not asked for: requests closed as a duplicate (S-1912) and those without a contact. The rating is about the request, never shown as a mark of a person (see the fourth decision).
+Not asked for: requests closed as a duplicate (S-1912), those without a contact, and those a rule closed because nobody answered (S-2003, decided 30.12.2026). The rating is about the request, never shown as a mark of a person (see the fourth decision).
 
 Priority: Must. Size: M. Edition: Business. Reviews: security. Source: PRD-SD-06.
 

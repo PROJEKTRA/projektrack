@@ -24,7 +24,7 @@ class StaffNotice extends AppNotice
         // Kinds that are one choice in the settings of a person.
         return match (true) {
             str_starts_with($this->kind, 'target_') => 'servicedesk.target',
-            str_starts_with($this->kind, 'said_') => 'servicedesk.answered',
+            $this->kind === 'rated', str_starts_with($this->kind, 'said_') => 'servicedesk.answered',
             in_array($this->kind, ['covering', 'uncovered'], true) => 'servicedesk.cover',
             str_starts_with($this->kind, 'nobody_free') => 'servicedesk.nobody_free',
             default => "servicedesk.{$this->kind}",

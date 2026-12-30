@@ -17,6 +17,9 @@ use Modules\ServiceDesk\Http\PortalAccessApiController;
 use Modules\ServiceDesk\Http\PortalAccessController;
 use Modules\ServiceDesk\Http\PortalController;
 use Modules\ServiceDesk\Http\QuestionController;
+use Modules\ServiceDesk\Http\RatingController;
+use Modules\ServiceDesk\Http\RatingReportApiController;
+use Modules\ServiceDesk\Http\RatingReportController;
 use Modules\ServiceDesk\Http\SettingsApiController;
 use Modules\ServiceDesk\Http\SettingsController;
 use Modules\ServiceDesk\Http\StartController;
@@ -95,6 +98,10 @@ Route::middleware(['web', 'auth', 'verified', 'module:servicedesk'])->prefix('se
         Route::get('/', 'index')->name('index');
         Route::get('export', 'export')->middleware('throttle:20,1')->name('export');
     });
+    Route::controller(RatingReportController::class)->prefix('reports/satisfaction')->name('reports.satisfaction.')->middleware('permission:servicedesk.reports.view')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('export', 'export')->middleware('throttle:20,1')->name('export');
+    });
 
     // On the page of a customer: its contacts in the portal, and where its requests go.
     Route::controller(PortalAccessController::class)->prefix('customers/{company}')->whereUlid('company')->name('customers.')->middleware('permission:crm.view')->group(function () {
@@ -125,6 +132,7 @@ Route::middleware(['web', 'auth', 'module:servicedesk', LeadStaffToDesk::class, 
             Route::post('messages', 'answer')->middleware('throttle:30,1')->name('answer');
             Route::post('solved', 'solved')->middleware('throttle:30,1')->name('solved');
             Route::post('again', 'again')->middleware('throttle:30,1')->name('again');
+            Route::post('rating', [RatingController::class, 'rate'])->middleware('throttle:30,1')->name('rate');
             Route::get('files/{file}', 'file')->whereUlid('file')->name('file');
             Route::get('files/{file}/download', 'download')->whereUlid('file')->name('download');
         });
@@ -139,6 +147,15 @@ Route::middleware(['web', 'auth', 'module:servicedesk', LeadStaffToDesk::class, 
         Route::post('/', 'store')->name('store');
     });
 });
+
+// How satisfied somebody is, by the link of a mail (S-1906). Opening the page rates nothing.
+Route::middleware(['web', 'module:servicedesk', 'access:public', 'throttle:60,1'])->prefix('service-desk/ratings/{rating}/{key}')->whereUlid('rating')->where(['key' => '[a-f0-9]{40}'])->name('service_desk.rating.')->controller(RatingController::class)->group(function () {
+    Route::get('/', 'show')->name('show');
+    Route::post('/', 'store')->name('store');
+});
+
+// "Do not ask me again" takes something back.
+Route::post('service-desk/ratings/{rating}/{key}/stop', [RatingController::class, 'stop'])->middleware(['web', 'module:servicedesk,ending', 'access:public', 'throttle:60,1'])->whereUlid('rating')->where(['key' => '[a-f0-9]{40}'])->name('service_desk.rating.stop');
 
 // Stops mails about requests without signing in (S-1974). Opening the page stops nothing.
 Route::middleware(['web', 'module:servicedesk,ending', 'access:public', 'throttle:60,1'])->prefix('service-desk/mails/{mail}/{key}')->whereUlid('mail')->where(['key' => '[a-f0-9]{40}'])->name('service_desk.stop.')->controller(StopController::class)->group(function () {
@@ -191,6 +208,10 @@ Route::prefix('api/v1/service-desk')->name('api.v1.service_desk.')
             Route::put('steps/{step}', 'apiSkip')->middleware('scope:servicedesk:write')->name('skip');
             Route::post('sample', 'apiAdd')->middleware(['scope:servicedesk:write', 'scope:crm:write', 'throttle:10,1'])->name('sample.add');
             Route::delete('sample', 'apiRemove')->middleware(['scope:servicedesk:write', 'scope:crm:write', 'throttle:10,1'])->name('sample.remove');
+        });
+        Route::controller(RatingReportApiController::class)->prefix('reports/satisfaction')->name('reports.satisfaction.')->middleware(['scope:servicedesk:read', 'permission:servicedesk.reports.view'])->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('export', 'export')->middleware('throttle:20,1')->name('export');
         });
         Route::controller(SettingsApiController::class)->prefix('settings')->name('settings.')->group(function () {
             Route::get('/', 'edit')->middleware(['scope:servicedesk:read', 'permission:servicedesk.portal.manage'])->name('edit');

@@ -89614,6 +89614,309 @@
                 ]
             }
         },
+        "/api/v1/service-desk/reports/satisfaction": {
+            "get": {
+                "operationId": "api.v1.service_desk.reports.satisfaction.index",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "How satisfied customers are, of the requests you see: \"from\" and \"to\" are days in the time zone of the company, without them this month. A question counts on the day its request was closed, with its last answer. \"company_id\" and \"request_type_id\" narrow it. No figures by person.",
+                "x-scope": "servicedesk:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "from",
+                                        "to",
+                                        "total",
+                                        "months",
+                                        "customers",
+                                        "kinds",
+                                        "answers"
+                                    ],
+                                    "properties": {
+                                        "from": {
+                                            "type": "string",
+                                            "format": "date"
+                                        },
+                                        "to": {
+                                            "type": "string",
+                                            "format": "date"
+                                        },
+                                        "only": {
+                                            "type": "object",
+                                            "description": "What it was narrowed to.",
+                                            "properties": {
+                                                "company_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "request_type_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            }
+                                        },
+                                        "total": {
+                                            "type": "object",
+                                            "properties": {
+                                                "satisfied": {
+                                                    "type": "integer",
+                                                    "description": "Answers of 4 or 5."
+                                                },
+                                                "answers": {
+                                                    "type": "integer"
+                                                },
+                                                "questions": {
+                                                    "type": "integer",
+                                                    "description": "Questions that went out, answered or not."
+                                                },
+                                                "percent": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "Satisfied of the answers in whole percent; null of fewer than 10 answers."
+                                                }
+                                            }
+                                        },
+                                        "months": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "satisfied": {
+                                                        "type": "integer",
+                                                        "description": "Answers of 4 or 5."
+                                                    },
+                                                    "answers": {
+                                                        "type": "integer"
+                                                    },
+                                                    "questions": {
+                                                        "type": "integer",
+                                                        "description": "Questions that went out, answered or not."
+                                                    },
+                                                    "percent": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Satisfied of the answers in whole percent; null of fewer than 10 answers."
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "customers": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "satisfied": {
+                                                        "type": "integer",
+                                                        "description": "Answers of 4 or 5."
+                                                    },
+                                                    "answers": {
+                                                        "type": "integer"
+                                                    },
+                                                    "questions": {
+                                                        "type": "integer",
+                                                        "description": "Questions that went out, answered or not."
+                                                    },
+                                                    "percent": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Satisfied of the answers in whole percent; null of fewer than 10 answers."
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "kinds": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "satisfied": {
+                                                        "type": "integer",
+                                                        "description": "Answers of 4 or 5."
+                                                    },
+                                                    "answers": {
+                                                        "type": "integer"
+                                                    },
+                                                    "questions": {
+                                                        "type": "integer",
+                                                        "description": "Questions that went out, answered or not."
+                                                    },
+                                                    "percent": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Satisfied of the answers in whole percent; null of fewer than 10 answers."
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "answers": {
+                                            "type": "array",
+                                            "description": "At most 200, the least satisfied first.",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string",
+                                                        "description": "Of the request."
+                                                    },
+                                                    "number": {
+                                                        "type": "string"
+                                                    },
+                                                    "company": {
+                                                        "type": "string"
+                                                    },
+                                                    "kind": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "closed_at": {
+                                                        "type": "string",
+                                                        "format": "date-time"
+                                                    },
+                                                    "score": {
+                                                        "type": "integer",
+                                                        "minimum": 1,
+                                                        "maximum": 5
+                                                    },
+                                                    "comment": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.reports.view"
+            }
+        },
+        "/api/v1/service-desk/reports/satisfaction/export": {
+            "get": {
+                "operationId": "api.v1.service_desk.reports.satisfaction.export",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "The numbers as a file, a row for each month, customer and kind, without comments: \"format\" is xlsx (the usual) or csv, the rest as in the list.",
+                "x-scope": "servicedesk:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/octet-stream": {
+                                "schema": {
+                                    "type": "string",
+                                    "contentMediaType": "application/octet-stream"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.reports.view"
+            }
+        },
         "/api/v1/service-desk/reports/targets": {
             "get": {
                 "operationId": "api.v1.service_desk.reports.targets.index",
@@ -90837,6 +91140,52 @@
                                                 }
                                             }
                                         },
+                                        "ratings": {
+                                            "type": "array",
+                                            "description": "How satisfied the contact is, one entry for each closing, the latest first; empty while nobody is asked.",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "state": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "answered",
+                                                            "asked",
+                                                            "lost",
+                                                            "nobody",
+                                                            "unwanted",
+                                                            "recent"
+                                                        ],
+                                                        "description": "lost: the mail with the question did not arrive. nobody, unwanted, recent: nobody was asked, because nobody gets mails about it, the address wants no questions, or it was asked in the last 30 days."
+                                                    },
+                                                    "closed_at": {
+                                                        "type": "string",
+                                                        "format": "date-time"
+                                                    },
+                                                    "score": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "minimum": 1,
+                                                        "maximum": 5
+                                                    },
+                                                    "comment": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "answered_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date-time"
+                                                    }
+                                                }
+                                            }
+                                        },
                                         "messages": {
                                             "type": "array",
                                             "items": {
@@ -90864,6 +91213,13 @@
                                                     "by_mail": {
                                                         "type": "boolean",
                                                         "description": "It came by mail: nobody signed in, so the sender is what the mail says."
+                                                    },
+                                                    "rule": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "The name of the rule that wrote it."
                                                     },
                                                     "quoted": {
                                                         "type": [
@@ -92975,6 +93331,21 @@
                                             "type": "boolean",
                                             "description": "The deputy of an approved absence takes over the requests of who is away."
                                         },
+                                        "rules_close": {
+                                            "type": "boolean",
+                                            "description": "Rules may close requests of customers who do not answer, always after a reminder; off as long as nobody switched it on."
+                                        },
+                                        "ratings": {
+                                            "type": "boolean",
+                                            "description": "Contacts are asked how satisfied they are, 24 hours after a request was closed; only about what is closed after it was switched on."
+                                        },
+                                        "rating_kinds": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            },
+                                            "description": "Kinds of requests they are asked about; empty for all."
+                                        },
                                         "welcome": {
                                             "type": "object",
                                             "additionalProperties": {
@@ -93163,6 +93534,21 @@
                                             "type": "boolean",
                                             "description": "The deputy of an approved absence takes over the requests of who is away."
                                         },
+                                        "rules_close": {
+                                            "type": "boolean",
+                                            "description": "Rules may close requests of customers who do not answer, always after a reminder; off as long as nobody switched it on."
+                                        },
+                                        "ratings": {
+                                            "type": "boolean",
+                                            "description": "Contacts are asked how satisfied they are, 24 hours after a request was closed; only about what is closed after it was switched on."
+                                        },
+                                        "rating_kinds": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            },
+                                            "description": "Kinds of requests they are asked about; empty for all."
+                                        },
                                         "welcome": {
                                             "type": "object",
                                             "additionalProperties": {
@@ -93350,6 +93736,21 @@
                                     "deputies_take": {
                                         "type": "boolean",
                                         "description": "The deputy of an approved absence takes over the requests of who is away."
+                                    },
+                                    "rules_close": {
+                                        "type": "boolean",
+                                        "description": "Rules may close requests of customers who do not answer, always after a reminder; off as long as nobody switched it on."
+                                    },
+                                    "ratings": {
+                                        "type": "boolean",
+                                        "description": "Contacts are asked how satisfied they are, 24 hours after a request was closed; only about what is closed after it was switched on."
+                                    },
+                                    "rating_kinds": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "description": "Kinds of requests they are asked about; empty for all."
                                     },
                                     "welcome": {
                                         "type": "object",
@@ -95196,6 +95597,21 @@
                                         "deputies_take": {
                                             "type": "boolean",
                                             "description": "The deputy of an approved absence takes over the requests of who is away."
+                                        },
+                                        "rules_close": {
+                                            "type": "boolean",
+                                            "description": "Rules may close requests of customers who do not answer, always after a reminder; off as long as nobody switched it on."
+                                        },
+                                        "ratings": {
+                                            "type": "boolean",
+                                            "description": "Contacts are asked how satisfied they are, 24 hours after a request was closed; only about what is closed after it was switched on."
+                                        },
+                                        "rating_kinds": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            },
+                                            "description": "Kinds of requests they are asked about; empty for all."
                                         },
                                         "welcome": {
                                             "type": "object",
