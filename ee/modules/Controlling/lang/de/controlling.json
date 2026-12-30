@@ -31,7 +31,6 @@
     "earned.without_planned_cost": "{count, plural, one {# Arbeitspaket} other {# Arbeitspakete}} ohne geplante Kosten: {names}",
     "earned.without_days": "{count, plural, one {# Arbeitspaket} other {# Arbeitspakete}} ohne Beginn oder Ende, daher sind Planwert und Terminindex nicht bekannt: {names}",
     "earned.without_cost": "{count, plural, one {# Eintrag} other {# Einträge}} ohne Kosten, daher sind die bisherigen Kosten nicht bekannt",
-    "earned.few_people": "Hier haben wenige Personen gearbeitet, deshalb stehen keine Beträge da.",
     "earned.how": "Der Fertigstellungswert ist die geplanten Kosten mal Fertigstellungsgrad. Ein Index unter 1 bedeutet mehr Kosten oder mehr Zeit, als für die geleistete Arbeit geplant war. Die Kosten am Ende sind die geplanten Kosten mal die bisherigen Kosten, geteilt durch den Fertigstellungswert; die geplanten Kosten müssen auch Einkäufe enthalten. Arbeitspakete ohne Plan stehen für sich.",
     "earned.back": "Zurück zum Projekt"
 }

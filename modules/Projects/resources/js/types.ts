@@ -177,8 +177,6 @@ export type PackageData = {
     without_cost?: number;
     /** Invoices of suppliers booked on it. */
     purchased_minor?: number;
-    /** 1: too few people worked on it to say its cost (S-2038). */
-    few_people?: number;
     /** Only for who sees what it is made of; null where a part of it is not known (S-1828). */
     margin_minor?: number | null;
     margin_percent?: number | null;
@@ -204,8 +202,6 @@ export type PackageTotals = {
     without_cost?: number;
     /** Invoices of suppliers booked on it. */
     purchased_minor?: number;
-    /** 1: too few people worked on it to say its cost (S-2038). */
-    few_people?: number;
     /** Only for who sees what it is made of; null where a part of it is not known (S-1828). */
     margin_minor?: number | null;
     margin_percent?: number | null;

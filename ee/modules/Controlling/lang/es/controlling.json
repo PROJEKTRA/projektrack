@@ -31,7 +31,6 @@
     "earned.without_planned_cost": "{count, plural, one {# paquete} many {# paquetes} other {# paquetes}} sin coste planificado: {names}",
     "earned.without_days": "{count, plural, one {# paquete} many {# paquetes} other {# paquetes}} sin inicio o fin, por eso no se conocen el valor planificado ni el índice de plazo: {names}",
     "earned.without_cost": "{count, plural, one {# registro} many {# registros} other {# registros}} sin coste, por eso no se conoce el coste hasta ahora",
-    "earned.few_people": "Aquí trabajaron pocas personas, por eso no se muestran importes.",
     "earned.how": "El valor ganado es el coste planificado por el porcentaje completado. Un índice menor que 1 significa más coste o más tiempo de lo planificado para el trabajo hecho. El coste al final es el coste planificado por el coste hasta ahora, dividido entre el valor ganado; el coste planificado debe incluir también las compras. Los paquetes sin plan se muestran aparte.",
     "earned.back": "Volver al proyecto"
 }

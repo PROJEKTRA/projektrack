@@ -43,15 +43,6 @@ export function invoiceBalance(
     };
 }
 
-/** In the place of cost and margin while they would tell what one person costs (S-2038). */
-export function fewPeople(): Figure {
-    return {
-        key: 'few_people',
-        label: t('projects:figures.cost_and_margin'),
-        value: t('projects:figures.few_people'),
-    };
-}
-
 /** "+4:00 h (+10%)": how far something is from the plan; the sign says the direction, not the color. */
 function away(amount: string, value: number, percent?: number | null): string {
     const signed = `${value > 0 ? '+' : value < 0 ? '-' : ''}${amount}`;

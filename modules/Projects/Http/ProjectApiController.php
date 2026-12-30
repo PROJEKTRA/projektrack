@@ -72,7 +72,6 @@ class ProjectApiController extends Controller
         'percent_complete' => self::INT, 'margin_minor' => self::INT_OR_NULL, 'margin_percent' => self::INT_OR_NULL,
         'deviation_minutes' => self::INT_OR_NULL, 'deviation_percent' => self::INT_OR_NULL, 'left_minutes' => self::INT_OR_NULL,
         'cost_total_minor' => self::INT, 'deviation_cost_minor' => self::INT_OR_NULL, 'deviation_cost_percent' => self::INT_OR_NULL,
-        'few_people' => ['type' => 'integer', 'description' => '1 in the place of cost and margin, for who sees cost in sums only, while too few people worked there (S-2038).'],
     ];
 
     /** The project as a whole (S-1917). */

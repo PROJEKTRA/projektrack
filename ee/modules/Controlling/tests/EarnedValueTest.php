@@ -171,15 +171,3 @@ it('can still be read once the license has ended', function () {
     expect(evAsk()->assertOk()->json('cost.cost_index'))->toBe(81);
     $this->actingAs($this->site->lejla->fresh())->get("/controlling/projects/{$this->site->project->id}/earned-value")->assertOk();
 });
-
-it('says no amount to who sees cost in sums while a hidden package could be found outside the plan', function () {
-    $this->site->time($this->site->design, '2027-03-08', 600);
-    foreach ([1, 2, 3] as $i) {
-        $this->site->time($this->site->build, '2027-03-15', 480, person: WebsiteExample::person('employee', "Person {$i}"));
-    }
-    app(RoleManager::class)->grantInProject(ProjectRole::query()->where('key', 'project_lead')->firstOrFail(), ['rates.view_sales', 'rates.view_cost_sums']);
-    // Four people worked in the project: its sum may be said.
-    expect(evAsk($this->site->selma)->json('cost.actual_minor'))->toBe(34 * 4_000);
-    $this->site->design->forceFill(['planned_cost_minor' => null])->save();
-    expect(evAsk($this->site->selma)->assertOk()->json())->toHaveKey('few_people', true)->not->toHaveKey('cost')->not->toHaveKey('without_planned_cost');
-});

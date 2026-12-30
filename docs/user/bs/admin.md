@@ -234,8 +234,6 @@ Firme u Sjedinjenim Američkim Državama imaju i **Odsustva > Prekovremeni za pl
 2. U **Admin > Postavke** podesite koliko dana važi nova ponuda i njen završni tekst, na primjer uslove plaćanja.
 3. Ako velike ponude treba odobriti druga osoba, unesite iznos u polje **Ponude od ovog iznosa treba odobriti druga osoba**, a isto za fakture u njihovim postavkama. Dok ne unesete iznos, isključeno je. Najmanje dvije osobe trebaju pravo **Odobravanje ponuda drugih** odnosno **Odobravanje faktura drugih**; administratori i kontroleri ga imaju. Kad kasnije promijenite ili uklonite iznos, morate potvrditi identitet, i to se upisuje u revizijski zapisnik. Svaki dokument se mjeri zasebno: više malih za isti posao se ne sabira.
 
-Pravo **Vidjeti trošak u zbirovima** (`rates.view_cost_sums`) je za voditelja projekta koji treba upravljati prema trošku, ali ne smije saznati koliko košta jedna osoba. Na početku ga nema nijedna uloga; dodijelite ga ulozi ili projektnoj ulozi. Projekat tada pokazuje trošak i maržu gdje su radile najmanje 3 osobe, ili onoliko koliko je zadano na stranici **Ko vidi podatke o osobama**. Gdje je radilo manje osoba, piše da je radilo malo osoba, a isto piše i kod drugog radnog paketa ako bi se skriveni mogao izračunati iz zbira. Ugovori, popis pokazatelja i popisi unosa ostaju bez troška.
-
 Troškovi, marža i kalkulacija (XLSX) su samo za osobe s pravom `rates.view_cost`. Administratori, kontroleri i voditelji projekata podrazumijevano vide sve ponude.
 
 <!-- help: Expenses::Rates -->

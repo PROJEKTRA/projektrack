@@ -236,8 +236,6 @@ Firmen in den USA haben außerdem **Abwesenheiten > Überstunden für die Lohnab
 2. Legen Sie unter **Admin > Einstellungen** fest, wie viele Tage ein neues Angebot gilt, und den Schlusstext, zum Beispiel die Zahlungsbedingungen.
 3. Soll eine zweite Person große Angebote freigeben, tragen Sie den Betrag unter **Angebote brauchen ab diesem Betrag eine zweite Person** ein, und für Rechnungen dasselbe in deren Einstellungen. Ohne Betrag ist es aus. Mindestens zwei Personen brauchen das Recht **Angebote anderer freigeben** oder **Rechnungen anderer freigeben**; Administratoren und Controller haben es. Wer den Betrag später ändert oder entfernt, bestätigt seine Identität, und es steht im Prüfprotokoll. Jedes Dokument wird für sich gemessen: mehrere kleine für einen Auftrag werden nicht zusammengezählt.
 
-Das Recht **Kosten in Summen sehen** (`rates.view_cost_sums`) ist für eine Projektleitung, die nach Kosten steuern, aber nicht erfahren soll, was eine Person kostet. Am Anfang hat es keine Rolle; geben Sie es einer Rolle oder Projektrolle. Das Projekt zeigt dann Kosten und Marge, wo mindestens 3 Personen gearbeitet haben, oder so viele, wie unter **Wer Zahlen von Personen sieht** eingestellt ist. Wo weniger gearbeitet haben, steht, dass es wenige Personen waren, ebenso bei einem zweiten Arbeitspaket, wenn sich das verborgene aus der Summe berechnen ließe. Verträge, die Liste der Kennzahlen und Listen von Einträgen bleiben ohne Kosten.
-
 Kosten, Marge und die Kalkulation (XLSX) sind nur für Personen mit dem Recht `rates.view_cost`. Administratoren, Controller und Projektleiter sehen in der Voreinstellung alle Angebote.
 
 <!-- help: Expenses::Rates -->

@@ -23,7 +23,7 @@ use Modules\Timesheets\Contracts\CompanyDays;
  * part is missing or nothing can be divided it is not known.
  *
  * @phpstan-type Cost array{currency: string, planned_minor: int, planned_value_minor: int|null, earned_minor: int, actual_minor: int|null, outside_minor: int, without_cost: int, cost_index: int|null, time_index: int|null, at_completion_minor: int|null, difference_minor: int|null}
- * @phpstan-type Forecast array{day: string, percent_complete: int, hours: array{planned_minutes: int, earned_minutes: int, approved_minutes: int, outside_minutes: int, at_completion_minutes: int|null, difference_minutes: int|null}, without_planned_hours: list<string>, cost?: Cost, without_planned_cost?: list<string>, without_days?: list<string>, few_people?: bool}
+ * @phpstan-type Forecast array{day: string, percent_complete: int, hours: array{planned_minutes: int, earned_minutes: int, approved_minutes: int, outside_minutes: int, at_completion_minutes: int|null, difference_minutes: int|null}, without_planned_hours: list<string>, cost?: Cost, without_planned_cost?: list<string>, without_days?: list<string>}
  */
 final readonly class EarnedValue
 {
@@ -41,17 +41,10 @@ final readonly class EarnedValue
         $percent = Progress::of($packages);
 
         $result = ['day' => $day, 'percent_complete' => Progress::ofProject($packages), ...$this->hours($packages, $percent, $figures['packages'])];
-        if (isset($figures['project']['few_people'])) {
-            return [...$result, 'few_people' => true];
-        }
         if (! array_key_exists('cost_total_minor', $figures['project'])) {
             return $result;
         }
         $outside = array_values(array_filter($packages, fn (WorkPackage $p): bool => $p->planned_cost_minor === null));
-        // Who sees cost in sums only (S-2038) must not find a hidden package in what stands outside the plan.
-        if ($outside !== [] && array_any($figures['packages'], fn (array $row): bool => isset($row['few_people']))) {
-            return [...$result, 'few_people' => true];
-        }
 
         return [...$result, ...$this->cost($project, $packages, $outside, $percent, $figures, $day)];
     }
@@ -127,8 +120,6 @@ final readonly class EarnedValue
                 $missing += $row['without_cost'] ?? 0;
             }
         }
-        // For who sees cost in sums the gaps stand at the project only.
-        $missing = max($missing, $outside === [] ? $figures['project']['without_cost'] ?? 0 : 0);
         $spent = ($figures['project']['cost_total_minor'] ?? 0) - $outsideCost;
         $actual = $missing > 0 ? null : $spent;
         $plannedValue = $withoutDays === [] ? $value : null;

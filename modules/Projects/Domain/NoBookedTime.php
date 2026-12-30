@@ -7,7 +7,6 @@
 
 namespace Modules\Projects\Domain;
 
-use App\Figures\SmallGroups;
 use Carbon\CarbonImmutable;
 use Modules\Projects\Contracts\BookedTime;
 use Modules\Projects\Contracts\LateBookings;
@@ -15,16 +14,6 @@ use Modules\Projects\Contracts\PeopleMinutes;
 
 final class NoBookedTime implements BookedTime, LateBookings, PeopleMinutes
 {
-    public function workers(string $projectId): array
-    {
-        return [];
-    }
-
-    public function least(): int
-    {
-        return SmallGroups::LEAST;
-    }
-
     public function byPerson(array $projectIds, string $from, string $to): array
     {
         return [];

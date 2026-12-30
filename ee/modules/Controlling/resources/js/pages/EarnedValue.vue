@@ -45,7 +45,6 @@ const props = defineProps<{
         cost?: Cost;
         without_planned_cost?: string[];
         without_days?: string[];
-        few_people?: boolean;
     };
 }>();
 
@@ -163,7 +162,6 @@ const hints = computed<string[]>(() => {
                   }),
               ]
             : []),
-        ...(f.few_people ? [t('controlling:earned.few_people')] : []),
     ];
 });
 </script>

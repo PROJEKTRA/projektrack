@@ -31,7 +31,6 @@
     "earned.without_planned_cost": "{count, plural, one {# lot} many {# lots} other {# lots}} sans coût prévu : {names}",
     "earned.without_days": "{count, plural, one {# lot} many {# lots} other {# lots}} sans début ou fin, donc la valeur prévue et l''indice de délai ne sont pas connus : {names}",
     "earned.without_cost": "{count, plural, one {# saisie} many {# saisies} other {# saisies}} sans coût, le coût actuel n''est donc pas connu",
-    "earned.few_people": "Peu de personnes ont travaillé ici, aucun montant n'est donc affiché.",
     "earned.how": "La valeur acquise est le coût prévu multiplié par l'avancement. Un indice inférieur à 1 signifie plus de coût ou de temps que prévu pour le travail accompli. Le coût à la fin est le coût prévu multiplié par le coût actuel et divisé par la valeur acquise ; le coût prévu doit aussi contenir les achats. Les lots sans plan figurent à part.",
     "earned.back": "Retour au projet"
 }

@@ -178,7 +178,5 @@
     "assistant.project": "Projekat",
     "assistant.not_hour": "Cijena je za dan ili mjesec, a ne za sat: upišite koliko košta jedan sat.",
     "assistant.rate": "Satnica, bez poreza",
-    "assistant.with_tax": "Satnica uključuje porez, a ovdje se unosi bez njega: unesite je bez poreza.",
-    "rights.view_cost_sums": "Vidjeti trošak u zbirovima",
-    "rights.view_cost_sums_help": "Vidjeti trošak i maržu projekta i njegovih radnih paketa samo tamo gdje najmanje 3 osobe imaju odobreno vrijeme u zbiru. Nikada unose, imena ili satnice, pa niko ne saznaje koliko jedna osoba zarađuje. Ko ima pravo da vidi sav trošak, ovo mu ne treba. Potrebno je i pravo da se vide prodajne vrijednosti."
+    "assistant.with_tax": "Satnica uključuje porez, a ovdje se unosi bez njega: unesite je bez poreza."
 }

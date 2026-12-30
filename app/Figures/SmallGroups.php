@@ -8,7 +8,7 @@
 namespace App\Figures;
 
 /**
- * Which sums must stay hidden so that nobody learns the figure of one person (S-2036, S-2037, S-2038): a group of too
+ * Which sums must stay hidden so that nobody learns the figure of one person (S-2036, S-2037): a group of too
  * few people, and as many more as it takes that the hidden one cannot be found by taking the shown ones from the sum
  * of all.
  */

@@ -40,12 +40,7 @@ import PackageDialog from '../components/PackageDialog.vue';
 import ProjectTotals from '../components/ProjectTotals.vue';
 import PasteRows from '../components/PasteRows.vue';
 import ProjectDialog from '../components/ProjectDialog.vue';
-import {
-    againstPlan,
-    costAgainstPlan,
-    fewPeople,
-    invoiceBalance,
-} from '../figures';
+import { againstPlan, costAgainstPlan, invoiceBalance } from '../figures';
 import type { Figure } from '../figures';
 import { fieldText } from '../customFields';
 import { ZONES, dropPlace, placeOf } from '../packageOrder';
@@ -352,7 +347,6 @@ function packageFigures(
         PackageTotals,
         | 'approved_minutes'
         | 'cost_minor'
-        | 'few_people'
         | 'planned_cost_minor'
         | 'purchased_minor'
         | 'sales_minor'
@@ -407,10 +401,7 @@ function packageFigures(
         });
     }
 
-    if (p.few_people) {
-        purchased(list, p.purchased_minor);
-        list.push(fewPeople());
-    } else if (p.sales_minor || p.cost_minor || p.purchased_minor) {
+    if (p.sales_minor || p.cost_minor || p.purchased_minor) {
         margin(
             list,
             p.margin_minor,
