@@ -14,6 +14,7 @@ use App\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
 /** Asks contacts how satisfied they are, and keeps what they answer (S-1906). */
@@ -33,6 +34,9 @@ final readonly class Ratings
 
     private const int AT_ONCE = 200;
 
+    /** How often one answer is changed in an hour at most: staff hear of each. */
+    private const int CHANGES = 10;
+
     public function __construct(private Desk $desk, private DeskOpen $open, private PortalAccounts $accounts, private Notices $notices, private History $history, private AuditLog $audit, private TenantContext $tenant) {}
 
     /** Asks about what was closed a day ago. */
@@ -42,7 +46,8 @@ final readonly class Ratings
         if ($settings->ratings_since === null || ! $this->open->writes()) {
             return;
         }
-        $due = ServiceRequest::query()->where('public_status', 'solved')->where('solved_at', '<=', now()->subHours(self::AFTER_HOURS))
+        // Who was silent until a rule closed it has nothing to rate.
+        $due = ServiceRequest::query()->where('public_status', 'solved')->whereNull('rule_closed_at')->where('solved_at', '<=', now()->subHours(self::AFTER_HOURS))
             ->where('solved_at', '>=', now()->subDays(self::LATE_DAYS)->max($settings->ratings_since))
             ->when($settings->rating_kinds !== null, fn (Builder $q) => $q->whereIn('request_type_id', $settings->rating_kinds ?? []))
             ->whereNotExists(ServiceRating::query()->whereColumn('service_ratings.service_request_id', 'service_requests.id')->whereColumn('service_ratings.closed_at', 'service_requests.solved_at')->toBase())
@@ -80,8 +85,15 @@ final readonly class Ratings
     private function askedLately(string $email, ?string $contactId): bool
     {
         // By the calendar of the company: asked on 3 March, again from 2 April on.
-        return ServiceRating::query()->where('asked_at', '>=', now($this->tenant->current()->timezone)->startOfDay()->subDays(self::REST_DAYS - 1)->utc())
+        return self::arrived()->where('asked_at', '>=', now($this->tenant->current()->timezone)->startOfDay()->subDays(self::REST_DAYS - 1)->utc())
             ->where(fn (Builder $q) => $q->where('email', $email)->when($contactId !== null, fn (Builder $c) => $c->orWhere('contact_id', $contactId)))->exists();
+    }
+
+    /** @return Builder<ServiceRating> questions that reached somebody: a mail that did not arrive asked nobody, unless the question stood in the portal */
+    public static function arrived(): Builder
+    {
+        return ServiceRating::query()->whereNotNull('asked_at')
+            ->where(fn (Builder $q) => $q->whereNotNull('user_id')->orWhereNotNull('score')->orWhereNull('service_mail_id')->orWhereNotIn('service_mail_id', ServiceMail::query()->where('kind', self::KIND)->whereIn('status', ['failed', 'bounced'])->select('id')));
     }
 
     /** The address of the page for one question. It cannot be guessed and stands in no table. */
@@ -133,7 +145,7 @@ final readonly class Ratings
     /**
      * @param  User|null  $by  null through the link of the mail: nobody signed in
      *
-     * @throws ValidationException when the days are over
+     * @throws ValidationException when the days are over, or it was changed too often
      */
     public function answer(ServiceRating $rating, int $score, ?string $comment, ?User $by): void
     {
@@ -143,6 +155,9 @@ final readonly class Ratings
                 throw ValidationException::withMessages(['score' => __('servicedesk:portal.rating.over')]);
             }
             $changed = $locked->score !== $score || $locked->comment !== $comment;
+            if ($changed && ! RateLimiter::attempt("service-rating:{$locked->id}", self::CHANGES, fn (): bool => true, 3600)) {
+                throw ValidationException::withMessages(['score' => __('servicedesk:portal.rating.many')]);
+            }
             $locked->update(['score' => $score, 'comment' => $comment, 'answered_at' => now()]);
             $request = ServiceRequest::query()->findOrFail($locked->service_request_id);
             if ($changed) {

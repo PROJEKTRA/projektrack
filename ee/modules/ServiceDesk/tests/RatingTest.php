@@ -19,6 +19,7 @@ use Modules\ServiceDesk\Domain\MailStop;
 use Modules\ServiceDesk\Domain\MailStops;
 use Modules\ServiceDesk\Domain\PersonalRequests;
 use Modules\ServiceDesk\Domain\Ratings;
+use Modules\ServiceDesk\Domain\ServiceMail;
 use Modules\ServiceDesk\Domain\ServiceRating;
 use Modules\ServiceDesk\Domain\ServiceRequest;
 use Symfony\Component\Mime\Email;
@@ -116,6 +117,36 @@ it('takes another answer for 14 days, and only 1 to 5', function () {
     $this->post(($this->link)(), ['score' => 1]);
     expect(ServiceRating::query()->sole()->score)->toBe(5);
 });
+
+it('takes ten changes an hour, then none and tells nobody', function () {
+    ($this->on)();
+    ($this->closed)('2027-03-02 10:00');
+    ($this->scan)('2027-03-03 10:00');
+    auth()->logout();
+    $told = fn (): int => AppNotification::query()->where('user_id', $this->tarik->id)->get()->filter(fn (AppNotification $n): bool => $n->data['message'] === 'servicedesk:notice.rated')->count();
+    foreach (range(1, 10) as $i) {
+        $this->post(($this->link)(), ['score' => 1 + $i % 2])->assertRedirect();
+    }
+    $before = $told();
+    $this->post(($this->link)(), ['score' => 5]);
+    $this->get(($this->link)())->assertInertia(fn (AssertableInertia $p) => $p->where('rating.state', 'many')->where('words.many', __('servicedesk:portal.rating.many', [], 'en')));
+    expect(ServiceRating::query()->sole()->score)->toBe(1)->and($told())->toBe($before);
+    $this->actingAs($this->lena)->post('/portal/requests/1001/rating', ['score' => 5])->assertSessionHasErrors('score');
+    $this->travel(61)->minutes();
+    $this->post('/portal/requests/1001/rating', ['score' => 5])->assertSessionHasNoErrors();
+    expect(ServiceRating::query()->sole()->score)->toBe(5);
+});
+
+it('asks again soon when the first question did not arrive', function (string $status, int $asked) {
+    ($this->on)();
+    ($this->closed)('2027-03-02 10:00');
+    ($this->scan)('2027-03-03 10:00');
+    ServiceRating::query()->sole()->update(['user_id' => null]);
+    ServiceMail::query()->where('kind', 'rating')->sole()->update(['status' => $status]);
+    ($this->closed)('2027-03-05 10:00', 'Screen');
+    ($this->scan)('2027-03-06 10:00');
+    expect(ServiceRating::query()->whereNotNull('asked_at')->count())->toBe($asked);
+})->with(['failed' => ['failed', 2], 'bounced' => ['bounced', 2], 'sent' => ['sent', 1]]);
 
 it('asks nothing about a request that was opened again, and a day after it closed the next time', function () {
     ($this->on)();

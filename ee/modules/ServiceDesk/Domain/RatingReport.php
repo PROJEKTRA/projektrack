@@ -185,9 +185,7 @@ final readonly class RatingReport
     {
         $requests = $this->reader->seen($user)->when($companyId !== null, fn (Builder $q) => $q->where('company_id', $companyId))->when($kindId !== null, fn (Builder $q) => $q->where('request_type_id', $kindId));
 
-        return ServiceRating::query()->whereNotNull('asked_at')->whereIn('service_request_id', $requests->select('id'))
-            // A mail that did not arrive asked nobody, unless the question stood in the portal.
-            ->where(fn (Builder $q) => $q->whereNotNull('user_id')->orWhereNotNull('score')->orWhereNull('service_mail_id')->orWhereNotIn('service_mail_id', ServiceMail::query()->where('kind', Ratings::KIND)->whereIn('status', ['failed', 'bounced'])->select('id')));
+        return Ratings::arrived()->whereIn('service_request_id', $requests->select('id'));
     }
 
     /** @return Builder<ServiceRating> closed on one of these days, both included, in the time zone of the company */

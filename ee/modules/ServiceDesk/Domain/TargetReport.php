@@ -42,7 +42,7 @@ final readonly class TargetReport
         $met = $late = $replies = $places = [];
         $this->decided($user, $from, $to)->chunkById(1000, function (Collection $clocks) use (&$met, &$late, &$replies, &$places): void {
             $requests = ServiceRequest::query()->whereIn('id', $clocks->pluck('service_request_id')->unique())->get(['id', 'company_id', 'contract_id'])->keyBy('id');
-            $first = ServiceMessage::query()->whereIn('service_request_id', $requests->modelKeys())->where('side', 'staff')->groupBy('service_request_id')->selectRaw('service_request_id, min(written_at) as first_at')->toBase()->pluck('first_at', 'service_request_id');
+            $first = ServiceMessage::query()->whereIn('service_request_id', $requests->modelKeys())->where('side', 'staff')->whereNull('rule')->groupBy('service_request_id')->selectRaw('service_request_id, min(written_at) as first_at')->toBase()->pluck('first_at', 'service_request_id');
             foreach ($clocks as $clock) {
                 // Solving ends the time for the first reply too: without a reply in it that is none in time, and no time to a reply.
                 $answer = $first[$clock->service_request_id] ?? null;

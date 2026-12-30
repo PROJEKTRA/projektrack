@@ -8,6 +8,8 @@
 use App\Authorization\RoleManager;
 use App\Automation\Automations;
 use App\Branding\Brand;
+use App\Integrations\WebhookCall;
+use App\Integrations\Webhooks;
 use App\Models\Role;
 use App\Modules\TenantModules;
 use Illuminate\Mail\Events\MessageSending;
@@ -15,7 +17,9 @@ use Illuminate\Support\Facades\Event;
 use Modules\Automation\Domain\Rule;
 use Modules\Automation\Domain\Run;
 use Modules\ServiceDesk\Domain\Desk;
+use Modules\ServiceDesk\Domain\Ratings;
 use Modules\ServiceDesk\Domain\ServiceMessage;
+use Modules\ServiceDesk\Domain\ServiceRating;
 use Modules\ServiceDesk\Domain\ServiceRequest;
 use Modules\Work\Domain\Issue;
 use Symfony\Component\Mime\Email;
@@ -94,6 +98,11 @@ it('reminds after five days of service in the language of the contact, and close
     ($this->at)('2027-03-17 09:59');
     expect($request->refresh()->public_status)->toBe('waiting');
     ($this->at)('2027-03-17 10:00');
+    // Nobody asks how satisfied somebody is who said nothing.
+    app(Desk::class)->save(['ratings_since' => deskAt('2027-03-01 00:00')], $this->amra);
+    $this->travelTo(deskAt('2027-03-18 10:00'));
+    app(Ratings::class)->scan();
+    expect(ServiceRating::query()->exists())->toBeFalse();
     expect($request->refresh()->public_status)->toBe('solved')->and(($this->said)($request)[1])->toStartWith('Zatvaramo zahtjev.')->toContain('14')
         ->and(Issue::query()->findOrFail($request->issue_id)->status)->toBe('done')->and(($this->toLena)())->toHaveCount($before + 2)->and(Run::query()->sole()->status)->toBe('done');
 });
@@ -114,10 +123,12 @@ it('ends when the customer answers, and begins anew when a person writes', funct
     expect($request->refresh()->public_status)->toBe('in_work')->and(($this->said)($request))->toHaveCount(1)->and(Run::query()->pluck('status')->unique()->values()->all())->toBe(['done']);
 });
 
-it('opens a request a rule closed when a mail comes within the days, and makes a linked one afterwards', function () {
+it('opens a request a rule closed when a mail comes within the days, and makes a linked one afterwards, as private as the first', function (bool $private) {
     mbBox();
+    $colleague = deskPerson(deskContact($this->demo, 'Mia'), true);
+    $kind = deskKind('Salary', [], ['only_requester' => $private]);
     ($this->rule)(($this->steps)());
-    $request = ($this->wait)();
+    $request = ($this->wait)(['request_type_id' => $kind->id]);
     ($this->at)('2027-03-10 10:00');
     ($this->at)('2027-03-17 10:00');
     $mail = last(($this->toLena)());
@@ -131,8 +142,26 @@ it('opens a request a rule closed when a mail comes within the days, and makes a
     ($this->at)('2027-04-05 10:00');
     expect($request->refresh()->public_status)->toBe('solved');
     ($this->at)('2027-04-20 10:00');
+    app(Webhooks::class)->create('Hub', 'https://hook.example.com/in', ['servicedesk.arrived', 'servicedesk.replied', 'servicedesk.solved'], $this->amra);
     mbArrive($answer('Room 12'));
-    expect($request->refresh()->public_status)->toBe('solved')->and(ServiceRequest::query()->latest('number')->firstOrFail()->follows_id)->toBe($request->id);
+    $new = ServiceRequest::query()->latest('number')->firstOrFail();
+    expect($request->refresh()->public_status)->toBe('solved')->and($new->follows_id)->toBe($request->id)->and($new->only_requester)->toBe($private);
+    // Who sees all requests of the customer sees neither the first nor the second, and nobody outside hears of it.
+    app()->forgetScopedInstances();
+    $this->flushSession()->actingAs($colleague)->get("/portal/requests/{$new->number}")->assertStatus($private ? 404 : 200);
+    expect(Issue::query()->findOrFail($new->issue_id)->title)->toBe($private ? $new->neutral() : $new->subject)
+        ->and(WebhookCall::query()->pluck('event')->unique()->values()->all())->toBe($private ? [] : ['servicedesk.arrived']);
+})->with(['open' => false, 'private' => true]);
+
+it('writes again the next day of service, also when the reminder left some seconds late', function () {
+    [$wait, $remind, , $close] = ($this->steps)();
+    $wait['settings']['days'] = '1';
+    ($this->rule)([$wait, $remind, $wait, $close]);
+    $request = ($this->wait)();
+    ($this->at)('2027-03-03 10:00:40');
+    expect(($this->said)($request))->toHaveCount(1);
+    ($this->at)('2027-03-04 10:00:05');
+    expect($request->refresh()->public_status)->toBe('solved')->and(($this->said)($request))->toHaveCount(2);
 });
 
 it('writes only within the hours of service', function () {

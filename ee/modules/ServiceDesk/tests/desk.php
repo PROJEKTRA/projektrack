@@ -37,6 +37,7 @@ use Modules\ServiceDesk\Domain\ServiceHours;
 use Modules\ServiceDesk\Domain\ServiceMessage;
 use Modules\ServiceDesk\Domain\ServiceRequest;
 use Modules\ServiceDesk\Domain\TargetSet;
+use Modules\Work\Contracts\Tasks;
 
 /* What the tests of the service desk share: a license, staff, two customers and their people in the portal. */
 
@@ -261,4 +262,10 @@ function deskRule(User $by, string $trigger, array $steps, array $on = []): Rule
     app()->forgetScopedInstances();
 
     return $rule->refresh();
+}
+
+/** The workflow the tasks of requests follow. */
+function deskIssueWorkflow(): string
+{
+    return app(Tasks::class)->workflows()[0]['id'];
 }

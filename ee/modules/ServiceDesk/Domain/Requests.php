@@ -48,12 +48,14 @@ final readonly class Requests
         // Counted under the lock of the account, so that two at once are two.
         $count = fn () => $mail !== null || $requester === null ? null : $this->limits->request($requester);
         try {
-            $request = $this->sent($key) ?? $this->files->saving($mail->keeper ?? $requester ?? throw new LogicException('Somebody asks.'), function () use ($given, $requester, $key, $mail, $actor, $channel, $count): ServiceRequest {
+            // What follows a request only the requester may see is as private: it can come from its mails, which name no kind.
+            $private = ($given['type']->only_requester ?? false) || ($given['follows_id'] !== null && ServiceRequest::query()->whereKey($given['follows_id'])->where('only_requester', true)->exists());
+            $request = $this->sent($key) ?? $this->files->saving($mail->keeper ?? $requester ?? throw new LogicException('Somebody asks.'), function () use ($given, $requester, $key, $mail, $actor, $channel, $count, $private): ServiceRequest {
                 $count();
                 $request = ServiceRequest::query()->create([
                     'number' => $this->desk->nextNumber(), 'company_id' => $given['company_id'], 'contact_id' => $given['contact_id'], 'requester_id' => $requester?->id,
                     'requester_name' => $requester === null ? $mail->name : null, 'requester_email' => $mail?->email, 'mailbox_id' => $mail?->mail->mailbox_id,
-                    'request_type_id' => $given['type']?->id, 'only_requester' => $given['type']->only_requester ?? false, 'subject' => $given['subject'], 'answers' => $given['answers'] === [] ? null : $given['answers'],
+                    'request_type_id' => $given['type']?->id, 'only_requester' => $private, 'subject' => $given['subject'], 'answers' => $given['answers'] === [] ? null : $given['answers'],
                     'channel' => $channel, 'public_status' => 'received', 'arrived_at' => $mail->mail->arrived_at ?? now(), 'sent_key' => $key, 'follows_id' => $given['follows_id'],
                 ]);
                 $message = $given['body'] === null && $given['files'] === [] && $mail?->isEmpty() !== false ? null : $this->write($request, 'customer', $requester, $given['body'], $given['files'], null, $mail);
@@ -293,7 +295,8 @@ final readonly class Requests
             $locked->public_status === 'waiting' || $refuse('not_waiting');
             $last = ServiceMessage::query()->where('service_request_id', $locked->id)->orderByDesc('written_at')->orderByDesc('id')->first();
             $told = $last?->rule !== null ? $last : null;
-            $told?->written_at->addDay()->isFuture() !== true || $refuse('twice');
+            // An hour less than a day: a reminder can leave some seconds late, and the next day of service begins at the same time.
+            $told?->written_at->addHours(23)->isFuture() !== true || $refuse('twice');
             if ($close) {
                 $this->desk->settings()->rules_close || $refuse('off');
                 $told !== null && $this->notices->reached($locked, $told) || $refuse('not_told');

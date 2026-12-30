@@ -15,7 +15,7 @@ defineProps<{
     rating?: {
         number: string;
         subject: string;
-        state: 'ask' | 'thanks' | 'over' | 'stopped';
+        state: 'ask' | 'thanks' | 'many' | 'over' | 'stopped';
         stop: string;
     };
     locale: string;

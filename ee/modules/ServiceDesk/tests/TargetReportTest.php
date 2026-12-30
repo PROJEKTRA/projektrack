@@ -6,7 +6,9 @@
  */
 
 use App\Api\ApiTokens;
+use App\Modules\TenantModules;
 use Inertia\Testing\AssertableInertia;
+use Modules\ServiceDesk\Domain\Desk;
 use Modules\ServiceDesk\Domain\ServiceClock;
 use Modules\ServiceDesk\Domain\ServiceMessage;
 use Modules\ServiceDesk\Domain\ServiceRequest;
@@ -137,6 +139,27 @@ it('counts no first reply for a request that was solved without one (F2)', funct
     ($this->reply)(($this->ask)('2027-02-11 08:00', 'Answered'), '2027-02-11 08:30');
     $row = ($this->reads)($this->mirza, $this->february)['rows'][0];
     expect($row['reply'])->toEqual(['met' => 1, 'due' => 2, 'late' => 1, 'percent' => null])->and($row['median_reply_minutes'])->toBe(30);
+});
+
+it('counts no first reply for a reminder of a rule', function () {
+    deskTargets(deskHours());
+    app(TenantModules::class)->enable('automation');
+    app(Desk::class)->save(['rules_close' => true], $this->amra);
+    $wait = ['do' => 'servicedesk.wait', 'settings' => ['days' => '5']];
+    $text = ['text_bs' => 'Molimo odgovor.', 'text_en' => 'Please answer.'];
+    deskRule($this->amra, 'servicedesk.waiting', [$wait, ['do' => 'servicedesk.remind', 'settings' => $text], $wait, ['do' => 'servicedesk.close', 'settings' => $text]]);
+    $this->actingAs($this->amra)->put('/service-desk/settings/statuses', ['statuses' => [['workflow_id' => deskIssueWorkflow(), 'status' => 'doing', 'public_status' => 'waiting', 'pauses' => true]]])->assertSessionHasNoErrors();
+    $request = ($this->ask)('2027-02-08 08:00', 'Quiet');
+    ($this->at)('2027-02-08 08:10');
+    $this->actingAs($this->amra)->post("/tasks/{$request->issue_id}/move", ['status' => 'doing'])->assertSessionHasNoErrors();
+    expect($request->refresh()->public_status)->toBe('waiting');
+    foreach (['2027-02-15 08:10', '2027-02-22 08:10'] as $at) {
+        ($this->at)($at);
+        $this->artisan('projektrack:automation:due')->assertSuccessful();
+    }
+    expect($request->refresh()->rule_closed_at)->not->toBeNull()->and(ServiceMessage::query()->whereNotNull('rule')->count())->toBe(2);
+    $row = ($this->reads)($this->mirza, $this->february)['rows'][0];
+    expect($row['reply']['due'])->toBe(0)->and($row['median_reply_minutes'])->toBeNull()->and($row['solve'])->toMatchArray(['met' => 1, 'due' => 1]);
 });
 
 it('takes a request that is opened again out of the month it was solved in (F6)', function () {

@@ -451,7 +451,7 @@ Otvorite **Servisni centar** > **Ispunjeni rokovi**. Dio je Business izdanja. St
 
 1. Izaberite dane, na primjer prošli mjesec. Svaki klijent i ugovor ima svoj red, za projekte koje vidite.
 2. "38 od 40, 95,0 %" znači: izbrojano je 40 prvih odgovora, a 38 je stiglo na vrijeme. Zahtjev koji je još otvoren, a rok mu je istekao, broji se kao zakašnjeli. Onaj koji još ima vremena ne broji se nigdje.
-3. Rok se broji na dan kada je ispunjen ili na dan kada je istekao. Svaki zahtjev mjeri se rokom s kojim je počeo, i kada su rokovi u međuvremenu promijenjeni. Drugi prioritet mijenja rok samo dok nije propušten. Zahtjev riješen bez odgovora broji se kod rješenja, ne kod prvih odgovora.
+3. Rok se broji na dan kada je ispunjen ili na dan kada je istekao. Svaki zahtjev mjeri se rokom s kojim je počeo, i kada su rokovi u međuvremenu promijenjeni. Drugi prioritet mijenja rok samo dok nije propušten. Zahtjev riješen bez odgovora broji se kod rješenja, ne kod prvih odgovora. Zahtjev koji je pravilo zatvorilo jer niko nije odgovorio računa se kao riješen tog dana, a ono što je pravilo napisalo nije prvi odgovor.
 4. Kod manje od 10 nema procenta: rekao bi više nego što se zna.
 5. **2 zakašnjela** otvara te zahtjeve: za koliko kasne i zašto im je vrijeme stajalo. "0:00 radnih sati servisa" znači da je odgovor stigao nakon kraja radnog vremena.
 6. **Kao datoteka** daje iste brojeve za tabelu, s vremenskom zonom i danom kada je napravljena. Ponovno otvaranje zahtjeva ili premještanje na drugi ugovor mijenja i ranije mjesece. Sačuvajte datoteku koju ste poslali.
@@ -466,7 +466,7 @@ Otvorite **Servisni centar** > **Zadovoljstvo**. Dio je izdanja Business. Strani
 1. Izaberite dane, na primjer one prošlog mjeseca. "85 % zadovoljno, Odgovorilo 20 od 50" znači: poslano je 50 pitanja, odgovorilo je 20 osoba, a 17 ih je izabralo 4 ili 5 od 5.
 2. Ispod stoje isti brojevi za svakog klijenta i svaku vrstu zahtjeva, i za svaki mjesec ako ste ih izabrali više. Izaberite ime da vidite samo njega.
 3. Spisak počinje onima koji su najmanje zadovoljni, s komentarom. Broj vodi do zahtjeva.
-4. Pitanje se računa u mjesecu u kojem je zahtjev zatvoren. Ako neko promijeni odgovor, računa se samo posljednji. Pitanje čiji e-mail nije stigao ne računa se.
+4. Pitanje se računa u mjesecu u kojem je zahtjev zatvoren. Ako neko promijeni odgovor, računa se samo posljednji. Pitanje čiji e-mail nije stigao ne računa se. Prošli mjesec se još može promijeniti: odgovor se može dati ili promijeniti 14 dana nakon pitanja.
 5. Za manje od 10 odgovora nema postotka: rekao bi više nego što se zna.
 6. **Kao datoteka** daje brojeve za tabelu, bez komentara.
 

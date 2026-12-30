@@ -66,6 +66,7 @@ final class DeskAutomation extends AutomationSource
         private readonly TenantLanguages $languages,
         private readonly TenantContext $tenant,
         private readonly Sorter $sorter,
+        private readonly DeskOpen $open,
     ) {}
 
     public function triggers(): array
@@ -297,6 +298,7 @@ final class DeskAutomation extends AutomationSource
         $request = $this->asked($happened, $as);
         $refuse = fn (string $why) => throw ValidationException::withMessages(['do' => __("servicedesk:auto.error.{$why}")]);
         $close = $action === 'servicedesk.close';
+        $this->open->writes() || $refuse('license');
         ! $close || $this->desk->settings()->rules_close || $refuse('off');
         [$address, $locale, $account] = $this->accounts->recipient($request);
         if ($address === null || (! $account && MailStops::stopped($address, $request->id, 'answer'))) {

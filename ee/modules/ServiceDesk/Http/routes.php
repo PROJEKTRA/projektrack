@@ -152,8 +152,10 @@ Route::middleware(['web', 'auth', 'module:servicedesk', LeadStaffToDesk::class, 
 Route::middleware(['web', 'module:servicedesk', 'access:public', 'throttle:60,1'])->prefix('service-desk/ratings/{rating}/{key}')->whereUlid('rating')->where(['key' => '[a-f0-9]{40}'])->name('service_desk.rating.')->controller(RatingController::class)->group(function () {
     Route::get('/', 'show')->name('show');
     Route::post('/', 'store')->name('store');
-    Route::post('stop', 'stop')->name('stop');
 });
+
+// "Do not ask me again" takes something back.
+Route::post('service-desk/ratings/{rating}/{key}/stop', [RatingController::class, 'stop'])->middleware(['web', 'module:servicedesk,ending', 'access:public', 'throttle:60,1'])->whereUlid('rating')->where(['key' => '[a-f0-9]{40}'])->name('service_desk.rating.stop');
 
 // Stops mails about requests without signing in (S-1974). Opening the page stops nothing.
 Route::middleware(['web', 'module:servicedesk,ending', 'access:public', 'throttle:60,1'])->prefix('service-desk/mails/{mail}/{key}')->whereUlid('mail')->where(['key' => '[a-f0-9]{40}'])->name('service_desk.stop.')->controller(StopController::class)->group(function () {

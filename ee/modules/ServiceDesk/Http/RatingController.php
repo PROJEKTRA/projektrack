@@ -13,8 +13,10 @@ use App\I18n\Strings;
 use App\I18n\TenantLanguages;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\ServiceDesk\Domain\DeskOpen;
 use Modules\ServiceDesk\Domain\MailStops;
 use Modules\ServiceDesk\Domain\Ratings;
 use Modules\ServiceDesk\Domain\Visitor;
@@ -25,7 +27,7 @@ use Modules\ServiceDesk\Domain\Visitor;
  */
 class RatingController extends Controller
 {
-    public function show(Request $request, string $rating, string $key, Ratings $ratings, Strings $strings, TenantLanguages $languages, Brand $brand): Response
+    public function show(Request $request, string $rating, string $key, Ratings $ratings, Strings $strings, TenantLanguages $languages, Brand $brand, DeskOpen $open): Response
     {
         [$found, $about, $locale] = $ratings->find($rating, $key);
         $locale = $languages->official($locale);
@@ -37,10 +39,10 @@ class RatingController extends Controller
             'locale' => $locale, 'dir' => $strings->direction($locale), 'done' => null, 'here' => $here,
             'rating' => [
                 'number' => $about->label(), 'subject' => $about->subject, 'stop' => "{$here}/stop",
-                'state' => $request->session()->get('service_desk_rated') ?? ($found->open() ? 'ask' : 'over'),
+                'state' => $request->session()->get('service_desk_rated') ?? ($found->open() && $open->writes() ? 'ask' : 'over'),
             ],
             'words' => [
-                'title' => $say('title'), 'text' => $say('text'), 'comment' => $say('comment'), 'send' => $say('send'), 'thanks' => $say('thanks'), 'over' => $say('over'),
+                'title' => $say('title'), 'text' => $say('text'), 'comment' => $say('comment'), 'send' => $say('send'), 'thanks' => $say('thanks'), 'over' => $say('over'), 'many' => $say('many'),
                 'stop' => $say('stop'), 'stopped' => $say('stopped'), 'again' => $say('again'), ...array_combine(array_map(fn (int $n): string => "score{$n}", range(1, 5)), array_map(fn (int $n): string => $say("score.{$n}"), range(1, 5))),
             ],
         ]);
@@ -51,9 +53,15 @@ class RatingController extends Controller
         [$found] = $ratings->find($rating, $key);
         [$score, $comment] = self::given($request);
         // Whoever comes too late reads so on the page.
-        $found->open() && $ratings->answer($found, $score, $comment, null);
+        $said = $found->open() ? 'thanks' : null;
+        try {
+            $said === null || $ratings->answer($found, $score, $comment, null);
+        } catch (ValidationException) {
+            // Said on the page in the language of the person.
+            $said = 'many';
+        }
 
-        return to_route('service_desk.rating.show', ['rating' => $rating, 'key' => $key])->with('service_desk_rated', $found->open() ? 'thanks' : null);
+        return to_route('service_desk.rating.show', ['rating' => $rating, 'key' => $key])->with('service_desk_rated', $said);
     }
 
     public function stop(string $rating, string $key, Ratings $ratings): RedirectResponse

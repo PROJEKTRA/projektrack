@@ -24,7 +24,6 @@ use Modules\ServiceDesk\Domain\ServiceEvent;
 use Modules\ServiceDesk\Domain\ServiceRequest;
 use Modules\ServiceDesk\Domain\StaffNotice;
 use Modules\ServiceDesk\Domain\TargetSet;
-use Modules\Work\Contracts\Tasks;
 use Modules\Work\Domain\Issue;
 
 require_once __DIR__.'/desk.php';
@@ -74,12 +73,6 @@ function clockOf(ServiceRequest $request, string $kind): ServiceClock
 function clockSeen(ServiceRequest $request, string $kind): array
 {
     return collect(app(Clocks::class)->of($request->refresh())['clocks'])->firstWhere('kind', $kind);
-}
-
-/** The workflow the tasks of requests follow. */
-function deskIssueWorkflow(): string
-{
-    return app(Tasks::class)->workflows()[0]['id'];
 }
 
 function clockTold(User $person, string $kind): int
