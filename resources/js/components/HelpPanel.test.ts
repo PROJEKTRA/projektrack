@@ -102,10 +102,11 @@ describe('help without a network (S-1817)', () => {
 
     it('has the own help of the company beside the guide (S-1884)', async () => {
         vi.stubGlobal('fetch', () => answer({ guides: guides('Time') }));
-        await opened();
+        const panel = await opened();
         const link = document.querySelector('[data-test="own-help"]');
         expect(link?.getAttribute('href')).toBe('mailto:help@example.com');
         expect(link?.getAttribute('rel')).toBe('noopener noreferrer');
+        panel.unmount();
     });
 });
 
