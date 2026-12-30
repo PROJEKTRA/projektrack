@@ -62460,6 +62460,333 @@
                 }
             }
         },
+        "/api/v1/projects/health-rules": {
+            "get": {
+                "operationId": "api.v1.projects.health_rules.show",
+                "tags": [
+                    "projects"
+                ],
+                "summary": "The rules of the company for the light of its projects (S-1921). The worst rule counts. While the hours say \"inherit\", each project is amber from its own \"amber_percent\" and red above its hour budget. Limits: \"hours\" and \"budget\" in percent of the budget used (amber from, red above), \"margin\" in percent of the income (below), \"milestones\" and \"packages\" in days late (from), \"completion\" in percent the cost at completion is above the planned cost (above; needs the module Controlling).",
+                "x-scope": "projects:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "rules"
+                                    ],
+                                    "properties": {
+                                        "rules": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "rule",
+                                                    "may",
+                                                    "mode",
+                                                    "amber",
+                                                    "red",
+                                                    "inherited"
+                                                ],
+                                                "properties": {
+                                                    "rule": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "hours",
+                                                            "budget",
+                                                            "margin",
+                                                            "milestones",
+                                                            "packages",
+                                                            "completion"
+                                                        ]
+                                                    },
+                                                    "may": {
+                                                        "type": "boolean",
+                                                        "description": "Whether you may see and change it: only who may see its figures. If not, the rest is null."
+                                                    },
+                                                    "mode": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "inherit",
+                                                            "off",
+                                                            "on",
+                                                            null
+                                                        ],
+                                                        "description": "\"inherit\": nothing is said here; the company only for \"hours\"."
+                                                    },
+                                                    "amber": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "red": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "inherited": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "description": "What holds in this project with \"inherit\"; null when it is off, and in the rules of the company.",
+                                                        "properties": {
+                                                            "amber": {
+                                                                "type": "integer"
+                                                            },
+                                                            "red": {
+                                                                "type": "integer"
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.settings.manage"
+            },
+            "put": {
+                "operationId": "api.v1.projects.health_rules.update",
+                "tags": [
+                    "projects"
+                ],
+                "summary": "Set the rules of the company for the light of its projects. A rule that is not sent stays. One on figures you may not see is refused. Approved status reports keep their light. Limits: \"hours\" and \"budget\" in percent of the budget used (amber from, red above), \"margin\" in percent of the income (below), \"milestones\" and \"packages\" in days late (from), \"completion\" in percent the cost at completion is above the planned cost (above; needs the module Controlling).",
+                "x-scope": "core:admin",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "rules"
+                                    ],
+                                    "properties": {
+                                        "rules": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "rule",
+                                                    "may",
+                                                    "mode",
+                                                    "amber",
+                                                    "red",
+                                                    "inherited"
+                                                ],
+                                                "properties": {
+                                                    "rule": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "hours",
+                                                            "budget",
+                                                            "margin",
+                                                            "milestones",
+                                                            "packages",
+                                                            "completion"
+                                                        ]
+                                                    },
+                                                    "may": {
+                                                        "type": "boolean",
+                                                        "description": "Whether you may see and change it: only who may see its figures. If not, the rest is null."
+                                                    },
+                                                    "mode": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "inherit",
+                                                            "off",
+                                                            "on",
+                                                            null
+                                                        ],
+                                                        "description": "\"inherit\": nothing is said here; the company only for \"hours\"."
+                                                    },
+                                                    "amber": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "red": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "inherited": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "description": "What holds in this project with \"inherit\"; null when it is off, and in the rules of the company.",
+                                                        "properties": {
+                                                            "amber": {
+                                                                "type": "integer"
+                                                            },
+                                                            "red": {
+                                                                "type": "integer"
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.settings.manage",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "rules"
+                                ],
+                                "properties": {
+                                    "rules": {
+                                        "type": "array",
+                                        "minItems": 1,
+                                        "items": {
+                                            "type": "object",
+                                            "required": [
+                                                "rule",
+                                                "mode"
+                                            ],
+                                            "properties": {
+                                                "rule": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "hours",
+                                                        "budget",
+                                                        "margin",
+                                                        "milestones",
+                                                        "packages",
+                                                        "completion"
+                                                    ]
+                                                },
+                                                "mode": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "inherit",
+                                                        "off",
+                                                        "on"
+                                                    ]
+                                                },
+                                                "amber": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "Needed with \"on\"."
+                                                },
+                                                "red": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "Needed with \"on\"; never before amber."
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/projects/latest-changes": {
             "get": {
                 "operationId": "api.v1.projects.latest_changes",
@@ -62811,6 +63138,42 @@
                                                                         "amber",
                                                                         "red"
                                                                     ]
+                                                                },
+                                                                "health_reasons": {
+                                                                    "type": "array",
+                                                                    "description": "Why the light is not green: every rule that made it so. \"rule\" is null for one you may not see.",
+                                                                    "items": {
+                                                                        "type": "object",
+                                                                        "required": [
+                                                                            "rule"
+                                                                        ],
+                                                                        "properties": {
+                                                                            "rule": {
+                                                                                "type": [
+                                                                                    "string",
+                                                                                    "null"
+                                                                                ],
+                                                                                "enum": [
+                                                                                    "hours",
+                                                                                    "budget",
+                                                                                    "margin",
+                                                                                    "milestones",
+                                                                                    "packages",
+                                                                                    "completion",
+                                                                                    null
+                                                                                ]
+                                                                            },
+                                                                            "percent": {
+                                                                                "type": "integer"
+                                                                            },
+                                                                            "name": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "days": {
+                                                                                "type": "integer"
+                                                                            }
+                                                                        }
+                                                                    }
                                                                 },
                                                                 "planned_minutes": {
                                                                     "type": [
@@ -64001,6 +64364,57 @@
                                         "fields": {
                                             "type": "object",
                                             "additionalProperties": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "health": {
+                                            "type": "string",
+                                            "enum": [
+                                                "green",
+                                                "amber",
+                                                "red"
+                                            ]
+                                        },
+                                        "health_reasons": {
+                                            "type": "array",
+                                            "description": "Why the light is not green: every rule that made it so. \"rule\" is null for one you may not see.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "rule"
+                                                ],
+                                                "properties": {
+                                                    "rule": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "hours",
+                                                            "budget",
+                                                            "margin",
+                                                            "milestones",
+                                                            "packages",
+                                                            "completion",
+                                                            null
+                                                        ]
+                                                    },
+                                                    "percent": {
+                                                        "type": "integer"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "days": {
+                                                        "type": "integer"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "health_unknown": {
+                                            "type": "array",
+                                            "description": "Rules that are on and could not be counted, because something is missing.",
+                                            "items": {
                                                 "type": "string"
                                             }
                                         },
@@ -66462,6 +66876,373 @@
                         }
                     }
                 ]
+            }
+        },
+        "/api/v1/projects/{project}/health-rules": {
+            "get": {
+                "operationId": "api.v1.projects.health_rules.project.show",
+                "tags": [
+                    "projects"
+                ],
+                "summary": "The rules one project has instead of those of the company; \"inherit\" where it has none. Limits: \"hours\" and \"budget\" in percent of the budget used (amber from, red above), \"margin\" in percent of the income (below), \"milestones\" and \"packages\" in days late (from), \"completion\" in percent the cost at completion is above the planned cost (above; needs the module Controlling).",
+                "x-scope": "projects:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "rules"
+                                    ],
+                                    "properties": {
+                                        "rules": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "rule",
+                                                    "may",
+                                                    "mode",
+                                                    "amber",
+                                                    "red",
+                                                    "inherited"
+                                                ],
+                                                "properties": {
+                                                    "rule": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "hours",
+                                                            "budget",
+                                                            "margin",
+                                                            "milestones",
+                                                            "packages",
+                                                            "completion"
+                                                        ]
+                                                    },
+                                                    "may": {
+                                                        "type": "boolean",
+                                                        "description": "Whether you may see and change it: only who may see its figures. If not, the rest is null."
+                                                    },
+                                                    "mode": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "inherit",
+                                                            "off",
+                                                            "on",
+                                                            null
+                                                        ],
+                                                        "description": "\"inherit\": nothing is said here; the company only for \"hours\"."
+                                                    },
+                                                    "amber": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "red": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "inherited": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "description": "What holds in this project with \"inherit\"; null when it is off, and in the rules of the company.",
+                                                        "properties": {
+                                                            "amber": {
+                                                                "type": "integer"
+                                                            },
+                                                            "red": {
+                                                                "type": "integer"
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "projects.manage,project",
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            },
+            "put": {
+                "operationId": "api.v1.projects.health_rules.project.update",
+                "tags": [
+                    "projects"
+                ],
+                "summary": "Set rules for one project alone; \"inherit\" goes back to those of the company. A rule that is not sent stays. One on figures you may not see is refused. Limits: \"hours\" and \"budget\" in percent of the budget used (amber from, red above), \"margin\" in percent of the income (below), \"milestones\" and \"packages\" in days late (from), \"completion\" in percent the cost at completion is above the planned cost (above; needs the module Controlling).",
+                "x-scope": "projects:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "rules"
+                                    ],
+                                    "properties": {
+                                        "rules": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "rule",
+                                                    "may",
+                                                    "mode",
+                                                    "amber",
+                                                    "red",
+                                                    "inherited"
+                                                ],
+                                                "properties": {
+                                                    "rule": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "hours",
+                                                            "budget",
+                                                            "margin",
+                                                            "milestones",
+                                                            "packages",
+                                                            "completion"
+                                                        ]
+                                                    },
+                                                    "may": {
+                                                        "type": "boolean",
+                                                        "description": "Whether you may see and change it: only who may see its figures. If not, the rest is null."
+                                                    },
+                                                    "mode": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "inherit",
+                                                            "off",
+                                                            "on",
+                                                            null
+                                                        ],
+                                                        "description": "\"inherit\": nothing is said here; the company only for \"hours\"."
+                                                    },
+                                                    "amber": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "red": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "inherited": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "description": "What holds in this project with \"inherit\"; null when it is off, and in the rules of the company.",
+                                                        "properties": {
+                                                            "amber": {
+                                                                "type": "integer"
+                                                            },
+                                                            "red": {
+                                                                "type": "integer"
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "projects.manage,project",
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "rules"
+                                ],
+                                "properties": {
+                                    "rules": {
+                                        "type": "array",
+                                        "minItems": 1,
+                                        "items": {
+                                            "type": "object",
+                                            "required": [
+                                                "rule",
+                                                "mode"
+                                            ],
+                                            "properties": {
+                                                "rule": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "hours",
+                                                        "budget",
+                                                        "margin",
+                                                        "milestones",
+                                                        "packages",
+                                                        "completion"
+                                                    ]
+                                                },
+                                                "mode": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "inherit",
+                                                        "off",
+                                                        "on"
+                                                    ]
+                                                },
+                                                "amber": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "Needed with \"on\"."
+                                                },
+                                                "red": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "Needed with \"on\"; never before amber."
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/projects/{project}/history": {

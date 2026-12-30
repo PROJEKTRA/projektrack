@@ -20,7 +20,9 @@ import { t } from '@/i18n/strings';
 import type { Address, SavedViewsBar } from '@/types/savedViews';
 import { formatHours } from '@/lib/hours';
 import HealthBadge from '../components/HealthBadge.vue';
+import HealthReasons from '../components/HealthReasons.vue';
 import { fieldText } from '../customFields';
+import { byOther } from '../health';
 import { nextDirection } from '../portfolio';
 import type { SortDirection } from '../portfolio';
 import type { CustomField, PortfolioGroup } from '../types';
@@ -433,6 +435,11 @@ function ariaSort(key: string): 'ascending' | 'descending' | 'none' {
                                 <HealthBadge
                                     v-if="row.health"
                                     :health="row.health"
+                                    :other="byOther(row.health_reasons)"
+                                />
+                                <HealthReasons
+                                    class="mt-1"
+                                    :reasons="row.health_reasons ?? []"
                                 />
                             </td>
                             <td

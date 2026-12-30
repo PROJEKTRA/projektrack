@@ -15,6 +15,14 @@ export type CustomField = {
     in_list: boolean;
 };
 
+/** Why a light is not green (S-1921); the rule is null when the person may not see it. */
+export type HealthReason = {
+    rule: string | null;
+    percent?: number;
+    name?: string;
+    days?: number;
+};
+
 export type ProjectRow = {
     id: string;
     number: string;
@@ -26,6 +34,8 @@ export type ProjectRow = {
     budget_minutes?: number | null;
     booked_minutes: number;
     health?: 'green' | 'amber' | 'red';
+    health_reasons?: HealthReason[];
+    health_unknown?: string[];
     /** What stands in the own fields the user may see, by field id. */
     fields?: Record<string, string>;
 };
@@ -39,6 +49,7 @@ export type PortfolioRow = {
     company: string;
     lead: { id: string; name: string } | null;
     health?: 'green' | 'amber' | 'red';
+    health_reasons?: HealthReason[];
     planned_minutes: number | null;
     booked_minutes: number;
     budget_used?: number | null;

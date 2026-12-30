@@ -55,6 +55,7 @@ use Modules\Crm\Domain\Contact;
 use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BookedTime;
 use Modules\Projects\Domain\ContactStatusReports;
+use Modules\Projects\Domain\HealthRules;
 use Modules\Projects\Domain\Milestone;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
@@ -449,7 +450,7 @@ it('freezes the figures at approval', function () {
     app(WorkBreakdown::class)->add($project, ['name' => 'Test', 'billable' => true, 'planned_minutes' => 500], null);
     $project->update(['budget_minutes' => 1000]);
     Milestone::query()->sole()->update(['status' => 'reached']);
-    expect($project->refresh()->health(20000))->toBe('red');
+    expect(app(HealthRules::class)->health($project->refresh(), 20000))->toBe('red');
 
     foreach ([psrPage($project->id)->json('props.reports.0.figures'), psrApi($token)->getJson($url)->json('data.0.figures')] as $now) {
         expect($now['booked_minutes'])->toBe(4200)->and($now['approved_minutes'])->toBe(3600)->and($now['planned_minutes'])->toBe(6000)->and($now['budget_minutes'])->toBe(18000)
