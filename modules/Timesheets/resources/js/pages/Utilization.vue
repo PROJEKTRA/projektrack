@@ -33,7 +33,7 @@ const props = defineProps<{
     /** Somebody else, where the company shows single people (S-2037); null for oneself. */
     person?: { id: string; name: string } | null;
     /** Who looked at the own figures. */
-    looks?: { name: string; day: string }[];
+    looks?: { name: string; count: number; day: string }[];
     /** Whether there is a page of teams for this person. */
     teams?: boolean;
 }>();
@@ -84,7 +84,13 @@ function show(): void {
     <div class="space-y-6 px-4 py-6">
         <Heading
             :title="$t('timesheets:utilization.title')"
-            :description="$t('timesheets:utilization.description')"
+            :description="
+                $t(
+                    person
+                        ? 'timesheets:utilization.description_other'
+                        : 'timesheets:utilization.description',
+                )
+            "
         />
         <TimesheetTabs current="utilization" />
         <p v-if="person" class="font-medium" data-test="person">
@@ -204,8 +210,13 @@ function show(): void {
             </h2>
             <ul class="text-sm">
                 <li v-for="(look, i) in looks" :key="i">
-                    <bdi>{{ formatDay(look.day) }}</bdi>:
-                    <bdi>{{ look.name }}</bdi>
+                    <bdi>{{ look.name }}</bdi>:
+                    {{
+                        $t('timesheets:utilization.look', {
+                            count: look.count,
+                            day: formatDay(look.day),
+                        })
+                    }}
                 </li>
             </ul>
         </section>

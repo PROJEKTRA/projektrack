@@ -98,12 +98,12 @@ Okvir **Plan i ostvarenje** na vrhu projekta sabira njegove radne pakete: odobre
 
 Ovo je dio izdanja Business; modul **Kontroling** mora biti uključen.
 
-1. Svakom radnom paketu dajte planirane sate, planirani trošak, početak i kraj, i redovno ažurirajte **procenat završenosti**. Planirani trošak obuhvata i nabavke i rad.
+1. Svakom radnom paketu dajte planirane sate, planirani trošak, početak i kraj, i redovno ažurirajte **procenat završenosti**. Planirani trošak obuhvata vrijeme, nabavke i troškove koji se ne prefakturišu, jer dosadašnji trošak sadrži sve troje.
 2. Otvorite projekat i izaberite **Ostvarena vrijednost i prognoza**.
 3. **Ostvarena vrijednost** je planirani trošak pomnožen procentom završenosti. **Indeks troška** manji od 1 znači da je obavljeni rad koštao više od plana, a **indeks vremena** manji od 1 da je do danas urađeno manje od plana.
 4. **Trošak na kraju** kaže koliko projekat košta ako se ovako nastavi. Bez prava da vidite trošak isto vidite u satima.
 
-Radni paketi bez plana prikazani su odvojeno i navedeni imenom, a navedeno je i šta nedostaje kada neki pokazatelj nije poznat.
+Radni paketi bez plana prikazani su odvojeno i navedeni imenom, a navedeno je i šta nedostaje kada neki pokazatelj nije poznat. Računa se samo odobreno vrijeme, pa trošak izgleda bolje nego što jeste dok ima mnogo neodobrenih sati. Radni paket zatvoren ispod 100 posto zadržava svoj procenat: unesite 100 posto kada je završen.
 
 <!-- help: Projects::Portfolio -->
 ## Pregled svih projekata u portfoliju

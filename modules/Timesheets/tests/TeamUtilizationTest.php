@@ -17,10 +17,13 @@ use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use App\Users\Department;
 use App\Users\Departments;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Modules\Absences\Domain\AbsenceDay;
 use Modules\Absences\Domain\AbsenceRequest;
 use Modules\Timesheets\Contracts\PeoplePrivacy;
+use Modules\Timesheets\Domain\PersonalTime;
+use Modules\Timesheets\Domain\PrivacyOfPeople;
 use Modules\Timesheets\Domain\TeamUtilization;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\UtilizationTarget;
@@ -256,7 +259,7 @@ it('writes down once a day who looked at a single person, and tells that person'
     $look()->assertOk();
     $looks = fn (): int => AuditEntry::query()->where('action', 'timesheets.utilization.looked')->count();
     expect($looks())->toBe(1);
-    expect($this->actingAs($this->site->emir->fresh())->get('/timesheets/utilization')->inertiaProps('looks'))->toBe([['name' => 'Amra', 'day' => now()->toDateString()]]);
+    expect($this->actingAs($this->site->emir->fresh())->get('/timesheets/utilization')->inertiaProps('looks'))->toBe([['name' => 'Amra', 'count' => 1, 'day' => now()->toDateString()]]);
     // The own page is no look, and without the right there is still nothing.
     $this->get("/timesheets/utilization?user_id={$this->amra->id}")->assertNotFound();
     // The next day, signed in again.
@@ -281,6 +284,9 @@ it('lets only who manages the settings change it, tells everybody once, and hold
     expect($told())->toBe(User::query()->count());
     $this->putJson('/api/v1/timesheets/privacy', ['step' => 'own', 'least' => 6])->assertOk();
     expect($told())->toBe(User::query()->count());
+    // Fewer people are enough from now on: that is told as well.
+    $this->putJson('/api/v1/timesheets/privacy', ['step' => 'own', 'least' => 4])->assertOk();
+    expect($told())->toBe(2 * User::query()->count())->and(AppNotification::query()->latest('id')->firstOrFail()->data['message'])->toBe('timesheets:notice.privacy_least');
     // Now there is nothing of teams for anybody.
     WebsiteExample::fresh();
     expect(app(TeamUtilization::class)->of($this->amra->fresh())['rows'])->toBe([]);
@@ -342,4 +348,33 @@ it('still counts somebody whose name was removed, in the months that are over', 
     app(Settings::class)->save('timesheets', ['people_figures' => 'people'], $this->amra, only: true);
     WebsiteExample::fresh();
     expect(json_encode(app(TeamUtilization::class)->of($this->site->lejla->fresh())['rows']))->toContain('Selma')->not->toContain('Emir')->not->toContain('Former');
+});
+
+it('tells a person every look of a year by name, with their count and the last day in the company, also over the API and in the export', function () {
+    app(Settings::class)->save('timesheets', ['people_figures' => 'people'], $this->amra, only: true);
+    $this->tenant->update(['timezone' => 'Pacific/Auckland']);
+    $emir = $this->site->emir;
+    $look = fn (User $viewer) => app(PrivacyOfPeople::class)->looked($viewer->fresh(), $emir);
+    // Sixty days in a row, and Lejla once in the middle; the last one is already the next day where the company is.
+    foreach (range(1, 60) as $day) {
+        $this->travelTo(CarbonImmutable::parse('2027-04-01 20:00:00', 'UTC')->addDays($day));
+        WebsiteExample::fresh();
+        $look($this->amra);
+        $look($this->amra);
+        if ($day === 30) {
+            $look($this->site->lejla);
+        }
+    }
+    $looks = [['name' => 'Amra', 'count' => 60, 'day' => '2027-06-01'], ['name' => 'Lejla', 'count' => 1, 'day' => '2027-05-02']];
+    expect(app(PrivacyOfPeople::class)->looksAt($emir))->toBe($looks)
+        ->and(app(PersonalTime::class)->export($emir)['looks_at_utilization'])->toBe($looks);
+    // One day of the company has parts of two days in UTC.
+    $this->travelTo('2027-06-01 11:00:00');
+    $look($this->amra);
+    expect(app(PrivacyOfPeople::class)->looksAt($emir)[0]['count'])->toBe(60);
+    WebsiteExample::api($emir, ['timesheets:read']);
+    $this->getJson('/api/v1/timesheets/utilization/looks')->assertOk()->assertExactJson(['data' => $looks]);
+    // Of another person there is nothing, whatever is asked.
+    WebsiteExample::api($this->site->selma, ['timesheets:read']);
+    $this->getJson("/api/v1/timesheets/utilization/looks?user_id={$emir->id}")->assertOk()->assertExactJson(['data' => []]);
 });

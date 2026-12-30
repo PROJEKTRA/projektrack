@@ -83,4 +83,17 @@ describe('own utilization', () => {
             page({ assumed: true }).find('[data-test="assumed"]').exists(),
         ).toBe(true);
     });
+
+    it('says who looked, and on the page of another person that it is written down', () => {
+        const own = page(
+            {},
+            { looks: [{ name: 'Amra', count: 3, day: '2027-03-12' }] },
+        );
+        expect(own.get('[data-test="looks"] li').text()).toContain('Amra');
+        expect(own.text()).toContain('timesheets:utilization.description');
+        expect(own.text()).not.toContain('description_other');
+        expect(
+            page({}, { person: { id: '1', name: 'Emir' } }).text(),
+        ).toContain('timesheets:utilization.description_other');
+    });
 });

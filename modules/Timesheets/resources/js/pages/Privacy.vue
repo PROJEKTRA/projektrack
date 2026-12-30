@@ -65,6 +65,7 @@ function save(): void {
                 <li>{{ $t('timesheets:privacy.rule_own') }}</li>
                 <li>{{ $t('timesheets:privacy.rule_small', { least }) }}</li>
                 <li>{{ $t('timesheets:privacy.rule_rest') }}</li>
+                <li>{{ $t('timesheets:privacy.rule_possible') }}</li>
                 <li>{{ $t('timesheets:privacy.rule_work') }}</li>
                 <li>{{ $t('timesheets:privacy.rule_looked') }}</li>
             </ul>

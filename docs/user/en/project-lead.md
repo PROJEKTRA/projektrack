@@ -98,12 +98,12 @@ The box **Plan and actual** at the top of the project adds up its work packages:
 
 This is part of the Business edition; the module **Controlling** has to be switched on.
 
-1. Give each work package planned hours, a planned cost, a start and an end, and keep **percent complete** up to date. Planned cost holds purchases as well as time.
+1. Give each work package planned hours, a planned cost, a start and an end, and keep **percent complete** up to date. Planned cost holds time, purchases and expenses that nobody passes on, because the cost so far holds all three.
 2. Open the project and choose **Earned value and forecast**.
 3. **Earned value** is the planned cost times percent complete. A **cost index** below 1 means the work done has cost more than planned, a **time index** below 1 that less is done than planned by today.
 4. **Cost at completion** says what the project costs when it goes on like this. Without the right to see cost you see the same in hours.
 
-Work packages without a plan stand apart and are named, and so is what is missing when a figure is not known.
+Work packages without a plan stand apart and are named, and so is what is missing when a figure is not known. Only approved time counts, so with many hours still open the cost looks better than it is. A work package closed below 100 percent keeps its percent: enter 100 percent when it is done.
 
 <!-- help: Projects::Portfolio -->
 ## See all projects in the portfolio

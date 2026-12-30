@@ -99,12 +99,12 @@ Der Kasten **Plan und Ist** oben im Projekt zählt die Arbeitspakete zusammen: g
 
 Das gehört zur Business-Edition; das Modul **Controlling** muss eingeschaltet sein.
 
-1. Geben Sie jedem Arbeitspaket geplante Stunden, geplante Kosten, einen Beginn und ein Ende, und halten Sie den **Fertigstellungsgrad** aktuell. Geplante Kosten enthalten Einkäufe und Arbeitszeit.
+1. Geben Sie jedem Arbeitspaket geplante Stunden, geplante Kosten, einen Beginn und ein Ende, und halten Sie den **Fertigstellungsgrad** aktuell. Geplante Kosten enthalten Arbeitszeit, Einkäufe und Auslagen, die niemand weiterberechnet, denn die bisherigen Kosten enthalten alle drei.
 2. Öffnen Sie das Projekt und wählen Sie **Fertigstellungswert und Prognose**.
 3. Der **Fertigstellungswert** ist die geplanten Kosten mal Fertigstellungsgrad. Ein **Kostenindex** unter 1 bedeutet, dass die geleistete Arbeit mehr gekostet hat als geplant, ein **Terminindex** unter 1, dass bis heute weniger fertig ist als geplant.
 4. **Kosten am Ende** sagt, was das Projekt kostet, wenn es so weitergeht. Ohne das Recht, Kosten zu sehen, sehen Sie dasselbe in Stunden.
 
-Arbeitspakete ohne Plan stehen für sich und sind genannt, ebenso, was fehlt, wenn eine Kennzahl nicht bekannt ist.
+Arbeitspakete ohne Plan stehen für sich und sind genannt, ebenso, was fehlt, wenn eine Kennzahl nicht bekannt ist. Nur genehmigte Zeit zählt; sind noch viele Stunden offen, sehen die Kosten besser aus, als sie sind. Ein Arbeitspaket, das unter 100 Prozent geschlossen wird, behält seinen Wert: Tragen Sie 100 Prozent ein, wenn es fertig ist.
 
 <!-- help: Projects::Portfolio -->
 ## Alle Projekte im Portfolio sehen

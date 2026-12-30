@@ -71,6 +71,7 @@ Route::prefix('api/v1/timesheets')->name('api.v1.timesheets.')
     ->group(function () {
         Route::get('utilization', [UtilizationController::class, 'show'])->middleware(['scope:timesheets:read', 'permission:timesheets.view'])->name('utilization');
         Route::get('utilization/teams', [UtilizationController::class, 'showTeams'])->middleware(['scope:timesheets:read', 'permission:timesheets.view'])->name('utilization.teams');
+        Route::get('utilization/looks', [UtilizationController::class, 'looks'])->middleware(['scope:timesheets:read', 'permission:timesheets.view'])->name('utilization.looks');
         Route::put('utilization/targets', [UtilizationController::class, 'saveTarget'])->middleware(['scope:core:admin', 'permission:core.settings.manage'])->name('utilization.aim');
         Route::get('privacy', [PrivacyController::class, 'show'])->middleware(['scope:timesheets:read', 'permission:timesheets.view'])->name('privacy');
         Route::put('privacy', [PrivacyController::class, 'save'])->middleware(['scope:core:admin', 'permission:core.settings.manage'])->name('privacy.update');

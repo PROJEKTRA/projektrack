@@ -109,6 +109,12 @@ class UtilizationController extends Controller
         return response()->json($this->asked($request));
     }
 
+    #[ApiOperation(summary: 'Who opened the utilization of the token user in the last twelve months: each viewer with the number of days and the last one, in the time zone of the company, the latest first.', scope: 'timesheets:read', permission: 'timesheets.view', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['name', 'count', 'day'], 'properties' => ['name' => ['type' => 'string'], 'count' => ['type' => 'integer'], 'day' => ['type' => 'string', 'format' => 'date']]]]]], tag: 'timesheets')]
+    public function looks(Request $request): JsonResponse
+    {
+        return response()->json(['data' => $this->privacy->looksAt($this->currentUser($request))]);
+    }
+
     /** @return array{from: string, to: string, available_minutes: int|null, assumed: bool, booked_minutes: int, customer_minutes: int, customer_open_minutes: int, open_minutes: int, booked_percent: int|null, utilization_percent: int|null} */
     private function asked(Request $request): array
     {

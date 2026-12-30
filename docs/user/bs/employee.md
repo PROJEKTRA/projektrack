@@ -220,12 +220,14 @@ Otvorite **Radno vrijeme** > **Kalendar**. Svaki dan pokazuje svoje sate i unose
 
 Otvorite **Radno vrijeme** > **Iskorištenost** i izaberite mjesec, kvartal ili svoje dane. **Raspoloživi sati** su vaši radni sati bez praznika, dana firme i odobrenih odsustava. **Udio unesenog** pokazuje koliko ste od njih unijeli, a **Iskorištenost** koliko je od njih otišlo za klijente. Sati se računaju kako ste ih radili, a ne kako ih faktura zaokružuje, a ispravka se računa u sedmici rada.
 
-Gdje nije bilo raspoloživih sati, stranica kaže **nije poznato**, a ne 0 posto. Više od 100 posto znači da ste radili duže od svog radnog vremena. Ako stranica kaže da je uzeto 8 sati od ponedjeljka do petka, za vas nije uneseno radno vrijeme: obratite se osobi koja vodi odsustva. Ovu stranicu o vama ne vidi niko drugi.
+Gdje nije bilo raspoloživih sati, stranica kaže **nije poznato**, a ne 0 posto. Više od 100 posto znači da ste radili duže od svog radnog vremena. Ako stranica kaže da je uzeto 8 sati od ponedjeljka do petka, za vas nije uneseno radno vrijeme: obratite se osobi koja vodi odsustva. U mjesecu koji još traje računaju se samo dani do danas. Može li ovu stranicu o vama otvoriti još neko, piše pod **Ko vidi podatke o osobama**; na početku ne može niko.
 
 <!-- help: Timesheets::Privacy -->
 ## Pogledajte ko vidi podatke o vama
 
-Otvorite **Radno vrijeme** > **Iskorištenost** > **Ko vidi podatke o osobama**. Stranica jednostavnim riječima kaže šta vaša firma pokazuje o radu osoba. Na početku drugi vide iskorištenost timova od najmanje 3 osobe, bez imena, a iskorištenost druge osobe ne vidi niko. Kada se to promijeni, svi dobijaju obavještenje. Ako vaša firma pokazuje pojedinačne osobe, na vašoj stranici iskorištenosti piše ko je gledao vašu i kada.
+Otvorite **Radno vrijeme** > **Iskorištenost** > **Ko vidi podatke o osobama**. Stranica jednostavnim riječima kaže šta vaša firma pokazuje o radu osoba. Na početku svako vidi samo svoju iskorištenost. Firma može uključiti iskorištenost timova: cijeli procenti za završene mjesece, bez imena, i samo gdje osim osobe koja gleda sate imaju najmanje 3 osobe. Može uključiti i pojedinačne osobe. Kada se to promijeni ili kada je dovoljno manje osoba, svi dobijaju obavještenje.
+
+Ako vaša firma pokazuje pojedinačne osobe, na vašoj stranici iskorištenosti piše ko je u posljednjoj godini gledao vašu, koliko dana i kada posljednji put. Na stranici piše i šta ostaje moguće: gdje na projektu radite samo vi, sati projekta su vaši sati.
 
 <!-- help: Timesheets::Offline -->
 ## Knjižite bez mreže

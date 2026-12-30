@@ -46,7 +46,7 @@ Under **Users** > **Departments** you group people, for example "Design" with si
 
 You can then look at one department in **Users**, in the team calendar and in **Absences > Working hours (plan)**. There the people stand below each other with target, booked hours and overtime of the year; a click on a name opens the person.
 
-A department gives nobody a right, not even its lead: what a person may see and do comes from the roles. In the team calendar only departments with somebody you may see are offered; so everybody who sees a colleague there can find out their department, and its name should tell nothing confidential. When you delete a department, its people stay without one.
+A department gives nobody a right: what a person may see and do comes from the roles. The one exception is the lead, who may see the utilization of the team where the company shows it. For this reason nobody can make themselves the lead who may not see the utilization of others anyway. In the team calendar only departments with somebody you may see are offered; so everybody who sees a colleague there can find out their department, and its name should tell nothing confidential. When you delete a department, its people stay without one.
 
 <!-- help: admin/Roles admin/Role -->
 ## Roles and rights

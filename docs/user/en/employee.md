@@ -220,12 +220,14 @@ Open **Timesheet** > **Calendar**. Every day shows its hours and entries, every 
 
 Open **Timesheet** > **Utilization** and choose a month, a quarter or days of your own. **Available hours** are your hours to work without public holidays, company days and approved absences. **Booked share** is what you booked of them, **Utilization** what of them went to customers. Hours count as you worked them, not as an invoice rounds them, and a correction counts in the week of the work.
 
-Where no hours were available, the page says **not known** and not 0 percent. More than 100 percent means that you worked longer than your working time. If the page says that 8 hours from Monday to Friday were taken, no working time is entered for you: ask the person who looks after absences. Nobody else sees this page about you.
+Where no hours were available, the page says **not known** and not 0 percent. More than 100 percent means that you worked longer than your working time. If the page says that 8 hours from Monday to Friday were taken, no working time is entered for you: ask the person who looks after absences. Of a month that still runs only the days up to today count. Whether anybody else can open this page about you is said under **Who sees figures of people**; at the start nobody can.
 
 <!-- help: Timesheets::Privacy -->
 ## See who sees figures about you
 
-Open **Timesheet** > **Utilization** > **Who sees figures of people**. The page says in plain words what your company shows about the work of people. At the start others see the utilization of teams of at least 3 people, without names, and nobody sees that of another person. When this is changed, everybody gets a notice. If your company shows single people, your own page of utilization lists who looked at yours and when.
+Open **Timesheet** > **Utilization** > **Who sees figures of people**. The page says in plain words what your company shows about the work of people. At the start everybody sees only their own utilization. Your company can switch on the utilization of teams: whole percent for months that are over, without names, and only where at least 3 people other than the one who looks have hours in it. It can also switch on single people. When this is changed, or fewer people are enough, everybody gets a notice.
+
+If your company shows single people, your own page of utilization lists who looked at yours in the last year, on how many days and when last. The page also says what stays possible: where you are the only one who works in a project, the hours of the project are yours.
 
 <!-- help: Timesheets::Offline -->
 ## Book without a network

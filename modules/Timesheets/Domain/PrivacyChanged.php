@@ -12,7 +12,7 @@ use App\Notifications\AppNotice;
 /** Tells everybody that who sees figures of single people was changed (S-2037). */
 class PrivacyChanged extends AppNotice
 {
-    /** @param 'own'|'teams'|'people' $step */
+    /** @param 'own'|'teams'|'people'|'least' $step  what is told: the new step, or that the least number went down */
     public function __construct(private readonly string $step) {}
 
     public function type(): string
@@ -26,6 +26,7 @@ class PrivacyChanged extends AppNotice
             'own' => 'timesheets:notice.privacy_own',
             'teams' => 'timesheets:notice.privacy_teams',
             'people' => 'timesheets:notice.privacy_people',
+            'least' => 'timesheets:notice.privacy_least',
         };
     }
 

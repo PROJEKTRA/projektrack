@@ -221,12 +221,14 @@ Tasten: **/** führt zur Suche, **c** legt einen Vorgang an, **j** und **k** geh
 
 Öffnen Sie **Stundenzettel** > **Auslastung** und wählen Sie einen Monat, ein Quartal oder eigene Tage. **Verfügbare Stunden** sind Ihre Arbeitsstunden ohne Feiertage, Firmentage und genehmigte Abwesenheiten. **Gebuchter Anteil** ist, was Sie davon gebucht haben, **Auslastung**, was davon Kunden galt. Stunden zählen, wie sie geleistet wurden, nicht wie eine Rechnung sie rundet, und eine Korrektur zählt in der Woche der Arbeit.
 
-Wo keine Stunden verfügbar waren, steht **nicht bekannt** und nicht 0 Prozent. Mehr als 100 Prozent heißt, dass Sie länger als Ihre Arbeitszeit gearbeitet haben. Steht dort, dass 8 Stunden von Montag bis Freitag angenommen wurden, ist für Sie keine Arbeitszeit eingetragen: Fragen Sie, wer die Abwesenheiten verwaltet. Niemand sonst sieht diese Seite über Sie.
+Wo keine Stunden verfügbar waren, steht **nicht bekannt** und nicht 0 Prozent. Mehr als 100 Prozent heißt, dass Sie länger als Ihre Arbeitszeit gearbeitet haben. Steht dort, dass 8 Stunden von Montag bis Freitag angenommen wurden, ist für Sie keine Arbeitszeit eingetragen: Fragen Sie, wer die Abwesenheiten verwaltet. In einem Monat, der noch läuft, zählen nur die Tage bis heute. Ob jemand anders diese Seite über Sie öffnen kann, steht unter **Wer Zahlen von Personen sieht**; am Anfang kann es niemand.
 
 <!-- help: Timesheets::Privacy -->
 ## Sehen, wer Zahlen über Sie sieht
 
-Öffnen Sie **Stundenzettel** > **Auslastung** > **Wer Zahlen von Personen sieht**. Die Seite sagt in einfachen Worten, was Ihre Firma über die Arbeit von Personen zeigt. Am Anfang sehen andere die Auslastung von Teams mit mindestens 3 Personen, ohne Namen, und niemand die einer anderen Person. Wird das geändert, erhalten alle eine Nachricht. Zeigt Ihre Firma einzelne Personen, steht auf Ihrer eigenen Seite zur Auslastung, wer Ihre angesehen hat und wann.
+Öffnen Sie **Stundenzettel** > **Auslastung** > **Wer Zahlen von Personen sieht**. Die Seite sagt in einfachen Worten, was Ihre Firma über die Arbeit von Personen zeigt. Am Anfang sieht jeder nur die eigene Auslastung. Die Firma kann die Auslastung von Teams einschalten: ganze Prozent für abgeschlossene Monate, ohne Namen und nur, wo außer der Person, die schaut, mindestens 3 Personen Stunden haben. Sie kann auch einzelne Personen einschalten. Wird das geändert oder genügen weniger Personen, erhalten alle eine Nachricht.
+
+Zeigt Ihre Firma einzelne Personen, steht auf Ihrer eigenen Seite zur Auslastung, wer Ihre im letzten Jahr angesehen hat, an wie vielen Tagen und wann zuletzt. Die Seite sagt auch, was möglich bleibt: Arbeiten in einem Projekt nur Sie, sind die Stunden des Projekts Ihre.
 
 <!-- help: Timesheets::Offline -->
 ## Ohne Netz buchen

@@ -13,8 +13,10 @@ use App\Models\AuditEntry;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
+use App\Tenancy\TenantContext;
 use App\Users\Department;
 use App\Users\Departments;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Notification;
 use Modules\Timesheets\Contracts\PeoplePrivacy;
 
@@ -23,7 +25,7 @@ final readonly class PrivacyOfPeople implements PeoplePrivacy
 {
     private const string LOOKED = 'timesheets.utilization.looked';
 
-    public function __construct(private Settings $settings, private AuditLog $audit, private TenantModules $modules) {}
+    public function __construct(private Settings $settings, private AuditLog $audit, private TenantModules $modules, private TenantContext $tenant) {}
 
     public function step(): string
     {
@@ -56,29 +58,33 @@ final readonly class PrivacyOfPeople implements PeoplePrivacy
 
     public function looked(User $viewer, User $person): void
     {
-        if ($viewer->id !== $person->id && ! AuditEntry::query()->where('action', self::LOOKED)->where('actor_id', $viewer->id)->where('subject_id', $person->id)->where('occurred_at', '>=', now()->startOfDay())->exists()) {
+        if ($viewer->id !== $person->id && ! AuditEntry::query()->where('action', self::LOOKED)->where('actor_id', $viewer->id)->where('subject_id', $person->id)->where('occurred_at', '>=', now($this->tenant->current()->timezone)->startOfDay()->utc())->exists()) {
             $this->audit->record(self::LOOKED, $person, [], $viewer);
         }
     }
 
-    /** @return list<array{name: string, day: string}> who looked at the figures of the person in the last year, the latest first */
+    /** @return list<array{name: string, count: int, day: string}> who looked at the figures of the person in the last year, how often and when last, the latest first */
     public function looksAt(User $person): array
     {
-        $entries = AuditEntry::query()->where('action', self::LOOKED)->where('subject_id', $person->id)->where('occurred_at', '>=', now()->subYear())->orderByDesc('seq')->limit(50)->get();
-        $names = User::query()->whereIn('id', $entries->pluck('actor_id')->unique())->pluck('name', 'id');
+        $rows = AuditEntry::query()->where('action', self::LOOKED)->where('subject_id', $person->id)->where('occurred_at', '>=', now()->subYear())
+            ->groupBy('actor_id')->selectRaw('actor_id, count(*) as looks, max(occurred_at) as last')->orderByDesc('last')->toBase()->get();
+        $names = User::query()->whereIn('id', $rows->pluck('actor_id'))->pluck('name', 'id');
 
         $looks = [];
-        foreach ($entries as $entry) {
-            $name = $names[$entry->actor_id ?? ''] ?? null;
-            $looks[] = ['name' => is_string($name) ? $name : '', 'day' => substr($entry->occurred_at, 0, 10)];
+        foreach ($rows as $row) {
+            $name = is_string($row->actor_id ?? null) ? $names[$row->actor_id] ?? null : null;
+            $looks[] = [
+                'name' => is_string($name) ? $name : '', 'count' => is_numeric($row->looks ?? null) ? (int) $row->looks : 0,
+                'day' => CarbonImmutable::parse(is_string($row->last ?? null) ? $row->last : 'now', 'UTC')->setTimezone($this->tenant->current()->timezone)->toDateString(),
+            ];
         }
 
         return $looks;
     }
 
-    /** All people of the company learn that the step changed. */
-    public function tell(): void
+    /** All people of the company learn that the step changed, or that fewer people are enough from now on. */
+    public function tell(bool $fewer = false): void
     {
-        Notification::send(Departments::people()->whereNull('deactivated_at')->get(), new PrivacyChanged($this->step()));
+        Notification::send(Departments::people()->whereNull('deactivated_at')->get(), new PrivacyChanged($fewer ? 'least' : $this->step()));
     }
 }

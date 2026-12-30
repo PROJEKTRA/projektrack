@@ -111,12 +111,15 @@ class TimesheetsServiceProvider extends ServiceProvider
         // S-2037: once the choice is kept, everybody hears of it, whichever page or call changed it.
         Event::listen(SettingsSaving::class, function (SettingsSaving $saving): void {
             $privacy = $this->app->make(PrivacyOfPeople::class);
-            if ($saving->component === 'timesheets' && ($saving->values['people_figures'] ?? null) !== ($before = $privacy->step())) {
+            if ($saving->component === 'timesheets') {
+                [$before, $least] = [$privacy->step(), $privacy->least()];
                 $tenant = $this->app->make(TenantContext::class)->current();
-                defer(fn () => $this->app->make(TenantContext::class)->run($tenant, function () use ($before): void {
+                defer(fn () => $this->app->make(TenantContext::class)->run($tenant, function () use ($before, $least): void {
                     $privacy = $this->app->make(PrivacyOfPeople::class);
                     if ($privacy->step() !== $before) {
                         $privacy->tell();
+                    } elseif ($privacy->least() < $least) {
+                        $privacy->tell(fewer: true);
                     }
                 }));
             }
