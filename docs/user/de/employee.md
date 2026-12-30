@@ -196,7 +196,7 @@ Wenn das Modul **Service-Desk** an ist und Sie es sehen dürfen, zeigt **Service
 
 Hat jemand anderes geantwortet, während Sie schreiben, sehen Sie zuerst diese Antwort und senden Ihre dann noch einmal. Eine Datei des Kunden kommt mit **Zum Vorgang legen** zu den Dateien des Vorgangs; Dateien des Vorgangs gehen nie von selbst an den Kunden.
 
-**Suche** findet eine Anfrage nach Nummer, Kunde, anfragender Person oder einem Wort in Betreff, Nachrichten und internen Notizen; ebenso die Suche des Programms, in der R-1042 direkt zu ihr führt. Weitere Filter grenzen die Liste ein, zum Beispiel auf einen Kunden und **Älter als** 7 Tage. Speichern Sie eine solche Liste unter einem Namen und legen Sie sie auf Ihre Startseite. Der Export schreibt in eine Datei, was angezeigt wird.
+**Suche** findet eine Anfrage nach Nummer, Kunde, anfragender Person oder einem Wort in Betreff, Nachrichten und internen Notizen; ebenso die Suche des Programms, in der R-1042 direkt zu ihr führt. Weitere Filter grenzen die Liste ein, zum Beispiel auf einen Kunden und **Älter als** 7 Tage, oder nach **Eingang über**: Portal, per E-Mail, Telefon, vor Ort oder anderer Weg. Speichern Sie eine solche Liste unter einem Namen und legen Sie sie auf Ihre Startseite. Der Export schreibt in eine Datei, was angezeigt wird.
 
 **Verbleibende Zeit**: Hat Ihre Firma Servicezeiten festgelegt, zeigt eine Anfrage, wie viel Zeit für die erste Antwort und für die Lösung bleibt, und die Liste hat die Spalte **Nächste Zielzeit**. Was zuerst fällig ist, steht oben. Es zählen nur die Servicestunden. Die erste Nachricht an den Kunden beendet die Zeit für die erste Antwort; eine interne Notiz nicht. Auch das Lösen der Anfrage beendet sie; dann lesen Sie **Ohne Antwort gelöst**. Eine Antwort in der letzten Minute hält die Zielzeit noch ein. Solange die Anfrage auf den Kunden wartet, steht die Zeit still, und sie läuft weiter, wenn er antwortet; sie steht auch in einem Status still, den Ihre Firma dafür markiert hat. Sie bekommen eine Benachrichtigung, bevor die Zeit abläuft, und eine, wenn sie abgelaufen ist. Solange niemand die Anfrage hat, bekommen sie die Leitungen des Projekts. Eine verfehlte Zielzeit bleibt verfehlt, auch wenn Sie die Anfrage später lösen; die Seite zeigt, um wie viel. Der **Verlauf** sagt, ab wann andere Zielzeiten galten, wann eine Zielzeit verfehlt wurde und wie viele Minuten verbraucht waren. Ändert sich die Priorität, zählt die neue Zielzeit, abzüglich der bisher verbrauchten Minuten. Kunden sehen davon nichts.
 
@@ -205,6 +205,23 @@ Hat jemand anderes geantwortet, während Sie schreiben, sehen Sie zuerst diese A
 **Zuzuordnen** zeigt Anfragen von Kunden ohne Projekt. Öffnen Sie eine, wählen Sie Projekt und Arbeitspaket, dann **Einem Projekt zuordnen**. **Verlauf** zeigt, wer wann was getan hat.
 
 Tasten: **/** führt zur Suche. **j** und **k** führen zur nächsten und zur vorigen Anfrage, in der Liste und auf einer Anfrage. **t** übernimmt sie, **r** antwortet dem Kunden, **m** schreibt eine interne Notiz, **b** bucht Zeit, **o** öffnet den Vorgang. **?** zeigt alle Tasten.
+
+<!-- help: ServiceDesk::Mails ServiceDesk::Mail -->
+## Mails, die auf Sie warten
+
+**Service-Desk** > **Unbekannte Absender** enthält die Mails, die nicht von selbst zur Anfrage wurden: Niemand kennt die Adresse, sie gehört zu Kontakten mehrerer Kunden, der Mailserver zweifelt am Absender, oder die Mail antwortet von einer anderen Adresse auf eine Anfrage. Wer sie schrieb, hat keine Antwort bekommen. Sie brauchen das Recht, Anfragen zu bearbeiten.
+
+1. Öffnen Sie eine Mail und lesen Sie, warum sie wartet. Die Adresse ist eine Angabe der Mail; sie beweist nicht, wer sie schrieb.
+2. **Anfrage anlegen**: Wählen Sie den Kunden. Mit **Absender als Kontakt hinzufügen** bekommt die Person eine Bestätigung und die Antworten per E-Mail. Dafür braucht es das Recht, Kontakte zu ändern. Nennt die Mail eine frühere Anfrage dieses Kunden, zeigt die neue, welche.
+3. **Zu einer Anfrage hinzufügen**: Geben Sie die Nummer ein. Der Kunde liest den Text dann in dieser Anfrage.
+4. **Spam** legt sie beiseite. **Blockieren** schickt alle weiteren Mails der Adresse, oder aller unbekannten Absender ihrer Domain, direkt in den Spam. Kontakte von Kunden werden nie über eine Domain blockiert. Unter **Blockiert** heben Sie eine Sperre auf.
+5. Fünf oder mehr Mails eines Absenders stehen zusammen, zum Beispiel wenn eine Maschine eines Kunden die ganze Nacht Alarme schickt: Die ersten wurden Anfragen, der Rest wartet. **Ansehen** zeigt jede; **Alle dieser Gruppe entfernen** entfernt sie mit einem Ja. Mails, die inzwischen kamen, bleiben, und in Ihrem Postfach bleiben alle.
+
+Worüber niemand entscheidet, wird nach 30 Tagen samt Dateien entfernt. Das **Protokoll** sagt 90 Tage lang, welche Mails kamen und was aus ihnen wurde.
+
+Auf Mails an Kunden kann geantwortet werden. Die Antwort kommt zur Anfrage, mit dem Vermerk, dass sie per E-Mail kam. Der Text früherer Mails steht eingeklappt darunter. Die Zeit einer Anfrage per E-Mail zählt ab dem Eintreffen der Mail. Eine Antwort per E-Mail lässt die Zeit weiterlaufen, die beim Warten auf den Kunden stillsteht; eine Abwesenheitsnotiz ändert nichts. Schreiben Sie im Programm, nicht aus Ihrem eigenen Mailprogramm: Was Mitarbeitende an das Postfach schreiben, geht nicht an den Kunden. Eine Mail mit "Genehmigt" ist nur eine Nachricht; sie genehmigt nichts.
+
+Schickt ein Kunde 10 Mails in 10 Minuten, zum Beispiel weil sich zwei Programme gegenseitig antworten, enden automatische Mails zu dieser Anfrage für eine Stunde, und wer daran arbeitet, erfährt es. Ihre eigenen Antworten gehen weiter hinaus. Kommt eine Mail unzustellbar zurück, steht das an der Anfrage, und an diese Adresse geht nichts mehr, bis jemand **Die Adresse stimmt** wählt.
 
 <!-- help: Work::Tasks -->
 ## Vorgänge finden

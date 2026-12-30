@@ -5,7 +5,7 @@
  * Proprietary. Not part of the Community Edition.
  */
 
-namespace Modules\EinvoiceInbound\Domain;
+namespace Modules\EinvoiceInbound\Contracts;
 
 /**
  * The few commands of IMAP (RFC 3501) it takes to read new mails. Reads only:
@@ -48,7 +48,7 @@ final class Imap
         $this->answer($tag, 0, 'mail_login');
     }
 
-    /** @return array{validity: int, next: int} of the inbox, opened for reading only */
+    /** @return array{validity: int, next: int, mails: int} of the inbox, opened for reading only */
     public function inbox(): array
     {
         $text = implode("\n", $this->command('EXAMINE INBOX')['lines']);
@@ -56,7 +56,7 @@ final class Imap
             throw new MailboxUnreachable('mail_protocol');
         }
 
-        return ['validity' => (int) $validity[1], 'next' => (int) $next[1]];
+        return ['validity' => (int) $validity[1], 'next' => (int) $next[1], 'mails' => preg_match('/^\* (\d{1,10}) EXISTS/mi', $text, $mails) === 1 ? (int) $mails[1] : 0];
     }
 
     /** @return list<int> the mails after this one, oldest first */
@@ -81,6 +81,21 @@ final class Imap
         }
 
         return $this->command("UID FETCH {$uid} (BODY.PEEK[])", $limit)['literal'];
+    }
+
+    /** The lines above the text of a mail, for one that is too large to be read whole. */
+    public function head(int $uid): ?string
+    {
+        return $this->command("UID FETCH {$uid} (BODY.PEEK[HEADER])", 262_144)['literal'];
+    }
+
+    /** When the server took the mail in; null when it does not say. What the mail itself says is only a claim. */
+    public function arrivedAt(int $uid): ?int
+    {
+        $text = implode("\n", $this->command("UID FETCH {$uid} (INTERNALDATE)")['lines']);
+        $at = preg_match('/INTERNALDATE "([^"]{10,40})"/i', $text, $m) === 1 ? strtotime(trim($m[1])) : false;
+
+        return $at === false ? null : $at;
     }
 
     public function close(): void

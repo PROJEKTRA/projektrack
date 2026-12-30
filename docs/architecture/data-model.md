@@ -2789,8 +2789,12 @@ Built in 0.32 (S-1893 to S-1896, S-1970 to S-1994, ADR-0012), smaller than the t
 | service_messages | What both sides wrote. Append-only: only the text can be removed, with who and when. Notes of staff are comments of the task and never here. |
 | service_message_files | Files of a message; the file itself is in `files`. |
 | service_events | History of a request for staff. Append-only, without texts of customers. |
-| service_mails | One mail to one address: kind, language, queued, sent or failed. |
-| service_mail_stops | Which mails an address does not want: of one request, of one kind, or all. |
+| service_mails | One mail to one address: kind, language, queued, sent or failed, and the hash of the key an answer is known by. |
+| service_mail_stops | Which mails an address does not want: of one request, of one kind, or all; also that a mail to it came back. |
+| service_mailboxes | A mailbox that is read for requests: server, user name, encrypted password, address, kind of request, how far it was read, last error, state of the test mail. |
+| service_inbound_mails | One mail that came in and what became of it. Sender, subject and text are encrypted and stand here only while it waits for a person; the row goes after 90 days. Unique `(tenant_id, mail_key)`, a hash of the mail, so that it counts once. |
+| service_inbound_files | Files of a mail that waits; the file itself is in `files`. |
+| service_blocked_senders | An address, or a domain with all unknown senders, whose mails are spam. |
 
 Target model:
 

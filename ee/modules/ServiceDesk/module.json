@@ -101,6 +101,22 @@
         {
             "type": "servicedesk.target",
             "label_string": "servicedesk:notice.target_label"
+        },
+        {
+            "type": "servicedesk.mailbox",
+            "label_string": "servicedesk:notice.mailbox_label"
+        },
+        {
+            "type": "servicedesk.flood",
+            "label_string": "servicedesk:notice.flood_label"
+        },
+        {
+            "type": "servicedesk.limits",
+            "label_string": "servicedesk:notice.limits_label"
+        },
+        {
+            "type": "servicedesk.by_mail",
+            "label_string": "servicedesk:notice.by_mail_label"
         }
     ],
     "api_scopes": [

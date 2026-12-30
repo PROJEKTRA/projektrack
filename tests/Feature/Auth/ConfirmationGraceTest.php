@@ -444,7 +444,7 @@ it('marks exactly these routes as sensitive, and no route of the API', function 
         'timesheets.privacy.update', 'timesheets.utilization.aim',
         'users.two-factor.reset',
         // The source of the Community edition has none of these.
-        ...(is_dir(base_path('ee/modules')) ? ['automation_pro.accounts.destroy', 'automation_pro.accounts.store', 'automation_pro.accounts.update', 'automation_pro.connections.destroy', 'automation_pro.connections.store', 'einvoice_inbound.mailbox.remove', 'einvoice_inbound.mailbox.save'] : []),
+        ...(is_dir(base_path('ee/modules')) ? ['automation_pro.accounts.destroy', 'automation_pro.accounts.store', 'automation_pro.accounts.update', 'automation_pro.connections.destroy', 'automation_pro.connections.store', 'einvoice_inbound.mailbox.remove', 'einvoice_inbound.mailbox.save', 'service_desk.mailboxes.destroy', 'service_desk.mailboxes.store', 'service_desk.mailboxes.test', 'service_desk.mailboxes.update'] : []),
     ];
     sort($expected);
 

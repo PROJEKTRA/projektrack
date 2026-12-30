@@ -24,17 +24,25 @@ final readonly class Robot
 
     public function account(): User
     {
-        $email = 'service-desk@'.Str::lower($this->tenant->id()).'.invalid';
-        $find = fn (): ?User => User::query()->where('user_type', UserType::Service)->where('email', $email)->first();
-
-        return $find() ?? DB::transaction(function () use ($find, $email): User {
+        return $this->find() ?? DB::transaction(function (): User {
             // Two first requests at the same moment make one account.
             DB::table('tenants')->where('id', $this->tenant->id())->lockForUpdate()->first();
 
-            return $find() ?? User::query()->forceCreate([
+            return $this->find() ?? User::query()->forceCreate([
                 // In the language of the company: the first request can come from a customer with another one.
-                'name' => app(Strings::class)->get('servicedesk:module_name', [], $this->tenant->current()->default_locale), 'email' => $email, 'password' => Str::random(64), 'user_type' => UserType::Service, 'deactivated_at' => now(),
+                'name' => app(Strings::class)->get('servicedesk:module_name', [], $this->tenant->current()->default_locale), 'email' => $this->email(), 'password' => Str::random(64), 'user_type' => UserType::Service, 'deactivated_at' => now(),
             ]);
         });
+    }
+
+    /** Null before anything was done by it. */
+    public function find(): ?User
+    {
+        return User::query()->where('user_type', UserType::Service)->where('email', $this->email())->first();
+    }
+
+    private function email(): string
+    {
+        return 'service-desk@'.Str::lower($this->tenant->id()).'.invalid';
     }
 }

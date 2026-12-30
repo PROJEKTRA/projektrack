@@ -5,7 +5,7 @@
  * Proprietary. Not part of the Community Edition.
  */
 
-namespace Modules\EinvoiceInbound\Domain;
+namespace Modules\EinvoiceInbound\Contracts;
 
 use RuntimeException;
 

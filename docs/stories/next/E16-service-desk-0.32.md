@@ -1243,7 +1243,7 @@ What exists: for people outside `ContactData` finds, hands out and erases by add
 
 New: the service desk speaks for its tables in both: requests, messages, files, mails that wait, account and its ties. The words of the person are removed; that a request existed, with its times and booked minutes, stays.
 
-Built on 29.12.2026, also for sent mails, the stop list, files, ends of ties and copies of the words in the task. Open: the scenario "Mails that wait", which needs the mailbox (S-1901).
+Built on 29.12.2026, also for sent mails, the stop list, files, ends of ties and copies of the words in the task. "Mails that wait" was added on 30.12.2026 with the mailbox, also for requests and messages by mail of a contact without an account.
 
 ```gherkin
 Scenario: The file
@@ -1947,6 +1947,8 @@ User story: As a contact of a customer, I want to answer in my mail program, so 
 What exists: the parser of S-1901 and the key and ids that S-1902 puts into each mail.
 
 New: a mail with the key of a request, from an address that belongs to it, becomes a public message in it. Quoted text is folded, not lost. Answers of staff by mail are not taken: staff answer in the program.
+
+Built on 30.12.2026. A request by mail counts its time from the arrival of the mail, and an answer by mail counts like one in the portal. An answer to a closed request stays there, whenever it comes. A mail that names a request and waited, because another address sent it, becomes a new request that names the old one when staff say so.
 
 ```gherkin
 Scenario: An answer lands in its request

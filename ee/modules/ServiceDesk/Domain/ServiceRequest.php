@@ -26,11 +26,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $contact_id
  * @property string|null $requester_id
  * @property string|null $requester_name only of somebody without an account
+ * @property string|null $requester_email of who wrote by mail
+ * @property string|null $mailbox_id it came through
  * @property string|null $request_type_id
  * @property bool $only_requester
  * @property string $subject
  * @property list<array{label: string, value: string, field_id: string|null, raw: mixed}>|null $answers questions in the words of then; field_id and raw fill an own field of the task
- * @property string $channel portal, or how staff heard of it: one of CHANNELS
+ * @property string $channel how it came: one of CHANNELS
  * @property string $public_status
  * @property string|null $issue_id
  * @property string|null $project_id of the task
@@ -38,6 +40,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $entered_by
  * @property CarbonInterface $arrived_at
  * @property CarbonInterface|null $solved_at
+ * @property CarbonInterface|null $mails_paused_until no automatic mail before then
  * @property CarbonInterface|null $said_solved_at the customer said so, and the workflow asks staff for something first (S-1996)
  * @property string|null $follows_id the closed request this one is about
  * @property string|null $sent_key
@@ -46,13 +49,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * @phpstan-import-type Agreement from Targets
  */
-#[Fillable(['number', 'company_id', 'contact_id', 'requester_id', 'requester_name', 'request_type_id', 'only_requester', 'subject', 'answers', 'channel', 'public_status', 'issue_id', 'project_id', 'task_gone', 'entered_by', 'arrived_at', 'solved_at', 'sent_key', 'agreement', 'said_solved_at', 'follows_id', 'contract_id'])]
+#[Fillable(['number', 'company_id', 'contact_id', 'requester_id', 'requester_name', 'requester_email', 'mailbox_id', 'request_type_id', 'only_requester', 'subject', 'answers', 'channel', 'public_status', 'issue_id', 'project_id', 'task_gone', 'entered_by', 'arrived_at', 'solved_at', 'mails_paused_until', 'sent_key', 'agreement', 'said_solved_at', 'follows_id', 'contract_id'])]
 class ServiceRequest extends Model
 {
     use BelongsToTenant, HasUlids;
 
-    /** How a request staff enter came to them (S-1972). */
-    public const array CHANNELS = ['phone', 'on_site', 'other'];
+    /** How a request came. */
+    public const array CHANNELS = ['portal', 'mail', ...self::ENTERED];
+
+    /** How staff heard of one they enter themselves (S-1972). */
+    public const array ENTERED = ['phone', 'on_site', 'other'];
 
     public const array STATUSES = ['received', 'in_work', 'waiting', 'solved'];
 
@@ -82,6 +88,6 @@ class ServiceRequest extends Model
 
     protected function casts(): array
     {
-        return ['number' => 'integer', 'only_requester' => 'boolean', 'answers' => 'array', 'agreement' => 'array', 'task_gone' => 'boolean', 'arrived_at' => 'datetime', 'solved_at' => 'datetime', 'said_solved_at' => 'datetime'];
+        return ['number' => 'integer', 'only_requester' => 'boolean', 'answers' => 'array', 'agreement' => 'array', 'task_gone' => 'boolean', 'arrived_at' => 'datetime', 'solved_at' => 'datetime', 'said_solved_at' => 'datetime', 'mails_paused_until' => 'datetime'];
     }
 }

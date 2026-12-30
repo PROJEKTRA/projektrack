@@ -195,7 +195,7 @@ Ako je modul **Servisni centar** uključen i smijete ga vidjeti, **Servisni cent
 
 Ako je neko drugi odgovorio dok ste pisali, prvo vidite taj odgovor, a zatim ponovo šaljete svoj. Datoteka klijenta ide među datoteke zadatka s **Dodaj uz zadatak**; datoteke zadatka nikad same ne idu klijentu.
 
-**Pretraga** pronalazi zahtjev po broju, klijentu, osobi koja ga je poslala ili riječi u temi, porukama i internim bilješkama; isto radi i pretraga programa, gdje R-1042 vodi pravo na njega. Dodatni filteri sužavaju listu, na primjer na jednog klijenta i **Stariji od** 7 dana. Sačuvajte takvu listu pod nazivom i stavite je na početnu stranicu. Izvoz upisuje u datoteku ono što je prikazano.
+**Pretraga** pronalazi zahtjev po broju, klijentu, osobi koja ga je poslala ili riječi u temi, porukama i internim bilješkama; isto radi i pretraga programa, gdje R-1042 vodi pravo na njega. Dodatni filteri sužavaju listu, na primjer na jednog klijenta i **Stariji od** 7 dana ili prema polju **Kako je stigao**: portal, e-mailom, telefon, na licu mjesta ili drugo. Sačuvajte takvu listu pod nazivom i stavite je na početnu stranicu. Izvoz upisuje u datoteku ono što je prikazano.
 
 **Preostalo vrijeme**: ako je vaša firma odredila vrijeme servisa, zahtjev pokazuje koliko je vremena ostalo za prvi odgovor i za rješenje, a lista ima kolonu **Sljedeći rok**. Na vrhu je ono čiji je rok najbliži. Računaju se samo sati rada servisa. Prva poruka klijentu završava vrijeme za prvi odgovor; interna bilješka ne. Završava ga i rješavanje zahtjeva; tada čitate **Riješen bez odgovora**. Odgovor u zadnjoj minuti još ispunjava rok. Dok zahtjev čeka klijenta, vrijeme miruje, a nastavlja se kada klijent odgovori; miruje i u statusu koji je vaša firma tako označila. Dobijete jednu obavijest prije isteka i jednu kada vrijeme istekne. Dok zahtjev nema niko, dobiju ih oni koji vode projekat. Probijen rok ostaje probijen, i kada zahtjev riješite kasnije; stranica pokazuje za koliko. **Historija** kaže kada su počeli važiti drugi rokovi, kada je rok probijen i koliko je minuta iskorišteno. Ako se promijeni prioritet, vrijedi novi rok, umanjen za dosad iskorištene minute. Klijenti ništa od ovoga ne vide.
 
@@ -204,6 +204,23 @@ Ako je neko drugi odgovorio dok ste pisali, prvo vidite taj odgovor, a zatim pon
 **Za svrstavanje** prikazuje zahtjeve klijenata bez projekta. Otvorite zahtjev, izaberite projekat i radni paket, pa **Svrstaj u projekat**. **Historija** pokazuje ko je šta i kada uradio.
 
 Tipke: **/** vodi u pretragu. **j** i **k** vode na sljedeći i prethodni zahtjev, u listi i na samom zahtjevu. **t** ga preuzima, **r** odgovara klijentu, **m** piše internu bilješku, **b** knjiži vrijeme, **o** otvara zadatak. **?** prikazuje sve tipke.
+
+<!-- help: ServiceDesk::Mails ServiceDesk::Mail -->
+## E-mailovi koji čekaju vašu odluku
+
+**Servisni centar** > **Nepoznati pošiljaoci** sadrži e-mailove koji sami nisu postali zahtjev: adresa nije poznata, pripada kontaktima više klijenata, server e-pošte sumnja u pošiljaoca ili e-mail odgovara na zahtjev s druge adrese. Ko ih je poslao, nije dobio odgovor. Potrebno je pravo rada na zahtjevima.
+
+1. Otvorite e-mail i pročitajte zašto čeka. Adresa je ono što e-mail navodi; ne dokazuje ko ga je napisao.
+2. **Napravi zahtjev**: izaberite klijenta. Uz **Dodaj pošiljaoca kao kontakt** osoba dobija potvrdu i odgovore e-mailom. Za to je potrebno pravo izmjene kontakata. Ako e-mail navodi raniji zahtjev ovog klijenta, novi zahtjev pokazuje koji.
+3. **Dodaj zahtjevu**: unesite broj. Klijent tada čita tekst u tom zahtjevu.
+4. **Spam** ga sklanja. **Blokiraj** šalje sve dalje e-mailove te adrese, ili svih nepoznatih pošiljalaca njene domene, pravo u spam. Kontakti klijenata nikad se ne blokiraju preko domene. Pod **Blokirani** poništavate blokadu.
+5. Pet ili više e-mailova jednog pošiljaoca stoje zajedno, na primjer kad uređaj klijenta cijelu noć šalje alarme: prvi su postali zahtjevi, ostali čekaju. **Pogledaj ih** pokazuje svaki; **Ukloni sve iz ove grupe** uklanja ih jednom potvrdom. E-mailovi koji su u međuvremenu stigli ostaju, a u vašem sandučetu ostaju svi.
+
+O čemu niko ne odluči, uklanja se nakon 30 dana zajedno s datotekama. **Dnevnik** 90 dana pokazuje koji su e-mailovi stigli i šta je s njima bilo.
+
+Na e-mailove klijentima može se odgovoriti. Odgovor stiže u zahtjev s oznakom da je došao e-mailom. Tekst ranijih e-mailova sklopljen je ispod njega. Vrijeme zahtjeva poslanog e-mailom računa se od trenutka kada je e-mail stigao. Odgovor e-mailom ponovo pokreće vrijeme koje miruje dok se čeka klijent; automatska poruka o odsutnosti ne mijenja ništa. Pišite u programu, a ne iz svog programa za e-poštu: ono što zaposleni pošalju u sanduče ne ide klijentu. E-mail s riječju "Odobreno" samo je poruka i ništa ne odobrava.
+
+Ako klijent pošalje 10 e-mailova u 10 minuta, na primjer jer dva programa odgovaraju jedan drugom, automatski e-mailovi o tom zahtjevu prestaju na sat vremena, a osoba koja na njemu radi dobija obavijest. Vaši odgovori i dalje odlaze. Ako se e-mail vrati jer nije dostavljen, to piše uz zahtjev i na tu adresu se više ništa ne šalje dok neko ne izabere **Adresa je tačna**.
 
 <!-- help: Work::Tasks -->
 ## Pronađite zadatke
