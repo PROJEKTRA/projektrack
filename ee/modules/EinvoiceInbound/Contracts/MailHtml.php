@@ -39,6 +39,8 @@ final class MailHtml
         if (self::tooMuch($html)) {
             return self::plainly($html);
         }
+        // The parser repeats every open <b> in every paragraph that follows, so 30 kB could fill the memory. A <span> it does not.
+        $html = (string) preg_replace('~<(/?)(?:b|big|code|em|font|i|nobr|s|small|strike|strong|tt|u)(?=[\s/>])~i', '<$1span', $html);
         $body = @HTMLDocument::createFromString($html, LIBXML_NOERROR, 'UTF-8')->body;
 
         return $body === null ? '' : (new self)->read($body);

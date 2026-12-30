@@ -78,6 +78,7 @@ it('reads HTML that is made to take minutes in no time, with all its words', fun
     expect(MailHtml::text($html))->toContain('First & last')->toContain("\nSecond")->not->toContain('SCRIPT')->not->toContain('<')
         ->and((hrtime(true) - $start) / 1e9)->toBeLessThan(10.0);
 })->with([
+    'bold in every paragraph' => ['<script>SCRIPT</script><p>First &amp; last</p><p>Second'.implode('', array_map(fn (int $i): string => "<b class={$i}>", range(1, 3_000))).str_repeat('</p><p>x', 3_000)],
     'nested' => ['<script>SCRIPT</script>'.str_repeat('<div>', 180_000).'First &amp; last<p>Second'],
     'attributes' => ['<p>First &amp; last</p><div '.implode(' ', array_map(fn (int $i): string => "a{$i}", range(1, 120_000))).'>Second</div>'],
     'attributes without spaces' => ['<p>First &amp; last</p><div '.implode('/', array_map(fn (int $i): string => "a{$i}", range(1, 120_000))).'>Second</div>'],
