@@ -9,6 +9,7 @@ use App\Authorization\Permissions;
 use App\Authorization\RoleManager;
 use App\Models\ProjectRole;
 use App\Models\Role;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
@@ -17,7 +18,9 @@ use Modules\Crm\Domain\Company;
 use Modules\Projects\Contracts\LateBookings;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
+use Modules\Projects\Domain\SealCheck;
 use Modules\Projects\Domain\StatusReport;
+use Modules\Projects\Domain\StatusReports;
 use Modules\Projects\Domain\WorkBreakdown;
 use Modules\Projects\Domain\WorkPackage;
 use Modules\Rates\Domain\JobRole;
@@ -206,4 +209,120 @@ it('counts nothing when time without a job joins the time of the main job', func
     app(Timesheets::class)->reject($this->boss, [$handed->id], 'Please check');
     app(Timesheets::class)->reject($this->boss, [$second->id], 'Please check');
     expect(TimeEntry::query()->sole()->duration_minutes)->toBe(90)->and(lateFigures())->toEqual(LATE_NONE);
+});
+
+/*
+ * S-2041: only what changed in the end is named. The period ends on 31.3.2027; 3:00 hours of 10.3. were entered in it.
+ */
+function lateMarch(): array
+{
+    return lateFigures(to: '2027-03-31');
+}
+
+/** The first job role in the project; from here on time without a job counts for it. */
+function lateFirstJob(): JobRole
+{
+    app(TenantModules::class)->enable('rates');
+    app()->forgetScopedInstances();
+    $job = JobRole::query()->create(['name' => 'Consultant']);
+    ProjectJobRole::query()->create(['project_id' => test()->project->id, 'user_id' => test()->emir->id, 'job_role_id' => $job->id]);
+
+    return $job;
+}
+
+it('S-2041 names nothing when an entry was emptied and entered again, and only the difference when it is another number', function (int $again, array $rest) {
+    $this->travelTo('2027-03-10 17:00:00');
+    lateBook(180, '2027-03-10');
+    $this->travelTo('2027-04-05 09:00:00');
+    lateBook(0, '2027-03-10');
+    expect(lateMarch())->toEqual([...LATE_NONE, 'taken_minutes' => 180]);
+    lateBook($again, '2027-03-10');
+    expect(lateMarch())->toEqual([...LATE_NONE, ...$rest]);
+})->with(['3:00 again' => [180, []], '4:00 instead' => [240, ['added_minutes' => 60]], '2:30 instead' => [150, ['taken_minutes' => 30]]]);
+
+it('S-2041 leaves the job role out: a change and its reversal cancel out over the first job role', function () {
+    $this->travelTo('2027-03-10 17:00:00');
+    lateBook(180, '2027-03-10');
+    $this->travelTo('2027-04-05 09:00:00');
+    lateBook(240, '2027-03-10');
+    expect(lateMarch())->toEqual([...LATE_NONE, 'added_minutes' => 60]);
+    $this->travelTo('2027-04-06 09:00:00');
+    lateFirstJob();
+    $this->travelTo('2027-04-07 09:00:00');
+    TimeEntry::query()->sole()->update(['duration_minutes' => 180]);
+    expect(lateMarch())->toEqual(LATE_NONE);
+});
+
+it('S-2041 names both packages when time is entered in another one, and never sums up over days or people', function () {
+    $build = latePackage('Test');
+    $this->travelTo('2027-03-11 17:00:00');
+    lateBook(180, '2027-03-10');
+    lateBook(120, '2027-03-11');
+    $this->travelTo('2027-04-05 09:00:00');
+    lateBook(0, '2027-03-10');
+    lateBook(180, '2027-03-10', $build);
+    // 3:00 away from the one, a new entry of 3:00 in the other: the project has 5:00 as before.
+    expect(lateMarch())->toEqual([...LATE_NONE, 'late_entries' => 1, 'late_minutes' => 180, 'taken_minutes' => 180])
+        ->and(app(LateBookings::class)->upTo($this->project->id, '2027-03-31', CarbonImmutable::parse('2027-04-01', 'Europe/Berlin')->utc())['booked_minutes'])->toBe(300);
+    // An hour more on one day is not an hour less on the other.
+    lateBook(0, '2027-03-10', $build);
+    lateBook(180, '2027-03-10');
+    lateBook(60, '2027-03-11');
+    expect(lateMarch())->toEqual([...LATE_NONE, 'taken_minutes' => 60]);
+    lateBook(240, '2027-03-10');
+    expect(lateMarch())->toEqual([...LATE_NONE, 'added_minutes' => 60, 'taken_minutes' => 60]);
+});
+
+it('S-2041 adds up late entries themselves: one that a correction took back whole is none', function () {
+    $this->travelTo('2027-04-05 09:00:00');
+    lateBook(60, '2027-03-10');
+    expect(lateMarch())->toEqual([...LATE_NONE, 'late_entries' => 1, 'late_minutes' => 60]);
+    app(Timesheets::class)->submitWeek($this->emir, '2027-03-10');
+    $entry = TimeEntry::query()->sole();
+    app(Timesheets::class)->approve($this->boss, [$entry->id]);
+    app(Timesheets::class)->correct($this->boss, $entry->refresh(), 0, 'Mistake');
+    expect(TimeEntry::query()->count())->toBe(2)->and(lateMarch())->toEqual(LATE_NONE);
+});
+
+it('S-2041 still cancels out what was noted before the update, whose notes know the job role only in the hash', function () {
+    $this->travelTo('2027-03-10 17:00:00');
+    lateBook(180, '2027-03-10');
+    lateBook(120, '2027-03-09');
+    $this->travelTo('2027-04-05 09:00:00');
+    lateBook(240, '2027-03-10');
+    lateBook(0, '2027-03-09');
+    // As the version before wrote them.
+    DB::table('time_entry_changes')->update(['place' => null]);
+    expect(lateMarch())->toEqual([...LATE_NONE, 'added_minutes' => 60, 'taken_minutes' => 120]);
+    lateBook(180, '2027-03-10');
+    lateBook(120, '2027-03-09');
+    expect(lateMarch())->toEqual(LATE_NONE);
+});
+
+it('S-2041 leaves a sealed report as it was, and its seal holds', function () {
+    $this->travelTo('2027-03-10 17:00:00');
+    lateBook(180, '2027-03-10');
+    $this->travelTo('2027-04-02 09:00:00');
+    $url = "/projects/{$this->project->id}/status-reports";
+    $this->actingAs($this->boss)->post($url, ['period_from' => '2027-03-01', 'period_to' => '2027-03-31', 'health' => 'green', 'highlights' => 'x'])->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    $report = StatusReport::query()->sole();
+    $this->post("{$url}/{$report->id}/approve")->assertSessionHasNoErrors();
+    app(TenantContext::class)->set($this->tenant);
+    $sealed = $report->refresh()->getRawOriginal();
+    $this->travelTo('2027-04-05 09:00:00');
+    lateBook(0, '2027-03-10');
+    lateBook(240, '2027-03-10');
+    expect($report->refresh()->getRawOriginal())->toEqual($sealed);
+    expect(app(StatusReports::class)->check($report->refresh()))->toBe(SealCheck::Intact);
+});
+
+it('S-2041 reads nothing of another company', function () {
+    $this->travelTo('2027-03-10 17:00:00');
+    lateBook(180, '2027-03-10');
+    $this->travelTo('2027-04-05 09:00:00');
+    lateBook(300, '2027-03-10');
+    lateBook(60, '2027-03-11');
+    expect(lateMarch())->toEqual(['late_entries' => 1, 'late_minutes' => 60, 'added_minutes' => 120, 'taken_minutes' => 0]);
+    app(TenantContext::class)->run(Tenant::factory()->create(), fn () => expect(lateMarch())->toEqual(LATE_NONE));
 });
