@@ -33,11 +33,11 @@ final class BilledTime implements BilledWork
         return $this->permissions->allows($user, 'invoices.view', $projectId);
     }
 
-    public function byWorkPackage(string $projectId, string $currency): array
+    public function byWorkPackage(string|array $projectIds, string $currency): array
     {
         // The tenant scope of the held time comes first; the invoice must be of the same tenant.
         $query = InvoiceTime::query()
-            ->joinSub($this->time->approvedQuery($projectId), 't', 't.id', '=', 'invoice_times.active_key')
+            ->joinSub($this->time->approvedQuery($projectIds), 't', 't.id', '=', 'invoice_times.active_key')
             ->join('invoices', fn (JoinClause $join) => $join->on('invoices.id', '=', 'invoice_times.invoice_id')->on('invoices.tenant_id', '=', 'invoice_times.tenant_id'))
             ->leftJoinSub($this->values->amounts('sales', $currency), 's', 's.time_entry_id', '=', 't.id')
             ->where('invoices.status', 'finalized')
@@ -100,16 +100,25 @@ final class BilledTime implements BilledWork
         return $result;
     }
 
-    public function invoiced(string $projectId, string $currency, array $contracts, string $companyId): array
+    public function invoiced(array $projects, string $currency, ?string $from = null, ?string $to = null): array
     {
+        $contracts = array_merge(...array_column($projects, 'contracts'));
         $plans = RecurringInvoice::query()->whereIn('contract_id', array_keys($contracts))->pluck('contract_id', 'id')->all();
-        $issued = fn () => Invoice::query()->whereNotNull('number')->select(['id', 'tenant_id', 'kind', 'status', 'currency', 'net_minor', 'project_id', 'contract_number', 'recurring_invoice_id', 'cancels_id', 'credits_id']);
+        $issued = fn () => Invoice::query()->whereNotNull('number')->select(['id', 'tenant_id', 'kind', 'status', 'currency', 'net_minor', 'project_id', 'company_id', 'contract_number', 'recurring_invoice_id', 'cancels_id', 'credits_id', 'issue_date']);
         // A monthly invoice, its corrected copy and one written by hand name no project: they belong to the customer and name the contract.
-        $documents = $issued()->where(fn ($q) => $q->where('project_id', $projectId)->orWhereIn('recurring_invoice_id', array_keys($plans))
-            ->orWhere(fn ($q) => $q->where('company_id', $companyId)->whereNull('project_id')->whereIn('contract_number', array_values($contracts))))->get()->keyBy('id');
+        $documents = $issued()->where(fn ($q) => $q->whereIn('project_id', array_keys($projects))->orWhereIn('recurring_invoice_id', array_keys($plans))
+            ->orWhere(fn ($q) => $q->whereIn('company_id', array_unique(array_column($projects, 'company')))->whereNull('project_id')->whereIn('contract_number', array_unique(array_values($contracts)))))->get()->keyBy('id');
         // Their credit notes and cancellations, and what took a credit note back, name neither.
-        for ($open = $documents->whereNull('project_id')->keys()->all(); $open !== []; $open = $more->keys()->all()) {
-            $more = $issued()->where(fn ($q) => $q->whereIn('cancels_id', $open)->orWhereIn('credits_id', $open))->get()->keyBy('id')->diffKeys($documents);
+        $corrections = [];
+        $opened = [];
+        for ($open = $documents->whereNull('project_id')->keys()->all(); $open !== []; $open = array_values(array_diff($more->keys()->all(), array_keys($opened)))) {
+            $more = $issued()->where(fn ($q) => $q->whereIn('cancels_id', $open)->orWhereIn('credits_id', $open))->get()->keyBy('id');
+            $opened += array_fill_keys($open, true);
+            foreach ($more as $document) {
+                foreach (array_filter([$document->cancels_id, $document->credits_id]) as $corrected) {
+                    $corrections[$corrected][] = $document->id;
+                }
+            }
             $documents = $documents->union($more);
         }
         $passedOn = [];
@@ -118,25 +127,91 @@ final class BilledTime implements BilledWork
                 $passedOn[$line->invoice_id][] = (int) $line->position;
             }
         }
-        $numbers = array_flip($contracts);
-        $only = count($contracts) === 1 ? array_key_first($contracts) : null;
-        $result = ['contracts' => [], 'left_out' => 0];
-        foreach ($documents as $document) {
-            // A cancellation or credit note goes where the invoice it corrects went.
-            $root = $document;
-            while (($corrected = $root->cancels_id ?? $root->credits_id) !== null && $documents->has($corrected)) {
-                $root = $documents->get($corrected) ?? $root;
-            }
-            $contract = $plans[$root->recurring_invoice_id ?? ''] ?? ($root->contract_number === null ? $only : $numbers[$root->contract_number] ?? null);
-            if (! is_string($contract) || $document->currency !== $currency) {
-                $result['left_out'] += $document->kind === 'invoice' && $document->status === 'finalized' ? 1 : 0;
+        $result = [];
+        // Expenses passed on in a document, taken off below where it counts.
+        $lines = [];
+        $places = [];
+        $ofProject = self::documentsOf($projects, $documents->all(), $plans, $corrections);
+        foreach ($projects as $id => $project) {
+            $result[$id] = ['contracts' => [], 'left_out' => 0];
+            $own = $ofProject[$id] ?? [];
+            $numbers = array_flip($project['contracts']);
+            $only = count($project['contracts']) === 1 ? array_key_first($project['contracts']) : null;
+            foreach ($own as $document) {
+                $day = $document->issue_date?->toDateString() ?? '';
+                if (($from !== null && $day < $from) || ($to !== null && $day > $to)) {
+                    continue;
+                }
+                // A cancellation or credit note goes where the invoice it corrects went.
+                $root = $document;
+                while (($corrected = $root->cancels_id ?? $root->credits_id) !== null && isset($own[$corrected])) {
+                    $root = $own[$corrected];
+                }
+                $contract = $plans[$root->recurring_invoice_id ?? ''] ?? ($root->contract_number === null ? $only : $numbers[$root->contract_number] ?? null);
+                if (! is_string($contract) || $document->currency !== $currency) {
+                    $result[$id]['left_out'] += $document->kind === 'invoice' && $document->status === 'finalized' ? 1 : 0;
 
-                continue;
+                    continue;
+                }
+                $result[$id]['contracts'][$contract] = ($result[$id]['contracts'][$contract] ?? 0) + $document->net_minor;
+                if (isset($passedOn[$root->id])) {
+                    $lines[$document->id] = $passedOn[$root->id];
+                    $places[$document->id][] = [$id, $contract];
+                }
             }
-            $result['contracts'][$contract] = ($result['contracts'][$contract] ?? 0) + $document->net_minor - (isset($passedOn[$root->id]) ? self::onLines($document, $passedOn[$root->id]) : 0);
+        }
+        foreach ($lines === [] ? [] : Invoice::query()->whereIn('id', array_keys($lines))->get() as $document) {
+            $off = self::onLines($document, $lines[$document->id] ?? []);
+            foreach ($places[$document->id] ?? [] as [$id, $contract]) {
+                $of = $result[$id] ?? ['contracts' => [], 'left_out' => 0];
+                $of['contracts'][$contract] = ($of['contracts'][$contract] ?? 0) - $off;
+                $result[$id] = $of;
+            }
         }
 
         return $result;
+    }
+
+    /**
+     * The issued documents of each project among those read for all of them, gone through once.
+     *
+     * @param  array<string, array{contracts: array<string, string>, company: string}>  $projects
+     * @param  array<Invoice>  $documents  by id
+     * @param  array<array-key, mixed>  $plans  contract by monthly invoice
+     * @param  array<string, list<string>>  $corrections  by the document they correct
+     * @return array<string, array<string, Invoice>>
+     */
+    private static function documentsOf(array $projects, array $documents, array $plans, array $corrections): array
+    {
+        $ofContract = $ofNumber = $own = $open = [];
+        foreach ($projects as $id => $project) {
+            foreach ($project['contracts'] as $contract => $number) {
+                $ofContract[$contract] = $id;
+                $ofNumber[$project['company']][$number][$id] = $id;
+            }
+        }
+        foreach ($documents as $document) {
+            $at = $document->project_id !== null ? [$document->project_id] : $ofNumber[$document->company_id][$document->contract_number ?? ''] ?? [];
+            $plan = $plans[$document->recurring_invoice_id ?? ''] ?? null;
+            foreach (array_unique([...array_values($at), ...(is_string($plan) && isset($ofContract[$plan]) ? [$ofContract[$plan]] : [])]) as $id) {
+                $own[$id][$document->id] = $document;
+                if ($document->project_id === null) {
+                    $open[$id][] = $document->id;
+                }
+            }
+        }
+        foreach ($open as $id => $waiting) {
+            while (($at = array_pop($waiting)) !== null) {
+                foreach ($corrections[$at] ?? [] as $correction) {
+                    if (! isset($own[$id][$correction]) && isset($documents[$correction])) {
+                        $own[$id][$correction] = $documents[$correction];
+                        $waiting[] = $correction;
+                    }
+                }
+            }
+        }
+
+        return $own;
     }
 
     /**
@@ -147,7 +222,7 @@ final class BilledTime implements BilledWork
     private static function onLines(Invoice $document, array $positions): int
     {
         $sum = 0;
-        $lines = Invoice::query()->findOrFail($document->id)->content()['lines'] ?? null;
+        $lines = $document->content()['lines'] ?? null;
         foreach (is_array($lines) ? $lines : [] as $line) {
             if (is_array($line) && in_array($line['position'] ?? null, $positions, true)) {
                 $sum += (is_int($line['net_minor'] ?? null) ? $line['net_minor'] : 0) - (is_int($line['discount_share_minor'] ?? null) ? $line['discount_share_minor'] : 0);

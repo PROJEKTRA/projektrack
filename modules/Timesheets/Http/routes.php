@@ -8,21 +8,32 @@
 use App\Http\Middleware\GuardApiRequest;
 use App\Http\Middleware\KeepFlash;
 use App\Http\Middleware\SetLocale;
+use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 use Modules\Timesheets\Http\ApprovalController;
 use Modules\Timesheets\Http\OfflineController;
 use Modules\Timesheets\Http\PeriodController;
+use Modules\Timesheets\Http\PrivacyController;
 use Modules\Timesheets\Http\RecurringBookingApiController;
 use Modules\Timesheets\Http\RecurringBookingController;
 use Modules\Timesheets\Http\TimerController;
 use Modules\Timesheets\Http\TimesheetApiController;
 use Modules\Timesheets\Http\TimesheetController;
+use Modules\Timesheets\Http\UtilizationController;
 
 // Time tracking (S-0944 to S-0948).
 Route::middleware(['web', 'auth', 'verified', 'module:timesheets'])->prefix('timesheets')->name('timesheets.')->group(function () {
     Route::get('/', [TimesheetController::class, 'index'])->middleware('permission:timesheets.view')->name('index');
     Route::get('day', [TimesheetController::class, 'day'])->middleware('permission:timesheets.view')->name('day');
     Route::get('calendar', [TimesheetController::class, 'calendar'])->middleware('permission:timesheets.view')->name('calendar');
+    // S-1919: the own utilization.
+    Route::get('utilization', [UtilizationController::class, 'index'])->middleware('permission:timesheets.view')->name('utilization');
+    // S-2036: who may see teams is asked in the controller, a department's lead needs no right.
+    Route::get('utilization/teams', [UtilizationController::class, 'teams'])->middleware('permission:timesheets.view')->name('utilization.teams');
+    Route::put('utilization/targets', [UtilizationController::class, 'aim'])->middleware(['permission:core.settings.manage', RequirePassword::class, 'sensitive:settings'])->name('utilization.aim');
+    // S-2037: who sees figures of people.
+    Route::get('privacy', [PrivacyController::class, 'index'])->middleware('permission:timesheets.view')->name('privacy');
+    Route::put('privacy', [PrivacyController::class, 'update'])->middleware(['permission:core.settings.manage', RequirePassword::class, 'sensitive:settings'])->name('privacy.update');
     // Time without a network (PRD-TIME-04).
     Route::middleware('permission:timesheets.book')->prefix('offline')->name('offline.')->controller(OfflineController::class)->group(function () {
         Route::get('/', 'page')->name('page');
@@ -58,6 +69,12 @@ Route::prefix('api/v1/timesheets')->name('api.v1.timesheets.')
     ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:timesheets'])
     ->controller(TimesheetApiController::class)
     ->group(function () {
+        Route::get('utilization', [UtilizationController::class, 'show'])->middleware(['scope:timesheets:read', 'permission:timesheets.view'])->name('utilization');
+        Route::get('utilization/teams', [UtilizationController::class, 'showTeams'])->middleware(['scope:timesheets:read', 'permission:timesheets.view'])->name('utilization.teams');
+        Route::get('utilization/looks', [UtilizationController::class, 'looks'])->middleware(['scope:timesheets:read', 'permission:timesheets.view'])->name('utilization.looks');
+        Route::put('utilization/targets', [UtilizationController::class, 'saveTarget'])->middleware(['scope:core:admin', 'permission:core.settings.manage'])->name('utilization.aim');
+        Route::get('privacy', [PrivacyController::class, 'show'])->middleware(['scope:timesheets:read', 'permission:timesheets.view'])->name('privacy');
+        Route::put('privacy', [PrivacyController::class, 'save'])->middleware(['scope:core:admin', 'permission:core.settings.manage'])->name('privacy.update');
         Route::get('entries', 'index')->middleware(['scope:timesheets:read', 'permission:timesheets.view'])->name('index');
         Route::put('entries', 'book')->middleware(['scope:timesheets:write', 'permission:timesheets.book'])->name('book');
         Route::post('captured', 'capture')->middleware(['scope:timesheets:write', 'permission:timesheets.book'])->name('capture');

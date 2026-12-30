@@ -29,23 +29,24 @@ interface BilledWork
      * the value of each invoice line split over the contracts, so the parts
      * add up to the line (FIN-11 of 0.11).
      *
+     * @param  string|list<string>  $projectIds  one project or several
      * @return array<string, array{minutes: int, sales_minor: int, without_sales: int, contracts: array<string, array{minutes: int, sales_minor: int, without_sales: int}>}> work package id => sums
      */
-    public function byWorkPackage(string $projectId, string $currency): array;
+    public function byWorkPackage(string|array $projectIds, string $currency): array;
 
     /**
-     * Net sums of the issued invoices of a project in the currency given, per
+     * Net sums of the issued invoices of projects in the currency given, per
      * contract (S-1828): cancelled and credited amounts off, a down payment and
      * its final invoice once, without expenses passed on. An invoice belongs to
      * the contract whose number it names, or to the only contract of the project;
      * any other one, or one in another currency, is counted in left_out. One without
      * a project belongs here when it is for the customer and names such a number.
      *
-     * @param  array<string, string>  $contracts  every contract of the project, id => number
-     * @param  string  $companyId  the customer of the project
-     * @return array{contracts: array<string, int>, left_out: int}
+     * @param  array<string, array{contracts: array<string, string>, company: string}>  $projects  by project: every contract of it, id => number, and its customer
+     * @param  string|null  $from  first and last day of issue (Y-m-d), both included; null for all
+     * @return array<string, array{contracts: array<string, int>, left_out: int}> by project
      */
-    public function invoiced(string $projectId, string $currency, array $contracts, string $companyId): array;
+    public function invoiced(array $projects, string $currency, ?string $from = null, ?string $to = null): array;
 
     /** Whether any invoice of the project exists, a draft or a cancelled one included. */
     public function hasInvoices(string $projectId): bool;

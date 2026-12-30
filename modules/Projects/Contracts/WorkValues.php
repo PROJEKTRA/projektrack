@@ -27,7 +27,9 @@ interface WorkValues
      * (P-4): each value per package and rate split over the contracts, so the
      * parts add up to it (FIN-11 of 0.11).
      *
+     * @param  string|list<string>  $projectIds  one project or several
+     * @param  string|null  $from  first and last day of work (Y-m-d), both included; null for all
      * @return array<string, array{sales_minor: int, cost_minor: int, without_sales: int, without_cost: int, contracts: array<string, array{sales_minor: int, cost_minor: int, without_sales: int, without_cost: int}>}> work package id => sums
      */
-    public function byWorkPackage(string $projectId, string $currency): array;
+    public function byWorkPackage(string|array $projectIds, string $currency, ?string $from = null, ?string $to = null): array;
 }

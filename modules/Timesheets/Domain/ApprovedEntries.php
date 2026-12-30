@@ -143,10 +143,23 @@ final class ApprovedEntries implements ApprovedTime, TimeEntryState
         return TimeEntry::query()->where('project_id', $projectId)->where('user_id', $userId)->where('status', 'approved')->exists();
     }
 
-    public function approvedQuery(string $projectId): Builder
+    /**
+     * Only days of work in the period, or all; plain comparisons keep the index on project and date in use.
+     *
+     * @param  EloquentBuilder<TimeEntry>  $query
+     * @return EloquentBuilder<TimeEntry>
+     */
+    public static function within(EloquentBuilder $query, ?string $from, ?string $to): EloquentBuilder
+    {
+        return $query->where('work_date', '>=', $from ?? self::FIRST_DAY)
+            ->when($to !== null, fn (EloquentBuilder $q) => $q->where('work_date', '<', CarbonImmutable::parse($to ?? '', 'UTC')->addDay()->toDateString()));
+    }
+
+    /** @param  string|list<string>  $projectIds */
+    public function approvedQuery(string|array $projectIds, ?string $from = null, ?string $to = null): Builder
     {
         // The tenant scope comes with the query; no models, the database sums.
-        return TimeEntry::query()->where('project_id', $projectId)->where('status', 'approved')->where('work_date', '>=', self::FIRST_DAY)
+        return self::within(TimeEntry::query()->whereIn('project_id', (array) $projectIds)->where('status', 'approved'), $from, $to)
             ->select(['id', 'work_package_id', 'contract_id', 'job_role_id', 'duration_minutes as minutes', 'billable_minutes'])->toBase();
     }
 }

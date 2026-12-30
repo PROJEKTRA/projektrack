@@ -71,7 +71,7 @@ class AppServiceProvider extends ServiceProvider
         // What each module holds of the company's data (S-1743); the areas of the core first.
         $this->app->singleton(DataAreas::class, function (): DataAreas {
             $areas = new DataAreas;
-            $areas->add('people', ['users', 'departments', 'user_identities', 'passkeys', 'invitation_tokens', 'saved_views', 'saved_view_tiles', 'notifications', 'notification_preferences', 'api_tokens', 'password_reset_tokens']);
+            $areas->add('people', ['users', 'departments', 'department_stays', 'user_identities', 'passkeys', 'invitation_tokens', 'saved_views', 'saved_view_tiles', 'notifications', 'notification_preferences', 'api_tokens', 'password_reset_tokens']);
             $areas->add('settings', ['settings', 'string_overrides', 'tenant_languages', 'brand_profiles', 'sample_records']);
             $areas->add('invoices', ['second_looks']);
             $areas->add('files', ['files', 'shared_links', 'shared_link_accesses']);

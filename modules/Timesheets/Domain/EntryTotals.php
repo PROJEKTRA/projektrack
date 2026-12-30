@@ -7,19 +7,22 @@
 
 namespace Modules\Timesheets\Domain;
 
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BookedTime;
 use Modules\Projects\Contracts\LateBookings;
+use Modules\Projects\Contracts\PeopleMinutes;
 use Modules\Timesheets\Contracts\BookingRoles;
+use Modules\Timesheets\Contracts\PeoplePrivacy;
 use Modules\Timesheets\Contracts\WorkedTime;
 
 /**
  * Booked minutes rolled up, whatever the state of the entries; approved
  * minutes per work package (S-0942, S-0944).
  */
-final class EntryTotals implements ApprovedMinutes, BookedTime, LateBookings, WorkedTime
+final class EntryTotals implements ApprovedMinutes, BookedTime, LateBookings, PeopleMinutes, WorkedTime
 {
     public function minutesByDay(string $userId, string $from, string $to): array
     {
@@ -45,11 +48,11 @@ final class EntryTotals implements ApprovedMinutes, BookedTime, LateBookings, Wo
         return $entry === null || $locked === null ? $entry ?? $locked : max($entry, $locked);
     }
 
-    public function byWorkPackage(string $projectId): array
+    public function byWorkPackage(string|array $projectIds, ?string $from = null, ?string $to = null): array
     {
         $totals = [];
         // Per work package and the contract the time was booked on (P-4).
-        $rows = TimeEntry::query()->where('project_id', $projectId)->where('status', 'approved')->where('work_date', '>=', ApprovedEntries::FIRST_DAY)->select(['work_package_id', 'contract_id'])
+        $rows = ApprovedEntries::within(TimeEntry::query()->whereIn('project_id', (array) $projectIds)->where('status', 'approved'), $from, $to)->select(['work_package_id', 'contract_id'])
             ->selectRaw('sum(duration_minutes) as minutes, sum(billable_minutes) as billable')->groupBy('work_package_id', 'contract_id')->toBase()->get();
         foreach ($rows as $row) {
             // Whole minutes; some databases hand sums back as strings.
@@ -65,6 +68,43 @@ final class EntryTotals implements ApprovedMinutes, BookedTime, LateBookings, Wo
         }
 
         return $totals;
+    }
+
+    public function firstDays(array $userIds): array
+    {
+        $first = [];
+        foreach (TimeEntry::query()->whereIn('user_id', $userIds)->select('user_id')->selectRaw('min(work_date) as day')->groupBy('user_id')->toBase()->get() as $row) {
+            if (is_string($row->user_id ?? null) && is_string($row->day ?? null)) {
+                $first[$row->user_id] = substr($row->day, 0, 10);
+            }
+        }
+
+        return $first;
+    }
+
+    public function byPerson(array $projectIds, string $from, string $to): array
+    {
+        $totals = [];
+        $rows = ApprovedEntries::within(TimeEntry::query()->whereIn('project_id', $projectIds), $from, $to)->select(['project_id', 'user_id'])
+            ->selectRaw("sum(duration_minutes) as booked, sum(case when status = 'approved' then duration_minutes else 0 end) as approved, sum(case when status = 'approved' then billable_minutes else 0 end) as billable")
+            ->groupBy('project_id', 'user_id')->orderBy('user_id')->toBase()->get();
+        foreach ($rows as $row) {
+            // Whole minutes; some databases hand sums back as strings.
+            if (is_string($row->project_id ?? null) && is_string($row->user_id ?? null) && is_numeric($row->booked ?? null) && is_numeric($row->approved ?? null) && is_numeric($row->billable ?? null)) {
+                $totals[$row->project_id][$row->user_id] = ['booked' => (int) $row->booked, 'approved' => (int) $row->approved, 'billable' => (int) $row->billable];
+            }
+        }
+
+        return $totals;
+    }
+
+    public function shownTo(User $viewer, array $userIds): array
+    {
+        $privacy = app(PeoplePrivacy::class);
+        $people = User::query()->whereIn('id', $userIds)->get()->filter(fn (User $person): bool => $privacy->mayLook($viewer, $person));
+        $people->each(fn (User $person) => $privacy->looked($viewer, $person));
+
+        return array_values($people->map(fn (User $person): string => $person->id)->all());
     }
 
     public function byRole(array $contractIds, ?string $from, ?string $to): array

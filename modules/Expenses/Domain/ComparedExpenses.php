@@ -38,4 +38,9 @@ final readonly class ComparedExpenses implements ExpenseCosts
 
         return array_values($expenses->map(fn (Expense $e): array => ['id' => $e->id, 'spent_on' => $e->spent_on->toDateString(), 'person' => $names->get($e->user_id)->name ?? '', 'description' => $e->description, 'amount_minor' => $e->amount_minor, 'currency' => $e->currency])->all());
     }
+
+    public function passedOn(array $ids): array
+    {
+        return $ids === [] || ! $this->modules->isEnabled('expenses') ? [] : array_values(array_filter(Expense::query()->whereIn('id', $ids)->where('status', 'approved')->where('rebillable', true)->pluck('id')->all(), is_string(...)));
+    }
 }

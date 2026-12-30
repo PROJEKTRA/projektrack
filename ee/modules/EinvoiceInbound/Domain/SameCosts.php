@@ -11,6 +11,7 @@ use App\Audit\AuditLog;
 use App\Models\User;
 use App\Modules\TenantModules;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -82,13 +83,13 @@ final class SameCosts implements ReplacedExpenses
         }
     }
 
-    public function amounts(): array
+    public function amounts(bool $assigned = false): array
     {
         if (! $this->modules->isEnabled('einvoice_inbound')) {
             return [];
         }
 
-        return SameCost::query()->where('same', true)->with('invoice:id,tenant_id,gross_minor,currency')->get()
+        return SameCost::query()->where('same', true)->when($assigned, fn (Builder $q) => $q->whereIn('incoming_invoice_id', IncomingAllocation::query()->select('incoming_invoice_id')))->with('invoice:id,tenant_id,gross_minor,currency')->get()
             ->mapWithKeys(fn (SameCost $s): array => [$s->expense_id => [$s->invoice->gross_minor, $s->invoice->currency]])->all();
     }
 

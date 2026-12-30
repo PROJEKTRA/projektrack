@@ -13,6 +13,7 @@ use App\Models\AuditEntry;
 use App\Models\User;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
+use App\Users\Departments;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Support\Facades\Cache;
@@ -25,7 +26,7 @@ use ZipArchive;
 /** The data of a person as a file (S-1765), and a person who left made anonymous (S-1766). */
 final readonly class PeopleData
 {
-    public function __construct(private AuditLog $audit, private TenantContext $tenant, private Settings $settings) {}
+    public function __construct(private AuditLog $audit, private TenantContext $tenant, private Settings $settings, private Departments $departments) {}
 
     /** A ZIP with one JSON file for each area. */
     public function export(User $person, User $by): string
@@ -177,12 +178,16 @@ final readonly class PeopleData
         foreach ($this->areas() as $records) {
             $records->forget($locked, $former);
         }
+        if ($locked->department_id !== null) {
+            // Months that are over keep the person, without a name.
+            $this->departments->move([$locked->id], null);
+        }
         $locked->forceFill([
             'name' => $former,
             'email' => 'former-'.$number.'@anonymous.invalid', 'email_verified_at' => null,
             'password' => Str::random(64), 'remember_token' => null, 'must_change_password' => false,
             'two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_confirmed_at' => null,
-            'locale' => null, 'format_locale' => null, 'timezone' => null, 'skills' => [], 'languages' => [], 'department_id' => null, 'tour_seen_at' => null, 'anonymized_at' => now(), 'deactivated_at' => $locked->deactivated_at ?? now(),
+            'locale' => null, 'format_locale' => null, 'timezone' => null, 'skills' => [], 'languages' => [], 'first_day' => null, 'last_day' => null, 'department_id' => null, 'tour_seen_at' => null, 'anonymized_at' => now(), 'deactivated_at' => $locked->deactivated_at ?? now(),
         ])->save();
         $this->audit->record('privacy.anonymized', $locked, ['kept_until' => $until, 'reason' => $reason === '' ? null : $reason], $by);
 

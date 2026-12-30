@@ -287,6 +287,36 @@ final readonly class People
         return $person;
     }
 
+    /**
+     * First and last day of a person in the company (S-2034), also the own ones: they give no rights and end no
+     * account, they only say from when to when there are hours to work.
+     *
+     * @param  array<mixed>  $input  "first_day" and "last_day", empty for not known; what is left out stays
+     *
+     * @throws ValidationException
+     */
+    public function employ(User $actor, string $id, array $input): User
+    {
+        return DB::transaction(function () use ($actor, $id, $input): User {
+            $person = User::query()->whereKey($id)->lockForUpdate()->firstOrFail();
+            abort_if($person->user_type === UserType::Portal || $person->anonymized_at !== null, 403);
+            $day = ['sometimes', 'nullable', 'date_format:Y-m-d', 'after:1900-01-01', 'before:2100-01-01'];
+            $given = array_intersect_key(Validator::make($input, ['first_day' => $day, 'last_day' => $day])->validate(), ['first_day' => true, 'last_day' => true]);
+            $person->forceFill($given);
+            if ($person->first_day !== null && $person->last_day !== null && $person->last_day->lessThan($person->first_day)) {
+                throw ValidationException::withMessages(['last_day' => __('core:users.last_day_early')]);
+            }
+            $changed = array_values(array_intersect(['first_day', 'last_day'], array_keys($person->getDirty())));
+            if ($changed !== []) {
+                $person->save();
+                // Field names only, never the days.
+                $this->audit->record('users.updated', $person, ['fields' => $changed], $actor);
+            }
+
+            return $person;
+        });
+    }
+
     /** @return array{skills: list<string>, languages: list<string>} what is already used in the company, to choose from */
     public function words(): array
     {

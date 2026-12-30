@@ -504,3 +504,24 @@ it('does not let a person without the permission change when the health turns am
     test()->actingAs($lead)->put("/projects/{$project->id}", [...$input, 'amber_percent' => 100])->assertForbidden();
     expect($project->refresh()->amber_percent)->toBe($percent);
 });
+
+it('asks the database as often for 200 projects as for 10 (S-2046)', function () {
+    $reader = ptUser('admin');
+    foreach (range(1, 10) as $i) {
+        ptProject(['name' => "Project {$i}", 'budget_minutes' => 6_000]);
+    }
+    $questions = function () use ($reader): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        expect(ptPage('/projects/portfolio', $reader)['groups'])->not->toBe([]);
+        DB::disableQueryLog();
+
+        return count(DB::getQueryLog());
+    };
+    $questions();
+    $few = $questions();
+    foreach (range(11, 200) as $i) {
+        ptProject(['name' => "Project {$i}", 'budget_minutes' => 6_000]);
+    }
+    expect($questions())->toBe($few);
+});

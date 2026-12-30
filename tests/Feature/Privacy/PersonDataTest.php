@@ -298,7 +298,10 @@ it('keeps the name for the years of the company, and earlier removes it only for
     $this->post($url, ['name' => 'Amra Hodžić', 'reason' => 'Mrs. hodžić asked'])->assertSessionHasErrors('reason');
     expect($this->amra->refresh()->anonymized_at)->toBeNull();
 
+    $this->amra->forceFill(['first_day' => '2024-02-01', 'last_day' => '2026-11-30'])->save();
     $this->post($url, ['name' => 'Amra Hodžić', 'reason' => 'Asked in writing'])->assertSessionHasNoErrors();
+    // From when to when somebody was here tells who it was.
+    expect($this->amra->refresh()->only(['first_day', 'last_day']))->toBe(['first_day' => null, 'last_day' => null]);
     expect(AuditEntry::query()->where('action', 'privacy.anonymized')->sole()->context)->toContain('2036-12-31')->toContain('Asked in writing');
 });
 

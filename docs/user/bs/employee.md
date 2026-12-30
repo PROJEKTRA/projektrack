@@ -133,7 +133,7 @@ Vrstu odsustva vide samo vi i ovlaštene osobe. Ostali u kalendaru tima vide sam
 
 Ako zamjenjujete nekoga ko odobrava, a vaša firma dopušta zamjenicima da odobravaju vrijeme i troškove, stranica **Odsustva** kaže za koga i do kada. Stranice za odobravanje vremena i troškova tada prikazuju i ono što čeka tu osobu, s njenim imenom. Ako se sami vratite ranije, uz svoje odsustvo izaberite **Završi zamjenu**.
 
-**Tim** prikazuje kalendar tima. Izaberite **Jedan mjesec**, **Tri mjeseca** ili **Godina**, a pod **Osobe** projekat, da vidite samo njegove članove, ili **Odjel** ako ih firma ima. Red **Na poslu** za svaki dan kaže koliko prikazanih osoba radi; pola dana se računa kao pola. U prikazu godine svaka osoba ima jedan red s danima odsustva po mjesecima, a **Najmanje u danu** pokazuje dan kada nedostaje najviše osoba; rad na daljinu, putovanja i obuke nisu dani odsustva; kliknite na mjesec da ga otvorite.
+**Tim** prikazuje kalendar tima. Izaberite **Jedan mjesec**, **Tri mjeseca** ili **Godina**, a pod **Osobe** projekat, da vidite samo njegove članove, ili **Odjel** ako ih firma ima. Red **Na poslu** za svaki dan kaže koliko prikazanih osoba radi; pola dana se računa kao pola. U prikazu godine svaka osoba ima jedan red s danima odsustva po mjesecima, a **Najmanje u danu** pokazuje dan kada nedostaje najviše osoba; rad na daljinu, putovanja i obuke nisu dani odsustva; kliknite na mjesec da ga otvorite. Ispod vašeg imena, i ispod onih čije razloge smijete vidjeti, stoje sati koji ostaju za rad; zvjezdica znači da radno vrijeme nije uneseno i da se pretpostavlja 8 sati od ponedjeljka do petka. Kad je izabran projekat, svako se računa u danima kada je bio u njemu, i ko ga je u međuvremenu napustio.
 
 **Radni sati (plan)** prikazuje dogovorene sate, knjižene sate i prekovremene sate do jučer. Da iskoristite prekovremene sate, zatražite odsustvo vrste **Slobodno za prekovremene sate**.
 
@@ -228,6 +228,20 @@ Tipke: **/** vodi na pretragu, **c** pravi zadatak, **j** i **k** idu kroz listu
 ## Pogledajte svoj mjesec
 
 Otvorite **Radno vrijeme** > **Kalendar**. Svaki dan pokazuje svoje sate i unose, a svaki red zbir sedmice. Kliknite na dan da ga izmijenite. **Pošalji mjesec** odjednom šalje na odobrenje sve unose tog mjeseca.
+
+<!-- help: Timesheets::Utilization -->
+## Pogledajte svoju iskorištenost
+
+Otvorite **Radno vrijeme** > **Iskorištenost** i izaberite mjesec, kvartal ili svoje dane. **Raspoloživi sati** su vaši radni sati bez praznika, dana firme i odobrenih odsustava. **Udio unesenog** pokazuje koliko ste od njih unijeli, a **Iskorištenost** koliko je od njih otišlo za klijente. Sati se računaju kako ste ih radili, a ne kako ih faktura zaokružuje, a ispravka se računa u sedmici rada.
+
+Gdje nije bilo raspoloživih sati, stranica kaže **nije poznato**, a ne 0 posto. Više od 100 posto znači da ste radili duže od svog radnog vremena. Ako stranica kaže da je uzeto 8 sati od ponedjeljka do petka, za vas nije uneseno radno vrijeme: obratite se osobi koja vodi odsustva. U mjesecu koji još traje računaju se samo dani do danas. Može li ovu stranicu o vama otvoriti još neko, piše pod **Ko vidi podatke o osobama**; na početku ne može niko.
+
+<!-- help: Timesheets::Privacy -->
+## Pogledajte ko vidi podatke o vama
+
+Otvorite **Radno vrijeme** > **Iskorištenost** > **Ko vidi podatke o osobama**. Stranica jednostavnim riječima kaže šta vaša firma pokazuje o radu osoba. Na početku svako vidi samo svoju iskorištenost. Firma može uključiti iskorištenost timova: cijeli procenti za završene mjesece, bez imena, i samo gdje osim osobe koja gleda sate imaju najmanje 3 osobe. Može uključiti i pojedinačne osobe. Kada se to promijeni ili kada je dovoljno manje osoba, svi dobijaju obavještenje.
+
+Ako vaša firma pokazuje pojedinačne osobe, na vašoj stranici iskorištenosti piše ko je u posljednjoj godini gledao vašu, koliko dana i kada posljednji put. Na stranici piše i šta ostaje moguće: gdje na projektu radite samo vi, sati projekta su vaši sati.
 
 <!-- help: Timesheets::Offline -->
 ## Knjižite bez mreže
