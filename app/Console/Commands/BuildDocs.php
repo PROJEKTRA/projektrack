@@ -62,9 +62,13 @@ class BuildDocs extends Command
             app()->setLocale($locale);
             $pages = $cards = [];
             foreach ($help->guides($locale, $product) as $guide) {
-                $card = $this->markdown(base_path("docs/cards/{$locale}/{$guide['key']}.md"));
-                $cards[] = ['file' => "card-{$guide['key']}", 'group' => 'cards', ...$card];
-                $html = "<p><a href=\"card-{$guide['key']}.html\">".e($card['title']).'</a></p>';
+                $html = '';
+                // The guide of terms is for everybody, so no role has a card of it.
+                if (is_file($file = base_path("docs/cards/{$locale}/{$guide['key']}.md"))) {
+                    $card = $this->markdown($file);
+                    $cards[] = ['file' => "card-{$guide['key']}", 'group' => 'cards', ...$card];
+                    $html = "<p><a href=\"card-{$guide['key']}.html\">".e($card['title']).'</a></p>';
+                }
                 foreach ($guide['topics'] as $i => $topic) {
                     $html .= '<h2 id="c'.($i + 1).'">'.e($topic['title']).'</h2>'.$topic['html'].$this->pictures($out, $locale, $topic['pages'], $topic['title']);
                 }

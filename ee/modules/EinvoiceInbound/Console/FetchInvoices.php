@@ -13,11 +13,9 @@ use App\Modules\Edition;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
 use Illuminate\Console\Command;
-use Illuminate\Process\Exceptions\ProcessTimedOutException;
-use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Traits\Localizable;
+use Modules\EinvoiceInbound\Contracts\OwnProcess;
 use Modules\EinvoiceInbound\Domain\Mailboxes;
-use Symfony\Component\Process\Exception\ProcessSignaledException;
 
 /**
  * Read new e-invoices from the mailbox of every company that has one (PRD-INV-14).
@@ -27,9 +25,6 @@ use Symfony\Component\Process\Exception\ProcessSignaledException;
 class FetchInvoices extends Command
 {
     use Localizable;
-
-    /** Processes per company and run. */
-    private const int TRIES = 10;
 
     /** After them the rest of the mails of a company waits for the next run. */
     private const int SECONDS = 300;
@@ -52,21 +47,7 @@ class FetchInvoices extends Command
             if ($context->run($tenant, fn (): bool => $this->reads() && app(Mailboxes::class)->current() !== null) !== true) {
                 continue;
             }
-            // Ends without a word when the memory is gone (255); the mail that did it is marked, so go on after it.
-            for ($i = 0, $code = 255, $until = microtime(true) + self::SECONDS; $i < self::TRIES && microtime(true) < $until && ! in_array($code, [0, 1], true); $i++) {
-                try {
-                    // On the command line PHP often has no limit of memory: one PDF could take all the server has.
-                    $result = Process::path(base_path())->timeout(600)->run([PHP_BINARY, '-d', 'memory_limit=256M', 'artisan', 'projektrack:einvoices:fetch', "--tenant={$tenant->slug}"]);
-                } catch (ProcessTimedOutException) {
-                    // The rest of its mails wait for the next check, those of the others do not.
-                    break;
-                } catch (ProcessSignaledException) {
-                    // Ended by the system, for example without memory: like 255.
-                    continue;
-                }
-                $code = $result->exitCode();
-            }
-            $this->line($code === 0 ? trim($result->output()) : "{$tenant->slug}: failed.");
+            $this->line(OwnProcess::run('projektrack:einvoices:fetch', $tenant, self::SECONDS) ?? "{$tenant->slug}: failed.");
         }
 
         return self::SUCCESS;

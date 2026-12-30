@@ -26,7 +26,7 @@ class GoalController extends Screen
 {
     private const array ROW = ['type' => 'object', 'required' => ['id', 'title', 'state', 'progress'], 'properties' => [
         'id' => self::TEXT, 'parent_id' => self::NULLABLE, 'title' => self::TEXT, 'reason' => self::NULLABLE, 'state' => ['type' => 'string', 'enum' => Goal::STATES], 'outcome' => self::NULLABLE, 'starts_on' => self::DAY, 'ends_on' => self::DAY, 'responsible' => self::NAMED,
-        'initiatives' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'title' => self::TEXT, 'state' => self::TEXT]]], 'progress' => self::PROGRESS,
+        'initiatives' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'title' => self::TEXT, 'state' => self::TEXT]]], 'progress' => self::PROGRESS, 'outside' => [...self::FLAG, 'description' => 'It can be read on shared roadmaps through one of its initiatives; its title is then changed only by who may share.'],
     ]];
 
     private const array INPUT = ['type' => 'object', 'required' => ['title'], 'properties' => [
@@ -40,7 +40,7 @@ class GoalController extends Screen
         $model = $access->product($product, $user);
         $manage = $access->may($user, 'product.manage');
 
-        return $this->show('Product::Goals', ['goals' => $goals->rows($model, $user)], ['product' => $access->heading($model), 'may' => ['manage' => $manage], ...($manage ? ['people' => $access->people()] : [])]);
+        return $this->show('Product::Goals', ['goals' => $goals->rows($model, $user)], ['product' => $access->heading($model), 'may' => ['manage' => $manage, 'share' => $access->mayShare($user)], ...($manage ? ['people' => $access->people()] : [])]);
     }
 
     #[ApiOperation(summary: 'One goal and what changed in it.', scope: 'product:read', permission: 'product.view', response: ['type' => 'object', 'required' => ['goal', 'history'], 'properties' => ['goal' => self::ROW, 'history' => self::HISTORY]], tag: 'product')]

@@ -26,6 +26,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Crm\Contracts\ContactDirectory;
+use Modules\ServiceDesk\Contracts\PortalAccessEnded;
 use Throwable;
 
 /**
@@ -220,6 +221,15 @@ final readonly class PortalAccounts
             && $this->belongs($tie->contact_id, $tie->company_id);
     }
 
+    /** Whether the company ended the access of a contact and has not given it back, or deactivated the account with this address. */
+    public function ended(string $companyId, string $contactId, string $address): bool
+    {
+        $ties = PortalAccount::query()->where('company_id', $companyId)->where('contact_id', $contactId)->get();
+
+        return ($ties->isNotEmpty() && $ties->every(fn (PortalAccount $t): bool => $t->closed_at !== null))
+            || OneAddress::rows(User::query()->where('user_type', UserType::Portal)->whereNotNull('deactivated_at'), 'email', mb_strtolower($address))->isNotEmpty();
+    }
+
     /** The account that reads a request in the portal, if its person has access now. */
     public function reader(ServiceRequest $request): ?User
     {
@@ -314,6 +324,7 @@ final readonly class PortalAccounts
             $this->tokens->forget($user);
         }
         $this->audit->record('servicedesk.portal_closed', $tie, ['company_id' => $tie->company_id, 'contact_id' => $tie->contact_id, 'user_id' => $user->id, 'account_closed' => $user->deactivated_at !== null], $actor);
+        event(new PortalAccessEnded($tie->company_id));
     }
 
     private function account(string $name, string $email, string $companyId): User

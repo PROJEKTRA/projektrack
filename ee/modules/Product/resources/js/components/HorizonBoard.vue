@@ -135,7 +135,12 @@ function choose(card: Initiative, cards: Initiative[], to: string): void {
     if (to === 'up') {
         emit('place', card, card.horizon, cards[at - 1].id);
     } else if (to === 'down') {
-        emit('place', card, card.horizon, cards[at + 2]?.id ?? null);
+        // Right after the next one of the lane, not at the end of the whole column.
+        const column = props.initiatives.filter(
+            (i) => i.horizon === card.horizon,
+        );
+        const next = column[column.indexOf(cards[at + 1]) + 1];
+        emit('place', card, card.horizon, next?.id ?? null);
     } else {
         emit('place', card, to, null);
     }

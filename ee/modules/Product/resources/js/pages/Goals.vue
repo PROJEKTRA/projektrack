@@ -25,7 +25,7 @@ import type { Errors, Goal, Heading, Named } from '../types';
 const props = defineProps<{
     product: Heading;
     goals: Goal[];
-    may: { manage: boolean };
+    may: { manage: boolean; share: boolean };
     people?: Named[];
 }>();
 
@@ -134,6 +134,12 @@ function destroy(goal: Goal): void {
                         <StateBadge kind="goal" :state="g.state" />
                     </div>
                     <p
+                        v-if="g.state === 'dropped' && g.parent_id"
+                        class="text-sm text-muted-foreground"
+                    >
+                        {{ $t('product:goal.not_above') }}
+                    </p>
+                    <p
                         v-if="g.reason"
                         class="text-sm whitespace-pre-line"
                         dir="auto"
@@ -227,6 +233,7 @@ function destroy(goal: Goal): void {
             :goal="chosen"
             :goals="goals"
             :people="people ?? []"
+            :share="may.share"
         />
         <FormDialog
             v-model:open="closing"

@@ -43,6 +43,8 @@ The glossary fixes product terms in English (string source language), Bosnian (d
 | Term (en) | Bosnian (bs) | German (de) | Definition (en) | String component hint |
 |---|---|---|---|---|
 | Customer (client) | Klijent | Kunde | A company or person the tenant works for and invoices. | `crm` |
+| Prospect | Potencijalni klijent | Interessent | A company or person that is only asking and has not ordered yet. Becomes a customer when it accepts a quote. | `crm` |
+| Supplier | Dobavljač | Lieferant | A company the tenant buys from. Its bills are incoming invoices. | `crm` |
 | Contact | Kontakt osoba | Ansprechpartner | A person at a customer. Can be invited as a portal user. | `crm` |
 | Document language | Jezik dokumenata | Dokumentsprache | Language in which documents for a customer are generated, independent of the user's UI language. | `crm` |
 | Project | Projekat | Projekt | A piece of work for a customer with lead, period, billing model, budget and health indicator. | `projects` |
@@ -84,7 +86,7 @@ The glossary fixes product terms in English (string source language), Bosnian (d
 | Deputy | Zamjenik | Stellvertretung | Person who takes over approvals, tickets and queues during an absence. | `absences` |
 | Working time model | Model radnog vremena | Arbeitszeitmodell | Target working hours per day and week used for target vs. actual. | `timesheets` |
 | Overtime balance | Saldo prekovremenih sati | Überstundensaldo | Difference between actual and target hours over time. | `timesheets` |
-| Expense | Trošak | Spesen | Re-billable cost such as mileage, hotel or per diem, linked to a project. | `expenses` |
+| Expense | Trošak | Auslage (Spesen) | Re-billable cost such as mileage, hotel or per diem, linked to a project. | `expenses` |
 | Utilization | Iskorištenost | Auslastung | Booked hours compared to target hours, split into billable and non-billable. | `controlling` |
 
 ## Rates, reports and quotes
@@ -98,13 +100,15 @@ The glossary fixes product terms in English (string source language), Bosnian (d
 | Price list | Cjenovnik | Preisliste | Set of rates and prices with a validity period. | `rates` |
 | Surcharge | Doplata | Zuschlag | Extra charge for weekend, holiday, night or on-call work, as percent or amount. | `rates` |
 | Contribution margin | Doprinos pokriću | Deckungsbeitrag | Revenue minus direct costs for a line, work package or project. | `controlling` |
-| Service report | Izvještaj o izvršenim uslugama | Leistungsnachweis | Document listing approved time for a period with totals, used for customer proof and invoicing. | `reports` |
+| Service report | Servisni izvještaj | Leistungsnachweis | Document listing approved time for a period with totals, used for customer proof and invoicing. | `reports` |
 | Report preset | Unaprijed postavljeni izvještaj | Berichtsvorlage | Saved configuration (scope, period, columns, grouping) that generates a service report in one click. | `reports` |
 | Snapshot | Snimak stanja | Momentaufnahme | Frozen, hashed version of an approved report; changes create a new version. | `reports` |
 | Customer sign-off | Potvrda klijenta | Kundenabnahme | Customer approval of a report via secure link, with name, time and IP logged. | `reports` |
 | Quote | Ponuda | Angebot | Offer to a customer with versioned line items, validity date and status. | `quotes` |
 | Optional item | Opcionalna stavka | Optionale Position | Quote line the customer may add; not part of the total by default. | `quotes` |
 | Costing sheet | Kalkulacija | Kalkulationsblatt | XLSX export of a quote with formulas for cost, sales and margin. | `quotes` |
+| Order confirmation | Potvrda narudžbe | Auftragsbestätigung | Numbered document made once from an accepted quote. Confirms what was ordered; is not an invoice. | `quotes` |
+| Delivery note | Otpremnica | Lieferschein | Document that names the goods handed over and their quantities, never prices. | `quotes` |
 | Online acceptance | Online prihvatanje | Online-Annahme | Customer accepts a quote or order through a secure link. | `quotes` |
 
 ## Invoicing and tax
@@ -113,11 +117,11 @@ The glossary fixes product terms in English (string source language), Bosnian (d
 |---|---|---|---|---|
 | Invoice | Faktura (račun) | Rechnung | Finalized, numbered request for payment. Immutable after finalization. | `invoices` |
 | Finalize | Zaključiti fakturu | Festschreiben | Turning a draft into an immutable, numbered invoice. | `invoices` |
-| Down payment invoice | Avansna faktura | Abschlagsrechnung | Invoice for a partial payment before or during the work. | `invoices` |
+| Down payment invoice | Avansna faktura | Anzahlungsrechnung | Invoice for a partial payment before or during the work. | `invoices` |
 | Final invoice | Konačna faktura | Schlussrechnung | Invoice for the total that deducts earlier down payments. | `invoices` |
 | Recurring invoice | Ponavljajuća faktura | Wiederkehrende Rechnung | Invoice generated on a schedule for retainers, maintenance or subscriptions. | `invoices` |
 | Cancellation invoice | Storno faktura | Stornorechnung | Document that reverses a finalized invoice in full. Invoices are never deleted. | `invoices` |
-| Credit note | Knjižno odobrenje | Gutschrift (Rechnungskorrektur) | Document that reduces an amount owed by the customer. In the US: credit memo. | `invoices` |
+| Credit note | Djelimični storno (knjižno odobrenje) | Rechnungskorrektur (Gutschrift) | Document that reduces an amount owed by the customer. In the US: credit memo. | `invoices` |
 | Numbering sequence | Brojčani niz | Nummernkreis | Gapless, configurable sequence per tenant and document type (for example `INV-2026-0001`). | `invoices` |
 | Tax case | Porezni slučaj | Steuerfall | The tax treatment applied to an invoice or line, determined automatically with a reason. | `tax` |
 | VAT | Porez na dodanu vrijednost | Umsatzsteuer | Value added tax charged on supplies of goods and services. | `tax` |
@@ -139,6 +143,7 @@ The glossary fixes product terms in English (string source language), Bosnian (d
 | Payment terms | Uslovi plaćanja | Zahlungsbedingungen | Due date rules and discounts agreed with a customer. | `invoices` |
 | Open item | Otvorena stavka | Offener Posten | Invoice amount not yet fully paid. | `payments` |
 | Dunning | Opominjanje | Mahnwesen | Process of reminding customers about overdue invoices. | `dunning` |
+| Reminder | Opomena | Mahnung | Letter to a customer who has not paid an invoice in time. | `dunning` |
 | Dunning level | Nivo opomene | Mahnstufe | Step in the dunning process with its own template and fee. | `dunning` |
 | Retention period | Rok čuvanja | Aufbewahrungsfrist | Legal time documents must be kept unchanged, set per country pack. | `tax` |
 | GoBD | GoBD | GoBD | German principles for proper digital bookkeeping and archiving. | `tax` |
@@ -149,8 +154,9 @@ The glossary fixes product terms in English (string source language), Bosnian (d
 
 | Term (en) | Bosnian (bs) | German (de) | Definition (en) | String component hint |
 |---|---|---|---|---|
-| Issue | Zadatak | Vorgang | A unit of tracked work such as epic, story, task, bug or sub-task. | `tasks` |
-| Ticket | Tiket | Ticket | An issue raised by a customer or by email, usually handled in the service desk. | `servicedesk` |
+| Task (issue) | Zadatak | Vorgang | A unit of tracked work such as epic, story, task, bug or sub-task. | `tasks` |
+| Request (ticket) | Zahtjev | Anfrage | What a customer asks for: a question, a fault or a wish. Raised in the portal, by email or entered by the team, and handled in the service desk. | `servicedesk` |
+| Product | Proizvod | Produkt | Something the tenant builds for a long time and in several projects. Not the goods it sells. | `product` |
 | Board | Ploča | Board | Kanban or Scrum view of issues in columns by status. | `tasks` |
 | Backlog | Lista zadataka (backlog) | Backlog | Ranked list of work not yet planned into a sprint or release. | `tasks` |
 | Sprint | Sprint | Sprint | Time-boxed iteration with a committed set of issues. | `tasks` |

@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia;
+use Symfony\Component\Process\Process;
 use Tests\Support\SmallSite;
 
 require_once __DIR__.'/helpers.php';
@@ -27,6 +28,7 @@ require_once __DIR__.'/helpers.php';
  */
 
 beforeEach(function () {
+    asideFromPostgresql();
     $this->site = SmallSite::make($this->app);
     config(['backup.public_key' => BackupFile::generateKeys()['public']]);
     Http::fake(['*' => Http::response('<html></html>')]);
@@ -69,6 +71,19 @@ it('S-1877 refuses a release that was changed, names it as not genuine, and unpa
     $this->site->release('0.31.1');
     config(['release.public_keys' => [base64_encode(sodium_crypto_sign_publickey(sodium_crypto_sign_keypair()))]]);
     expect(problems())->toBe(['unsigned']);
+});
+
+it('S-1877 shows nothing out of a file that is not genuine, and the page stays well with one that is cut off', function () {
+    $zip = $this->site->release('0.31.1', ['resources/release-notes/0.31/en.md' => 'Install this by hand']);
+    unlink(dirname($zip).'/SHA256SUMS.sig');
+    $page = fn () => $this->actingAs(updateOperator())->get('/admin/updates')->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('release.check.ok', false)->where('release.check.to', '')->where('release.check.html', '')->missing('release.check.notes'));
+    expect(problems())->toBe(['unsigned']);
+    $page();
+
+    file_put_contents($zip, substr((string) file_get_contents($zip), 0, 200));
+    expect(problems())->toBe(['unsigned']);
+    $page();
 });
 
 it('S-1877 refuses the same version and an older one, and a file that says another version inside', function (string $name, string $inside, string $problem) {
@@ -121,6 +136,12 @@ it('S-1877 names what is missing on the server, each with what to do', function 
         Http::fake(['*' => Http::response('', 500)]);
     }, 'unreachable'],
 ]);
+
+it('S-1877 names a function that the host took away', function () {
+    $process = new Process([PHP_BINARY, '-d', 'disable_functions=fsync,proc_get_status', '-r', 'require "vendor/autoload.php"; echo implode(",", (new App\Update\Place("."))->missing());'], base_path());
+    $process->mustRun();
+    expect($process->getOutput())->toBe('proc_get_status,fsync');
+});
 
 it('S-1877 looks at the PHP of the web server as well', function () {
     $this->site->release('0.31.1', ['composer.json' => '{"require":{"php":">=8.4.1"}}']);
@@ -250,6 +271,27 @@ it('S-1877 stops a file larger than a release can be while it comes in, and leav
     $sizes = [$limit, $limit, 0, 0];
     expect(problems())->toBe([]);
 })->with([['projektrack-0.31.1.zip', 500_000_000], ['SHA256SUMS', 2_097_152], ['SHA256SUMS.sig', 2_097_152]]);
+
+it('S-1877 keeps no download that is not genuine, and fetches it again the next time', function (Closure $bad) {
+    [$folder, $files] = releaseAway($this->site);
+    app(VersionList::class)->switch(true);
+    $served = $bad($files);
+    Http::swap(new Factory);
+    Http::fake(function (Request $request) use (&$served) {
+        $answer = $served[basename($request->url())] ?? '<html></html>';
+
+        return is_int($answer) ? Http::response('<html>moved</html>', $answer, ['Location' => 'https://example.com']) : Http::response($answer);
+    });
+    expect(problems())->toBe(['none'])->and(glob($folder.'/*'))->toHaveCount(2);
+
+    // Also one that lies there by hand keeps no version away.
+    file_put_contents($folder.'/projektrack-0.31.1.zip', 'cut off');
+    $served = $files;
+    expect(problems())->toBe([])->and(ReleasePackage::newest($folder)?->genuine())->toBeTrue();
+})->with([
+    'an address that leads elsewhere' => [fn (array $files): array => ['projektrack-0.31.1.zip' => 302] + $files],
+    'another file' => [fn (array $files): array => ['projektrack-0.31.1.zip' => 'something else'] + $files],
+]);
 
 it('S-1877 takes none of the files when one turned out too large in the end', function () {
     [$folder, $files] = releaseAway($this->site);

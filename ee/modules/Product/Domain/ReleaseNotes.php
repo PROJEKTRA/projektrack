@@ -86,11 +86,15 @@ final class ReleaseNotes
     /**
      * @param  array<string, string>  $texts
      * @param  list<string>  $tasks  what was offered and is in it now
+     * @param  string|null  $seen  when the draft was saved that the writer began with; null for none
      */
-    public function save(Release $release, array $texts, array $tasks, User $actor): void
+    public function save(Release $release, array $texts, array $tasks, ?string $seen, User $actor): void
     {
-        DB::transaction(function () use ($release, $texts, $tasks, $actor): void {
+        DB::transaction(function () use ($release, $texts, $tasks, $seen, $actor): void {
             $this->locked($release);
+            if (($this->draft($release)['saved_at'] ?? null) !== $seen) {
+                throw ValidationException::withMessages(['texts' => __('product:errors.notes_meanwhile')]);
+            }
             $draft = $this->unpublished($release) ?? new ReleaseNote(['release_id' => $release->id, 'tasks' => []]);
             $draft->fill(['texts' => $texts, 'tasks' => array_values(array_unique([...$draft->tasks, ...$tasks])), 'actor_id' => $actor->id])->save();
         }, 3);
@@ -122,7 +126,7 @@ final class ReleaseNotes
     public function latest(Product $product): array
     {
         $found = [];
-        foreach (Release::query()->where('product_id', $product->id)->where('state', 'released')->orderByDesc('released_on')->limit(10)->get() as $release) {
+        foreach (Release::query()->where('product_id', $product->id)->where('state', 'released')->orderByDesc('released_on')->limit(10)->get(Release::LISTED) as $release) {
             $note = $this->versions($release)[0] ?? null;
             if ($note !== null) {
                 $found[] = ['release' => $release->label(), 'texts' => $note['texts']];

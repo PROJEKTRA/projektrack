@@ -19,6 +19,7 @@ use App\Models\StoredFile;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Settings\Settings;
+use App\Support\Lists;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -213,9 +214,10 @@ final class Prospects
             Address::query()->where('owner_type', 'company')->where('owner_id', $company->id)->delete();
             Address::query()->where('owner_type', 'site')->whereIn('owner_id', $sites)->delete();
             $company->sites()->delete();
+            $emails = Lists::strings($company->contacts()->whereNotNull('email_normalized')->pluck('email_normalized'));
             $company->contacts()->delete();
             $company->taxProfiles()->delete();
-            event(new ProspectErased($company->id, $actor));
+            event(new ProspectErased($company->id, $actor, $emails));
             $name = $this->strings->get('crm:prospect.erased_name', ['number' => $company->number], $this->tenant->current()->default_locale);
             $company->forceFill(['name' => $name, 'legal_name' => null, 'leitweg_id' => null, 'logo_file_id' => null, 'status' => 'archived', 'prospect_erased_on' => $this->today()->toDateString(), 'prospect_activity_on' => null, 'prospect_keep_until' => null, 'prospect_notified_on' => null])->save();
             // Content only after the records are gone for good.

@@ -15,5 +15,6 @@ use App\Models\User;
  */
 final readonly class ProspectErased
 {
-    public function __construct(public string $companyId, public ?User $actor) {}
+    /** @param list<string> $emails addresses of its contacts, which are gone already */
+    public function __construct(public string $companyId, public ?User $actor, public array $emails = []) {}
 }

@@ -38,6 +38,16 @@ class Place
         return $free === false ? PHP_INT_MAX : (int) $free;
     }
 
+    /**
+     * What run.php cannot do without and hosts take away; it guards the others itself.
+     *
+     * @return list<string> those that are missing here
+     */
+    public function missing(): array
+    {
+        return array_values(array_filter(['proc_open', 'proc_get_status', 'proc_terminate', 'proc_close', 'fsync', 'flock', 'umask', 'chmod', 'usleep', 'sleep'], fn (string $name): bool => ! function_exists($name)));
+    }
+
     /** The scheduler and the update start PHP as a process of its own. */
     public function startsProcess(): bool
     {

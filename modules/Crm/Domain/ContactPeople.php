@@ -14,6 +14,7 @@ use App\Privacy\OneAddress;
 use App\Privacy\WarnsOfRemoval;
 use App\Support\Lists;
 use Illuminate\Database\Eloquent\Builder;
+use Modules\Crm\Contracts\ContactsChanged;
 
 /** A person as contact of companies (S-1783). */
 final class ContactPeople implements ContactRecords, NamesContacts, WarnsOfRemoval
@@ -66,6 +67,9 @@ final class ContactPeople implements ContactRecords, NamesContacts, WarnsOfRemov
         }
         $clients = Company::query()->whereKey(Lists::strings($contacts->pluck('company_id')))->orderBy('number')->pluck('number')->all();
         Contact::query()->whereKey($contacts->modelKeys())->delete();
+        foreach (array_unique(Lists::strings($contacts->pluck('company_id'))) as $companyId) {
+            event(new ContactsChanged($companyId));
+        }
         // Numbers of the clients only: whoever looks after them has to know that a contact is gone.
         app(AuditLog::class)->record('crm.contacts.erased', null, ['companies' => $clients]);
     }

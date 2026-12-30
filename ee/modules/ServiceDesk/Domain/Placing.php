@@ -20,7 +20,7 @@ use Modules\Work\Contracts\Tasks;
  */
 final readonly class Placing
 {
-    public function __construct(private ProjectDirectory $projects, private Tasks $tasks, private Robot $robot, private History $history, private Desk $desk, private Notices $notices, private AuditLog $audit, private Clocks $clocks) {}
+    public function __construct(private ProjectDirectory $projects, private Tasks $tasks, private Robot $robot, private History $history, private Desk $desk, private Notices $notices, private AuditLog $audit, private Clocks $clocks, private Steps $steps) {}
 
     /**
      * Projects of the customer in which the person may make tasks, with their packages.
@@ -116,14 +116,16 @@ final readonly class Placing
                 'title' => $locked->only_requester ? $locked->neutral() : $locked->subject, 'issue_type_id' => $type?->issue_type_id, 'priority' => $type->priority ?? 'normal', 'work_package_id' => $packageId, 'fields' => $fields,
             ], $author);
             $facts = $this->tasks->facts([$task])[$task];
-            // What the customer reads stays while the conversation is further than a new task.
-            $public = in_array($locked->public_status, ['received', 'solved'], true) ? $this->desk->publicOf($facts['workflow_id'], $facts['status'], $facts['category']) : $locked->public_status;
+            // What the customer reads stays while the conversation is further than a new task, also when it is closed.
+            $public = $locked->public_status === 'received' ? $this->desk->publicOf($facts['workflow_id'], $facts['status'], $facts['category']) : $locked->public_status;
             $again = $locked->issue_id !== null;
-            $locked->update(['issue_id' => $task, 'project_id' => $projectId, 'task_gone' => false, 'public_status' => $public, 'solved_at' => $public === 'solved' ? $locked->solved_at : null]);
-            // The first project says by what a request is counted from its arrival; a later one counts from now on.
-            $again ? $this->clocks->changed($locked) : $this->clocks->start($locked);
-            $this->history->add($locked, 'placed', $actor, ['project' => $this->projects->projects([$projectId])[$projectId]['name'] ?? '', 'task' => $facts['key'], 'issue_id' => $task]);
+            $locked->update(['issue_id' => $task, 'project_id' => $projectId, 'task_gone' => false, 'public_status' => $public, 'solved_at' => $public === 'solved' ? $locked->solved_at ?? now() : null]);
+            $this->history->add($locked, 'placed', $actor, ['project' => $this->projects->projects([$projectId])[$projectId]['name'] ?? '', 'task' => $facts['key'], 'issue_id' => $task, 'pauses' => $this->desk->pauses($facts['workflow_id'], $facts['status'])]);
+            // On its arrival the time starts here; a person places what runs already.
+            $actor === null ? $this->clocks->start($locked) : $this->clocks->changed($locked, $again);
         }, 3);
+        // What is solved stays so, and so is its task.
+        $request->refresh()->public_status === 'solved' && $this->steps->take($request, true);
         $request->refresh();
     }
 }

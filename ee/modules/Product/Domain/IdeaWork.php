@@ -144,11 +144,11 @@ final class IdeaWork
     /** @return Work */
     private function done(Product $product, Idea $idea, bool $plan, User $actor): array
     {
-        $idea->refresh();
+        $work = $this->of($idea->refresh(), $actor) ?? abort(404);
         if ($plan && in_array($idea->state, ['new', 'considered'], true)) {
             $this->answers->decide($product, $idea, 'planned', $idea->answer, $idea->internal_note, [], $actor);
         }
 
-        return $this->of($idea, $actor) ?? abort(404);
+        return $work;
     }
 }

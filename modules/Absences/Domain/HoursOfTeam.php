@@ -163,4 +163,15 @@ final class HoursOfTeam implements TeamHours
 
         return $here;
     }
+
+    public function usual(array $userIds, string $from, string $to): array
+    {
+        $sums = [];
+        foreach ($userIds as $id) {
+            $times = $this->calendar->times($id);
+            $sums[$id] = array_sum(array_map(fn (string $date): int => WorkingTime::minutesOn($times, $date) ?? self::DAY, $this->calendar->workingDays($id, $from, $to)));
+        }
+
+        return $sums;
+    }
 }

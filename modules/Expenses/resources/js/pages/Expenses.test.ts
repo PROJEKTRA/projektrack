@@ -43,7 +43,10 @@ const open = (rates: ReturnType<typeof rate>[], manage = false) =>
             tabs: { own: true, approve: false, manage },
         } as never,
         global: {
-            mocks: { $t: (key: string) => key },
+            mocks: {
+                $t: (key: string) => key,
+                $page: { props: { modules: [] } },
+            },
             stubs: { FormDialog: { template: '<div><slot /></div>' } },
         },
     });

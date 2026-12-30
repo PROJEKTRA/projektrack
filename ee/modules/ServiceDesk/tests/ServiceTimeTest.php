@@ -109,3 +109,23 @@ it('gives the same however the time is cut into parts', function () {
         expect(serviceOffice()->due($stop, 1000 - $first)?->toIso8601ZuluString())->toBe(serviceOffice()->due(serviceAt('2027-01-07 10:07'), 1000)?->toIso8601ZuluString());
     }
 });
+
+it('counts an hour the clock skips once, also where one span ends in it and the next begins', function () {
+    $night = new ServiceTime('Europe/Sarajevo', [7 => [[0, 150], [180, 360]]], [], fn (): array => []);
+    // 28 March 2027 has no 02:30: midnight to two, and three to six.
+    expect($night->minutes(serviceAt('2027-03-27 22:00'), serviceAt('2027-03-28 12:00')))->toBe(300)
+        ->and(serviceDue($night, '2027-03-27 22:00', 300))->toBe('2027-03-28 06:00');
+});
+
+it('counts through both nights the clock changes in New York, two weeks before and one after Sarajevo', function (string $from, string $due) {
+    $always = new ServiceTime('America/New_York', array_fill(1, 7, [[0, 1440]]), [], fn (): array => []);
+    expect($always->due(serviceAt($from, 'America/New_York'), 480)?->setTimezone('America/New_York')->format('Y-m-d H:i T'))->toBe($due)
+        ->and($always->minutes(serviceAt($from, 'America/New_York'), serviceAt(substr($due, 0, 16), 'America/New_York')))->toBe(480);
+})->with([
+    'forward' => ['2027-03-13 22:00', '2027-03-14 07:00 EDT'],
+    'back' => ['2027-11-06 22:00', '2027-11-07 05:00 EST'],
+]);
+
+it('counts the leap day as a day of service', function () {
+    expect(serviceDue(serviceOffice(), '2028-02-28 15:30', 60))->toBe('2028-02-29 08:30');
+});

@@ -24,6 +24,7 @@ use App\Settings\CountryChanging;
 use App\Settings\SettingsSaving;
 use App\SharedLinks\SharedLinkTargets;
 use App\Tenancy\TenantContext;
+use App\Update\WorkSince;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Artisan;
@@ -75,6 +76,8 @@ class QuotesServiceProvider extends ServiceProvider
         $this->app->bind(ComingQuotes::class, QuoteSums::class);
         $this->app->bind(BillableQuotes::class, WaitingQuotes::class);
         $this->app->tag([QueuedQuotes::class], QueuedMails::TAG);
+        $this->app->bind('quotes.numbered', fn (): array => ['quotes', 'order_confirmations', 'delivery_notes']);
+        $this->app->tag(['quotes.numbered'], WorkSince::NUMBERED);
         $this->app->tag([QuoteSearchSource::class], SearchSource::TAG);
         $this->app->tag([QuoteEvents::class], ClientEvents::TAG);
         // The list under a name (S-1808, S-1809).

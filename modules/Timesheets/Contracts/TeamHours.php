@@ -31,4 +31,13 @@ interface TeamHours
      * @return array<string, array<string, array{full: int, free: int, assumed: bool}>>|null person => date => minutes; days without hours to work are missing, "assumed" is a day of eight hours because no working time is set
      */
     public function days(array $userIds, string $from, string $to): ?array;
+
+    /**
+     * What people usually work in a period: their working times without public holidays. It knows nothing of absences,
+     * so it is also there without that module.
+     *
+     * @param  list<string>  $userIds
+     * @return array<string, int> person => minutes
+     */
+    public function usual(array $userIds, string $from, string $to): array;
 }

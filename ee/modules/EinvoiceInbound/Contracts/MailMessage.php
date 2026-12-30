@@ -5,7 +5,7 @@
  * Proprietary. Not part of the Community Edition.
  */
 
-namespace Modules\EinvoiceInbound\Domain;
+namespace Modules\EinvoiceInbound\Contracts;
 
 /**
  * Sender, subject and the XML and PDF files of a mail (RFC 2045 to 2047, 2231).
@@ -14,14 +14,14 @@ namespace Modules\EinvoiceInbound\Domain;
  */
 final readonly class MailMessage
 {
-    private const int MAX_PARTS = 100;
+    public const int MAX_PARTS = 100;
 
-    private const int MAX_FILES = 10;
+    public const int MAX_FILES = 10;
 
-    private const int MAX_DEPTH = 4;
+    public const int MAX_DEPTH = 4;
 
     /** Bytes of all parts together: a part inside others counts with each of them. */
-    private const int MAX_BYTES = 48 * 1024 * 1024;
+    public const int MAX_BYTES = 48 * 1024 * 1024;
 
     private const array KNOWN = ['application/pdf' => 'pdf', 'application/xml' => 'xml', 'text/xml' => 'xml'];
 
@@ -83,7 +83,7 @@ final readonly class MailMessage
     }
 
     /** @return array{array<string, string>, string} the first header of each name in lower case, and the body */
-    private static function split(string $part): array
+    public static function split(string $part): array
     {
         if (preg_match('/\A\r?\n/', $part, $m) === 1) {
             return [[], substr($part, strlen($m[0]))];
@@ -100,7 +100,7 @@ final readonly class MailMessage
         return [$headers, $found ? substr($part, $end + strlen($m[0][0])) : ''];
     }
 
-    private static function decoded(string $body, string $encoding): string
+    public static function decoded(string $body, string $encoding): string
     {
         return match (strtolower(trim($encoding))) {
             'base64' => (string) base64_decode((string) preg_replace('/[^A-Za-z0-9+\/=]/', '', $body)),
@@ -110,7 +110,7 @@ final readonly class MailMessage
     }
 
     /** A parameter of a header, also in pieces or with a character set (RFC 2231). */
-    private static function parameter(string $header, string $name): string
+    public static function parameter(string $header, string $name): string
     {
         preg_match_all('/;\s*'.$name.'(?:\*(\d{1,2}))?(\*)?\s*=\s*(?:"((?:[^"\\\\]|\\\\.)*)"|([^;\s]*))/i', $header, $found, PREG_SET_ORDER);
         $pieces = [];
@@ -136,7 +136,7 @@ final readonly class MailMessage
     }
 
     /** Readable text of a header: encoded words decoded, no control characters, at most 191 characters. */
-    private static function text(string $value): string
+    public static function text(string $value): string
     {
         // Only encoded words: plain UTF-8 would lose its letters here.
         $decoded = str_contains($value, '=?') ? @iconv_mime_decode($value, ICONV_MIME_DECODE_CONTINUE_ON_ERROR, 'UTF-8') : $value;

@@ -145,7 +145,8 @@ final class WorkCalendar
     /** The region of the company as it is set now. */
     public function region(): string
     {
-        $company = $this->settings->get('absences.region');
+        // As it is kept, so it is also known while the module is switched off (S-1942).
+        $company = $this->settings->kept('absences.region');
 
         return is_string($company) ? $company : 'none';
     }

@@ -675,7 +675,7 @@ Scenario: The contact has left
   Then the link ends, and the owner of the rule is told that nobody can answer any more
 ```
 
-Who may write such a step: `automation_pro.send`, as for mails. The API of the portal has the same two actions with the same checks.
+Who may write such a step: `automation_pro.send`, as for mails. Decision of 30.12.2026: the two actions stay in the portal and behind the link. An API for them is not built, because accounts of the portal have no API by design (S-1970).
 
 Priority: Must. Size: M. Edition: Business. Reviews: security. Source: PRD-SD-09, BL-086.
 

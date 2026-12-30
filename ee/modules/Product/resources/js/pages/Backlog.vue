@@ -40,7 +40,7 @@ const props = defineProps<{
     orders: Named[];
     /** What "ready" asks for. */
     needs: string[];
-    may: { manage: boolean };
+    may: { manage: boolean; create: boolean };
 }>();
 
 defineOptions({
@@ -200,7 +200,7 @@ function estimate(line: Line): string {
             :description="$t('product:backlog.empty_hint')"
             :icon="ListOrdered"
         >
-            <Button as-child>
+            <Button v-if="may.create" as-child>
                 <Link :href="IssueController.index()">{{
                     $t('product:backlog.create')
                 }}</Link>

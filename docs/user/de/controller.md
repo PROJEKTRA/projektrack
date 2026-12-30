@@ -16,7 +16,7 @@ Die Bezeichnungen in der Oberfläche können leicht abweichen.
 
 Die Telefonnummer eines Kontakts geben Sie ein, wie Sie möchten: Sie bleibt so gespeichert. Für Bosnien und Herzegowina, Deutschland, Österreich und die USA zeigt die Seite sie in der Form des Landes, für Leser aus anderen Ländern mit der Landesvorwahl, und ein Tippen darauf ruft an. Eine Nummer ohne Orts- oder Landesvorwahl, oder eine, die das Programm nicht zuordnen kann, erscheint wie eingegeben. Hinter der Nummer kann eine Bemerkung stehen. Von zwei Nummern mit einem Schrägstrich dazwischen wird die erste angerufen: Legen Sie besser einen zweiten Kontakt an oder schreiben Sie die zweite Nummer als Bemerkung in Klammern.
 
-Rundung und Mindestbuchung werden beim Freigeben berechnet, für alles, was eine Person an einem Tag für dieselbe Arbeit bucht. Es gilt die nächste Regel: Vertrag, sonst Kunde, sonst Firma, für beides getrennt. Beispiel: Die Firma rundet auf 15 Minuten auf, ein Kunde auf 30 und ein Vertrag auf 6. Von 35 Minuten werden 45 berechnet, bei diesem Kunden 60 und auf diesem Vertrag 36.
+Rundung und Mindestbuchung werden beim Freigeben berechnet, für alles, was eine Person an einem Tag für dieselbe Arbeit bucht. Es gilt die nächste Regel: Vertrag, sonst Kunde, sonst Firma, für beides getrennt. Beispiel: Die Firma rundet auf 15 Minuten auf, ein Kunde auf 30 und ein Vertrag auf 6. Von 35 Minuten werden 45 berechnet, bei diesem Kunden 60 und auf diesem Vertrag 36. Das gilt auch für Zeit auf Anfragen des Service-Desks: Drei Anfragen von je 10 Minuten bei Rundung auf 15 sind an einem Tag 30 berechnete Minuten, an drei Tagen 45. Der Leistungsnachweis nennt die Anfragen eines Tages in einer Zeile, ohne die Minuten jeder einzelnen.
 
 Die Regel der Firma setzt die Administration in den Einstellungen unter **Projekte**. Die Regel eines Kunden steht auf seiner Seite unter **Rundung der berechneten Zeit**, mit dem Recht auf Verträge der ganzen Firma. Ein neuer Vertrag sagt **Wie der Kunde** und zeigt den Wert, der gilt; Sie können einen anderen wählen. Das gilt auch für einen Vertrag aus einem Angebot. Zahlt der Kunde gerundete Zeit, schreiben Sie es in das Angebot: Von selbst sagt es das nicht. Verträge von früher behalten ihre Regel. Freigegebene Zeit ändert sich nie, auch wenn für denselben Tag später mehr freigegeben wird.
 
@@ -238,7 +238,7 @@ Gebühr und Zinsen verlangt nur das Schreiben, die Rechnung ändert sich nicht: 
 
 1. Öffnen Sie die ausgestellte Rechnung und wählen Sie **Rechnung stornieren**. Bestätigen Sie mit einem Code aus Ihrer Authenticator-App.
 2. Ein Storno mit eigener Nummer wird ausgestellt. Die Zeit ist wieder abrechenbar.
-3. Zahlung erfasst? Gleichen Sie sie zuerst mit einer negativen Zahlung aus. **Zahlung erfassen** erscheint nur, solange ein Betrag offen ist.
+3. Zahlung erfasst? Gleichen Sie sie zuerst mit einer negativen Zahlung aus: **Zahlung erfassen** steht auch an einer bezahlten Rechnung.
 
 <!-- help: Invoices::Invoice -->
 ## Korrigieren, kopieren und Währung

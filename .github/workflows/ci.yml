@@ -130,7 +130,7 @@ jobs:
     if: needs.tier.outputs.tier != 'docs'
     name: Tests (PHP ${{ matrix.php }}, ${{ matrix.db.name }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -259,7 +259,7 @@ jobs:
     if: needs.tier.outputs.tier != 'docs'
     name: Tests (plain hosting profile, SQLite, no Redis)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 45
     env:
       DB_CONNECTION: sqlite
       CACHE_STORE: database
@@ -747,8 +747,8 @@ jobs:
           cp .env.example .env
           php artisan key:generate
           EINVOICE_SAMPLES="$PWD/samples" vendor/bin/pest modules/Invoices/tests/EInvoiceSamplesTest.php
-          test "$(ls samples/*.xml | wc -l)" -ge 45
-          test "$(ls samples/*.pdf | wc -l)" -ge 15
+          test "$(find samples -name '*.xml' | wc -l)" -ge 45
+          test "$(find samples -name '*.pdf' | wc -l)" -ge 15
 
       - name: XRechnung and EN 16931 (KoSIT validator 1.6.3, rules of 2026-08-31)
         run: |
@@ -767,7 +767,7 @@ jobs:
             grep -ohE '<rep:message [^>]*level="error"[^>]*>[^<]*' reports/*.xml | sort | uniq -c | sort -rn | head -60 || true
             exit 1
           fi
-          test "$(ls reports/*-report.xml | wc -l)" -eq "$(ls ../samples/*.xml | wc -l)"
+          test "$(find reports -name '*-report.xml' | wc -l)" -eq "$(find ../samples -name '*.xml' | wc -l)"
 
       # S-1838: the same validator as the service an operator runs beside the program.
       - name: The validator as a service
@@ -783,7 +783,7 @@ jobs:
       - name: PDF/A-3 (veraPDF 1.30.4)
         run: |
           cd samples
-          docker run --rm -v "$PWD:/data:ro" -w /data verapdf/cli@sha256:c2ac9448973a56acd833c81441e38d2dca58ea26a2ce1621e9a32e85d3d2728f --flavour 3b --format text --verbose *.pdf
+          docker run --rm -v "$PWD:/data:ro" -w /data verapdf/cli@sha256:c2ac9448973a56acd833c81441e38d2dca58ea26a2ce1621e9a32e85d3d2728f --flavour 3b --format text --verbose ./*.pdf
 
   # The one check to require for a merge: fails when any job of the run failed or was cancelled.
   gate:

@@ -226,6 +226,23 @@ final class Definition
         foreach ($known as $setting) {
             $at = "{$path}.{$setting['key']}";
             $raw = $given[$setting['key']] ?? null;
+            if (isset($setting['when']) && ! in_array($values[$setting['when'][0]] ?? '', $setting['when'][1], true)) {
+                // Not asked for with what was chosen before it.
+                $values[$setting['key']] = in_array($setting['kind'], ['choices', 'steps', 'list'], true) ? [] : '';
+
+                continue;
+            }
+            if ($setting['kind'] === 'list') {
+                $rows = is_array($raw) ? array_values($raw) : [];
+                if (count($rows) > ($setting['max'] ?? 1)) {
+                    self::refuse($at, 'many_entries', ['limit' => $setting['max'] ?? 1]);
+                }
+                /** @var list<Setting> $each */
+                $each = $setting['each'] ?? [];
+                $values[$setting['key']] = array_map(fn (int $i): array => $this->settings($each, $rows[$i], "{$at}.{$i}", $trigger, $actions, $user, $projectId, $depth), array_keys($rows));
+
+                continue;
+            }
             if ($setting['kind'] === 'steps') {
                 $values[$setting['key']] = $this->steps($raw ?? [], $at, $trigger, $actions, $user, $projectId, $depth + 1);
 

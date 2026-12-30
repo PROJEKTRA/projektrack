@@ -14,7 +14,7 @@ From customer to paid invoice. Your role requires two-factor sign-in: see the em
 
 Type the telephone number of a contact as you like: it is kept as typed. For Bosnia and Herzegovina, Germany, Austria and the United States the page shows it in the form of the country, to readers from elsewhere with the country code, and a tap on it calls. A number without its area or country code, or one the program cannot tell apart, is shown as typed. A remark can stand behind the number. Of two numbers with a slash between them the first one is called: better add a second contact or write the second number as a remark in brackets.
 
-Rounding and the minimum booking are worked out when time is approved, for all that one person books on one day for the same work. The nearest rule counts: the contract, else the customer, else the company, each of the two by itself. Example: the company rounds up to 15 minutes, a customer to 30 and one contract to 6. Of 35 minutes 45 are billed, 60 for that customer and 36 on that contract.
+Rounding and the minimum booking are worked out when time is approved, for all that one person books on one day for the same work. The nearest rule counts: the contract, else the customer, else the company, each of the two by itself. Example: the company rounds up to 15 minutes, a customer to 30 and one contract to 6. Of 35 minutes 45 are billed, 60 for that customer and 36 on that contract. The same holds for time on requests of the service desk: three requests of 10 minutes at 15 are 30 billed minutes on one day and 45 on three days. The report names the requests of a day in one line, without the minutes of each.
 
 An administrator sets the rule of the company in the settings under **Projects**. The rule of a customer is on its page under **Rounding of billed time**, with the right to manage contracts of the whole company. A new contract says **As the customer** and shows the value that counts; you can choose another. A contract made from a quote does the same. If the customer pays rounded time, write it in the quote: by itself it does not say so. Contracts from before keep their own rule. Approved time never changes, also when more time is approved later for the same day.
 
@@ -236,7 +236,7 @@ Fee and interest are asked for in the letter but not added to the invoice, so **
 
 1. Open the issued invoice and choose **Cancel invoice**. Confirm with a code from your authenticator app.
 2. A cancellation with its own number is issued. Its time can be billed again.
-3. Payment recorded? Reverse it first with a negative payment. **Record payment** is shown only while an amount is open.
+3. Payment recorded? Reverse it first with a negative payment: **Record payment** is shown on a paid invoice too.
 
 <!-- help: Invoices::Invoice -->
 ## Correct, copy and currency

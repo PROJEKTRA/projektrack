@@ -4,7 +4,7 @@
  */
 import { mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { forgetGuides } from '@/lib/help';
+import { forgetGuides, helpAt, helpOpen, helpThing } from '@/lib/help';
 import HelpPanel from './HelpPanel.vue';
 
 vi.mock('@inertiajs/vue3', () => ({
@@ -102,9 +102,86 @@ describe('help without a network (S-1817)', () => {
 
     it('has the own help of the company beside the guide (S-1884)', async () => {
         vi.stubGlobal('fetch', () => answer({ guides: guides('Time') }));
-        await opened();
+        const panel = await opened();
         const link = document.querySelector('[data-test="own-help"]');
         expect(link?.getAttribute('href')).toBe('mailto:help@example.com');
         expect(link?.getAttribute('rel')).toBe('noopener noreferrer');
+        panel.unmount();
+    });
+});
+
+describe('what the page is about (S-2116)', () => {
+    const topic = (id: string | null, title: string, pages: string[]) => ({
+        id,
+        title,
+        pages,
+        html: `<p>About ${title}</p>`,
+    });
+    const shown = () =>
+        [...document.querySelectorAll('[data-test="help-topic"] h3')].map((h) =>
+            h.textContent?.trim(),
+        );
+
+    beforeEach(() => {
+        localStorage.clear();
+        vi.stubGlobal('fetch', () =>
+            answer({
+                guides: [
+                    {
+                        key: 'terms',
+                        title: 'What is what',
+                        topics: [
+                            topic('prospect', 'Prospect', ['Dashboard']),
+                            topic('client', 'Customer', ['Dashboard']),
+                            topic('contract', 'Contract', ['Elsewhere']),
+                        ],
+                    },
+                    {
+                        key: 'employee',
+                        title: 'Guide',
+                        topics: [topic(null, 'How to', ['Dashboard'])],
+                    },
+                ],
+            }),
+        );
+    });
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        document.body.innerHTML = '';
+        helpThing.value = null;
+        helpAt.value = null;
+        helpOpen.value = false;
+    });
+
+    it('comes first, then how to do it, then the other things of the page', async () => {
+        helpThing.value = 'client';
+        const panel = await opened();
+        await vi.waitFor(() =>
+            expect(shown()).toEqual(['Customer', 'How to', 'Prospect']),
+        );
+        panel.unmount();
+    });
+
+    it('opens at the chapter somebody asked for, once', async () => {
+        helpThing.value = 'client';
+        const panel = mount(HelpPanel, {
+            attachTo: document.body,
+            global: { mocks: { $t: (key: string) => key } },
+        });
+        helpAt.value = 'contract';
+        helpOpen.value = true;
+        await vi.waitFor(() =>
+            expect(shown()).toEqual([
+                'Contract',
+                'Customer',
+                'How to',
+                'Prospect',
+            ]),
+        );
+        document.activeElement?.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+        );
+        await vi.waitFor(() => expect(helpAt.value).toBeNull());
+        panel.unmount();
     });
 });

@@ -21,7 +21,7 @@ final class OneAddress
      * @template TModel of Model
      *
      * @param  Builder<TModel>  $query
-     * @param  'email'|'email_normalized'|'recipient'|'buyer_email'  $column
+     * @param  'email'|'email_normalized'|'recipient'|'buyer_email'|'requester_email'|'author_email'  $column
      * @param  string  $email  in small letters
      * @return Collection<int, TModel> oldest first
      */
@@ -33,6 +33,8 @@ final class OneAddress
             'email_normalized' => $query->whereRaw('lower(email_normalized) = ?', [$email]),
             'recipient' => $query->whereRaw('lower(recipient) = ?', [$email]),
             'buyer_email' => $query->whereRaw('lower(buyer_email) = ?', [$email]),
+            'requester_email' => $query->whereRaw('lower(requester_email) = ?', [$email]),
+            'author_email' => $query->whereRaw('lower(author_email) = ?', [$email]),
         };
         $query->orderBy('id');
 
