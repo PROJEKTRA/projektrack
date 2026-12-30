@@ -485,6 +485,8 @@ it('lets no page change a setting of the company without the password, only thes
     expect($open)->toBe([
         // Takes a link back, nothing more is shared.
         'admin.external_sharing.revoke', 'admin.external_sharing.revoke_all',
+        // Whoever may see the figures goes on with what somebody who left has built (S-2049, S-1924).
+        ...(is_dir(base_path('ee/modules')) ? ['controlling.dashboards.remove_left', 'controlling.dashboards.take_over', 'controlling.schedules.take_over'] : []),
         'dashboard.steps.skip', 'dashboard.steps.undo',
         // Only shows how an invoice would look.
         'invoices.live_sample',
@@ -503,6 +505,7 @@ it('lets apps use only these routes of the administration and of data protection
         'api.v1.audit.export', 'api.v1.audit.index', 'api.v1.audit.verify',
         // Look and languages (S-1870) and the system check (S-1871): their pages ask no confirmation.
         'api.v1.brand.edit', 'api.v1.brand.icon.destroy', 'api.v1.brand.icon.store', 'api.v1.brand.logo.destroy', 'api.v1.brand.logo.store', 'api.v1.brand.update',
+        ...(is_dir(base_path('ee/modules')) ? ['api.v1.controlling.dashboards.left', 'api.v1.controlling.dashboards.remove_left', 'api.v1.controlling.dashboards.take_over', 'api.v1.controlling.schedules.take_over'] : []),
         'api.v1.doctor.index', 'api.v1.doctor.mail', 'api.v1.doctor.store',
         'api.v1.external_sharing.index', 'api.v1.external_sharing.revoke', 'api.v1.external_sharing.revoke_all',
         'api.v1.getting_started.skip', 'api.v1.getting_started.undo',
