@@ -2311,7 +2311,7 @@ final class Invoices
     }
 
     /** Quantity times price less the discount of the line, rounded once, as on a quote. */
-    private static function lineNet(string $quantity, string $price, int $discountPpm, string $currency, ?int $minutes = null): int
+    public static function lineNet(string $quantity, string $price, int $discountPpm, string $currency, ?int $minutes = null): int
     {
         if ($minutes !== null) {
             return Amount::time($minutes, $price, $currency);

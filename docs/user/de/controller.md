@@ -410,3 +410,17 @@ Dies gehört zur Business-Edition; das Modul **Controlling** muss eingeschaltet 
 Wählen Sie einen Kunden, um seine Projekte zu sehen, und ein Projekt, um seine Arbeitspakete zu sehen. **Rechnung schreiben** beginnt einen Entwurf. Beispiel: Von 100:00 genehmigten Stunden zu 100,00 sind 70:00 abgerechnet, 5:00 warten auf die Genehmigung. Die Zeile sagt 7.000,00, 3.000,00 und 500,00.
 
 Ob eine Rechnung **bezahlt** ist, ist eine andere Frage: siehe den Status unter **Rechnungen**. Dürfen Sie Rechnungen nur in einem Projekt sehen, enthalten die Seite und ihre Summen nur dieses Projekt.
+
+<!-- help: Controlling::RevenueForecast -->
+## Sehen, was voraussichtlich abgerechnet wird
+
+Öffnen Sie **Umsatz** > **Erwarteter Umsatz**. Gezeigt werden die nächsten sechs Monate, jeder Teil in einer eigenen Spalte:
+
+- **Genehmigt, nicht abgerechnet**: Stunden, die Sie heute abrechnen können, alle im ersten Monat.
+- **Wiederkehrende Rechnungen**: im Monat ihres Tages, bis zum Ende des Vertrags. Ein wartender Entwurf zählt, bis er ausgestellt ist.
+- **Verbleibende geplante Stunden**: geplante minus genehmigte Stunden offener Arbeitspakete nach Aufwand, verteilt auf die verbleibenden Arbeitstage, zum Satz des Tages. Es zählt der Satz der für das Arbeitspaket verantwortlichen Person, sonst einer, der für alle gilt.
+- **Rest vereinbarter Preise**: das Budget des Vertrags minus das Abgerechnete, im Monat des Vertragsendes. Ein Vertrag mit wiederkehrender Rechnung steht nur in deren Spalte.
+
+Was früher hätte kommen sollen, steht im ersten Monat als **überfällig**. Beispiel: 3.000,00 genehmigt, eine wiederkehrende Rechnung über 500,00 und 60:00 geplante Stunden zu 100,00 ergeben 9.500,00 im April.
+
+**Nicht in der Summe** nennt, was keinen Monat oder keinen Wert hat: Stunden ohne Satz, Arbeitspakete ohne Ende, Verträge ohne Ende. Dort stehen auch offene und angenommene Angebote: Ein offenes Angebot ist kein Auftrag. Erwarteter Umsatz ist auch kein erhaltenes Geld; er sagt, was Sie abrechnen werden, nicht wann es bezahlt wird.

@@ -3,6 +3,7 @@
     Proprietary. Not part of the Community Edition.
 -->
 <script setup lang="ts">
+import RevenueTabs from '../components/RevenueTabs.vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import RevenueController from '@/actions/Modules/Controlling/Http/RevenueController';
@@ -152,6 +153,7 @@ const money = (minor: number | null) =>
             :title="$t('controlling:revenue.title')"
             :description="$t('controlling:revenue.description')"
         />
+        <RevenueTabs current="revenue" />
         <form
             class="flex flex-wrap items-end gap-3"
             @submit.prevent="router.get(link({ from, to, by }))"

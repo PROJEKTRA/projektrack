@@ -9,7 +9,7 @@
 | Authors | backend-engineer |
 | Independent reviewer | security-engineer (pending) |
 | Status | Open: review |
-| Related ADRs and stories | ADR-0002, ADR-0003, S-1918, S-1920 |
+| Related ADRs and stories | ADR-0002, ADR-0003, S-1918, S-1920, S-2032 |
 
 Rules: synthetic examples only; every threat has an owner, a mitigation and a test or review gate that verifies it. Open high risks block the milestone.
 
@@ -17,7 +17,7 @@ Rules: synthetic examples only; every threat has an owner, a mitigation and a te
 
 ## 1. Scope and assets
 
-- What the module does: it shows earned value and the cost at completion of a project, and what was invoiced and can be (S-1920). It keeps no table and changes nothing.
+- What the module does: it shows earned value and the cost at completion of a project, and what was invoiced and can be (S-1920) and probably will be (S-2032). It keeps no table and changes nothing.
 - In scope: `ee/modules/Controlling`, the contracts `CompanyDays` and `SubmittedTime` of the time module, `ExpectedRates` of the rates and `IssuedIncome` of the invoices.
 - Out of scope: where cost comes from (Rates model), who sees figures of people (Timesheets model).
 
@@ -44,5 +44,6 @@ Rules: synthetic examples only; every threat has an owner, a mitigation and a te
 | I-02 | Information disclosure | Cost reaches somebody without the right, or a token without the scope. | 2 | 3 | 6 | Amounts come from `Figures`, which leaves them out; the module asks for no cost itself. | "shows hours and no amount to who may not see cost, or whose token has no rates" | backend-engineer | Open: review |
 | I-03 | Information disclosure | Who sees invoices in one project only learns from sums, from invoices for no project or from a name what other customers pay. | 2 | 3 | 6 | Projects are taken out before anything is added up, so rows and sums hold the same ones; documents for no project count only for who has all three rights in the whole company; a project or customer that is not among them is 404. | "shows only the projects in which a person may see invoices and values, also in the sums", "counts nothing of another company" | backend-engineer | Open: review |
 | I-04 | Information disclosure | Hours handed in tell who worked. | 1 | 2 | 2 | Hours are summed by work package and no person is named. | "says what is invoiced, what is approved and not invoiced, and about how much is not approved yet" | backend-engineer | Open: review |
+| I-05 | Information disclosure | The forecast tells the budget of a contract, repeated invoices or quotes to somebody who may not see them. | 2 | 3 | 6 | The same projects as for revenue; the rest of an agreed price only with the right to see the budget of that project, else the page says that it is left out; repeated invoices for no project and quotes only for who sees the whole company, quotes also with their own right and scope. | "is there only for who may see invoices, and tells nothing of another company", "keeps quotes beside the total", "leaves out agreed prices of a project whose budget one may not see" | backend-engineer | Open: review |
 | D-01 | Denial of service | A project over many years makes the count of working days slow. | 1 | 1 | 1 | Dates of a work package are between 1900 and 2100, and one more than 25 years away has no planned value and is named, so days are never counted over centuries. Days are counted once for the whole project; the API has its limits per token. | "counts no days over centuries because of one wrong year, and names the work package" | backend-engineer | Open: review |
 | D-02 | Denial of service | Revenue of many years and projects is slow. | 2 | 1 | 2 | At most 24 months in one question; approved hours are added up by the database, only hours handed in are read one by one. | "takes whole months of two years at most, and shows the page" | backend-engineer | Open: review |

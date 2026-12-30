@@ -408,3 +408,17 @@ Otvorite **Prihodi** i izaberite mjesece te da li su redovi klijenti, projekti i
 Izaberite klijenta da vidite njegove projekte, a projekat da vidite njegove radne pakete. **Napravi fakturu** započinje nacrt. Primjer: od 100:00 odobrenih sati po 100,00 fakturisano je 70:00, a 5:00 čeka odobrenje. Red kaže 7.000,00, 3.000,00 i 500,00.
 
 Da li je faktura **plaćena** drugo je pitanje: pogledajte status u **Fakture**. Ako fakture smijete vidjeti samo u jednom projektu, stranica i njeni zbirovi sadrže samo taj projekat.
+
+<!-- help: Controlling::RevenueForecast -->
+## Vidjeti šta će vjerovatno biti fakturisano
+
+Otvorite **Prihodi** > **Očekivani prihodi**. Prikazano je narednih šest mjeseci, svaki dio u svojoj koloni:
+
+- **Odobreno, nije fakturisano**: sati koje danas možete fakturisati, svi u prvom mjesecu.
+- **Ponavljajuće fakture**: u mjesecu njihovog dana, do kraja ugovora. Nacrt koji čeka broji se dok se ne izda.
+- **Preostali planirani sati**: planirani manje odobreni sati otvorenih radnih paketa po satu, raspoređeni na preostale radne dane, po cijeni tog dana. Računa se cijena osobe odgovorne za radni paket, inače ona koja važi za sve.
+- **Ostatak dogovorenih cijena**: budžet ugovora manje fakturisano, u mjesecu kraja ugovora. Ugovor s ponavljajućom fakturom stoji samo u toj koloni.
+
+Ono što je trebalo doći ranije stoji u prvom mjesecu kao **zakašnjelo**. Primjer: 3.000,00 odobreno, ponavljajuća faktura od 500,00 i 60:00 planiranih sati po 100,00 čine 9.500,00 u aprilu.
+
+**Nije u zbiru** navodi ono što nema mjesec ili vrijednost: sate bez cijene, radne pakete bez kraja, ugovore bez kraja. Tu stoje i otvorene i prihvaćene ponude: otvorena ponuda nije narudžba. Očekivani prihodi nisu ni primljen novac: kažu šta ćete fakturisati, a ne kada će biti plaćeno.

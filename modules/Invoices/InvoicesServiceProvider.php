@@ -44,6 +44,7 @@ use Modules\Invoices\Console\VerifyArchive;
 use Modules\Invoices\Contracts\BillableExpenses;
 use Modules\Invoices\Contracts\BillableQuotes;
 use Modules\Invoices\Contracts\CatalogItems;
+use Modules\Invoices\Contracts\ComingInvoices;
 use Modules\Invoices\Contracts\DeliveryStock;
 use Modules\Invoices\Contracts\DocumentBasis;
 use Modules\Invoices\Contracts\InvoiceDrafts;
@@ -81,6 +82,7 @@ use Modules\Invoices\Domain\ProspectInvoices;
 use Modules\Invoices\Domain\QueuedDeliveries;
 use Modules\Invoices\Domain\Receivables;
 use Modules\Invoices\Domain\RecurringInvoice;
+use Modules\Invoices\Domain\RepeatedInvoices;
 use Modules\Invoices\Domain\ReportLinks;
 use Modules\Invoices\Domain\SavedTextReader;
 use Modules\Invoices\Domain\Seller;
@@ -118,6 +120,7 @@ class InvoicesServiceProvider extends ServiceProvider
         $this->app->bind(ReportInvoices::class, ReportLinks::class);
         $this->app->bind(BilledWork::class, BilledTime::class);
         $this->app->bind(IssuedIncome::class, Income::class);
+        $this->app->bind(ComingInvoices::class, RepeatedInvoices::class);
         $this->app->bind(BilledExpenses::class, ExpenseInvoices::class);
         // Expenses rebind this (S-0999).
         $this->app->bindIf(BillableExpenses::class, NoExpenses::class);

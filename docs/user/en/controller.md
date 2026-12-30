@@ -408,3 +408,17 @@ Open **Revenue** and choose the months and whether the rows are customers, proje
 Choose a customer to see its projects, and a project to see its work packages. **Write an invoice** starts a draft. Example: 70:00 of 100:00 approved hours at 100.00 are invoiced, and 5:00 wait for approval. The row says 7,000.00, 3,000.00 and 500.00.
 
 Whether an invoice is **paid** is another question: see the status in **Invoices**. If you may see invoices in one project only, the page and its sums hold that project alone.
+
+<!-- help: Controlling::RevenueForecast -->
+## See what will probably be invoiced
+
+Open **Revenue** > **Expected revenue**. It shows the next six months, each part in a column of its own:
+
+- **Approved, not invoiced**: hours you can invoice today, all in the first month.
+- **Recurring invoices**: in the month of their day, up to the end of the contract. A draft that waits counts until it is issued.
+- **Planned hours left**: planned less approved hours of open work packages by the hour, spread over the working days that are left, at the rate of the day. The rate is that of the person responsible for the work package, else one that holds for everybody.
+- **Rest of agreed prices**: the budget of the contract less what was invoiced, in the month the contract ends. A contract with a recurring invoice is in that column only.
+
+What should have come before stands in the first month as **late**. Example: 3,000.00 approved, a recurring invoice of 500.00 and 60:00 planned hours at 100.00 make 9,500.00 in April.
+
+**Not in the sum** names what has no month or no value: hours without a rate, work packages without an end, contracts without an end. Open and accepted quotes stand there as well: an open quote is not an order. Expected revenue is not money received either; it says what you will invoice, not when it is paid.

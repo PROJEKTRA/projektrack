@@ -235,15 +235,15 @@ final class BilledTime implements BilledWork
         return $sum;
     }
 
-    public function notInvoiced(array $projectIds, string $currency, array $months): array
+    public function notInvoiced(array $projectIds, string $currency, ?array $months): array
     {
-        $starts = array_map(fn (string $month): CarbonImmutable => CarbonImmutable::parse("{$month}-01", 'UTC'), $months);
+        $starts = array_map(fn (string $month): CarbonImmutable => CarbonImmutable::parse("{$month}-01", 'UTC'), $months ?? []);
         // One question for all months: the place of the month in the list, by the first day after it.
-        $place = 'case '.implode(' ', array_map(fn (int $i): string => "when t.work_date < ? then {$i}", array_keys($starts))).' end';
-        $ends = array_map(fn (CarbonImmutable $start): string => $start->addMonth()->toDateString(), $starts);
+        $place = $starts === [] ? '0' : 'case '.str_repeat('when t.work_date < ? then ? ', count($starts)).'end';
+        $ends = array_merge(...array_map(fn (int $i, CarbonImmutable $start): array => [$start->addMonth()->toDateString(), $i], array_keys($starts), $starts));
         $held = InvoiceTime::query()->join('invoices', fn (JoinClause $join) => $join->on('invoices.id', '=', 'invoice_times.invoice_id')->on('invoices.tenant_id', '=', 'invoice_times.tenant_id'))
             ->whereNotNull('invoice_times.active_key')->select(['invoice_times.active_key', 'invoices.status'])->toBase();
-        $rows = DB::query()->fromSub($this->time->approvedQuery($projectIds, $starts[0]->toDateString(), $starts[count($starts) - 1]->endOfMonth()->toDateString()), 't')
+        $rows = DB::query()->fromSub($this->time->approvedQuery($projectIds, ($starts[0] ?? null)?->toDateString(), ($starts[count($starts) - 1] ?? null)?->endOfMonth()->toDateString()), 't')
             ->leftJoinSub($held, 'h', 'h.active_key', '=', 't.id')
             ->leftJoinSub($this->values->amounts('sales', $currency), 's', 's.time_entry_id', '=', 't.id')
             ->where(fn (Builder $q) => $q->whereNull('h.status')->orWhere('h.status', 'draft'))->where('t.billable_minutes', '!=', 0)

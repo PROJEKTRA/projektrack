@@ -60,7 +60,7 @@ const page = (
             canInvoice: false,
             ...more,
         },
-        global: { mocks: { $t: text } },
+        global: { mocks: { $t: text }, stubs: { RevenueTabs: true } },
     });
 
 describe('revenue', () => {
