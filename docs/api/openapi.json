@@ -50744,6 +50744,1057 @@
                 }
             }
         },
+        "/api/v1/planning/allocations": {
+            "get": {
+                "operationId": "api.v1.planning.allocations.index",
+                "tags": [
+                    "planning"
+                ],
+                "summary": "Planned hours of people on work packages, by their first day, of the projects whose plan the token user may see. \"project_id\", \"user_id\", \"from\" and \"to\" narrow it down; at most 500 at once, \"more\" says that there are others. The days and the weeks with too much are left out where the token user may not see figures of the person; each look at another person is written down.",
+                "x-scope": "planning:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data",
+                                        "more"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "project_id",
+                                                    "work_package",
+                                                    "person",
+                                                    "start_date",
+                                                    "end_date",
+                                                    "minutes",
+                                                    "minutes_per_week",
+                                                    "tentative",
+                                                    "open_minutes",
+                                                    "open_from"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "project_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "work_package": {
+                                                        "type": "object",
+                                                        "required": [
+                                                            "id",
+                                                            "code",
+                                                            "name"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "code": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            }
+                                                        }
+                                                    },
+                                                    "person": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "description": "Null when the account was deleted. \"left\": closed; \"member\": still in the project.",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "left": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "member": {
+                                                                "type": "boolean"
+                                                            }
+                                                        }
+                                                    },
+                                                    "start_date": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    },
+                                                    "end_date": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    },
+                                                    "minutes": {
+                                                        "type": "integer",
+                                                        "description": "In all."
+                                                    },
+                                                    "minutes_per_week": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "As entered, when the hours were given for each week."
+                                                    },
+                                                    "tentative": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "open_minutes": {
+                                                        "type": "integer",
+                                                        "description": "Of them on days after the person left; nobody does them."
+                                                    },
+                                                    "open_from": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date"
+                                                    },
+                                                    "days": {
+                                                        "type": "object",
+                                                        "description": "Day (YYYY-MM-DD) and its minutes; only where the token user may see figures of the person.",
+                                                        "additionalProperties": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "weeks_over": {
+                                                        "type": "array",
+                                                        "description": "Weeks from the current one on in which more is planned for the person, in all projects, than they have; only where the token user may see figures of the person.",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "required": [
+                                                                "from",
+                                                                "to",
+                                                                "over_minutes"
+                                                            ],
+                                                            "properties": {
+                                                                "from": {
+                                                                    "type": "string",
+                                                                    "format": "date"
+                                                                },
+                                                                "to": {
+                                                                    "type": "string",
+                                                                    "format": "date"
+                                                                },
+                                                                "over_minutes": {
+                                                                    "type": "integer"
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "more": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "planning.view"
+            },
+            "post": {
+                "operationId": "api.v1.planning.allocations.store",
+                "tags": [
+                    "planning"
+                ],
+                "summary": "Plan hours of a person on a work package. Hours in all stand on the days the person is there, the same on each; minutes that do not divide go to the first days. The person is put on the work package and told once; of tentative hours when they are confirmed. No time is booked and no plan of the work package is changed.",
+                "x-scope": "planning:write",
+                "responses": {
+                    "201": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "planning.plan",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "work_package_id",
+                                    "user_id",
+                                    "start_date",
+                                    "end_date"
+                                ],
+                                "properties": {
+                                    "work_package_id": {
+                                        "type": "string"
+                                    },
+                                    "user_id": {
+                                        "type": "string",
+                                        "description": "A member of the project; anybody else is refused with 422. Add the person to the project first."
+                                    },
+                                    "start_date": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "end_date": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "minutes": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "description": "In all; or give \"minutes_per_week\"."
+                                    },
+                                    "minutes_per_week": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "description": "For each week; a week that is cut has its share by the working days of the company."
+                                    },
+                                    "tentative": {
+                                        "type": "boolean"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/planning/allocations/preview": {
+            "get": {
+                "operationId": "api.v1.planning.allocations.preview",
+                "tags": [
+                    "planning"
+                ],
+                "summary": "What planning these hours would do, without doing it: how much is planned on the work package then, and for who may see figures of the person the hours of each day, and for each week what is available, what is planned already and what is too much. \"allocation\" names one that is being changed. Planning too much is possible.",
+                "x-scope": "planning:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "minutes",
+                                        "package"
+                                    ],
+                                    "properties": {
+                                        "minutes": {
+                                            "type": "integer"
+                                        },
+                                        "package": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "Null when the work package has no planned hours. They are not changed.",
+                                            "properties": {
+                                                "planned_minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "allocated_minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "over_minutes": {
+                                                    "type": "integer"
+                                                }
+                                            }
+                                        },
+                                        "person": {
+                                            "type": "object",
+                                            "description": "Only where the token user may see figures of the person.",
+                                            "properties": {
+                                                "days": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "date": {
+                                                                "type": "string",
+                                                                "format": "date"
+                                                            },
+                                                            "minutes": {
+                                                                "type": "integer"
+                                                            },
+                                                            "over": {
+                                                                "type": [
+                                                                    "boolean",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                                "weeks": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "from": {
+                                                                "type": "string",
+                                                                "format": "date"
+                                                            },
+                                                            "to": {
+                                                                "type": "string",
+                                                                "format": "date"
+                                                            },
+                                                            "available_minutes": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "planned_minutes": {
+                                                                "type": "integer",
+                                                                "description": "Planned already, in all projects."
+                                                            },
+                                                            "here_minutes": {
+                                                                "type": "integer"
+                                                            },
+                                                            "over_minutes": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "planning.plan"
+            }
+        },
+        "/api/v1/planning/allocations/{allocation}": {
+            "put": {
+                "operationId": "api.v1.planning.allocations.update",
+                "tags": [
+                    "planning"
+                ],
+                "summary": "Change planned hours; all fields are given, and the hours are spread again. When the person left and somebody else is named, the days until then stay with who left, and the answer has the id of a new allocation.",
+                "x-scope": "planning:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "planning.plan",
+                "parameters": [
+                    {
+                        "name": "allocation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "work_package_id",
+                                    "user_id",
+                                    "start_date",
+                                    "end_date"
+                                ],
+                                "properties": {
+                                    "work_package_id": {
+                                        "type": "string"
+                                    },
+                                    "user_id": {
+                                        "type": "string",
+                                        "description": "A member of the project; anybody else is refused with 422. Add the person to the project first."
+                                    },
+                                    "start_date": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "end_date": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "minutes": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "description": "In all; or give \"minutes_per_week\"."
+                                    },
+                                    "minutes_per_week": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "description": "For each week; a week that is cut has its share by the working days of the company."
+                                    },
+                                    "tentative": {
+                                        "type": "boolean"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "api.v1.planning.allocations.destroy",
+                "tags": [
+                    "planning"
+                ],
+                "summary": "Take planned hours away. The person stays on the work package.",
+                "x-scope": "planning:write",
+                "responses": {
+                    "204": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "planning.plan",
+                "parameters": [
+                    {
+                        "name": "allocation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
+        "/api/v1/planning/capacity": {
+            "get": {
+                "operationId": "api.v1.planning.capacity",
+                "tags": [
+                    "planning"
+                ],
+                "summary": "Hours people have against hours planned for them, for 13 weeks or 12 months (\"scale\": weeks or months, from the one with the day \"from\", without it the current one). \"department\", \"project\" and \"role\" narrow it down; \"tentative=0\" leaves tentative hours out. People with the right for the company see all, others those of their projects. Never says why somebody is not there.",
+                "x-scope": "planning:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "scale",
+                                        "tentative",
+                                        "step",
+                                        "least",
+                                        "periods",
+                                        "people",
+                                        "more",
+                                        "total",
+                                        "groups",
+                                        "open"
+                                    ],
+                                    "properties": {
+                                        "scale": {
+                                            "type": "string",
+                                            "enum": [
+                                                "weeks",
+                                                "months"
+                                            ]
+                                        },
+                                        "tentative": {
+                                            "type": "boolean"
+                                        },
+                                        "step": {
+                                            "type": "string",
+                                            "enum": [
+                                                "own",
+                                                "teams",
+                                                "people"
+                                            ],
+                                            "description": "Whose figures the company shows."
+                                        },
+                                        "least": {
+                                            "type": "integer"
+                                        },
+                                        "periods": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "from",
+                                                    "to"
+                                                ],
+                                                "properties": {
+                                                    "from": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    },
+                                                    "to": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "people": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "shown",
+                                                    "assumed",
+                                                    "periods"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "shown": {
+                                                        "type": "boolean",
+                                                        "description": "Whether the token user may see figures of this person; each such look at somebody else is written down."
+                                                    },
+                                                    "assumed": {
+                                                        "type": "boolean",
+                                                        "description": "No working time is set, so eight hours from Monday to Friday were taken."
+                                                    },
+                                                    "periods": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "required": [
+                                                                "planned_minutes",
+                                                                "tentative_minutes"
+                                                            ],
+                                                            "properties": {
+                                                                "planned_minutes": {
+                                                                    "type": "integer",
+                                                                    "description": "In all projects where \"shown\" is true, else in those whose plan the token user may see, spread over the working days of the company."
+                                                                },
+                                                                "tentative_minutes": {
+                                                                    "type": "integer",
+                                                                    "description": "Of the planned ones."
+                                                                },
+                                                                "available_minutes": {
+                                                                    "type": [
+                                                                        "integer",
+                                                                        "null"
+                                                                    ],
+                                                                    "description": "Hours to work without public holidays, company days and approved absences; null when the module of absences is off."
+                                                                },
+                                                                "other_minutes": {
+                                                                    "type": "integer",
+                                                                    "description": "Of the planned ones in projects the token user may not see, without a name."
+                                                                },
+                                                                "free_minutes": {
+                                                                    "type": [
+                                                                        "integer",
+                                                                        "null"
+                                                                    ],
+                                                                    "description": "Null when it is not known."
+                                                                },
+                                                                "over_minutes": {
+                                                                    "type": [
+                                                                        "integer",
+                                                                        "null"
+                                                                    ],
+                                                                    "description": "Too much."
+                                                                },
+                                                                "percent": {
+                                                                    "type": [
+                                                                        "integer",
+                                                                        "null"
+                                                                    ],
+                                                                    "description": "Planned of available, whole percent, half up; null when nothing is available."
+                                                                },
+                                                                "waiting": {
+                                                                    "type": "boolean",
+                                                                    "description": "There, and true, when an absence is asked for that the token user decides on; it lowers nothing."
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "more": {
+                                            "type": "boolean",
+                                            "description": "There are more people than the 200 that are listed."
+                                        },
+                                        "total": {
+                                            "type": [
+                                                "array",
+                                                "null"
+                                            ],
+                                            "description": "Of all people listed; null when figures of one of them are not shown.",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "available_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Null when it is not known."
+                                                    },
+                                                    "planned_minutes": {
+                                                        "type": "integer"
+                                                    },
+                                                    "tentative_minutes": {
+                                                        "type": "integer"
+                                                    },
+                                                    "percent": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Null when it is not known."
+                                                    },
+                                                    "people_over": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "How many people have too much."
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "groups": {
+                                            "type": "array",
+                                            "description": "Where not all people are shown singly and the company shows teams: the load of the company (department null) and of departments by week, in steps of ten percent. \"few\": too few people stand behind it.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "department",
+                                                    "periods"
+                                                ],
+                                                "properties": {
+                                                    "department": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            }
+                                                        }
+                                                    },
+                                                    "periods": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "required": [
+                                                                "state"
+                                                            ],
+                                                            "properties": {
+                                                                "state": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "known",
+                                                                        "few"
+                                                                    ]
+                                                                },
+                                                                "percent": {
+                                                                    "type": [
+                                                                        "integer",
+                                                                        "null"
+                                                                    ],
+                                                                    "description": "Null when it is not known."
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "open": {
+                                            "type": "array",
+                                            "description": "Planned hours in projects the token user sees that nobody has any more, because the person left.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "person",
+                                                    "periods"
+                                                ],
+                                                "properties": {
+                                                    "person": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            }
+                                                        }
+                                                    },
+                                                    "periods": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "integer"
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "planning.view"
+            }
+        },
         "/api/v1/products": {
             "get": {
                 "operationId": "api.v1.product.index",
