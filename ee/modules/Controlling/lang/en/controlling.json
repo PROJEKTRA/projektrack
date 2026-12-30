@@ -61,7 +61,7 @@
     "revenue.converted": "Amounts in other currencies are converted at the rate of the last day of the period, or of today while it runs.",
     "revenue.missing": "There is no exchange rate for {currencies}, so there is no sum of all currencies.",
     "revenue.empty": "Nothing in these months. The first issued invoice and the first approved hour appear here.",
-    "revenue.how": "Invoiced counts every issued document in the month of its date: a credit note or a cancellation takes off in the month it was issued. Hours count in the month they were worked, at the rate fixed with their approval; hours not approved yet at the rate of today, so this is an estimate. A contract with an agreed price brings what is invoiced, not its hours. Whether an invoice is paid is not said here.",
+    "revenue.how": "Invoiced counts every issued document in the month of its date: a credit note or a cancellation takes off in the month it was issued. Hours count in the month they were worked, at the rate fixed with their approval; hours not approved yet at the rate of today, so this is an estimate. A contract with an agreed price brings what is invoiced, not its hours. Only its approved hours are named; hours not approved yet are left out. Whether an invoice is paid is not said here.",
     "revenue.behind": "The hours behind it",
     "revenue.write": "Write an invoice",
     "revenue.only": "Only {name}",

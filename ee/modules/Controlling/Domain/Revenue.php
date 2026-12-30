@@ -184,10 +184,8 @@ final readonly class Revenue
 
         $entries = [];
         foreach ($this->submitted->billable(array_keys($projects), $this->month($months[0])->toDateString(), $last) as $entry) {
-            $how = $kind($projects[$entry['project_id']], $entry['contract_id']);
-            if ($how === 'agreed') {
-                $result[] = [substr($entry['date'], 0, 7), $projects[$entry['project_id']], $entry['work_package_id'], ['agreed_minutes' => $entry['billable_minutes']]];
-            } elseif ($how === 'hour') {
+            // Of an agreed price only approved hours are named: these here are neither approved nor worth anything.
+            if ($kind($projects[$entry['project_id']], $entry['contract_id']) === 'hour') {
                 $entries[] = $entry;
             }
         }

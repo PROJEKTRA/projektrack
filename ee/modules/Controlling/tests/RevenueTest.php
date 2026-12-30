@@ -126,7 +126,7 @@ it('gives time on an agreed price no value, only its hours', function () {
         $this->site->time($package, $day, 600);
     }
     $this->site->open($package, '2027-03-10', 60);
-    expect(rvRow('Demo d.o.o.'))->toMatchArray(['invoiced_minor' => 600_000, 'open_minor' => 0, 'open_minutes' => 0, 'agreed_minutes' => 1_260, 'submitted_minor' => 0, 'submitted_minutes' => 0]);
+    expect(rvRow('Demo d.o.o.'))->toMatchArray(['invoiced_minor' => 600_000, 'open_minor' => 0, 'open_minutes' => 0, 'agreed_minutes' => 1_200, 'submitted_minor' => 0, 'submitted_minutes' => 0]);
 });
 
 it('counts hours on a draft as not invoiced and marks them, and a cancelled invoice gives them back', function () {
@@ -222,8 +222,8 @@ it('takes whole months of two years at most, and shows the page', function () {
     rvAsk(['by' => 'person'])->assertUnprocessable();
     rvWorked();
     $page = $this->actingAs($this->site->lejla->fresh())->get('/controlling/revenue')->assertOk()->inertiaProps();
-    // Without a choice the last twelve months.
-    expect($page['revenue'])->toMatchArray(['from' => '2026-04', 'to' => '2027-03', 'by' => 'customer'])->and($page['revenue']['rows'][0]['open_minor'])->toBe(300_000)->and($page['canInvoice'])->toBeTrue();
+    // Without a choice the last three months.
+    expect($page['revenue'])->toMatchArray(['from' => '2027-01', 'to' => '2027-03', 'by' => 'customer'])->and($page['revenue']['rows'][0]['open_minor'])->toBe(300_000)->and($page['canInvoice'])->toBeTrue();
     app(TenantModules::class)->disable('controlling');
     WebsiteExample::fresh();
     $this->get('/controlling/revenue')->assertNotFound();

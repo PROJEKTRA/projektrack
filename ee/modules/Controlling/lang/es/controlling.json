@@ -61,7 +61,7 @@
     "revenue.converted": "Los importes en otras monedas se convierten al cambio del último día del periodo, o al de hoy mientras dura.",
     "revenue.missing": "No hay tipo de cambio para {currencies}, por eso no hay suma de todas las monedas.",
     "revenue.empty": "Nada en estos meses. Aquí aparecen la primera factura emitida y la primera hora aprobada.",
-    "revenue.how": "Facturado cuenta cada documento emitido en el mes de su fecha: un abono o una anulación resta en el mes en que se emitió. Las horas cuentan en el mes en que se trabajaron, a la tarifa fijada al aprobarlas; las aún sin aprobar, a la tarifa de hoy, por eso es una estimación. Un contrato con precio acordado aporta lo facturado, no sus horas. Aquí no se dice si una factura está pagada.",
+    "revenue.how": "Facturado cuenta cada documento emitido en el mes de su fecha: un abono o una anulación resta en el mes en que se emitió. Las horas cuentan en el mes en que se trabajaron, a la tarifa fijada al aprobarlas; las aún sin aprobar, a la tarifa de hoy, por eso es una estimación. Un contrato con precio acordado aporta lo facturado, no sus horas. Solo se indican sus horas aprobadas; las aún sin aprobar se omiten. Aquí no se dice si una factura está pagada.",
     "revenue.behind": "Las horas detrás del importe",
     "revenue.write": "Hacer una factura",
     "revenue.only": "Solo {name}",

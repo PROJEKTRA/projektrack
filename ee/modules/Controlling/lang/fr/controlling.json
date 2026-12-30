@@ -61,7 +61,7 @@
     "revenue.converted": "Les montants en d'autres devises sont convertis au taux du dernier jour de la période, ou d'aujourd'hui tant qu'elle court.",
     "revenue.missing": "Il n'y a pas de taux de change pour {currencies}, donc pas de total de toutes les devises.",
     "revenue.empty": "Rien pour ces mois. La première facture émise et la première heure approuvée apparaissent ici.",
-    "revenue.how": "Facturé compte chaque document émis au mois de sa date : un avoir ou une annulation réduit le mois où il a été émis. Les heures comptent au mois où elles ont été travaillées, au taux fixé à l'approbation ; celles pas encore approuvées au taux d'aujourd'hui, c'est donc une estimation. Un contrat à prix convenu rapporte ce qui est facturé, et non ses heures. Il n'est pas dit ici si une facture est payée.",
+    "revenue.how": "Facturé compte chaque document émis au mois de sa date : un avoir ou une annulation réduit le mois où il a été émis. Les heures comptent au mois où elles ont été travaillées, au taux fixé à l'approbation ; celles pas encore approuvées au taux d'aujourd'hui, c'est donc une estimation. Un contrat à prix convenu rapporte ce qui est facturé, et non ses heures. Seules ses heures approuvées sont indiquées ; celles pas encore approuvées sont omises. Il n'est pas dit ici si une facture est payée.",
     "revenue.behind": "Les heures derrière ce montant",
     "revenue.write": "Rédiger une facture",
     "revenue.only": "Seulement {name}",

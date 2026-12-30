@@ -402,7 +402,7 @@ Ovo je dio izdanja Business; modul **Controlling** mora biti uključen. Potrebna
 Otvorite **Prihodi** i izaberite mjesece te da li su redovi klijenti, projekti ili mjeseci. Svi iznosi su neto.
 
 - **Fakturisano** obuhvata svaki izdati dokument u mjesecu njegovog datuma. Knjižno odobrenje ili storno umanjuje mjesec u kojem je izdato, pa se stari mjesec nikad ne mijenja. Avans i njegova konačna faktura zajedno se broje jednom. Prefakturisani troškovi stoje ispod, u svom redu.
-- **Odobreno, nije fakturisano** je rad koji danas možete fakturisati, po cijeni utvrđenoj pri odobrenju. Sati na nacrtu su i dalje tu i označeni su. Ugovor s dogovorenom cijenom ovdje ima samo sate, bez vrijednosti: on donosi ono što fakturišete, a ne ono što je odrađeno.
+- **Odobreno, nije fakturisano** je rad koji danas možete fakturisati, po cijeni utvrđenoj pri odobrenju. Sati na nacrtu su i dalje tu i označeni su. Ugovor s dogovorenom cijenom ovdje ima samo odobrene sate, bez vrijednosti: on donosi ono što fakturišete, a ne ono što je odrađeno. Njegovi sati koji još nisu odobreni su izostavljeni.
 - **Još nije odobreno, otprilike** je procjena po današnjim cijenama.
 
 Izaberite klijenta da vidite njegove projekte, a projekat da vidite njegove radne pakete. **Napravi fakturu** započinje nacrt. Primjer: od 100:00 odobrenih sati po 100,00 fakturisano je 70:00, a 5:00 čeka odobrenje. Red kaže 7.000,00, 3.000,00 i 500,00.

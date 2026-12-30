@@ -28,7 +28,7 @@ class RevenueController extends Controller
     private const array WORK = [
         'open_minor' => ['type' => 'integer', 'description' => 'Value of approved time on no issued invoice, only of contracts by the hour; hours without a rate are not in it.'],
         'open_minutes' => self::INT, 'draft_minutes' => ['type' => 'integer', 'description' => 'Of these the ones on a draft.'], 'without_rate_minutes' => ['type' => 'integer', 'description' => 'Of these the ones without a rate.'],
-        'agreed_minutes' => ['type' => 'integer', 'description' => 'Hours on contracts with an agreed price and on no invoice; they have no value of their own.'],
+        'agreed_minutes' => ['type' => 'integer', 'description' => 'Approved hours on contracts with an agreed price and on no invoice; they have no value of their own.'],
         'submitted_minor' => ['type' => 'integer', 'description' => 'About what time that is handed in and not approved yet will bring, at the rates of today.'], 'submitted_minutes' => self::INT, 'submitted_without_rate_minutes' => self::INT,
     ];
 
@@ -62,7 +62,7 @@ class RevenueController extends Controller
         ]);
     }
 
-    #[ApiOperation(summary: 'What was invoiced, what is approved and on no issued invoice, and about how much is handed in and not approved yet, by customer, project or month (query: "by", without it customer; "from" and "to" as YYYY-MM, at most 24 months, without them the last twelve; "customer_id", "project_id"). Only projects in which the token user may see invoices and the value of time count, also in the sums; invoices for no project only for who may see all of them. Needs the scopes invoices:read and rates:read as well.', scope: 'controlling:read', permission: 'controlling.view', response: self::REVENUE, tag: 'controlling', notFound: true, invalid: true)]
+    #[ApiOperation(summary: 'What was invoiced, what is approved and on no issued invoice, and about how much is handed in and not approved yet, by customer, project or month (query: "by", without it customer; "from" and "to" as YYYY-MM, at most 24 months, without them the last three; "customer_id", "project_id"). Only projects in which the token user may see invoices and the value of time count, also in the sums; invoices for no project only for who may see all of them. Needs the scopes invoices:read and rates:read as well.', scope: 'controlling:read', permission: 'controlling.view', response: self::REVENUE, tag: 'controlling', notFound: true, invalid: true)]
     public function show(Request $request): JsonResponse
     {
         return response()->json($this->asked($request));
@@ -79,7 +79,7 @@ class RevenueController extends Controller
         $request->validate(['from' => ['nullable', 'date_format:Y-m'], 'to' => ['nullable', 'date_format:Y-m'], 'by' => ['nullable', Rule::in(Revenue::BY)], 'customer_id' => ['nullable', 'string'], 'project_id' => ['nullable', 'string']]);
         $now = CarbonImmutable::parse(now($this->tenant->current()->timezone)->toDateString(), 'UTC')->startOfMonth();
         $to = $request->string('to')->toString() ?: $now->format('Y-m');
-        $from = $request->string('from')->toString() ?: CarbonImmutable::parse("{$to}-01", 'UTC')->subMonths(11)->format('Y-m');
+        $from = $request->string('from')->toString() ?: CarbonImmutable::parse("{$to}-01", 'UTC')->subMonths(2)->format('Y-m');
         $last = CarbonImmutable::parse("{$from}-01", 'UTC')->addMonths(Revenue::MONTHS - 1)->format('Y-m');
         if ($to < $from || $to > $last) {
             $request->merge(['to' => $to])->validate(['to' => [fn (string $field, mixed $value, \Closure $fail) => $fail(__($to < $from ? 'controlling:revenue.order' : 'controlling:revenue.too_long', ['months' => Revenue::MONTHS]))]]);

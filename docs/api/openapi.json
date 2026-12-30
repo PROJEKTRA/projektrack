@@ -13300,7 +13300,7 @@
                 "tags": [
                     "controlling"
                 ],
-                "summary": "What was invoiced, what is approved and on no issued invoice, and about how much is handed in and not approved yet, by customer, project or month (query: \"by\", without it customer; \"from\" and \"to\" as YYYY-MM, at most 24 months, without them the last twelve; \"customer_id\", \"project_id\"). Only projects in which the token user may see invoices and the value of time count, also in the sums; invoices for no project only for who may see all of them. Needs the scopes invoices:read and rates:read as well.",
+                "summary": "What was invoiced, what is approved and on no issued invoice, and about how much is handed in and not approved yet, by customer, project or month (query: \"by\", without it customer; \"from\" and \"to\" as YYYY-MM, at most 24 months, without them the last three; \"customer_id\", \"project_id\"). Only projects in which the token user may see invoices and the value of time count, also in the sums; invoices for no project only for who may see all of them. Needs the scopes invoices:read and rates:read as well.",
                 "x-scope": "controlling:read",
                 "responses": {
                     "200": {
@@ -13385,7 +13385,7 @@
                                                     },
                                                     "agreed_minutes": {
                                                         "type": "integer",
-                                                        "description": "Hours on contracts with an agreed price and on no invoice; they have no value of their own."
+                                                        "description": "Approved hours on contracts with an agreed price and on no invoice; they have no value of their own."
                                                     },
                                                     "submitted_minor": {
                                                         "type": "integer",
@@ -13437,7 +13437,7 @@
                                                     },
                                                     "agreed_minutes": {
                                                         "type": "integer",
-                                                        "description": "Hours on contracts with an agreed price and on no invoice; they have no value of their own."
+                                                        "description": "Approved hours on contracts with an agreed price and on no invoice; they have no value of their own."
                                                     },
                                                     "submitted_minor": {
                                                         "type": "integer",
@@ -13540,7 +13540,7 @@
                                                     },
                                                     "agreed_minutes": {
                                                         "type": "integer",
-                                                        "description": "Hours on contracts with an agreed price and on no invoice; they have no value of their own."
+                                                        "description": "Approved hours on contracts with an agreed price and on no invoice; they have no value of their own."
                                                     },
                                                     "submitted_minor": {
                                                         "type": "integer",

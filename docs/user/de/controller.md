@@ -404,7 +404,7 @@ Dies gehört zur Business-Edition; das Modul **Controlling** muss eingeschaltet 
 Öffnen Sie **Umsatz** und wählen Sie die Monate und ob die Zeilen Kunden, Projekte oder Monate sind. Alle Beträge sind netto.
 
 - **Abgerechnet** zählt jedes ausgestellte Dokument im Monat seines Datums. Eine Gutschrift oder ein Storno mindert den Monat, in dem es ausgestellt wurde; ein alter Monat ändert sich also nie. Eine Anzahlung und ihre Schlussrechnung zählen zusammen einmal. Weiterberechnete Auslagen stehen darunter in einer eigenen Zeile.
-- **Genehmigt, nicht abgerechnet** ist Arbeit, die Sie heute abrechnen können, zum Satz bei der Genehmigung. Stunden auf einem Entwurf sind noch enthalten und gekennzeichnet. Ein Vertrag mit vereinbartem Preis hat hier nur seine Stunden, ohne Wert: Er bringt, was Sie abrechnen, nicht was gearbeitet wurde.
+- **Genehmigt, nicht abgerechnet** ist Arbeit, die Sie heute abrechnen können, zum Satz bei der Genehmigung. Stunden auf einem Entwurf sind noch enthalten und gekennzeichnet. Ein Vertrag mit vereinbartem Preis hat hier nur seine genehmigten Stunden, ohne Wert: Er bringt, was Sie abrechnen, nicht was gearbeitet wurde. Seine noch nicht genehmigten Stunden sind weggelassen.
 - **Noch nicht genehmigt, ungefähr** ist eine Schätzung zu den heutigen Sätzen.
 
 Wählen Sie einen Kunden, um seine Projekte zu sehen, und ein Projekt, um seine Arbeitspakete zu sehen. **Rechnung schreiben** beginnt einen Entwurf. Beispiel: Von 100:00 genehmigten Stunden zu 100,00 sind 70:00 abgerechnet, 5:00 warten auf die Genehmigung. Die Zeile sagt 7.000,00, 3.000,00 und 500,00.

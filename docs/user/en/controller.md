@@ -402,7 +402,7 @@ This is part of the Business edition; the module **Controlling** has to be switc
 Open **Revenue** and choose the months and whether the rows are customers, projects or months. All amounts are net.
 
 - **Invoiced** counts every issued document in the month of its date. A credit note or a cancellation takes off in the month it was issued, so an old month never changes. A down payment and its final invoice together count once. Expenses passed on stand below, on a line of their own.
-- **Approved, not invoiced** is work you can invoice today, at the rate fixed with the approval. Hours on a draft are still in it and marked. A contract with an agreed price has only its hours here, without a value: it brings what you invoice, not what was worked.
+- **Approved, not invoiced** is work you can invoice today, at the rate fixed with the approval. Hours on a draft are still in it and marked. A contract with an agreed price has only its approved hours here, without a value: it brings what you invoice, not what was worked. Its hours not approved yet are left out.
 - **Not approved yet, about** is an estimate at the rates of today.
 
 Choose a customer to see its projects, and a project to see its work packages. **Write an invoice** starts a draft. Example: 70:00 of 100:00 approved hours at 100.00 are invoiced, and 5:00 wait for approval. The row says 7,000.00, 3,000.00 and 500.00.

@@ -61,7 +61,7 @@
     "revenue.converted": "Beträge in anderen Währungen sind zum Kurs des letzten Tages des Zeitraums umgerechnet, solange er läuft zum heutigen.",
     "revenue.missing": "Für {currencies} fehlt ein Wechselkurs, daher gibt es keine Summe aller Währungen.",
     "revenue.empty": "Nichts in diesen Monaten. Hier erscheinen die erste ausgestellte Rechnung und die erste genehmigte Stunde.",
-    "revenue.how": "Abgerechnet zählt jedes ausgestellte Dokument im Monat seines Datums: Eine Gutschrift oder ein Storno mindert den Monat, in dem es ausgestellt wurde. Stunden zählen im Monat, in dem sie gearbeitet wurden, zum Satz bei der Genehmigung; noch nicht genehmigte zum heutigen Satz, also geschätzt. Ein Vertrag mit vereinbartem Preis bringt, was abgerechnet ist, nicht seine Stunden. Ob eine Rechnung bezahlt ist, steht hier nicht.",
+    "revenue.how": "Abgerechnet zählt jedes ausgestellte Dokument im Monat seines Datums: Eine Gutschrift oder ein Storno mindert den Monat, in dem es ausgestellt wurde. Stunden zählen im Monat, in dem sie gearbeitet wurden, zum Satz bei der Genehmigung; noch nicht genehmigte zum heutigen Satz, also geschätzt. Ein Vertrag mit vereinbartem Preis bringt, was abgerechnet ist, nicht seine Stunden. Genannt sind nur seine genehmigten Stunden; noch nicht genehmigte sind weggelassen. Ob eine Rechnung bezahlt ist, steht hier nicht.",
     "revenue.behind": "Die Stunden dahinter",
     "revenue.write": "Rechnung schreiben",
     "revenue.only": "Nur {name}",

@@ -61,7 +61,7 @@
     "revenue.converted": "Iznosi u drugim valutama preračunati su po kursu posljednjeg dana perioda, a dok period traje po današnjem.",
     "revenue.missing": "Nema kursa za {currencies}, pa nema zbira svih valuta.",
     "revenue.empty": "U ovim mjesecima nema ničega. Ovdje se pojavljuju prva izdata faktura i prvi odobreni sat.",
-    "revenue.how": "Fakturisano obuhvata svaki izdati dokument u mjesecu njegovog datuma: knjižno odobrenje ili storno umanjuje mjesec u kojem je izdato. Sati se računaju u mjesecu u kojem su odrađeni, po cijeni utvrđenoj pri odobrenju; sati koji još nisu odobreni po današnjoj cijeni, pa je to procjena. Ugovor s dogovorenom cijenom donosi ono što je fakturisano, a ne svoje sate. Ovdje ne piše da li je faktura plaćena.",
+    "revenue.how": "Fakturisano obuhvata svaki izdati dokument u mjesecu njegovog datuma: knjižno odobrenje ili storno umanjuje mjesec u kojem je izdato. Sati se računaju u mjesecu u kojem su odrađeni, po cijeni utvrđenoj pri odobrenju; sati koji još nisu odobreni po današnjoj cijeni, pa je to procjena. Ugovor s dogovorenom cijenom donosi ono što je fakturisano, a ne svoje sate. Navode se samo njegovi odobreni sati; sati koji još nisu odobreni su izostavljeni. Ovdje ne piše da li je faktura plaćena.",
     "revenue.behind": "Sati iza iznosa",
     "revenue.write": "Napravi fakturu",
     "revenue.only": "Samo {name}",
