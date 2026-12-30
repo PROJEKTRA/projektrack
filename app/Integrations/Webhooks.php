@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Support\PublicAddress;
 use App\Tenancy\TenantContext;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -133,7 +134,13 @@ final class Webhooks
     {
         // The database cannot search in what is kept encrypted.
         foreach (WebhookCall::query()->where('event', $event)->lazyById(200) as $call) {
-            if (str_contains($call->body, "\"{$id}\"")) {
+            try {
+                $names = str_contains($call->body, "\"{$id}\"");
+            } catch (DecryptException) {
+                // No key opens it any more: it can never be made, and may hold the text.
+                $names = true;
+            }
+            if ($names) {
                 $call->delete();
             }
         }

@@ -14,6 +14,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Support\PublicAddress;
 use App\Tenancy\TenantContext;
+use Illuminate\Encryption\Encrypter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -204,6 +205,9 @@ it('takes a removed text out of the calls that are kept, and leaves those of ano
 
         return WebhookCall::query()->create(['webhook_id' => $webhook->id, 'event' => 'servicedesk.replied', 'body' => "{\"message\":\"{$message->id}\"}", 'status' => 'waiting', 'attempts' => 0])->id;
     });
+    // One that no key opens any more does not stand in the way, and goes.
+    $lost = WebhookCall::query()->create([...WebhookCall::query()->where('event', 'servicedesk.replied')->sole()->only(['webhook_id', 'event', 'status', 'attempts']), 'body' => '{}'])->id;
+    DB::table('webhook_calls')->where('id', $lost)->update(['body' => (new Encrypter(random_bytes(32), 'AES-256-CBC'))->encryptString('{}')]);
     $this->actingAs($this->amra)->delete("/service-desk/requests/{$request->id}/messages/{$message->id}")->assertSessionHasNoErrors()->assertRedirect();
     expect(WebhookCall::query()->pluck('event')->all())->toBe(['servicedesk.arrived'])
         ->and(WebhookCall::withoutGlobalScopes()->whereKey($foreign)->exists())->toBeTrue()

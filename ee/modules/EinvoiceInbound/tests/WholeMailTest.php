@@ -159,6 +159,7 @@ it('counts a bad check of the sender and never a good one', function (bool $fail
     'dmarc failed' => [true, 'mx.example.net; spf=pass; dmarc=fail (p=none) header.from=example.com', []],
     'a good one inside the address of the sender' => [true, 'mx.example.net; spf=fail smtp.mailfrom=" dkim=pass"@evil.example; dkim=none', []],
     'the same behind a sign that ends no address' => [true, 'mx.example.net; spf=fail smtp.mailfrom="\\" dkim=pass"@evil.example; dkim=none', []],
+    'the same inside a remark' => [true, 'mx.example.net; spf=fail (domain of ") dkim=pass"@evil.example no) smtp.mailfrom=x; dkim=none', []],
     'forwarded, but signed' => [false, 'mx.example.net; spf=fail; dkim=pass', []],
     'neither' => [true, 'mx.example.net; spf=fail; dkim=none', []],
     'only the old header' => [true, '', ['Received-SPF' => 'Fail (mx: domain does not designate)']],

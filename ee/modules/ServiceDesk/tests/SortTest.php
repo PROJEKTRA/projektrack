@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Support\PublicAddress;
 use App\Tenancy\TenantContext;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
@@ -24,6 +25,7 @@ use Modules\Crm\Domain\Company;
 use Modules\ServiceDesk\Domain\CustomerWords;
 use Modules\ServiceDesk\Domain\DeskAutomation;
 use Modules\ServiceDesk\Domain\History;
+use Modules\ServiceDesk\Domain\Requests;
 use Modules\ServiceDesk\Domain\ServiceClock;
 use Modules\ServiceDesk\Domain\ServiceQueue;
 use Modules\ServiceDesk\Domain\ServiceRequest;
@@ -135,6 +137,19 @@ it('proposes from the lists of the company, and a person takes it in their name 
     expect(Sorting::query()->whereNotNull('reason')->count())->toBe(2);
     $this->actingAs($this->amra)->delete("/service-desk/requests/{$request->id}/messages/{$request->messages()->firstOrFail()->id}")->assertSessionHasNoErrors();
     expect(Sorting::query()->whereNotNull('reason')->count())->toBe(0);
+});
+
+it('keeps no reason made of a text that was taken away while AI was asked', function () {
+    $request = ($this->arrive)();
+    ($this->says)(['kind' => 'k1', 'queue' => '', 'priority' => '', 'reason' => 'The printer stands still.']);
+    Http::swap(new Factory);
+    Http::fake(['api.example.com/*' => function () use ($request) {
+        app(Requests::class)->removeText($request->messages()->firstOrFail(), $this->amra);
+
+        return Http::response(['choices' => [['message' => ['content' => $this->reply], 'finish_reason' => 'stop']], 'usage' => ['prompt_tokens' => 10, 'completion_tokens' => 10]]);
+    }]);
+    $this->actingAs($this->tarik)->post("/service-desk/requests/{$request->id}/sort")->assertSessionHasNoErrors();
+    expect(Sorting::query()->sole()->only(['reason', 'request_type_id']))->toBe(['reason' => null, 'request_type_id' => $this->incident->id]);
 });
 
 it('sets by itself for a rule of who may, names rule and AI, and a person changes or undoes it', function () {

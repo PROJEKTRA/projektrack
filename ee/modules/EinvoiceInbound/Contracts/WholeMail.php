@@ -181,7 +181,8 @@ final class WholeMail
         $said = implode(' ', array_filter($all, fn (string $line): bool => $by($line) === $server));
         $bad = fn (string $method): bool => array_intersect(['fail', 'hardfail'], $of($method, $said)) !== [];
         // An address of the sender can stand in quotes and say anything there: up to their end, or to the end of the line, no good word counts.
-        $first = (string) preg_replace('/\([^()]*\)|"[^"\\\\]*+(?:\\\\.[^"\\\\]*+)*+(?:"|\\\\?\z)/s', ' ', $all[0] ?? '');
+        // Quotes go first: a bracket inside them ends no remark.
+        $first = (string) preg_replace(['/"[^"\\\\]*+(?:\\\\.[^"\\\\]*+)*+(?:"|\\\\?\z)/s', '/\([^()]*\)/'], ' ', $all[0] ?? '');
         $good = fn (string $method): bool => in_array('pass', $of($method, $first), true);
         $words = array_filter(['dmarc', 'spf', 'dkim'], $bad);
         $failed = $bad('dmarc') || (! $good('dmarc') && (($bad('spf') && ! $good('dkim')) || ($bad('dkim') && ! $good('dkim') && ! $good('spf'))));
