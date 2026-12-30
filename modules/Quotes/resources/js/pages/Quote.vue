@@ -397,6 +397,7 @@ function errorsOf(form: { errors: unknown }) {
             <div>
                 <Heading
                     :title="quote.title"
+                    about="quote"
                     :description="`${quote.number} v${version.version}, ${quote.company}`"
                 />
                 <div class="flex flex-wrap items-center gap-2 text-sm">

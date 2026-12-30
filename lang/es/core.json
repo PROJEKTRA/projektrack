@@ -552,6 +552,7 @@
     "what.task.is": "Una tarea es una cosa concreta que alguien tiene que hacer.",
     "what.task.next_timesheets": "Hágala, registre su tiempo y cambie su estado.",
     "what.task.next": "Hágala y cambie su estado.",
+    "what.request.name": "Solicitud",
     "what.request.is": "Una solicitud es lo que un cliente le pide: una pregunta, una avería o un deseo.",
     "what.request.next": "Tome la solicitud y responda al cliente.",
     "what.product.is": "Un producto es algo que usted construye durante mucho tiempo y en varios proyectos.",

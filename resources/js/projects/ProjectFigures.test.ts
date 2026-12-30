@@ -23,6 +23,7 @@ vi.mock('@inertiajs/vue3', async () => {
     return {
         Head: defineComponent({ render: () => null }),
         Link: 'a',
+        usePage: () => ({ props: { modules: ['projects'] } }),
         router: { post: vi.fn(), delete: vi.fn() },
         useForm: (data: Record<string, unknown>) =>
             reactive({

@@ -40,6 +40,7 @@ import { formatMinor } from '@/lib/money';
 import { rateClasses } from '@/lib/rateClasses';
 import { looked } from '@/lib/secondLook';
 import type { Looks } from '@/lib/secondLook';
+import type { Thing } from '@/lib/what';
 import DraftEditor from '../components/DraftEditor.vue';
 import EInvoiceCheck from '../components/EInvoiceCheck.vue';
 import TextBlocks from '../components/TextBlocks.vue';
@@ -836,6 +837,11 @@ function finishEdit(): void {
             <div>
                 <Heading
                     :title="`${$t(`invoices:document.${invoice.advance && invoice.kind === 'invoice' ? 'down_payment' : invoice.kind}`)} ${invoice.number ?? ''}`"
+                    :about="
+                        (invoice.advance && invoice.kind === 'invoice'
+                            ? 'down_payment'
+                            : invoice.kind) as Thing
+                    "
                     :description="invoice.company"
                 />
                 <p

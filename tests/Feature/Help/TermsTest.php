@@ -16,7 +16,7 @@ const TERMS = [
     'package' => 'core:audit.object.work_packages', 'task' => 'core:audit.object.issues', 'product' => 'core:audit.object.products', 'expense' => 'core:audit.object.expenses',
     'absence' => 'core:audit.object.absence_requests', 'report' => 'service_reports:document.title', 'incoming' => 'core:audit.object.incoming_invoices', 'delivery' => 'quotes:document.delivery',
     'down_payment' => 'invoices:document.down_payment', 'invoice' => 'invoices:kind.invoice', 'cancellation' => 'invoices:document.cancellation',
-    'credit_note' => 'invoices:document.credit_note', 'signoff' => 'signoff:title', 'supplier' => 'crm:kind.supplier',
+    'credit_note' => 'invoices:document.credit_note', 'signoff' => 'signoff:title', 'request' => 'core:what.request.name', 'supplier' => 'crm:kind.supplier',
 ];
 
 /** What is mixed up most: the same sentence stands in the chapters of both. */

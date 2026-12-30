@@ -16,8 +16,14 @@ import {
     SheetTitle,
     SheetTrigger,
 } from '@/components/ui/sheet';
-import { helpOpen, keepGuides, keptGuides } from '@/lib/help';
-import type { Guide } from '@/lib/help';
+import {
+    helpAt,
+    helpOpen,
+    helpThing,
+    keepGuides,
+    keptGuides,
+} from '@/lib/help';
+import type { Guide, Topic } from '@/lib/help';
 import { keysOpen } from '@/lib/shortcuts';
 import { startTour, toursOf } from '@/lib/tour';
 import type { Tour } from '@/lib/tour';
@@ -39,6 +45,8 @@ watch(helpOpen, (is) => {
 
 watch(open, async (is) => {
     if (!is) {
+        helpAt.value = null;
+
         return;
     }
 
@@ -70,10 +78,20 @@ watch(open, async (is) => {
 
 const page = computed(() => usePage().component);
 const tours = computed(() => toursOf(page.value));
+/** The chapter asked for, what the page is about, how to do it, the other things on it. */
+const rank = ({ id }: Topic) =>
+    id === null || id === undefined
+        ? 2
+        : id === helpAt.value
+          ? 0
+          : id === helpThing.value
+            ? 1
+            : 3;
 const here = computed(() =>
     guides.value
         .flatMap((g) => g.topics)
-        .filter((t) => t.pages.includes(page.value)),
+        .filter((t) => t.pages.includes(page.value) || rank(t) === 0)
+        .sort((a, b) => rank(a) - rank(b)),
 );
 const found = computed(() => {
     const text = word.value.trim().toLocaleLowerCase();

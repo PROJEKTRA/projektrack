@@ -552,6 +552,7 @@
     "what.task.is": "Une tâche est une chose précise que quelqu’un doit faire.",
     "what.task.next_timesheets": "Faites-la, saisissez votre temps et changez son statut.",
     "what.task.next": "Faites-la et changez son statut.",
+    "what.request.name": "Demande",
     "what.request.is": "Une demande est ce qu’un client attend de vous : une question, une panne ou un souhait.",
     "what.request.next": "Prenez la demande et répondez au client.",
     "what.product.is": "Un produit est quelque chose que vous construisez longtemps et dans plusieurs projets.",

@@ -552,6 +552,7 @@
     "what.task.is": "A task is one particular thing that somebody has to do.",
     "what.task.next_timesheets": "Do it, book your time and change its status.",
     "what.task.next": "Do it and change its status.",
+    "what.request.name": "Request",
     "what.request.is": "A request is what a customer wants from you: a question, a fault or a wish.",
     "what.request.next": "Take the request and answer the customer.",
     "what.product.is": "A product is something you build for a long time and in several projects.",
