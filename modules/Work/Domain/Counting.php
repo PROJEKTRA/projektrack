@@ -18,6 +18,7 @@ use Modules\Work\Contracts\Figures;
  * @phpstan-import-type Figure from Figures
  *
  * @phpstan-type State array{project_id: string, points: string|null, size: string|null, minutes: int|null, category: string, days: list<string>}
+ * @phpstan-type Tally array{all: Sum, done: Sum, dates: array<string, int>}
  * @phpstan-type Moment array{project_id: string, points: string|null, size: string|null, minutes: int|null, category: string, days: list<string>, release: string|null, parent: string|null, exists: bool}
  */
 final class Counting implements Figures
@@ -32,6 +33,11 @@ final class Counting implements Figures
 
     /** More days than this are no picture any more. */
     private const int DAYS = 400;
+
+    /** More tasks than this are not rebuilt day by day. */
+    private const int MOST = 5000;
+
+    private const array NONE = ['count' => 0, 'tenths' => 0, 'minutes' => 0, 'sizes' => [], 'with_points' => 0, 'with_minutes' => 0];
 
     public function __construct(private readonly IssueTypes $types) {}
 
@@ -74,7 +80,7 @@ final class Counting implements Figures
         return array_map(self::figures(...), $states);
     }
 
-    public function days(string $releaseId, CarbonImmutable $until, string $from): array
+    public function days(string $releaseId, CarbonImmutable $until, string $from): ?array
     {
         $from = max($from, $until->subDays(self::DAYS - 1)->toDateString());
         $release = fn (string $field, array $ids) => IssueEvent::query()->select('issue_id')->where('field', $field)->where(fn (Builder $q) => $q->whereIn('old_value', $ids)->orWhereIn('new_value', $ids));
@@ -84,9 +90,22 @@ final class Counting implements Figures
             $epics[$epic->id] = self::moment($epic);
         }
         $parents = array_map(strval(...), array_keys($epics));
-        $tasks = [];
-        foreach ($this->types->ofLevels(Issue::query()->withTrashed()->where(fn (Builder $q) => $q->where('release_id', $releaseId)->orWhereIn('parent_id', $parents)->orWhereIn('id', $release('release_id', [$releaseId]))->orWhereIn('id', $release('parent_id', $parents))), 0)->get([...self::READ, 'deleted_at']) as $task) {
+        $found = $this->types->ofLevels(Issue::query()->withTrashed()->where(fn (Builder $q) => $q->where('release_id', $releaseId)->orWhereIn('parent_id', $parents)->orWhereIn('id', $release('release_id', [$releaseId]))->orWhereIn('id', $release('parent_id', $parents))), 0);
+        if ((clone $found)->count() > self::MOST) {
+            return null;
+        }
+        $tasks = $under = $sums = [];
+        // What a task adds to the sums, or takes from them again.
+        $weigh = function (array $task, int $sign) use (&$epics, &$sums, $releaseId): void {
+            /** @var Moment $task */
+            if ($task['exists'] && ($task['release'] ?? $epics[(string) $task['parent']]['release'] ?? null) === $releaseId) {
+                self::weigh($sums, $task, $sign);
+            }
+        };
+        foreach ($found->get([...self::READ, 'deleted_at']) as $task) {
             $tasks[$task->id] = self::moment($task);
+            $under[(string) $task->parent_id][$task->id] = true;
+            $weigh($tasks[$task->id], 1);
         }
 
         $events = $this->since([...$parents, ...array_map(strval(...), array_keys($tasks))], CarbonImmutable::parse($from, $until->getTimezone())->startOfDay());
@@ -98,14 +117,25 @@ final class Counting implements Figures
             $end = $day->endOfDay()->min($until);
             for (; isset($events[$next]) && $events[$next]->occurred_at->gt($end); $next++) {
                 $event = $events[$next];
-                if (isset($epics[$event->issue_id])) {
-                    $epics[$event->issue_id] = self::undo($epics[$event->issue_id], $event);
+                $id = $event->issue_id;
+                // Only what an event touches is counted anew: the task, or the tasks of the epic.
+                $touched = isset($epics[$id]) ? array_keys($under[$id] ?? []) : [$id];
+                foreach ($touched as $one) {
+                    $weigh($tasks[$one], -1);
+                }
+                if (isset($epics[$id])) {
+                    $epics[$id] = self::undo($epics[$id], $event);
                 } else {
-                    $tasks[$event->issue_id] = self::undo($tasks[$event->issue_id], $event);
+                    unset($under[(string) $tasks[$id]['parent']][$id]);
+                    $tasks[$id] = self::undo($tasks[$id], $event);
+                    $under[(string) $tasks[$id]['parent']][$id] = true;
+                }
+                foreach ($touched as $one) {
+                    $weigh($tasks[$one], 1);
                 }
                 $by = null;
             }
-            $by ??= self::figures(array_filter($tasks, fn (array $t): bool => $t['exists'] && ($t['release'] ?? $epics[(string) $t['parent']]['release'] ?? null) === $releaseId));
+            $by ??= array_map(self::figure(...), $sums);
             $days[$day->toDateString()] = $by;
         }
 
@@ -175,22 +205,44 @@ final class Counting implements Figures
      */
     private static function figures(array $states): array
     {
-        $none = ['count' => 0, 'tenths' => 0, 'minutes' => 0, 'sizes' => [], 'with_points' => 0, 'with_minutes' => 0];
-        $by = [];
+        $sums = [];
         foreach ($states as $s) {
-            $figure = $by[$s['project_id']] ?? ['all' => $none, 'done' => $none, 'first' => null, 'last' => null];
-            $figure['all'] = self::add($figure['all'], $s);
-            if ($s['category'] === 'done') {
-                $figure['done'] = self::add($figure['done'], $s);
-            }
-            foreach ($s['days'] as $day) {
-                $figure['first'] = min($figure['first'] ?? $day, $day);
-                $figure['last'] = max($figure['last'] ?? $day, $day);
-            }
-            $by[$s['project_id']] = $figure;
+            self::weigh($sums, $s, 1);
         }
 
-        return $by;
+        return array_map(self::figure(...), $sums);
+    }
+
+    /**
+     * @param  array<string, Tally>  $sums  by project; one without a task leaves
+     * @param  State  $s
+     * @param  int  $sign  1 puts the task in, -1 takes it out
+     */
+    private static function weigh(array &$sums, array $s, int $sign): void
+    {
+        $sum = $sums[$s['project_id']] ?? ['all' => self::NONE, 'done' => self::NONE, 'dates' => []];
+        $sum['all'] = self::add($sum['all'], $s, $sign);
+        if ($s['category'] === 'done') {
+            $sum['done'] = self::add($sum['done'], $s, $sign);
+        }
+        foreach ($s['days'] as $day) {
+            $sum['dates'] = self::number($sum['dates'], $day, $sign);
+        }
+        $sums[$s['project_id']] = $sum;
+        if ($sum['all']['count'] === 0) {
+            unset($sums[$s['project_id']]);
+        }
+    }
+
+    /**
+     * @param  Tally  $sum
+     * @return Figure
+     */
+    private static function figure(array $sum): array
+    {
+        $dates = array_keys($sum['dates']);
+
+        return ['all' => $sum['all'], 'done' => $sum['done'], 'first' => $dates === [] ? null : min($dates), 'last' => $dates === [] ? null : max($dates)];
     }
 
     /**
@@ -198,17 +250,27 @@ final class Counting implements Figures
      * @param  State  $s
      * @return Sum
      */
-    private static function add(array $sum, array $s): array
+    private static function add(array $sum, array $s, int $sign): array
     {
-        $sizes = $sum['sizes'];
-        if ($s['size'] !== null) {
-            $sizes[$s['size']] = ($sizes[$s['size']] ?? 0) + 1;
+        return [
+            'count' => $sum['count'] + $sign, 'tenths' => $sum['tenths'] + $sign * self::tenths($s['points']), 'minutes' => $sum['minutes'] + $sign * ($s['minutes'] ?? 0),
+            'sizes' => $s['size'] === null ? $sum['sizes'] : self::number($sum['sizes'], $s['size'], $sign),
+            'with_points' => $sum['with_points'] + ($s['points'] === null ? 0 : $sign), 'with_minutes' => $sum['with_minutes'] + ($s['minutes'] === null ? 0 : $sign),
+        ];
+    }
+
+    /**
+     * @param  array<string, int>  $of
+     * @return array<string, int> without what is there no more
+     */
+    private static function number(array $of, string $what, int $sign): array
+    {
+        $of[$what] = ($of[$what] ?? 0) + $sign;
+        if ($of[$what] === 0) {
+            unset($of[$what]);
         }
 
-        return [
-            'count' => $sum['count'] + 1, 'tenths' => $sum['tenths'] + self::tenths($s['points']), 'minutes' => $sum['minutes'] + ($s['minutes'] ?? 0), 'sizes' => $sizes,
-            'with_points' => $sum['with_points'] + ($s['points'] === null ? 0 : 1), 'with_minutes' => $sum['with_minutes'] + ($s['minutes'] === null ? 0 : 1),
-        ];
+        return $of;
     }
 
     /** "2.5" is 25; there is one decimal place and never a sign. */

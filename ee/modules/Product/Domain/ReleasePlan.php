@@ -70,13 +70,17 @@ final class ReleasePlan
      */
     public function release(Product $product, string $id, string $day, ?string $to, User $actor): void
     {
-        DB::transaction(function () use ($product, $id, $day, $to, $actor): void {
+        // Rebuilt before anything is locked: that can take a moment. The last day is counted again below.
+        $days = $this->burn->days($product, $this->find($product, $id));
+        DB::transaction(function () use ($product, $id, $day, $to, $actor, $days): void {
             $release = $this->locked($product, $id);
             if ($day > Access::today()) {
                 throw ValidationException::withMessages(['released_on' => __('product:errors.released_future')]);
             }
             $result = $this->progress->keep($product, $this->figures->releases([$release->id])[$release->id] ?? []);
-            $days = $this->burn->days($product, $release);
+            if ($days !== null) {
+                $days[Access::today()] = $result;
+            }
             $moved = $this->moveOpen($product, $release, $to, $actor);
             $release->fill(['state' => 'released', 'released_on' => $day, 'closed_at' => now(), 'result' => $result, 'days' => $days, 'moved' => ['to' => $to, 'ids' => $moved]]);
             $this->history->save('release', $release, ['state', 'released_on'], $actor);
@@ -169,14 +173,14 @@ final class ReleasePlan
     /** @return list<array{id: string, name: string}> releases tasks can go to, by their day */
     public static function open(Product $product): array
     {
-        return array_values(Release::query()->where('product_id', $product->id)->whereIn('state', Release::OPEN)->get()
+        return array_values(Release::query()->where('product_id', $product->id)->whereIn('state', Release::OPEN)->get(Release::LISTED)
             ->sortBy(fn (Release $r): string => ($r->planned_on?->toDateString() ?? '9999').$r->id)->map(fn (Release $r): array => ['id' => $r->id, 'name' => $r->label()])->all());
     }
 
     /** @return list<Row> those that are still to come first, by their day; then the last ones that went out */
     public function rows(Product $product, User $user): array
     {
-        return $this->read($product, array_values(Release::query()->where('product_id', $product->id)->get()->sortBy(fn (Release $r): string => match (true) {
+        return $this->read($product, array_values(Release::query()->where('product_id', $product->id)->get(Release::LISTED)->sortBy(fn (Release $r): string => match (true) {
             $r->open() => '1'.($r->planned_on?->toDateString() ?? '9999').$r->id,
             default => '2'.(99999999 - (int) ($r->released_on?->format('Ymd') ?? '0')).$r->id,
         })->all()), $user);

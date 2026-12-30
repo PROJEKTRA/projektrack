@@ -43,6 +43,9 @@ class Release extends Model
     /** States in which tasks can still be put in. */
     public const array OPEN = ['planned', 'in_progress'];
 
+    /** What a list of releases reads: all but the days, which can be long. */
+    public const array LISTED = ['id', 'product_id', 'name', 'version', 'description', 'state', 'starts_on', 'planned_on', 'released_on', 'closed_at', 'result', 'created_at'];
+
     public const array STATES = ['planned', 'in_progress', 'released', 'dropped'];
 
     /** Name and version, once where the name has the version in it. */

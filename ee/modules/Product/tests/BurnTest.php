@@ -6,9 +6,11 @@
  */
 
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Modules\Product\Domain\Burn;
 use Modules\Product\Domain\ReleasePlan;
+use Modules\Work\Contracts\Figures;
 use Modules\Work\Domain\Issue;
 use Modules\Work\Domain\Issues;
 use Modules\Work\Domain\Sprints;
@@ -141,4 +143,76 @@ it('answers 403 to who may not see products, and counts only open projects', fun
     $this->getJson($url)->assertForbidden();
     Sanctum::actingAs(pdUser('Lena', ['product.view'], [$this->app_]), ['product:read']);
     $this->getJson($url)->assertOk()->assertJsonPath('days.0.all', '5')->assertJsonPath('unit', 'points');
+});
+
+it('gives for each day what was counted on that day, whatever happens to tasks and epics', function () {
+    $other = pdRelease('1.5');
+    $issues = app(Issues::class);
+    $epics = [pdTask($this->app_, 'Epic 1', ['release_id' => $this->release->id], 'epic'), pdTask($this->app_, 'Epic 2', [], 'epic')];
+    $tasks = array_map(fn (int $n): Issue => pdTask($n % 2 === 0 ? $this->app_ : $this->backend, "Task {$n}", ['points' => (string) $n]), range(1, 8));
+    $seen = [];
+    mt_srand(2027);
+    for ($day = CarbonImmutable::parse('2027-03-01', 'Europe/Sarajevo'); $day->toDateString() <= '2027-03-30'; $day = $day->addDay()) {
+        foreach ([9, 11, 13, 15, 17] as $hour) {
+            $this->travelTo($day->setTime($hour, 0));
+            $task = Issue::query()->withTrashed()->findOrFail($tasks[mt_rand(0, 7)]->id);
+            $one = Issue::query()->findOrFail($epics[mt_rand(0, 1)]->id);
+            $target = [$this->release->id, $other->id, null][mt_rand(0, 2)];
+            match (true) {
+                $task->trashed() => $issues->restore($task, $this->selma),
+                mt_rand(1, 10) === 1 => $issues->delete($task->id, $this->selma),
+                mt_rand(1, 4) === 1 => $issues->change($one->id, ['release_id' => $target], null, null, $this->selma),
+                mt_rand(1, 3) === 1 => $issues->move($task->id, $task->status_category === 'done' ? 'todo' : 'done', true, null, $this->selma),
+                mt_rand(1, 2) === 1 && $task->project_id === $this->app_->id => $issues->change($task->id, ['parent_id' => $task->parent_id === null ? $one->id : null], null, null, $this->selma),
+                mt_rand(1, 2) === 1 => $issues->change($task->id, ['points' => (string) mt_rand(1, 20), 'due_date' => '2027-04-'.mt_rand(10, 30)], null, null, $this->selma),
+                default => $issues->change($task->id, ['release_id' => $target], null, null, $this->selma),
+            };
+        }
+        $seen[$day->toDateString()] = app(Figures::class)->releases([$this->release->id])[$this->release->id] ?? [];
+    }
+    $this->travelTo(CarbonImmutable::parse('2027-03-30 20:00', 'Europe/Sarajevo'));
+    // The days of the tasks have no history: they are those of today on every day.
+    $plain = fn (array $by): array => array_map(fn (array $f): array => ['all' => $f['all'], 'done' => $f['done']], $by);
+    $days = app(Figures::class)->days($this->release->id, CarbonImmutable::now('Europe/Sarajevo'), '2027-03-01');
+    expect(array_map($plain, $days))->toEqual(array_map($plain, $seen))->and(array_last($days))->toEqual(array_last($seen))->and(count(array_unique(array_map(serialize(...), array_map($plain, $seen)))))->toBeGreaterThan(12);
+});
+
+it('goes back 400 days and no further', function () {
+    ($this->put)('Login', '3');
+    $this->release->update(['starts_on' => '2027-03-01']);
+    ($this->on)('2028-08-01 10:00');
+    $days = ($this->days)();
+    expect(count($days))->toBe(400)->and(array_key_last($days))->toBe('2028-08-01');
+});
+
+it('draws a big release in time, and says so where it is too big', function () {
+    $task = ($this->put)('Login', '3');
+    $row = (array) DB::table('issues')->where('id', $task->id)->first();
+    $event = (array) DB::table('issue_events')->where('issue_id', $task->id)->first();
+    $many = function (int $from, int $to) use ($row, $event): void {
+        foreach (array_chunk(range($from, $to), 25) as $some) {
+            DB::table('issues')->insert(array_map(fn (int $n): array => [...$row, 'id' => $id = sprintf('01JD8QA2H6W4C8E0G2%08d', $n), 'no' => $n + 10], $some));
+            DB::table('issue_events')->insert(array_map(fn (int $n): array => [...$event, 'id' => sprintf('01JD8QA2H6W4C8E0G3%08d', $n), 'issue_id' => sprintf('01JD8QA2H6W4C8E0G2%08d', $n), 'field' => 'points', 'old_value' => '1', 'new_value' => '3', 'occurred_at' => CarbonImmutable::parse('2027-03-02')->addDays($n % 390)->toDateTimeString()], $some));
+        }
+    };
+    $many(1, 2999);
+    ($this->on)('2028-04-01 10:00');
+    $began = hrtime(true);
+    $burn = app(Burn::class)->read($this->product, $this->release->refresh(), $this->selma);
+    expect(intdiv(hrtime(true) - $began, 1000000))->toBeLessThan(4000)->and(count($burn['days']))->toBe(398)->and(array_last($burn['days'])['all'])->toBe('9000')->and($burn['days'][0]['all'])->toBe('3002');
+    $many(3000, 5000);
+    expect(app(Burn::class)->read($this->product, $this->release, $this->selma))->toMatchArray(['days' => [], 'end' => null, 'why' => 'big']);
+    // It can go out all the same, and says the same after.
+    app(ReleasePlan::class)->release($this->product, $this->release->id, '2028-04-01', null, $this->selma);
+    expect(app(Burn::class)->read($this->product, $this->release->refresh(), $this->selma))->toMatchArray(['days' => [], 'why' => 'big']);
+});
+
+it('does not read the days of releases for a list of them', function () {
+    ($this->put)('Login', '3');
+    app(ReleasePlan::class)->release($this->product, $this->release->id, '2027-03-01', null, $this->selma);
+    DB::enableQueryLog();
+    $this->get("/products/{$this->product->id}/releases")->assertOk();
+    $this->get('/products/roadmap')->assertOk();
+    $asked = array_filter(array_column(DB::getQueryLog(), 'query'), fn (string $q): bool => preg_match('/^select \* from .product_releases/', $q) === 1);
+    expect(array_values($asked))->toBe([]);
 });

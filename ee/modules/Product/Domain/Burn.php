@@ -36,9 +36,9 @@ final class Burn
     /**
      * The days of a release until now, still by project: this is kept when it goes out.
      *
-     * @return array<string, Kept> by day
+     * @return array<string, Kept>|null by day; null when it is too big to be rebuilt
      */
-    public function days(Product $product, Release $release): array
+    public function days(Product $product, Release $release): ?array
     {
         $zone = $this->context->current()->timezone;
         $now = CarbonImmutable::now($zone);
@@ -46,20 +46,24 @@ final class Burn
         $start = $release->starts_on?->toDateString();
         $days = $this->figures->days($release->id, $now, $start !== null && $start <= $now->toDateString() ? $start : $made);
 
-        return array_map(fn (array $by): array => $this->progress->keep($product, $by), $days);
+        return $days === null ? null : array_map(fn (array $by): array => $this->progress->keep($product, $by), $days);
     }
 
-    /** @return Shown "why" says why there is no estimated end: early, still, done or out */
+    /** @return Shown "why" says why there is no estimated end: early, still, done or out; or big, where there are no days either */
     public function read(Product $product, Release $release, User $user): array
     {
-        $kept = $release->days ?? $this->days($product, $release);
+        $out = $release->closed_at !== null && $release->result !== null;
+        $kept = $release->days ?? ($out ? null : $this->days($product, $release));
+        if ($kept === null) {
+            return ['unit' => $product->measure, 'days' => [], 'end' => null, 'why' => 'big'];
+        }
         $unit = array_first($kept)['unit'] ?? $product->measure;
         $sums = array_map(fn (array $k): array => $this->progress->sums($k, $user), $kept);
         $days = [];
         foreach ($sums as $day => $s) {
             $days[] = ['day' => $day, 'all' => Progress::text($unit, $s['all']), 'done' => Progress::text($unit, $s['done'])];
         }
-        [$end, $why] = $release->days === null ? self::end($sums) : [null, 'out'];
+        [$end, $why] = $out ? [null, 'out'] : self::end($sums);
 
         return ['unit' => $unit, 'days' => $days, 'end' => $end, 'why' => $why];
     }

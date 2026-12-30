@@ -39,7 +39,7 @@ interface Figures
      * the estimate and the state of that moment. A day ends as in the time zone of $until. At most 400 days.
      *
      * @param  string  $from  first day (Y-m-d)
-     * @return array<string, array<string, Figure>> day => project => figure, the oldest first
+     * @return array<string, array<string, Figure>>|null day => project => figure, the oldest first; null when so much was in it that it is not rebuilt
      */
-    public function days(string $releaseId, CarbonImmutable $until, string $from): array;
+    public function days(string $releaseId, CarbonImmutable $until, string $from): ?array;
 }
