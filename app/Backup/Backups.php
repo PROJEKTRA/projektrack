@@ -161,14 +161,7 @@ final class Backups
                         throw new RuntimeException("The backup of {$table} is not complete.");
                     }
                 }
-                // Access that was taken away since the backup does not come back.
-                DB::table('users')->update(['remember_token' => null]);
-                DB::table('passkeys')->delete();
-                foreach (['api_tokens', 'shared_links', 'oauth_grants'] as $table) {
-                    if (Schema::hasColumn($table, 'expires_at')) {
-                        DB::table($table)->update(['expires_at' => now()->subSecond()]);
-                    }
-                }
+                $this->endAccess();
                 // The jobs are not in a backup: a mail that was queued is never sent, so it says so (BL-036).
                 // Each module marks its own (QueuedMails).
                 foreach (app()->tagged(QueuedMails::TAG) as $mails) {
@@ -187,6 +180,18 @@ final class Backups
             return null;
         } finally {
             $this->release($zip, $work);
+        }
+    }
+
+    /** Access that was taken away since does not come back with older data. */
+    public function endAccess(): void
+    {
+        DB::table('users')->update(['remember_token' => null]);
+        DB::table('passkeys')->delete();
+        foreach (['api_tokens', 'shared_links', 'oauth_grants'] as $table) {
+            if (Schema::hasColumn($table, 'expires_at')) {
+                DB::table($table)->update(['expires_at' => now()->subSecond()]);
+            }
         }
     }
 

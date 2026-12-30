@@ -7,13 +7,22 @@ use Symfony\Component\Console\Input\ArgvInput;
 define('LARAVEL_START', microtime(true));
 
 // An update takes the turn of the scheduler, also when no file of the program is there any more (S-1879).
-// The lock says to the update which jobs still run.
+// The lock says to the update which jobs still run. In the Docker stack nothing is run from storage: the program is updated with its image.
 if (($_SERVER['argv'][1] ?? '') === 'schedule:run') {
-    if (is_file(__DIR__.'/storage/update/due') && is_file(__DIR__.'/storage/update/run.php')) {
+    if (($_SERVER['PROJEKTRACK_STACK'] ?? '') !== 'docker' && is_file(__DIR__.'/storage/update/due') && is_file(__DIR__.'/storage/update/run.php')) {
         require __DIR__.'/storage/update/run.php';
     }
     $turn = @fopen(__DIR__.'/storage/framework/schedule.lock', 'c');
+    if ($turn !== false) {
+        // Nobody else on the server can hold it.
+        @chmod(__DIR__.'/storage/framework/schedule.lock', 0600);
+    }
     if ($turn !== false && ! flock($turn, LOCK_SH | LOCK_NB, $busy) && $busy === 1) {
+        // Somebody holds it, and it is no update: said once an hour.
+        $log = __DIR__.'/storage/logs/schedule.log';
+        if (! is_file(__DIR__.'/storage/update/due') && (int) @filemtime($log) < time() - 3600) {
+            @file_put_contents($log, gmdate('Y-m-d H:i:s')." No job was run: another program holds storage/framework/schedule.lock.\n", FILE_APPEND);
+        }
         exit(0);
     }
 }

@@ -188,6 +188,12 @@ describe('sensitive actions', function () {
         expect(User::query()->whereKey($other->id)->exists())->toBeTrue();
     });
 
+    it('does not start an update with the password given for the key of the backups', function () {
+        $this->post('/admin/updates/key')->assertRedirect(route('password.confirm'));
+        confirmAsPerson();
+        $this->post('/admin/updates/start', ['to' => '99.0.0'])->assertRedirect(route('password.confirm'));
+    });
+
     it('gives the ticket for five minutes only', function () {
         $this->post('/admin/users', inviteInput())->assertRedirect(route('password.confirm'));
         confirmAsPerson();
@@ -430,7 +436,7 @@ it('marks exactly these routes as sensitive, and no route of the API', function 
         'admin.integrations.webhooks.destroy', 'admin.integrations.webhooks.store', 'admin.integrations.webhooks.update', 'admin.outside_people.remove',
         'admin.project_roles.update', 'admin.roles.destroy', 'admin.roles.store', 'admin.roles.update',
         'admin.settings.update',
-        'admin.sign_in_networks.update', 'admin.updates.key', 'admin.updates.start',
+        'admin.sign_in_networks.update', 'admin.updates.confirm', 'admin.updates.key', 'admin.updates.look', 'admin.updates.start',
         'admin.users.anonymize', 'admin.users.days', 'admin.users.deactivate', 'admin.users.destroy', 'admin.users.invite', 'admin.users.list', 'admin.users.password_link', 'admin.users.reactivate',
         'admin.users.set_password', 'admin.users.store', 'admin.users.unlock', 'admin.users.update',
         'ai.providers.destroy', 'ai.providers.store', 'ai.providers.update', 'ai.update', 'ai.uses.update',

@@ -79,6 +79,8 @@ function update_lock(string $file, int $seconds)
     if ($lock === false) {
         return null;
     }
+    // Nobody else on the server can hold it.
+    @chmod($file, 0600);
     for ($end = time() + $seconds; ! flock($lock, LOCK_EX | LOCK_NB); usleep(500_000)) {
         if (time() >= $end) {
             fclose($lock);
@@ -153,7 +155,7 @@ function update_answers(array $state, string $version, int $seconds): ?bool
 function update_ask(string $url, string $code): array
 {
     $version = '';
-    if (! function_exists('curl_init')) {
+    if (! function_exists('curl_init') || ! function_exists('curl_exec')) {
         $context = stream_context_create(['http' => ['header' => 'X-Update-Code: '.$code, 'ignore_errors' => true, 'follow_location' => 0, 'timeout' => 30]]);
         $said = @file_get_contents($url, false, $context) === false ? [] : (http_get_last_response_headers() ?? []);
         foreach ($said as $line) {
@@ -497,8 +499,13 @@ function update_run(string $base, bool $again, bool $talk): int
     };
 }
 
-ignore_user_abort(true);
-@set_time_limit(0);
+// Hosts often take these two away, and a call of one that is gone would end every run of the scheduler.
+if (function_exists('ignore_user_abort')) {
+    ignore_user_abort(true);
+}
+if (function_exists('set_time_limit')) {
+    set_time_limit(0);
+}
 // By hand it says what it does; under the scheduler the log says it.
 $updateArguments = is_array($_SERVER['argv'] ?? null) ? $_SERVER['argv'] : [];
 $updateByHand = ($updateArguments[1] ?? '') !== 'schedule:run';

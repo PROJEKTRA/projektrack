@@ -121,4 +121,66 @@ describe('dashboard chart', () => {
         ).toBe('month 2026-11: net 10000 EUR');
         expect(w.text()).not.toContain('net');
     });
+
+    it('S-2047 draws a month below zero below the line, and says its number with the sign', async () => {
+        const w = chart({
+            key: 'invoices.months',
+            unit: 'money',
+            currency: 'BAM',
+            labels: ['2027-01', '2027-02', '2027-03'],
+            series: [{ label: 'net', values: [500000, -100000, 0] }],
+        });
+        const line = Number(w.get('[data-test="chart-zero"]').attributes('y1'));
+        const ends = (i: number) =>
+            w
+                .findAll('svg g[tabindex="0"]')
+                [i]!.findAll('path')
+                .map((path) => {
+                    const [start, tip] = [
+                        /^M[\d.]+,([\d.]+)/,
+                        /Q[\d.]+,([\d.]+)/,
+                    ].map((r) => Number(r.exec(path.attributes('d')!)![1]));
+
+                    return [start, tip];
+                });
+
+        // From -2,000 to 6,000 in steps of 2,000 on 180 pixels: 45 pixels a step, zero at 12 + 3 x 45.
+        expect(line).toBe(147);
+        expect(ends(0)).toEqual([[147, 34.5]]);
+        expect(ends(1)).toEqual([[147, 169.5]]);
+        expect(ends(2)).toEqual([]);
+        expect(
+            w.findAll('svg g[tabindex="0"]')[1]!.attributes('aria-label'),
+        ).toBe('month 2027-02: net -100000 BAM');
+        await w.get('[data-test="chart-table-toggle"]').trigger('click');
+        expect(
+            w.findAll('[data-test="chart-table"] tbody tr')[1]!.text(),
+        ).toContain('-100000 BAM');
+    });
+
+    it('S-2047 draws a chart with nothing but months below zero, and none is empty for it', () => {
+        const w = chart({
+            unit: 'money',
+            currency: 'EUR',
+            labels: ['2027-01', '2027-02'],
+            series: [{ label: 'net', values: [0, -80000] }],
+        });
+
+        expect(w.find('[data-test="chart-empty"]').exists()).toBe(false);
+        expect(w.get('[data-test="chart-zero"]').attributes('y1')).toBe('12');
+        expect(w.findAll('svg path')).toHaveLength(1);
+    });
+
+    it('S-2047 keeps the axis of a chart without a month below zero, and shows its notes', () => {
+        expect(chart().get('[data-test="chart-zero"]').attributes('y1')).toBe(
+            '192',
+        );
+        expect(wrapper!.find('[data-test="chart-notes"]').exists()).toBe(false);
+        wrapper!.unmount();
+        expect(
+            chart({ notes: ['core:dashboard.result_other'] })
+                .get('[data-test="chart-notes"]')
+                .text(),
+        ).toBe('core:dashboard.result_other');
+    });
 });

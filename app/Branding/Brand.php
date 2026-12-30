@@ -66,7 +66,7 @@ final class Brand
      * What a customer sees in the portal and in mails from it (S-1970, S-1975): the company, never the shipped
      * name of the program nor the mark of its maker.
      *
-     * @return array{name: string, logoUrl: string|null, logoLight: bool, licensorMark: bool, poweredBy: bool}
+     * @return array{name: string, logoUrl: string|null, logoLight: bool, licensorMark: bool}
      */
     public function forCustomers(): array
     {
@@ -74,7 +74,7 @@ final class Brand
 
         return [
             'name' => $name !== null && $name !== '' ? $name : $this->tenants->current()->name,
-            'logoUrl' => $this->logoUrl(), 'logoLight' => $this->current()['logoLight'], 'licensorMark' => false, 'poweredBy' => $this->current()['poweredBy'],
+            'logoUrl' => $this->logoUrl(), 'logoLight' => $this->current()['logoLight'], 'licensorMark' => false,
         ];
     }
 
@@ -173,14 +173,14 @@ final class Brand
     /**
      * Shared Inertia prop `brand`.
      *
-     * @return array{name: string, logoUrl: string|null, logoLight: bool, licensorMark: bool, poweredBy: bool, links: array{help: string|null, legalNotice: string|null, privacy: string|null, terms: string|null}}
+     * @return array{name: string, logoUrl: string|null, logoLight: bool, licensorMark: bool, links: array{help: string|null, legalNotice: string|null, privacy: string|null, terms: string|null}}
      */
     public function toArray(): array
     {
         $brand = $this->current();
 
         return [
-            'name' => $this->nameForRequest(), 'logoUrl' => $this->logoUrl(), 'logoLight' => $brand['logoLight'], 'licensorMark' => $this->licensorMark(), 'poweredBy' => $brand['poweredBy'],
+            'name' => $this->nameForRequest(), 'logoUrl' => $this->logoUrl(), 'logoLight' => $brand['logoLight'], 'licensorMark' => $this->licensorMark(),
             // Notice, privacy and terms for everybody (S-1884); help belongs to the help of the program.
             'links' => ['help' => auth()->check() ? $brand['links']['help'] : null] + $brand['links'],
         ];

@@ -52,7 +52,6 @@ declare module '@inertiajs/core' {
                 /** A dark logo stands on a light area (S-1820). */
                 logoLight: boolean;
                 licensorMark: boolean;
-                poweredBy: boolean;
                 /** Own addresses of the company (S-1884). */
                 links: OwnLinks;
             };

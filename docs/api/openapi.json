@@ -67831,7 +67831,7 @@
                                                             },
                                                             "late_entries": {
                                                                 "type": "integer",
-                                                                "description": "Entries among them that were first entered after the period had closed (the start of the day after its last day in the time zone of the company), by the entry date of each entry: an entry merged or edited later keeps its first entry date, see late_added_minutes; only in the figures of a draft, never in sealed ones"
+                                                                "description": "Entries among them that were first entered after the period had closed (the start of the day after its last day in the time zone of the company), by the entry date of each entry: an entry merged or edited later keeps its first entry date, and one in the place of time that was taken away counts in late_added_minutes or late_taken_minutes instead; only in the figures of a draft, never in sealed ones"
                                                             },
                                                             "late_minutes": {
                                                                 "type": "integer",
@@ -67839,11 +67839,11 @@
                                                             },
                                                             "late_added_minutes": {
                                                                 "type": "integer",
-                                                                "description": "Minutes that came to entries of that time after the period had closed, also by moving; only in the figures of a draft, never in sealed ones"
+                                                                "description": "Minutes that came to entries of that time after the period had closed, also by moving; added up by person, day and work package, so what was put back or entered again counts only by the difference; only in the figures of a draft, never in sealed ones"
                                                             },
                                                             "late_taken_minutes": {
                                                                 "type": "integer",
-                                                                "description": "Minutes that were taken from entries of that time after the period had closed, also by moving; only in the figures of a draft, never in sealed ones"
+                                                                "description": "Minutes that were taken from entries of that time after the period had closed, also by moving; added up in the same way; only in the figures of a draft, never in sealed ones"
                                                             },
                                                             "late_known_from": {
                                                                 "type": [
@@ -68118,7 +68118,7 @@
                                                 },
                                                 "late_entries": {
                                                     "type": "integer",
-                                                    "description": "Entries among them that were first entered after the period had closed (the start of the day after its last day in the time zone of the company), by the entry date of each entry: an entry merged or edited later keeps its first entry date, see late_added_minutes; only in the figures of a draft, never in sealed ones"
+                                                    "description": "Entries among them that were first entered after the period had closed (the start of the day after its last day in the time zone of the company), by the entry date of each entry: an entry merged or edited later keeps its first entry date, and one in the place of time that was taken away counts in late_added_minutes or late_taken_minutes instead; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "late_minutes": {
                                                     "type": "integer",
@@ -68126,11 +68126,11 @@
                                                 },
                                                 "late_added_minutes": {
                                                     "type": "integer",
-                                                    "description": "Minutes that came to entries of that time after the period had closed, also by moving; only in the figures of a draft, never in sealed ones"
+                                                    "description": "Minutes that came to entries of that time after the period had closed, also by moving; added up by person, day and work package, so what was put back or entered again counts only by the difference; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "late_taken_minutes": {
                                                     "type": "integer",
-                                                    "description": "Minutes that were taken from entries of that time after the period had closed, also by moving; only in the figures of a draft, never in sealed ones"
+                                                    "description": "Minutes that were taken from entries of that time after the period had closed, also by moving; added up in the same way; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "late_known_from": {
                                                     "type": [
@@ -68469,7 +68469,7 @@
                                                 },
                                                 "late_entries": {
                                                     "type": "integer",
-                                                    "description": "Entries among them that were first entered after the period had closed (the start of the day after its last day in the time zone of the company), by the entry date of each entry: an entry merged or edited later keeps its first entry date, see late_added_minutes; only in the figures of a draft, never in sealed ones"
+                                                    "description": "Entries among them that were first entered after the period had closed (the start of the day after its last day in the time zone of the company), by the entry date of each entry: an entry merged or edited later keeps its first entry date, and one in the place of time that was taken away counts in late_added_minutes or late_taken_minutes instead; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "late_minutes": {
                                                     "type": "integer",
@@ -68477,11 +68477,11 @@
                                                 },
                                                 "late_added_minutes": {
                                                     "type": "integer",
-                                                    "description": "Minutes that came to entries of that time after the period had closed, also by moving; only in the figures of a draft, never in sealed ones"
+                                                    "description": "Minutes that came to entries of that time after the period had closed, also by moving; added up by person, day and work package, so what was put back or entered again counts only by the difference; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "late_taken_minutes": {
                                                     "type": "integer",
-                                                    "description": "Minutes that were taken from entries of that time after the period had closed, also by moving; only in the figures of a draft, never in sealed ones"
+                                                    "description": "Minutes that were taken from entries of that time after the period had closed, also by moving; added up in the same way; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "late_known_from": {
                                                     "type": [
@@ -68903,7 +68903,7 @@
                                                 },
                                                 "late_entries": {
                                                     "type": "integer",
-                                                    "description": "Entries among them that were first entered after the period had closed (the start of the day after its last day in the time zone of the company), by the entry date of each entry: an entry merged or edited later keeps its first entry date, see late_added_minutes; only in the figures of a draft, never in sealed ones"
+                                                    "description": "Entries among them that were first entered after the period had closed (the start of the day after its last day in the time zone of the company), by the entry date of each entry: an entry merged or edited later keeps its first entry date, and one in the place of time that was taken away counts in late_added_minutes or late_taken_minutes instead; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "late_minutes": {
                                                     "type": "integer",
@@ -68911,11 +68911,11 @@
                                                 },
                                                 "late_added_minutes": {
                                                     "type": "integer",
-                                                    "description": "Minutes that came to entries of that time after the period had closed, also by moving; only in the figures of a draft, never in sealed ones"
+                                                    "description": "Minutes that came to entries of that time after the period had closed, also by moving; added up by person, day and work package, so what was put back or entered again counts only by the difference; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "late_taken_minutes": {
                                                     "type": "integer",
-                                                    "description": "Minutes that were taken from entries of that time after the period had closed, also by moving; only in the figures of a draft, never in sealed ones"
+                                                    "description": "Minutes that were taken from entries of that time after the period had closed, also by moving; added up in the same way; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "late_known_from": {
                                                     "type": [
@@ -69544,7 +69544,7 @@
                                                 },
                                                 "late_entries": {
                                                     "type": "integer",
-                                                    "description": "Entries among them that were first entered after the period had closed (the start of the day after its last day in the time zone of the company), by the entry date of each entry: an entry merged or edited later keeps its first entry date, see late_added_minutes; only in the figures of a draft, never in sealed ones"
+                                                    "description": "Entries among them that were first entered after the period had closed (the start of the day after its last day in the time zone of the company), by the entry date of each entry: an entry merged or edited later keeps its first entry date, and one in the place of time that was taken away counts in late_added_minutes or late_taken_minutes instead; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "late_minutes": {
                                                     "type": "integer",
@@ -69552,11 +69552,11 @@
                                                 },
                                                 "late_added_minutes": {
                                                     "type": "integer",
-                                                    "description": "Minutes that came to entries of that time after the period had closed, also by moving; only in the figures of a draft, never in sealed ones"
+                                                    "description": "Minutes that came to entries of that time after the period had closed, also by moving; added up by person, day and work package, so what was put back or entered again counts only by the difference; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "late_taken_minutes": {
                                                     "type": "integer",
-                                                    "description": "Minutes that were taken from entries of that time after the period had closed, also by moving; only in the figures of a draft, never in sealed ones"
+                                                    "description": "Minutes that were taken from entries of that time after the period had closed, also by moving; added up in the same way; only in the figures of a draft, never in sealed ones"
                                                 },
                                                 "late_known_from": {
                                                     "type": [
