@@ -374,9 +374,9 @@ const now = (task: Task) =>
                 </p>
                 <ul class="mt-1 max-h-48 space-y-1 overflow-y-auto">
                     <li v-for="x in open" :key="x.id">
-                        <bdi class="me-2 text-muted-foreground">{{
-                            x.key
-                        }}</bdi><bdi>{{ x.title }}</bdi>
+                        <span class="me-2 text-muted-foreground"
+                            ><bdi>{{ x.key }}</bdi></span
+                        ><bdi>{{ x.title }}</bdi>
                     </li>
                 </ul>
             </div>

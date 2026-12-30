@@ -467,5 +467,6 @@
     "overview.no_goals": "No open goal. Write what the product is to reach.",
     "overview.no_initiatives": "Nothing stands under \"Now\" on the roadmap.",
     "overview.no_releases": "No release is planned.",
-    "overview.until": "until {day}"
+    "overview.until": "until {day}",
+    "progress.bare": "{n, plural, one {# task, not estimated yet} other {# tasks, none estimated yet}}"
 }

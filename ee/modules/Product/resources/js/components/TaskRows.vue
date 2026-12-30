@@ -91,7 +91,9 @@ const groups = computed(() => {
                             'text-muted-foreground line-through'
                         "
                         ><bdi class="text-muted-foreground">{{ task.key }}</bdi>
-                        <bdi class="ms-2">{{ task.title }}</bdi></Link
+                        <span class="ms-2"
+                            ><bdi>{{ task.title }}</bdi></span
+                        ></Link
                     >
                     <Badge v-if="task.level === 1" variant="secondary">{{
                         task.type

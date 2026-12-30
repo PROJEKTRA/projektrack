@@ -467,5 +467,6 @@
     "overview.no_goals": "هیچ هدف بازی نیست. بنویسید محصول باید به چه برسد.",
     "overview.no_initiatives": "در نقشه راه چیزی زیر «اکنون» نیست.",
     "overview.no_releases": "هیچ نسخه‌ای برنامه‌ریزی نشده است.",
-    "overview.until": "تا {day}"
+    "overview.until": "تا {day}",
+    "progress.bare": "{n, plural, one {# وظیفه، هنوز بدون برآورد} other {# وظیفه، هنوز بدون برآورد}}"
 }

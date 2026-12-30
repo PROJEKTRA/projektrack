@@ -467,5 +467,6 @@
     "overview.no_goals": "Nema otvorenog cilja. Napišite šta proizvod treba da postigne.",
     "overview.no_initiatives": "Na mapi puta nema ničega pod „Sada“.",
     "overview.no_releases": "Nijedno izdanje nije planirano.",
-    "overview.until": "do {day}"
+    "overview.until": "do {day}",
+    "progress.bare": "{n, plural, one {# zadatak, još bez procjene} few {# zadatka, još bez procjene} other {# zadataka, još bez procjene}}"
 }

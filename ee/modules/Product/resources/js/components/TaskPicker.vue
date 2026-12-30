@@ -90,7 +90,9 @@ onBeforeUnmount(() => clearTimeout(timer));
                 />
                 <span class="min-w-0 flex-1">
                     <bdi class="text-muted-foreground">{{ task.key }}</bdi>
-                    <bdi class="ms-2">{{ task.title }}</bdi>
+                    <span class="ms-2"
+                        ><bdi>{{ task.title }}</bdi></span
+                    >
                     <span class="block text-xs text-muted-foreground"
                         ><bdi>{{ task.project }}</bdi> · {{ task.status_name
                         }}<template v-if="note?.(task)">

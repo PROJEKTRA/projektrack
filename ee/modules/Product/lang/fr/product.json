@@ -467,5 +467,6 @@
     "overview.no_goals": "Aucun objectif ouvert. Écrivez ce que le produit doit atteindre.",
     "overview.no_initiatives": "Rien ne figure sous « Maintenant » sur la feuille de route.",
     "overview.no_releases": "Aucune version n’est prévue.",
-    "overview.until": "jusqu’au {day}"
+    "overview.until": "jusqu’au {day}",
+    "progress.bare": "{n, plural, one {# tâche, pas encore estimée} many {# tâches, pas encore estimées} other {# tâches, pas encore estimées}}"
 }

@@ -123,9 +123,9 @@ function giveBack(): void {
                             {{ formatPlain(r.was) }}
                         </td>
                         <td class="px-3 py-2">
-                            <bdi class="me-2 text-muted-foreground">{{
-                                r.key
-                            }}</bdi><bdi>{{ r.title }}</bdi>
+                            <span class="me-2 text-muted-foreground"
+                                ><bdi>{{ r.key }}</bdi></span
+                            ><bdi>{{ r.title }}</bdi>
                         </td>
                     </tr>
                 </tbody>

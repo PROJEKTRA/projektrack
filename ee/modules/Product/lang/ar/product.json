@@ -467,5 +467,6 @@
     "overview.no_goals": "لا هدف مفتوح. اكتب ما يجب أن يحققه المنتج.",
     "overview.no_initiatives": "لا شيء تحت «الآن» في خريطة الطريق.",
     "overview.no_releases": "لا إصدار مخططًا.",
-    "overview.until": "حتى {day}"
+    "overview.until": "حتى {day}",
+    "progress.bare": "{n, plural, zero {لا مهام مقدّرة} one {مهمة واحدة بلا تقدير بعد} two {مهمتان بلا تقدير بعد} few {# مهام بلا تقدير بعد} many {# مهمة بلا تقدير بعد} other {# مهمة بلا تقدير بعد}}"
 }

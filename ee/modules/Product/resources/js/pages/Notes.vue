@@ -298,7 +298,11 @@ router.on('success', () => {
             <InputError
                 :message="
                     (publishing.errors as Errors).texts ??
-                    (publishing.errors as Errors).partly
+                    ((publishing.errors as Errors).partly && missing.length
+                        ? $t('product:errors.notes_missing', {
+                              languages: missing.map(nameOf).join(', '),
+                          })
+                        : undefined)
                 "
             />
 

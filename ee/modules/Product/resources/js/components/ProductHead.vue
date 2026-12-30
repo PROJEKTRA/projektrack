@@ -32,9 +32,9 @@ defineProps<{
                 ></span>
                 <h1 class="min-w-0 text-3xl font-normal tracking-tight">
                     <bdi>{{ product.name }}</bdi>
-                    <bdi class="ms-2 text-base text-muted-foreground">{{
-                        product.key
-                    }}</bdi>
+                    <span class="ms-2 text-base text-muted-foreground"
+                        ><bdi>{{ product.key }}</bdi></span
+                    >
                 </h1>
                 <Badge v-if="product.state === 'closed'" variant="secondary"
                     ><Lock aria-hidden="true" />{{

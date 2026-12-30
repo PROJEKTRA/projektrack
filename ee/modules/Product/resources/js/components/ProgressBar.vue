@@ -16,13 +16,21 @@ const amount = (value: string) =>
     props.progress.unit === 'minutes'
         ? formatHours(Number(value))
         : formatDecimal(value);
+/** Tasks, and none of them has an estimate: 0 of 0 would say nothing. */
+const bare = computed(
+    () =>
+        props.progress.count > 0 &&
+        props.progress.missing === props.progress.count,
+);
 const text = computed(() =>
     props.progress.count === 0
         ? t('product:progress.none')
-        : t(`product:progress.${props.progress.unit}`, {
-              done: amount(props.progress.done),
-              all: amount(props.progress.all),
-          }),
+        : bare.value
+          ? t('product:progress.bare', { n: props.progress.count })
+          : t(`product:progress.${props.progress.unit}`, {
+                done: amount(props.progress.done),
+                all: amount(props.progress.all),
+            }),
 );
 </script>
 
@@ -44,7 +52,7 @@ const text = computed(() =>
                 :style="{ inlineSize: `${progress.percent}%` }"
             ></div>
         </div>
-        <p v-if="progress.missing" class="text-muted-foreground">
+        <p v-if="progress.missing && !bare" class="text-muted-foreground">
             <slot name="missing">{{
                 $t('product:progress.from', {
                     with: progress.count - progress.missing,

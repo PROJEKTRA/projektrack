@@ -467,5 +467,6 @@
     "overview.no_goals": "Kein offenes Ziel. Schreiben Sie, was das Produkt erreichen soll.",
     "overview.no_initiatives": "Auf der Roadmap steht nichts unter „Jetzt“.",
     "overview.no_releases": "Kein Release ist geplant.",
-    "overview.until": "bis {day}"
+    "overview.until": "bis {day}",
+    "progress.bare": "{n, plural, one {# Vorgang, noch nicht geschätzt} other {# Vorgänge, noch nicht geschätzt}}"
 }

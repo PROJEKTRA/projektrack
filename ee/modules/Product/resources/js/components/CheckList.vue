@@ -29,7 +29,7 @@ const hintId = useId();
             <label
                 v-for="o in options"
                 :key="o.id"
-                class="flex items-center gap-2 rounded px-1 text-sm pointer-coarse:py-1.5"
+                class="flex items-center gap-2 rounded px-1 text-sm pointer-coarse:min-h-10"
             >
                 <input
                     v-model="value"
