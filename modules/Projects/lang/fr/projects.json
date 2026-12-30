@@ -709,5 +709,9 @@
     "health_reason.unknown": "Non comptée, car il manque quelque chose : {rule}",
     "validation.attributes.amber": "orange",
     "validation.attributes.red": "rouge",
-    "health_rules.saved": "Les règles sont enregistrées."
+    "health_rules.saved": "Les règles sont enregistrées.",
+    "quota.ended": "Le contrat {contract} a pris fin le {day}. Il n’a plus d’heures.",
+    "quota.closed": "Le contrat {contract} est clos. Il n’a plus d’heures.",
+    "quota.not_started": "Le contrat {contract} commence le {day}. Il n’a pas d’heures avant.",
+    "quota.used": "{used} sur {planned} utilisées"
 }

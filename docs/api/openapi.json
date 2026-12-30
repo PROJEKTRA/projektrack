@@ -69902,9 +69902,39 @@
                                 "schema": {
                                     "type": "object",
                                     "required": [
-                                        "quotas"
+                                        "quotas",
+                                        "not_running"
                                     ],
                                     "properties": {
+                                        "not_running": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "Why the contract offers none of its hours today, whatever is left of them; null while it runs",
+                                            "required": [
+                                                "why",
+                                                "on"
+                                            ],
+                                            "properties": {
+                                                "why": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "ended",
+                                                        "closed",
+                                                        "not_started"
+                                                    ]
+                                                },
+                                                "on": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "format": "date",
+                                                    "description": "Its last or its first day"
+                                                }
+                                            }
+                                        },
                                         "quotas": {
                                             "type": "array",
                                             "items": {
@@ -70064,9 +70094,39 @@
                                 "schema": {
                                     "type": "object",
                                     "required": [
-                                        "quotas"
+                                        "quotas",
+                                        "not_running"
                                     ],
                                     "properties": {
+                                        "not_running": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "Why the contract offers none of its hours today, whatever is left of them; null while it runs",
+                                            "required": [
+                                                "why",
+                                                "on"
+                                            ],
+                                            "properties": {
+                                                "why": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "ended",
+                                                        "closed",
+                                                        "not_started"
+                                                    ]
+                                                },
+                                                "on": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "format": "date",
+                                                    "description": "Its last or its first day"
+                                                }
+                                            }
+                                        },
                                         "quotas": {
                                             "type": "array",
                                             "items": {

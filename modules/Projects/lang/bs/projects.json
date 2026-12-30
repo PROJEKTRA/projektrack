@@ -709,5 +709,9 @@
     "health_reason.unknown": "Ne računa se, jer nešto nedostaje: {rule}",
     "validation.attributes.amber": "žuto",
     "validation.attributes.red": "crveno",
-    "health_rules.saved": "Pravila su sačuvana."
+    "health_rules.saved": "Pravila su sačuvana.",
+    "quota.ended": "Ugovor {contract} je istekao {day}. Nema više sati.",
+    "quota.closed": "Ugovor {contract} je zatvoren. Nema više sati.",
+    "quota.not_started": "Ugovor {contract} počinje {day}. Prije toga nema sati.",
+    "quota.used": "Iskorišteno {used} od {planned}"
 }

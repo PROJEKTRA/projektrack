@@ -19,7 +19,7 @@ defineProps<{ hours: ContractUse }>();
     >
         <p v-if="hours.not_running">
             {{
-                $t(`servicedesk:contract_hours.${hours.not_running.why}`, {
+                $t(`projects:quota.${hours.not_running.why}`, {
                     contract: hours.contract,
                     day: hours.not_running.on
                         ? formatDay(hours.not_running.on)

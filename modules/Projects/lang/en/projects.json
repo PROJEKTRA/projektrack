@@ -709,5 +709,9 @@
     "health_reason.unknown": "Not counted, because something is missing: {rule}",
     "validation.attributes.amber": "amber",
     "validation.attributes.red": "red",
-    "health_rules.saved": "The rules are saved."
+    "health_rules.saved": "The rules are saved.",
+    "quota.ended": "The contract {contract} ended on {day}. It has no hours left.",
+    "quota.closed": "The contract {contract} is closed. It has no hours left.",
+    "quota.not_started": "The contract {contract} starts on {day}. It has no hours before.",
+    "quota.used": "{used} of {planned} used"
 }

@@ -28,7 +28,11 @@ class RoleQuotaController extends Controller
 
     private const array INPUT = ['type' => 'object', 'required' => ['quotas'], 'properties' => ['quotas' => ['type' => 'array', 'maxItems' => 50, 'items' => ['type' => 'object', 'required' => ['job_role_id', 'period', 'minutes'], 'properties' => self::QUOTA]]]];
 
-    private const array OUTPUT = ['type' => 'object', 'required' => ['quotas'], 'properties' => ['quotas' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['job_role_id', 'role', 'period', 'from', 'to', 'minutes', 'used_minutes', 'waiting_minutes', 'left_minutes', 'part'], 'properties' => self::QUOTA + [
+    private const array NOT_RUNNING = ['type' => ['object', 'null'], 'description' => 'Why the contract offers none of its hours today, whatever is left of them; null while it runs', 'required' => ['why', 'on'], 'properties' => [
+        'why' => ['type' => 'string', 'enum' => ['ended', 'closed', 'not_started']], 'on' => ['type' => ['string', 'null'], 'format' => 'date', 'description' => 'Its last or its first day'],
+    ]];
+
+    private const array OUTPUT = ['type' => 'object', 'required' => ['quotas', 'not_running'], 'properties' => ['not_running' => self::NOT_RUNNING, 'quotas' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['job_role_id', 'role', 'period', 'from', 'to', 'minutes', 'used_minutes', 'waiting_minutes', 'left_minutes', 'part'], 'properties' => self::QUOTA + [
         'role' => ['type' => 'string'],
         'from' => ['type' => ['string', 'null'], 'format' => 'date', 'description' => 'First day of the period of today; null for the whole contract'],
         'to' => ['type' => ['string', 'null'], 'format' => 'date'],
@@ -52,7 +56,7 @@ class RoleQuotaController extends Controller
     {
         $row = $this->contract($project, $contract);
 
-        return response()->json(['quotas' => $this->quotas->of([$row])[$row->id]]);
+        return response()->json(['quotas' => $this->quotas->of([$row])[$row->id], 'not_running' => $this->quotas->notRunning($row)]);
     }
 
     #[ApiOperation(summary: 'Set all hours planned in a contract; what is not named is removed. Needs projects.budget.view as well. Hours that changed warn again from the first percentage of the contract on.', scope: 'projects:write', permission: 'projects.contracts.manage,project', response: self::OUTPUT, request: self::INPUT, tag: 'projects', notFound: true)]

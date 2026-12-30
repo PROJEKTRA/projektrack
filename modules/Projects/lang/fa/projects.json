@@ -709,5 +709,9 @@
     "health_reason.unknown": "حساب نشد، چون چیزی کم است: {rule}",
     "validation.attributes.amber": "زرد",
     "validation.attributes.red": "قرمز",
-    "health_rules.saved": "قواعد ذخیره شد."
+    "health_rules.saved": "قواعد ذخیره شد.",
+    "quota.ended": "قرارداد {contract} در {day} پایان یافت. دیگر ساعتی ندارد.",
+    "quota.closed": "قرارداد {contract} بسته شده است. دیگر ساعتی ندارد.",
+    "quota.not_started": "قرارداد {contract} از {day} آغاز می‌شود. پیش از آن ساعتی ندارد.",
+    "quota.used": "{used} از {planned} مصرف شده"
 }

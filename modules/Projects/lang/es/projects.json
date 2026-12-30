@@ -709,5 +709,9 @@
     "health_reason.unknown": "No se cuenta, porque falta algo: {rule}",
     "validation.attributes.amber": "ámbar",
     "validation.attributes.red": "rojo",
-    "health_rules.saved": "Las reglas se han guardado."
+    "health_rules.saved": "Las reglas se han guardado.",
+    "quota.ended": "El contrato {contract} terminó el {day}. Ya no tiene horas.",
+    "quota.closed": "El contrato {contract} está cerrado. Ya no tiene horas.",
+    "quota.not_started": "El contrato {contract} empieza el {day}. Antes no tiene horas.",
+    "quota.used": "{used} de {planned} usadas"
 }

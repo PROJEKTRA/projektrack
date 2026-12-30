@@ -5,6 +5,7 @@
  * Proprietary. Not part of the Community Edition.
  */
 
+use App\Api\ApiTokens;
 use App\Models\ProjectRole;
 use App\Modules\TenantModules;
 use Modules\Projects\Domain\ProjectMember;
@@ -71,7 +72,18 @@ it('offers no hours of a contract that has ended, is closed or has not started, 
     $none = fn (string $why, ?string $on): array => ['contract' => 'Support 2027', 'not_running' => ['why' => $why, 'on' => $on], 'periods' => null, 'ask' => null];
     // It is 10 March: the last day still counts, the day after does not, and everybody on the request reads why.
     expect($says(['end_date' => '2027-03-10'], $this->amra)['periods'][0]['left_minutes'])->toBe(600)
-        ->and($says(['end_date' => '2027-03-09'], $this->amra))->toBe($none('ended', '2027-03-09'))
+        ->and($says(['end_date' => '2027-03-09'], $this->amra))->toBe($none('ended', '2027-03-09'));
+    // The page of the project and its API say the same, and keep what was used (F5).
+    $page = $this->get("/projects/{$this->project->id}")->inertiaProps('project.contracts.0');
+    expect($page['not_running'])->toBe(['why' => 'ended', 'on' => '2027-03-09'])->and($page['quotas'][0]['used_minutes'])->toBe(0);
+    app()->forgetScopedInstances();
+    $secret = app(ApiTokens::class)->create($this->amra, 'Script', ['projects:read'], 30)['secret'];
+    auth()->forgetGuards();
+    $this->getJson("/api/v1/projects/{$this->project->id}/contracts/{$this->contract->id}/quotas", ['Authorization' => "Bearer {$secret}"])->assertOk()
+        ->assertJsonPath('not_running', ['why' => 'ended', 'on' => '2027-03-09'])->assertJsonPath('quotas.0.used_minutes', 0);
+    auth()->forgetGuards();
+    expect($says(['end_date' => '2027-03-10'], $this->amra))->not->toBeNull()
+        ->and($this->get("/projects/{$this->project->id}")->inertiaProps('project.contracts.0.not_running'))->toBeNull()
         ->and($says(['end_date' => '2027-03-09'], $this->emir))->toBe($none('ended', '2027-03-09'))
         ->and($says(['status' => 'closed'], $this->amra))->toBe($none('closed', null))
         ->and($says(['start_date' => '2027-03-11'], $this->amra))->toBe($none('not_started', '2027-03-11'))

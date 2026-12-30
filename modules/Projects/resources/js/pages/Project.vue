@@ -27,7 +27,7 @@ import Heading from '@/components/Heading.vue';
 import SelectField from '@/components/SelectField.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { formatMoney, formatNumber } from '@/i18n/formats';
+import { formatDay, formatMoney, formatNumber } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { formatHours } from '@/lib/hours';
 import { useTouchDrag } from '@/lib/touch';
@@ -1278,6 +1278,20 @@ const contractValues = computed(() =>
                                 </dd>
                             </template>
                         </dl>
+                        <p
+                            v-if="c.quotas?.length && c.not_running"
+                            class="basis-full text-xs text-muted-foreground"
+                            data-test="contract-not-running"
+                        >
+                            {{
+                                $t(`projects:quota.${c.not_running.why}`, {
+                                    contract: c.number,
+                                    day: c.not_running.on
+                                        ? formatDay(c.not_running.on)
+                                        : '',
+                                })
+                            }}
+                        </p>
                         <dl
                             v-if="c.quotas?.length"
                             class="grid basis-full grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 text-xs text-muted-foreground"
@@ -1306,7 +1320,9 @@ const contractValues = computed(() =>
                                         $t(
                                             q.left_minutes < 0
                                                 ? 'projects:quota.over'
-                                                : 'projects:quota.left',
+                                                : c.not_running
+                                                  ? 'projects:quota.used'
+                                                  : 'projects:quota.left',
                                             {
                                                 used: hours(q.used_minutes),
                                                 planned: hours(q.minutes),
@@ -1327,9 +1343,11 @@ const contractValues = computed(() =>
                                             })
                                         }}</span
                                     >
-                                    <span v-if="q.part" class="block">{{
-                                        $t('projects:quota.part')
-                                    }}</span>
+                                    <span
+                                        v-if="q.part && !c.not_running"
+                                        class="block"
+                                        >{{ $t('projects:quota.part') }}</span
+                                    >
                                 </dd>
                             </template>
                         </dl>

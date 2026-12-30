@@ -709,5 +709,9 @@
     "health_reason.unknown": "لم تُحتسب لأن شيئا ينقص: {rule}",
     "validation.attributes.amber": "الأصفر",
     "validation.attributes.red": "الأحمر",
-    "health_rules.saved": "تم حفظ القواعد."
+    "health_rules.saved": "تم حفظ القواعد.",
+    "quota.ended": "انتهى العقد {contract} في {day}. لم تعد فيه ساعات.",
+    "quota.closed": "العقد {contract} مغلق. لم تعد فيه ساعات.",
+    "quota.not_started": "يبدأ العقد {contract} في {day}. لا ساعات فيه قبل ذلك.",
+    "quota.used": "استُخدم {used} من {planned}"
 }

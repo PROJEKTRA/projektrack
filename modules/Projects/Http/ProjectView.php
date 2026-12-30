@@ -161,7 +161,7 @@ final class ProjectView
                 'start_date' => $c->start_date?->toDateString(),
                 'end_date' => $c->end_date?->toDateString(),
                 'fields' => (object) ($custom['contract'][$c->id] ?? []),
-                ...(isset($quotas[$c->id]) ? ['quotas' => $quotas[$c->id]] : []),
+                ...(isset($quotas[$c->id]) ? ['quotas' => $quotas[$c->id], 'not_running' => app(RoleQuotas::class)->notRunning($c)] : []),
                 'totals' => $figures['contracts'][$c->id] ?? [],
                 'invoice_url' => $setUp[$c->id] ?? null,
                 'rates' => $inForce[$c->id] ?? null,

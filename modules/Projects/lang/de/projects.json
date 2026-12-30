@@ -709,5 +709,9 @@
     "health_reason.unknown": "Nicht gezählt, weil etwas fehlt: {rule}",
     "validation.attributes.amber": "gelb",
     "validation.attributes.red": "rot",
-    "health_rules.saved": "Die Regeln sind gespeichert."
+    "health_rules.saved": "Die Regeln sind gespeichert.",
+    "quota.ended": "Der Vertrag {contract} endete am {day}. Er hat keine Stunden mehr.",
+    "quota.closed": "Der Vertrag {contract} ist geschlossen. Er hat keine Stunden mehr.",
+    "quota.not_started": "Der Vertrag {contract} beginnt am {day}. Vorher hat er keine Stunden.",
+    "quota.used": "{used} von {planned} verbraucht"
 }
