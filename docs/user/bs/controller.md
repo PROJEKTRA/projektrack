@@ -438,3 +438,18 @@ Otvorite **Izvještaji kontrolinga** u meniju. Pregled služi za gledanje, a izv
 U tabeli su iznosi, sati i procenti brojevi s kojima možete dalje računati. Uz iznos je valuta u koloni pored, a sati su napisani dvaput: kao broj (1,50) i kao sati i minute (1:30). Svaka valuta ima svoj zbir. Polje koje nije poznato je **prazno**, nikada 0, a red ispod tabele kaže koliko ih ima. Kolona koje ne smijete vidjeti nema u datoteci. Svaka datoteka se bilježi u dnevnik s vašim imenom, izvještajem i periodom.
 
 Primjer: Demo d.o.o. je u prvom tromjesečju donio 10.000,00 BAM i koštao 4.460,00 BAM, pa u marži piše 5.540,00 i pored toga BAM.
+
+<!-- help: Controlling::Schedules -->
+## Izvještaji e-poštom
+
+Izvještaj može dolaziti sam, na primjer sati prošle sedmice svakog ponedjeljka u 7:00.
+
+1. Otvorite **Izvještaji**, izaberite **Slanje e-poštom**, pa **Novi raspored**.
+2. Izaberite izvještaj, period, kada se šalje i ko ga dobija. **Trećeg radnog dana u mjesecu** računa ponedjeljak do petka bez praznika, pa su i kasni unosi uključeni. Vrijeme je vrijeme firme.
+3. Sačuvajte. Spisak pokazuje sljedeće vrijeme, posljednje slanje i koliko osoba sada ne dobija ništa jer nema pravo.
+
+**Ko šta dobija:** svako dobija svoj izvještaj, napravljen u tom trenutku s njegovim pravima. Isti raspored zato Amri može donijeti 40 projekata, a Selmi tri. Ko je izgubio pravo, ne dobija ništa i to mu se ne kaže. Mogu se izabrati samo računi firme; izvještaj za klijenta šaljete sami.
+
+**Šta je u e-pošti:** sati po projektima i vrijednost rada po mjesecima dolaze kao datoteka. **Marža po klijentima** i **Iskorištenost po mjesecima** dolaze samo kao link jer govore o troškovima i ljudima. U tekstu e-pošte nikada nema iznosa.
+
+Ako server u to vrijeme nije radio, stiže jedna poruka, za dan za koji je bila predviđena. Ako vlasnik rasporeda ode iz firme, više se ništa ne šalje: onaj ko upravlja postavkama dobija obavijest pa raspored preuzme ili ukloni. Za slanje drugima potrebno je pravo **Dijeliti preglede i izvještaje**; sebi smijete slati i bez njega.

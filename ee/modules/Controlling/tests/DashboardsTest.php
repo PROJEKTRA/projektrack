@@ -188,7 +188,7 @@ it('hides the utilization of a team of too few people, and has no card of it in 
 it('goes with the name of its owner and is in the export of the person', function () {
     boSave([boCard('approved_minutes')]);
     $records = collect(app()->tagged(PersonalRecords::TAG))->first(fn ($r): bool => $r instanceof PersonalDashboards);
-    expect($records->export($this->site->lejla))->toBe(['dashboards' => [['name' => 'Monday', 'cards' => ['approved_minutes']]]]);
+    expect($records->export($this->site->lejla))->toBe(['dashboards' => [['name' => 'Monday', 'cards' => ['approved_minutes']]], 'report_mails' => []]);
     $records->forget($this->site->lejla, 'Former employee 1');
     expect(OwnDashboard::query()->count())->toBe(0);
 });

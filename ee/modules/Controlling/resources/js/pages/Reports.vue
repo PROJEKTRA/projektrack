@@ -3,10 +3,11 @@
     Proprietary. Not part of the Community Edition.
 -->
 <script setup lang="ts">
-import { Head, router, usePage } from '@inertiajs/vue3';
-import { Download } from '@lucide/vue';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Download, Mail } from '@lucide/vue';
 import { computed, reactive, watch } from 'vue';
 import ReportController from '@/actions/Modules/Controlling/Http/ReportController';
+import ScheduleController from '@/actions/Modules/Controlling/Http/ScheduleController';
 import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
 import ScrollCue from '@/components/ScrollCue.vue';
@@ -127,10 +128,20 @@ function cell(line: Line, i: number): string {
     <Head :title="$t('controlling:reports.title')" />
 
     <div class="space-y-6 px-4 py-6">
-        <Heading
-            :title="$t('controlling:reports.title')"
-            :description="$t('controlling:reports.help')"
-        />
+        <div class="flex flex-wrap items-start justify-between gap-3">
+            <Heading
+                class="max-w-3xl"
+                :title="$t('controlling:reports.title')"
+                :description="$t('controlling:reports.help')"
+            />
+            <Button as-child variant="outline" data-test="by-mail"
+                ><Link :href="ScheduleController.index()"
+                    ><Mail aria-hidden="true" />{{
+                        $t('controlling:reports.by_mail')
+                    }}</Link
+                ></Button
+            >
+        </div>
         <EmptyState
             v-if="reports.length === 0"
             :title="$t('controlling:reports.none')"

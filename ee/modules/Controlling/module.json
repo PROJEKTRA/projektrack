@@ -30,5 +30,15 @@
             "scope": "controlling:write",
             "label_string": "controlling:scopes.write"
         }
+    ],
+    "notifications": [
+        {
+            "type": "controlling.report",
+            "label_string": "controlling:schedule.notice_report"
+        },
+        {
+            "type": "controlling.schedule_stopped",
+            "label_string": "controlling:schedule.notice_stopped"
+        }
     ]
 }

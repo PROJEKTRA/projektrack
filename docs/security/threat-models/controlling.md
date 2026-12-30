@@ -9,7 +9,7 @@
 | Authors | backend-engineer |
 | Independent reviewer | security-engineer (pending) |
 | Status | Open: review |
-| Related ADRs and stories | ADR-0002, ADR-0003, S-1918, S-2048, S-2049, S-1922 |
+| Related ADRs and stories | ADR-0002, ADR-0003, S-1918, S-2048, S-2049, S-1922, S-1924 |
 
 Rules: synthetic examples only; every threat has an owner, a mitigation and a test or review gate that verifies it. Open high risks block the milestone.
 
@@ -38,6 +38,7 @@ Rules: synthetic examples only; every threat has an owner, a mitigation and a te
 | who a dashboard is shared with | Low | the same address, to look at only; `/controlling/dashboards/shared` |
 | `controlling.share` | Medium | `/controlling/dashboards/{dashboard}/shares`, own ones only |
 | `core.settings.manage` | High | `/controlling/dashboards/left/{dashboard}`, only shared ones whose owner has left |
+| `controlling.view`, own only | Medium | `/controlling/schedules`; `controlling.share` for other receivers |
 | `controlling.view` in one project at least | Medium | `/controlling/reports` and its files, `/api/v1/controlling/reports`; every column by the list of figures |
 
 ## 3. Threats
@@ -51,6 +52,9 @@ Rules: synthetic examples only; every threat has an owner, a mitigation and a te
 | I-08 | Information disclosure | Somebody learns figures of the owner from a shared dashboard, or that a card is missing. | 2 | 3 | 6 | Only cards and filters are shared. Everything is counted for who looks; a card they may not see, a filter on a project they may not open and a table of people are left out without a word. Without any visible card the dashboard is not offered and is 404. | "shows the same page with other numbers, and only its owner learns that somebody sees less", "has no card of people for who may not see the figures of others", "is not offered to who may see no card of it" in SharesTest | backend-engineer | Open: review |
 | I-09 | Information disclosure | A dashboard reaches a customer, a service account, another company or somebody who left. | 1 | 3 | 3 | Only active accounts of the company can be chosen, and this is asked again at every look; there is no link. | "goes to nobody outside" and "ends at once" in SharesTest | backend-engineer | Open: review |
 | I-10 | Information disclosure | The owner works out the rights of colleagues from the count of who sees less. | 2 | 1 | 2 | The count is wanted by the owner of the product and says no name; with one person chosen it does tell about that one. The right to share is needed. | review | backend-engineer | Accepted by the story |
+| I-11 | Information disclosure | A report by mail holds more than its receiver may see, or still comes after a right, the account or the owner has gone. | 2 | 4 | 8 | One encrypted job for each receiver holds only ids; the report is made there, with the rights of the receiver at that moment. Asked again: account active, still on the schedule, right to the report, owner still there. An owner without the right to share only gets the own mail. | "sends each one an own report on Monday at seven, made with the own rights", "goes to others only with the right to share", "stops when its owner has left" in SchedulesTest | backend-engineer | Open: review |
+| I-12 | Information disclosure | Margin, cost or figures of people lie in a mailbox. | 2 | 4 | 8 | These reports are never attached; the mail has a link behind the sign-in. No amount in subject or text. No address can be typed, only accounts of the company chosen. | "puts no margin, no person and no amount into a mail" in SchedulesTest | backend-engineer | Open: review |
+| D-04 | Denial of service | A schedule mails without end, or everything at once after a standstill or a restore. | 2 | 2 | 4 | At most 20 schedules of a person and 50 receivers, one time a week at the most often; one row for a person and a time is unique; what was missed goes out once; after a restore nothing old is sent. | "makes up for a time the server slept through", "sends none without a license or after a restore" in SchedulesTest | backend-engineer | Open: review |
 | T-01 | Tampering | A name such as `=1+1` runs as a formula in the spreadsheet of who opens it. | 2 | 3 | 6 | Every text is written as text; the workbook has no formula at all. | "writes a name that looks like a formula as text" in ReportsTest | backend-engineer | Open: review |
 | I-07 | Information disclosure | A file holds more than the page, or can be fetched by somebody else with its address. | 2 | 3 | 6 | No file is kept. The address makes it anew for who asks, with their rights at that moment; a figure they may not see has no column, a report without its own figure is 404. Each file is in the audit log. | "has no column of what the person may not see, and is not there for who may see none of it or for another company" in ReportsTest | backend-engineer | Open: review |
 | D-03 | Denial of service | A dashboard with many large cards, opened again and again. | 2 | 2 | 4 | At most 12 cards; cards with the same rows and period are asked together; one request at a time for each person, the same lock as the list of figures; the limits of that list hold and a card that is too large says so. | "leaves the other cards when the module of one is switched off or its figure fails" and "refuses a thirteenth card" in DashboardsTest | backend-engineer | Open: review |

@@ -7,6 +7,7 @@
 
 namespace Modules\Controlling\Domain;
 
+use App\Authorization\Permissions;
 use App\Figures\FigureList;
 use App\Models\User;
 use App\Support\NumberTable;
@@ -42,7 +43,7 @@ final readonly class Reports
         'income_by_month' => ['month', 'value_of_time', ['value_of_time', 'income'], ['project', 'customer']],
     ];
 
-    public function __construct(private FigureList $figures, private Cards $cards, private TeamUtilization $teams, private TenantContext $tenant) {}
+    public function __construct(private FigureList $figures, private Cards $cards, private TeamUtilization $teams, private Permissions $permissions, private TenantContext $tenant) {}
 
     /** @return list<Report> those the person may open */
     public function for(User $user): array
@@ -65,18 +66,28 @@ final readonly class Reports
         return now($this->tenant->current()->timezone)->toDateString();
     }
 
+    /** Whether the person may open this report now, for a mail that comes without being asked for (S-1924). */
+    public function mayOpen(User $user, string $key, ?string $of): bool
+    {
+        return in_array('controlling.view', $this->permissions->anywhere($user), true) && $this->find($key, $user, $of) !== null;
+    }
+
+    /** @return array{0: Report, 1: string|null}|null the report and the name of what it is narrowed to; null for anything the person may not see */
+    private function find(string $key, User $user, ?string $of): ?array
+    {
+        $report = array_find($this->for($user), fn (array $r): bool => $r['key'] === $key);
+        $name = $of === null ? null : ($this->cards->names([$of], $user)[$of] ?? null);
+
+        return $report === null || ($of !== null && ($name === null || ! in_array(explode(':', $of)[0], $report['of'], true))) ? null : [$report, $name];
+    }
+
     /**
      * @param  string|null  $of  only this one, "customer:<id>" or "project:<id>"
      * @return Table
      */
     public function table(string $key, User $user, string $from, string $to, ?string $of = null): array
     {
-        $report = array_find($this->for($user), fn (array $r): bool => $r['key'] === $key);
-        $name = $of === null ? null : ($this->cards->names([$of], $user)[$of] ?? null);
-        // Not there, and not that there is something the person may not see.
-        if ($report === null || ($of !== null && ($name === null || ! in_array(explode(':', $of)[0], $report['of'], true)))) {
-            throw new ModelNotFoundException;
-        }
+        [$report, $name] = $this->find($key, $user, $of) ?? throw new ModelNotFoundException;
         $choices = $this->cards->choices($user);
         $found = $key === 'utilization_by_month' && isset($choices[Cards::TEAMS]) ? $this->ofTeams($user, $from, $to) : $this->ofFigures($key, $choices, $user, $from, $to, $of);
 

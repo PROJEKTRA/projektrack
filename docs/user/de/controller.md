@@ -440,3 +440,18 @@ Wer eine Übersicht erhält, findet sie unter **Mit Ihnen geteilt** auf der Star
 In der Tabelle sind Beträge, Stunden und Prozente Zahlen, mit denen Sie weiterrechnen können. Ein Betrag hat seine Währung in der Spalte daneben, Stunden stehen zweimal da: als Zahl (1,50) und als Stunden und Minuten (1:30). Jede Währung hat ihre eigene Summe. Ein Feld, das nicht bekannt ist, ist **leer**, nie 0, und eine Zeile unter der Tabelle sagt, wie viele es sind. Spalten, die Sie nicht sehen dürfen, fehlen in der Datei. Jede Datei wird mit Ihrem Namen, dem Bericht und dem Zeitraum im Protokoll festgehalten.
 
 Beispiel: Demo d.o.o. hat im ersten Quartal 10.000,00 BAM gebracht und 4.460,00 BAM gekostet, also steht in der Marge 5.540,00 und daneben BAM.
+
+<!-- help: Controlling::Schedules -->
+## Berichte per E-Mail
+
+Ein Bericht kann von selbst kommen, zum Beispiel die Stunden der letzten Woche jeden Montag um 7:00.
+
+1. Öffnen Sie **Berichte**, wählen Sie **Per E-Mail senden** und dann **Neuer Zeitplan**.
+2. Wählen Sie den Bericht, den Zeitraum, wann er kommt und wer ihn erhält. **Am dritten Arbeitstag des Monats** zählt Montag bis Freitag ohne Feiertage, damit späte Einträge dabei sind. Es gilt die Zeit der Firma.
+3. Speichern Sie. Die Liste zeigt das nächste Mal, das letzte Mal und wie viele zurzeit nichts erhalten, weil das Recht fehlt.
+
+**Wer was erhält:** Jeder erhält einen eigenen Bericht, in diesem Moment mit den eigenen Rechten erstellt. Derselbe Zeitplan kann Amra also 40 Projekte bringen und Selma drei. Wer das Recht verloren hat, erhält nichts und erfährt es nicht. Wählbar sind nur Konten der Firma; einen Bericht für einen Kunden senden Sie selbst.
+
+**Was in der E-Mail ist:** Stunden nach Projekten und Wert der Arbeit nach Monaten kommen als Datei. **Marge nach Kunden** und **Auslastung nach Monaten** kommen nur als Link, weil es um Kosten und Personen geht. Im Text der E-Mail steht nie ein Betrag.
+
+War der Server zu dieser Zeit aus, folgt eine E-Mail, für den Tag, für den sie gedacht war. Verlässt der Besitzer eines Zeitplans die Firma, wird nichts mehr gesendet: Wer die Einstellungen verwaltet, wird benachrichtigt und übernimmt oder entfernt ihn. Für andere brauchen Sie das Recht **Übersichten und Berichte teilen**; an sich selbst dürfen Sie ohne es senden.

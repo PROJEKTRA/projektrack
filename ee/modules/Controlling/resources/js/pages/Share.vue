@@ -4,14 +4,13 @@
 -->
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
 import DashboardController from '@/actions/Modules/Controlling/Http/DashboardController';
 import ShareController from '@/actions/Modules/Controlling/Http/ShareController';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { t } from '@/i18n/strings';
+import PeoplePicker from '../components/PeoplePicker.vue';
 
 /** Sharing an own dashboard (S-1922): its cards and filters, never a number. */
 const props = defineProps<{
@@ -46,18 +45,6 @@ const form = useForm({
     departments: [...props.with.departments],
     people: [...props.with.people],
 });
-
-const search = ref('');
-// Those chosen stay in sight, whatever is searched for.
-const found = computed(() =>
-    props.people.filter(
-        (one) =>
-            form.people.includes(one.id) ||
-            one.name
-                .toLocaleLowerCase()
-                .includes(search.value.trim().toLocaleLowerCase()),
-    ),
-);
 
 function save(): void {
     form.submit(ShareController.update(props.dashboard.id), {
@@ -109,36 +96,14 @@ function end(): void {
                     >
                     <InputError :message="form.errors.departments" />
                 </fieldset>
-                <fieldset class="space-y-1">
-                    <legend class="mb-1 text-sm font-medium">
-                        {{ $t('controlling:share.people') }}
-                    </legend>
-                    <Input
-                        v-model="search"
-                        type="search"
-                        class="max-w-80"
-                        :aria-label="$t('controlling:share.search')"
-                        :placeholder="$t('controlling:share.search')"
-                        data-test="search"
+                <div>
+                    <PeoplePicker
+                        v-model="form.people"
+                        :legend="$t('controlling:share.people')"
+                        :people="people"
                     />
-                    <div
-                        class="max-h-72 overflow-y-auto rounded-md border px-3 py-2"
-                    >
-                        <label
-                            v-for="one in found"
-                            :key="one.id"
-                            class="flex items-center gap-2 py-0.5 text-sm pointer-coarse:min-h-10"
-                            data-test="person"
-                            ><input
-                                v-model="form.people"
-                                type="checkbox"
-                                class="size-4"
-                                :value="one.id"
-                            /><bdi>{{ one.name }}</bdi></label
-                        >
-                    </div>
                     <InputError :message="form.errors.people" />
-                </fieldset>
+                </div>
             </template>
             <div class="flex flex-wrap gap-2">
                 <Button

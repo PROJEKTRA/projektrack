@@ -1101,6 +1101,9 @@ erDiagram
 | utilization_targets | Unique `(tenant_id, scope)`; `scope` is the id of a department or `company`. `percent` is the target of the share of hours for customers, 1 to 100; no row means no target (S-2036). | 0.34 |
 | controlling_dashboards | Dashboards a person put together: `owner_id`, `name`, `cards` as JSON (id, figure, form, size, rows, filter, period). No value is kept: every card is counted for who looks. Checked against the list of figures on saving and again on reading (S-2048). | 0.34 |
 | controlling_dashboard_uses | Unique `(tenant_id, user_id, dashboard_id)`; the dashboards a person has beside the start page, `first` opens in place of it. Goes with the dashboard and the person (S-2048). | 0.34 |
+| controlling_schedules | A report by mail at fixed times (S-1924): report, filter, period, file, when. `at_time` is the time of the company, `next_at` UTC and null while it stands still. No figure. | 0.34 |
+| controlling_schedule_people | Who gets it; unique per schedule and person. Only accounts of the company. | 0.34 |
+| controlling_deliveries | One report for one person at one time: unique `(tenant_id, schedule_id, user_id, due_at)`, status `queued`, `sent`, `empty`, `left_out`, `failed`; kept 90 days. | 0.34 |
 | controlling_dashboard_shares | Who may look at a dashboard besides its owner: `user_id`, `department_id`, or neither for everybody of the company. Asked at every look; goes with the dashboard, the person and the department (S-1922). | 0.34 |
 | service_categories | Unique `(tenant_id, key)`; a row only once the company changed the list, what ships is in the code. `rate_class` goes to the invoice lines made from time. | 0.27 |
 | contract_role_quotas | Unique `(tenant_id, contract_id, job_role_id, period)`; `period` = month, quarter, term. `told` = first day of a period to the highest percentage told for it. The job role is kept while a row names it (S-1841). | 0.28 |

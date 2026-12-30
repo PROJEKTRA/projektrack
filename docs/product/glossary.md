@@ -183,6 +183,8 @@ The glossary fixes product terms in English (string source language), Bosnian (d
 | Estimate at completion (EAC) | Procjena troškova po završetku (EAC) | Prognostizierte Gesamtkosten (EAC) | Forecast of total cost when the work is finished. | `controlling` |
 | Start page | Početna strana | Startseite | The page after sign-in, the same for everybody: what waits for a person today. | `core` |
 | Dashboard | Pregled | Übersicht | A page of a person beside the start page, put together from cards with figures; for looking. | `controlling` |
+| Shared dashboard | Podijeljen pregled | Geteilte Übersicht | The layout of a dashboard for colleagues; each one sees the figures of the own rights. Never a number, never outside the company. | `controlling` |
+| Schedule (report by mail) | Raspored (izvještaj e-poštom) | Zeitplan (Bericht per E-Mail) | When a report comes by mail and to whom; made for each receiver with the own rights of that moment. Not a rule of the automation. | `controlling` |
 | Report (controlling) | Izvještaj kontrolinga | Controlling-Bericht | A fixed table of figures to take along as spreadsheet or PDF. Not the service report, which goes to a customer. | `controlling` |
 | Roadmap | Plan razvoja proizvoda | Roadmap | Time-based or Now / Next / Later view of goals, initiatives and releases. | `roadmap` |
 | Release | Izdanje verzije | Release | A dated version with scope and release notes. | `roadmap` |

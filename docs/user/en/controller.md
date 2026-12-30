@@ -438,3 +438,18 @@ Open **Reports** in the menu. A dashboard is for looking, a report is for taking
 In the spreadsheet amounts, hours and percentages are numbers you can go on counting with. An amount has its currency in the column beside it, hours are written twice: as a number (1.50) and as hours and minutes (1:30). Each currency has its own total. A cell that is not known is **empty**, never 0, and a line below the table says how many there are. Columns you may not see are not in the file. Every file is written to the audit log with your name, the report and the period.
 
 Example: Demo d.o.o. brought 10,000.00 BAM in the first quarter and cost 4,460.00 BAM, so the margin says 5,540.00 and beside it BAM.
+
+<!-- help: Controlling::Schedules -->
+## Reports by mail
+
+A report can come by itself, for example the hours of last week every Monday at 7:00.
+
+1. Open **Reports** and select **Send by mail**, then **New schedule**.
+2. Choose the report, its period, when it goes out and who gets it. **On the third working day of the month** counts Monday to Friday without public holidays, so late entries are in. Times are those of the company.
+3. Save. The list shows the next time, the last one, and how many people get nothing now because the right is missing.
+
+**Who gets what:** each person gets an own report, made at that moment with their own rights. The same schedule can therefore bring Amra 40 projects and Selma three. Who has lost the right gets nothing and is not told. Only accounts of the company can be chosen; a report for a customer you send yourself.
+
+**What is in the mail:** hours by project and value of the work by month come as a file. **Margin by customer** and **Utilization by month** come only as a link, as they are about cost and people. The text of the mail never holds an amount.
+
+If the server was off at that time, one mail follows, for the day it was meant for. If the owner of a schedule leaves the company, nothing more is sent: who manages the settings is told and takes it over or removes it. You need **Share dashboards and reports** to send to others; to yourself you may send without it.
