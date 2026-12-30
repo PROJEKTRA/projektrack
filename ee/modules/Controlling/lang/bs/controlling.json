@@ -156,6 +156,7 @@
     "schedule.still": "Stoji. Otvorite ga i sačuvajte da ponovo krene.",
     "schedule.left_out": "{count, plural, one {# od njih sada ne dobija ništa jer nema pravo na ovaj izvještaj. To mu se ne kaže.} few {# od njih sada ne dobijaju ništa jer nemaju pravo na ovaj izvještaj. To im se ne kaže.} other {# od njih sada ne dobija ništa jer nemaju pravo na ovaj izvještaj. To im se ne kaže.}}",
     "schedule.last": "Posljednji put: {at}, poslano: {sent}, neuspjelo: {failed}",
+    "schedule.last_in_app": "{count, plural, one {# osoba je dobila samo obavijest u programu, jer je e-pošta isključena.} few {# osobe su dobile samo obavijest u programu, jer je e-pošta isključena.} other {# osoba je dobilo samo obavijest u programu, jer je e-pošta isključena.}}",
     "schedule.remove_ask": "Po ovom rasporedu se više ne šalju izvještaji. Već poslani ostaju gdje jesu.",
     "schedule.left_help": "Po ovim rasporedima se ništa ne šalje jer vlasnik više nije u firmi. Preuzmite ih da se nastavi ili ih uklonite.",
     "schedule.no_report": "Ovog izvještaja za vas nema. Izaberite drugi.",

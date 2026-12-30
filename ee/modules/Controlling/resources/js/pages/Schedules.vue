@@ -41,7 +41,12 @@ type Schedule = {
     people: string[];
     next_at: string | null;
     left_out: number;
-    last: { due_at: string; sent: number; failed: number } | null;
+    last: {
+        due_at: string;
+        sent: number;
+        in_app: number;
+        failed: number;
+    } | null;
 };
 
 const props = defineProps<{
@@ -229,6 +234,11 @@ const when = (one: Schedule) =>
                                 failed: one.last.failed,
                             })
                         }}
+                        <template v-if="one.last.in_app">{{
+                            $t('controlling:schedule.last_in_app', {
+                                count: one.last.in_app,
+                            })
+                        }}</template>
                     </p>
                 </div>
                 <Button

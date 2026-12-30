@@ -932,5 +932,6 @@
     "errors.agreed_time": "{hours} odobrenih sati u ovom periodu je na ugovorima s dogovorenom cijenom. Oni se ne fakturišu po satu: napravite fakturu za dogovorenu cijenu.",
     "errors.report_agreed": "Ovaj izvještaj sadrži {hours} odobrenih sati na ugovoru s dogovorenom cijenom ({contracts}). Oni se ne fakturišu po satu, jer bi klijent platio dvaput. Za dogovorenu cijenu napravite fakturu. Za rad koji se fakturiše po satu napravite izvještaj samo za njegov ugovor ili radni paket i iz njega nacrt fakture.",
     "warning.agreed_time": "{hours} odobrenih sati ovog perioda nije na ovom nacrtu jer njihov ugovor ima dogovorenu cijenu.",
+    "warning.agreed_time_held": "{hours} sati na ovom nacrtu je na ugovoru s dogovorenom cijenom. Ako ga izdate, klijent će ih platiti dvaput kada se fakturiše dogovorena cijena. Odbacite ovaj nacrt i napravite novi.",
     "warning.correction_credited": "Ovaj nacrt umanjuje sate ispravljene nakon fakture, a ta faktura već ima knjižno odobrenje. Provjerite da se isto ne vraća dvaput."
 }

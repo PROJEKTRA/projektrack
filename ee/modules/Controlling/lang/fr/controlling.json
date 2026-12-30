@@ -156,6 +156,7 @@
     "schedule.still": "À l'arrêt. Ouvrez-le et enregistrez-le pour le relancer.",
     "schedule.left_out": "{count, plural, one {# d'entre elles ne reçoit rien maintenant, car le droit à ce rapport manque. Elle n'en est pas informée.} many {# d'entre elles ne reçoivent rien maintenant, car le droit à ce rapport manque. Elles n'en sont pas informées.} other {# d'entre elles ne reçoivent rien maintenant, car le droit à ce rapport manque. Elles n'en sont pas informées.}}",
     "schedule.last": "Dernier envoi : {at}, envoyés : {sent}, échoués : {failed}",
+    "schedule.last_in_app": "{count, plural, one {# personne n'a reçu que l'avis dans le programme, car les e-mails sont désactivés.} many {# personnes n'ont reçu que l'avis dans le programme, car les e-mails sont désactivés.} other {# personnes n'ont reçu que l'avis dans le programme, car les e-mails sont désactivés.}}",
     "schedule.remove_ask": "Ce calendrier n'envoie plus de rapports. Ceux déjà envoyés restent où ils sont.",
     "schedule.left_help": "Ceux-ci n'envoient rien, car leur propriétaire est parti. Reprenez-en un pour continuer ou supprimez-le.",
     "schedule.no_report": "Ce rapport n'existe pas pour vous. Choisissez-en un autre.",

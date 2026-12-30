@@ -923,5 +923,6 @@
     "errors.agreed_time": "{hours} heures approuvées de cette période sont sur des contrats à prix convenu. Elles ne sont pas facturées à l'heure : rédigez une facture pour le prix convenu.",
     "errors.report_agreed": "Ce rapport contient {hours} heures approuvées sur un contrat à prix convenu ({contracts}). Elles ne sont pas facturées à l'heure, sinon le client paierait deux fois. Rédigez une facture pour le prix convenu. Pour le travail facturé à l'heure, créez un rapport limité à son contrat ou à son lot de travaux, puis le brouillon de facture à partir de celui-ci.",
     "warning.agreed_time": "{hours} heures approuvées de cette période ne sont pas sur ce brouillon, car leur contrat a un prix convenu.",
+    "warning.agreed_time_held": "{hours} heures de ce brouillon sont sur un contrat à prix convenu. Si vous l'émettez, le client les paiera deux fois lorsque le prix convenu sera facturé. Supprimez ce brouillon et créez-en un nouveau.",
     "warning.correction_credited": "Ce brouillon déduit des heures corrigées après leur facture, et cette facture a un avoir. Vérifiez que la même chose n'est pas rendue deux fois."
 }

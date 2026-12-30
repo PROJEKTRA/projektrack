@@ -923,5 +923,6 @@
     "errors.agreed_time": "{hours} horas aprobadas de este periodo están en contratos con precio acordado. No se facturan por horas: haga una factura por el precio acordado.",
     "errors.report_agreed": "Este informe contiene {hours} horas aprobadas en un contrato con precio acordado ({contracts}). No se facturan por horas, porque el cliente pagaría dos veces. Haga una factura por el precio acordado. Para el trabajo que se factura por horas, haga un informe solo de su contrato o paquete de trabajo y cree el borrador de factura a partir de él.",
     "warning.agreed_time": "{hours} horas aprobadas de este periodo no están en este borrador, porque su contrato tiene un precio acordado.",
+    "warning.agreed_time_held": "{hours} horas de este borrador están en un contrato con precio acordado. Si lo emite, el cliente las pagará dos veces cuando se facture el precio acordado. Descarte este borrador y cree uno nuevo.",
     "warning.correction_credited": "Este borrador descuenta horas corregidas después de su factura, y esa factura tiene un abono. Compruebe que no se devuelva dos veces lo mismo."
 }

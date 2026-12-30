@@ -3138,6 +3138,25 @@ it('leaves hours of an agreed price out of a draft from time and says how many (
     expect(fn () => app(Invoices::class)->draftFromTime($project->id, '2026-10-05', '2026-10-05', $this->controller))->toThrow(ValidationException::class, '0:20');
 });
 
+it('warns when a draft already holds hours of an agreed price (S-1920)', function () {
+    [$project] = billedProject();
+    $contract = Contract::query()->create(['project_id' => $project->id, 'number' => 'T-1', 'contract_type' => 'time_and_material', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0]);
+    TimeEntry::query()->whereDate('work_date', '2026-10-05')->update(['contract_id' => $contract->id]);
+    $draft = app(Invoices::class)->draftFromTime($project->id, '2026-10-01', '2026-10-31', $this->controller);
+    $warnings = fn (): array => $this->actingAs($this->controller)->get("/invoices/{$draft->id}")->inertiaProps('invoice.warnings');
+    $text = __('invoices:warning.agreed_time_held', ['hours' => '0:20'], 'en');
+    expect($warnings())->not->toContain($text);
+
+    // The contract is corrected after the draft, or the draft is from a version that did not ask.
+    $contract->update(['contract_type' => 'fixed_price']);
+    expect($warnings())->toContain($text)->not->toContain(__('invoices:warning.agreed_time', ['hours' => '0:20'], 'en'));
+    app(RoleManager::class)->grant(Role::query()->where('key', 'controller')->firstOrFail(), ['core.api_tokens.manage']);
+    app()->forgetScopedInstances();
+    app('auth')->forgetGuards();
+    $secret = app(ApiTokens::class)->create($this->controller, 'r', ['invoices:read'], 30)['secret'];
+    expect($this->withToken($secret)->getJson("/api/v1/invoices/{$draft->id}/preview")->assertOk()->json('warnings'))->toContain('agreed_time_held');
+});
+
 it('refuses a draft from a report with hours of an agreed price, and drafts the one of the hourly contract (S-1920)', function () {
     Storage::fake('local');
     [$project, $fixed, $hourly] = reportProject();

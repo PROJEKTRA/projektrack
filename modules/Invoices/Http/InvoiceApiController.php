@@ -199,7 +199,7 @@ class InvoiceApiController extends Controller
         return response()->json([
             'problems' => $preview['problems'],
             'problem_details' => $invoices->problems($model, $preview),
-            'warnings' => [...$preview['warnings'], ...($invoices->agreedTime($model) === null ? [] : ['agreed_time'])],
+            'warnings' => [...$preview['warnings'], ...($invoices->agreedTime($model) === null ? [] : ['agreed_time']), ...($invoices->agreedHeld($model) === null ? [] : ['agreed_time_held'])],
             'notices' => $invoices->noticeTexts($preview),
             'totals' => $totals === null ? null : ['currency' => $model->currency, 'net_minor' => $totals->netMinor, 'tax_minor' => $totals->taxMinor, 'gross_minor' => $totals->grossMinor(), 'groups' => $totals->groups],
             'to_pay_minor' => $preview['rest']['gross_minor'] ?? $totals?->grossMinor(),
