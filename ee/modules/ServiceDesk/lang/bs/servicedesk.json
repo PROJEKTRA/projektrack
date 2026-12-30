@@ -676,7 +676,7 @@
     "report.file.percent": "{target}: procenat",
     "report.file.zone": "Vremenska zona",
     "report.from": "Od",
-    "report.hint": "Rok se broji na dan kada je ispunjen ili na dan kada je istekao, u vremenskoj zoni firme. Otvoreni zahtjev kojem je rok istekao broji se kao zakašnjeli; onaj koji još ima vremena ne broji se nigdje. Svaki zahtjev se mjeri rokom s kojim je počeo, a kod manje od 10 rokova nema procenta. Medijan je prvi odgovor u sredini, u radnim satima servisa: polovina je bila brža.",
+    "report.hint": "Rok se broji na dan kada je ispunjen ili na dan kada je istekao, u vremenskoj zoni firme. Otvoreni zahtjev kojem je rok istekao broji se kao zakašnjeli; onaj koji još ima vremena ne broji se nigdje. Svaki zahtjev se mjeri rokom s kojim je počeo; drugi prioritet ga mijenja samo dok nije propušten. Zahtjev riješen bez odgovora ne broji se kao prvi odgovor. Kod manje od 10 rokova nema procenta. Medijan je prvi odgovor u sredini, u radnim satima servisa: polovina je bila brža. Ponovno otvaranje zahtjeva ili premještanje na drugi ugovor mijenja i ranije mjesece. Sačuvajte datoteku koju ste poslali.",
     "report.is_late": "Još otvoreno, {late} radnih sati servisa preko roka od {target}: rok {due}",
     "report.late": "{count, plural, one {# zakašnjeli} few {# zakašnjela} other {# zakašnjelih}}",
     "report.late_reply": "Zakašnjeli prvi odgovori: {company}",

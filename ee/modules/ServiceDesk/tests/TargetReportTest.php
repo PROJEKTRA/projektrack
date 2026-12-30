@@ -8,6 +8,7 @@
 use App\Api\ApiTokens;
 use Inertia\Testing\AssertableInertia;
 use Modules\ServiceDesk\Domain\ServiceClock;
+use Modules\ServiceDesk\Domain\ServiceMessage;
 use Modules\ServiceDesk\Domain\ServiceRequest;
 
 require_once __DIR__.'/desk.php';
@@ -58,6 +59,7 @@ function trReplies(ServiceRequest $like, int $met, int $late, string $at = '2027
         $request = $like->replicate(['number', 'sent_key', 'issue_id'])->fill(['number' => 5000 + ServiceRequest::query()->count(), 'issue_id' => $like->issue_id]);
         $request->save();
         ServiceClock::query()->create(['service_request_id' => $request->id, 'service_hours_id' => ServiceClock::query()->firstOrFail()->service_hours_id, 'kind' => 'reply', 'target_minutes' => 60, 'used_minutes' => $i <= $met ? 30 : 90, 'missed_at' => $i <= $met ? null : $day, 'ended_at' => $day]);
+        ServiceMessage::query()->create(['service_request_id' => $request->id, 'side' => 'staff', 'author_name' => 'Mirza', 'body' => 'We look at it', 'written_at' => $day]);
     }
 }
 
@@ -97,6 +99,55 @@ it('takes a reply at the last minute as in time and one a minute later as late, 
     expect($row['reply'])->toEqual(['met' => 1, 'due' => 3, 'late' => 2, 'percent' => null])->and($row['median_reply_minutes'])->toBe(240);
     $late = ($this->reads)($this->mirza, "{$this->february}&late=reply&company_id={$this->demo}&contract_id={$this->contract->id}")['late'];
     expect(array_map(fn (array $r): array => [$r['subject'], $r['target_minutes'], $r['late_minutes']], $late['requests']))->toBe([['Third', 60, 60], ['Second', 240, 1]]);
+});
+
+it('keeps a miss and the target that was missed when the priority changes afterwards (F1)', function () {
+    deskTargets(deskHours(), ['high' => ['reply' => 60, 'solve' => null], 'low' => ['reply' => 240, 'solve' => null]]);
+    $to = function (ServiceRequest $request, string $priority, string $at): void {
+        ($this->at)($at);
+        $this->actingAs($this->amra)->patch("/tasks/{$request->issue_id}", ['priority' => $priority])->assertSessionHasNoErrors();
+    };
+    // Nobody answers until 09:30: missed at 09:00. "Normal" has no target, "low" has four hours.
+    $none = ($this->ask)('2027-02-08 08:00', 'None');
+    $to($none, 'normal', '2027-02-08 09:30');
+    $longer = ($this->ask)('2027-02-09 08:00', 'Longer');
+    $to($longer, 'low', '2027-02-09 09:30');
+    // Before it is missed the new priority counts.
+    $early = ($this->ask)('2027-02-10 08:00', 'Early');
+    $to($early, 'low', '2027-02-10 08:30');
+    foreach ([[$none, '2027-02-08'], [$longer, '2027-02-09'], [$early, '2027-02-10']] as [$request, $day]) {
+        ($this->reply)($request, "{$day} 10:30");
+    }
+    expect(($this->reads)($this->mirza, $this->february)['rows'][0]['reply'])->toEqual(['met' => 1, 'due' => 3, 'late' => 2, 'percent' => null]);
+    $late = ($this->reads)($this->mirza, "{$this->february}&late=reply&company_id={$this->demo}&contract_id={$this->contract->id}")['late'];
+    expect(array_map(fn (array $r): array => [$r['subject'], $r['target_minutes'], $r['late_minutes']], $late['requests']))->toBe([['Longer', 60, 90], ['None', 60, 90]]);
+});
+
+it('counts no first reply for a request that was solved without one (F2)', function () {
+    deskTargets(deskHours());
+    $solved = fn (ServiceRequest $request, string $at) => [($this->at)($at), $this->actingAs($this->amra)->post("/tasks/{$request->issue_id}/move", ['status' => 'done'])->assertSessionHasNoErrors()];
+    $quiet = ($this->ask)('2027-02-08 08:00', 'Quiet');
+    $solved($quiet, '2027-02-08 08:10');
+    $row = ($this->reads)($this->mirza, $this->february)['rows'][0];
+    expect($row['reply']['due'])->toBe(0)->and($row['median_reply_minutes'])->toBeNull()->and($row['solve'])->toMatchArray(['met' => 1, 'due' => 1]);
+    // What staff write later was no first reply within ten minutes.
+    ($this->reply)($quiet, '2027-02-09 08:00');
+    // One that ran out before it was solved stays late, and tells nothing of the time to a reply.
+    $solved(($this->ask)('2027-02-10 08:00', 'Late'), '2027-02-10 10:00');
+    ($this->reply)(($this->ask)('2027-02-11 08:00', 'Answered'), '2027-02-11 08:30');
+    $row = ($this->reads)($this->mirza, $this->february)['rows'][0];
+    expect($row['reply'])->toEqual(['met' => 1, 'due' => 2, 'late' => 1, 'percent' => null])->and($row['median_reply_minutes'])->toBe(30);
+});
+
+it('takes a request that is opened again out of the month it was solved in (F6)', function () {
+    deskTargets(deskHours(), ['high' => ['reply' => null, 'solve' => 480]]);
+    $request = ($this->ask)('2027-02-10 08:00');
+    ($this->at)('2027-02-10 10:00');
+    $this->actingAs($this->amra)->post("/tasks/{$request->issue_id}/move", ['status' => 'done'])->assertSessionHasNoErrors();
+    expect(($this->reads)($this->mirza, $this->february)['rows'][0]['solve'])->toMatchArray(['met' => 1, 'due' => 1]);
+    ($this->at)('2027-03-03 08:00');
+    $this->actingAs($this->amra)->post("/tasks/{$request->issue_id}/move", ['status' => 'todo'])->assertSessionHasNoErrors();
+    expect(($this->reads)($this->mirza, $this->february)['rows'])->toBe([]);
 });
 
 it('lists the late ones with why their time stood still', function () {

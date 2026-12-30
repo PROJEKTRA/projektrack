@@ -676,7 +676,7 @@
     "report.file.percent": "{target}: percent",
     "report.file.zone": "Time zone",
     "report.from": "From",
-    "report.hint": "A target counts on the day it was met, or on the day its time ran out, in the time zone of the company. An open request whose time has run out counts as late; one that still has time counts nowhere yet. Each request is judged by the target it began with, and with fewer than 10 targets there is no percentage. The median is the first reply in the middle, in hours of service: half of them were faster.",
+    "report.hint": "A target counts on the day it was met, or on the day its time ran out, in the time zone of the company. An open request whose time has run out counts as late; one that still has time counts nowhere yet. Each request is judged by the target it began with; another priority changes it only while it is not missed. A request solved without a reply counts as no first reply. With fewer than 10 targets there is no percentage. The median is the first reply in the middle, in hours of service: half of them were faster. Opening a request again or moving it to another contract also changes earlier months. Keep the file you sent.",
     "report.is_late": "Still open, {late} hours of service over the target of {target}: due {due}",
     "report.late": "{count} late",
     "report.late_reply": "Late first replies: {company}",

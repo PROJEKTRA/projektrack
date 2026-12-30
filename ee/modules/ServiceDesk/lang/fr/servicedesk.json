@@ -676,7 +676,7 @@
     "report.file.percent": "{target} : pourcentage",
     "report.file.zone": "Fuseau horaire",
     "report.from": "Du",
-    "report.hint": "Un objectif compte le jour où il a été tenu, ou le jour où son délai a expiré, dans le fuseau horaire de l’entreprise. Une demande ouverte dont le délai a expiré compte comme en retard ; celle qui a encore du temps ne compte nulle part. Chaque demande est jugée selon l’objectif avec lequel elle a commencé, et avec moins de 10 objectifs il n’y a pas de pourcentage. La médiane est la première réponse du milieu, en heures de service : la moitié a été plus rapide.",
+    "report.hint": "Un objectif compte le jour où il a été tenu, ou le jour où son délai a expiré, dans le fuseau horaire de l’entreprise. Une demande ouverte dont le délai a expiré compte comme en retard ; celle qui a encore du temps ne compte nulle part. Chaque demande est jugée selon l’objectif avec lequel elle a commencé ; une autre priorité ne le change que tant qu’il n’est pas manqué. Une demande résolue sans réponse ne compte pas comme première réponse. Avec moins de 10 objectifs il n’y a pas de pourcentage. La médiane est la première réponse du milieu, en heures de service : la moitié a été plus rapide. Rouvrir une demande ou la passer à un autre contrat change aussi les mois précédents. Conservez le fichier que vous avez envoyé.",
     "report.is_late": "Encore ouvert, {late} heures de service au-delà de l’objectif de {target} : échéance {due}",
     "report.late": "{count} en retard",
     "report.late_reply": "Premières réponses en retard : {company}",

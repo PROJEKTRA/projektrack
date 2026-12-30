@@ -427,9 +427,9 @@ Die **interne Notiz** ist ein zweites Feld. Nur wer über Ideen entscheidet, lie
 
 1. Wählen Sie die Tage, zum Beispiel den letzten Monat. Jeder Kunde und jeder Vertrag hat eine Zeile, aus den Projekten, die Sie sehen.
 2. "38 von 40, 95,0 %" heißt: 40 erste Antworten wurden gezählt, 38 davon kamen rechtzeitig. Eine Anfrage, die noch offen ist und deren Zeit abgelaufen ist, zählt als verspätet. Eine, die noch Zeit hat, zählt noch nirgends.
-3. Eine Zielzeit zählt an dem Tag, an dem sie eingehalten wurde oder abgelaufen ist. Jede Anfrage wird an der Zielzeit gemessen, mit der sie begonnen hat, auch wenn die Zielzeiten seither geändert wurden.
+3. Eine Zielzeit zählt an dem Tag, an dem sie eingehalten wurde oder abgelaufen ist. Jede Anfrage wird an der Zielzeit gemessen, mit der sie begonnen hat, auch wenn die Zielzeiten seither geändert wurden. Eine andere Priorität ändert die Zielzeit nur, solange sie nicht verpasst ist. Eine Anfrage, die ohne Antwort gelöst wurde, zählt bei den Lösungen, nicht bei den ersten Antworten.
 4. Bei weniger als 10 steht kein Prozentsatz: Er würde mehr sagen, als bekannt ist.
 5. **2 verspätet** listet diese Anfragen auf: um wie viel, und warum ihre Zeit stillstand. "0:00 Servicestunden" heißt, dass die Antwort nach Ende der Servicestunden kam.
-6. **Als Datei** liefert dieselben Zahlen für eine Tabelle, mit der Zeitzone und dem Tag der Erstellung.
+6. **Als Datei** liefert dieselben Zahlen für eine Tabelle, mit der Zeitzone und dem Tag der Erstellung. Eine Anfrage wieder zu öffnen oder einem anderen Vertrag zuzuordnen ändert auch frühere Monate. Bewahren Sie die Datei auf, die Sie gesendet haben.
 
 Zahlen nach Person gibt es nicht, und das ist Absicht.

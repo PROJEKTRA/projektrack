@@ -676,7 +676,7 @@
     "report.file.percent": "{target}: Prozent",
     "report.file.zone": "Zeitzone",
     "report.from": "Von",
-    "report.hint": "Eine Zielzeit zählt an dem Tag, an dem sie eingehalten wurde oder abgelaufen ist, in der Zeitzone der Firma. Eine offene Anfrage, deren Zeit abgelaufen ist, zählt als verspätet; eine, die noch Zeit hat, zählt noch nirgends. Jede Anfrage wird an der Zielzeit gemessen, mit der sie begonnen hat, und bei weniger als 10 Zielzeiten steht kein Prozentsatz. Der Median ist die erste Antwort in der Mitte, in Servicestunden: die Hälfte war schneller.",
+    "report.hint": "Eine Zielzeit zählt an dem Tag, an dem sie eingehalten wurde oder abgelaufen ist, in der Zeitzone der Firma. Eine offene Anfrage, deren Zeit abgelaufen ist, zählt als verspätet; eine, die noch Zeit hat, zählt noch nirgends. Jede Anfrage wird an der Zielzeit gemessen, mit der sie begonnen hat; eine andere Priorität ändert sie nur, solange sie nicht verpasst ist. Eine Anfrage, die ohne Antwort gelöst wurde, zählt nicht als erste Antwort. Bei weniger als 10 Zielzeiten steht kein Prozentsatz. Der Median ist die erste Antwort in der Mitte, in Servicestunden: die Hälfte war schneller. Eine Anfrage wieder zu öffnen oder einem anderen Vertrag zuzuordnen ändert auch frühere Monate. Bewahren Sie die Datei auf, die Sie gesendet haben.",
     "report.is_late": "Noch offen, {late} Servicestunden über der Zielzeit von {target}: fällig {due}",
     "report.late": "{count} verspätet",
     "report.late_reply": "Verspätete erste Antworten: {company}",

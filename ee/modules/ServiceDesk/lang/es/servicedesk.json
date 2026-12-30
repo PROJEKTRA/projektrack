@@ -676,7 +676,7 @@
     "report.file.percent": "{target}: porcentaje",
     "report.file.zone": "Zona horaria",
     "report.from": "Desde",
-    "report.hint": "Un objetivo cuenta el día en que se cumplió o el día en que venció su plazo, en la zona horaria de la empresa. Una solicitud abierta cuyo plazo ha vencido cuenta como tardía; la que aún tiene tiempo no cuenta todavía. Cada solicitud se mide por el objetivo con el que empezó, y con menos de 10 objetivos no hay porcentaje. La mediana es la primera respuesta del medio, en horas de servicio: la mitad fue más rápida.",
+    "report.hint": "Un objetivo cuenta el día en que se cumplió o el día en que venció su plazo, en la zona horaria de la empresa. Una solicitud abierta cuyo plazo ha vencido cuenta como tardía; la que aún tiene tiempo no cuenta todavía. Cada solicitud se mide por el objetivo con el que empezó; otra prioridad solo lo cambia mientras no se haya incumplido. Una solicitud resuelta sin respuesta no cuenta como primera respuesta. Con menos de 10 objetivos no hay porcentaje. La mediana es la primera respuesta del medio, en horas de servicio: la mitad fue más rápida. Abrir de nuevo una solicitud o pasarla a otro contrato cambia también los meses anteriores. Guarde el archivo que envió.",
     "report.is_late": "Aún abierta, {late} horas de servicio por encima del objetivo de {target}: vencía {due}",
     "report.late": "{count, plural, one {# tardía} many {# tardías} other {# tardías}}",
     "report.late_reply": "Primeras respuestas tardías: {company}",
