@@ -33,51 +33,49 @@ final readonly class Clocks
 
     public function __construct(private Targets $targets, private Hours $hours, private Tasks $tasks, private Desk $desk, private Notices $notices) {}
 
-    /**
-     * From its arrival, by what is agreed now; without an agreement there is no clock. Again when it first gets a
-     * project, which can bring a contract: what happened until then is counted by it.
-     */
+    /** From its arrival, by what is agreed now; without an agreement there is no clock. */
     public function start(ServiceRequest $request): void
     {
-        $agreement = $this->targets->agreed($request, $this->task($request)['work_package_id'] ?? null);
-        if ($agreement !== null && ($request->agreement['scope'] ?? null) !== $agreement['scope']) {
-            $request->update(['agreement' => $agreement]);
-            $time = $this->time($agreement['hours_id']);
-            $reply = $this->firstReply($request);
-            foreach (ServiceClock::KINDS as $kind) {
-                $clock = ServiceClock::query()->firstOrNew(['service_request_id' => $request->id, 'kind' => $kind]);
-                $clock->fill(['service_hours_id' => $agreement['hours_id'], 'target_minutes' => $this->target($request, $kind), 'used_minutes' => 0, 'started_at' => ServiceTime::whole($request->arrived_at), 'missed_at' => null, 'ended_at' => null]);
-                foreach ($this->turns($request) as [$at, $state]) {
-                    if ($kind === 'solve' || $reply === null || $at < $reply) {
-                        $this->turn($clock, $time, $state, $agreement, $at);
-                    }
-                }
-                if ($kind === 'reply' && $reply !== null) {
-                    $this->turn($clock, $time, 'ended', $agreement, $reply);
-                }
-                $this->keep($request, $clock);
+        DB::transaction(function () use ($request): void {
+            $locked = ServiceRequest::query()->lockForUpdate()->findOrFail($request->id);
+            $package = $this->task($locked)['work_package_id'] ?? null;
+            $locked->update(['contract_id' => $this->targets->contractOf($package)]);
+            $agreement = $this->targets->agreed($locked, $package);
+            if ($agreement !== null) {
+                $this->count($locked, $agreement);
             }
-        }
-        $this->follow($request);
+        }, 3);
+        $this->follow($request->refresh());
     }
 
-    /** Its task got another priority or package: another contract counts from now on. What was agreed stays where nothing fits any more. */
-    public function changed(ServiceRequest $request): void
+    /**
+     * Its task got another package. Only another contract changes the targets a request arrived with, and they stay
+     * where nothing fits any more.
+     *
+     * @param  bool  $later  not the first project: what was used until now stays as it is counted
+     */
+    public function changed(ServiceRequest $request, bool $later = true): void
     {
-        $agreement = $this->targets->agreed($request, $this->task($request)['work_package_id'] ?? null);
-        if ($agreement === null || ($request->agreement['scope'] ?? null) === $agreement['scope']) {
-            $this->follow($request);
-
-            return;
-        }
-        if ($request->agreement === null) {
-            $this->start($request);
-
-            return;
-        }
-        DB::transaction(function () use ($request, $agreement): void {
+        DB::transaction(function () use ($request, $later): void {
             [$locked, $clocks] = $this->locked($request->id);
-            $before = $locked->agreement ?? $agreement;
+            $package = $this->task($locked)['work_package_id'] ?? null;
+            $contract = $this->targets->contractOf($package);
+            if ($contract === $locked->contract_id) {
+                return;
+            }
+            $locked->update(['contract_id' => $contract]);
+            $before = $locked->agreement;
+            $agreement = $this->targets->agreed($locked, $package);
+            $own = array_filter([$before['scope'] ?? '', $agreement['scope'] ?? ''], fn (string $scope): bool => str_starts_with($scope, 'contract:'));
+            if ($agreement === null || ($before['scope'] ?? null) === $agreement['scope'] || $own === []) {
+                return;
+            }
+            if ($before === null || ! $later) {
+                // The first contract says by what a request is counted from its arrival.
+                $this->count($locked, $agreement);
+
+                return;
+            }
             $locked->update(['agreement' => $agreement]);
             foreach ($clocks as $clock) {
                 $this->swap($locked, $clock, $this->time($before['hours_id']), $this->time($agreement['hours_id']), $before);
@@ -181,6 +179,32 @@ final readonly class Clocks
         }
 
         return $next;
+    }
+
+    /**
+     * The clocks anew from the arrival, with every reply and pause until now.
+     *
+     * @param  Agreement  $agreement
+     */
+    private function count(ServiceRequest $request, array $agreement): void
+    {
+        $request->update(['agreement' => $agreement]);
+        $time = $this->time($agreement['hours_id']);
+        $reply = $this->firstReply($request);
+        $turns = $this->turns($request);
+        foreach (ServiceClock::KINDS as $kind) {
+            $clock = ServiceClock::query()->firstOrNew(['service_request_id' => $request->id, 'kind' => $kind]);
+            $clock->fill(['service_hours_id' => $agreement['hours_id'], 'target_minutes' => $this->target($request, $kind), 'used_minutes' => 0, 'started_at' => ServiceTime::whole($request->arrived_at), 'warned_at' => null, 'missed_at' => null, 'ended_at' => null]);
+            foreach ($turns as [$at, $state]) {
+                if ($kind === 'solve' || $reply === null || $at < $reply) {
+                    $this->turn($clock, $time, $state, $agreement, $at);
+                }
+            }
+            if ($kind === 'reply' && $reply !== null) {
+                $this->turn($clock, $time, 'ended', $agreement, $reply);
+            }
+            $this->keep($request, $clock);
+        }
     }
 
     /** @return array{0: ServiceRequest, 1: list<ServiceClock>} */
@@ -295,13 +319,26 @@ final readonly class Clocks
         return [ServiceRequest::query()->lockForUpdate()->findOrFail($id), array_values(ServiceClock::query()->where('service_request_id', $id)->orderBy('kind')->lockForUpdate()->get()->all())];
     }
 
-    /** @return list<array{0: CarbonImmutable, 1: string}> when the request waited for the customer and when it went on, before it had a project */
+    /** @return list<array{0: CarbonImmutable, 1: string}> when the time of the request stood still, went on and ended, from its history */
     private function turns(ServiceRequest $request): array
     {
         $turns = [];
-        foreach (ServiceEvent::query()->where('service_request_id', $request->id)->where('kind', 'public_status')->orderBy('happened_at')->orderBy('id')->get() as $event) {
-            $to = $event->data['to'] ?? null;
-            $turns[] = [CarbonImmutable::instance($event->happened_at), $to === 'waiting' ? 'paused' : ($to === 'solved' ? 'ended' : 'running')];
+        [$public, $said, $pauses, $gone] = ['received', false, false, false];
+        foreach (ServiceEvent::query()->where('service_request_id', $request->id)->orderBy('happened_at')->orderBy('id')->get() as $event) {
+            $still = $event->data['pauses'] ?? null;
+            $public = $event->kind === 'public_status' ? $event->data['to'] ?? $public : $public;
+            $said = match ($event->kind) {
+                'said_solved' => true,
+                'said_again', 'status' => false,
+                default => $said,
+            };
+            $pauses = is_bool($still) ? $still : $pauses;
+            $gone = $event->kind === 'task_gone' || ($gone && ! in_array($event->kind, ['task_back', 'placed'], true));
+            $turns[] = [CarbonImmutable::instance($event->happened_at), match (true) {
+                $public === 'solved' => 'ended',
+                $public === 'waiting', $said, $pauses && ! $gone => 'paused',
+                default => 'running',
+            }];
         }
 
         return $turns;

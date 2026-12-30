@@ -30,7 +30,7 @@ final readonly class Requests
     /** Steps of a task that show in the history of the request. */
     private const array STEPS = ['work.moved', 'work.changed', 'work.commented'];
 
-    public function __construct(private Desk $desk, private Placing $placing, private Tasks $tasks, private History $history, private MessageFiles $files, private Notices $notices, private AuditLog $audit, private ContactDirectory $contacts, private Clocks $clocks, private Robot $robot) {}
+    public function __construct(private Desk $desk, private Placing $placing, private Tasks $tasks, private History $history, private MessageFiles $files, private Notices $notices, private AuditLog $audit, private ContactDirectory $contacts, private Clocks $clocks, private Steps $steps) {}
 
     /**
      * A request a contact wrote in the portal.
@@ -51,7 +51,6 @@ final readonly class Requests
                 if ($given['body'] !== null || $given['files'] !== []) {
                     $this->write($request, 'customer', $requester, $given['body'], $given['files'], null);
                 }
-                $this->clocks->start($request);
                 $this->history->add($request, 'arrived', $requester, ['channel' => 'portal']);
                 $this->audit->record('servicedesk.request_arrived', $request, ['channel' => 'portal'], $requester);
 
@@ -62,7 +61,7 @@ final readonly class Requests
             return $this->sent($key) ?? throw $e;
         }
         if ($request->wasRecentlyCreated) {
-            $this->placing->auto($request);
+            $this->put($request);
             $this->notices->received($request);
         }
 
@@ -89,7 +88,6 @@ final readonly class Requests
                     'channel' => $given['channel'], 'public_status' => 'received', 'arrived_at' => $given['called_at'], 'sent_key' => $key,
                 ]);
                 ServiceMessage::query()->create(['service_request_id' => $request->id, 'side' => 'customer', 'author_id' => $by['requester_id'], 'author_name' => $by['requester_name'], 'body' => $given['body'], 'written_at' => $given['called_at']]);
-                $this->clocks->start($request);
                 $this->history->add($request, 'arrived', $actor, ['channel' => $given['channel']]);
                 $this->audit->record('servicedesk.request_arrived', $request, ['channel' => $given['channel']], $actor);
 
@@ -99,7 +97,7 @@ final readonly class Requests
             return $this->sent($key) ?? throw $e;
         }
         if ($request->wasRecentlyCreated) {
-            $this->placing->auto($request);
+            $this->put($request);
             if ($given['receipt']) {
                 $this->notices->received($request);
             }
@@ -166,15 +164,16 @@ final readonly class Requests
             $this->history->add($locked, 'said_solved', $customer);
             $this->audit->record('servicedesk.said_solved', $locked, [], $customer);
             // Nothing to close: no task yet, a deleted one, or one that no step leads back from.
-            if ($this->reads($locked) !== false) {
+            if ($this->steps->reads($locked) !== false) {
                 $locked->update(['public_status' => 'solved', 'solved_at' => now(), 'said_solved_at' => null]);
+                $this->history->add($locked, 'public_status', $customer, ['to' => 'solved']);
             }
             $this->clocks->follow($locked);
 
             return true;
         }, 3);
         if ($first) {
-            $this->step($request->refresh(), true);
+            $this->steps->take($request->refresh(), true);
             $this->notices->said($request->refresh(), 'said_solved', $customer);
         }
     }
@@ -200,13 +199,16 @@ final readonly class Requests
                 $this->write($locked, 'customer', $customer, $body, [], $key);
                 $locked->update(['said_solved_at' => null, ...($closed ? ['public_status' => 'received', 'solved_at' => null] : [])]);
                 $this->history->add($locked, 'said_again', $customer);
+                if ($closed) {
+                    $this->history->add($locked, 'public_status', $customer, ['to' => 'received']);
+                }
                 $this->audit->record('servicedesk.said_again', $locked, [], $customer);
                 $this->clocks->follow($locked);
             }, 3);
         } catch (UniqueConstraintViolationException) {
             return;
         }
-        $this->step($request->refresh(), false);
+        $this->steps->take($request->refresh(), false);
         $this->notices->said($request->refresh(), 'said_again', $customer);
     }
 
@@ -214,29 +216,6 @@ final readonly class Requests
     public function canOpen(ServiceRequest $request): bool
     {
         return $request->said_solved_at !== null || ($request->public_status === 'solved' && $request->solved_at !== null && $request->solved_at->addDays($this->desk->settings()->reopen_days)->isFuture());
-    }
-
-    /** Takes the task to a status that reads as solved, or away from it, where its workflow has such a way that asks for nothing. */
-    private function step(ServiceRequest $request, bool $solved): void
-    {
-        if ($this->reads($request) !== ! $solved) {
-            return;
-        }
-        $task = $this->tasks->facts([(string) $request->issue_id])[(string) $request->issue_id];
-        $workflow = array_find($this->tasks->workflows(), fn (array $w): bool => $w['id'] === $task['workflow_id']);
-        foreach ($workflow['statuses'] ?? [] as $status) {
-            if (($this->desk->publicOf($task['workflow_id'], $status['key'], $status['category']) === 'solved') === $solved && $this->tasks->move($task['id'], $status['key'], $this->robot->account())) {
-                return;
-            }
-        }
-    }
-
-    /** Whether its task reads as solved; null without a task. */
-    private function reads(ServiceRequest $request): ?bool
-    {
-        $task = $request->unplaced() ? null : $this->tasks->facts([(string) $request->issue_id])[(string) $request->issue_id] ?? null;
-
-        return $task === null ? null : $this->desk->publicOf($task['workflow_id'], $task['status'], $task['category']) === 'solved';
     }
 
     /**
@@ -305,11 +284,13 @@ final readonly class Requests
             return;
         }
         $this->taken($request, $facts['assignee_id'], $actor);
-        if ($event->trigger === 'work.changed') {
-            $this->clocks->changed($request);
+        $fields = is_array($event->facts['field'] ?? null) ? $event->facts['field'] : [];
+        // Another type can bring another workflow, and with it another status.
+        if ($event->trigger === 'work.moved' || array_intersect(['status', 'issue_type_id'], $fields) !== []) {
+            $this->moved($request, $facts['status_name'], $this->desk->publicOf($facts['workflow_id'], $facts['status'], $facts['category']), $this->desk->pauses($facts['workflow_id'], $facts['status']), $actor);
         }
-        if ($event->trigger === 'work.moved') {
-            $this->moved($request, $facts['status_name'], $this->desk->publicOf($facts['workflow_id'], $facts['status'], $facts['category']), $actor);
+        if ($event->trigger === 'work.changed') {
+            in_array('work_package_id', $fields, true) ? $this->clocks->changed($request) : $this->clocks->follow($request);
         }
     }
 
@@ -323,6 +304,16 @@ final readonly class Requests
         }
     }
 
+    /** A new request goes to its project, and its time starts. The project comes first: its contract says how much there is. */
+    private function put(ServiceRequest $request): void
+    {
+        try {
+            $this->placing->auto($request);
+        } finally {
+            $request->unplaced() && $this->clocks->start($request);
+        }
+    }
+
     private function taken(ServiceRequest $request, ?string $assignee, ?User $actor): void
     {
         $last = ServiceEvent::query()->where('service_request_id', $request->id)->where('kind', 'taken')->orderByDesc('happened_at')->orderByDesc('id')->first()?->data['who'] ?? null;
@@ -332,13 +323,13 @@ final readonly class Requests
         }
     }
 
-    private function moved(ServiceRequest $request, string $status, string $public, ?User $actor): void
+    private function moved(ServiceRequest $request, string $status, string $public, bool $pauses, ?User $actor): void
     {
         [$solved, $said] = [false, false];
-        DB::transaction(function () use ($request, $status, $public, $actor, &$solved, &$said): void {
+        DB::transaction(function () use ($request, $status, $public, $pauses, $actor, &$solved, &$said): void {
             $locked = ServiceRequest::query()->lockForUpdate()->findOrFail($request->id);
             $solved = $public === 'solved' && $locked->public_status !== 'solved';
-            $this->history->add($locked, 'status', $actor, ['status' => $status]);
+            $this->history->add($locked, 'status', $actor, ['status' => $status, 'pauses' => $pauses]);
             if ($public !== $locked->public_status) {
                 $locked->update(['public_status' => $public, 'solved_at' => $public === 'solved' ? now() : null]);
                 $this->history->add($locked, 'public_status', $actor, ['to' => $public]);

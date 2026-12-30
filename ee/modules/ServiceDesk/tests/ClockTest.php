@@ -18,6 +18,8 @@ use Modules\ServiceDesk\Domain\Clocks;
 use Modules\ServiceDesk\Domain\ServiceClock;
 use Modules\ServiceDesk\Domain\ServiceRequest;
 use Modules\ServiceDesk\Domain\StaffNotice;
+use Modules\ServiceDesk\Domain\TargetSet;
+use Modules\Work\Contracts\Tasks;
 use Modules\Work\Domain\Issue;
 
 require_once __DIR__.'/desk.php';
@@ -67,6 +69,12 @@ function clockOf(ServiceRequest $request, string $kind): ServiceClock
 function clockSeen(ServiceRequest $request, string $kind): array
 {
     return collect(app(Clocks::class)->of($request->refresh())['clocks'])->firstWhere('kind', $kind);
+}
+
+/** The workflow the tasks of requests follow. */
+function deskIssueWorkflow(): string
+{
+    return app(Tasks::class)->workflows()[0]['id'];
 }
 
 function clockTold(User $person, string $kind): int
@@ -239,6 +247,94 @@ it('counts by the contract the task is moved to, and keeps what was agreed when 
     $this->actingAs($this->amra)->patch("/tasks/{$request->issue_id}", ['work_package_id' => $other->id])->assertSessionHasNoErrors();
     expect(deskDue($request, 'reply'))->toBe('2027-01-11 10:00')->and($request->refresh()->agreement['number'])->toBe('V-2027-01')
         ->and(clockSeen($request, 'solve')['target_minutes'])->toBeNull();
+});
+
+it('keeps the targets a request arrived with when its task gets another title, label, person or day', function () {
+    $patch = fn (ServiceRequest $r, array $values) => $this->actingAs($this->amra)->patch("/tasks/{$r->issue_id}", $values)->assertSessionHasNoErrors();
+    // A shorter set for this customer comes after the arrival.
+    deskTargets($this->hours, ['high' => ['reply' => 240, 'solve' => 480]], 'company', $this->demo);
+    $request = ($this->ask)('2027-01-11 08:00');
+    ($this->at)('2027-01-11 09:00');
+    $this->actingAs($this->amra)->delete('/service-desk/settings/targets/'.TargetSet::query()->where('scope', "company:{$this->demo}")->sole()->id)->assertSessionHasNoErrors();
+    ($this->at)('2027-01-11 09:10');
+    foreach ([['title' => 'The printer again'], ['labels' => ['hardware']], ['due_date' => '2027-01-20'], ['assignee_id' => $this->selma->id], ['work_package_id' => null], ['work_package_id' => $this->package->id]] as $values) {
+        $patch($request, $values);
+        expect(clockSeen($request, 'reply'))->toMatchArray(['target_minutes' => 240, 'used_minutes' => 70, 'missed_at' => null])->and(deskDue($request, 'reply'))->toBe('2027-01-11 12:00');
+    }
+});
+
+it('gives no targets to a request that arrived before there were any', function () {
+    $this->actingAs($this->amra)->delete("/service-desk/settings/targets/{$this->set->id}")->assertSessionHasNoErrors();
+    $request = ($this->ask)('2027-01-06 08:00');
+    deskPlace($this->demo, null);
+    $waits = ($this->ask)('2027-01-06 08:00');
+    ($this->at)('2027-01-11 10:00');
+    deskTargets($this->hours);
+    ($this->at)('2027-01-11 10:05');
+    ($this->take)($request);
+    $this->actingAs($this->amra)->patch("/tasks/{$request->issue_id}", ['work_package_id' => null])->assertSessionHasNoErrors();
+    // Nor does a project alone bring some.
+    $this->actingAs($this->amra)->post("/service-desk/requests/{$waits->id}/place", ['project_id' => $this->project->id, 'work_package_id' => $this->package->id])->assertSessionHasNoErrors();
+    expect(app(Clocks::class)->of($request->refresh()))->toBeNull()->and(app(Clocks::class)->of($waits->refresh()))->toBeNull();
+});
+
+it('keeps the targets of a contract when they are deleted or it ends, also in another package of it', function () {
+    $second = app(WorkBreakdown::class)->add($this->project, ['name' => 'On site', 'billable' => true], null);
+    $contract = deskContract($this->project, 'V-2027-01', $this->package, '2027-01-01', null);
+    $second->update(['contract_id' => $contract->id]);
+    $own = deskTargets($this->hours, ['high' => ['reply' => 120, 'solve' => 960]], 'contract', $contract->id);
+    $request = ($this->ask)('2027-01-11 08:00');
+    ($this->at)('2027-01-11 08:30');
+    $this->actingAs($this->amra)->delete("/service-desk/settings/targets/{$own->id}")->assertSessionHasNoErrors();
+    $contract->update(['status' => 'closed']);
+    foreach ([['labels' => ['hardware']], ['work_package_id' => $second->id]] as $values) {
+        $this->actingAs($this->amra)->patch("/tasks/{$request->issue_id}", $values)->assertSessionHasNoErrors();
+        expect(deskDue($request, 'reply'))->toBe('2027-01-11 10:00')->and($request->refresh()->agreement['number'])->toBe('V-2027-01');
+    }
+});
+
+it('counts the pauses before the first agreement, of a status and of what the customer said', function () {
+    $this->actingAs($this->amra)->delete("/service-desk/settings/targets/{$this->set->id}")->assertSessionHasNoErrors();
+    $this->actingAs($this->amra)->put('/service-desk/settings/statuses', ['statuses' => [['workflow_id' => deskIssueWorkflow(), 'status' => 'doing', 'public_status' => 'in_work', 'pauses' => true]]])->assertSessionHasNoErrors();
+    $other = app(WorkBreakdown::class)->add($this->project, ['name' => 'Contract', 'billable' => true], null);
+    $contract = deskContract($this->project, 'V-2027-01', $other, '2027-01-01', null);
+    deskTargets($this->hours, ['high' => ['reply' => null, 'solve' => 480]], 'contract', $contract->id);
+    $request = ($this->ask)('2027-01-11 08:00');
+    ($this->at)('2027-01-11 09:00');
+    ($this->move)($request, 'doing');
+    ($this->at)('2027-01-11 12:00');
+    ($this->move)($request, 'todo');
+    ($this->at)('2027-01-11 13:00');
+    $this->actingAs($this->amra)->patch("/tasks/{$request->issue_id}", ['work_package_id' => $other->id])->assertSessionHasNoErrors();
+    expect(clockSeen($request, 'solve'))->toMatchArray(['state' => 'running', 'used_minutes' => 120]);
+});
+
+it('warns again by the longer target a contract brings on placing', function () {
+    $contract = deskContract($this->project, 'V-2027-01', $this->package, '2027-01-01', null);
+    deskTargets($this->hours, ['high' => ['reply' => null, 'solve' => 480]], 'contract', $contract->id);
+    $this->actingAs($this->amra)->put("/service-desk/settings/targets/{$this->set->id}", deskTargetsInput($this->hours, ['high' => ['reply' => null, 'solve' => 60]]))->assertSessionHasNoErrors();
+    deskPlace($this->demo, null);
+    $request = ($this->ask)('2027-01-11 08:00');
+    ($this->scan)('2027-01-11 08:45');
+    ($this->at)('2027-01-11 09:00');
+    $this->actingAs($this->amra)->post("/service-desk/requests/{$request->id}/place", ['project_id' => $this->project->id, 'work_package_id' => $this->package->id])->assertSessionHasNoErrors();
+    ($this->take)($request);
+    ($this->scan)('2027-01-11 13:59');
+    expect(clockTold($this->selma, 'target_solve_warning'))->toBe(0);
+    ($this->scan)('2027-01-11 14:00');
+    ($this->scan)('2027-01-11 14:01');
+    expect(clockTold($this->selma, 'target_solve_warning'))->toBe(1);
+});
+
+it('tells no miss of a call entered later when the contract of its project gives more time', function () {
+    $contract = deskContract($this->project, 'V-2027-01', $this->package, '2027-01-01', null);
+    deskTargets($this->hours, ['high' => ['reply' => 240, 'solve' => null]], 'contract', $contract->id);
+    ($this->at)('2027-01-11 10:00');
+    Event::fake([Happened::class]);
+    $this->actingAs($this->selma)->post('/service-desk/requests', ['company_id' => $this->demo, 'requester_name' => 'Emir', 'request_type_id' => $this->kind->id, 'subject' => 'No network', 'body' => 'On the phone.', 'channel' => 'phone', 'called_at' => '2027-01-11T08:00'])->assertSessionHasNoErrors();
+    $request = ServiceRequest::query()->sole();
+    expect(deskDue($request, 'reply'))->toBe('2027-01-11 12:00')->and(clockSeen($request, 'reply'))->toMatchArray(['used_minutes' => 120, 'missed_at' => null]);
+    Event::assertNotDispatched(Happened::class, fn (Happened $e): bool => str_starts_with($e->trigger, 'servicedesk.'));
 });
 
 it('counts running requests by changed hours from now on, and by the old ones until now', function () {

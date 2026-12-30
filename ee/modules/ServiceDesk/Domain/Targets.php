@@ -26,6 +26,12 @@ final readonly class Targets
 
     public function __construct(private ProjectDirectory $projects, private TenantContext $tenant, private AuditLog $audit) {}
 
+    /** The contract a package is of, whether it runs or not. */
+    public function contractOf(?string $packageId): ?string
+    {
+        return $packageId === null ? null : $this->projects->contractOf($packageId);
+    }
+
     /**
      * What counts for a request, as it is now. The request keeps it: what is changed later is for new requests.
      *
@@ -78,7 +84,7 @@ final readonly class Targets
     /** @return array{id: string, number: string}|null the contract of the package, when it was running on the day the request arrived */
     private function contract(ServiceRequest $request, string $packageId): ?array
     {
-        $id = $this->projects->contractOf($packageId);
+        $id = $this->contractOf($packageId);
         $contract = $id === null ? null : $this->projects->contracts([$id])[$id] ?? null;
         $day = $request->arrived_at->setTimezone($this->tenant->current()->timezone)->toDateString();
 
