@@ -121,6 +121,20 @@ it('counts nobody after the last day, and tells a last day to come only to who m
         ->and(($this->read)(pdUser('Boss', ['projects.view', 'work.view', 'product.view', 'product.manage', 'core.users.manage']))['time'])->toBe(200 * 60);
 })->with([true, false]);
 
+it('shows no figure when only one is left after another has gone, so that nobody reads their absence', function () {
+    ($this->start)();
+    $this->emir->forceFill(['last_day' => '2026-12-31'])->save();
+    ($this->away)($this->amra, 5);
+    expect(($this->read)())->toMatchArray(['way' => null, 'why' => 'few', 'time' => null, 'over' => null]);
+});
+
+it('does not count who has gone among the people of a figure', function () {
+    ($this->start)();
+    $this->emir->forceFill(['last_day' => '2026-12-31'])->save();
+    ($this->join)(User::factory()->create(['name' => 'Tarik']));
+    expect(($this->read)())->toMatchArray(['way' => 'hours', 'people' => 2, 'time' => 320 * 60]);
+});
+
 it('does not count customers and programs', function () {
     ($this->start)();
     foreach (['portal', 'service'] as $type) {
