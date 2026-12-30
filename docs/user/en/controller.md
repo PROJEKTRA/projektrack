@@ -156,7 +156,7 @@ The card **Result of the period** on the **Dashboard** shows income, expenses an
 
 1. Open **Invoices**, click **New invoice** and choose **From time**.
 2. Choose **Project**, **Service from** and **Service to**, then **Create draft**.
-3. Check the lines. Use **Edit** to add your own. Hours on a contract with an agreed price (fixed price, retainer, maintenance, hour package) are left out, and the draft says how many: what was agreed is invoiced with the contract.
+3. Check the lines. Use **Edit** to add your own. Hours on a contract with an agreed price (fixed price, retainer, maintenance, hour package) are left out, and the draft says how many: what was agreed is invoiced with the contract. A service report is what the client approved, so nothing is left out of it: with such hours in it, the draft is refused and names the contract. Make a report only of the contract or work package billed by the hour.
 4. Solve everything under **Before the invoice can be issued:**.
 5. Choose **Issue invoice**. Confirm with a code from your authenticator app; you come back to the draft.
 6. Choose **Issue invoice** again and confirm. The invoice gets its number and never changes.
