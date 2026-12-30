@@ -233,7 +233,7 @@ PLACES
     while [[ "$(state phase)" != done && "$(state phase)" != failed && $((SECONDS - start)) -lt 900 ]]; do
         [[ -n "${seen}" || "$(page)" != 503 ]] || seen="$(in_ curl -s -D - http://test.localhost/login)"
         # The files of an update are for their owner only.
-        if in_ test -f storage/update/state.json; then modes="$(in_ sh -c 'stat -c %a storage/update storage/snapshots storage/update/state.json; for f in storage/snapshots/*; do [ -f "$f" ] && stat -c %a "$f"; done' 2>/dev/null | sort -u | tr '\n' ' ')"; fi
+        if in_ test -f storage/update/state.json; then modes="$(in_ sh -c 'stat -c %a storage/update storage/snapshots storage/update/state.json; for f in storage/snapshots/*; do [ -f "$f" ] && stat -c %a "$f"; done; true' 2>/dev/null | sort -u | tr '\n' ' ')"; fi
         sleep 1
     done
     wait || true
