@@ -61,7 +61,7 @@ function stop(what: string, here: string): void {
                 text: words.text!,
                 comment: words.comment!,
                 send: words.send!,
-                scores: [5, 4, 3, 2, 1].map((n) => words[n]!),
+                scores: [5, 4, 3, 2, 1].map((n) => words[`score${n}`]!),
             }"
         />
         <p v-else role="status" data-test="said">{{ words[rating.state] }}</p>

@@ -41,7 +41,7 @@ class RatingController extends Controller
             ],
             'words' => [
                 'title' => $say('title'), 'text' => $say('text'), 'comment' => $say('comment'), 'send' => $say('send'), 'thanks' => $say('thanks'), 'over' => $say('over'),
-                'stop' => $say('stop'), 'stopped' => $say('stopped'), 'again' => $say('again'), ...array_combine(array_map(strval(...), range(1, 5)), array_map(fn (int $n): string => $say("score.{$n}"), range(1, 5))),
+                'stop' => $say('stop'), 'stopped' => $say('stopped'), 'again' => $say('again'), ...array_combine(array_map(fn (int $n): string => "score{$n}", range(1, 5)), array_map(fn (int $n): string => $say("score.{$n}"), range(1, 5))),
             ],
         ]);
     }

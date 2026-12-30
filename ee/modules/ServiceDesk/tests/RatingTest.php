@@ -89,7 +89,9 @@ it('asks a day after the closing, counts only the pressed button, and shows the 
     expect(ServiceRating::query()->sole()->score)->toBeNull();
 
     $this->post(($this->link)(), ['score' => 4, 'comment' => 'Fast Q4711r'])->assertRedirect(($this->link)());
-    $page = $this->get(($this->link)())->assertInertia(fn (AssertableInertia $p) => $p->where('rating.state', 'thanks')->where('rating.number', $request->label())->where('rating.subject', 'Printer in the hall'));
+    $page = $this->get(($this->link)())->assertInertia(fn (AssertableInertia $p) => $p->where('rating.state', 'thanks')->where('rating.number', $request->label())->where('rating.subject', 'Printer in the hall')
+        // Each score has its own words: a shifted list would store 4 for "5 of 5".
+        ->where('words.score1', fn (string $w): bool => str_starts_with($w, '1 '))->where('words.score5', fn (string $w): bool => str_starts_with($w, '5 ')));
     $page->assertDontSee('Q4711r')->assertDontSee('It hums and stops')->assertDontSee('Tarik');
     $this->actingAs($this->tarik)->get("/service-desk/requests/{$request->id}")->assertInertia(fn (AssertableInertia $p) => $p->has('request.ratings', 1)->where('request.ratings.0.score', 4)->where('request.ratings.0.comment', 'Fast Q4711r')->where('request.ratings.0.answered_at', deskAt('2027-03-03 10:15')->toIso8601String()));
     expect(AppNotification::query()->where('user_id', $this->tarik->id)->get()->filter(fn (AppNotification $n): bool => $n->data['message'] === 'servicedesk:notice.rated'))->toHaveCount(1)
