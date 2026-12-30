@@ -1,5 +1,4 @@
 {
-    "by_program": "Signalé par un programme",
     "cancel": "Annuler",
     "card.archive_warning": "Comptes du portail qui se ferment si vous archivez ce client : {count}. Ces personnes sont déconnectées immédiatement.",
     "card.close": "Fermer le compte",
@@ -27,6 +26,7 @@
     "card.state.invited": "Invité",
     "card.state.none": "Pas de compte",
     "card.title": "Portail client",
+    "by_program": "Signalé par un programme",
     "channel.api": "par un programme (API)",
     "channel.on_site": "sur place",
     "channel.other": "autre",

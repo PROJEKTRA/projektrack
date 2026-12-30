@@ -1,5 +1,4 @@
 {
-    "by_program": "Prijavio program",
     "cancel": "Odustani",
     "card.archive_warning": "Nalozi u portalu koji se zatvaraju kada arhivirate ovog klijenta: {count}. Te osobe se odmah odjavljuju.",
     "card.close": "Zatvori nalog",
@@ -27,6 +26,7 @@
     "card.state.invited": "Pozvan",
     "card.state.none": "Nema nalog",
     "card.title": "Portal za klijente",
+    "by_program": "Prijavio program",
     "channel.api": "putem programa (API)",
     "channel.on_site": "na licu mjesta",
     "channel.other": "drugo",

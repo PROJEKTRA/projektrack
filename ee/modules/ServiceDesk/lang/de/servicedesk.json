@@ -1,5 +1,4 @@
 {
-    "by_program": "Von einem Programm gemeldet",
     "cancel": "Abbrechen",
     "card.archive_warning": "Konten im Portal, die sich schließen, wenn Sie diesen Kunden archivieren: {count}. Die Personen werden sofort abgemeldet.",
     "card.close": "Konto schließen",
@@ -27,6 +26,7 @@
     "card.state.invited": "Eingeladen",
     "card.state.none": "Kein Konto",
     "card.title": "Kundenportal",
+    "by_program": "Von einem Programm gemeldet",
     "channel.api": "durch ein Programm (API)",
     "channel.on_site": "vor Ort",
     "channel.other": "anderer Weg",

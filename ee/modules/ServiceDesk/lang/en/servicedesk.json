@@ -1,5 +1,4 @@
 {
-    "by_program": "Reported by a program",
     "cancel": "Cancel",
     "card.archive_warning": "Accounts in the portal that close when you archive this customer: {count}. The people are signed out at once.",
     "card.close": "Close account",
@@ -27,6 +26,7 @@
     "card.state.invited": "Invited",
     "card.state.none": "No account",
     "card.title": "Customer portal",
+    "by_program": "Reported by a program",
     "channel.api": "by a program (API)",
     "channel.on_site": "on site",
     "channel.other": "other",

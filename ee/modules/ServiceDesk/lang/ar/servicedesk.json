@@ -1,5 +1,4 @@
 {
-    "by_program": "أبلغ عنه برنامج",
     "cancel": "إلغاء",
     "card.archive_warning": "الحسابات في البوابة التي تُغلق عند أرشفة هذا العميل: {count}. يُسجّل خروج أصحابها فورًا.",
     "card.close": "إغلاق الحساب",
@@ -27,6 +26,7 @@
     "card.state.invited": "مدعو",
     "card.state.none": "لا حساب",
     "card.title": "بوابة العملاء",
+    "by_program": "أبلغ عنه برنامج",
     "channel.api": "عبر برنامج (API)",
     "channel.on_site": "في الموقع",
     "channel.other": "أخرى",

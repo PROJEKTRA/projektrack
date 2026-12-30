@@ -1,5 +1,4 @@
 {
-    "by_program": "Comunicado por un programa",
     "cancel": "Cancelar",
     "card.archive_warning": "Cuentas del portal que se cierran al archivar este cliente: {count}. Esas personas salen de inmediato.",
     "card.close": "Cerrar cuenta",
@@ -27,6 +26,7 @@
     "card.state.invited": "Invitado",
     "card.state.none": "Sin cuenta",
     "card.title": "Portal del cliente",
+    "by_program": "Comunicado por un programa",
     "channel.api": "por un programa (API)",
     "channel.on_site": "en el lugar",
     "channel.other": "otra",

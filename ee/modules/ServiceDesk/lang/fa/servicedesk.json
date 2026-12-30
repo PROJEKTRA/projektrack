@@ -1,5 +1,4 @@
 {
-    "by_program": "گزارش‌شده توسط برنامه",
     "cancel": "انصراف",
     "card.archive_warning": "حساب‌های پورتال که با بایگانی این مشتری بسته می‌شوند: {count}. آن افراد فوراً خارج می‌شوند.",
     "card.close": "بستن حساب",
@@ -27,6 +26,7 @@
     "card.state.invited": "دعوت‌شده",
     "card.state.none": "بدون حساب",
     "card.title": "پورتال مشتری",
+    "by_program": "گزارش‌شده توسط برنامه",
     "channel.api": "از طریق برنامه (API)",
     "channel.on_site": "حضوری",
     "channel.other": "دیگر",
