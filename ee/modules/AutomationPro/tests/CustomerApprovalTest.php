@@ -576,5 +576,5 @@ it('tells the owner of the rule when the question could not be mailed', function
     (new SendQuestion($question->tenant_id, $question->id))->failed(new RuntimeException('No mail server'));
     expect($question->refresh()->mail_status)->toBe('failed')->and((new SendQuestion('t', 'q'))->backoff)->toBe([300, 1800]);
     Notification::assertSentToTimes($this->amra, ApprovalNotice::class, 1);
-    Notification::assertSentTo($this->amra, ApprovalNotice::class, fn (ApprovalNotice $n): bool => $n->message() === 'automation_pro:notice.unsent' && str_contains((string) $n->arguments()['name'], 'Lena'));
+    Notification::assertSentTo($this->amra, ApprovalNotice::class, fn (ApprovalNotice $n): bool => $n->message() === 'automation_pro:notice.unsent' && ! isset($n->arguments()['name']));
 });

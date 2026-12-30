@@ -692,6 +692,22 @@ const contractValues = computed(() =>
                             >{{ $t('controlling:earned.title') }}</Link
                         ></Button
                     >
+                    <!-- Of the Business edition (S-1926): there only with its module. -->
+                    <Button
+                        v-if="
+                            page.props.auth.permissionsAnywhere?.includes(
+                                'planning.view',
+                            )
+                        "
+                        as-child
+                        size="sm"
+                        variant="outline"
+                        ><Link
+                            :href="`/planning/projects/${project.id}`"
+                            data-test="planned-hours"
+                            >{{ $t('planning:plan.title') }}</Link
+                        ></Button
+                    >
                     <Button
                         v-if="form.can.edit"
                         size="sm"

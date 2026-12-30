@@ -55,7 +55,7 @@ beforeEach(function () {
     ctJoin($this->lead, 'project_lead');
     // Rounded up to 15 minutes with a minimum of 15, and a budget of 10 h.
     $this->contract = Contract::query()->create(['project_id' => $this->project->id, 'number' => 'SOW-2026-03', 'contract_type' => 'time_and_material', 'status' => 'active', 'budget_minutes' => 600, 'rounding_minutes' => 15, 'minimum_minutes' => 15]);
-    $this->other = Contract::query()->create(['project_id' => $this->project->id, 'number' => 'SOW-2026-04', 'contract_type' => 'retainer', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0]);
+    $this->other = Contract::query()->create(['project_id' => $this->project->id, 'number' => 'SOW-2026-04', 'contract_type' => 'time_and_material', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0]);
     $this->package = app(WorkBreakdown::class)->add($this->project, ['name' => 'Consulting', 'billable' => true, 'contract_id' => $this->contract->id, 'planned_minutes' => 600], null);
     $this->second = app(WorkBreakdown::class)->add($this->project, ['name' => 'Operations', 'billable' => true, 'contract_id' => $this->other->id], null);
     $this->loose = app(WorkBreakdown::class)->add($this->project, ['name' => 'Internal', 'billable' => true], null);
@@ -246,14 +246,17 @@ it('reads the figures of a project with a fixed number of queries, summed in the
 
         return count(DB::getQueryLog());
     };
+    // Agreed prices also read what was invoiced; their time is on an invoice from before the contract was changed.
+    $this->other->update(['contract_type' => 'retainer']);
     $before = $count();
     foreach (range(1, 4) as $i) {
-        $contract = Contract::query()->create(['project_id' => $this->project->id, 'number' => "SOW-2026-1{$i}", 'contract_type' => 'retainer', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0, 'budget_minutes' => 600]);
+        $contract = Contract::query()->create(['project_id' => $this->project->id, 'number' => "SOW-2026-1{$i}", 'contract_type' => 'time_and_material', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0, 'budget_minutes' => 600]);
         $package = app(WorkBreakdown::class)->add($this->project, ['name' => "More {$i}", 'billable' => true, 'contract_id' => $contract->id], null);
         ctApproved($package, '2026-11-0'.(3 + $i), 30);
         ctApproved($package, '2026-11-1'.$i, 30);
     }
     app(Invoices::class)->finalizeUnseen(app(Invoices::class)->draftFromTime($this->project->id, '2026-11-01', '2026-11-19', $this->controller), $this->controller);
+    Contract::query()->where('number', 'like', 'SOW-2026-1%')->update(['contract_type' => 'retainer']);
 
     expect($count())->toBe($before)
         ->and(collect(ctPage($this->controller)['contracts'])->sum('totals.invoiced_minutes'))->toBe(300);
@@ -517,6 +520,7 @@ it('fills the contract of time booked before with the contract its work package 
 
 it('shows a parent work package with its own figures and with those of its sub-packages included (P-5)', function () {
     ctSeller();
+    $this->other->update(['contract_type' => 'retainer']);
     $count = function (): int {
         app(ProjectView::class)->details($this->project->refresh(), $this->controller);
         DB::flushQueryLog();
@@ -574,7 +578,7 @@ it('shows a parent work package with its own figures and with those of its sub-p
 
 it('splits the value of a package and of an invoice line over its contracts so the parts add up to them (FIN-11, 0.11)', function () {
     ctSeller();
-    $third = Contract::query()->create(['project_id' => $this->project->id, 'number' => 'SOW-2026-05', 'contract_type' => 'retainer', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0]);
+    $third = Contract::query()->create(['project_id' => $this->project->id, 'number' => 'SOW-2026-05', 'contract_type' => 'time_and_material', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0]);
     // One minute at 100.00 is 1.6667: two minutes are 3.33, each minute rounded alone 1.67.
     ctApproved($this->second, '2026-11-03', 1);
     $this->second->update(['contract_id' => $third->id]);

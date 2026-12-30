@@ -41,7 +41,7 @@ final class Figures
     private const array ROLLED_UP = ['planned_minutes', 'booked_minutes', 'approved_minutes', 'billable_minutes', 'sales_minor', 'without_sales', 'planned_cost_minor', 'cost_minor', 'without_cost', 'purchased_minor'];
 
     /** Contracts whose income is agreed, not hours times rate (S-1828): what was invoiced counts. */
-    private const array AGREED = ['fixed_price', 'retainer', 'maintenance', 'hour_package'];
+    public const array AGREED = ['fixed_price', 'retainer', 'maintenance', 'hour_package'];
 
     private const array EMPTY = ['planned_cost_minor' => null, 'without_planned_cost' => 0, 'purchased_minor' => 0, 'invoiced_minutes' => 0, 'invoiced_sales_minor' => 0, 'invoiced_without_sales' => 0];
 

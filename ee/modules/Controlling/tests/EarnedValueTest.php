@@ -8,7 +8,6 @@
 use App\Authorization\RoleManager;
 use App\Licensing\InstanceId;
 use App\Licensing\InstanceLicense;
-use App\Licensing\LicenseToken;
 use App\Models\ProjectRole;
 use App\Models\Tenant;
 use App\Models\User;
@@ -33,25 +32,11 @@ beforeEach(function () {
     $this->site = new WebsiteExample($this->tenant);
     $this->file = sys_get_temp_dir().'/instance-id-'.bin2hex(random_bytes(6));
     app()->bind(InstanceId::class, fn () => new InstanceId($this->file));
-    evLicense();
+    WebsiteExample::business();
     app(TenantModules::class)->enable('controlling');
 });
 
 afterEach(fn () => @unlink($this->file));
-
-function evLicense(): void
-{
-    $pair = sodium_crypto_sign_keypair();
-    config(['license-keys.keys' => [['kid' => 'k', 'public_key' => base64_encode(sodium_crypto_sign_publickey($pair)), 'valid_from' => '2026-09-01T00:00:00Z', 'valid_until' => '2027-12-31T00:00:00Z', 'status' => 'active']]]);
-    // The one made before does not know this key.
-    app()->forgetScopedInstances();
-    app(InstanceLicense::class)->install(LicenseToken::encode([
-        'addons' => [], 'features' => [], 'binding' => ['domains' => ['localhost'], 'instance_id' => app(InstanceId::class)->get()], 'customer' => ['id' => 'lc_1', 'name' => 'Primjer d.o.o.'],
-        'edition' => 'business', 'plan' => 'founding_customer_business', 'issued_at' => '2026-09-02T09:00:00Z', 'not_before' => '2026-09-02T00:00:00Z', 'expires_at' => '2027-09-01T00:00:00Z',
-        'grace' => ['expiry_days' => 14], 'iss' => 'projektra-licensing', 'kid' => 'k', 'license_id' => 'lic_01JD8QA2H6W4C8E0G2J4L6N8Q0', 'seats' => ['full' => 12, 'light' => 5], 'serial' => 3, 'status' => 'active', 'v' => 1,
-    ], sodium_crypto_sign_secretkey($pair)));
-    app()->forgetInstance(InstanceLicense::class);
-}
 
 /** @param list<string> $scopes */
 function evAsk(?User $user = null, array $scopes = ['controlling:read', 'rates:read', 'invoices:read'], ?string $project = null): TestResponse

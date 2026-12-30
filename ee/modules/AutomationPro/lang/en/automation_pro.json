@@ -254,6 +254,6 @@
     "stopped.often": "The approval \"{subject}\" stopped: what would be sent was changed ten times. Start the rule again when the texts are final.",
     "stopped.address": "The approval \"{subject}\" stopped: the question to the customer now holds a web address that came in with a filled-in word, and nobody of the company has read it.",
     "errors.address_customer": "A filled-in word brings a web address into the question to the customer. Put a step before it in which people of the company read and approve it.",
-    "notice.unsent": "The question to {name} could not be sent by mail: {subject}",
+    "notice.unsent": "A question to the customer could not be sent by mail: {subject}",
     "approvals.other_address": "Questions of approvals went to this contact at another address too. They are found by that address only, remove it as well: {addresses}"
 }

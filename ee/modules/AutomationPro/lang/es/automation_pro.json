@@ -254,6 +254,6 @@
     "stopped.often": "La aprobación \"{subject}\" se detuvo: lo que se enviaría se cambió diez veces. Inicie la regla de nuevo cuando los textos sean definitivos.",
     "stopped.address": "La aprobación \"{subject}\" se detuvo: la pregunta al cliente contiene ahora una dirección web que llegó con una palabra insertada, y nadie de la empresa la ha leído.",
     "errors.address_customer": "Una palabra insertada lleva una dirección web a la pregunta al cliente. Ponga antes un paso en el que personas de la empresa la lean y la aprueben.",
-    "notice.unsent": "La pregunta a {name} no se pudo enviar por correo: {subject}",
+    "notice.unsent": "No se pudo enviar por correo una pregunta al cliente: {subject}",
     "approvals.other_address": "A este contacto también se le enviaron preguntas de aprobaciones a otra dirección. Solo se encuentran por esa dirección, elimínela también: {addresses}"
 }
