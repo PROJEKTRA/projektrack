@@ -2287,6 +2287,8 @@
     "audit.action.servicedesk.hours_changed": "مركز الخدمة: تغيرت ساعات الخدمة",
     "audit.action.servicedesk.hours_deleted": "مركز الخدمة: أزيلت ساعات الخدمة",
     "audit.action.servicedesk.targets_changed": "مركز الخدمة: تغيرت المهل",
+    "audit.action.servicedesk.sample_added": "مركز الخدمة: أضيف مثال",
+    "audit.action.servicedesk.sample_removed": "مركز الخدمة: أزيل المثال",
     "audit.action.servicedesk.targets_deleted": "مركز الخدمة: أزيلت المهل",
     "audit.action.servicedesk.said_solved": "مركز الخدمة: يقول العميل إن الطلب حُل",
     "audit.action.servicedesk.said_again": "مركز الخدمة: أعاد العميل فتح طلب",

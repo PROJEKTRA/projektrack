@@ -19,6 +19,7 @@ use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\ServiceDesk\Domain\Handover;
 use Modules\ServiceDesk\Domain\Placing;
 use Modules\ServiceDesk\Domain\Queues;
+use Modules\ServiceDesk\Domain\ReplyDraft;
 use Modules\ServiceDesk\Domain\RequestFilter;
 use Modules\ServiceDesk\Domain\RequestReader;
 use Modules\ServiceDesk\Domain\Requests;
@@ -41,7 +42,7 @@ class DeskApiController extends Controller
 
     private const array CLOCK = ['kind' => ['type' => 'string', 'enum' => ServiceClock::KINDS, 'description' => 'First reply or solution.'], 'state' => ['type' => 'string', 'enum' => ['running', 'paused', 'ended']], 'due_at' => self::MAYBE, 'left_minutes' => ['type' => ['integer', 'null'], 'description' => 'Minutes of service left.'], 'missed_at' => self::MAYBE];
 
-    private const array ROW = ['id' => self::TEXT, 'number' => ['type' => 'string', 'description' => 'What the customer calls it, for example R-1042.'], 'subject' => self::TEXT, 'company' => self::TEXT, 'requester' => self::TEXT, 'public_status' => ['type' => 'string', 'enum' => ServiceRequest::STATUSES], 'arrived_at' => self::AT, 'channel' => ['type' => 'string', 'enum' => ServiceRequest::CHANNELS, 'description' => 'How it came.'], 'type' => self::NONE, 'task' => ['type' => ['object', 'null'], 'description' => 'null while the request waits for a project.', 'properties' => ['id' => self::TEXT, 'key' => self::TEXT, 'status' => self::TEXT, 'assignee' => self::NONE, 'project_id' => self::TEXT]], 'priority' => ['type' => 'string', 'enum' => Tasks::PRIORITIES, 'description' => 'Of its task; without one, of its kind.'], 'clock' => ['type' => ['object', 'null'], 'description' => 'The target that is due next; null without one.', 'properties' => self::CLOCK]];
+    private const array ROW = ['id' => self::TEXT, 'number' => ['type' => 'string', 'description' => 'What the customer calls it, for example R-1042.'], 'subject' => self::TEXT, 'company' => self::TEXT, 'requester' => self::TEXT, 'public_status' => ['type' => 'string', 'enum' => ServiceRequest::STATUSES], 'arrived_at' => self::AT, 'channel' => ['type' => 'string', 'enum' => ServiceRequest::CHANNELS, 'description' => 'How it came.'], 'type' => self::NONE, 'task' => ['type' => ['object', 'null'], 'description' => 'null while the request waits for a project.', 'properties' => ['id' => self::TEXT, 'key' => self::TEXT, 'status' => self::TEXT, 'assignee' => self::NONE, 'project_id' => self::TEXT]], 'priority' => ['type' => 'string', 'enum' => Tasks::PRIORITIES, 'description' => 'Of its task; without one, of its kind.'], 'clock' => ['type' => ['object', 'null'], 'description' => 'The target that is due next; null without one.', 'properties' => self::CLOCK], 'sample' => ['type' => 'boolean', 'description' => 'Part of the sample of the service desk, not a request of a customer.']];
 
     private const array QUEUE_PARTS = ['name' => self::TEXT, 'sort' => ['type' => 'string', 'enum' => RequestFilter::SORTS], 'filter' => ['type' => 'object', 'description' => 'priority and status take several with commas between; assignee is me, none or an id.', 'properties' => ['company_id' => self::TEXT, 'request_type_id' => self::TEXT, 'channel' => ['type' => 'string', 'enum' => ServiceRequest::CHANNELS], 'project_id' => self::TEXT, 'priority' => self::TEXT, 'status' => self::TEXT, 'assignee' => self::TEXT]], 'head_id' => [...self::NONE, 'description' => 'Whom rules tell when something is wrong in it.'], 'handed_only' => ['type' => 'boolean', 'description' => 'Holds only what a rule handed to it.'], 'people' => ['type' => 'array', 'items' => self::TEXT, 'description' => 'Among whom a rule gives its requests out, in this order.']];
 
@@ -160,6 +161,12 @@ class DeskApiController extends Controller
         $user = $this->currentUser($request);
 
         return response()->json($reader->details($reader->find($item, $user), $user));
+    }
+
+    #[ApiOperation(summary: 'Ask AI for a draft of the reply, in the language of the customer. Nothing is saved or sent: write what is right with POST messages. "say" is what the reply has to say. "sent" is what went to the provider, before names, addresses and numbers were hidden. Say with POST /ai/requests/{asked} whether the draft was used. Needs servicedesk:read too, ai.use of the person, and AI switched on for this use.', scope: 'ai:write', permission: RequestReader::REPLY, response: ['request' => 'string', 'text' => 'string', 'sent' => 'string', 'provider' => 'string'], request: ['say' => 'string'], tag: 'servicedesk')]
+    public function draft(Request $request, string $item, RequestReader $reader, ReplyDraft $draft): JsonResponse
+    {
+        return response()->json(DeskController::drafted($request, $item, $reader, $draft, $this->currentUser($request)));
     }
 
     #[ApiOperation(summary: 'Answer the customer. It cannot be changed or taken back. "seen" is the id of the last message you read: when somebody wrote meanwhile the answer is refused. "wait" shows "Waiting for you" to the customer; on a solved request it does nothing. With files as multipart/form-data.', scope: 'servicedesk:write', permission: 'servicedesk.reply_public', response: ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => self::TEXT]], status: 201, request: ['type' => 'object', 'required' => ['body'], 'properties' => ['body' => self::TEXT, 'wait' => ['type' => 'boolean'], 'seen' => self::NONE, 'files' => ['type' => 'array', 'items' => ['type' => 'string', 'contentMediaType' => 'application/octet-stream']]]], tag: 'servicedesk')]

@@ -21,6 +21,7 @@ use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -35,11 +36,13 @@ use Inertia\Response;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Crm\Contracts\ContactDirectory;
 use Modules\ServiceDesk\Domain\Desk;
+use Modules\ServiceDesk\Domain\DeskStart;
 use Modules\ServiceDesk\Domain\Handover;
 use Modules\ServiceDesk\Domain\MessageFiles;
 use Modules\ServiceDesk\Domain\People;
 use Modules\ServiceDesk\Domain\Placing;
 use Modules\ServiceDesk\Domain\Queues;
+use Modules\ServiceDesk\Domain\ReplyDraft;
 use Modules\ServiceDesk\Domain\RequestFilter;
 use Modules\ServiceDesk\Domain\RequestReader;
 use Modules\ServiceDesk\Domain\Requests;
@@ -60,7 +63,7 @@ class DeskController extends Controller
     /** Queues are for everybody: who sets up the service desk adds them. */
     public const string QUEUES = 'servicedesk.portal.manage';
 
-    public function index(Request $request, RequestReader $reader, Queues $queues, RequestFilter $filter, RequestViews $views, SavedViews $saved): Response
+    public function index(Request $request, RequestReader $reader, Queues $queues, RequestFilter $filter, RequestViews $views, SavedViews $saved, DeskStart $start): Response
     {
         $user = $this->currentUser($request);
         $filters = $views->fit($request->query(), $user, '');
@@ -73,7 +76,7 @@ class DeskController extends Controller
             'first' => ServiceRequest::query()->doesntExist(),
             // Back from an absence: what the deputy still has (S-1914).
             'handedOver' => app(Handover::class)->offer($user),
-            'choices' => $filter->choices($user, $reader->seen($user)),
+            'choices' => $filter->choices($user, $reader->seen($user)), 'start' => $start->for($user),
             'may' => ['settings' => $user->can('servicedesk.portal.manage'), 'types' => $user->can('servicedesk.request_types.manage'), 'targets' => $user->can(TargetsController::MANAGE), 'queues' => $user->can(self::QUEUES), 'take' => $user->can(RequestReader::AGENT)],
         ]);
     }
@@ -183,6 +186,23 @@ class DeskController extends Controller
         $queues->delete(ServiceQueue::query()->findOrFail($queue), $this->currentUser($request));
 
         return $this->saved(null);
+    }
+
+    /** A draft of the reply by AI; nothing is saved or sent (S-2004). */
+    public function draft(Request $request, string $item, RequestReader $reader, ReplyDraft $draft): JsonResponse
+    {
+        return response()->json(self::drafted($request, $item, $reader, $draft, $this->currentUser($request)));
+    }
+
+    /** @return array{request: string, text: string, sent: string, provider: string} */
+    public static function drafted(Request $request, string $item, RequestReader $reader, ReplyDraft $draft, User $user): array
+    {
+        $model = $reader->find($item, $user);
+        // Switched off or without a provider it says why; without the right there is nothing to say.
+        abort_unless($user->can('ai.use'), 403);
+        $request->validate(['say' => ['required', 'string', 'max:2000']]);
+
+        return $draft->write($model, $request->string('say')->trim()->toString(), $user);
     }
 
     public function reply(Request $request, string $item, RequestReader $reader, Requests $requests): RedirectResponse

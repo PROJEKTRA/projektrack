@@ -29,6 +29,7 @@ use Modules\Crm\Contracts\ClientRoundings;
 use Modules\Crm\Contracts\ClientTax;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Crm\Contracts\ContactDirectory;
+use Modules\Crm\Contracts\SampleCustomer;
 use Modules\Crm\Domain\Company;
 use Modules\Crm\Domain\ContactPeople;
 use Modules\Crm\Domain\Contacts;
@@ -63,6 +64,7 @@ class CrmServiceProvider extends ServiceProvider
         // Customers in the global search (PRD-CORE-08).
         $this->app->tag([CompanySearchSource::class, ContactSearchSource::class], SearchSource::TAG);
         $this->app->tag([ContactPeople::class], ContactRecords::TAG);
+        $this->app->bind(SampleCustomer::class, SampleClients::class);
         $this->app->tag([SampleClients::class], SampleSource::TAG);
     }
 

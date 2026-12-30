@@ -2287,6 +2287,8 @@
     "audit.action.servicedesk.hours_changed": "Centre de services : heures de service modifiées",
     "audit.action.servicedesk.hours_deleted": "Centre de services : heures de service supprimées",
     "audit.action.servicedesk.targets_changed": "Centre de services : objectifs modifiés",
+    "audit.action.servicedesk.sample_added": "Centre de services : exemple ajouté",
+    "audit.action.servicedesk.sample_removed": "Centre de services : exemple supprimé",
     "audit.action.servicedesk.targets_deleted": "Centre de services : objectifs supprimés",
     "audit.action.servicedesk.said_solved": "Centre de services : le client dit qu'une demande est résolue",
     "audit.action.servicedesk.said_again": "Centre de services : le client a rouvert une demande",

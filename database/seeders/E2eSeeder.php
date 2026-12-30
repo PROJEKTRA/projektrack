@@ -120,6 +120,8 @@ class E2eSeeder extends Seeder
         // Release 0.35: a product from its goal to a shared roadmap, also from right to left.
         'p35' => ['email' => 'e2e-p35@example.test', 'secret' => 'PRODUCTWITHAGOAL', 'locale' => 'bs'],
         'p35ar' => ['email' => 'e2e-p35ar@example.test', 'secret' => 'PRODUCTFROMRIGHT', 'locale' => 'ar'],
+        // The first day of the service desk, and a draft of a reply (tests/e2e/service-start.spec.ts).
+        'deskstart' => ['email' => 'e2e-deskstart@example.test', 'secret' => 'FIRSTDAYOFDESKAA', 'locale' => 'bs'],
         // What is what (tests/e2e/what-is-what.spec.ts, S-2116).
         'what' => ['email' => 'e2e-what@example.test', 'secret' => 'WHATISTHISTHINGA', 'locale' => 'bs'],
         'whatar' => ['email' => 'e2e-whatar@example.test', 'secret' => 'WHATFROMTHERIGHT', 'locale' => 'ar'],
@@ -400,6 +402,7 @@ class E2eSeeder extends Seeder
         UseCaseSetting::query()->create(['use_case' => 'command_window.command', 'enabled' => true, 'provider_id' => $model->id, 'categories' => ['commands']]);
         UseCaseSetting::query()->create(['use_case' => 'command_window.document', 'enabled' => true, 'provider_id' => $model->id, 'categories' => ['documents', 'commands']]);
         UseCaseSetting::query()->create(['use_case' => 'command_window.picture', 'enabled' => true, 'provider_id' => $model->id, 'categories' => ['pictures']]);
+        UseCaseSetting::query()->create(['use_case' => 'servicedesk.reply', 'enabled' => true, 'provider_id' => $model->id, 'categories' => ['texts']]);
         // A contact of the customer who has set a password already, and the project for requests (S-1893, S-1994).
         app(TenantModules::class)->enable('servicedesk');
         $contact = Contact::query()->where('email_normalized', self::CONTACT_EMAIL)->sole();

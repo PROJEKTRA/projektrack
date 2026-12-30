@@ -2287,6 +2287,8 @@
     "audit.action.servicedesk.hours_changed": "میز خدمت: ساعت‌های خدمت تغییر کرد",
     "audit.action.servicedesk.hours_deleted": "میز خدمت: ساعت‌های خدمت حذف شد",
     "audit.action.servicedesk.targets_changed": "میز خدمت: مهلت‌ها تغییر کرد",
+    "audit.action.servicedesk.sample_added": "میز خدمت: نمونه اضافه شد",
+    "audit.action.servicedesk.sample_removed": "میز خدمت: نمونه برداشته شد",
     "audit.action.servicedesk.targets_deleted": "میز خدمت: مهلت‌ها حذف شد",
     "audit.action.servicedesk.said_solved": "میز خدمت: مشتری می‌گوید درخواست حل شده است",
     "audit.action.servicedesk.said_again": "میز خدمت: مشتری درخواستی را دوباره باز کرد",

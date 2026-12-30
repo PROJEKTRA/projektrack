@@ -22,6 +22,7 @@ use Inertia\Response;
 use Modules\ServiceDesk\Domain\Clocks;
 use Modules\ServiceDesk\Domain\Desk;
 use Modules\ServiceDesk\Domain\DeskSettings;
+use Modules\ServiceDesk\Domain\DeskStart;
 use Modules\ServiceDesk\Domain\Limits;
 use Modules\ServiceDesk\Domain\RequestType;
 use Modules\ServiceDesk\Domain\RequestTypes;
@@ -31,9 +32,9 @@ use Modules\Work\Contracts\Tasks;
 /** What customers see: names, words for a status, greeting, second factor (S-1896, S-1975), and the kinds of requests (S-1894). */
 class SettingsController extends Controller
 {
-    public function edit(Request $request, Desk $desk, Tasks $tasks, TenantLanguages $languages): Response
+    public function edit(Request $request, Desk $desk, Tasks $tasks, TenantLanguages $languages, DeskStart $start): Response
     {
-        return Inertia::render('ServiceDesk::Settings', ['settings' => self::values($desk, $tasks), 'locales' => $languages->options(), 'types' => $this->currentUser($request)->can(RequestTypes::PERMISSION), 'targets' => $this->currentUser($request)->can(TargetsController::MANAGE)]);
+        return Inertia::render('ServiceDesk::Settings', ['start' => $start->for($this->currentUser($request)), 'settings' => self::values($desk, $tasks), 'locales' => $languages->options(), 'types' => $this->currentUser($request)->can(RequestTypes::PERMISSION), 'targets' => $this->currentUser($request)->can(TargetsController::MANAGE)]);
     }
 
     public function update(Request $request, Desk $desk, RoleManager $roles, TenantLanguages $languages): RedirectResponse

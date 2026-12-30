@@ -2287,6 +2287,8 @@
     "audit.action.servicedesk.hours_changed": "Service desk: hours of service changed",
     "audit.action.servicedesk.hours_deleted": "Service desk: hours of service removed",
     "audit.action.servicedesk.targets_changed": "Service desk: targets changed",
+    "audit.action.servicedesk.sample_added": "Service desk: sample added",
+    "audit.action.servicedesk.sample_removed": "Service desk: sample removed",
     "audit.action.servicedesk.targets_deleted": "Service desk: targets removed",
     "audit.action.servicedesk.said_solved": "Service desk: customer says a request is solved",
     "audit.action.servicedesk.said_again": "Service desk: customer opened a request again",

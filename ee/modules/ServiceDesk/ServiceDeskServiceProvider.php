@@ -7,9 +7,12 @@
 
 namespace Modules\ServiceDesk;
 
+use App\Ai\UseCase;
+use App\Ai\UseCases;
 use App\Automation\Automations;
 use App\Automation\Happened;
 use App\Backup\QueuedMails;
+use App\Dashboard\Dashboard;
 use App\DataReset\DataAreas;
 use App\Models\Tenant;
 use App\Models\User;
@@ -45,17 +48,24 @@ use Modules\ServiceDesk\Domain\CustomersOfTasks;
 use Modules\ServiceDesk\Domain\CustomerWords;
 use Modules\ServiceDesk\Domain\Desk;
 use Modules\ServiceDesk\Domain\DeskAutomation;
+use Modules\ServiceDesk\Domain\DeskStart;
 use Modules\ServiceDesk\Domain\Handover;
 use Modules\ServiceDesk\Domain\NoQuestions;
 use Modules\ServiceDesk\Domain\PersonalRequests;
+use Modules\ServiceDesk\Domain\PortalAccount;
 use Modules\ServiceDesk\Domain\PortalAccounts;
 use Modules\ServiceDesk\Domain\QueuedCustomerMails;
+use Modules\ServiceDesk\Domain\ReplyDraft;
 use Modules\ServiceDesk\Domain\RequestGuard;
 use Modules\ServiceDesk\Domain\RequestLabels;
 use Modules\ServiceDesk\Domain\RequestMailboxes;
 use Modules\ServiceDesk\Domain\Requests;
 use Modules\ServiceDesk\Domain\RequestsInHistory;
 use Modules\ServiceDesk\Domain\RequestsOfProject;
+use Modules\ServiceDesk\Domain\RequestType;
+use Modules\ServiceDesk\Domain\ServiceMailbox;
+use Modules\ServiceDesk\Domain\ServicePlace;
+use Modules\ServiceDesk\Domain\TargetSet;
 use Modules\ServiceDesk\Domain\Visitor;
 use Modules\ServiceDesk\Http\RequestSearchSource;
 use Modules\ServiceDesk\Http\RequestViews;
@@ -92,6 +102,7 @@ class ServiceDeskServiceProvider extends ServiceProvider
         $this->app->make(DataAreas::class)->add('projects', ['service_requests', 'service_messages', 'service_message_files', 'service_events', 'service_mails', 'service_mail_stops', 'service_places', 'service_public_statuses', 'service_queues', 'service_queue_people', 'service_hours', 'service_target_sets', 'service_clocks', 'service_covers', 'service_handovers', 'request_types', 'service_mailboxes', 'service_inbound_mails', 'service_inbound_files', 'service_blocked_senders']);
         $this->app->make(DataAreas::class)->add('customers', ['portal_accounts']);
         $this->app->make(Automations::class)->add('servicedesk', DeskAutomation::class);
+        $this->app->make(UseCases::class)->add(new UseCase(ReplyDraft::USE, 'customer', ['texts']));
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         $this->loadRoutesFrom(__DIR__.'/Http/mail-routes.php');
@@ -123,6 +134,16 @@ class ServiceDeskServiceProvider extends ServiceProvider
             // A day off that was taken back brings a target forward.
             $schedule->command('projektrack:servicedesk:clocks --all')->dailyAt('00:20')->withoutOverlapping(60);
         });
+        // The first day (S-1988): its own list on the page of the service desk.
+        foreach ([
+            'project' => ['crm.companies.index', fn (): bool => ServicePlace::query()->exists()],
+            'kinds' => ['service_desk.settings.types.index', fn (): bool => RequestType::query()->where('active', true)->exists()],
+            'mailbox' => ['service_desk.mailboxes.index', fn (): bool => ServiceMailbox::query()->exists()],
+            'targets' => ['service_desk.settings.targets.index', fn (): bool => TargetSet::query()->exists()],
+            'contact' => ['crm.companies.index', fn (): bool => PortalAccount::query()->exists()],
+        ] as $step => [$page, $done]) {
+            $this->app->make(Dashboard::class)->step('servicedesk', "servicedesk:start.{$step}", fn (): string => route($page, absolute: false), $done, DeskStart::PAGE);
+        }
         Event::listen(ClientArchived::class, fn (ClientArchived $event) => $this->app->make(PortalAccounts::class)->closeAll($event->companyId, $event->actor));
         // Also while the module is off: an access that ended stays ended.
         Event::listen(PersonLeft::class, fn (PersonLeft $event) => $this->app->make(PortalAccounts::class)->personLeft($event->person, $event->by));
