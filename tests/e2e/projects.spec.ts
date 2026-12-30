@@ -22,11 +22,15 @@ test('creates a project and structures it', async ({ page }) => {
         await field('name').fill(name);
         await page.getByTestId('dialog-save').click();
         await expect(
-            page.getByRole('listitem').filter({ hasText: name }),
+            page
+                .locator('[data-test^="package-row-"]')
+                .filter({ hasText: name }),
         ).toBeVisible();
     }
 
-    const backend = page.getByRole('listitem').filter({ hasText: 'Backend' });
+    const backend = page
+        .locator('[data-test^="package-row-"]')
+        .filter({ hasText: 'Backend' });
     await expect(backend).toContainText('2');
     await backend
         .getByRole('button', { name: 'Pomjeri pod paket iznad' })

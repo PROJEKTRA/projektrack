@@ -26,7 +26,9 @@ test('time of one person becomes a paid invoice of another', async ({
     await dialog.locator('[name="name"]').fill('Izvedba');
     await page.getByTestId('dialog-save').click();
     await expect(
-        page.getByRole('listitem').filter({ hasText: 'Izvedba' }),
+        page
+            .locator('[data-test^="package-row-"]')
+            .filter({ hasText: 'Izvedba' }),
     ).toBeVisible();
 
     await page.goto('/timesheets?date=2026-11-11');

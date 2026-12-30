@@ -70,7 +70,8 @@ final readonly class Sorter
         $lists === [] && self::refuse('sort_nothing');
 
         [$task, $ids] = self::task($lists);
-        $answer = $this->gateway->ask($user, self::USE, ['texts' => $this->said($request)], $task, $rule === null ? null : app()->getLocale(), $this->words->names($request), $rule['id'] ?? null);
+        $sent = $this->said($request);
+        $answer = $this->gateway->ask($user, self::USE, ['texts' => $sent], $task, $rule === null ? null : app()->getLocale(), $this->words->names($request), $rule['id'] ?? null);
         $found = [];
         foreach ($ids as $part => $known) {
             $said = $answer->fields[$part] ?? '';
@@ -83,8 +84,10 @@ final readonly class Sorter
         }
         $reason = is_string($answer->fields['reason'] ?? null) ? mb_substr(ReplyDraft::clean($answer->fields['reason']), 0, self::LONGEST) : '';
 
-        return DB::transaction(function () use ($request, $user, $rule, $self, $was, $answer, $found, $reason): Sorting {
+        return DB::transaction(function () use ($request, $user, $rule, $self, $was, $answer, $found, $reason, $sent): Sorting {
             $locked = ServiceRequest::query()->lockForUpdate()->findOrFail($request->id);
+            // A text taken away while AI was asked must not stand in its reason.
+            $reason = $this->said($locked) === $sent ? $reason : '';
             $sorting = new Sorting(['service_request_id' => $locked->id, 'ai_request_id' => $answer->request, 'rule_id' => $rule['id'] ?? null, 'rule' => $rule['name'] ?? null,
                 'request_type_id' => $found['kind'] ?? null, 'service_queue_id' => $found['queue'] ?? null, 'priority' => $found['priority'] ?? null,
                 'unsure' => array_keys(array_filter($found, is_null(...))), 'reason' => $reason === '' ? null : $reason,
