@@ -9,6 +9,7 @@ use App\Models\AppNotification;
 use App\Models\ProjectRole;
 use App\Modules\TenantModules;
 use Inertia\Testing\AssertableInertia;
+use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkBreakdown;
 use Modules\ServiceDesk\Domain\ServicePlace;
@@ -146,4 +147,21 @@ it('fills no own field of the task with an answer only the requester may see', f
         $request = deskAsk($this->lena, 'Until', ['request_type_id' => $kind->id, 'answers' => [$kind->questions[0]['id'] => 'End of March']]);
         expect(CustomFieldValue::query()->where('issue_id', $request->issue_id)->count())->toBe($filled)->and($request->answers[0]['value'])->toBe('End of March');
     }
+});
+
+it('keeps the customer of a project that holds requests of theirs, and lets every other project change', function () {
+    deskPlace($this->demo, $this->project->id, $this->package->id);
+    $request = deskAsk($this->lena);
+    [$free] = deskProject($this->demo, 'Without requests');
+    $to = fn (Project $p, string $company) => $this->actingAs($this->amra)->put("/projects/{$p->id}", ['name' => $p->name, 'company_id' => $company, 'billing_model' => 'time_and_material', 'currency' => 'EUR']);
+
+    $to($this->project, $this->muster)->assertSessionHasErrors(['company_id' => 'This project holds requests of its customer, with their time. Close it and open a new project for the other customer.']);
+    expect($this->project->refresh()->company_id)->toBe($this->demo)->and($request->refresh()->project_id)->toBe($this->project->id);
+    // Everything else of it can still change.
+    $to($this->project, $this->demo)->assertSessionHasNoErrors();
+    $to($free, $this->muster)->assertSessionHasNoErrors();
+    expect($free->refresh()->company_id)->toBe($this->muster);
+    // A project that belongs to the wrong customer already goes back to the right one.
+    Project::query()->whereKey($this->project->id)->update(['company_id' => $this->muster]);
+    $to($this->project->refresh(), $this->demo)->assertSessionHasNoErrors();
 });

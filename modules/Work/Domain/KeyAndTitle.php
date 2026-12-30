@@ -16,4 +16,9 @@ final class KeyAndTitle implements TimeLabels
     {
         return null;
     }
+
+    public function hint(string $issueId): ?string
+    {
+        return null;
+    }
 }

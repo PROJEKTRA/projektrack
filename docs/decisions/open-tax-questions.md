@@ -187,4 +187,13 @@ Papers read by the assistant, and receipts (S-1862 to S-1866), 28.12.2026. Built
 - An invoice made from a quote: which day of service counts when nobody names one? The program takes the day of the invoice.
 - Germany: new business customers start with a plain PDF. Is that acceptable from 1.1.2027 (§ 27 (38) UStG)?
 
+Time on requests of the service desk (S-1905, S-1899), 30.12.2026. Built: a line of an invoice made from time names work package and rate, the requests stand in the service report. The answer to the first question is needed before the first invoice made from time on requests.
+
+- Germany: is that enough as quantity and kind of the service (§ 14 (4) sentence 1 no. 5 UStG), and must the invoice then refer to the report (§ 31 UStDV)? Bosnia and Herzegovina: Art. 55 of the VAT law with Art. 107 of the rulebook; what does Art. 107 ask for?
+- A person who is erased: may the subject of their request stay on booked time, reports and invoices (Art. 17 (3) (b) GDPR), and for how long? Germany: 8 years for invoices since 2025 (§ 14b UStG, § 147 AO). Is a signed service report a voucher with the same period? Bosnia and Herzegovina: which period, and which article?
+- Time booked after the last day of a contract still goes to it, while its targets no longer count for new requests. May it be billed on it at the old rate?
+- Is time rounded for each day and package, as built, or for each request? What does the contract with the customer have to say about it?
+- Contract penalties: is a missed target as the program counts it evidence? Does an answer on the phone count as the first reply? Today only a written message does.
+- The customer of a project can no longer change while it holds requests of theirs. Must such a project be closed and a new one opened also for other work, so that finished invoices and reports keep their customer?
+
 Still to answer before they are built: exempt services with their reasons (S-1839), and sellers in other countries of the EU (S-1858).

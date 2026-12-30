@@ -8,14 +8,18 @@
 namespace Modules\ServiceDesk\Domain;
 
 use App\Models\User;
+use Carbon\CarbonInterface;
 
 /** The history of a request for staff (S-1993). Texts of messages are never in it. */
 final readonly class History
 {
-    /** @param array<string, string|int|bool|null> $data */
-    public function add(ServiceRequest $request, string $kind, ?User $actor = null, array $data = []): void
+    /**
+     * @param  array<string, string|int|bool|null>  $data
+     * @param  CarbonInterface|null  $at  when it happened, if not now
+     */
+    public function add(ServiceRequest $request, string $kind, ?User $actor = null, array $data = [], ?CarbonInterface $at = null): void
     {
-        ServiceEvent::query()->create(['service_request_id' => $request->id, 'kind' => $kind, 'actor_id' => $actor?->id, 'data' => $data === [] ? null : $data, 'happened_at' => now()]);
+        ServiceEvent::query()->create(['service_request_id' => $request->id, 'kind' => $kind, 'actor_id' => $actor?->id, 'data' => $data === [] ? null : $data, 'happened_at' => $at ?? now()]);
     }
 
     /** @return list<array{id: string, kind: string, at: string, by: string|null, data: array<string, string|int|bool|null>}> */
