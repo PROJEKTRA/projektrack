@@ -100,7 +100,7 @@ The glossary fixes product terms in English (string source language), Bosnian (d
 | Cost rate | Troškovna cijena sata | Kostensatz | Internal hourly cost of an employee or role, used for margin. | `rates` |
 | Price list | Cjenovnik | Preisliste | Set of rates and prices with a validity period. | `rates` |
 | Surcharge | Doplata | Zuschlag | Extra charge for weekend, holiday, night or on-call work, as percent or amount. | `rates` |
-| Contribution margin | Marža (doprinos pokriću) | Deckungsbeitrag | Revenue minus direct costs for a line, work package or project. | `controlling` |
+| Contribution margin | Marža (doprinos pokriću) | Deckungsbeitrag | Value of the work minus its direct costs for a line, work package or project. Not revenue, which comes from invoices, and not the profit. | `controlling` |
 | Service report | Servisni izvještaj | Leistungsnachweis | Document listing approved time for a period with totals, used for customer proof and invoicing. | `reports` |
 | Report preset | Unaprijed postavljeni izvještaj | Berichtsvorlage | Saved configuration (scope, period, columns, grouping) that generates a service report in one click. | `reports` |
 | Snapshot | Snimak stanja | Momentaufnahme | Frozen, hashed version of an approved report; changes create a new version. | `reports` |
@@ -207,7 +207,7 @@ The glossary fixes product terms in English (string source language), Bosnian (d
 | Schedule (report by mail) | Raspored (izvještaj e-poštom) | Zeitplan (Bericht per E-Mail) | When a report comes by mail and to whom; made for each receiver with the own rights of that moment. Not a rule of the automation. | `controlling` |
 | Report (controlling) | Izvještaj kontrolinga | Controlling-Bericht | A fixed table of figures to take along as spreadsheet or PDF. Not the service report, which goes to a customer. | `controlling` |
 | Roadmap | Plan razvoja proizvoda | Roadmap | Time-based or Now / Next / Later view of goals, initiatives and releases. | `roadmap` |
-| Release | Izdanje | Release | A dated version with scope and release notes. | `roadmap` |
+| Release | Izdanje verzije | Release | A dated version with scope and release notes. | `roadmap` |
 | Space | Prostor | Bereich | Container of wiki pages with its own permissions. | `wiki` |
 
 ## AI (optional product feature, off by default)

@@ -65,7 +65,11 @@ function restore(id: string): void {
 
     <div class="space-y-6 px-4 py-6">
         <ProductHead :product="product" current="initiatives">
-            <AboutThing thing="initiative" class="self-center" />
+            <AboutThing
+                v-if="initiatives.length"
+                thing="initiative"
+                class="self-center"
+            />
             <Button
                 v-if="editable && initiatives.length"
                 data-test="create-initiative"

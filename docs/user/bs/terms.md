@@ -308,7 +308,7 @@ Svaki posao ide istim putem. Ne treba vam uvijek sve: uzmite ono što vašem pos
 <!-- help: #approval AutomationPro::Approvals AutomationPro::Approval -->
 ## Šta su odobrenja?
 
-**Šta je to:** Kod odobrenja pravilo ili korak toka rada čeka dok neko ne kaže da ili ne. To je dio izdanja Business.
+**Šta je to:** Kod odobrenja pravilo ili korak toka rada čeka dok neko ne kaže da ili ne. Dio je izdanja Business.
 
 **Kada vam treba:** Kad nešto ne smije izaći ili nastaviti dok to još neko ne pogleda. Pitanje stoji pod **Odobrenja**. Predani sati odobravaju se pod **Odobravanje vremena**.
 
@@ -353,7 +353,7 @@ Svaki posao ide istim putem. Ne treba vam uvijek sve: uzmite ono što vašem pos
 
 **U čemu je razlika:** Servisni izvještaj nije faktura: on dokazuje šta je urađeno, a fakturom tražite novac za to.
 
-**Šta slijedi:** Pošaljite je klijentu, a kad novac stigne, evidentirajte uplatu. Upišite i **Broj fiskalnog računa**, može i poslije izdavanja.
+**Šta slijedi:** Pošaljite je klijentu, a kad novac stigne, evidentirajte uplatu. U Bosni i Hercegovini upišite i **Broj fiskalnog računa**.
 
 **Primjer:** 20 sati po 80,00 KM je 1.600,00 KM. S PDV-om od 272,00 KM to je 1.872,00 KM. Uzorak d.o.o. uplaćuje 1.872,00 KM i faktura je plaćena.
 
