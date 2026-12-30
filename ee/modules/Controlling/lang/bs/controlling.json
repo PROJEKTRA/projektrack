@@ -31,6 +31,7 @@
     "earned.without_planned_cost": "{count, plural, one {# radni paket} few {# radna paketa} other {# radnih paketa}} bez planiranog troška: {names}",
     "earned.without_days": "{count, plural, one {# radni paket} few {# radna paketa} other {# radnih paketa}} bez početka ili kraja, pa planirana vrijednost i indeks vremena nisu poznati: {names}",
     "earned.without_cost": "{count, plural, one {# unos} few {# unosa} other {# unosa}} bez troška, pa dosadašnji trošak nije poznat",
-    "earned.how": "Ostvarena vrijednost je planirani trošak pomnožen procentom završenosti. Indeks manji od 1 znači veći trošak ili više vremena nego što je za obavljeni rad planirano. Trošak na kraju je planirani trošak pomnožen dosadašnjim troškom i podijeljen ostvarenom vrijednošću; planirani trošak treba obuhvatiti i nabavke. Radni paketi bez plana prikazani su odvojeno.",
-    "earned.back": "Nazad na projekat"
+    "earned.how": "Ostvarena vrijednost je planirani trošak pomnožen procentom završenosti. Indeks manji od 1 znači veći trošak ili više vremena nego što je za obavljeni rad planirano. Trošak na kraju je planirani trošak pomnožen dosadašnjim troškom i podijeljen ostvarenom vrijednošću. Dosadašnji trošak čine odobreno vrijeme, nabavke i troškovi zaposlenih koji se ne prefakturišu, a računaju se kao trošak, pa planirani trošak treba obuhvatiti sve troje. Vrijeme koje još nije odobreno nije uračunato. Radni paketi bez plana prikazani su odvojeno.",
+    "earned.back": "Nazad na projekat",
+    "earned.expenses_other": "{count, plural, one {# trošak} few {# troška} other {# troškova}} u drugoj valuti treba biti u trošku projekta, pa dosadašnji trošak nije poznat"
 }

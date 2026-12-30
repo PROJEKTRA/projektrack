@@ -22,6 +22,7 @@ type Cost = {
     actual_minor: number | null;
     outside_minor: number;
     without_cost: number;
+    expenses_other: number;
     cost_index: number | null;
     time_index: number | null;
     at_completion_minor: number | null;
@@ -159,6 +160,13 @@ const hints = computed<string[]>(() => {
             ? [
                   t('controlling:earned.without_cost', {
                       count: f.cost.without_cost,
+                  }),
+              ]
+            : []),
+        ...(f.cost?.expenses_other
+            ? [
+                  t('controlling:earned.expenses_other', {
+                      count: f.cost.expenses_other,
                   }),
               ]
             : []),

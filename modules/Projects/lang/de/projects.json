@@ -624,9 +624,9 @@
     "figure.percent_complete": "Fertigstellung in Prozent",
     "figure.percent_complete_formula": "Prozent der untersten Arbeitspakete, gewichtet mit ihren geplanten Stunden, abgerundet.",
     "figure.value_of_time": "Wert der Zeit",
-    "figure.value_of_time_formula": "Genehmigte abrechenbare Zeit zum Satz bei der Genehmigung, netto, einmal je Arbeitspaket und Satz gerundet.",
+    "figure.value_of_time_formula": "Genehmigte abrechenbare Zeit zum Satz bei der Genehmigung, netto, einmal je Arbeitspaket und Satz gerundet. Nach Monaten wird jeder Monat für sich gerundet, daher können die Monate zusammen um einen Cent vom ganzen Zeitraum abweichen.",
     "figure.planned_cost": "Geplante Kosten",
-    "figure.planned_cost_formula": "Summe der geplanten Kosten der Arbeitspakete, die welche haben, wie heute geplant.",
+    "figure.planned_cost_formula": "Summe der geplanten Kosten der Arbeitspakete, die welche haben, wie heute geplant: Arbeitszeit, Einkäufe und Auslagen, die niemand weiterberechnet.",
     "figure.cost_of_time": "Kosten der Zeit",
     "figure.cost_of_time_formula": "Genehmigte Zeit zum Kostensatz bei der Genehmigung, einmal je Arbeitspaket und Satz gerundet.",
     "figure.purchased": "Bei Lieferanten gekauft",
@@ -655,5 +655,8 @@
     "figure.budget_left_formula": "Geldbudget minus verbrauchtes Budget.",
     "figure.expenses_passed_on": "Auslagen im Budget",
     "figure.expenses_passed_on_formula": "Genehmigte Auslagen, die der Kunde zahlt, in der Währung des Projekts.",
-    "validation.attributes.expenses_in_cost_from": "Tag, ab dem Auslagen als Kosten zählen"
+    "validation.attributes.expenses_in_cost_from": "Tag, ab dem Auslagen als Kosten zählen",
+    "figures.without_contract": "Vereinbarter Preis ohne Vertrag, Einnahmen nicht bekannt",
+    "figures.no": "keiner",
+    "field.planned_cost_help": "Arbeitszeit, Einkäufe und Auslagen, die niemand weiterberechnet, alles zusammen: Damit werden die bisherigen Kosten verglichen."
 }

@@ -36,9 +36,9 @@ class EarnedValueController extends Controller
             'at_completion_minutes' => ['type' => ['integer', 'null'], 'description' => 'Planned times approved, divided by earned; null while nothing is earned.'], 'difference_minutes' => ['type' => ['integer', 'null']],
         ]],
         'without_planned_hours' => self::NAMES, 'without_planned_cost' => self::NAMES, 'without_days' => self::NAMES,
-        'cost' => ['type' => 'object', 'description' => 'Only for who may see cost, with the scope rates:read.', 'required' => ['currency', 'planned_minor', 'planned_value_minor', 'earned_minor', 'actual_minor', 'outside_minor', 'without_cost', 'cost_index', 'time_index', 'at_completion_minor', 'difference_minor'], 'properties' => [
+        'cost' => ['type' => 'object', 'description' => 'Only for who may see cost, with the scope rates:read.', 'required' => ['currency', 'planned_minor', 'planned_value_minor', 'earned_minor', 'actual_minor', 'outside_minor', 'without_cost', 'expenses_other', 'cost_index', 'time_index', 'at_completion_minor', 'difference_minor'], 'properties' => [
             'currency' => ['type' => 'string'], 'planned_minor' => ['type' => 'integer'], 'planned_value_minor' => self::AMOUNT, 'earned_minor' => ['type' => 'integer'], 'actual_minor' => self::AMOUNT,
-            'outside_minor' => ['type' => 'integer', 'description' => 'Cost of work packages without a planned cost; not in the other figures.'], 'without_cost' => ['type' => 'integer', 'description' => 'Entries without a cost.'],
+            'outside_minor' => ['type' => 'integer', 'description' => 'Cost of work packages without a planned cost; not in the other figures.'], 'without_cost' => ['type' => 'integer', 'description' => 'Entries without a cost.'], 'expenses_other' => ['type' => 'integer', 'description' => 'Expenses in another currency that should be in the cost; with one the cost is not known.'],
             'cost_index' => self::INDEX, 'time_index' => self::INDEX, 'at_completion_minor' => self::AMOUNT, 'difference_minor' => self::AMOUNT,
         ]],
     ]];

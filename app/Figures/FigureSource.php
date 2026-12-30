@@ -12,7 +12,7 @@ use App\Models\User;
 /**
  * What a module knows about its figures. The list splits months and adds up; a source gets all stretches of days at once, so that it reads only once what is the same in each.
  *
- * @phpstan-type FigureRow array{figure: string, of: array<string, array{id: string, name: string}>, currency: string|null, value: int|null, missing: int}
+ * @phpstan-type FigureRow array{figure: string, of: array<string, array{id: string, name: string}>, currency: string|null, value: int|null, missing: int, left_out?: true}
  */
 interface FigureSource
 {
@@ -20,7 +20,8 @@ interface FigureSource
      * Values as fine as the source has them: "of" names the project, its customer and, when asked by person, the
      * person. "value" is null where it is not known, "missing" counts the entries that lack something.
      *
-     * Only what the user may see: a row left out is not there, and nothing says so.
+     * Only what the user may see. Of a project the user knows but whose figure the user may not see there is a row with
+     * "left_out" and no value, so that a sum over projects can say how many are not in it.
      *
      * @param  list<string>  $keys  figures of this source
      * @param  bool  $people  whether it is asked by person

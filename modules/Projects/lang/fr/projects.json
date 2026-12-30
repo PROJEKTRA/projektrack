@@ -624,9 +624,9 @@
     "figure.percent_complete": "Avancement en pourcentage",
     "figure.percent_complete_formula": "Pourcentage des lots les plus bas, pondéré par leurs heures prévues, arrondi vers le bas.",
     "figure.value_of_time": "Valeur du temps",
-    "figure.value_of_time_formula": "Temps facturable approuvé au taux fixé à l'approbation, net, arrondi une fois par lot et par taux.",
+    "figure.value_of_time_formula": "Temps facturable approuvé au taux fixé à l'approbation, net, arrondi une fois par lot et par taux. Par mois, chaque mois est arrondi séparément : leur somme peut différer d'un centime de la période entière.",
     "figure.planned_cost": "Coût prévu",
-    "figure.planned_cost_formula": "Somme du coût prévu des lots qui en ont un, selon le plan d'aujourd'hui.",
+    "figure.planned_cost_formula": "Somme du coût prévu des lots qui en ont un, selon le plan d'aujourd'hui : temps, achats et frais non refacturés.",
     "figure.cost_of_time": "Coût du temps",
     "figure.cost_of_time_formula": "Temps approuvé au coût horaire fixé à l'approbation, arrondi une fois par lot et par taux.",
     "figure.purchased": "Achats aux fournisseurs",
@@ -655,5 +655,8 @@
     "figure.budget_left_formula": "Budget en argent moins budget utilisé.",
     "figure.expenses_passed_on": "Frais dans le budget",
     "figure.expenses_passed_on_formula": "Frais approuvés que le client paie, dans la monnaie du projet.",
-    "validation.attributes.expenses_in_cost_from": "jour à partir duquel les frais comptent dans le coût"
+    "validation.attributes.expenses_in_cost_from": "jour à partir duquel les frais comptent dans le coût",
+    "figures.without_contract": "Prix convenu sans contrat, revenu inconnu",
+    "figures.no": "aucun",
+    "field.planned_cost_help": "Temps, achats et frais non refacturés, le tout ensemble : le coût actuel y est comparé."
 }

@@ -91,3 +91,16 @@ it('minds that a minor unit is not the same part of every currency', function ()
     // 1,000 yen are 12.00 marks.
     expect(csSum([['JPY', 1_000]])['total_minor'])->toBe(1_200);
 });
+
+it('loses no digit with three digits or none behind the point, also as the currency of the company', function () {
+    csRate('KWD', 'BAM', '6.1', '2027-03-30');
+    csRate('JPY', 'BAM', '0.012', '2027-03-30');
+    // 1.234 dinars are 7.5274 and 1,235 yen 14.82 marks.
+    expect(csSum([['KWD', 1_234]])['total_minor'])->toBe(753)->and(csSum([['JPY', 1_235]])['total_minor'])->toBe(1_482);
+    foreach (['KWD' => ['0.16', 1_602], 'JPY' => ['83', 831]] as $base => [$rate, $minor]) {
+        app(TenantContext::class)->current()->update(['base_currency' => $base]);
+        csRate('BAM', $base, $rate, '2027-03-30');
+        // 10.01 marks: 1.6016 dinars, 830.83 yen.
+        expect(csSum([['BAM', 1_001]]))->toMatchArray(['base' => $base, 'total_minor' => $minor]);
+    }
+});

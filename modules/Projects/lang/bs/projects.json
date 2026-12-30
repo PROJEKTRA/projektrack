@@ -624,9 +624,9 @@
     "figure.percent_complete": "Procenat završenosti",
     "figure.percent_complete_formula": "Procenat najnižih radnih paketa, ponderisan planiranim satima, zaokružen naniže.",
     "figure.value_of_time": "Vrijednost vremena",
-    "figure.value_of_time_formula": "Odobreno naplativo vrijeme po cijeni utvrđenoj pri odobrenju, neto, zaokruženo jednom po radnom paketu i cijeni.",
+    "figure.value_of_time_formula": "Odobreno naplativo vrijeme po cijeni utvrđenoj pri odobrenju, neto, zaokruženo jednom po radnom paketu i cijeni. Po mjesecima se svaki mjesec zaokružuje zasebno, pa se zbir mjeseci može za najmanji novčani iznos razlikovati od cijelog perioda.",
     "figure.planned_cost": "Planirani trošak",
-    "figure.planned_cost_formula": "Zbir planiranog troška radnih paketa koji ga imaju, kako je danas planiran.",
+    "figure.planned_cost_formula": "Zbir planiranog troška radnih paketa koji ga imaju, kako je danas planiran: vrijeme, nabavke i troškovi koji se ne prefakturišu.",
     "figure.cost_of_time": "Trošak vremena",
     "figure.cost_of_time_formula": "Odobreno vrijeme po cijeni troška utvrđenoj pri odobrenju, zaokruženo jednom po radnom paketu i cijeni.",
     "figure.purchased": "Kupljeno od dobavljača",
@@ -655,5 +655,8 @@
     "figure.budget_left_formula": "Novčani budžet manje iskorišteni budžet.",
     "figure.expenses_passed_on": "Troškovi u budžetu",
     "figure.expenses_passed_on_formula": "Odobreni troškovi koje klijent plaća, u valuti projekta.",
-    "validation.attributes.expenses_in_cost_from": "dan od kojeg troškovi ulaze u trošak"
+    "validation.attributes.expenses_in_cost_from": "dan od kojeg troškovi ulaze u trošak",
+    "figures.without_contract": "Dogovorena cijena bez ugovora, prihod nije poznat",
+    "figures.no": "nema",
+    "field.planned_cost_help": "Vrijeme, nabavke i troškovi koji se ne prefakturišu, sve zajedno: s tim se poredi dosadašnji trošak."
 }

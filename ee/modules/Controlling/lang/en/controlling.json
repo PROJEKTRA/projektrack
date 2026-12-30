@@ -31,6 +31,7 @@
     "earned.without_planned_cost": "{count, plural, one {# work package} other {# work packages}} without planned cost: {names}",
     "earned.without_days": "{count, plural, one {# work package} other {# work packages}} without start or end, so the planned value and the time index are not known: {names}",
     "earned.without_cost": "{count, plural, one {# entry} other {# entries}} without a cost, so the cost so far is not known",
-    "earned.how": "Earned value is the planned cost times percent complete. An index below 1 means more cost or more time than planned for the work done. The cost at completion is the planned cost times the cost so far, divided by the earned value; planned cost has to hold purchases as well. Work packages without a plan stand apart.",
-    "earned.back": "Back to the project"
+    "earned.how": "Earned value is the planned cost times percent complete. An index below 1 means more cost or more time than planned for the work done. The cost at completion is the planned cost times the cost so far, divided by the earned value. The cost so far is approved time, purchases and the expenses that nobody passes on and that count as cost, so the planned cost has to hold all three. Time that is not approved yet is not in it. Work packages without a plan stand apart.",
+    "earned.back": "Back to the project",
+    "earned.expenses_other": "{count, plural, one {# expense} other {# expenses}} in another currency should be in the cost, so the cost so far is not known"
 }

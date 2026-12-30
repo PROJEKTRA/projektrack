@@ -58,7 +58,7 @@ Route::prefix('v1')
 
         // S-2044: every figure from one list; each asks for its own right and scope beside this one.
         Route::get('figures', [FigureController::class, 'index'])->middleware('scope:projects:read')->name('figures');
-        Route::get('figures/values', [FigureController::class, 'values'])->middleware(['scope:projects:read', 'throttle:60,1,figures'])->name('figures.values');
+        Route::get('figures/values', [FigureController::class, 'values'])->middleware(['scope:projects:read', 'throttle:10,1,figures'])->name('figures.values');
 
         // S-1808, S-1809: each list needs the read scope of its module as well.
         Route::prefix('views')->name('views.')->controller(SavedViewController::class)->group(function () {

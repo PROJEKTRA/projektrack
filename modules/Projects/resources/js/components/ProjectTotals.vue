@@ -151,6 +151,9 @@ const groups = computed<Figure[][]>(() => {
             ...count('expenses_other', s.expenses_not_counted),
             ...count('invoices_left_out', s.invoices_left_out),
             ...(gaps === 0 ? [] : count('without_sales', s.without_sales)),
+            ...(s.without_contract
+                ? [figure('without_contract', t('projects:figures.no'), true)]
+                : []),
             ...(s.unpriced_minutes
                 ? [figure('unpriced', of(s.unpriced_minutes), true)]
                 : []),

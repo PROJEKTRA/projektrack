@@ -13,6 +13,9 @@ namespace Modules\Expenses\Contracts;
  */
 interface ReplacedExpenses
 {
-    /** @return array<string, array{0: int, 1: string}> by expense, the amount with tax and the currency of the invoice that counts for it */
-    public function amounts(): array;
+    /**
+     * @param  bool  $assigned  only where the invoice is assigned to a project, as only then it is in the cost of one
+     * @return array<string, array{0: int, 1: string}> by expense, the amount with tax and the currency of the invoice that counts for it
+     */
+    public function amounts(bool $assigned = false): array;
 }

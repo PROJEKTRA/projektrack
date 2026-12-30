@@ -223,6 +223,9 @@ export type WholeProject = PackageTotals & {
     own_expenses_minor?: number;
     own_expenses_counted_minor?: number;
     own_expenses_other?: number;
+    own_expenses_missing?: number;
+    /** 1: an agreed price without a contract, so the income is not known. */
+    without_contract?: number;
     /** Value of time by the hour and what was invoiced of agreed prices; null where a part is not known. */
     income_minor?: number | null;
     unpriced_minutes?: number;

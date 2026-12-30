@@ -23,7 +23,7 @@ use Modules\Timesheets\Contracts\CompanyDays;
  * holds time and purchases together, so cost so far does as well. Every figure is rounded once, at its end; where a
  * part is missing or nothing can be divided it is not known.
  *
- * @phpstan-type Cost array{currency: string, planned_minor: int, planned_value_minor: int|null, earned_minor: int, actual_minor: int|null, outside_minor: int, without_cost: int, cost_index: int|null, time_index: int|null, at_completion_minor: int|null, difference_minor: int|null}
+ * @phpstan-type Cost array{currency: string, planned_minor: int, planned_value_minor: int|null, earned_minor: int, actual_minor: int|null, outside_minor: int, without_cost: int, expenses_other: int, cost_index: int|null, time_index: int|null, at_completion_minor: int|null, difference_minor: int|null}
  * @phpstan-type Forecast array{day: string, percent_complete: int, hours: array{planned_minutes: int, earned_minutes: int, approved_minutes: int, outside_minutes: int, at_completion_minutes: int|null, difference_minutes: int|null}, without_planned_hours: list<string>, cost?: Cost, without_planned_cost?: list<string>, without_days?: list<string>}
  */
 final readonly class EarnedValue
@@ -132,14 +132,15 @@ final readonly class EarnedValue
             }
         }
         $spent = ($figures['project']['cost_total_minor'] ?? 0) - $outsideCost;
-        $actual = $missing > 0 ? null : $spent;
+        $other = $figures['project']['own_expenses_missing'] ?? 0;
+        $actual = $missing > 0 || $other > 0 ? null : $spent;
         $plannedValue = $withoutDays === [] ? $value : null;
         $end = $actual === null ? null : self::atCompletion($planned, $actual, $earned);
 
         return [
             'cost' => [
                 'currency' => $project->currency, 'planned_minor' => $planned, 'planned_value_minor' => $plannedValue === null ? null : self::whole($plannedValue), 'earned_minor' => self::whole($earned),
-                'actual_minor' => $actual, 'outside_minor' => $outsideCost, 'without_cost' => $missing,
+                'actual_minor' => $actual, 'outside_minor' => $outsideCost, 'without_cost' => $missing, 'expenses_other' => $other,
                 'cost_index' => $actual === null || $actual <= 0 || $earned->isZero() ? null : self::whole($earned->multipliedBy(100)->dividedBy($actual)),
                 'time_index' => $plannedValue === null || $plannedValue->isZero() || $earned->isZero() ? null : self::whole($earned->multipliedBy(100)->dividedBy($plannedValue)),
                 'at_completion_minor' => $end, 'difference_minor' => $end === null ? null : $end - $planned,

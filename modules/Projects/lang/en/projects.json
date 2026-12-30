@@ -624,9 +624,9 @@
     "figure.percent_complete": "Percent complete",
     "figure.percent_complete_formula": "Percent of the lowest work packages, weighted by their planned hours, rounded down.",
     "figure.value_of_time": "Value of the time",
-    "figure.value_of_time_formula": "Approved billable time at the rate fixed at its approval, net, rounded once per work package and rate.",
+    "figure.value_of_time_formula": "Approved billable time at the rate fixed at its approval, net, rounded once per work package and rate. By month each month is rounded by itself, so the months together can differ from the whole period by a cent.",
     "figure.planned_cost": "Planned cost",
-    "figure.planned_cost_formula": "Sum of the planned cost of the work packages that have one, as planned today.",
+    "figure.planned_cost_formula": "Sum of the planned cost of the work packages that have one, as planned today: time, purchases and expenses that nobody passes on.",
     "figure.cost_of_time": "Cost of the time",
     "figure.cost_of_time_formula": "Approved time at the cost rate fixed at its approval, rounded once per work package and rate.",
     "figure.purchased": "Bought from suppliers",
@@ -655,5 +655,8 @@
     "figure.budget_left_formula": "Budget of money less budget used.",
     "figure.expenses_passed_on": "Expenses in the budget",
     "figure.expenses_passed_on_formula": "Approved expenses the customer pays, in the currency of the project.",
-    "validation.attributes.expenses_in_cost_from": "day from which expenses count as cost"
+    "validation.attributes.expenses_in_cost_from": "day from which expenses count as cost",
+    "figures.without_contract": "Agreed price without a contract, income not known",
+    "figures.no": "none",
+    "field.planned_cost_help": "Time, purchases and expenses that nobody passes on, all together: the cost so far is compared with it."
 }

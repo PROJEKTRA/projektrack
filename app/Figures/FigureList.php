@@ -22,7 +22,7 @@ use Illuminate\Validation\ValidationException;
  *
  * @phpstan-import-type FigureRow from FigureSource
  *
- * @phpstan-type FigureValue array{figure: string, unit: string, project?: array{id: string, name: string}, customer?: array{id: string, name: string}, person?: array{id: string, name: string}, month?: string, currency?: string, state: 'known'|'not_known', value: int|null, missing: int}
+ * @phpstan-type FigureValue array{figure: string, unit: string, project?: array{id: string, name: string}, customer?: array{id: string, name: string}, person?: array{id: string, name: string}, month?: string, currency?: string, state: 'known'|'not_known', value: int|null, missing: int, left_out?: int}
  */
 final class FigureList
 {
@@ -34,6 +34,9 @@ final class FigureList
     private const int MONTHS_IN_DETAIL = 24;
 
     private const int ROWS = 10_000;
+
+    /** Figures times months times projects one question may count. */
+    private const int NUMBERS = 50_000;
 
     /** @var array<string, array{module: string, source: class-string<FigureSource>, figure: Figure}> by key */
     private array $figures = [];
@@ -101,6 +104,14 @@ final class FigureList
         return array_values($values);
     }
 
+    /** Asked by a source before its work, as only it knows of how many things it has to count. */
+    public static function fits(int $numbers): void
+    {
+        if ($numbers > self::NUMBERS) {
+            throw ValidationException::withMessages(['figures' => __('core:figures.too_large', ['asked' => $numbers, 'most' => self::NUMBERS])]);
+        }
+    }
+
     /**
      * @param  list<FigureRow>  $rows
      * @param  list<string>  $by
@@ -112,9 +123,15 @@ final class FigureList
         $values = [];
         /** @var array<string, array{0: int|null, 1: int}> $sums value and what is missing */
         $sums = [];
+        $leftOut = [];
         foreach ($rows as $row) {
             $of = array_intersect_key($row['of'], array_flip($by));
             $id = implode('|', [$row['figure'], $month, $row['currency'], ...array_column($of, 'id')]);
+            if ($row['left_out'] ?? false) {
+                $leftOut[$id] = ($leftOut[$id] ?? 0) + 1;
+
+                continue;
+            }
             [$sum, $missing] = $sums[$id] ?? [0, 0];
             $sums[$id] = [$sum === null || $row['value'] === null ? null : $sum + $row['value'], $missing + $row['missing']];
             $value = ['figure' => $row['figure'], 'unit' => $here[$row['figure']]['figure']->unit, 'state' => $sums[$id][0] === null ? 'not_known' : 'known', 'value' => $sums[$id][0], 'missing' => $sums[$id][1]];
@@ -130,6 +147,12 @@ final class FigureList
                 $value['currency'] = $row['currency'];
             }
             $values[$id] = $value;
+        }
+        // A sum with nothing in it is not there, and by project each one says enough by not being there.
+        foreach ($values as $id => $value) {
+            if (isset($leftOut[$id])) {
+                $values[$id] = [...$value, 'left_out' => $leftOut[$id]];
+            }
         }
 
         return $values;
@@ -149,6 +172,10 @@ final class FigureList
         foreach ($keys as $key) {
             if (! isset($here[$key])) {
                 throw ValidationException::withMessages(['figures' => __('core:figures.unknown', ['figure' => $key])]);
+            }
+            // Shares cannot be added over projects; those of a person are counted for each month by themselves.
+            if ($here[$key]['figure']->unit === 'percent' && in_array('project', $here[$key]['figure']->by, true) && ! in_array('project', $by, true)) {
+                throw ValidationException::withMessages(['by' => __('core:figures.not_by', ['figure' => $key, 'by' => implode(', ', $by)])]);
             }
             foreach (array_diff($by, $here[$key]['figure']->by) as $wrong) {
                 throw ValidationException::withMessages(['by' => __('core:figures.not_by', ['figure' => $key, 'by' => $wrong])]);

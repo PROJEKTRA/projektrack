@@ -624,9 +624,9 @@
     "figure.percent_complete": "Porcentaje completado",
     "figure.percent_complete_formula": "Porcentaje de los paquetes más bajos, ponderado por sus horas planificadas, redondeado hacia abajo.",
     "figure.value_of_time": "Valor del tiempo",
-    "figure.value_of_time_formula": "Tiempo facturable aprobado a la tarifa fijada al aprobarlo, neto, redondeado una vez por paquete y tarifa.",
+    "figure.value_of_time_formula": "Tiempo facturable aprobado a la tarifa fijada al aprobarlo, neto, redondeado una vez por paquete y tarifa. Por meses, cada mes se redondea por separado, así que su suma puede diferir en un céntimo del periodo completo.",
     "figure.planned_cost": "Coste planificado",
-    "figure.planned_cost_formula": "Suma del coste planificado de los paquetes que lo tienen, según el plan de hoy.",
+    "figure.planned_cost_formula": "Suma del coste planificado de los paquetes que lo tienen, según el plan de hoy: tiempo, compras y gastos que nadie repercute.",
     "figure.cost_of_time": "Coste del tiempo",
     "figure.cost_of_time_formula": "Tiempo aprobado al coste por hora fijado al aprobarlo, redondeado una vez por paquete y tarifa.",
     "figure.purchased": "Comprado a proveedores",
@@ -655,5 +655,8 @@
     "figure.budget_left_formula": "Presupuesto en dinero menos presupuesto usado.",
     "figure.expenses_passed_on": "Gastos en el presupuesto",
     "figure.expenses_passed_on_formula": "Gastos aprobados que paga el cliente, en la moneda del proyecto.",
-    "validation.attributes.expenses_in_cost_from": "día desde el que los gastos cuentan como coste"
+    "validation.attributes.expenses_in_cost_from": "día desde el que los gastos cuentan como coste",
+    "figures.without_contract": "Precio acordado sin contrato, ingresos desconocidos",
+    "figures.no": "ninguno",
+    "field.planned_cost_help": "Tiempo, compras y gastos que nadie repercute, todo junto: con ello se compara el coste hasta ahora."
 }

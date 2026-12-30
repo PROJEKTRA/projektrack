@@ -65,6 +65,7 @@ describe('earned value', () => {
                 actual_minor: null,
                 outside_minor: 20000,
                 without_cost: 2,
+                expenses_other: 0,
                 cost_index: null,
                 time_index: null,
                 at_completion_minor: null,

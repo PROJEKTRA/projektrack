@@ -30,12 +30,13 @@ interface RebilledExpenses
 
     /**
      * Approved expenses the customer does not pay (S-1917): what they cost the company, in minor units of the currency
-     * given. "counted" is the part from a day on, "other" are those in another currency, counted only.
+     * given. "counted" is the part from a day on, "other" are those in another currency, counted only, and "missing" those
+     * of them from that day on: they should be in the cost.
      *
      * @param  list<string>  $projectIds
      * @param  string|null  $countedFrom  null when none counts
      * @param  string|null  $from  first and last day they were spent on; null for all
-     * @return array<string, array{minor: int, counted: int, other: int}> by project; one without any is missing
+     * @return array<string, array{minor: int, counted: int, other: int, missing: int}> by project; one without any is missing
      */
     public function own(array $projectIds, string $currency, ?string $countedFrom, ?string $from = null, ?string $to = null): array;
 }

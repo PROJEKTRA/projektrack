@@ -13,11 +13,13 @@ use App\Models\ProjectRole;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Modules\Absences\Domain\CompanyDay;
 use Modules\Crm\Domain\Company;
+use Modules\Expenses\Domain\Expense;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkPackage;
@@ -68,7 +70,7 @@ function evBuild(): void
 it('works out the example in money', function () {
     evBuild();
     expect(evAsk()->assertOk()->json('cost'))->toBe([
-        'currency' => 'BAM', 'planned_minor' => 640_000, 'planned_value_minor' => 420_000, 'earned_minor' => 360_000, 'actual_minor' => 446_000, 'outside_minor' => 0, 'without_cost' => 0,
+        'currency' => 'BAM', 'planned_minor' => 640_000, 'planned_value_minor' => 420_000, 'earned_minor' => 360_000, 'actual_minor' => 446_000, 'outside_minor' => 0, 'without_cost' => 0, 'expenses_other' => 0,
         'cost_index' => 81, 'time_index' => 86, 'at_completion_minor' => 792_889, 'difference_minor' => 152_889,
     ]);
 });
@@ -182,4 +184,43 @@ it('counts no days over centuries because of one wrong year, and names the work 
     $url = "/api/v1/projects/{$this->site->project->id}/work-packages/{$this->site->launch->id}";
     $this->putJson($url, ['name' => 'Launch', 'billable' => true, 'start_date' => '0207-03-01', 'end_date' => '2027-04-14'])->assertUnprocessable()->assertJsonValidationErrors('start_date');
     $this->putJson($url, ['name' => 'Launch', 'billable' => true, 'start_date' => '2027-04-12', 'end_date' => '9999-12-31'])->assertUnprocessable()->assertJsonValidationErrors('end_date');
+});
+
+/** An approved expense of an employee that nobody passes on, counted as cost since January. */
+function evExpense(int $minor, string $currency = 'BAM'): void
+{
+    app(Settings::class)->save('projects', ['expenses_in_cost_from' => '2027-01-01'], test()->site->lejla, only: true);
+    Expense::query()->create(['user_id' => test()->site->emir->id, 'project_id' => test()->site->project->id, 'type' => 'other', 'spent_on' => '2027-03-09', 'description' => 'Ticket', 'amount_minor' => $minor, 'tax_minor' => 0, 'currency' => $currency, 'rebillable' => false, 'status' => 'approved']);
+}
+
+it('counts expenses that count as cost in the forecast, and knows no cost while one is in another currency', function () {
+    evBuild();
+    evExpense(20_000);
+    expect(evAsk()->json('cost'))->toMatchArray(['actual_minor' => 466_000, 'expenses_other' => 0, 'cost_index' => 77, 'at_completion_minor' => 828_444]);
+    evExpense(10_000, 'EUR');
+    expect(evAsk()->json('cost'))->toMatchArray(['actual_minor' => null, 'expenses_other' => 1, 'cost_index' => null, 'at_completion_minor' => null, 'earned_minor' => 360_000]);
+});
+
+it('plans a package on a weekend once the weekend is over, and a parent beside its children once', function () {
+    WorkPackage::query()->update(['planned_cost_minor' => null]);
+    $this->site->package('Move', 60, 50_000, '2027-03-27', '2027-03-28');
+    $value = function (string $day): ?int {
+        $this->travelTo("{$day} 09:00:00");
+
+        return evAsk()->json('cost.planned_value_minor');
+    };
+    expect([$value('2027-03-27'), $value('2027-03-28')])->toBe([0, 50_000]);
+    $parent = $this->site->package('Phase', null, 10_000, '2027-03-01', '2027-03-05');
+    $this->site->package('One', 60, 5_000, '2027-03-01', '2027-03-05', 100, parent: $parent);
+    $this->site->package('Two', 60, 5_000, '2027-03-01', '2027-03-05', parent: $parent);
+    // The parent is half done, as its children are: 5,000 of its own and 5,000 of the first.
+    expect(evAsk()->json('cost'))->toMatchArray(['planned_minor' => 70_000, 'planned_value_minor' => 70_000, 'earned_minor' => 10_000]);
+});
+
+it('keeps the percent of a package that is closed below 100', function () {
+    WorkPackage::query()->update(['planned_cost_minor' => null]);
+    $package = $this->site->package('Work', 60, 10_000, '2027-03-01', '2027-03-05', 80);
+    $this->site->time($package, '2027-03-02', 60);
+    $package->update(['status' => 'closed']);
+    expect(evAsk()->json('cost'))->toMatchArray(['planned_value_minor' => 10_000, 'earned_minor' => 8_000, 'actual_minor' => 4_000, 'at_completion_minor' => 5_000]);
 });

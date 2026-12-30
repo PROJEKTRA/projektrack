@@ -12881,6 +12881,7 @@
                                                 "actual_minor",
                                                 "outside_minor",
                                                 "without_cost",
+                                                "expenses_other",
                                                 "cost_index",
                                                 "time_index",
                                                 "at_completion_minor",
@@ -12917,6 +12918,10 @@
                                                 "without_cost": {
                                                     "type": "integer",
                                                     "description": "Entries without a cost."
+                                                },
+                                                "expenses_other": {
+                                                    "type": "integer",
+                                                    "description": "Expenses in another currency that should be in the cost; with one the cost is not known."
                                                 },
                                                 "cost_index": {
                                                     "type": [
@@ -19650,7 +19655,7 @@
                 "tags": [
                     "core"
                 ],
-                "summary": "Values of figures (query): \"figures\" and \"by\" are lists with commas, \"by\" is project without anything else, \"from\" and \"to\" are days, both included. Only projects the token user may open count, and of these only those whose figure the user may see; by customer, month or person their values are added, each currency for itself. A value is \"not_known\" (null) when something in it is missing. By person needs the scope timesheets:read; it has the user and, in projects whose time the user approves, those whose figures the company shows to the user (each look is written down and shown to them). Ten years at most, by month or person two; not more than 10,000 rows.",
+                "summary": "Values of figures (query): \"figures\" and \"by\" are lists with commas, \"by\" is project without anything else, \"from\" and \"to\" are days, both included. Only projects the token user may open count, and of these only those whose figure the user may see; by customer, month or person their values are added, each currency for itself. A value is \"not_known\" (null) when something in it is missing. By person needs the scope timesheets:read; it has the user and, in projects whose time the user approves, those whose figures the company shows to the user (each look is written down and shown to them). Ten years at most, by month or person two; not more than 10,000 rows, and not more than 50,000 numbers to count (figures times months times projects). One question at a time for a user, otherwise 429.",
                 "x-scope": "projects:read",
                 "responses": {
                     "200": {
@@ -19773,7 +19778,11 @@
                                                     },
                                                     "missing": {
                                                         "type": "integer",
-                                                        "description": "Entries that lack a value or a cost."
+                                                        "description": "How many things are missing in it: entries without a value or a cost, expenses or invoices in another currency, time without a price, an agreed price without a contract."
+                                                    },
+                                                    "left_out": {
+                                                        "type": "integer",
+                                                        "description": "How many projects the user may open are not in this sum, because their figure may not be seen. Not there when none."
                                                     }
                                                 }
                                             }
@@ -53400,6 +53409,10 @@
                                                 "own_expenses_other": {
                                                     "type": "integer"
                                                 },
+                                                "own_expenses_missing": {
+                                                    "type": "integer",
+                                                    "description": "Of these the ones that should be in the cost."
+                                                },
                                                 "income_minor": {
                                                     "type": [
                                                         "integer",
@@ -53414,6 +53427,13 @@
                                                 },
                                                 "invoices_left_out": {
                                                     "type": "integer"
+                                                },
+                                                "without_contract": {
+                                                    "type": "integer",
+                                                    "enum": [
+                                                        1
+                                                    ],
+                                                    "description": "An agreed price without a contract: the income is not known."
                                                 },
                                                 "budget_minor": {
                                                     "type": "integer"
@@ -54887,6 +54907,10 @@
                                                 "own_expenses_other": {
                                                     "type": "integer"
                                                 },
+                                                "own_expenses_missing": {
+                                                    "type": "integer",
+                                                    "description": "Of these the ones that should be in the cost."
+                                                },
                                                 "income_minor": {
                                                     "type": [
                                                         "integer",
@@ -54901,6 +54925,13 @@
                                                 },
                                                 "invoices_left_out": {
                                                     "type": "integer"
+                                                },
+                                                "without_contract": {
+                                                    "type": "integer",
+                                                    "enum": [
+                                                        1
+                                                    ],
+                                                    "description": "An agreed price without a contract: the income is not known."
                                                 },
                                                 "budget_minor": {
                                                     "type": "integer"

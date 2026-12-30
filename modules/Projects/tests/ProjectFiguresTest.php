@@ -7,9 +7,12 @@
 
 use App\Models\User;
 use App\Settings\Settings;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Expenses\Domain\Expense;
+use Modules\Invoices\Domain\Invoices;
 use Modules\Projects\Domain\Contract;
+use Modules\Projects\Domain\Figures;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkPackage;
 use Modules\Rates\Domain\Valuation;
@@ -160,7 +163,8 @@ it('names expenses nobody passes on beside the cost, and counts them from the da
     $this->site->worked();
     pfExpense(5_000, '2027-03-09');
     pfExpense(7_000, '2027-03-25');
-    pfExpense(900, '2027-03-25', currency: 'EUR');
+    // Before that day, so nothing is missing in the cost.
+    pfExpense(900, '2027-03-10', currency: 'EUR');
     pfExpense(100_000, '2027-03-25', status: 'submitted');
     pfExpense(4_000, '2027-03-25', rebillable: true);
     expect(pfLine())->toMatchArray(['own_expenses_minor' => 12_000, 'own_expenses_counted_minor' => 0, 'own_expenses_other' => 1, 'cost_total_minor' => 446_000, 'margin_minor' => 554_000, 'used_minor' => 1_004_000, 'left_minor' => 996_000]);
@@ -176,4 +180,57 @@ it('names expenses nobody passes on beside the cost, and counts them from the da
 it('says that figures begin with the first work package or hour', function () {
     WorkPackage::query()->where('project_id', $this->site->project->id)->delete();
     expect(pfLine())->toMatchArray(['planned_minutes' => null, 'approved_minutes' => 0, 'percent_complete' => 0, 'left_minutes' => null]);
+});
+
+it('knows no margin while an expense in another currency should be in the cost, and says so in the list of figures', function () {
+    $this->site->worked();
+    app(Settings::class)->save('projects', ['expenses_in_cost_from' => '2027-03-20'], $this->site->lejla, only: true);
+    pfExpense(10_000, '2027-03-25', currency: 'EUR');
+    expect(pfLine())->toMatchArray(['own_expenses_other' => 1, 'income_minor' => 1_000_000, 'margin_minor' => null, 'margin_percent' => null]);
+    $of = function (string $figure): array {
+        WebsiteExample::api($this->site->lejla, ['projects:read', 'rates:read', 'invoices:read']);
+        WebsiteExample::fresh();
+
+        return array_intersect_key($this->getJson("/api/v1/figures/values?figures={$figure}&by=project&from=2027-01-01&to=2027-03-31")->assertOk()->json('data.0'), array_flip(['state', 'value', 'missing']));
+    };
+    $gap = ['state' => 'not_known', 'value' => null, 'missing' => 1];
+    expect($of('cost'))->toBe($gap)->and($of('margin'))->toBe($gap)->and($of('own_expenses'))->toBe($gap)->and($of('income'))->toBe(['state' => 'known', 'value' => 1_000_000, 'missing' => 0]);
+    // Passed on in another currency: the budget has a gap.
+    pfExpense(500, '2027-03-25', rebillable: true, currency: 'EUR');
+    expect($of('budget_left'))->toBe($gap)->and($of('expenses_passed_on'))->toBe($gap);
+});
+
+it('knows no income of an agreed price while an invoice in another currency is left out', function () {
+    $fixed = $this->site->contract('C-2', 'fixed_price');
+    $this->site->invoice('6000.00', $fixed);
+    expect(pfLine()['income_minor'])->toBe(600_000);
+    $invoice = $this->site->invoice('1000.00', $fixed);
+    DB::table('invoices')->where('id', $invoice->id)->update(['currency' => 'EUR']);
+    expect(pfLine())->toMatchArray(['invoices_left_out' => 1, 'income_minor' => null, 'margin_minor' => null]);
+});
+
+it('knows no income of a project with an agreed price and no contract, and says why', function (string $model, ?int $income) {
+    Contract::query()->where('project_id', $this->site->project->id)->update(['project_id' => $this->site->project('P-00009', 'Other')->id]);
+    WorkPackage::query()->where('project_id', $this->site->project->id)->update(['contract_id' => null]);
+    $this->site->project->update(['billing_model' => $model]);
+    WebsiteExample::bought([$this->site->build->id => ['2027-03-10' => 30_000]]);
+    $this->site->invoice('6000.00', null);
+    expect(pfLine())->toMatchArray(['cost_total_minor' => 30_000, 'income_minor' => $income, 'margin_minor' => $income === null ? null : $income - 30_000])
+        ->and(pfLine()['without_contract'] ?? 0)->toBe($income === null ? 1 : 0);
+})->with(['a fixed price' => ['fixed_price', null], 'a package of hours' => ['hour_package', null], 'by the hour' => ['time_and_material', 0], 'nobody pays' => ['internal', 0]]);
+
+it('counts what an agreed price brings in the month of each document', function () {
+    $fixed = $this->site->contract('C-2', 'fixed_price');
+    $invoice = $this->site->invoice('6000.00', $fixed, '2027-03-10');
+    $this->travelTo('2027-04-20 09:00:00');
+    app(Invoices::class)->credit($invoice->refresh(), [1 => 100_000], 'Less was delivered.', $this->site->lejla);
+    $figures = app(Figures::class);
+    $income = fn (?string $from, ?string $to): ?int => $figures->lines([$this->site->project->refresh()], $this->site->lejla->fresh(), $from, $to)[$this->site->project->id]['income_minor'];
+    expect([$income('2027-03-01', '2027-03-31'), $income('2027-04-01', '2027-04-30'), $income('2027-03-01', '2027-04-30'), $income(null, null)])->toBe([600_000, -100_000, 500_000, 500_000]);
+});
+
+it('takes a credit note of a supplier off what was bought', function () {
+    $this->site->worked();
+    WebsiteExample::bought([$this->site->build->id => ['2027-03-10' => 30_000, '2027-03-20' => -10_000]]);
+    expect(pfLine())->toMatchArray(['purchased_minor' => 20_000, 'cost_total_minor' => 436_000, 'margin_minor' => 564_000]);
 });

@@ -78,20 +78,22 @@ final class ProjectExpenses implements BillableExpenses, RebilledExpenses
             return [];
         }
         $sums = [];
-        // One a person marked as the same cost as an invoice of a supplier counts with that invoice.
-        $replaced = $this->replaced->amounts();
+        // One a person marked as the same cost as an invoice of a supplier counts with that invoice, once it is on a project.
+        $replaced = $this->replaced->amounts(assigned: true);
         foreach (Expense::query()->where('status', 'approved')->where('rebillable', false)->whereIn('project_id', $projectIds)
             ->when($from !== null, fn (Builder $q) => $q->whereDate('spent_on', '>=', $from))->when($to !== null, fn (Builder $q) => $q->whereDate('spent_on', '<=', $to))->get() as $expense) {
             if (isset($replaced[$expense->id])) {
                 continue;
             }
-            $sum = $sums[$expense->project_id] ?? ['minor' => 0, 'counted' => 0, 'other' => 0];
+            $sum = $sums[$expense->project_id] ?? ['minor' => 0, 'counted' => 0, 'other' => 0, 'missing' => 0];
+            $counts = $countedFrom !== null && $expense->spent_on->toDateString() >= $countedFrom;
             if ($expense->currency !== $currency) {
                 $sum['other']++;
+                $sum['missing'] += (int) $counts;
             } else {
                 $minor = $this->net($expense);
                 $sum['minor'] += $minor;
-                $sum['counted'] += $countedFrom !== null && $expense->spent_on->toDateString() >= $countedFrom ? $minor : 0;
+                $sum['counted'] += $counts ? $minor : 0;
             }
             $sums[$expense->project_id] = $sum;
         }

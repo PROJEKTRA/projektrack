@@ -31,6 +31,9 @@ final readonly class ProjectFigures implements FigureSource
 
     private const array COST = ['projects.view', 'rates.view_cost'];
 
+    /** What an income lacks: values, invoices left out, a price for time on no contract, a contract for the price. */
+    private const array INCOME = ['income_without_sales', 'invoices_left_out', 'unpriced_minutes', 'without_contract'];
+
     /**
      * Each figure: its unit, its name in the line of the project, what it is asked by, and the counts of the line that
      * say what is missing in it.
@@ -50,18 +53,18 @@ final readonly class ProjectFigures implements FigureSource
         'planned_cost' => ['amount', 'planned_cost_minor', ['project', 'customer']],
         'cost_of_time' => ['amount', 'cost_minor', self::SUMS, ['without_cost']],
         'purchased' => ['amount', 'purchased_minor', self::SUMS],
-        'own_expenses' => ['amount', 'own_expenses_minor', self::SUMS],
-        'own_expenses_in_cost' => ['amount', 'own_expenses_counted_minor', self::SUMS],
-        'cost' => ['amount', 'cost_total_minor', self::SUMS, ['without_cost']],
-        'deviation_cost' => ['amount', 'deviation_cost_minor', ['project'], ['without_cost']],
-        'deviation_cost_percent' => ['percent', 'deviation_cost_percent', ['project'], ['without_cost']],
-        'income' => ['amount', 'income_minor', self::SUMS, ['income_without_sales']],
-        'margin' => ['amount', 'margin_minor', self::SUMS, ['income_without_sales', 'without_cost']],
-        'margin_percent' => ['percent', 'margin_percent', ['project', 'month'], ['income_without_sales', 'without_cost']],
+        'own_expenses' => ['amount', 'own_expenses_minor', self::SUMS, ['own_expenses_other']],
+        'own_expenses_in_cost' => ['amount', 'own_expenses_counted_minor', self::SUMS, ['own_expenses_missing']],
+        'cost' => ['amount', 'cost_total_minor', self::SUMS, ['without_cost', 'own_expenses_missing']],
+        'deviation_cost' => ['amount', 'deviation_cost_minor', ['project'], ['without_cost', 'own_expenses_missing']],
+        'deviation_cost_percent' => ['percent', 'deviation_cost_percent', ['project'], ['without_cost', 'own_expenses_missing']],
+        'income' => ['amount', 'income_minor', self::SUMS, self::INCOME],
+        'margin' => ['amount', 'margin_minor', self::SUMS, [...self::INCOME, 'without_cost', 'own_expenses_missing']],
+        'margin_percent' => ['percent', 'margin_percent', ['project', 'month'], [...self::INCOME, 'without_cost', 'own_expenses_missing']],
         'budget' => ['amount', 'budget_minor', ['project', 'customer']],
-        'budget_used' => ['amount', 'used_minor', ['project', 'customer'], ['without_sales']],
-        'budget_left' => ['amount', 'left_minor', ['project', 'customer'], ['without_sales']],
-        'expenses_passed_on' => ['amount', 'expenses_minor', ['project', 'customer']],
+        'budget_used' => ['amount', 'used_minor', ['project', 'customer'], ['without_sales', 'expenses_not_counted']],
+        'budget_left' => ['amount', 'left_minor', ['project', 'customer'], ['without_sales', 'expenses_not_counted']],
+        'expenses_passed_on' => ['amount', 'expenses_minor', ['project', 'customer'], ['expenses_not_counted']],
     ];
 
     /** How things stand today: a plan, what is left of it and a budget know no period. */
@@ -107,6 +110,7 @@ final readonly class ProjectFigures implements FigureSource
     public function rows(array $keys, bool $people, array $periods, User $user): array
     {
         $projects = array_values($this->projects->visibleTo($user)->orderBy('name')->orderBy('id')->get()->all());
+        FigureList::fits(count($keys) * count($periods) * count($projects));
         $customers = $this->companies->names(array_values(array_unique(array_map(fn (Project $p): string => $p->company_id, $projects))));
         $of = [];
         foreach ($projects as $project) {
@@ -144,11 +148,16 @@ final readonly class ProjectFigures implements FigureSource
                 [$unit, $field, , $counts] = [...self::FIGURES[$key], []];
                 // Not in the line: the person may not see it in this project, or it has no such budget.
                 if (! array_key_exists($field, $line)) {
+                    if ($project->budget_minor !== null || ! in_array($key, ['budget', 'budget_used', 'budget_left', 'expenses_passed_on'], true)) {
+                        $rows[] = ['figure' => $key, 'of' => $of[$project->id], 'currency' => $unit === 'amount' ? $project->currency : null, 'value' => null, 'missing' => 0, 'left_out' => true];
+                    }
+
                     continue;
                 }
                 $missing = 0;
                 foreach ($counts as $count) {
-                    $missing += $line[$count] ?? 0;
+                    // Hours without a price are one thing that is missing, not as many as they have minutes.
+                    $missing += $count === 'unpriced_minutes' ? min(1, abs($line[$count] ?? 0)) : $line[$count] ?? 0;
                 }
                 // Every one of these is a sum with a gap while something is missing in it, but income and margin know which gaps matter.
                 $gap = $missing > 0 && ! in_array($key, ['income', 'margin', 'margin_percent'], true);

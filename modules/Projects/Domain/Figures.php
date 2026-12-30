@@ -33,7 +33,7 @@ use Modules\Projects\Contracts\WorkValues;
  *
  * @phpstan-type Sees array{sales: bool, cost: bool, invoices: bool}
  * @phpstan-type Part array{sales_minor: int, cost_minor: int, without_sales: int, without_cost: int}
- * @phpstan-type Read array{time: array<string, array{minutes: int, billable_minutes: int, contracts: array<string, array{minutes: int, billable_minutes: int}>}>, values: array<string, array{sales_minor: int, cost_minor: int, without_sales: int, without_cost: int, contracts: array<string, Part>}>, bought: array<string, int>, invoiced: array<string, array{contracts: array<string, int>, left_out: int}>, own: array<string, array{minor: int, counted: int, other: int}>, passed_on: array<string, array{count: int, minor: int, other: int}>}
+ * @phpstan-type Read array{time: array<string, array{minutes: int, billable_minutes: int, contracts: array<string, array{minutes: int, billable_minutes: int}>}>, values: array<string, array{sales_minor: int, cost_minor: int, without_sales: int, without_cost: int, contracts: array<string, Part>}>, bought: array<string, int>, invoiced: array<string, array{contracts: array<string, int>, left_out: int}>, own: array<string, array{minor: int, counted: int, other: int, missing: int}>, passed_on: array<string, array{count: int, minor: int, other: int}>}
  */
 final class Figures
 {
@@ -359,12 +359,12 @@ final class Figures
             $line += ['sales_minor' => $sum['sales_minor'] ?? 0, 'without_sales' => $sum['without_sales'] ?? 0];
         }
         if ($sees['cost']) {
-            $own = $read['own'][$project->id] ?? ['minor' => 0, 'counted' => 0, 'other' => 0];
+            $own = $read['own'][$project->id] ?? ['minor' => 0, 'counted' => 0, 'other' => 0, 'missing' => 0];
             $line += [
                 'planned_cost_minor' => $sum['planned_cost_minor'] ?? null, 'without_planned_cost' => count(array_filter($packages, fn (WorkPackage $p): bool => $p->planned_cost_minor === null)),
                 'cost_minor' => $sum['cost_minor'] ?? 0, 'without_cost' => $sum['without_cost'] ?? 0, 'purchased_minor' => $sum['purchased_minor'] ?? 0,
                 // What employees paid and nobody passes on stands beside the cost, and is part of it from the day the company says.
-                'own_expenses_minor' => $own['minor'], 'own_expenses_counted_minor' => $own['counted'], 'own_expenses_other' => $own['other'],
+                'own_expenses_minor' => $own['minor'], 'own_expenses_counted_minor' => $own['counted'], 'own_expenses_other' => $own['other'], 'own_expenses_missing' => $own['missing'],
             ];
         }
         $line = [...$line, ...self::againstPlan($line, $line['percent_complete'] === 100 || $project->status === 'closed')];
@@ -386,11 +386,14 @@ final class Figures
             }
             // Time on no contract of a project with an agreed price: nobody knows what it brings.
             $unpriced = self::byTheHour($project, null) ? 0 : $loose;
-            $known = $unpriced === 0 && $hourly['without_sales'] === 0;
+            // An agreed price stands in a contract, and invoices are read by it: without one nobody knows what comes in.
+            $lost = $types === [] && ! self::byTheHour($project, null) && $project->billing_model !== 'internal';
+            $leftOut = $agreed === [] ? 0 : max(0, ...array_map(fn (array $total): int => $total['invoices_left_out'] ?? 0, array_values($totals)));
+            $known = $unpriced === 0 && $hourly['without_sales'] === 0 && $leftOut === 0 && ! $lost;
             $line += [
                 'income_minor' => $known ? $income + $hourly['sales_minor'] : null, 'income_without_sales' => $hourly['without_sales'], 'unpriced_minutes' => $unpriced,
-                ...($agreed === [] ? [] : ['invoices_left_out' => max(0, ...array_map(fn (array $total): int => $total['invoices_left_out'] ?? 0, array_values($totals)))]),
-                ...self::margin($known && ($line['without_cost'] ?? 0) === 0 ? $income + $hourly['sales_minor'] : null, $line['cost_total_minor'] ?? 0),
+                ...($agreed === [] ? [] : ['invoices_left_out' => $leftOut]), ...($lost ? ['without_contract' => 1] : []),
+                ...self::margin($known && ($line['without_cost'] ?? 0) === 0 && ($line['own_expenses_missing'] ?? 0) === 0 ? $income + $hourly['sales_minor'] : null, $line['cost_total_minor'] ?? 0),
             ];
         }
 
@@ -415,7 +418,7 @@ final class Figures
             return $result;
         }
         $total = ($row['cost_minor'] ?? 0) + ($row['purchased_minor'] ?? 0) + ($row['own_expenses_counted_minor'] ?? 0);
-        $cost = ($row['without_cost'] ?? 0) === 0 ? $away($row['planned_cost_minor'] ?? null, $total) : null;
+        $cost = ($row['without_cost'] ?? 0) === 0 && ($row['own_expenses_missing'] ?? 0) === 0 ? $away($row['planned_cost_minor'] ?? null, $total) : null;
 
         return [...$result, 'cost_total_minor' => $total, 'deviation_cost_minor' => $cost, 'deviation_cost_percent' => $percent($row['planned_cost_minor'] ?? null, $cost)];
     }

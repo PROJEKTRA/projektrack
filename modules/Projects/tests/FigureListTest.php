@@ -7,10 +7,13 @@
 
 use App\Authorization\RoleManager;
 use App\Models\AuditEntry;
+use App\Models\ProjectRole;
 use App\Models\Role;
 use App\Models\Tenant;
+use App\Models\User;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Modules\Invoices\Domain\Invoices;
@@ -94,7 +97,7 @@ it('gives the numbers of the page for the days asked', function () {
     $found = collect(flValues(implode(',', array_slice($keys, 0, 20)), from: '2026-01-01', to: '2027-12-31'));
     foreach (ProjectFigures::fields() as $field => $figures) {
         foreach ($found->whereIn('figure', $figures) as $value) {
-            if (! str_starts_with($field, 'without_') && $field !== 'income_without_sales') {
+            if (! str_starts_with($field, 'without_') && ! in_array($field, ['income_without_sales', 'invoices_left_out', 'unpriced_minutes', 'own_expenses_other', 'own_expenses_missing', 'expenses_not_counted'], true)) {
                 expect([$field, $value['value']])->toBe([$field, $line[$field]]);
             }
         }
@@ -214,7 +217,7 @@ it('counts only projects the person may open, and never those of another company
 it('has every figure a page of a project shows', function () {
     $known = array_keys(ProjectFigures::fields());
     // Counts of what a sum leaves out, and what is not known: notes to a figure, no figures.
-    $notes = ['without_planned_cost', 'unpriced_minutes', 'invoices_left_out', 'own_expenses_other', 'expenses_not_counted'];
+    $notes = ['without_planned_cost'];
     $schema = (new ReflectionClassConstant(ProjectApiController::class, 'WHOLE'))->getValue();
     expect(array_values(array_diff(array_keys($schema['properties']), $known, $notes)))->toBe([]);
     $this->actingAs($this->site->lejla->fresh());
@@ -273,6 +276,60 @@ it('reads many projects at once as each of them alone, with as many questions fo
     }
     // The sums say something: the invoice of February and that of March, each in its month.
     expect($figures->lines([$two], $lejla, '2027-02-01', '2027-02-28')[$two->id]['income_minor'])->toBe(60_000)
-        ->and($figures->lines([$four], $lejla)[$four->id])->toMatchArray(['income_minor' => 20_000 + 30_000, 'invoices_left_out' => 1])
+        ->and($figures->lines([$four], $lejla)[$four->id])->toMatchArray(['income_minor' => null, 'invoices_left_out' => 1])
         ->and($figures->lines([$four], $lejla, '2027-03-10', '2027-03-10')[$four->id])->toMatchArray(['income_minor' => 20_000, 'invoices_left_out' => 0]);
+});
+
+it('refuses a share of projects without the project, as shares cannot be added', function () {
+    $shop = $this->site->project('P-00002', 'Shop');
+    $this->site->time($this->site->package('Work', 600, project: $shop), '2027-03-10', 60);
+    WebsiteExample::api($this->site->lejla, FL_ALL);
+    flAsk('margin_percent', 'month')->assertUnprocessable()->assertJsonValidationErrors('by');
+    expect(array_column(flValues('margin_percent', 'project,month', '2027-03-01'), 'value'))->toEqualCanonicalizing([55, 60]);
+    // The own utilization is counted for each month by itself.
+    expect(flAsk('utilization', 'month', '2027-03-01')->assertOk()->json('data'))->toHaveCount(1);
+});
+
+it('says how many projects a sum leaves out because their figure may not be seen', function () {
+    $shop = $this->site->project('P-00002', 'Shop');
+    $this->site->time($this->site->package('Work', 600, project: $shop), '2027-03-10', 60);
+    $sees = Role::query()->create(['key' => 'fl_time', 'name' => 'Time'])->refresh();
+    app(RoleManager::class)->grant($sees, ['projects.view']);
+    $user = User::factory()->withTwoFactor()->create();
+    app(RoleManager::class)->assign($user, $sees);
+    $lead = ProjectRole::query()->create(['key' => 'fl_sales', 'name' => 'Sales'])->refresh();
+    app(RoleManager::class)->grantInProject($lead, ['projects.view', 'rates.view_sales']);
+    ProjectMember::query()->create(['project_id' => $shop->id, 'user_id' => $user->id, 'project_role_id' => $lead->id]);
+    WebsiteExample::api($user, FL_ALL);
+    [$sum] = flValues('value_of_time', 'customer');
+    expect($sum)->toMatchArray(['state' => 'known', 'value' => 10_000, 'left_out' => 1])
+        // By project each one is there or not; and a sum of all has no mark.
+        ->and(array_column(flValues('value_of_time'), 'left_out'))->toBe([])->and(flValues('value_of_time'))->toHaveCount(1)
+        ->and(flValues('approved_minutes', 'customer')[0])->not->toHaveKey('left_out');
+});
+
+it('refuses a question that is too large before any work, and a second one while the first still runs (S-2046)', function () {
+    $lejla = $this->site->lejla;
+    WebsiteExample::api($lejla, FL_ALL);
+    $list = array_filter($this->getJson('/api/v1/figures')->assertOk()->json('data'), fn (array $figure): bool => $figure['unit'] !== 'percent' && array_diff(['project', 'month'], $figure['by']) === []);
+    $ask = fn (): TestResponse => flAsk(implode(',', array_column($list, 'key')), 'month', '2025-04-01', '2027-03-31');
+    $ask()->assertOk();
+    // In 24 months: one project more than fits into 50,000 numbers.
+    $first = Project::query()->firstOrFail();
+    foreach (range(1, intdiv(50_000, 24 * count($list))) as $i) {
+        $first->replicate()->forceFill(['number' => sprintf('P-2%04d', $i), 'name' => "Copy {$i}"])->save();
+    }
+    DB::enableQueryLog();
+    $ask()->assertUnprocessable()->assertJsonValidationErrors(['figures' => 'at most 50000']);
+    expect(array_filter(array_column(DB::getQueryLog(), 'query'), fn (string $sql): bool => str_contains($sql, 'from "time_entries"') || str_contains($sql, 'from `time_entries`')))->toBe([]);
+    DB::disableQueryLog();
+
+    $running = Cache::lock("figures:{$lejla->id}", 60);
+    expect($running->get())->toBeTrue();
+    flAsk('approved_minutes')->assertStatus(429)->assertHeader('Retry-After');
+    $running->release();
+    flAsk('approved_minutes')->assertOk();
+    // Whatever the answer, the next one may be asked.
+    flAsk('nothing')->assertUnprocessable();
+    flAsk('approved_minutes')->assertOk();
 });
