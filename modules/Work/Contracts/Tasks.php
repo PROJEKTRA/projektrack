@@ -62,6 +62,15 @@ interface Tasks
     public function move(string $id, string $status, User $actor): bool;
 
     /**
+     * The way of the workflow that needed an approval, after the yes (S-1915): whoever calls it answers for that.
+     *
+     * @param  string  $from  the status in which it was asked for
+     *
+     * @throws ValidationException when the task has moved on, or the way is another one by now
+     */
+    public function approved(string $id, string $way, string $from, string $to, User $by): void;
+
+    /**
      * Gives the task to the person, unless somebody holds it already.
      *
      * @param  User|null  $by  who gives it, when it is not the person

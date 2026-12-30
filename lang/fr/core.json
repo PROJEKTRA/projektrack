@@ -2710,5 +2710,6 @@
     "audit.action.automation_pro.question_refused": "Automatisation : question refusée, l'adresse n'est pas un contact",
     "audit.action.automation_pro.customer_approved": "Automatisation : un client a dit oui",
     "audit.action.automation_pro.customer_refused": "Automatisation : un client a dit non",
-    "audit.action.automation_pro.questions_failed_by_restore": "Automatisation : questions aux clients non envoyées après une restauration"
+    "audit.action.automation_pro.questions_failed_by_restore": "Automatisation : questions aux clients non envoyées après une restauration",
+    "audit.action.automation_pro.way_asked": "Automatisation : validation d’une étape du workflow demandée"
 }

@@ -108,7 +108,7 @@
     "set.text": "Texto",
     "set.language": "Idioma de la respuesta (vacío: el del propietario de la regla)",
     "set.about": "En detalle: las respuestas posibles separadas por comas, qué extraer o qué redactar",
-    "set.way": "Qué hacer",
+    "set.way": "Paso del flujo de trabajo",
     "set.then": "Entonces",
     "set.time": "Hora",
     "set.to": "Direcciones de correo electrónico, separadas por comas",
@@ -255,5 +255,12 @@
     "stopped.address": "La aprobación \"{subject}\" se detuvo: la pregunta al cliente contiene ahora una dirección web que llegó con una palabra insertada, y nadie de la empresa la ha leído.",
     "errors.address_customer": "Una palabra insertada lleva una dirección web a la pregunta al cliente. Ponga antes un paso en el que personas de la empresa la lean y la aprueben.",
     "notice.unsent": "No se pudo enviar por correo una pregunta al cliente: {subject}",
-    "approvals.other_address": "A este contacto también se le enviaron preguntas de aprobaciones a otra dirección. Solo se encuentran por esa dirección, elimínela también: {addresses}"
+    "approvals.other_address": "A este contacto también se le enviaron preguntas de aprobaciones a otra dirección. Solo se encuentran por esa dirección, elimínela también: {addresses}",
+    "on.way": "Alguien solicita la aprobación de un paso del flujo de trabajo",
+    "template.change": "Solicitar la aprobación de un cambio",
+    "template.change_hint": "Para un flujo de trabajo con un paso que necesita una aprobación. Usted elige quién aprueba; tras el último sí la tarea avanza sola.",
+    "errors.way_waits": "Ya se ha solicitado una aprobación para esta tarea.",
+    "errors.way_nobody": "Ninguna regla indica quién aprueba este paso. El administrador la añade en Automatización con la plantilla «Solicitar la aprobación de un cambio».",
+    "errors.way_several": "Hay varias reglas que solicitarían esta aprobación. El administrador deja activada solo una.",
+    "errors.way_own": "Nadie aprueba el paso que ha solicitado. La tarea se queda donde está."
 }

@@ -99011,6 +99011,13 @@
                                                     "comment": {
                                                         "type": "boolean"
                                                     },
+                                                    "approval": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "\\\"ask\\\": it needs an approval that can be asked for; \\\"off\\\": it needs one, and nobody can be asked."
+                                                    },
                                                     "missing": {
                                                         "type": "array",
                                                         "items": {
@@ -103000,6 +103007,13 @@
                                                     "comment": {
                                                         "type": "boolean"
                                                     },
+                                                    "approval": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "\\\"ask\\\": it needs an approval that can be asked for; \\\"off\\\": it needs one, and nobody can be asked."
+                                                    },
                                                     "missing": {
                                                         "type": "array",
                                                         "items": {
@@ -103967,6 +103981,13 @@
                                                     "comment": {
                                                         "type": "boolean"
                                                     },
+                                                    "approval": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "\\\"ask\\\": it needs an approval that can be asked for; \\\"off\\\": it needs one, and nobody can be asked."
+                                                    },
                                                     "missing": {
                                                         "type": "array",
                                                         "items": {
@@ -104665,6 +104686,1016 @@
                         }
                     }
                 ]
+            }
+        },
+        "/api/v1/tasks/{issue}/approval": {
+            "post": {
+                "operationId": "api.v1.work.approval",
+                "tags": [
+                    "work"
+                ],
+                "summary": "Ask for the approval a transition needs (\"approval\": \"ask\"). A rule says who approves; after the last yes the task moves by itself. 422 when nobody can be asked or an approval waits already.",
+                "x-scope": "work:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "id",
+                                        "key",
+                                        "title",
+                                        "status",
+                                        "transitions"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "key": {
+                                            "type": "string"
+                                        },
+                                        "title": {
+                                            "type": "string"
+                                        },
+                                        "project_id": {
+                                            "type": "string"
+                                        },
+                                        "project": {
+                                            "type": "string"
+                                        },
+                                        "type_id": {
+                                            "type": "string"
+                                        },
+                                        "type": {
+                                            "type": "string"
+                                        },
+                                        "level": {
+                                            "type": "integer"
+                                        },
+                                        "parent_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "status": {
+                                            "type": "string"
+                                        },
+                                        "status_name": {
+                                            "type": "string"
+                                        },
+                                        "category": {
+                                            "type": "string",
+                                            "enum": [
+                                                "todo",
+                                                "in_progress",
+                                                "done"
+                                            ]
+                                        },
+                                        "column": {
+                                            "type": "string"
+                                        },
+                                        "priority": {
+                                            "type": "string",
+                                            "enum": [
+                                                "highest",
+                                                "high",
+                                                "normal",
+                                                "low",
+                                                "lowest"
+                                            ]
+                                        },
+                                        "assignee": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
+                                        "sprint_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "release": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "description": "The release of a product. Missing where the token user sees no releases."
+                                        },
+                                        "points": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "size": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "enum": [
+                                                "XS",
+                                                "S",
+                                                "M",
+                                                "L",
+                                                "XL",
+                                                null
+                                            ],
+                                            "description": "A rough estimate for products that count in sizes. Read only where the token user sees products."
+                                        },
+                                        "estimate_minutes": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "due_date": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "labels": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "checks": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "done": {
+                                                    "type": "integer"
+                                                },
+                                                "total": {
+                                                    "type": "integer"
+                                                }
+                                            }
+                                        },
+                                        "updated_at": {
+                                            "type": "string"
+                                        },
+                                        "version": {
+                                            "type": "integer"
+                                        },
+                                        "description": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "reporter": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
+                                        "start_date": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "created_at": {
+                                            "type": "string"
+                                        },
+                                        "resolved_at": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "work_package": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
+                                        "sprint": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
+                                        "idea": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The idea of a product the task was made of, with its votes and how many customers asked. Missing where the token user sees no products.",
+                                            "properties": {
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "votes": {
+                                                    "type": "integer"
+                                                },
+                                                "customers": {
+                                                    "type": "integer"
+                                                },
+                                                "href": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
+                                        "initiative": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "The initiative of a product that holds the task or its epic. Missing where the token user sees no products.",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "href": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
+                                        "parent": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "key": {
+                                                    "type": "string"
+                                                },
+                                                "title": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
+                                        "children": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "key",
+                                                    "title",
+                                                    "project_id",
+                                                    "status",
+                                                    "category",
+                                                    "version"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "key": {
+                                                        "type": "string"
+                                                    },
+                                                    "title": {
+                                                        "type": "string"
+                                                    },
+                                                    "project_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "project": {
+                                                        "type": "string"
+                                                    },
+                                                    "type_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "type": {
+                                                        "type": "string"
+                                                    },
+                                                    "level": {
+                                                        "type": "integer"
+                                                    },
+                                                    "parent_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "status": {
+                                                        "type": "string"
+                                                    },
+                                                    "status_name": {
+                                                        "type": "string"
+                                                    },
+                                                    "category": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "todo",
+                                                            "in_progress",
+                                                            "done"
+                                                        ]
+                                                    },
+                                                    "column": {
+                                                        "type": "string"
+                                                    },
+                                                    "priority": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "highest",
+                                                            "high",
+                                                            "normal",
+                                                            "low",
+                                                            "lowest"
+                                                        ]
+                                                    },
+                                                    "assignee": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            }
+                                                        }
+                                                    },
+                                                    "sprint_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "release": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "description": "The release of a product. Missing where the token user sees no releases."
+                                                    },
+                                                    "points": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "size": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "XS",
+                                                            "S",
+                                                            "M",
+                                                            "L",
+                                                            "XL",
+                                                            null
+                                                        ],
+                                                        "description": "A rough estimate for products that count in sizes. Read only where the token user sees products."
+                                                    },
+                                                    "estimate_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "due_date": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "labels": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "checks": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "done": {
+                                                                "type": "integer"
+                                                            },
+                                                            "total": {
+                                                                "type": "integer"
+                                                            }
+                                                        }
+                                                    },
+                                                    "updated_at": {
+                                                        "type": "string"
+                                                    },
+                                                    "version": {
+                                                        "type": "integer"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "transitions": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "key": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "to": {
+                                                        "type": "string"
+                                                    },
+                                                    "comment": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "approval": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "\\\"ask\\\": it needs an approval that can be asked for; \\\"off\\\": it needs one, and nobody can be asked."
+                                                    },
+                                                    "missing": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "links": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "kind": {
+                                                        "type": "string"
+                                                    },
+                                                    "issue": {
+                                                        "type": "object",
+                                                        "required": [
+                                                            "id",
+                                                            "key",
+                                                            "title",
+                                                            "project_id",
+                                                            "status",
+                                                            "category",
+                                                            "version"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "key": {
+                                                                "type": "string"
+                                                            },
+                                                            "title": {
+                                                                "type": "string"
+                                                            },
+                                                            "project_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "project": {
+                                                                "type": "string"
+                                                            },
+                                                            "type_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "type": {
+                                                                "type": "string"
+                                                            },
+                                                            "level": {
+                                                                "type": "integer"
+                                                            },
+                                                            "parent_id": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "status": {
+                                                                "type": "string"
+                                                            },
+                                                            "status_name": {
+                                                                "type": "string"
+                                                            },
+                                                            "category": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "todo",
+                                                                    "in_progress",
+                                                                    "done"
+                                                                ]
+                                                            },
+                                                            "column": {
+                                                                "type": "string"
+                                                            },
+                                                            "priority": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "highest",
+                                                                    "high",
+                                                                    "normal",
+                                                                    "low",
+                                                                    "lowest"
+                                                                ]
+                                                            },
+                                                            "assignee": {
+                                                                "type": [
+                                                                    "object",
+                                                                    "null"
+                                                                ],
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    }
+                                                                }
+                                                            },
+                                                            "sprint_id": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "release": {
+                                                                "type": [
+                                                                    "object",
+                                                                    "null"
+                                                                ],
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "description": "The release of a product. Missing where the token user sees no releases."
+                                                            },
+                                                            "points": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "size": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ],
+                                                                "enum": [
+                                                                    "XS",
+                                                                    "S",
+                                                                    "M",
+                                                                    "L",
+                                                                    "XL",
+                                                                    null
+                                                                ],
+                                                                "description": "A rough estimate for products that count in sizes. Read only where the token user sees products."
+                                                            },
+                                                            "estimate_minutes": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "due_date": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "labels": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "checks": {
+                                                                "type": [
+                                                                    "object",
+                                                                    "null"
+                                                                ],
+                                                                "properties": {
+                                                                    "done": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "total": {
+                                                                        "type": "integer"
+                                                                    }
+                                                                }
+                                                            },
+                                                            "updated_at": {
+                                                                "type": "string"
+                                                            },
+                                                            "version": {
+                                                                "type": "integer"
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "comments": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "author": {
+                                                        "type": "string"
+                                                    },
+                                                    "body": {
+                                                        "type": "string"
+                                                    },
+                                                    "at": {
+                                                        "type": "string"
+                                                    },
+                                                    "edited": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "own": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "files": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "bytes": {
+                                                        "type": "integer"
+                                                    },
+                                                    "by": {
+                                                        "type": "string"
+                                                    },
+                                                    "at": {
+                                                        "type": "string"
+                                                    },
+                                                    "own": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "history": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "at": {
+                                                        "type": "string"
+                                                    },
+                                                    "by": {
+                                                        "type": "string"
+                                                    },
+                                                    "rule": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Name of the rule that made the change, on behalf of \"by\"."
+                                                    },
+                                                    "run": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Where the user can read what that rule did; null without the right, or when the run is deleted."
+                                                    },
+                                                    "field": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "old": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "new": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "time": {
+                                            "type": "object",
+                                            "properties": {
+                                                "minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "book": {
+                                                    "type": "boolean"
+                                                },
+                                                "today": {
+                                                    "type": "string"
+                                                },
+                                                "hint": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Who else reads a note on this time."
+                                                },
+                                                "timer": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "required": [
+                                                        "here",
+                                                        "started_at"
+                                                    ],
+                                                    "description": "The running timer of the token user; \"here\" is false when it runs on another task or on a work package.",
+                                                    "properties": {
+                                                        "here": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "started_at": {
+                                                            "type": "string",
+                                                            "format": "date-time"
+                                                        }
+                                                    }
+                                                },
+                                                "roles": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            }
+                                                        }
+                                                    },
+                                                    "description": "The job roles of the token user to choose from when booking, the one taken where none is said first; empty without a choice."
+                                                },
+                                                "rows": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "day": {
+                                                                "type": "string"
+                                                            },
+                                                            "person": {
+                                                                "type": "string"
+                                                            },
+                                                            "minutes": {
+                                                                "type": "integer"
+                                                            },
+                                                            "note": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "own": {
+                                                                "type": "boolean"
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "fields": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "kind": {
+                                                        "type": "string"
+                                                    },
+                                                    "values": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "text": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "checklist": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "text": {
+                                                        "type": "string"
+                                                    },
+                                                    "done": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "watching": {
+                                            "type": "boolean"
+                                        },
+                                        "watchers": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "may": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "type": "boolean"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "work.transition",
+                "parameters": [
+                    {
+                        "name": "issue",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "transition"
+                                ],
+                                "properties": {
+                                    "transition": {
+                                        "type": "string"
+                                    },
+                                    "comment": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/tasks/{issue}/checks": {
@@ -105770,6 +106801,13 @@
                                                     },
                                                     "comment": {
                                                         "type": "boolean"
+                                                    },
+                                                    "approval": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "\\\"ask\\\": it needs an approval that can be asked for; \\\"off\\\": it needs one, and nobody can be asked."
                                                     },
                                                     "missing": {
                                                         "type": "array",
@@ -107381,6 +108419,13 @@
                                                     "comment": {
                                                         "type": "boolean"
                                                     },
+                                                    "approval": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "\\\"ask\\\": it needs an approval that can be asked for; \\\"off\\\": it needs one, and nobody can be asked."
+                                                    },
                                                     "missing": {
                                                         "type": "array",
                                                         "items": {
@@ -108383,6 +109428,13 @@
                                                     },
                                                     "comment": {
                                                         "type": "boolean"
+                                                    },
+                                                    "approval": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "\\\"ask\\\": it needs an approval that can be asked for; \\\"off\\\": it needs one, and nobody can be asked."
                                                     },
                                                     "missing": {
                                                         "type": "array",
@@ -114419,7 +115471,8 @@
                                             "kanban",
                                             "scrum",
                                             "software",
-                                            "content"
+                                            "content",
+                                            "change"
                                         ]
                                     }
                                 }
@@ -114545,7 +115598,7 @@
                                                         "items": {
                                                             "type": "string"
                                                         },
-                                                        "description": "What the task needs first: assignee, estimate, due_date, work_package, comment, children_done, description, start_date, sprint, label, time, or \"field:{id}\" for an own field."
+                                                        "description": "What the task needs first: assignee, estimate, due_date, work_package, comment, children_done, description, start_date, sprint, label, time, \"field:{id}\" for an own field, or \"approval\" where Advanced automation is on: the step is closed until the people a rule names have approved."
                                                     },
                                                     "assign": {
                                                         "type": "string",
@@ -114762,7 +115815,7 @@
                                                         "items": {
                                                             "type": "string"
                                                         },
-                                                        "description": "What the task needs first: assignee, estimate, due_date, work_package, comment, children_done, description, start_date, sprint, label, time, or \"field:{id}\" for an own field."
+                                                        "description": "What the task needs first: assignee, estimate, due_date, work_package, comment, children_done, description, start_date, sprint, label, time, \"field:{id}\" for an own field, or \"approval\" where Advanced automation is on: the step is closed until the people a rule names have approved."
                                                     },
                                                     "assign": {
                                                         "type": "string",
@@ -114976,7 +116029,7 @@
                                                     "items": {
                                                         "type": "string"
                                                     },
-                                                    "description": "What the task needs first: assignee, estimate, due_date, work_package, comment, children_done, description, start_date, sprint, label, time, or \"field:{id}\" for an own field."
+                                                    "description": "What the task needs first: assignee, estimate, due_date, work_package, comment, children_done, description, start_date, sprint, label, time, \"field:{id}\" for an own field, or \"approval\" where Advanced automation is on: the step is closed until the people a rule names have approved."
                                                 },
                                                 "assign": {
                                                     "type": "string",
@@ -115209,7 +116262,7 @@
                                                         "items": {
                                                             "type": "string"
                                                         },
-                                                        "description": "What the task needs first: assignee, estimate, due_date, work_package, comment, children_done, description, start_date, sprint, label, time, or \"field:{id}\" for an own field."
+                                                        "description": "What the task needs first: assignee, estimate, due_date, work_package, comment, children_done, description, start_date, sprint, label, time, \"field:{id}\" for an own field, or \"approval\" where Advanced automation is on: the step is closed until the people a rule names have approved."
                                                     },
                                                     "assign": {
                                                         "type": "string",

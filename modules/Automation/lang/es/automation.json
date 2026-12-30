@@ -266,5 +266,6 @@
     "errors.many_entries": "Aquí caben {limit} como máximo.",
     "add_entry": "Añadir otro",
     "entry": "N.º {n}",
-    "remove_entry": "Quitar el n.º {n}"
+    "remove_entry": "Quitar el n.º {n}",
+    "word.way.name": "Paso del flujo de trabajo"
 }

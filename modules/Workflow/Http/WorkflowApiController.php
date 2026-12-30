@@ -25,7 +25,7 @@ class WorkflowApiController extends Controller
 
     private const array TRANSITIONS = ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['key', 'name', 'from', 'to', 'who', 'require', 'assign'], 'properties' => [
         'key' => self::TEXT, 'name' => self::TEXT, 'from' => self::KEYS, 'to' => self::TEXT, 'who' => ['type' => 'string', 'enum' => Workflow::WHO],
-        'require' => [...self::KEYS, 'description' => 'What the task needs first: assignee, estimate, due_date, work_package, comment, children_done, description, start_date, sprint, label, time, or "field:{id}" for an own field.'], 'assign' => ['type' => 'string', 'enum' => Workflow::ASSIGN],
+        'require' => [...self::KEYS, 'description' => 'What the task needs first: assignee, estimate, due_date, work_package, comment, children_done, description, start_date, sprint, label, time, "field:{id}" for an own field, or "approval" where Advanced automation is on: the step is closed until the people a rule names have approved.'], 'assign' => ['type' => 'string', 'enum' => Workflow::ASSIGN],
         'roles' => [...self::KEYS, 'description' => 'Ids of roles in the project, with "who" = "role". Left out when publishing, it stays as it is, as do "other" and "tell".'],
         'other' => ['type' => 'boolean', 'description' => 'Not for the person who took the step before.'],
         'tell' => [...self::KEYS, 'description' => 'Who is told: assignee, reporter, lead, or "role:{id}".'],
@@ -53,7 +53,7 @@ class WorkflowApiController extends Controller
         return response()->json(WorkflowController::version($workflow, (int) $version, $definitions));
     }
 
-    #[ApiOperation(summary: 'Make a workflow from a shipped template.', scope: 'workflow:write', permission: 'workflow.design', response: self::ID, status: 201, request: ['type' => 'object', 'required' => ['name', 'template'], 'properties' => ['name' => self::TEXT, 'template' => ['type' => 'string', 'enum' => ['simple', 'kanban', 'scrum', 'software', 'content']]]], tag: 'workflow')]
+    #[ApiOperation(summary: 'Make a workflow from a shipped template.', scope: 'workflow:write', permission: 'workflow.design', response: self::ID, status: 201, request: ['type' => 'object', 'required' => ['name', 'template'], 'properties' => ['name' => self::TEXT, 'template' => ['type' => 'string', 'enum' => ['simple', 'kanban', 'scrum', 'software', 'content', 'change']]]], tag: 'workflow')]
     public function store(Request $request, Definitions $definitions): JsonResponse
     {
         return response()->json(['id' => WorkflowController::create($request, $definitions, $this->currentUser($request))->id], 201);

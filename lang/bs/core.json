@@ -2710,5 +2710,6 @@
     "audit.action.automation_pro.question_refused": "Automatizacija: odbijeno pitanje adresi koja nije kontakt",
     "audit.action.automation_pro.customer_approved": "Automatizacija: klijent je odgovorio sa da",
     "audit.action.automation_pro.customer_refused": "Automatizacija: klijent je odgovorio sa ne",
-    "audit.action.automation_pro.questions_failed_by_restore": "Automatizacija: pitanja klijentima nisu poslana nakon vraćanja kopije"
+    "audit.action.automation_pro.questions_failed_by_restore": "Automatizacija: pitanja klijentima nisu poslana nakon vraćanja kopije",
+    "audit.action.automation_pro.way_asked": "Automatizacija: zatraženo odobrenje za korak toka rada"
 }

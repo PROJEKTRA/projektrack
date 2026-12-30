@@ -2710,5 +2710,6 @@
     "audit.action.automation_pro.question_refused": "خودکارسازی: پرسش به نشانی‌ای که مخاطب نیست رد شد",
     "audit.action.automation_pro.customer_approved": "خودکارسازی: مشتری بله گفت",
     "audit.action.automation_pro.customer_refused": "خودکارسازی: مشتری نه گفت",
-    "audit.action.automation_pro.questions_failed_by_restore": "خودکارسازی: پس از بازیابی، پرسش‌ها برای مشتریان فرستاده نشد"
+    "audit.action.automation_pro.questions_failed_by_restore": "خودکارسازی: پس از بازیابی، پرسش‌ها برای مشتریان فرستاده نشد",
+    "audit.action.automation_pro.way_asked": "خودکارسازی: تأیید گامی از گردش کار درخواست شد"
 }

@@ -108,7 +108,7 @@
     "set.text": "Texte",
     "set.language": "Langue de la réponse (vide : celle du propriétaire de la règle)",
     "set.about": "En détail : les réponses possibles séparées par des virgules, ce qu’il faut extraire ou ce qu’il faut rédiger",
-    "set.way": "Action à effectuer",
+    "set.way": "Étape du workflow",
     "set.then": "Alors",
     "set.time": "Heure",
     "set.to": "Adresses e-mail, séparées par des virgules",
@@ -255,5 +255,12 @@
     "stopped.address": "La validation \"{subject}\" s'est arrêtée : la question au client contient maintenant une adresse web venue avec un mot inséré, et personne de l'entreprise ne l'a lue.",
     "errors.address_customer": "Un mot inséré apporte une adresse web dans la question au client. Placez avant elle une étape où des personnes de l'entreprise la lisent et la valident.",
     "notice.unsent": "Une question au client n'a pas pu être envoyée par e-mail : {subject}",
-    "approvals.other_address": "Des questions de validations ont été envoyées à ce contact aussi à une autre adresse. Elles ne se retrouvent que par cette adresse, supprimez-la également : {addresses}"
+    "approvals.other_address": "Des questions de validations ont été envoyées à ce contact aussi à une autre adresse. Elles ne se retrouvent que par cette adresse, supprimez-la également : {addresses}",
+    "on.way": "Quelqu’un demande la validation d’une étape du workflow",
+    "template.change": "Demander la validation d’un changement",
+    "template.change_hint": "Pour un workflow dont une étape nécessite une validation. Vous choisissez qui valide ; après le dernier accord, la tâche avance d’elle-même.",
+    "errors.way_waits": "Une validation a déjà été demandée pour cette tâche.",
+    "errors.way_nobody": "Aucune règle n’indique qui valide cette étape. L’administrateur l’ajoute dans Automatisation, à partir du modèle « Demander la validation d’un changement ».",
+    "errors.way_several": "Plusieurs règles demanderaient cette validation. L’administrateur n’en laisse qu’une activée.",
+    "errors.way_own": "Personne ne valide l’étape qu’il a lui-même demandée. La tâche reste où elle est."
 }

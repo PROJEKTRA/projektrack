@@ -106,6 +106,11 @@ final readonly class TasksForModules implements Tasks
         }
     }
 
+    public function approved(string $id, string $way, string $from, string $to, User $by): void
+    {
+        $this->issues->approved($id, $way, $from, $to, $by);
+    }
+
     public function take(string $id, User $user, ?User $by = null): ?string
     {
         return DB::transaction(function () use ($id, $user, $by): ?string {
