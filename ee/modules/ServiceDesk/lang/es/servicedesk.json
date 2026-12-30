@@ -807,7 +807,7 @@
     "targets.nobody": "Nadie la tiene tras",
     "targets.nobody_hint": "Solo para su equipo, no es una promesa al cliente: una regla de Automatización puede entonces pasar la solicitud. Vacío: ninguna regla se entera.",
     "targets.none": "Sin objetivo",
-    "targets.order": "Para una solicitud cuentan los objetivos de su contrato; si no, los de su cliente; si no, los de todos los clientes. Las solicitudes abiertas conservan los objetivos con los que llegaron. Solo los cambian otra prioridad y un paquete de otro contrato. Los minutos ya usados siguen contando.",
+    "targets.order": "Para una solicitud cuentan los objetivos de su contrato; si no, los de su cliente; si no, los de todos los clientes. Las solicitudes abiertas conservan los objetivos con los que llegaron. Solo los cambian otra prioridad, mientras no se hayan incumplido, y un paquete de otro contrato. Los minutos ya usados siguen contando.",
     "targets.remove": "Quitar objetivos",
     "targets.remove_confirm": "¿Quitar «{name}»?",
     "targets.times_hint": "45 significa 45 minutos, 1:30 una hora y media, dentro del horario de servicio. Vacío: sin objetivo para esta prioridad.",

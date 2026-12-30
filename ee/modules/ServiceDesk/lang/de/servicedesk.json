@@ -807,7 +807,7 @@
     "targets.nobody": "Niemand hat sie nach",
     "targets.nobody_hint": "Nur für Ihr Team, keine Zusage an den Kunden: Eine Regel unter Automatisierung kann die Anfrage dann weitergeben. Leer: Keine Regel erfährt davon.",
     "targets.none": "Keine Zielzeit",
-    "targets.order": "Für eine Anfrage gelten die Zielzeiten ihres Vertrags, sonst die ihres Kunden, sonst die für alle Kunden. Offene Anfragen behalten die Zielzeiten, mit denen sie eingegangen sind. Nur eine andere Priorität und ein Arbeitspaket eines anderen Vertrags ändern sie. Die bis dahin verbrauchten Minuten zählen weiter.",
+    "targets.order": "Für eine Anfrage gelten die Zielzeiten ihres Vertrags, sonst die ihres Kunden, sonst die für alle Kunden. Offene Anfragen behalten die Zielzeiten, mit denen sie eingegangen sind. Nur eine andere Priorität, solange sie nicht verpasst sind, und ein Arbeitspaket eines anderen Vertrags ändern sie. Die bis dahin verbrauchten Minuten zählen weiter.",
     "targets.remove": "Zielzeiten entfernen",
     "targets.remove_confirm": "„{name}“ entfernen?",
     "targets.times_hint": "45 bedeutet 45 Minuten, 1:30 eineinhalb Stunden, beides innerhalb der Servicestunden. Leer: keine Zielzeit für diese Priorität.",

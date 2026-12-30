@@ -807,7 +807,7 @@
     "targets.nobody": "Niko ga nema nakon",
     "targets.nobody_hint": "Samo za vaš tim, nije obećanje klijentu: pravilo u Automatizaciji tada može predati zahtjev dalje. Prazno: nijedno pravilo ne sazna.",
     "targets.none": "Bez roka",
-    "targets.order": "Za zahtjev vrijede rokovi njegovog ugovora, inače klijenta, inače oni za sve klijente. Otvoreni zahtjevi zadržavaju rokove s kojima su stigli. Mijenjaju ih samo drugi prioritet i radni paket drugog ugovora. Do tada iskorištene minute se i dalje računaju.",
+    "targets.order": "Za zahtjev vrijede rokovi njegovog ugovora, inače klijenta, inače oni za sve klijente. Otvoreni zahtjevi zadržavaju rokove s kojima su stigli. Mijenjaju ih samo drugi prioritet, dok nisu propušteni, i radni paket drugog ugovora. Do tada iskorištene minute se i dalje računaju.",
     "targets.remove": "Ukloni rokove",
     "targets.remove_confirm": "Ukloniti „{name}“?",
     "targets.times_hint": "45 znači 45 minuta, 1:30 sat i po, oboje unutar vremena rada servisa. Prazno: bez roka za ovaj prioritet.",

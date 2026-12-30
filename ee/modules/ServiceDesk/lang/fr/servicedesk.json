@@ -807,7 +807,7 @@
     "targets.nobody": "Personne ne l'a après",
     "targets.nobody_hint": "Pour votre équipe seulement, sans promesse au client : une règle sous Automatisation peut alors transmettre la demande. Vide : aucune règle n'en est informée.",
     "targets.none": "Aucun objectif",
-    "targets.order": "Pour une demande, les objectifs de son contrat s'appliquent, sinon ceux de son client, sinon ceux de tous les clients. Les demandes ouvertes gardent les objectifs de leur arrivée. Seuls une autre priorité et un lot d'un autre contrat les changent. Les minutes déjà utilisées comptent toujours.",
+    "targets.order": "Pour une demande, les objectifs de son contrat s'appliquent, sinon ceux de son client, sinon ceux de tous les clients. Les demandes ouvertes gardent les objectifs de leur arrivée. Seuls une autre priorité, tant qu'ils ne sont pas manqués, et un lot d'un autre contrat les changent. Les minutes déjà utilisées comptent toujours.",
     "targets.remove": "Supprimer les objectifs",
     "targets.remove_confirm": "Supprimer « {name} » ?",
     "targets.times_hint": "45 signifie 45 minutes, 1:30 une heure et demie, dans les heures de service. Vide : aucun objectif pour cette priorité.",

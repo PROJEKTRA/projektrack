@@ -246,7 +246,7 @@ it('reads and sets the hours over the API', function () {
     [$read, $write] = [$secret(['projects:read']), $secret(['projects:read', 'projects:write'])];
     app('auth')->forgetGuards();
     $url = "/api/v1{$this->url}";
-    $this->withToken($read)->getJson($url)->assertOk()->assertExactJson(['quotas' => []]);
+    $this->withToken($read)->getJson($url)->assertOk()->assertExactJson(['quotas' => [], 'not_running' => null]);
     $this->withToken($read)->putJson($url, ['quotas' => []])->assertForbidden();
     app('auth')->forgetGuards();
     $this->withToken($write)->putJson($url, ['quotas' => [rqQuota($this->senior, 40, 'term')]])->assertOk()
@@ -256,7 +256,7 @@ it('reads and sets the hours over the API', function () {
     app(TenantModules::class)->disable('rates');
     app()->forgetScopedInstances();
     // Those of the whole contract stay (S-1908).
-    $this->getJson($url)->assertOk()->assertExactJson(['quotas' => []]);
+    $this->getJson($url)->assertOk()->assertExactJson(['quotas' => [], 'not_running' => null]);
 });
 
 it('shows the hours only to who may see the budget', function () {

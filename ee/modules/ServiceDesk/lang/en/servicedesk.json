@@ -807,7 +807,7 @@
     "targets.nobody": "Nobody has it after",
     "targets.nobody_hint": "For your team only, no promise to the customer: a rule under Automation can then hand the request on. Empty: no rule hears of it.",
     "targets.none": "No target",
-    "targets.order": "For a request the targets of its contract count, else those of its customer, else those for all customers. Open requests keep the targets they arrived with. Two things change them: another priority, and a work package of another contract. The minutes used so far still count.",
+    "targets.order": "For a request the targets of its contract count, else those of its customer, else those for all customers. Open requests keep the targets they arrived with. Two things change them: another priority, while they are not missed, and a work package of another contract. The minutes used so far still count.",
     "targets.remove": "Remove targets",
     "targets.remove_confirm": "Remove \"{name}\"?",
     "targets.times_hint": "45 means 45 minutes, 1:30 an hour and a half, both within the hours of service. Empty: no target for this priority.",

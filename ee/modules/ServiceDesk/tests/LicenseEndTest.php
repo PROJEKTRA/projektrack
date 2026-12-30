@@ -5,6 +5,7 @@
  * Proprietary. Not part of the Community Edition.
  */
 
+use App\Api\ApiTokens;
 use App\Branding\Brand;
 use App\Modules\TenantModules;
 use Illuminate\Support\Facades\Notification;
@@ -90,6 +91,18 @@ it('takes access and texts back without a license, and gives no more (F-2)', fun
     $this->post("/service-desk/requests/{$request->id}/messages", ['body' => 'Text'])->assertForbidden();
     $this->flushSession()->post("/service-desk/mails/{$mail->id}/".MailStops::key($mail), ['what' => 'all'])->assertRedirect();
     expect(MailStops::silent('lena@example.com', $request->id))->toBeTrue();
+
+    // The same by the API.
+    app()->forgetScopedInstances();
+    $tie->update(['sees_all' => true]);
+    $secret = app(ApiTokens::class)->create($this->amra, 'Script', ['servicedesk:write'], 30)['secret'];
+    auth()->forgetGuards();
+    $with = ['Authorization' => "Bearer {$secret}"];
+    $this->patchJson("/api/v1{$account}", ['sees_all' => false], $with)->assertOk();
+    $this->patchJson("/api/v1{$account}", ['sees_all' => true], $with)->assertForbidden();
+    $this->deleteJson("/api/v1/service-desk/requests/{$request->id}/messages/{$text->id}", [], $with)->assertOk();
+    $this->postJson("/api/v1/service-desk/requests/{$request->id}/messages", ['body' => 'Text'], $with)->assertForbidden();
+    auth()->forgetGuards();
 
     $this->actingAs($this->amra)->delete($account, ['contact_id' => $mia->id])->assertForbidden();
     $this->delete($account)->assertSessionHasNoErrors()->assertRedirect();
