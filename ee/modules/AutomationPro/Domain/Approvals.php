@@ -51,7 +51,7 @@ final class Approvals
      * @param  list<string>  $people  of the first step
      * @param  More|null  $more  null for a question in one step that nothing else belongs to
      */
-    public function ask(string $subject, ?string $link, array $people, bool $everybody, CarbonImmutable $due, User $as, ?string $detail = null, ?string $projectId = null, bool $byAi = false, ?array $more = null): Approval
+    public function ask(string $subject, ?string $link, array $people, bool $everybody, CarbonImmutable $due, User $as, ?string $detail = null, ?string $projectId = null, bool $byAi = false, ?string $about = null, ?array $more = null): Approval
     {
         $steps = $more['steps'] ?? [['name' => '', 'ask' => 'team', 'who' => $people, 'everybody' => $everybody, 'days' => 0, 'to' => [], 'text' => '']];
         // A step nobody can answer is said at once, not after the others have worked.
@@ -60,9 +60,9 @@ final class Approvals
                 throw ValidationException::withMessages(['who' => __('automation:run.nobody')]);
             }
         }
-        [$approval, $tell] = DB::transaction(function () use ($subject, $link, $everybody, $due, $as, $detail, $projectId, $byAi, $more, $steps): array {
+        [$approval, $tell] = DB::transaction(function () use ($subject, $link, $everybody, $due, $as, $detail, $projectId, $byAi, $about, $more, $steps): array {
             $approval = Approval::query()->create([
-                'subject' => mb_substr($subject, 0, 255), 'detail' => $detail === '' ? null : $detail, 'link' => $link, 'asked_by' => $as->id, 'project_id' => $projectId, 'by_ai' => $byAi, 'everybody' => $everybody, 'status' => 'open', 'due_at' => $due,
+                'subject' => mb_substr($subject, 0, 255), 'detail' => $detail === '' ? null : $detail, 'link' => $link, 'asked_by' => $as->id, 'project_id' => $projectId, 'about' => $about, 'by_ai' => $byAi, 'everybody' => $everybody, 'status' => 'open', 'due_at' => $due,
                 'attempt' => 1, 'position' => 1, 'plan' => $steps, 'sends_hash' => $more['seal'] ?? null, 'item_type' => $more['item'][0] ?? null, 'item_id' => $more['item'][1] ?? null, 'started_by' => $more['started_by'] ?? null, 'written_by' => $more['written_by'] ?? null,
             ]);
 
@@ -514,11 +514,13 @@ final class Approvals
     /** For other rules (S-1889). What people wrote with their answer is no word: only who was asked reads it. */
     private function raise(Approval $approval, ?string $actorId): void
     {
+        [$trigger, $item] = [...explode(' ', $approval->about ?? '', 2), ''];
         event(new Happened('automation_pro.approval', null, $approval->project_id, $actorId, ['outcome' => $approval->status], [
             'approval.subject' => $approval->subject, 'approval.outcome' => (string) __("automation_pro:status.{$approval->status}", [], $this->languages->official()),
             // Nobody said yes to these words of AI, so they do not leave the company with another rule.
             ...($approval->by_ai && $approval->status !== 'approved' ? ['ai.unread' => 'approval.subject'] : []),
-        ]));
+            // The subject tells of what the other rule started on.
+        ], about: ['trigger' => $trigger, 'item' => $item === '' ? null : $item, 'words' => ['approval.subject']]));
     }
 
     /** @param list<Closure(): mixed> $tell */

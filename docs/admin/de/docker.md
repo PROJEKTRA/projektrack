@@ -329,3 +329,4 @@ Befehle der Anwendung laufen im Container `app`: `docker compose exec app php ar
 | `projektrack:quotes:reminders` | Benachrichtigt, bevor ein gesendetes Angebot abläuft. Der `scheduler` führt ihn täglich aus. |
 | `projektrack:work:prune` | Entfernt Vorgänge und Kommentare endgültig, die vor mehr als 90 Tagen gelöscht wurden. Der `scheduler` führt ihn täglich aus. |
 | `projektrack:addresses:look` | Benachrichtigt Administratoren, wenn eine eigene Adresse zweimal hintereinander woandershin führt. Der `scheduler` führt ihn montags aus. |
+| `projektrack:servicedesk:clocks` | Benachrichtigt, wer eine Anfrage hat, wenn ihre Zielzeit abläuft oder abgelaufen ist. Der `scheduler` führt ihn jede Minute aus. |

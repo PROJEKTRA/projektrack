@@ -230,7 +230,7 @@
     "errors.many_contacts": "Une étape peut interroger au maximum {limit} contacts.",
     "errors.not_contact": "Ce n'est pas un contact de ce client, ou c'est une adresse de votre entreprise : {addresses}. Rien n'a été envoyé.",
     "errors.unread_customer": "La question au client contient des mots écrits par l'IA. Placez avant elle une étape où des personnes de l'entreprise les lisent et les valident.",
-    "stopped.contact": "La validation \"{subject}\" s'est arrêtée : le contact du client n'existe plus ou a une autre adresse, plus personne ne peut répondre.",
+    "stopped.contact": "La validation \"{subject}\" s'est arrêtée : le contact du client n'existe plus, a une autre adresse ou n'a plus accès au portail, personne ne peut répondre.",
     "stopped.ai": "La validation \"{subject}\" s'est arrêtée : la question au client contient maintenant des mots écrits par l'IA que personne dans l'entreprise n'a lus.",
     "customer.title": "Une question pour vous",
     "customer.until": "Veuillez répondre avant le {time}. L'absence de réponse vaut refus.",
@@ -249,5 +249,6 @@
     "customer.mail.subject": "{seller} attend votre réponse",
     "customer.mail.hello": "Bonjour,",
     "customer.mail.open": "Lire et répondre",
-    "customer.mail.hint": "Ouvrir le lien ne décide rien. Ne le transmettez pas : toute personne qui l'a peut répondre."
+    "customer.mail.hint": "Ouvrir le lien ne décide rien. Ne le transmettez pas : toute personne qui l'a peut répondre.",
+    "errors.access_ended": "L'accès de ce contact au portail a été supprimé, plus personne n'y est interrogé : {addresses}. Rien n'a été envoyé."
 }

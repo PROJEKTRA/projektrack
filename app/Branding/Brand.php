@@ -9,12 +9,14 @@ namespace App\Branding;
 
 use App\Audit\AuditLog;
 use App\Authorization\UserType;
+use App\Licensing\EditionGate;
 use App\Models\BrandProfile;
 use App\Models\StoredFile;
 use App\Models\User;
 use App\Tenancy\TenantContext;
 use Closure;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 /**
  * The brand a user sees (S-0911, ADR-0006 section 8): the tenant's brand
@@ -29,7 +31,7 @@ final class Brand
 
     public const string DARK_SURFACE = '#0b1530';
 
-    /** @var array<string, array{name: string, primaryColor: string|null, logoFileId: string|null, faviconFileId: string|null, logoLight: bool, senderName: string, poweredBy: bool}> */
+    /** @var array<string, array{name: string, primaryColor: string|null, logoFileId: string|null, faviconFileId: string|null, logoLight: bool, senderName: string, poweredBy: bool, links: array{help: string|null, legalNotice: string|null, privacy: string|null, terms: string|null}}> */
     private array $resolved = [];
 
     private bool $customers = false;
@@ -39,7 +41,7 @@ final class Brand
         private readonly AuditLog $audit,
     ) {}
 
-    /** @return array{name: string, primaryColor: string|null, logoFileId: string|null, faviconFileId: string|null, logoLight: bool, senderName: string, poweredBy: bool} */
+    /** @return array{name: string, primaryColor: string|null, logoFileId: string|null, faviconFileId: string|null, logoLight: bool, senderName: string, poweredBy: bool, links: array{help: string|null, legalNotice: string|null, privacy: string|null, terms: string|null}} */
     public function current(): array
     {
         $key = $this->tenants->has() ? $this->tenants->id() : '';
@@ -171,11 +173,17 @@ final class Brand
     /**
      * Shared Inertia prop `brand`.
      *
-     * @return array{name: string, logoUrl: string|null, logoLight: bool, licensorMark: bool, poweredBy: bool}
+     * @return array{name: string, logoUrl: string|null, logoLight: bool, licensorMark: bool, poweredBy: bool, links: array{help: string|null, legalNotice: string|null, privacy: string|null, terms: string|null}}
      */
     public function toArray(): array
     {
-        return ['name' => $this->nameForRequest(), 'logoUrl' => $this->logoUrl(), 'logoLight' => $this->current()['logoLight'], 'licensorMark' => $this->licensorMark(), 'poweredBy' => $this->current()['poweredBy']];
+        $brand = $this->current();
+
+        return [
+            'name' => $this->nameForRequest(), 'logoUrl' => $this->logoUrl(), 'logoLight' => $brand['logoLight'], 'licensorMark' => $this->licensorMark(), 'poweredBy' => $brand['poweredBy'],
+            // Notice, privacy and terms for everybody (S-1884); help belongs to the help of the program.
+            'links' => ['help' => auth()->check() ? $brand['links']['help'] : null] + $brand['links'],
+        ];
     }
 
     /**
@@ -249,17 +257,24 @@ final class Brand
     /**
      * Store the tenant's brand; empty values fall back to the instance brand.
      *
-     * @param  array{product_name?: string|null, primary_color?: string|null, email_sender_name?: string|null, logo_file_id?: string|null, favicon_file_id?: string|null, logo_light?: bool}  $values
+     * @param  array{product_name?: string|null, primary_color?: string|null, email_sender_name?: string|null, logo_file_id?: string|null, favicon_file_id?: string|null, logo_light?: bool, help_address?: string|null, legal_notice_url?: string|null, privacy_url?: string|null, terms_url?: string|null, show_powered_by?: bool}  $values
      */
     public function save(array $values, User $actor): BrandProfile
     {
         $profile = BrandProfile::query()->firstOrNew();
+        if (isset($values['show_powered_by']) && $values['show_powered_by'] !== ($profile->show_powered_by ?? true)) {
+            if (! $values['show_powered_by'] && ! app(EditionGate::class)->whiteLabel()) {
+                throw ValidationException::withMessages(['show_powered_by' => __('core:brand.powered_by_license')]);
+            }
+            $profile->show_powered_by = $values['show_powered_by'];
+        }
+        unset($values['show_powered_by']);
         $profile->fill([
             ...array_map(fn (mixed $value): mixed => $value === '' ? null : $value, $values),
             'updated_by' => $actor->id,
         ]);
         // A new profile counts only the values it sets, not the empty ones.
-        $changed = array_keys(array_filter($profile->getDirty(), fn (mixed $value): bool => $profile->exists || ! in_array($value, [null, false], true)));
+        $changed = array_keys(array_filter($profile->getDirty(), fn (mixed $value, string $field): bool => $profile->exists || $field === 'show_powered_by' || ! in_array($value, [null, false], true), ARRAY_FILTER_USE_BOTH));
         $changed = array_values(array_diff($changed, ['updated_by', 'tenant_id', 'id']));
 
         if ($changed === []) {
@@ -284,7 +299,7 @@ final class Brand
         return self::contrast($color, '#ffffff') >= self::contrast($color, '#000000') ? '#ffffff' : '#000000';
     }
 
-    /** @return array{name: string, primaryColor: string|null, logoFileId: string|null, faviconFileId: string|null, logoLight: bool, senderName: string, poweredBy: bool} */
+    /** @return array{name: string, primaryColor: string|null, logoFileId: string|null, faviconFileId: string|null, logoLight: bool, senderName: string, poweredBy: bool, links: array{help: string|null, legalNotice: string|null, privacy: string|null, terms: string|null}} */
     private function resolve(): array
     {
         $profile = $this->profile();
@@ -300,8 +315,9 @@ final class Brand
             'faviconFileId' => $profile?->favicon_file_id,
             'logoLight' => $profile !== null && $profile->logo_light,
             'senderName' => is_string($sender) && $sender !== '' ? $sender : $name,
-            // White label removal needs an entitlement (ADR-0006); licensing is not built yet.
-            'poweredBy' => true,
+            // Without the right license, and when it has ended, the line is back (ADR-0006, S-1884).
+            'poweredBy' => $profile === null || $profile->show_powered_by || ! app(EditionGate::class)->whiteLabel(),
+            'links' => ['help' => $profile?->help_address, 'legalNotice' => $profile?->legal_notice_url, 'privacy' => $profile?->privacy_url, 'terms' => $profile?->terms_url],
         ];
     }
 }

@@ -391,5 +391,7 @@
     "auto.cancelled": "Eine Abwesenheit wird storniert",
     "auto.template.rejected": "Jemandem sagen, dass eine Abwesenheit abgelehnt wurde",
     "auto.template.rejected_hint": "Sie wählen, wer es erfährt. Die Nachricht nennt die Person und die Tage, nie die Art oder den Grund.",
-    "auto.template.rejected_text": "Die Abwesenheit von '{{absence.person}}' vom '{{absence.from}}' bis '{{absence.to}}' wurde abgelehnt."
+    "auto.template.rejected_text": "Die Abwesenheit von '{{absence.person}}' vom '{{absence.from}}' bis '{{absence.to}}' wurde abgelehnt.",
+    "team.hours_of": "{free} von {full} Arbeitszeit",
+    "team.hours_assumed": "Für diese Person ist keine Arbeitszeit eingetragen: angenommen werden 8 Stunden von Montag bis Freitag"
 }

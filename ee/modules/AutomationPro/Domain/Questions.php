@@ -18,6 +18,7 @@ use App\SharedLinks\ExternalSharing;
 use App\SharedLinks\SharedLinks;
 use App\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Crm\Contracts\ContactDirectory;
@@ -80,6 +81,10 @@ final class Questions
 
             throw ValidationException::withMessages(['to' => __('automation_pro:errors.not_contact', ['addresses' => implode(', ', $strangers)])]);
         }
+        $ended = array_filter($found, fn (string $a, string $id): bool => $this->ended($company, $id, $a), ARRAY_FILTER_USE_BOTH);
+        if ($ended !== []) {
+            throw ValidationException::withMessages(['to' => __('automation_pro:errors.access_ended', ['addresses' => implode(', ', $ended)])]);
+        }
         $this->sharing->ensure(array_values($found), 'automation', $as, 'to');
 
         return array_keys($found);
@@ -96,7 +101,7 @@ final class Questions
         $asked = [];
         foreach ($step['to'] as $id) {
             $contact = $this->contacts->find($id);
-            if ($contact === null || ($contact['email'] ?? '') === '' || ! $this->companies->isActive($contact['company_id'])) {
+            if ($contact === null || ($contact['email'] ?? '') === '' || ! $this->companies->isActive($contact['company_id']) || $this->ended($contact['company_id'], $id, (string) $contact['email'])) {
                 continue;
             }
             $locale = $this->languages->official($this->companies->billing($contact['company_id'], now()->toDateString())['document_locale'] ?? null);
@@ -133,7 +138,31 @@ final class Questions
     {
         $contact = $this->contacts->find($question->contact_id);
 
-        return $contact !== null && $contact['company_id'] === $question->company_id && mb_strtolower((string) $contact['email']) === $question->recipient && $this->companies->isActive($question->company_id);
+        return $contact !== null && $contact['company_id'] === $question->company_id && mb_strtolower((string) $contact['email']) === $question->recipient && $this->companies->isActive($question->company_id)
+            && ! $this->ended($question->company_id, $question->contact_id, $question->recipient);
+    }
+
+    /** Whose access to the portal the company ended is not asked by mail either. */
+    private function ended(string $companyId, string $contactId, string $address): bool
+    {
+        return app()->bound(RequestCustomers::class) && app(RequestCustomers::class)->ended($companyId, $contactId, $address);
+    }
+
+    /**
+     * Name, address and words of the person go, and the links end; what was decided, when, and the hash of what was
+     * shown stay.
+     *
+     * @param  Collection<int, Question>  $questions
+     */
+    public function erase(Collection $questions, string $former): void
+    {
+        foreach ($questions as $question) {
+            $this->links->revokeAllFor(CustomerLink::TYPE, $question->id);
+            $this->links->forgetRecipients(CustomerLink::TYPE, $question->id);
+            // The one change an answer takes: of whom it is, never what it says.
+            $question->approved === null ? $question->delete()
+                : $question->updateQuietly(['contact_name' => $former, 'recipient' => '', 'name' => $former, 'comment' => null, 'ip_prefix' => null, 'browser' => null]);
+        }
     }
 
     /** Nobody can answer it any more, and its link ends. */

@@ -256,18 +256,22 @@ function submit(): void {
             :label="$t('projects:field.planned_hours')"
             :errors="errors"
         />
-        <TextField
-            v-if="cost"
-            v-model="form.planned_cost_minor"
-            name="planned_cost_minor"
-            inputmode="decimal"
-            :label="
-                $t('projects:field.planned_cost', {
-                    currency: project.currency,
-                })
-            "
-            :errors="errors"
-        />
+        <div v-if="cost" class="grid content-start gap-1.5">
+            <TextField
+                v-model="form.planned_cost_minor"
+                name="planned_cost_minor"
+                inputmode="decimal"
+                :label="
+                    $t('projects:field.planned_cost', {
+                        currency: project.currency,
+                    })
+                "
+                :errors="errors"
+            />
+            <p class="text-sm text-muted-foreground">
+                {{ $t('projects:field.planned_cost_help') }}
+            </p>
+        </div>
         <label class="flex items-center gap-2 self-end pb-2 text-sm">
             <input v-model="form.billable" type="checkbox" />
             {{ $t('projects:field.billable') }}

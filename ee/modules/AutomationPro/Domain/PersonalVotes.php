@@ -8,7 +8,6 @@
 namespace Modules\AutomationPro\Domain;
 
 use App\Models\User;
-use App\Privacy\Mentions;
 use App\Privacy\PersonalRecords;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -33,8 +32,6 @@ final class PersonalVotes implements PersonalRecords
     /** The question itself can name the person, such as the one about an absence. */
     public function forget(User $person, string $former): void
     {
-        Approval::query()->lazyById(200)
-            ->filter(fn (Approval $a): bool => Mentions::in("{$a->subject}\n{$a->detail}", $person))
-            ->each(fn (Approval $a) => $a->update(['subject' => Mentions::replace($a->subject, $person, $former), 'detail' => $a->detail === null ? null : Mentions::replace($a->detail, $person, $former)]));
+        ApprovalsNamingContacts::replace($person, $former);
     }
 }

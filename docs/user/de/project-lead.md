@@ -92,6 +92,20 @@ Ein solcher Nachweis enthält nur Projekte, in denen Sie Nachweise erstellen dü
 1. Öffnen Sie **Projekte** und sehen Sie auf **Zustand**: **Gut**, **Budget fast verbraucht** oder **Über Budget**.
 2. Öffnen Sie ein Projekt, um die gebuchten Stunden je Arbeitspaket zu sehen.
 
+Der Kasten **Plan und Ist** oben im Projekt zählt die Arbeitspakete zusammen: genehmigte Stunden von den geplanten, Fertigstellung in Prozent und, was Sie davon sehen dürfen, Kosten, Ertrag und Marge. Ein Arbeitspaket zeigt **Abweichung vom Plan**, sobald es fertig oder über dem Plan ist, zum Beispiel +4:00 h (+10%); vorher zeigt es, was übrig ist. Das Stundenbudget des Projekts zählt gebuchte Stunden, das eines Vertrags genehmigte.
+
+<!-- help: Controlling::EarnedValue -->
+## Sehen, was ein Projekt am Ende kosten wird
+
+Das gehört zur Business-Edition; das Modul **Controlling** muss eingeschaltet sein.
+
+1. Geben Sie jedem Arbeitspaket geplante Stunden, geplante Kosten, einen Beginn und ein Ende, und halten Sie den **Fertigstellungsgrad** aktuell. Geplante Kosten enthalten Arbeitszeit, Einkäufe und Auslagen, die niemand weiterberechnet, denn die bisherigen Kosten enthalten alle drei.
+2. Öffnen Sie das Projekt und wählen Sie **Fertigstellungswert und Prognose**.
+3. Der **Fertigstellungswert** ist die geplanten Kosten mal Fertigstellungsgrad. Ein **Kostenindex** unter 1 bedeutet, dass die geleistete Arbeit mehr gekostet hat als geplant, ein **Terminindex** unter 1, dass bis heute weniger fertig ist als geplant.
+4. **Kosten am Ende** sagt, was das Projekt kostet, wenn es so weitergeht. Ohne das Recht, Kosten zu sehen, sehen Sie dasselbe in Stunden.
+
+Arbeitspakete ohne Plan stehen für sich und sind genannt, ebenso, was fehlt, wenn eine Kennzahl nicht bekannt ist. Nur genehmigte Zeit zählt; sind noch viele Stunden offen, sehen die Kosten besser aus, als sie sind. Ein Arbeitspaket, das unter 100 Prozent geschlossen wird, behält seinen Wert: Tragen Sie 100 Prozent ein, wenn es fertig ist.
+
 <!-- help: Projects::Portfolio -->
 ## Alle Projekte im Portfolio sehen
 
@@ -201,20 +215,140 @@ Projekte starten Regeln, wenn sie angelegt, angehalten, wieder aufgenommen oder 
 
 Regeln starten auch, wenn ein Rechnungsentwurf entsteht oder eine Rechnung storniert wird, wenn eine Abwesenheit abgelehnt oder storniert wird und wenn Zeiten genehmigt oder zurückgegeben werden. Die Art einer Abwesenheit und der Grund einer Ablehnung werden nie genannt. Zeiten, über die gemeinsam entschieden wird, sind je Person ein Ereignis mit allen Stunden.
 
-Drei Bedingungen gibt es für jede Regel: **Wann es geschah** (Tage, Stunden, Feiertage), **Rolle der Person, die es tat** und **Vertrag des Projekts**. Es gelten Uhrzeit und Feiertage der Firma, und es zählt, wann es geschah, nicht wann die Regel läuft. Für die Nacht wählen Sie **liegt außerhalb** der Stunden des Tages.
+Drei Bedingungen gibt es für jede Regel: **Wann es geschah** (Tage, Stunden, Feiertage), **Rolle der Person, die es tat** und **Vertrag des Projekts**. Es gelten Uhrzeit und Feiertage der Firma, und es zählt, wann es geschah, nicht wann die Regel läuft. Das Ausprobieren und das Protokoll sagen nur, ob die Rolle eine der gewählten ist, nicht welche Rolle jemand hat. Für die Nacht wählen Sie **liegt außerhalb** der Stunden des Tages.
 
-**Was Regeln getan haben**, eine Schaltfläche auf der Seite der Regeln, zeigt die Läufe aller Regeln, deren Protokoll Sie lesen dürfen, die neuesten zuerst. Filtern Sie nach Ergebnis, Tagen, Regel oder Datensatz, zum Beispiel `PORT-12`. Der Verlauf eines Vorgangs führt zu dem Lauf, der ihn geändert hat. Ging es in einem Schritt um etwas, das Sie nicht sehen dürfen oder das es nicht mehr gibt, steht dort nur, dass ein Schritt lief. Läufe bleiben 90 Tage, übersprungene 7. Läufe von vor dem Update werden über den Datensatz nicht gefunden.
+**Was Regeln getan haben**, eine Schaltfläche auf der Seite der Regeln, zeigt die Läufe aller Regeln, deren Protokoll Sie lesen dürfen, die neuesten zuerst. Filtern Sie nach Ergebnis, Tagen, Regel oder Datensatz, zum Beispiel `PORT-12`. Der Verlauf eines Vorgangs führt zu dem Lauf, der ihn geändert hat. Ging es in einem Schritt um etwas, das Sie nicht sehen dürfen oder das es nicht mehr gibt, steht dort nur, dass ein Schritt lief. Ein Lauf erscheint so, wie die Regel damals war: Läufe aus der Zeit, als eine Regel zu einem anderen Projekt gehörte oder etwas fragte, das Sie nicht wissen dürfen, fehlen. Läufe bleiben 90 Tage, übersprungene 7. Läufe von vor dem Update werden über den Datensatz nicht gefunden.
 
 Regeln, die "Von Hand" starten, erscheinen als Schaltfläche im Vorgang.
 
 **Erweiterte Automatisierung** (Business) bringt Regeln nach Zeitplan, Wenn/Sonst, Warten, Genehmigungen, E-Mails und andere Systeme. Beginnen Sie auf der Seite einer neuen Regel mit einer Vorlage: Sie füllt die Regel aus, Sie wählen die Person oder das Projekt, das noch fehlt. Die Schritte **E-Mail senden** und **An ein anderes System senden** brauchen ein eigenes Recht. Werden sie Ihnen nicht angeboten, fragen Sie Ihre Administration.
 
-Mit der **Erweiterten Automatisierung** hebt der Schritt **Einen Wert für spätere Schritte merken** einen kurzen Text für die Schritte danach auf, auch über eine Wartezeit: Geben Sie ihm einen Namen, zum Beispiel `auftrag`, und schreiben Sie `{{kept.auftrag}}`, wo Sie ihn brauchen. Das Protokoll sagt nur, dass etwas aufgehoben wurde, nicht was. Ein Wert mit Worten der KI verlässt die Firma erst, wenn jemand genau diese Worte freigegeben hat. Die Antwort auf eine Freigabe kann eine eigene Regel starten: freigegeben, abgelehnt oder nicht rechtzeitig beantwortet. Die Regel erfährt Betreff und Ergebnis, nie den Kommentar.
+Mit der **Erweiterten Automatisierung** hebt der Schritt **Einen Wert für spätere Schritte merken** einen kurzen Text für die Schritte danach auf, auch über eine Wartezeit: Geben Sie ihm einen Namen, zum Beispiel `auftrag`, und schreiben Sie `{{kept.auftrag}}`, wo Sie ihn brauchen. Das Protokoll sagt nur, dass etwas aufgehoben wurde, nicht was. Ein Wert mit Worten der KI verlässt die Firma erst, wenn jemand genau diese Worte freigegeben hat. Die Antwort auf eine Freigabe kann eine eigene Regel starten: freigegeben, abgelehnt oder nicht rechtzeitig beantwortet. Die Regel erfährt Betreff und Ergebnis, nie den Kommentar, und den Betreff nur, wenn ihr Besitzer sehen darf, worum es in der ersten Regel ging.
 
 Mit der **Erweiterten Automatisierung** und dem Modul Angebote legt der Schritt **Einen Angebotsentwurf machen** einen Entwurf für einen Kunden mit einer Position an: Text, Menge und Preis. Steuer und Texte kommen von der Firma, wie bei einem Angebot, das Sie selbst beginnen. Der Besitzer der Regel muss Angebote anlegen dürfen. Gesendet wird nichts: Eine Person öffnet den Entwurf, prüft ihn und sendet ihn.
 
-Fragt Sie eine Regel nach einer Genehmigung, bekommen Sie eine Nachricht und sehen es auf der Startseite. Öffnen Sie **Genehmigungen** und genehmigen Sie, oder lehnen Sie mit Begründung ab. Die Seite zeigt allen Gefragten die Texte, die nach einem Ja hinausgehen, mit Empfängern und Preisen; sie werden so gesendet, wie sie dort stehen, auch wenn jemand den Vorgang inzwischen ändert. Eine Genehmigung ist keine Prüfung durch eine zweite Person: Auch der Besitzer der Regel kann gefragt werden, bei einer Antwort der KI aber nicht, wenn noch jemand gefragt wird. Keine Antwort zählt als Nein.
-
+Fragt Sie eine Regel nach einer Genehmigung, bekommen Sie eine Nachricht und sehen es auf der Startseite. Öffnen Sie **Genehmigungen** und genehmigen Sie, oder lehnen Sie mit Begründung ab. Die Seite zeigt allen Gefragten die Texte, die nach einem Ja hinausgehen, mit Empfängern und Preisen; sie werden so gesendet, wie sie dort stehen, auch wenn jemand den Vorgang inzwischen ändert. Eine Genehmigung ist keine Prüfung durch eine zweite Person: Auch der Besitzer der Regel kann gefragt werden, bei einer Antwort der KI aber nicht, wenn noch jemand gefragt wird. Keine Antwort zählt als Nein. Eine Frage wird ein Jahr nach der Antwort gelöscht; im Prüfprotokoll bleibt, was entschieden wurde. 
 Eine Genehmigung kann in bis zu fünf Stufen fragen, eine nach der anderen: Wählen Sie im Schritt **Genehmigung einholen** bei den weiteren Stufen **Weitere hinzufügen** und geben Sie jeder ihre Personen und Tage. In einer Stufe genügt ein Ja, oder alle müssen zustimmen. Niemand wird gefragt, bevor er an der Reihe ist; ein Nein beendet alles. **Alle Stufen zeigen** zeigt, wer was gesagt hat und wer danach kommt. Ändert sich inzwischen etwas, das gesendet würde, beginnt eine Genehmigung mit mehreren Stufen von vorn, und wer schon gefragt war, liest warum. Wer die Regel ausgelöst hat, wird zur eigenen Anfrage nicht gefragt; nennt eine Stufe sonst niemanden, stoppt die Regel. Am Vorgang selbst steht nur **Wartet auf Genehmigung**, ohne Namen.
 
-Eine Stufe kann auch den Kunden fragen: Wählen Sie unter **Wer gefragt wird** **Kontakte des Kunden** und schreiben Sie die Frage genau so, wie er sie lesen wird. Ohne Adresse geht sie an die Person, die die Anfrage gesendet hat; andere Adressen müssen Kontakte des Kunden dieses Projekts oder dieser Anfrage sein. Jeder Kontakt bekommt eine E-Mail mit einem eigenen Link, und wer ein Konto im Kundenportal hat, findet die Frage auch dort auf der ersten Seite. Zu sehen ist nur dieser Text, keine anderen Stufen, Namen oder Notizen. Das Öffnen des Links entscheidet nichts. Dort gibt der Kontakt seinen Namen ein und wählt **Ja**, oder **Nein** mit einem Grund; die Seite sagt, dass sie nicht prüfen kann, wer er ist. Die Antwort wird mit Name, Zeit und genau dem gezeigten Text aufbewahrt und ändert sich nie. Ändert sich der Text vor der Antwort, wird der Kunde neu gefragt. Wird der Kontakt entfernt oder bekommt er eine andere Adresse, endet der Link, und der Besitzer der Regel erfährt es. Einen Kunden zu fragen braucht dasselbe Recht wie eine E-Mail zu senden, und Worte der KI erreichen den Kunden erst, wenn Personen der Firma sie in einer Stufe davor genehmigt haben.
+Eine Stufe kann auch den Kunden fragen: Wählen Sie unter **Wer gefragt wird** **Kontakte des Kunden** und schreiben Sie die Frage genau so, wie er sie lesen wird. Ohne Adresse geht sie an die Person, die die Anfrage gesendet hat; andere Adressen müssen Kontakte des Kunden dieses Projekts oder dieser Anfrage sein. Jeder Kontakt bekommt eine E-Mail mit einem eigenen Link, und wer ein Konto im Kundenportal hat, findet die Frage auch dort auf der ersten Seite. Zu sehen ist nur dieser Text, keine anderen Stufen, Namen oder Notizen. Das Öffnen des Links entscheidet nichts. Dort gibt der Kontakt seinen Namen ein und wählt **Ja**, oder **Nein** mit einem Grund; die Seite sagt, dass sie nicht prüfen kann, wer er ist. Die Antwort wird mit Name, Zeit und genau dem gezeigten Text aufbewahrt und ändert sich nie. Nach einem Jahr wird sie mit der Genehmigung gelöscht; das Protokoll behält die Entscheidung. Werden die Daten des Kontakts entfernt, gehen Name, Adresse und Kommentar, die Entscheidung bleibt. Ändert sich der Text vor der Antwort, wird der Kunde neu gefragt. Wird der Kontakt entfernt, bekommt er eine andere Adresse oder verliert er den Zugang zum Portal, endet der Link, und der Besitzer der Regel erfährt es. Einen Kunden zu fragen braucht dasselbe Recht wie eine E-Mail zu senden, und Worte der KI erreichen den Kunden erst, wenn Personen der Firma sie in einer Stufe davor genehmigt haben.
+
+<!-- help: Product::Products Product::Product -->
+## Ein Produkt über mehrere Projekte planen
+
+Ein **Produkt** (Edition Business) bündelt die Projekte aller Teams, die es bauen. Öffnen Sie **Produkte**.
+
+1. Wählen Sie **Produkt anlegen**. Geben Sie Name, ein kurzes Kürzel für Listen, die verantwortliche Person und die Projekte an. Sie selbst sind als verantwortlich vorgeschlagen.
+2. Ein Projekt arbeitet für ein Produkt. Arbeitet es schon für ein anderes, nennt die Seite dieses Produkt.
+3. **Projekte wählen** auf der Seite des Produkts ändert sie später. Projekte, die Sie nicht öffnen dürfen, werden nicht genannt; sie bleiben beim Speichern im Produkt.
+4. **Produkt schließen** lässt alles lesbar, ändern kann es niemand mehr. Projekte und Vorgänge laufen weiter. **Wieder öffnen** macht das rückgängig.
+
+Wer das Recht "Produkte ansehen" hat, sieht jedes Produkt. Von dessen Projekten liest jede Person nur die, die sie öffnen darf.
+
+**Worin ein Produkt zählt**: Wählen Sie unter **Produkt bearbeiten** Punkte, Größen XS bis XL, Stunden oder die Anzahl der Vorgänge. Alle Summen des Produkts nutzen dieses Maß. Eine Änderung ändert keinen Vorgang, und aus Punkten werden nie Stunden. Wie viele Punkte eine Größe zählt, legt die Firma in den Einstellungen fest. Zählt ein Produkt in Größen, haben seine Vorgänge ein Feld **Größe**. Eine Summe sagt, aus wie vielen Vorgängen sie kommt; **Die ohne Schätzung zeigen** listet die anderen.
+
+<!-- help: Product::Goals -->
+## Ziele schreiben und den Fortschritt sehen, den niemand eintippt
+
+Öffnen Sie ein Produkt, dann **Ziele**. Ein Ziel sagt, was das Produkt erreichen soll.
+
+1. Wählen Sie **Ziel schreiben**: Titel, Warum, Zeitraum und verantwortliche Person. Ein Ziel kann unter einem anderen stehen; es gibt zwei Ebenen.
+2. Wählen Sie in einer Initiative das **Ziel**, dem sie dient.
+3. Der Fortschritt ist die erledigte von der gesamten Arbeit dieser Initiativen und der Ziele darunter. Niemand tippt ihn ein. "Noch keine Arbeit" heißt, dass es nichts zu zählen gibt, nicht 0 Prozent. Verworfene Initiativen zählen nicht.
+4. **Ziel abschließen** sagt, wie es ausging: erreicht, nicht erreicht oder verworfen, mit einem Satz warum. Der Fortschritt dieses Tages bleibt, spätere Änderungen an Vorgängen ändern ihn nicht. **Wieder öffnen** zählt neu.
+
+<!-- help: Product::Initiatives Product::Initiative -->
+## Epics mehrerer Teams in einer Initiative bündeln
+
+Ein **Epic** hält Vorgänge eines Projekts zusammen. Eine **Initiative** ist ein großes Vorhaben mit Epics und einzelnen Vorgängen mehrerer Projekte. Öffnen Sie ein Produkt, dann **Initiativen**.
+
+1. Wählen Sie **Initiative anlegen** und geben Sie Titel, Beginn, Ende und die verantwortliche Person an.
+2. Wählen Sie **Epics und Vorgänge hinzufügen**. Ein Epic zählt mit allen seinen Vorgängen, deshalb lässt sich ein Vorgang daraus nicht noch einmal hinzufügen.
+3. Ein Vorgang oder Epic ist in höchstens einer Initiative. Ist er schon in einer anderen, fragt die Seite, ob er verschoben werden soll.
+4. Die Seite zeigt, wie viel der Arbeit erledigt ist, und neben den geplanten Tagen den ersten und letzten Tag der Vorgänge. Sie sagt auch, wenn die Arbeit über das geplante Ende hinausgeht.
+5. Eine gelöschte Initiative lässt sich 90 Tage lang zurückholen. Ihre Epics und Vorgänge bleiben in jedem Fall.
+
+Die Seite eines Epics oder Vorgangs zeigt die Initiative, zu der er gehört.
+
+<!-- help: Product::Roadmap -->
+## Den Plan als Roadmap zeigen
+
+Öffnen Sie ein Produkt, dann **Roadmap**. Die Seite **Produkte** hat die Roadmap aller Produkte.
+
+1. Die **Zeitleiste** zeigt Initiativen als Balken und Releases als Marken, nach Monaten oder Quartalen. Verschieben oder dehnen Sie einen Balken mit der Maus. Mit der Tastatur: Gehen Sie auf den Balken, verschieben Sie ihn mit einer Pfeiltaste um einen Monat (mit Umschalt nur sein Ende), dann Enter zum Behalten oder Escape zum Zurücknehmen. **Tage ändern** öffnet dasselbe als Formular.
+2. Initiativen ohne Tage stehen in der Liste **Ohne Tage**. **Tage festlegen** setzt sie auf die Zeitleiste.
+3. **Jetzt, als Nächstes, später** zeigt eine Richtung, ohne Tage zu versprechen. Verschieben Sie eine Karte mit der Maus, mit dem Finger oder über **Verschieben**. Wählen Sie Zeilen nach Ziel, Produkt, Team oder Person. Eine Initiative zweier Teams steht in beiden Zeilen und zählt in der Zahl darüber einmal.
+4. Die Spalte wird von Hand gewählt. Sagen die Tage etwas anderes, schreibt es die Karte, und nichts verschiebt sich von selbst.
+5. Filter und Ansicht lassen sich unter **Gespeicherte Ansichten** behalten, für Sie oder für alle.
+
+<!-- help: Product::RoadmapShares -->
+## Die Roadmap mit einem Kunden teilen
+
+Öffnen Sie die Roadmap und drücken Sie **Teilen**. Den Knopf sehen nur Personen, die Roadmaps teilen dürfen.
+
+1. Kreuzen Sie die Einträge an, die man außen sehen darf. Am Anfang ist es keiner. Die Markierung zählt sofort, auch für Links, die schon draußen sind.
+2. Wählen Sie, was neben dem Titel zu sehen ist: Termine nach Quartal oder Tag, Stand, Produkt, Ziel. Am Anfang ist nichts davon an.
+3. Die Vorschau ist die Seite des Kunden, Wort für Wort. Sie sagt nie, dass es andere Einträge gibt.
+4. Geben Sie ein, für wen der Link ist, wie viele Tage er gilt und, wenn Sie wollen, ein Passwort. **Link machen** zeigt die Adresse einmal: Kopieren und senden Sie sie.
+
+Darunter sehen Sie jeden Link mit dem letzten Besuch und können ihn zurückziehen. Ein Link endet auch, wenn das Konto der Person geschlossen wird, die ihn gemacht hat.
+
+<!-- help: Product::Backlog Product::Order -->
+## Ein Backlog über alle Projekte eines Produkts ordnen
+
+Öffnen Sie ein Produkt, dann **Backlog**. Es zeigt die offenen Vorgänge aller seiner Projekte in einer Reihenfolge.
+
+1. Ziehen Sie einen Vorgang an einen anderen Platz oder wählen Sie **Verschieben**: einen Platz nach oben oder unten, an den Anfang, ans Ende oder an einen Platz nach Nummer. Die Reihenfolge in jedem Projekt bleibt, wie sie ist.
+2. Sagen Sie, wie weit ein Vorgang ausgearbeitet ist: **Neu**, **Im Gespräch** oder **Bereit**. Unter **Produkt bearbeiten** wählen Sie, was ein Vorgang dafür braucht: eine Beschreibung, eine Checkliste mit Abnahmekriterien, eine Schätzung. Fehlt etwas, bleibt er, wie er war, und die Seite nennt es.
+3. Filtern Sie nach Projekt und Stand, um zu sehen, was beginnen kann.
+4. Wer die Vorgänge eines Projekts ordnen darf, kann die Reihenfolge des Produkts übernehmen, hier unter **Reihenfolge in den Projekten** oder im Backlog des Projekts. Zuerst sehen Sie die alten und neuen Plätze. Am selben Tag lässt es sich zurücknehmen.
+
+Vorgänge aus Projekten, die Sie nicht öffnen können, werden nicht gezeigt.
+
+<!-- help: Product::Releases Product::Release -->
+## Ein Release planen und Vorgänge aufnehmen
+
+Öffnen Sie ein Produkt, dann **Releases**.
+
+1. Wählen Sie **Release planen**. Geben Sie Name, Version, Beginn und den geplanten Tag an.
+2. Wählen Sie auf der Seite des Releases **Vorgänge hinzufügen**. Vorgänge und Epics finden Sie über den Schlüssel oder Wörter im Titel. Ein Epic bringt alle seine Vorgänge ohne eigenes Release mit.
+3. **Release** lässt sich auch im Vorgang setzen, oder in der Vorgangsliste für viele auf einmal. Ein Vorgang ist in höchstens einem Release.
+4. Zum Herausnehmen Vorgänge ankreuzen und **Aus dem Release nehmen** wählen.
+5. **Release verwerfen** fragt, wohin die offenen Vorgänge gehen: in ein anderes Release oder in das Backlog. Erledigtes bleibt, und kein Vorgang wird gelöscht.
+
+Wer einen Vorgang ändern darf, darf ihn in ein Release nehmen. Die Tage des Releases ändert nur, wer Produkte verwalten darf. Jede Änderung steht im Verlauf des Vorgangs und des Releases. Ein Projekt verlässt ein Produkt erst, wenn keiner seiner Vorgänge mehr in einem offenen Release oder einer Initiative ist.
+
+Die Zahlen zählen Vorgänge der Projekte, die Sie öffnen dürfen. Zeigt Ihre Firma ganze Zahlen, sagt die Seite, wenn auch Arbeit in anderen Projekten gezählt ist.
+
+**Das Release ist draußen**: Wählen Sie **Veröffentlichen**, geben Sie den wirklichen Tag ein (heute oder früher) und sagen Sie, wohin die offenen Vorgänge gehen. Die Seite hält fest, wie viel von allem Geplanten erledigt war und um wie viele Tage es später oder früher kam. Spätere Änderungen an Vorgängen ändern das nicht. Aus Versehen? Am selben Tag öffnet **Zurücknehmen** das Release wieder, mit oder ohne die verschobenen Vorgänge, solange keine Notizen veröffentlicht sind.
+
+**Arbeit Tag für Tag**: Die Seite eines Releases zeigt die gesamte und die erledigte Arbeit für jeden Tag, so sieht man auch neue Arbeit und nicht nur erledigte. **Was übrig ist** dreht das Bild um, **Tabelle** zeigt die Zahlen. Nach zwei Wochen erledigter Arbeit schätzt die Seite ein Ende aus dem Tempo der letzten vier Wochen. Ist das Release draußen, bleibt das Bild, wie es an diesem Tag war.
+
+<!-- help: Product::Notes -->
+## Die Notizen zu einem Release schreiben
+
+Öffnen Sie ein Release, dann **Notizen**.
+
+1. **Entwurf machen** setzt die Titel erledigter Vorgänge in Gruppen: neu, besser, repariert. Schlüssel, Namen von Personen, offene Vorgänge und Vorgänge mit dem Label "internal" sind nicht darin. Die Firma kann in den Einstellungen ein anderes Label wählen.
+2. Machen Sie die Sätze gut und wählen Sie **Entwurf speichern**. Machen Sie später noch einmal einen Entwurf, bleibt Ihr Text, und das Neue steht daneben.
+3. Schreiben Sie den Text für jede Sprache der Firma. **Veröffentlichen** nennt die fehlenden; Sie können auch ohne sie veröffentlichen.
+4. Eine veröffentlichte Version bleibt, wie sie ist. Eine Korrektur wird Version 2, und beide lassen sich lesen.
+
+Ist KI eingeschaltet, schlägt **Sätze machen** einen Text vor. Er wird nur verwendet, wenn Sie ihn übernehmen, und nichts wird von selbst veröffentlicht. Wer das Produkt nur sehen darf, liest veröffentlichte Notizen und keinen Entwurf.
+
+<!-- help: Product::Ideas Product::Idea -->
+## Ideen sammeln und abstimmen
+
+Öffnen Sie ein Produkt, dann **Ideen**.
+
+1. **Idee vorschlagen** braucht nur einen Titel. Während Sie tippen, erscheinen ähnliche Ideen: Stimmen Sie für eine davon, wenn sie dasselbe sagt.
+2. Der Knopf mit dem Pfeil ist Ihre Stimme. Drücken Sie noch einmal, um sie zurückzunehmen. Jeder hat eine Stimme, und wer eine Idee vorschlägt, hat für sie gestimmt.
+3. Hat ein Kunde danach gefragt, nennen Sie den Kunden und den Kontakt. Es wird ihnen nichts geschickt. Wer Kunden nicht sehen darf, liest nur, wie viele gefragt haben.
+4. Dateien wie eine Skizze kommen auf der Seite der Idee dazu.
+
+Wer über Ideen entscheiden darf, setzt den Stand: neu, in Prüfung, geplant, erledigt oder abgelehnt. Bis dahin kann der Verfasser den Text ändern.
+
+**Auf eine Idee antworten**: Öffnen Sie die Idee und drücken Sie **Entscheiden**. Wählen Sie den Stand und schreiben Sie die Antwort; eine abgelehnte Idee braucht eine. Das Fenster zeigt, wer davon erfährt: Personen der Firma bekommen eine Mitteilung, Kontakte, die gefragt haben, eine Mail in der Sprache ihres Kunden. Nehmen Sie den Haken bei einem Kontakt weg, der keine bekommen soll. Die Mail enthält Titel, Stand und Antwort, sonst nichts.
+
+Die **interne Notiz** ist ein zweites Feld. Nur wer über Ideen entscheidet, liest sie, und sie steht in keiner Mail. Ist eine Idee erledigt, lassen sich die veröffentlichten Notizen eines Releases als Antwort übernehmen.
+
+**Arbeit daraus machen**: macht aus einer Idee ein Epic, einen Vorgang oder eine Initiative. Titel und Text werden übernommen, und Sie können sie vorher ändern. **Arbeit verknüpfen** zeigt auf einen Vorgang, den es schon gibt. Idee und Arbeit zeigen sich dann gegenseitig: Der Vorgang sagt, aus welcher Idee er kommt und wie viele Stimmen sie hat, nie welcher Kunde gefragt hat. Der Stand der Idee ändert sich nur, wenn Sie das Kästchen ankreuzen.

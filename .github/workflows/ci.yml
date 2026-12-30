@@ -461,7 +461,7 @@ jobs:
     if: github.event_name != 'pull_request'
     name: Plain hosting (ZIP on Apache, cron, no other tools)
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -483,7 +483,7 @@ jobs:
         run: bash tests/amp/install.sh dist
 
       # S-1879, S-1880: from this ZIP to one with a higher version, then broken on purpose and killed in each step.
-      - name: Update on the page, and back, on MariaDB and MySQL
+      - name: Update on the page, and back, on MariaDB, MySQL and SQLite
         run: bash tests/amp/update.sh dist/projektrack-0.0.0-test.zip
 
       # Never a build of a fork.
@@ -747,8 +747,8 @@ jobs:
           cp .env.example .env
           php artisan key:generate
           EINVOICE_SAMPLES="$PWD/samples" vendor/bin/pest modules/Invoices/tests/EInvoiceSamplesTest.php
-          test "$(ls samples/*.xml | wc -l)" -ge 45
-          test "$(ls samples/*.pdf | wc -l)" -ge 15
+          test "$(find samples -name '*.xml' | wc -l)" -ge 45
+          test "$(find samples -name '*.pdf' | wc -l)" -ge 15
 
       - name: XRechnung and EN 16931 (KoSIT validator 1.6.3, rules of 2026-08-31)
         run: |
@@ -767,7 +767,7 @@ jobs:
             grep -ohE '<rep:message [^>]*level="error"[^>]*>[^<]*' reports/*.xml | sort | uniq -c | sort -rn | head -60 || true
             exit 1
           fi
-          test "$(ls reports/*-report.xml | wc -l)" -eq "$(ls ../samples/*.xml | wc -l)"
+          test "$(find reports -name '*-report.xml' | wc -l)" -eq "$(find ../samples -name '*.xml' | wc -l)"
 
       # S-1838: the same validator as the service an operator runs beside the program.
       - name: The validator as a service
@@ -783,7 +783,7 @@ jobs:
       - name: PDF/A-3 (veraPDF 1.30.4)
         run: |
           cd samples
-          docker run --rm -v "$PWD:/data:ro" -w /data verapdf/cli@sha256:c2ac9448973a56acd833c81441e38d2dca58ea26a2ce1621e9a32e85d3d2728f --flavour 3b --format text --verbose *.pdf
+          docker run --rm -v "$PWD:/data:ro" -w /data verapdf/cli@sha256:c2ac9448973a56acd833c81441e38d2dca58ea26a2ce1621e9a32e85d3d2728f --flavour 3b --format text --verbose ./*.pdf
 
   # The one check to require for a merge: fails when any job of the run failed or was cancelled.
   gate:

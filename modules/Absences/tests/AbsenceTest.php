@@ -528,6 +528,11 @@ it('tells the approver on how many of the days time is booked already (BL-078)',
         {
             return null;
         }
+
+        public function firstDays(array $userIds): array
+        {
+            return [];
+        }
     });
     askAbsence($this->employee, '2026-12-11', '2026-12-14')->assertSessionHasNoErrors();
 

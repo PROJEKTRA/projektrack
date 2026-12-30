@@ -391,5 +391,7 @@
     "auto.cancelled": "غیبتی لغو می‌شود",
     "auto.template.rejected": "خبر دادن به کسی هنگام رد غیبت",
     "auto.template.rejected_hint": "شما انتخاب می‌کنید به چه کسی خبر داده شود. پیام، فرد و روزها را می‌گوید و هرگز نوع یا دلیل را نمی‌گوید.",
-    "auto.template.rejected_text": "غیبت '{{absence.person}}' از '{{absence.from}}' تا '{{absence.to}}' رد شد."
+    "auto.template.rejected_text": "غیبت '{{absence.person}}' از '{{absence.from}}' تا '{{absence.to}}' رد شد.",
+    "team.hours_of": "{free} از {full} برای کار",
+    "team.hours_assumed": "برای این شخص زمان کاری تعیین نشده است: ۸ ساعت از دوشنبه تا جمعه فرض می‌شود"
 }

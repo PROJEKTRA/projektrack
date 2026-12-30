@@ -1,0 +1,58 @@
+{
+    "type": "object",
+    "properties": {
+        "whole_figures": {
+            "type": "boolean",
+            "default": false,
+            "x-label": "product:settings.whole_figures",
+            "x-help": "product:settings.whole_figures_help"
+        },
+        "size_xs": {
+            "type": "string",
+            "default": "1",
+            "maxLength": 5,
+            "pattern": "^[0-9]{1,3}(\\.[0-9])?$",
+            "x-label": "product:settings.size_xs",
+            "x-help": "product:settings.size_help"
+        },
+        "size_s": {
+            "type": "string",
+            "default": "2",
+            "maxLength": 5,
+            "pattern": "^[0-9]{1,3}(\\.[0-9])?$",
+            "x-label": "product:settings.size_s",
+            "x-help": "product:settings.size_help"
+        },
+        "size_m": {
+            "type": "string",
+            "default": "5",
+            "maxLength": 5,
+            "pattern": "^[0-9]{1,3}(\\.[0-9])?$",
+            "x-label": "product:settings.size_m",
+            "x-help": "product:settings.size_help"
+        },
+        "size_l": {
+            "type": "string",
+            "default": "8",
+            "maxLength": 5,
+            "pattern": "^[0-9]{1,3}(\\.[0-9])?$",
+            "x-label": "product:settings.size_l",
+            "x-help": "product:settings.size_help"
+        },
+        "size_xl": {
+            "type": "string",
+            "default": "13",
+            "maxLength": 5,
+            "pattern": "^[0-9]{1,3}(\\.[0-9])?$",
+            "x-label": "product:settings.size_xl",
+            "x-help": "product:settings.size_help"
+        },
+        "internal_label": {
+            "type": "string",
+            "default": "internal",
+            "maxLength": 60,
+            "x-label": "product:settings.internal_label",
+            "x-help": "product:settings.internal_label_help"
+        }
+    }
+}

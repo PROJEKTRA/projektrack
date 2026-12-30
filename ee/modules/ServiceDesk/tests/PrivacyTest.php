@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia;
+use Modules\Crm\Domain\Company;
 use Modules\Crm\Domain\Contact;
 use Modules\ServiceDesk\Domain\MailStop;
 use Modules\ServiceDesk\Domain\MailStops;
@@ -22,6 +23,8 @@ use Modules\ServiceDesk\Domain\PortalAccounts;
 use Modules\ServiceDesk\Domain\ServiceMail;
 use Modules\ServiceDesk\Domain\ServiceMessage;
 use Modules\ServiceDesk\Domain\ServiceRequest;
+use Modules\Timesheets\Domain\TimeEntry;
+use Modules\Timesheets\Domain\Timesheets;
 use Modules\Work\Domain\CustomField;
 use Modules\Work\Domain\CustomFieldValue;
 use Modules\Work\Domain\Issue;
@@ -104,6 +107,22 @@ it('hands out requests, messages, files and choices of the person, and no intern
         ->and((string) json_encode($data))->not->toContain('Mia')->not->toContain('Internal')->not->toContain($this->demo);
 });
 
+it('hands out the sign-ins of the account too, which the same page erases, but none of an account of the company', function () {
+    deskAsk($this->lena);
+    $file = fn (string $email): string => (string) ($this->boss)()->post('/admin/outside-people/data', ['email' => $email])->assertOk()->getContent();
+    $account = deskRecords($file('lena@example.com'), 'account');
+    expect($account['account'][0])->toMatchArray(['name' => $this->lena->name, 'email' => 'lena@example.com', 'kind' => 'portal'])
+        ->and(array_column($account['log'], 'what'))->toContain('servicedesk.request_arrived');
+
+    $path = (string) tempnam(sys_get_temp_dir(), 'desk');
+    file_put_contents($path, $file($this->selma->email));
+    $archive = new ZipArchive;
+    $archive->open($path);
+    expect($archive->locateName('account.json'))->toBeFalse();
+    $archive->close();
+    unlink($path);
+});
+
 it('erases name, address, messages and files, and leaves the requests and their booked minutes', function () {
     foreach (['First 4711', 'Second 4711', 'Third 4711'] as $subject) {
         deskAsk($this->lena, $subject, ['body' => 'My number is 4711', 'files' => [UploadedFile::fake()->image('desk-4711.png', 40, 40)]]);
@@ -111,7 +130,9 @@ it('erases name, address, messages and files, and leaves the requests and their 
     $issue = Issue::query()->orderBy('id')->firstOrFail();
     app(TenantModules::class)->enable('timesheets');
     app()->forgetScopedInstances();
-    $this->actingAs($this->selma)->post("/tasks/{$issue->id}/time", ['date' => '2027-02-15', 'minutes' => 120, 'note' => 'Checked it'])->assertSessionHasNoErrors();
+    $this->actingAs($this->selma)->post("/tasks/{$issue->id}/time", ['date' => '2027-02-15', 'minutes' => 90, 'note' => 'Checked it'])->assertSessionHasNoErrors();
+    // Without a note the subject stands in the timesheet.
+    $this->post("/tasks/{$issue->id}/time", ['date' => '2027-02-15', 'minutes' => 30])->assertSessionHasNoErrors();
     deskReply($this->selma, $request = ServiceRequest::query()->orderBy('number')->firstOrFail(), 'We come at 10:00')->assertSessionHasNoErrors();
     ($this->solve)();
     MailStops::stop('lena@example.com');
@@ -120,7 +141,8 @@ it('erases name, address, messages and files, and leaves the requests and their 
     expect(deskStanding('/4711|lena/i'))->toBe([])
         ->and(Storage::disk('local')->allFiles())->toBe([])
         ->and(StoredFile::query()->exists())->toBeFalse()
-        ->and(IssueTime::query()->sole()->minutes)->toBe(120);
+        ->and((int) IssueTime::query()->sum('minutes'))->toBe(120)->and(TimeEntry::query()->sole()->duration_minutes)->toBe(120)
+        ->and(TimeEntry::query()->sole()->description)->toBe('SUPP-1: Checked it; SUPP-1: Zahtjev R-1001');
     $this->actingAs($this->selma)->get("/service-desk/requests/{$request->id}")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
         ->where('request.requester', 'Bivši kontakt 1')->where('request.subject', 'Zahtjev R-1001')->where('request.messages.0.body', null)->where('request.messages.0.files', [])->where('request.messages.1.body', 'We come at 10:00'));
     expect(($this->find)()->json('found'))->toBe([]);
@@ -146,6 +168,8 @@ it('says what is open and what goes before anything happens', function () {
 
     expect($warnings)->toContain(__('servicedesk:privacy.open', ['numbers' => 'R-1001']))->toContain(__('servicedesk:privacy.goes', ['numbers' => 'R-1001']))
         ->toContain(__('core:privacy.contact.portal_account'))->not->toContain(__('core:privacy.contact.account'))
+        // Where the subject and files can stand afterwards, in the words of the page.
+        ->toContain('service reports and invoices')->toContain('Copies of files')
         ->and($this->lena->refresh()->anonymized_at)->toBeNull()->and(ServiceMessage::query()->sole()->body)->not->toBeNull();
 });
 
@@ -218,13 +242,103 @@ it('erases the same from the page of the account, with a reason while something 
     deskAsk($this->lena, 'Subject 4711');
     ($this->boss)()->post("/admin/users/{$this->lena->id}/deactivate")->assertSessionHasNoErrors();
     ($this->boss)()->get("/admin/users/{$this->lena->id}/data")->assertInertia(fn (AssertableInertia $p) => $p
-        ->where('state', 'ready')->where('keptUntil', null)->where('left', [__('servicedesk:privacy.open', ['numbers' => 'R-1001'])]));
+        ->where('state', 'ready')->where('keptUntil', null)->where('left', [__('servicedesk:privacy.open', ['numbers' => 'R-1001'])])
+        ->where('told', [__('servicedesk:privacy.goes', ['numbers' => 'R-1001']), __('servicedesk:privacy.contact_stays')]));
     $remove = fn (array $more = []) => ($this->boss)()->post("/admin/users/{$this->lena->id}/anonymize", ['name' => $this->lena->name, ...$more]);
     $remove()->assertSessionHasErrors('reason');
     expect(ServiceMessage::query()->sole()->body)->not->toBeNull();
     $remove(['reason' => 'Asked for it'])->assertSessionHasNoErrors();
 
-    expect(deskStanding('/4711|lena@/i', 'contacts.email_normalized'))->toBe([])->and(ServiceMessage::query()->sole()->body)->toBeNull();
+    // The contact is a record of the customer: the page says that it stays, and by the address it goes as well.
+    expect(deskStanding('/4711|lena/i'))->toBe(['contacts.first_name', 'contacts.email_normalized'])->and(ServiceMessage::query()->sole()->body)->toBeNull();
+    ($this->erase)();
+    expect(deskStanding('/4711|lena/i'))->toBe([]);
+});
+
+it('needs no reason for a contact who left nothing open, and says all the same what goes', function () {
+    deskAsk($this->lena);
+    ($this->solve)();
+    ($this->boss)()->post("/admin/users/{$this->lena->id}/deactivate")->assertSessionHasNoErrors();
+    ($this->boss)()->get("/admin/users/{$this->lena->id}/data")->assertInertia(fn (AssertableInertia $p) => $p->where('left', [])->has('told', 2));
+    ($this->boss)()->post("/admin/users/{$this->lena->id}/anonymize", ['name' => $this->lena->name])->assertSessionHasNoErrors();
+    expect($this->lena->refresh()->anonymized_at)->not->toBeNull();
+});
+
+it('keeps the wish for no mails while the address stays with a contact', function () {
+    MailStops::stop('lena@example.com', kind: 'answer');
+    deskContact(deskCustomer('Muster GmbH'), 'Lena');
+    ($this->boss)()->post("/admin/users/{$this->lena->id}/deactivate")->assertSessionHasNoErrors();
+    ($this->boss)()->post("/admin/users/{$this->lena->id}/anonymize", ['name' => $this->lena->name])->assertSessionHasNoErrors();
+    expect(MailStop::query()->pluck('recipient')->all())->toBe(['lena@example.com']);
+    ($this->erase)();
+    expect(MailStop::query()->exists())->toBeFalse();
+});
+
+it('takes the words out of a task that was deleted and replaced, too', function () {
+    $request = deskAsk($this->lena, 'Subject 4711');
+    $first = $request->issue_id;
+    $this->actingAs($this->amra)->delete("/tasks/{$first}")->assertSessionHasNoErrors();
+    $this->post("/service-desk/requests/{$request->id}/place", ['project_id' => $this->project->id])->assertSessionHasNoErrors();
+    expect($request->refresh()->issue_id)->not->toBe($first)->and(Issue::query()->withTrashed()->findOrFail($first)->title)->toBe('Subject 4711');
+    ($this->erase)();
+    expect(Issue::query()->withTrashed()->findOrFail($first)->title)->toBe('Zahtjev R-1001')->and(deskStanding('/4711/'))->toBe([]);
+});
+
+it('leaves the subject in time that was handed in, and none in time that is taken back later', function () {
+    app(TenantModules::class)->enable('timesheets');
+    app()->forgetScopedInstances();
+    $one = deskAsk($this->lena, 'Subject 4711');
+    $two = deskAsk($this->lena, 'Subject 4712');
+    $this->actingAs($this->selma)->post("/tasks/{$one->issue_id}/time", ['date' => '2027-02-08', 'minutes' => 30])->assertSessionHasNoErrors();
+    app(Timesheets::class)->submitWeek($this->selma, '2027-02-08');
+    foreach ([$one, $two] as $request) {
+        $this->post("/tasks/{$request->issue_id}/time", ['date' => '2027-02-15', 'minutes' => 30])->assertSessionHasNoErrors();
+    }
+    // The timer writes the title and the note as two texts.
+    $this->post("/tasks/{$one->issue_id}/time", ['date' => '2027-02-16', 'minutes' => 30, 'note' => 'Own note'])->assertSessionHasNoErrors();
+    TimeEntry::query()->whereDate('work_date', '2027-02-16')->sole()->update(['description' => 'SUPP-1: Subject 4711; Own note']);
+    ($this->solve)();
+    ($this->erase)();
+    expect(deskStanding('/471[12]/'))->toBe(['time_entries.description'])
+        ->and(TimeEntry::query()->whereDate('work_date', '2027-02-16')->sole()->description)->toBe('SUPP-1: Zahtjev R-1001; Own note')
+        ->and(TimeEntry::query()->whereDate('work_date', '2027-02-15')->sole()->description)->not->toContain('471')
+        ->and(TimeEntry::query()->where('status', '!=', 'draft')->sole()->description)->toContain('Subject 4711');
+
+    $time = IssueTime::query()->where('issue_id', $one->issue_id)->whereDate('work_date', '2027-02-15')->sole();
+    $this->actingAs($this->selma)->delete("/tasks/{$one->issue_id}/time/{$time->id}")->assertSessionHasNoErrors();
+    expect(TimeEntry::query()->whereDate('work_date', '2027-02-15')->sole()->description)->not->toContain('R-1001')->toContain('R-1002');
+});
+
+it('erases requests, words and accounts with a prospect whose time is over, also while the module is off', function () {
+    $prospect = deskCustomer('Interested GmbH');
+    $vera = deskPerson(deskContact($prospect, 'Vera'));
+    deskPerson(deskContact($prospect, 'Lena'));
+    deskAsk($vera, 'Vera asks 4711', ['files' => [UploadedFile::fake()->image('plan-4711.png', 40, 40)]]);
+    deskAsk($this->lena, 'Lena asks 4711', ['company_id' => $prospect]);
+    $kept = deskAsk($this->lena, 'At Demo', ['company_id' => $this->demo]);
+    // Written to by mail only.
+    $called = ServiceRequest::query()->create(['number' => 4000, 'company_id' => $prospect, 'contact_id' => deskContact($prospect, 'Omar')->id, 'requester_name' => 'Omar', 'subject' => 'Omar called 4711', 'channel' => 'phone', 'public_status' => 'received', 'arrived_at' => now()]);
+    ServiceMessage::query()->create(['service_request_id' => $called->id, 'side' => 'customer', 'author_name' => 'Omar', 'body' => '4711', 'written_at' => now()]);
+    deskReply($this->amra, $called, 'We call back')->assertSessionHasNoErrors();
+    MailStops::stop('omar@example.com');
+    MailStops::stop('lena@example.com', kind: 'receipt');
+    Company::query()->whereKey($prospect)->firstOrFail()->forceFill(['kind' => 'prospect', 'prospect_activity_on' => '2025-01-01', 'prospect_notified_on' => '2027-01-01'])->save();
+    app(TenantModules::class)->disable('servicedesk');
+    app()->forgetScopedInstances();
+    $this->artisan('projektrack:crm:prospects')->assertSuccessful();
+
+    expect(Company::query()->whereKey($prospect)->firstOrFail()->prospect_erased_on)->not->toBeNull()
+        ->and(deskStanding('/4711|vera|omar/i'))->toBe([])
+        ->and(Storage::disk('local')->allFiles())->toBe([])
+        ->and($vera->refresh()->anonymized_at)->not->toBeNull()
+        ->and(deskTie($vera)->closed_at)->not->toBeNull()
+        // Lena goes on at the other customer, with her request there and her wish for no receipts.
+        ->and($this->lena->refresh()->anonymized_at)->toBeNull()->and($this->lena->deactivated_at)->toBeNull()
+        ->and(deskTie($this->lena, $prospect)->closed_at)->not->toBeNull()->and(deskTie($this->lena, $this->demo)->closed_at)->toBeNull()
+        ->and($kept->refresh()->subject)->toBe('At Demo')
+        ->and(MailStop::query()->pluck('recipient')->all())->toBe(['lena@example.com'])
+        ->and(ServiceMail::query()->where('service_request_id', $kept->id)->pluck('recipient')->unique()->all())->toBe(['lena@example.com'])
+        ->and(ServiceMail::query()->where('service_request_id', '!=', $kept->id)->where('recipient', '!=', '')->exists())->toBeFalse();
 });
 
 it('answers 403 without the right to personal data, and logs what was done without a name', function () {

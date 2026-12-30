@@ -33,9 +33,9 @@ final class PackageValues implements WorkValues
         return ['sales' => $this->permissions->allows($user, 'rates.view_sales', $projectId), 'cost' => $this->permissions->allows($user, 'rates.view_cost', $projectId)];
     }
 
-    public function byWorkPackage(string $projectId, string $currency): array
+    public function byWorkPackage(string|array $projectIds, string $currency, ?string $from = null, ?string $to = null): array
     {
-        $query = DB::query()->fromSub($this->time->approvedQuery($projectId), 't')
+        $query = DB::query()->fromSub($this->time->approvedQuery($projectIds, $from, $to), 't')
             ->leftJoinSub($this->values->amounts('sales', $currency), 's', 's.time_entry_id', '=', 't.id')
             ->leftJoinSub($this->values->amounts('cost', $currency), 'c', 'c.time_entry_id', '=', 't.id');
         // Minutes per work package, contract booked on (P-4) and rate, summed by the database; a value in another currency is no value here.

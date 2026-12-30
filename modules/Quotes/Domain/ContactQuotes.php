@@ -9,6 +9,7 @@ namespace Modules\Quotes\Domain;
 
 use App\Models\SharedLink;
 use App\Privacy\ContactRecords;
+use App\Privacy\NamesContacts;
 use App\Privacy\OneAddress;
 use App\Privacy\ProvenLinks;
 use App\Support\Lists;
@@ -16,7 +17,7 @@ use App\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\Collection;
 
 /** Quotes sent to an address, with the answer given through its link (S-1783). */
-final class ContactQuotes implements ContactRecords, ProvenLinks
+final class ContactQuotes implements ContactRecords, NamesContacts, ProvenLinks
 {
     public function __construct(private readonly TenantContext $tenant) {}
 
@@ -43,6 +44,12 @@ final class ContactQuotes implements ContactRecords, ProvenLinks
                 'quote' => $v->quote->number, 'answer' => $v->status, 'answered_on' => $v->decided_on?->toDateString(), 'name' => $v->decided_name, 'note' => $v->decision_note,
             ])->all()),
         ];
+    }
+
+    /** As typed with the answer: not always the name of the contact. */
+    public function names(string $email): array
+    {
+        return Lists::strings(self::answered($email, OneAddress::rows(QuoteDelivery::query(), 'recipient', $email))->pluck('decided_name'));
     }
 
     /** Only quotes that led to nothing: no version was accepted or can still be. */

@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Notification;
 use Modules\Automation\Domain\Rule;
 use Modules\Automation\Domain\Run;
 use Modules\Crm\Domain\Companies;
+use Modules\Crm\Domain\Company;
 use Modules\Quotes\Domain\Quote;
 
 /*
@@ -109,8 +110,17 @@ it('fails and keeps nothing when the owner may no longer write quotes', function
 });
 
 it('fails and keeps nothing for an amount that is none', function () {
-    // As text it is refused when the rule is saved; a word is filled in only when the rule runs.
+    $this->actingAs($this->selma)->post('/automation', ['name' => 'Quarter', 'project_id' => null, 'trigger' => 'automation_pro.schedule', 'on' => ['every' => 'month', 'time' => '08:00', 'weekday' => '', 'monthday' => '1'], 'query' => '', 'steps' => [quoteStep(['price' => 'much'])]])->assertSessionHasErrors('steps.0.settings.price');
+    expect(Rule::query()->count())->toBe(0);
+    // What a word fills in is known only when the rule runs: here it is the name of the rule.
     quarterly([quoteStep(['price' => '{{rule}}'])]);
+    expect(quarterBegins()->status)->toBe('failed')->and(Quote::query()->count())->toBe(0);
+});
+
+it('fails and keeps nothing for a client who is not one any more', function () {
+    quarterly([quoteStep()]);
+    Company::query()->findOrFail($this->client)->update(['status' => 'inactive']);
+    app()->forgetScopedInstances();
     expect(quarterBegins()->status)->toBe('failed')->and(Quote::query()->count())->toBe(0);
 });
 

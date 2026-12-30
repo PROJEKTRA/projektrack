@@ -190,7 +190,7 @@ class QuoteApiController extends Controller
         return response()->json($this->answer($request, $model, $quotes));
     }
 
-    #[ApiOperation(summary: 'Approve or refuse a quote of somebody else. A changed quote has to be asked for again, and nobody approves what they wrote, changed last or asked for. Not for tokens of an app: a person decides.', scope: 'quotes:write', permission: 'quotes.approve', response: self::DETAILS, request: SecondLooks::ANSWER, tag: 'quotes')]
+    #[ApiOperation(summary: 'Approve or refuse a quote of somebody else. A changed quote has to be asked for again, and nobody approves what they wrote, changed or asked for. Not for tokens of an app: a person decides.', scope: 'quotes:write', permission: 'quotes.approve', response: self::DETAILS, request: SecondLooks::ANSWER, tag: 'quotes')]
     public function decideLook(Request $request, string $quote, string $look, Quotes $quotes): JsonResponse
     {
         $model = Quote::query()->findOrFail($quote);

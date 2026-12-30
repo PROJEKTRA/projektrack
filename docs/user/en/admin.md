@@ -35,6 +35,8 @@ Rows that are wrong or already there are left out. Correct them and send the sam
 
 Need somebody for a project? Under **More** choose **Skills and languages** and note what a person can do and which languages they speak. The field **Name, address, skill or language** above the list then finds them by it. The person sees the entries in their profile, and they are part of the export of their data. Note only what the work needs.
 
+Under **More** > **First and last day** you enter from when to when a person is in the company. Hours to work count only between these days, for example in the hours of a sprint: with Wednesday as the first day the week has three days. An empty day means it is not known. The account stays open after the last day; deactivate it as well. Only who manages people sees both days, and they are part of the export of the data of the person. The overtime is counted as before.
+
 If a device is lost, **Remove passkeys** under **More** ends the sign-in with every passkey of the person. **Reset two-factor** does the same.
 
 <!-- help: admin/Departments -->
@@ -44,7 +46,7 @@ Under **Users** > **Departments** you group people, for example "Design" with si
 
 You can then look at one department in **Users**, in the team calendar and in **Absences > Working hours (plan)**. There the people stand below each other with target, booked hours and overtime of the year; a click on a name opens the person.
 
-A department gives nobody a right, not even its lead: what a person may see and do comes from the roles. In the team calendar only departments with somebody you may see are offered; so everybody who sees a colleague there can find out their department, and its name should tell nothing confidential. When you delete a department, its people stay without one.
+A department gives nobody a right: what a person may see and do comes from the roles. The one exception is the lead, who may see the utilization of the team where the company shows it. For this reason nobody can make themselves the lead who may not see the utilization of others anyway. In the team calendar only departments with somebody you may see are offered; so everybody who sees a colleague there can find out their department, and its name should tell nothing confidential. When you delete a department, its people stay without one.
 
 <!-- help: admin/Roles admin/Role -->
 ## Roles and rights
@@ -81,9 +83,10 @@ A contact of a customer asks what you store about them, or wants to be removed? 
 2. Choose **Download the file** for a ZIP with one readable file for each area. Give it to that person only.
 3. Choose **Remove for good** and confirm. This asks for your code every time.
 
-- What goes: the contact at customers, and the address on links, status reports and quotes that led to nothing. A quote led to nothing when no version was accepted and all were declined or ended more than 90 days ago. Open links for the address end.
+- What goes: the contact at customers, and the address on links, status reports and quotes that led to nothing. A quote led to nothing when no version was accepted and all were declined or ended more than 90 days ago. Open links for the address end. In automation, the address and the full name go from the log of rules, from questions for an approval and from what is kept to try rules on; a rule that still waits with the name stops.
 - What stays as proof: to whom invoices, reminders and open or accepted quotes went, with their links, who was asked for an approval, and what was signed.
-- From the customer portal also go the account, the messages, answers and files of the person, and the address on mails. The requests stay under their number, with "Former contact" and the booked time. Replies of your team, notes and texts of booked time stay, and so do files somebody copied to the task.
+- From the customer portal also go the account, the messages, answers and files of the person, and the address on mails. The requests stay under their number, with "Former contact" and the booked time. Replies of your team and notes stay. In time that was already handed in the subject can still stand in the text, and so on service reports and invoices; files somebody copied to the task stay as well. In the file for the person, uploaded files are listed by name only.
+- If you remove the name of a contact with an account under **Users** instead, the page of the person says the same, and that the contact at the customer stays. Remove that one here.
 - Before you remove, the page warns you when a customer would be left without anybody who gets the invoices, when a private person is a customer themselves, and when somebody of your company uses the address. The account of a person of your company is not touched. For the portal it lists requests that are still open and replies in which the name stands: read those and remove the text if needed.
 
 Removing cannot be undone. The name can still stand on documents, in texts and in backups. If the person uses several addresses, search for each. The address appears neither in the address of a page nor in the audit log; the log keeps who did it, when, how many entries there were in each area, and the numbers of the customers.
@@ -127,6 +130,10 @@ Protected pages ask for a code of your authenticator app or a recovery code (wit
 2. Choose **Edit texts** for your own wording. Keep the placeholders in braces.
 3. Need another language? Choose **Copy a language**, then **Export**, translate and **Import**.
 4. Open **Brand**. Set **Product name**, **E-mail sender name**, **Logo**, **Icon of the browser tab** and **Primary color**, then **Save**. The icon is a square image of its own, so a wide logo does not spoil it; without one the tab shows the logo.
+
+Under **Own addresses** enter your **Legal notice**, **Privacy** and **Terms**, only with https. They stand at the foot of the sign-in and of every page a customer opens by a link, and in the menu of each person. **Help** takes an address with https or an e-mail address and stands in the help of the program. What you leave empty is not shown.
+
+With a license of the Enterprise edition, or one with the add-on for it, **Show the line of the maker** can be switched off. When the license ends, the line is back. **About** always shows the licenses of the program and its parts, in every edition.
 
 Français, Español, العربية and فارسی are marked **Preview**: translated by machine and not yet checked. Activate one and people can choose it in their profile. It cannot be the organization language, and documents to customers never use it. Texts you change under **Edit texts** are used at once. Exports for the accountant, the bank file and what rules send use the organization language then. For a version of your own for people, copy the preview as a regional language, for example `fr-FR`; for the organization and its documents such a copy counts as a preview too.
 
@@ -230,7 +237,7 @@ Companies in the United States also have **Absences > Overtime for payroll**: bo
 
 1. Switch **Quotes** on in **Admin > Modules**. The data of your company comes from the settings of the invoices.
 2. In **Admin > Settings** set how many days a new quote is valid and its closing text, for example the terms of payment.
-3. If a second person has to approve large quotes, set the amount under **Quotes need a second person from this amount on**, and the same for invoices in their settings. It is off until you enter an amount. At least two people need the right **Approve quotes of others** or **Approve invoices of others**; administrators and controllers have it. Changing the amount later or taking it away asks who you are and is written into the audit log. Each document is measured alone: several small ones for one job are not added up.
+3. If a second person has to approve large quotes, set the amount under **Quotes need a second person from this amount on**, and the same for invoices in their settings. It is off until you enter an amount. At least two people need the right **Approve quotes of others** or **Approve invoices of others**; administrators and controllers have it. Changing the amount later or taking it away asks who you are and is written into the audit log. Each document is measured alone: several small ones for one job are not added up, but the credit notes on one invoice are. The amount is in the currency of the company, which cannot be changed after the first quote, invoice or exchange rate. It does not see large discounts: only what is left after them counts. The approval says that a second person looked at the document; it is not a legal or tax check.
 
 Costs, margin and the costing (XLSX) are only for people with the permission `rates.view_cost`. By default administrators, controllers and project leads see all quotes.
 
@@ -281,26 +288,30 @@ Under **Tasks** > **Own fields** you add what your company wants to know of a ta
 
 Deleted tasks and comments are removed for good after 90 days. A task with booked time keeps its number and title, so the time still says what it was for.
 
-<!-- help: ServiceDesk::Settings ServiceDesk::Kinds -->
+<!-- help: ServiceDesk::Settings ServiceDesk::Kinds ServiceDesk::Targets -->
 ## Service desk and customer portal
 
 With the **Service desk** module, contacts of your customers send requests in a portal of their own. Each request becomes a task, and your team answers it there. Accounts of customers cost nothing: they do not count as people of your license.
 
-1. Open the page of a customer under **Customers**. In **Customer portal** choose **Set project**: new requests of this customer become tasks there, in the work package you choose. The package decides which contract the time belongs to. Everybody who sees the project reads the titles of its tasks, so a project of its own for requests is best. Without a project, requests wait under **Service desk** until somebody chooses one.
+1. Open the page of a customer under **Customers**. In **Customer portal** choose **Set project**: new requests of this customer become tasks there, in the work package you choose. The package decides which contract the time belongs to. Everybody who sees the project reads the titles of its tasks, so a project of its own for requests is best. Without a project, requests wait under **Service desk** > **To be placed** until somebody chooses one.
 2. Next to a contact choose **Invite**. The person gets a mail with a link to set a password; it works for 7 days. **Send again** makes a new link and ends the old one. An address of your own staff cannot be used.
 3. A contact sees only the own requests. Tick **Sees all requests of the customer** for somebody who needs an overview.
 4. **Service desk** > **Kinds of requests**: for each kind, write its name and up to 20 questions in the languages of your customers. A question can fill an own field of the task. **As the customer sees it** shows the form before you save. Without kinds, the portal offers a general request.
-5. **Service desk** > **Portal settings**: the text that greets customers, whether they read only the team or also the name of who answers, whether they need a second step to sign in, and what they read for each status of your tasks.
+5. **Service desk** > **Portal settings**: the text that greets customers, whether they read only the team or also the name of who answers, whether they need a second step to sign in, and what they read for each status of your tasks. Under **Days in which customers can open a closed request again** you set how long **Not solved** is offered; 14 days unless you change it, 0 for never.
+6. **Service desk** > **Add queue**: a queue for everybody, for example the urgent requests of one customer, with its own order. **New**, **Mine**, **Waiting for the customer** and **To be placed** are always there. Each person finds in a queue only requests of projects they see.
+7. **Service desk** > **Service times**: within what time you answer and solve. First add **Hours of service**: the week, the time zone, the public holidays of a region, and own days, for example until noon on 24 December. Without the absence calendar, enter public holidays as own days. Then **Add targets**: minutes to the first reply and to the solution for each priority, for all customers, for one customer or for one contract. The contract counts before the customer, and the customer before all; a contract counts while it runs on the day the request arrives. A target of 60 minutes with service until 16:00 means: what arrives on Friday at 15:30 is due on Monday at 08:30. Open requests keep the targets they arrived with. Without targets nothing is shown as late. Under **Portal settings** you mark statuses in which **The service time stands still**, for example while a part is on order; while a request waits for the customer it always does. When you change hours of service, open requests are counted by the new ones from that moment on. This needs the right **Manage response times**. Customers never see targets.
 
 People of a customer reach only the portal. They never see notes, comments, estimates, prices, files of the task or other customers. To check it, open **Administration** > **Users** and look at the program as that person.
 
 Whoever sent an invitation is told when it is accepted. On their first page, contacts are offered a second step to sign in; they can say **Not now**.
 
-**Close account** signs the person out at once and stops all mails. The requests stay with the customer; choose who gets the answers from now on. Requests only the requester may see are not handed over; the program says how many. If you remove a contact or deactivate the account under **Users**, access and mails end as well. An account deactivated under **Users** can only be invited again by somebody who may manage people.
+**Close account** signs the person out at once and stops all mails. The requests stay with the customer; choose who gets the answers from now on. Requests only the requester may see are not handed over; the program says how many. If you remove a contact or deactivate the account under **Users**, access and mails end as well. An account deactivated under **Users** can only be invited again by somebody who may manage people, also with a new address. An account closed with **Close account** can be opened again by everybody who may invite. Whoever has used the portal cannot be deleted under **Users**, only deactivated.
 
-If the project of a customer changes to another customer, new requests wait under **Service desk** until you choose a project. The task of a request only the requester may see is called "Request" with its number, because everybody in the project reads the title. When you archive a customer, all its accounts close; the program asks before. A contact that gets another address keeps signing in with the old one until you invite the new one.
+Before you reply, the page of a request says so when nobody at the customer would read it: no account and no e-mail reaches anyone.
 
-A text that must not stand in a message, such as a password, is removed on the page of the request with **Remove text**. Both sides then read when it was removed. This needs the right **Set up the portal**.
+If the project of a customer changes to another customer, new requests wait under **Service desk** until you choose a project. The task of a request only the requester may see is called "Request" with its number, because everybody in the project reads the title. When you archive a customer, all its accounts close; the program asks before. A contact that gets another address keeps signing in with the old one until you invite the new one. Requests only the requester may see stay with the old account; the program says how many.
+
+A text that must not stand in a message, such as a password, is removed on the page of the request with **Remove text**. Both sides then read when it was removed. This needs the right **Set up the portal and the queues**.
 
 <!-- help: AutomationPro::Connections -->
 ## Connect other systems
@@ -326,7 +337,7 @@ A rule does what its owner may do. When that person leaves, the rule stops. With
 
 Nobody can sign in with such an account. It has no password, no address and no token, needs no license and appears in no list of people. It is never asked for an approval. A message to **The owner of the rule** reaches nobody then, and the step fails: choose people instead. The history of a task names the account and the rule.
 
-Whoever changes such a rule or switches it on needs the right **Use and manage service accounts** and every right the account has. Anybody who manages rules of the company can switch it off. When a step fails, or the account cannot be used any more, all administrators get a notice, because there is no owner to tell. A rule without a usable account stands still until you let it run as a person or another account.
+Whoever changes such a rule or switches it on needs the right **Use and manage service accounts** and every right the account has. Anybody who manages rules of the company can switch it off. A connected app can only switch it off. When a step fails, or the account cannot be used any more, all administrators get a notice, because there is no owner to tell. A rule without a usable account stands still until you let it run as a person or another account.
 
 A company can have five accounts. Making, changing and deleting one, and letting a rule run as one, asks for your password each time and is in the audit log. Connected apps cannot do it. With the update to 0.33 administrators get the new right once.
 

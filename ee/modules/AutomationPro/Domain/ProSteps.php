@@ -305,7 +305,7 @@ final class ProSteps extends AutomationSource
             $customer = $text('asks') === 'customer';
             abort_if($customer && ! $this->sends($as, $happened->projectId), 403);
             $steps[] = [
-                'name' => $text('step'), 'ask' => $customer ? 'customer' : 'team', 'who' => $customer ? [] : $this->asked(is_array($step['who'] ?? null) ? $step['who'] : [], $happened, $as, isset($settings['more']), $i),
+                'name' => $text('step'), 'ask' => $customer ? 'customer' : 'team', 'who' => $customer ? [] : $this->asked(is_array($step['who'] ?? null) ? $step['who'] : [], $happened, [$as->id, is_string($settings['author'] ?? null) ? $settings['author'] : ''], isset($settings['more']), $i),
                 'everybody' => $text('mode') === 'all', 'days' => (int) $text('days'), 'to' => $customer && ! $trial ? $this->questions->contacts($text('contacts'), $this->automations->itemsOf($happened->trigger), $happened->itemId, $happened->projectId, $as) : [], 'text' => $customer ? $text('question') : '',
             ];
         }
@@ -324,7 +324,9 @@ final class ProSteps extends AutomationSource
             // Nobody says yes to what the page cannot show.
             throw ValidationException::withMessages(['then' => __('automation_pro:errors.shown', ['limit' => Approvals::MAX_SHOWN])]);
         }
-        $approval = $this->approvals->ask($subject, $happened->itemId === null ? null : $this->source($happened)->link($happened->itemId), $steps[0]['who'], $steps[0]['everybody'], $due, $as, $detail, $happened->projectId, ($settings['by_ai'] ?? false) === true, [
+        // An answer to an answer is still about what the first rule started on.
+        $about = $happened->about ?? ['trigger' => $happened->trigger, 'item' => $happened->itemId];
+        $approval = $this->approvals->ask($subject, $happened->itemId === null ? null : $this->source($happened)->link($happened->itemId), $steps[0]['who'], $steps[0]['everybody'], $due, $as, $detail, $happened->projectId, ($settings['by_ai'] ?? false) === true, trim("{$about['trigger']} {$about['item']}"), [
             'steps' => $steps, 'item' => $happened->itemId === null ? null : [(string) $this->automations->itemsOf($happened->trigger), $happened->itemId], 'started_by' => $happened->actorId,
             'written_by' => is_string($settings['author'] ?? null) ? $settings['author'] : null, 'seal' => is_string($settings['seal'] ?? null) ? $settings['seal'] : '',
         ]);
@@ -338,14 +340,15 @@ final class ProSteps extends AutomationSource
      * owner of the rule is a confirmation, not an approval.
      *
      * @param  array<array-key, mixed>  $who
+     * @param  array{0: string, 1: string}  $own  whose rights the rule has, and who wrote it
      * @return list<string>
      */
-    private function asked(array $who, Happened $happened, User $as, bool $strict, int $step): array
+    private function asked(array $who, Happened $happened, array $own, bool $strict, int $step): array
     {
         $ids = [];
         foreach ($who as $one) {
             if ($one === 'owner') {
-                $ids[] = $as->id;
+                $ids[] = $own[0];
             } elseif (is_string($one) && str_contains($one, '.')) {
                 array_push($ids, ...($happened->itemId === null ? [] : $this->automations->source(explode('.', $one)[0])?->people($happened->itemId, $one) ?? []));
             } elseif (is_string($one)) {
@@ -356,7 +359,7 @@ final class ProSteps extends AutomationSource
         $ids = Lists::strings(User::query()->whereIn('id', array_unique($ids))->whereNull('deactivated_at')->whereNotIn('user_type', ['portal', 'service'])->pluck('id'));
         if (($happened->values['ai.answer'] ?? '') !== '' && count($ids) > 1) {
             // The author of the rule does not wave the words of AI through where others are asked (WFL-3).
-            $ids = array_values(array_diff($ids, [$as->id]));
+            $ids = array_values(array_diff($ids, $own));
         }
         if ($strict && $who !== ['owner'] && in_array($happened->actorId, $ids, true)) {
             $ids = array_values(array_diff($ids, [$happened->actorId]));

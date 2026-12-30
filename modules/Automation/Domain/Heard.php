@@ -29,6 +29,9 @@ class Heard extends Model
 
     public const int KEEP_DAYS = 30;
 
+    /** Events of one trigger that a list or a count looks at: a page has to answer. The daily clean-up keeps no more. */
+    public const int KEPT = 1000;
+
     public $timestamps = false;
 
     protected $table = 'automation_heard';

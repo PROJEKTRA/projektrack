@@ -12,7 +12,7 @@ use Modules\Projects\Contracts\PurchasedCosts;
 final class NothingPurchased implements PurchasedCosts
 {
     /** @return array{} */
-    public function byWorkPackage(string $projectId, string $currency): array
+    public function byWorkPackage(string|array $projectIds, string $currency, ?string $from = null, ?string $to = null): array
     {
         return [];
     }

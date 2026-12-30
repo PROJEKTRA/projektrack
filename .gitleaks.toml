@@ -37,3 +37,17 @@ condition = "AND"
 paths = ['''^docs/api/developer-guide\.md$''']
 regexTarget = "secret"
 regexes = ['''^YOUR_TOKEN$''']
+
+# Synthetic passwords and keys of tests: the value itself says so.
+[[allowlists]]
+condition = "AND"
+paths = ['''^ee/modules/AutomationPro/tests/ServiceAccountTest\.php$''', '''^tests/Support/InstallerPages\.php$''', '''^tests/docker/install\.sh$''']
+regexTarget = "secret"
+regexes = ['''^Synthetic-Pass-2027$''', '''^Synthetic-db-1$''', '''^age1synthetic0key$''']
+
+# Names of routes such as api.v1.brand.edit in the list of pages that ask for the password.
+[[allowlists]]
+condition = "AND"
+paths = ['''^tests/Feature/Auth/ConfirmationGraceTest\.php$''']
+regexTarget = "secret"
+regexes = ['''^[a-z0-9_]+(\.[a-z0-9_]+)+$''']

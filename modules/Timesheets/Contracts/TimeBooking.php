@@ -41,10 +41,11 @@ interface TimeBooking
      * Put another text into an entry the person may still change, in the place of the first of these that is still there.
      *
      * @param  list<string>  $texts
+     * @param  bool  $onlyThere  where none of them stands any more, nothing changes; otherwise the text is added
      *
      * @throws ValidationException when the text does not fit
      */
-    public function reword(User $user, string $entryId, array $texts, string $text): void;
+    public function reword(User $user, string $entryId, array $texts, string $text, bool $onlyThere = false): void;
 
     /**
      * Take minutes of the person back out of an entry.

@@ -230,7 +230,7 @@
     "errors.many_contacts": "In einer Stufe können höchstens {limit} Kontakte gefragt werden.",
     "errors.not_contact": "Kein Kontakt dieses Kunden oder eine Adresse der eigenen Firma: {addresses}. Es wurde nichts gesendet.",
     "errors.unread_customer": "Die Frage an den Kunden enthält Worte der KI. Setzen Sie davor eine Stufe, in der Personen der Firma sie lesen und genehmigen.",
-    "stopped.contact": "Die Genehmigung \"{subject}\" wurde gestoppt: Den Kontakt des Kunden gibt es nicht mehr, oder er hat eine andere Adresse. Niemand kann mehr antworten.",
+    "stopped.contact": "Die Genehmigung \"{subject}\" wurde gestoppt: Den Kontakt des Kunden gibt es nicht mehr, er hat eine andere Adresse oder keinen Zugang zum Portal mehr. Niemand kann antworten.",
     "stopped.ai": "Die Genehmigung \"{subject}\" wurde gestoppt: Die Frage an den Kunden enthält jetzt Worte der KI, die niemand in der Firma gelesen hat.",
     "customer.title": "Eine Frage an Sie",
     "customer.until": "Bitte antworten Sie bis {time}. Keine Antwort zählt als Nein.",
@@ -249,5 +249,6 @@
     "customer.mail.subject": "{seller} bittet um Ihre Antwort",
     "customer.mail.hello": "Guten Tag,",
     "customer.mail.open": "Lesen und antworten",
-    "customer.mail.hint": "Das Öffnen des Links entscheidet nichts. Geben Sie ihn nicht weiter: Wer ihn hat, kann antworten."
+    "customer.mail.hint": "Das Öffnen des Links entscheidet nichts. Geben Sie ihn nicht weiter: Wer ihn hat, kann antworten.",
+    "errors.access_ended": "Der Zugang dieses Kontakts zum Portal wurde beendet, deshalb wird dort niemand mehr gefragt: {addresses}. Es wurde nichts gesendet."
 }

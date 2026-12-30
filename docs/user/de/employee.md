@@ -134,7 +134,7 @@ Die Art sehen nur Sie und Berechtigte. Andere sehen im Teamkalender nur "Abwesen
 
 Vertreten Sie jemanden, der freigibt, und lässt Ihr Unternehmen Vertretungen Zeiten und Spesen freigeben, sagt die Seite **Abwesenheiten**, für wen und bis wann. Die Seiten zum Freigeben von Zeiten und Spesen zeigen dann auch, was auf diese Person wartet, mit ihrem Namen. Sind Sie selbst früher zurück, wählen Sie neben Ihrer Abwesenheit **Vertretung beenden**. **Genehmigungen** zeigt dann auch, was Regeln diese Person fragen, mit ihrem Namen darüber, und Ihre Antwort bleibt als Ihre für sie vermerkt. Über die eigene Anfrage, für eine Regel, die Sie geschrieben haben, und dort, wo Sie selbst schon geantwortet haben, können Sie nicht antworten.
 
-**Team** zeigt den Teamkalender. Wählen Sie **Ein Monat**, **Drei Monate** oder **Jahr** und unter **Personen** ein Projekt, um nur dessen Mitglieder zu sehen, oder eine **Abteilung**, wo die Firma welche hat. Die Zeile **Bei der Arbeit** sagt für jeden Tag, wie viele der gezeigten Personen arbeiten; ein halber Tag zählt halb. In der Jahresansicht hat jede Person eine Zeile mit den Abwesenheitstagen je Monat, und **Wenigste an einem Tag** nennt den Tag, an dem die meisten fehlen; Arbeit von anderswo, Reisen und Schulungen sind keine Abwesenheitstage; mit einem Klick auf einen Monat öffnen Sie ihn.
+**Team** zeigt den Teamkalender. Wählen Sie **Ein Monat**, **Drei Monate** oder **Jahr** und unter **Personen** ein Projekt, um nur dessen Mitglieder zu sehen, oder eine **Abteilung**, wo die Firma welche hat. Die Zeile **Bei der Arbeit** sagt für jeden Tag, wie viele der gezeigten Personen arbeiten; ein halber Tag zählt halb. In der Jahresansicht hat jede Person eine Zeile mit den Abwesenheitstagen je Monat, und **Wenigste an einem Tag** nennt den Tag, an dem die meisten fehlen; Arbeit von anderswo, Reisen und Schulungen sind keine Abwesenheitstage; mit einem Klick auf einen Monat öffnen Sie ihn. Unter Ihrem Namen, und unter denen, deren Gründe Sie sehen dürfen, stehen die Stunden, die zum Arbeiten bleiben; ein Stern heißt, dass keine Arbeitszeit eingetragen ist und 8 Stunden von Montag bis Freitag angenommen werden. Ist ein Projekt gewählt, zählt jede Person an ihren Tagen darin, auch wer es inzwischen verlassen hat.
 
 **Arbeitszeit (Plan)** zeigt Ihre vereinbarten Stunden, Ihre Buchungen und Ihre Überstunden bis gestern. Um Überstunden zu nutzen, beantragen Sie eine Abwesenheit der Art **Freizeitausgleich für Überstunden**.
 
@@ -178,19 +178,33 @@ Sie erfahren von Änderungen an Vorgängen, an denen Sie arbeiten oder die Sie a
 
 Bucht Ihre Firma Zeiten, hat der Vorgang einen Abschnitt **Zeit**: Geben Sie Tag und Stunden ein und klicken Sie auf **Zeit buchen**. Haben Sie im Projekt mehrere Rollen, wählen Sie eine unter **Rolle**; die übliche ist schon gewählt. Die Zeit geht in Ihre Zeiterfassung, auf das Arbeitspaket des Vorgangs. Dort reichen Sie sie mit dem Rest der Woche ein. **Entfernen** nimmt sie zurück, solange sie nicht eingereicht ist. Dann verschwindet auch der Name des Vorgangs aus dem Text im Stundenzettel, außer dort steht noch andere Zeit desselben Vorgangs. Was Sie selbst geschrieben haben, bleibt.
 
-<!-- help: ServiceDesk::Requests ServiceDesk::Request -->
+<!-- help: ServiceDesk::Requests ServiceDesk::Request ServiceDesk::Enter -->
 ## Anfragen von Kunden beantworten
 
-Wenn das Modul **Service-Desk** an ist und Sie es sehen dürfen, zeigt **Service-Desk** die Anfragen von Kunden in Ihren Projekten.
+Wenn das Modul **Service-Desk** an ist und Sie es sehen dürfen, zeigt **Service-Desk** die Anfragen von Kunden in Ihren Projekten, nach Warteschlangen geordnet.
 
-1. Öffnen Sie eine Anfrage. Sie ist ein Vorgang wie jeder andere: übernehmen Sie ihn, ändern Sie den Status, buchen Sie Zeit.
+- **Neu** ist, was noch niemand hat, das Älteste zuerst. **Meine** ist, was Sie haben, und bei **Wartet auf den Kunden** ist der Kunde am Zug. Die Zahl sagt, wie viele es jeweils sind.
+- **Übernehmen** macht Sie zuständig. Wählen zwei Personen dieselbe Anfrage, bekommt sie eine, und die andere liest, wer sie hat.
+- Öffnen Sie eine Anfrage aus einer Warteschlange und gehen Sie mit **Nächste Anfrage** weiter, ohne zur Liste zurückzukehren. Wenn Sie sie übernehmen, verlässt sie **Neu**, und der Weg geht von dort weiter.
+- **Neue Anfrage**: Tragen Sie eine Anfrage ein, während der Kunde am Telefon ist. Wählen Sie Kunde und Kontakt, schreiben Sie, was gesagt wurde, und setzen Sie die Zeit des Anrufs: von da an zählt die Anfrage. Ist die Person kein Kontakt, schreiben Sie ihren Namen und fügen den Kontakt später auf der Seite der Anfrage hinzu. Der Kunde liest sie im Portal mit dem Hinweis **vom Team eingetragen**.
+
+1. Öffnen Sie eine Anfrage. Oben stehen die Schritte ihres Vorgangs, zum Beispiel in den nächsten Status. Alles andere ist auf der Seite des Vorgangs: **Vorgang öffnen**.
 2. Der Teil **Anfrage des Kunden** zeigt, wer fragt, die Antworten des Formulars und alle Nachrichten.
 3. **Antwort an den Kunden** liest der Kunde im Portal und per E-Mail. Sie lässt sich nicht ändern oder zurücknehmen; eine Korrektur schreiben Sie als neue Antwort. Setzen Sie **Wir warten auf eine Antwort des Kunden**, wenn Sie etwas gefragt haben.
-4. Ein Kommentar des Vorgangs ist eine interne Notiz. Der Kunde sieht sie nie.
+4. **Interne Notiz** ist ein Kommentar des Vorgangs. Der Kunde sieht sie nie.
+5. **Zeit**: Geben Sie die Minuten ein, zum Beispiel 45, und wählen Sie **Zeit buchen**. Sie gehen in Ihren Stundenzettel, auf das Arbeitspaket der Anfrage, und von dort einmal in den Leistungsnachweis und in die Rechnung. Der Nachweis nennt "R-1042: Drucker druckt nicht" oder statt des Betreffs Ihre Notiz. Bei einer Anfrage nur für die anfragende Person nennt er nur die Nummer. Hat die Anfrage noch kein Projekt, wählen Sie es ebenfalls hier: Ihre Minuten bleiben stehen. Der Kunde sieht im Portal keine Zeit.
 
 Hat jemand anderes geantwortet, während Sie schreiben, sehen Sie zuerst diese Antwort und senden Ihre dann noch einmal. Eine Datei des Kunden kommt mit **Zum Vorgang legen** zu den Dateien des Vorgangs; Dateien des Vorgangs gehen nie von selbst an den Kunden.
 
-**Wartet auf ein Projekt** zeigt Anfragen von Kunden ohne Projekt. Öffnen Sie eine, wählen Sie Projekt und Arbeitspaket, dann **Einem Projekt zuordnen**. **Verlauf** zeigt, wer wann was getan hat.
+**Suche** findet eine Anfrage nach Nummer, Kunde, anfragender Person oder einem Wort in Betreff, Nachrichten und internen Notizen; ebenso die Suche des Programms, in der R-1042 direkt zu ihr führt. Weitere Filter grenzen die Liste ein, zum Beispiel auf einen Kunden und **Älter als** 7 Tage. Speichern Sie eine solche Liste unter einem Namen und legen Sie sie auf Ihre Startseite. Der Export schreibt in eine Datei, was angezeigt wird.
+
+**Verbleibende Zeit**: Hat Ihre Firma Servicezeiten festgelegt, zeigt eine Anfrage, wie viel Zeit für die erste Antwort und für die Lösung bleibt, und die Liste hat die Spalte **Nächste Zielzeit**. Was zuerst fällig ist, steht oben. Es zählen nur die Servicestunden. Die erste Nachricht an den Kunden beendet die Zeit für die erste Antwort; eine interne Notiz nicht. Solange die Anfrage auf den Kunden wartet, steht die Zeit still, und sie läuft weiter, wenn er antwortet. Sie bekommen eine Benachrichtigung, bevor die Zeit abläuft, und eine, wenn sie abgelaufen ist. Eine verfehlte Zielzeit bleibt verfehlt, auch wenn Sie die Anfrage später lösen. Ändert sich die Priorität, zählt die neue Zielzeit, abzüglich der bisher verbrauchten Minuten. Kunden sehen davon nichts.
+
+**Der Kunde meldet sich**: Im Portal kann ein Kunde **Es ist gelöst** wählen. Die Anfrage wird geschlossen, und Sie bekommen eine Benachrichtigung. Verlangt der Ablauf vor dem Schließen noch etwas, zum Beispiel einen Kommentar, bleibt die Anfrage mit dem Hinweis **Kunde: gelöst** bei Ihnen, und ihre Zeit steht still, bis Sie den Vorgang schließen. Mit **Nicht gelöst** öffnet der Kunde eine geschlossene Anfrage wieder: Sie haben sie wieder, und die Zeit läuft dort weiter, wo sie stand. Ist das nicht mehr möglich, sendet der Kunde eine neue Anfrage, die die alte nennt. Eine Nachricht nach dem Schließen bleibt erhalten, und die Anfrage bleibt geschlossen; öffnen Sie den Vorgang wieder, wenn noch etwas zu tun ist.
+
+**Zuzuordnen** zeigt Anfragen von Kunden ohne Projekt. Öffnen Sie eine, wählen Sie Projekt und Arbeitspaket, dann **Einem Projekt zuordnen**. **Verlauf** zeigt, wer wann was getan hat.
+
+Tasten: **/** führt zur Suche. **j** und **k** führen zur nächsten und zur vorigen Anfrage, in der Liste und auf einer Anfrage. **t** übernimmt sie, **r** antwortet dem Kunden, **m** schreibt eine interne Notiz, **b** bucht Zeit, **o** öffnet den Vorgang. **?** zeigt alle Tasten.
 
 <!-- help: Work::Tasks -->
 ## Vorgänge finden
@@ -215,6 +229,20 @@ Tasten: **/** führt zur Suche, **c** legt einen Vorgang an, **j** und **k** geh
 ## Monat ansehen
 
 Öffnen Sie **Stundenzettel** > **Kalender**. Jeder Tag zeigt seine Stunden und Einträge, jede Zeile die Summe der Woche. Klicken Sie auf einen Tag, um ihn zu ändern. **Monat einreichen** gibt alle Einträge dieses Monats auf einmal zur Freigabe.
+
+<!-- help: Timesheets::Utilization -->
+## Die eigene Auslastung ansehen
+
+Öffnen Sie **Stundenzettel** > **Auslastung** und wählen Sie einen Monat, ein Quartal oder eigene Tage. **Verfügbare Stunden** sind Ihre Arbeitsstunden ohne Feiertage, Firmentage und genehmigte Abwesenheiten. **Gebuchter Anteil** ist, was Sie davon gebucht haben, **Auslastung**, was davon Kunden galt. Stunden zählen, wie sie geleistet wurden, nicht wie eine Rechnung sie rundet, und eine Korrektur zählt in der Woche der Arbeit.
+
+Wo keine Stunden verfügbar waren, steht **nicht bekannt** und nicht 0 Prozent. Mehr als 100 Prozent heißt, dass Sie länger als Ihre Arbeitszeit gearbeitet haben. Steht dort, dass 8 Stunden von Montag bis Freitag angenommen wurden, ist für Sie keine Arbeitszeit eingetragen: Fragen Sie, wer die Abwesenheiten verwaltet. In einem Monat, der noch läuft, zählen nur die Tage bis heute. Ob jemand anders diese Seite über Sie öffnen kann, steht unter **Wer Zahlen von Personen sieht**; am Anfang kann es niemand.
+
+<!-- help: Timesheets::Privacy -->
+## Sehen, wer Zahlen über Sie sieht
+
+Öffnen Sie **Stundenzettel** > **Auslastung** > **Wer Zahlen von Personen sieht**. Die Seite sagt in einfachen Worten, was Ihre Firma über die Arbeit von Personen zeigt. Am Anfang sieht jeder nur die eigene Auslastung. Die Firma kann die Auslastung von Teams einschalten: ganze Prozent für abgeschlossene Monate, ohne Namen und nur, wo außer der Person, die schaut, mindestens 3 Personen Stunden haben. Sie kann auch einzelne Personen einschalten. Wird das geändert oder genügen weniger Personen, erhalten alle eine Nachricht.
+
+Zeigt Ihre Firma einzelne Personen, steht auf Ihrer eigenen Seite zur Auslastung, wer Ihre im letzten Jahr angesehen hat, an wie vielen Tagen und wann zuletzt. Die Seite sagt auch, was möglich bleibt: Arbeiten in einem Projekt nur Sie, sind die Stunden des Projekts Ihre.
 
 <!-- help: Timesheets::Offline -->
 ## Ohne Netz buchen

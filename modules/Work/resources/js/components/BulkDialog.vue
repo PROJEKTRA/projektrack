@@ -30,6 +30,7 @@ const form = useForm({
     assignee_id: KEEP,
     priority: KEEP,
     sprint_id: KEEP,
+    release_id: KEEP,
     work_package_id: KEEP,
     issue_type_id: KEEP,
     start_date: '',
@@ -63,6 +64,7 @@ function save(): void {
                     'assignee_id',
                     'priority',
                     'sprint_id',
+                    'release_id',
                     'work_package_id',
                     'issue_type_id',
                 ] as const
@@ -152,6 +154,14 @@ const errors = computed(
             :label="$t('work:field.sprint')"
             :errors="errors"
             :options="stays(options.sprints, true)"
+        />
+        <SelectField
+            v-if="options?.releases"
+            v-model="form.release_id"
+            name="release_id"
+            :label="$t('work:field.release')"
+            :errors="errors"
+            :options="stays(options.releases, true)"
         />
         <SelectField
             v-if="options"

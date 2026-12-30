@@ -18,9 +18,11 @@ interface ApprovedMinutes
      * included, summed by the database; under contracts the part booked on
      * each contract (P-4).
      *
+     * @param  string|list<string>  $projectIds  one project or several
+     * @param  string|null  $from  first and last day of work (Y-m-d), both included; null for all
      * @return array<string, array{minutes: int, billable_minutes: int, contracts: array<string, array{minutes: int, billable_minutes: int}>}> work package id => sums
      */
-    public function byWorkPackage(string $projectId): array;
+    public function byWorkPackage(string|array $projectIds, ?string $from = null, ?string $to = null): array;
 
     /**
      * Approved minutes of job roles on contracts, before rounding; $from and $to (Y-m-d), both included, or null for all days.

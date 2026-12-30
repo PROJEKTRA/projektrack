@@ -230,7 +230,7 @@
     "errors.many_contacts": "En un paso se puede preguntar a {limit} contactos como máximo.",
     "errors.not_contact": "No es un contacto de este cliente o es una dirección de su propia empresa: {addresses}. No se envió nada.",
     "errors.unread_customer": "La pregunta al cliente contiene palabras escritas por la IA. Ponga antes un paso en el que personas de la empresa las lean y aprueben.",
-    "stopped.contact": "La aprobación \"{subject}\" se detuvo: el contacto del cliente ya no existe o tiene otra dirección, así que nadie puede responder.",
+    "stopped.contact": "La aprobación \"{subject}\" se detuvo: el contacto del cliente ya no existe, tiene otra dirección o ya no tiene acceso al portal, así que nadie puede responder.",
     "stopped.ai": "La aprobación \"{subject}\" se detuvo: la pregunta al cliente contiene ahora palabras escritas por la IA que nadie de la empresa ha leído.",
     "customer.title": "Una pregunta para usted",
     "customer.until": "Responda antes del {time}. La falta de respuesta cuenta como un no.",
@@ -249,5 +249,6 @@
     "customer.mail.subject": "{seller} solicita su respuesta",
     "customer.mail.hello": "Hola:",
     "customer.mail.open": "Leer y responder",
-    "customer.mail.hint": "Abrir el enlace no decide nada. No lo reenvíe: puede responder cualquiera que lo tenga."
+    "customer.mail.hint": "Abrir el enlace no decide nada. No lo reenvíe: puede responder cualquiera que lo tenga.",
+    "errors.access_ended": "Se retiró el acceso de este contacto al portal, así que ya no se pregunta a nadie allí: {addresses}. No se envió nada."
 }

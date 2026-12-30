@@ -21,4 +21,12 @@ interface WorkedTime
      * @param  list<string>  $userIds
      */
     public function settledUntil(array $userIds): ?string;
+
+    /**
+     * The first day each of these people has time on, whatever its state; people without any are missing.
+     *
+     * @param  list<string>  $userIds
+     * @return array<string, string>
+     */
+    public function firstDays(array $userIds): array;
 }

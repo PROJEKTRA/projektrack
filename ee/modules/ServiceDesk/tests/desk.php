@@ -14,6 +14,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Notifications\ChannelManager;
 use Illuminate\Support\Facades\Event;
@@ -21,6 +22,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Contact;
+use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkBreakdown;
@@ -29,8 +31,11 @@ use Modules\ServiceDesk\Domain\Placing;
 use Modules\ServiceDesk\Domain\PortalAccount;
 use Modules\ServiceDesk\Domain\PortalAccounts;
 use Modules\ServiceDesk\Domain\RequestType;
+use Modules\ServiceDesk\Domain\ServiceClock;
+use Modules\ServiceDesk\Domain\ServiceHours;
 use Modules\ServiceDesk\Domain\ServiceMessage;
 use Modules\ServiceDesk\Domain\ServiceRequest;
+use Modules\ServiceDesk\Domain\TargetSet;
 
 /* What the tests of the service desk share: a license, staff, two customers and their people in the portal. */
 
@@ -175,4 +180,64 @@ function deskKind(string $name, array $questions = [], array $more = []): Reques
 function deskQuestion(string $kind, string $label, bool $required = false, string ...$options): array
 {
     return ['id' => null, 'kind' => $kind, 'label' => ['en' => $label], 'required' => $required, 'field_id' => null, 'options' => array_map(fn (string $o): array => ['id' => null, 'label' => ['en' => $o]], array_values($options))];
+}
+
+/** An instant by the clock on the wall in Sarajevo. */
+function deskAt(string $local): CarbonImmutable
+{
+    return CarbonImmutable::parse($local, 'Europe/Sarajevo')->utc();
+}
+
+/**
+ * Monday to Friday, 08:00 to 16:00 in Sarajevo.
+ *
+ * @param  array<string, mixed>  $more
+ * @return array<string, mixed>
+ */
+function deskHoursInput(array $more = []): array
+{
+    return ['name' => 'Office', 'timezone' => 'Europe/Sarajevo', 'region' => 'none', 'company_days' => false, 'week' => [...array_fill(0, 5, [['from' => '08:00', 'to' => '16:00']]), [], []], 'days' => [], ...$more];
+}
+
+/** @param array<string, mixed> $more */
+function deskHours(array $more = [], ?ServiceHours $hours = null): ServiceHours
+{
+    test()->actingAs(test()->amra);
+    $input = deskHoursInput($more);
+    ($hours === null ? test()->post('/service-desk/settings/hours', $input) : test()->put("/service-desk/settings/hours/{$hours->id}", $input))->assertSessionHasNoErrors()->assertRedirect();
+
+    return $hours?->refresh() ?? ServiceHours::query()->orderByDesc('id')->firstOrFail();
+}
+
+/**
+ * A reply within an hour and a solution within a day for "high".
+ *
+ * @param  array<string, array{reply: int|float|null, solve: int|null}>|null  $targets
+ * @return array<string, mixed>
+ */
+function deskTargetsInput(ServiceHours $hours, ?array $targets = null, string $for = 'all', ?string $id = null, int $warn = 75): array
+{
+    return ['for' => $for, 'for_id' => $id, 'service_hours_id' => $hours->id, 'targets' => $targets ?? ['high' => ['reply' => 60, 'solve' => 480]], 'warn_percent' => $warn];
+}
+
+/** @param array<string, array{reply: int|null, solve: int|null}>|null $targets */
+function deskTargets(ServiceHours $hours, ?array $targets = null, string $for = 'all', ?string $id = null, int $warn = 75): TargetSet
+{
+    test()->actingAs(test()->amra)->post('/service-desk/settings/targets', deskTargetsInput($hours, $targets, $for, $id, $warn))->assertSessionHasNoErrors()->assertRedirect();
+
+    return TargetSet::query()->orderByDesc('id')->firstOrFail();
+}
+
+function deskContract(Project $project, string $number, WorkPackage $package, ?string $from, ?string $to): Contract
+{
+    $contract = Contract::query()->create(['project_id' => $project->id, 'number' => $number, 'contract_type' => 'maintenance', 'status' => 'active', 'start_date' => $from, 'end_date' => $to]);
+    $package->update(['contract_id' => $contract->id]);
+
+    return $contract;
+}
+
+/** When a clock is due, by the clock in Sarajevo. */
+function deskDue(ServiceRequest $request, string $kind): ?string
+{
+    return ServiceClock::query()->where('service_request_id', $request->id)->where('kind', $kind)->sole()->due_at?->setTimezone('Europe/Sarajevo')->format('Y-m-d H:i');
 }

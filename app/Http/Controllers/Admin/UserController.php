@@ -86,6 +86,7 @@ class UserController extends Controller
                 'last_login' => is_string($lastLogin->get($u->id)) ? CarbonImmutable::parse($lastLogin->get($u->id), 'UTC')->toIso8601ZuluString() : null,
                 'roles' => $held->get($u->id)?->pluck('role_id')->all() ?? [],
                 'skills' => $u->skills, 'languages' => $u->languages,
+                'first_day' => $u->first_day?->toDateString(), 'last_day' => $u->last_day?->toDateString(),
                 // Links of modules, such as the hourly rate (BL-071); none for portal users or leavers.
                 'links' => $u->user_type !== UserType::Portal && $u->deactivated_at === null ? $links->for($actor, $u) : [],
             ]),
@@ -157,6 +158,15 @@ class UserController extends Controller
     public function describe(Request $request, string $user): RedirectResponse
     {
         $this->people->describe($this->currentUser($request), $user, $request->all());
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('core:users.saved')]);
+
+        return self::toList();
+    }
+
+    /** First and last day in the company (S-2034). */
+    public function employ(Request $request, string $user): RedirectResponse
+    {
+        $this->people->employ($this->currentUser($request), $user, $request->all());
         Inertia::flash('toast', ['type' => 'success', 'message' => __('core:users.saved')]);
 
         return self::toList();

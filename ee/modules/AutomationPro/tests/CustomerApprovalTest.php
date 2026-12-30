@@ -7,17 +7,21 @@
 
 use App\Ai\Answer;
 use App\Ai\Gateway;
+use App\Automation\Happened;
 use App\Models\AuditEntry;
 use App\Models\SharedLink;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Privacy\ContactData;
 use App\Privacy\ContactRecords;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
+use App\Users\PersonLeft;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
@@ -31,12 +35,15 @@ use Modules\AutomationPro\Domain\Question;
 use Modules\AutomationPro\Domain\QueuedQuestions;
 use Modules\AutomationPro\Domain\SendQuestion;
 use Modules\AutomationPro\Domain\StepMail;
+use Modules\Crm\Contracts\ProspectErased;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
 use Modules\Crm\Domain\Contact;
+use Modules\ServiceDesk\Domain\PortalAccounts;
 use Modules\ServiceDesk\Domain\ServiceRequest;
 use Modules\Work\Domain\IssueComment;
 use Modules\Work\Domain\Issues;
+use Modules\Work\Domain\IssueTypes;
 
 require_once __DIR__.'/../../ServiceDesk/tests/desk.php';
 
@@ -283,14 +290,80 @@ it('offers asking a customer only to who may send out of the company', function 
     $this->actingAs($maker)->post('/automation', ['name' => 'X', 'project_id' => null, 'trigger' => 'work.created', 'on' => [], 'query' => '', 'steps' => [['do' => 'automation_pro.approve', 'settings' => [...custStep(), 'more' => [], 'subject' => 'x', 'then' => [], 'else' => []]]]])->assertSessionHasErrors('steps.0.settings.asks');
 });
 
-it('keeps an answer as proof and tells the person what is kept', function () {
+it('takes name, address and words from an answer when the contact is removed, and keeps the decision', function (string $how) {
+    custRule(custStep(['question' => 'May Lena Weber restart the server?']));
+    deskAsk($this->lena);
+    $url = custMails()[0]['url'];
+    custSays($url, 'approve', ['comment' => 'Go, says Lena Weber'])->assertSessionHasNoErrors();
+    $before = Question::query()->sole();
+    Company::query()->findOrFail($this->demo)->contacts()->where('email_normalized', $this->lena->email)->update(['first_name' => 'Lena', 'last_name' => 'Weber']);
+    expect(app(ContactQuestions::class)->export($this->lena->email)['questions'][0]['comment'])->toBe('Go, says Lena Weber')
+        // Each area is a file of its own in the export: two of the same name would lose one.
+        ->and(collect(app()->tagged(ContactRecords::TAG))->map(fn (ContactRecords $r): string => $r->area())->duplicates()->all())->toBe([]);
+    $how === 'person' ? app(ContactData::class)->forget($this->lena->email, $this->amra)
+        : DB::transaction(fn () => event(new ProspectErased($this->demo, $this->amra)));
+    $after = Question::query()->sole();
+    expect($after->approved)->toBeTrue()->and($after->decided_at?->equalTo($before->decided_at))->toBeTrue()->and($after->shown_hash)->toBe($before->shown_hash)
+        ->and([$after->recipient, $after->comment, $after->ip_prefix, $after->browser])->toBe(['', null, null, null])->and("{$after->contact_name} {$after->name}")->not->toMatch('/lena|weber/i');
+    if ($how === 'person') {
+        $approval = Approval::query()->sole();
+        expect($after->shown['text'])->not->toContain('Weber')->and((string) json_encode($approval->plan))->not->toContain('Weber')->and((string) $approval->detail)->not->toContain('Weber');
+    }
+    $link = SharedLink::query()->where('target_type', 'automation_question')->sole();
+    expect($link->revoked_at)->not->toBeNull()->and($link->recipient)->toBeNull();
+    custGuest();
+    expect($this->get($url)->status())->toBeIn([404, 410]);
+})->with(['person', 'prospect']);
+
+it('goes with its approval a year after the answer, and its link with it', function () {
     custRule(custStep());
     deskAsk($this->lena);
-    custSays(custMails()[0]['url'], 'approve', ['comment' => 'Go'])->assertSessionHasNoErrors();
-    $records = app(ContactQuestions::class);
-    expect($records->export($this->lena->email)['questions'][0]['comment'])->toBe('Go');
-    DB::transaction(fn () => $records->forget($this->lena->email));
-    expect(Question::query()->sole()->approved)->toBeTrue();
+    custSays(custMails()[0]['url'], 'approve')->assertSessionHasNoErrors();
+    $tenant = app(TenantContext::class)->current();
+    $this->travel(364)->days();
+    Artisan::call('projektrack:automation:prune-approvals');
+    app(TenantContext::class)->set($tenant);
+    expect(Question::query()->count())->toBe(1);
+    // One that would live longer than what it leads to.
+    SharedLink::query()->where('target_type', 'automation_question')->update(['expires_at' => now()->addDays(30)]);
+    $this->travel(2)->days();
+    Artisan::call('projektrack:automation:prune-approvals');
+    app(TenantContext::class)->set($tenant);
+    $link = SharedLink::query()->where('target_type', 'automation_question')->sole();
+    expect(Question::query()->count())->toBe(0)->and($link->revoked_at)->not->toBeNull()->and($link->recipient)->toBeNull()
+        ->and(AuditEntry::query()->where('action', 'automation_pro.customer_approved')->count())->toBe(1);
+});
+
+it('takes no answer of a contact whose access to the portal ended, in the portal or by the link', function (string $how) {
+    custRule(custStep());
+    deskAsk($this->lena);
+    $url = custMails()[0]['url'];
+    $question = Question::query()->sole();
+    $how === 'closed' ? app(PortalAccounts::class)->close(deskTie($this->lena), null, $this->amra) : event(new PersonLeft($this->lena, $this->amra));
+    expect($question->refresh()->ended_at)->not->toBeNull()->and(Approval::query()->sole()->status)->toBe('stopped');
+    Notification::assertSentTo($this->amra, RuleNotice::class);
+    custSays($url, 'approve')->assertNotFound();
+    custGuest();
+    $this->actingAs($this->lena->fresh())->post("/portal/questions/{$question->id}", ['approved' => true, 'seen' => $question->shown_hash]);
+    expect($question->refresh()->approved)->toBeNull()->and(IssueComment::query()->pluck('body')->all())->not->toContain('Yes');
+    // Nor is such a contact asked again.
+    custRule(custStep(['contacts' => $this->lena->email]));
+    $type = array_find(app(IssueTypes::class)->all(), fn ($t) => $t->standard === 'task')->id;
+    app(Issues::class)->create($this->project->id, ['title' => 'Another', 'issue_type_id' => $type], [], $this->amra);
+    expect(custMails())->toHaveCount(1)->and(Question::query()->count())->toBe(1);
+})->with(['closed', 'deactivated']);
+
+it('tells other rules what the approval was about, also after a customer answered', function () {
+    custRule(custStep());
+    deskAsk($this->lena);
+    $issue = (string) ServiceRequest::query()->sole()->issue_id;
+    expect(Approval::query()->sole()->about)->toBe("work.created {$issue}");
+    $heard = [];
+    Event::listen(Happened::class, function (Happened $h) use (&$heard): void {
+        $h->trigger === 'automation_pro.approval' && $heard[] = $h;
+    });
+    custSays(custMails()[0]['url'], 'approve')->assertSessionHasNoErrors();
+    expect($heard)->toHaveCount(1)->and($heard[0]->about)->toBe(['trigger' => 'work.created', 'item' => $issue, 'words' => ['approval.subject']]);
 });
 
 it('knows nothing of a question of another company (AUT-14)', function () {

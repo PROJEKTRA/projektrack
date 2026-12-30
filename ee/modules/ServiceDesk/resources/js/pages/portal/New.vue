@@ -22,6 +22,13 @@ const props = defineProps<{
     kinds: FormKind[];
     companies: { id: string; name: string }[];
     filesLimit: number;
+    /** The closed request it is about (S-1996). */
+    about: {
+        number: number;
+        label: string;
+        subject: string;
+        company_id: string;
+    } | null;
 }>();
 
 // One kind is no choice.
@@ -29,7 +36,10 @@ const chosen = ref<FormKind | null>(
     props.kinds.length === 1 ? props.kinds[0] : null,
 );
 const form = useForm({
-    company_id: props.companies.length === 1 ? props.companies[0].id : '',
+    company_id:
+        props.about?.company_id ??
+        (props.companies.length === 1 ? props.companies[0].id : ''),
+    about: props.about?.number ?? null,
     request_type_id: null as string | null,
     subject: '',
     body: '',
@@ -57,6 +67,11 @@ function send(): void {
     <h1 class="text-xl font-semibold">
         {{ $t('servicedesk:portal.nav.new') }}
     </h1>
+    <p v-if="about" class="text-sm" data-test="about">
+        {{ $t('servicedesk:portal.about', { number: about.label }) }}
+        <bdi>{{ about.subject }}</bdi>
+    </p>
+    <InputError :message="errors.about" />
     <p v-if="companies.length === 0">
         {{ $t('servicedesk:portal.no_company') }}
     </p>

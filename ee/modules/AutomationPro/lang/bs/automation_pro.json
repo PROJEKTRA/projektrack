@@ -230,7 +230,7 @@
     "errors.many_contacts": "U jednom koraku može se pitati najviše {limit} kontakata.",
     "errors.not_contact": "Nije kontakt ovog klijenta ili je adresa iz vaše firme: {addresses}. Ništa nije poslano.",
     "errors.unread_customer": "Pitanje klijentu sadrži riječi koje je napisao AI. Ispred njega stavite korak u kojem ih osobe iz firme pročitaju i odobre.",
-    "stopped.contact": "Odobrenje \"{subject}\" je zaustavljeno: kontakt klijenta više ne postoji ili ima drugu adresu, pa niko više ne može odgovoriti.",
+    "stopped.contact": "Odobrenje \"{subject}\" je zaustavljeno: kontakt klijenta više ne postoji, ima drugu adresu ili više nema pristup portalu, pa niko ne može odgovoriti.",
     "stopped.ai": "Odobrenje \"{subject}\" je zaustavljeno: pitanje klijentu sada sadrži riječi koje je napisao AI, a niko iz firme ih nije pročitao.",
     "customer.title": "Pitanje za vas",
     "customer.until": "Molimo odgovorite do {time}. Bez odgovora se računa kao ne.",
@@ -249,5 +249,6 @@
     "customer.mail.subject": "{seller} traži vaš odgovor",
     "customer.mail.hello": "Poštovani,",
     "customer.mail.open": "Pročitaj i odgovori",
-    "customer.mail.hint": "Otvaranje linka ne odlučuje ništa. Ne prosljeđujte ga: odgovoriti može svako ko ga ima."
+    "customer.mail.hint": "Otvaranje linka ne odlučuje ništa. Ne prosljeđujte ga: odgovoriti može svako ko ga ima.",
+    "errors.access_ended": "Pristup ovog kontakta portalu je ukinut, pa se tu više niko ne pita: {addresses}. Ništa nije poslano."
 }

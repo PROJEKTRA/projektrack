@@ -133,7 +133,7 @@ Vrstu odsustva vide samo vi i ovlaštene osobe. Ostali u kalendaru tima vide sam
 
 Ako zamjenjujete nekoga ko odobrava, a vaša firma dopušta zamjenicima da odobravaju vrijeme i troškove, stranica **Odsustva** kaže za koga i do kada. Stranice za odobravanje vremena i troškova tada prikazuju i ono što čeka tu osobu, s njenim imenom. Ako se sami vratite ranije, uz svoje odsustvo izaberite **Završi zamjenu**. **Odobrenja** tada prikazuju i ono što pravila pitaju tu osobu, s njenim imenom iznad, a vaš odgovor ostaje zapisan kao vaš za nju. Ne možete odgovoriti o vlastitom zahtjevu, za pravilo koje ste sami napisali, ni tamo gdje ste već sami odgovorili.
 
-**Tim** prikazuje kalendar tima. Izaberite **Jedan mjesec**, **Tri mjeseca** ili **Godina**, a pod **Osobe** projekat, da vidite samo njegove članove, ili **Odjel** ako ih firma ima. Red **Na poslu** za svaki dan kaže koliko prikazanih osoba radi; pola dana se računa kao pola. U prikazu godine svaka osoba ima jedan red s danima odsustva po mjesecima, a **Najmanje u danu** pokazuje dan kada nedostaje najviše osoba; rad na daljinu, putovanja i obuke nisu dani odsustva; kliknite na mjesec da ga otvorite.
+**Tim** prikazuje kalendar tima. Izaberite **Jedan mjesec**, **Tri mjeseca** ili **Godina**, a pod **Osobe** projekat, da vidite samo njegove članove, ili **Odjel** ako ih firma ima. Red **Na poslu** za svaki dan kaže koliko prikazanih osoba radi; pola dana se računa kao pola. U prikazu godine svaka osoba ima jedan red s danima odsustva po mjesecima, a **Najmanje u danu** pokazuje dan kada nedostaje najviše osoba; rad na daljinu, putovanja i obuke nisu dani odsustva; kliknite na mjesec da ga otvorite. Ispod vašeg imena, i ispod onih čije razloge smijete vidjeti, stoje sati koji ostaju za rad; zvjezdica znači da radno vrijeme nije uneseno i da se pretpostavlja 8 sati od ponedjeljka do petka. Kad je izabran projekat, svako se računa u danima kada je bio u njemu, i ko ga je u međuvremenu napustio.
 
 **Radni sati (plan)** prikazuje dogovorene sate, knjižene sate i prekovremene sate do jučer. Da iskoristite prekovremene sate, zatražite odsustvo vrste **Slobodno za prekovremene sate**.
 
@@ -177,19 +177,33 @@ Dobijate obavijesti o zadacima na kojima radite, koje ste kreirali ili komentari
 
 Ako vaša firma knjiži vrijeme, zadatak ima dio **Vrijeme**: unesite dan i sate i kliknite **Knjiži vrijeme**. Ako u projektu imate više radnih uloga, izaberite jednu pod **Radna uloga**; uobičajena je već izabrana. Vrijeme ide u vašu evidenciju, na radni paket zadatka. Tamo ga predajete s ostatkom sedmice. **Ukloni** ga vraća dok nije predato. Tada i naziv zadatka nestaje iz teksta u vašoj evidenciji, osim ako tamo još stoji drugo vrijeme istog zadatka. Ono što ste sami napisali ostaje.
 
-<!-- help: ServiceDesk::Requests ServiceDesk::Request -->
+<!-- help: ServiceDesk::Requests ServiceDesk::Request ServiceDesk::Enter -->
 ## Odgovorite na zahtjeve klijenata
 
-Ako je modul **Servisni centar** uključen i smijete ga vidjeti, **Servisni centar** prikazuje zahtjeve klijenata u vašim projektima.
+Ako je modul **Servisni centar** uključen i smijete ga vidjeti, **Servisni centar** prikazuje zahtjeve klijenata u vašim projektima, svrstane u redove.
 
-1. Otvorite zahtjev. To je zadatak kao i svaki drugi: preuzmite ga, promijenite status, knjižite vrijeme.
+- **Novi** su zahtjevi koje još niko nema, prvo najstariji. **Moji** su oni koje imate vi, a u **Čekaju klijenta** sljedeća riječ pripada klijentu. Broj govori koliko ih je u kojem redu.
+- **Preuzmi** vas postavlja za izvršioca. Ako dvoje izabere isti zahtjev, jedan ga dobija, a drugi čita ko ga ima.
+- Otvorite zahtjev iz reda i nastavite sa **Sljedeći zahtjev**, bez povratka na listu. Kada ga preuzmete, izlazi iz reda **Novi**, a put se nastavlja od tog mjesta.
+- **Novi zahtjev**: unesite zahtjev dok je klijent na telefonu. Izaberite klijenta i kontakt, napišite šta je rekao i odredite vrijeme poziva: zahtjev se računa od tada. Ako osoba koja zove nije kontakt, upišite njeno ime, a kontakt dodajte kasnije na stranici zahtjeva. Klijent ga čita na portalu uz napomenu **unio tim**.
+
+1. Otvorite zahtjev. Gore stoje koraci njegovog zadatka, na primjer prelazak u sljedeći status. Sve ostalo je na stranici zadatka: **Otvori zadatak**.
 2. Dio **Zahtjev klijenta** pokazuje ko pita, odgovore iz obrasca i sve poruke.
 3. **Odgovor klijentu** klijent čita u portalu i e-mailom. Ne može se mijenjati ni povući; ispravku napišite kao novi odgovor. Označite **Čekamo odgovor klijenta** kada ste nešto pitali.
-4. Komentar zadatka je interna bilješka. Klijent je nikad ne vidi.
+4. **Interna bilješka** je komentar zadatka. Klijent je nikad ne vidi.
+5. **Vrijeme**: upišite minute, na primjer 45, i **Knjiži vrijeme**. Idu u vaše radno vrijeme, na radni paket zahtjeva, a odatle u servisni izvještaj i u fakturu, jednom. Izvještaj navodi "R-1042: Printer ne štampa" ili vašu napomenu umjesto teme. Za zahtjev koji je samo za onoga ko ga je poslao navodi samo broj. Dok zahtjev nema projekat, izaberite ga također ovdje: vaše minute ostaju. Klijent na portalu ne vidi vrijeme.
 
 Ako je neko drugi odgovorio dok ste pisali, prvo vidite taj odgovor, a zatim ponovo šaljete svoj. Datoteka klijenta ide među datoteke zadatka s **Dodaj uz zadatak**; datoteke zadatka nikad same ne idu klijentu.
 
-**Čeka projekat** prikazuje zahtjeve klijenata bez projekta. Otvorite zahtjev, izaberite projekat i radni paket, pa **Svrstaj u projekat**. **Historija** pokazuje ko je šta i kada uradio.
+**Pretraga** pronalazi zahtjev po broju, klijentu, osobi koja ga je poslala ili riječi u temi, porukama i internim bilješkama; isto radi i pretraga programa, gdje R-1042 vodi pravo na njega. Dodatni filteri sužavaju listu, na primjer na jednog klijenta i **Stariji od** 7 dana. Sačuvajte takvu listu pod nazivom i stavite je na početnu stranicu. Izvoz upisuje u datoteku ono što je prikazano.
+
+**Preostalo vrijeme**: ako je vaša firma odredila vrijeme servisa, zahtjev pokazuje koliko je vremena ostalo za prvi odgovor i za rješenje, a lista ima kolonu **Sljedeći rok**. Na vrhu je ono čiji je rok najbliži. Računaju se samo sati rada servisa. Prva poruka klijentu završava vrijeme za prvi odgovor; interna bilješka ne. Dok zahtjev čeka klijenta, vrijeme miruje, a nastavlja se kada klijent odgovori. Dobijete jednu obavijest prije isteka i jednu kada vrijeme istekne. Probijen rok ostaje probijen, i kada zahtjev riješite kasnije. Ako se promijeni prioritet, vrijedi novi rok, umanjen za dosad iskorištene minute. Klijenti ništa od ovoga ne vide.
+
+**Klijent se izjasni**: klijent u portalu može izabrati **Riješeno je**. Zahtjev se zatvara, a vi dobijete obavijest. Ako tok rada prije zatvaranja nešto traži, npr. komentar, zahtjev ostaje kod vas uz napomenu **Klijent: riješeno**, a vrijeme miruje dok ne zatvorite zadatak. S **Nije riješeno** klijent ponovo otvara zatvoren zahtjev: opet je kod vas, a vrijeme nastavlja gdje je stalo. Kada to više nije moguće, klijent šalje novi zahtjev koji navodi stari. Poruka poslije zatvaranja se čuva, a zahtjev ostaje zatvoren; ako još ima posla, ponovo otvorite zadatak.
+
+**Za svrstavanje** prikazuje zahtjeve klijenata bez projekta. Otvorite zahtjev, izaberite projekat i radni paket, pa **Svrstaj u projekat**. **Historija** pokazuje ko je šta i kada uradio.
+
+Tipke: **/** vodi u pretragu. **j** i **k** vode na sljedeći i prethodni zahtjev, u listi i na samom zahtjevu. **t** ga preuzima, **r** odgovara klijentu, **m** piše internu bilješku, **b** knjiži vrijeme, **o** otvara zadatak. **?** prikazuje sve tipke.
 
 <!-- help: Work::Tasks -->
 ## Pronađite zadatke
@@ -214,6 +228,20 @@ Tipke: **/** vodi na pretragu, **c** pravi zadatak, **j** i **k** idu kroz listu
 ## Pogledajte svoj mjesec
 
 Otvorite **Radno vrijeme** > **Kalendar**. Svaki dan pokazuje svoje sate i unose, a svaki red zbir sedmice. Kliknite na dan da ga izmijenite. **Pošalji mjesec** odjednom šalje na odobrenje sve unose tog mjeseca.
+
+<!-- help: Timesheets::Utilization -->
+## Pogledajte svoju iskorištenost
+
+Otvorite **Radno vrijeme** > **Iskorištenost** i izaberite mjesec, kvartal ili svoje dane. **Raspoloživi sati** su vaši radni sati bez praznika, dana firme i odobrenih odsustava. **Udio unesenog** pokazuje koliko ste od njih unijeli, a **Iskorištenost** koliko je od njih otišlo za klijente. Sati se računaju kako ste ih radili, a ne kako ih faktura zaokružuje, a ispravka se računa u sedmici rada.
+
+Gdje nije bilo raspoloživih sati, stranica kaže **nije poznato**, a ne 0 posto. Više od 100 posto znači da ste radili duže od svog radnog vremena. Ako stranica kaže da je uzeto 8 sati od ponedjeljka do petka, za vas nije uneseno radno vrijeme: obratite se osobi koja vodi odsustva. U mjesecu koji još traje računaju se samo dani do danas. Može li ovu stranicu o vama otvoriti još neko, piše pod **Ko vidi podatke o osobama**; na početku ne može niko.
+
+<!-- help: Timesheets::Privacy -->
+## Pogledajte ko vidi podatke o vama
+
+Otvorite **Radno vrijeme** > **Iskorištenost** > **Ko vidi podatke o osobama**. Stranica jednostavnim riječima kaže šta vaša firma pokazuje o radu osoba. Na početku svako vidi samo svoju iskorištenost. Firma može uključiti iskorištenost timova: cijeli procenti za završene mjesece, bez imena, i samo gdje osim osobe koja gleda sate imaju najmanje 3 osobe. Može uključiti i pojedinačne osobe. Kada se to promijeni ili kada je dovoljno manje osoba, svi dobijaju obavještenje.
+
+Ako vaša firma pokazuje pojedinačne osobe, na vašoj stranici iskorištenosti piše ko je u posljednjoj godini gledao vašu, koliko dana i kada posljednji put. Na stranici piše i šta ostaje moguće: gdje na projektu radite samo vi, sati projekta su vaši sati.
 
 <!-- help: Timesheets::Offline -->
 ## Knjižite bez mreže

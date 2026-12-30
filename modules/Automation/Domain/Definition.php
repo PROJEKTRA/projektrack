@@ -11,6 +11,7 @@ use App\Authorization\Permissions;
 use App\Authorization\UserType;
 use App\Automation\Automations;
 use App\Automation\AutomationSource;
+use App\Automation\Happened;
 use App\Models\User;
 use Brick\Math\BigDecimal;
 use Illuminate\Validation\ValidationException;
@@ -76,6 +77,29 @@ final class Definition
     public function sees(array $trigger, User $user, ?string $projectId): bool
     {
         return array_all([$trigger['permission'], ...($trigger['also'] ?? [])], fn (string $right): bool => ($right === 'automation.manage' && $user->user_type === UserType::Service) || $this->permissions->allows($user, $right, $projectId));
+    }
+
+    /**
+     * Whether a person may read what a rule wrote about something. A clock or a hook tells nothing of a record; the
+     * right it asks for is the one to make rules.
+     */
+    public function shows(string $trigger, ?string $itemId, User $user, ?string $projectId): bool
+    {
+        $about = $this->trigger($trigger);
+        if ($about === null || ($about['permission'] !== 'automation.manage' && ! $this->sees($about, $user, $projectId))) {
+            return false;
+        }
+
+        return $about['items'] === null || $itemId === null || $this->automations->source($about['items'])?->item($itemId, $user) !== null;
+    }
+
+    /** What happened as a person may know it: without words that tell of what another rule started on, where that is not theirs to see. */
+    public function told(Happened $happened, User $user): Happened
+    {
+        $about = $happened->about;
+
+        return $about === null || $this->shows($about['trigger'], $about['item'], $user, $happened->projectId) ? $happened
+            : $happened->saying([...$happened->values, ...array_fill_keys($about['words'], '')]);
     }
 
     /**

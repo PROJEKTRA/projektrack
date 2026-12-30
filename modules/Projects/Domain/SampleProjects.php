@@ -61,7 +61,7 @@ final class SampleProjects implements SampleSource
             $project = $this->projects->create([
                 'name' => Samples::mark(__("projects:samples.{$key}", [], $locale), $locale), 'company_id' => $ids['companies'][$i] ?? null, 'billing_model' => 'time_and_material',
                 'start_date' => $monday->addWeeks($i)->toDateString(), 'end_date' => $monday->addWeeks($i + 6)->subDays(3)->toDateString(), 'currency' => $this->tenant->current()->base_currency,
-            ], $actor, $lead->id);
+            ], $actor, $lead->id, sample: true);
             $made['projects'][$project->id] = $project->name;
             foreach (self::PROJECTS[$key] as $n => $package) {
                 $from = $monday->addWeeks($i + 2 * $n);

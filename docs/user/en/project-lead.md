@@ -91,6 +91,20 @@ Such a report holds only projects in which you may make reports. If others have 
 1. Open **Projects** and look at **Health**: **Good**, **Budget nearly used** or **Over budget**.
 2. Open a project to see the booked hours per work package.
 
+The box **Plan and actual** at the top of the project adds up its work packages: approved hours of the planned ones, percent complete, and what you may see of cost, income and margin. A work package shows **Against the plan** once it is done or above its plan, for example +4:00 h (+10%); before that it shows what is left. The hour budget of the project counts booked hours, that of a contract approved ones.
+
+<!-- help: Controlling::EarnedValue -->
+## See what a project will cost in the end
+
+This is part of the Business edition; the module **Controlling** has to be switched on.
+
+1. Give each work package planned hours, a planned cost, a start and an end, and keep **percent complete** up to date. Planned cost holds time, purchases and expenses that nobody passes on, because the cost so far holds all three.
+2. Open the project and choose **Earned value and forecast**.
+3. **Earned value** is the planned cost times percent complete. A **cost index** below 1 means the work done has cost more than planned, a **time index** below 1 that less is done than planned by today.
+4. **Cost at completion** says what the project costs when it goes on like this. Without the right to see cost you see the same in hours.
+
+Work packages without a plan stand apart and are named, and so is what is missing when a figure is not known. Only approved time counts, so with many hours still open the cost looks better than it is. A work package closed below 100 percent keeps its percent: enter 100 percent when it is done.
+
 <!-- help: Projects::Portfolio -->
 ## See all projects in the portfolio
 
@@ -200,20 +214,140 @@ Projects start rules when they are created, put on hold, taken up again or close
 
 Rules also start when an invoice draft is made or an invoice is cancelled, when an absence is refused or cancelled, and when time is approved or sent back. The kind of an absence and the reason for a no are never told. Time that is decided on together counts as one event for each person, with all of its hours.
 
-Three conditions can be asked of every rule: **When it happened** (days, hours, public holidays), **Role of who did it**, and **Contract of the project**. The time and the holidays of the company count, and what matters is when it happened, not when the rule runs. For the night, choose **is outside** the hours of the day.
+Three conditions can be asked of every rule: **When it happened** (days, hours, public holidays), **Role of who did it**, and **Contract of the project**. The time and the holidays of the company count, and what matters is when it happened, not when the rule runs. A trial and the log say only whether the role is one of those you chose, not which role a colleague has. For the night, choose **is outside** the hours of the day.
 
-**What rules did**, a button on the page of the rules, shows the runs of all rules whose log you may read, newest first. Filter by result, days, rule or record, for example `PORT-12`. The history of a task links to the run that changed it. Where a step was about something you may not see, or that is gone, the page says only that a step ran. Runs are kept for 90 days, skipped ones for 7. Runs from before the update are not found by record.
+**What rules did**, a button on the page of the rules, shows the runs of all rules whose log you may read, newest first. Filter by result, days, rule or record, for example `PORT-12`. The history of a task links to the run that changed it. Where a step was about something you may not see, or that is gone, the page says only that a step ran. A run shows as the rule was then: runs from the time when a rule belonged to another project, or asked something you may not know, are left out. Runs are kept for 90 days, skipped ones for 7. Runs from before the update are not found by record.
 
 Rules that start "By hand" appear as a button in the task.
 
 **Advanced automation** (Business) adds rules on a schedule, if/else, waits, approvals, e-mails and other systems. On the page of a new rule, start from a template: it fills in the rule, you choose the person or project that is missing. The steps **Send an e-mail** and **Send to another system** need a right of their own. If they are not offered to you, ask your administrator.
 
-With **Advanced automation**, the step **Keep a value for later steps** holds a short text for the steps after it, also over a wait: give it a name, for example `order`, and write `{{kept.order}}` where you need it. The log says only that something was kept, not what. A value with words of AI in it goes out of the company only after somebody approved exactly these words. An answer to an approval can start a rule of its own: approved, refused or not answered in time. The rule learns the subject and the outcome, never the comment.
+With **Advanced automation**, the step **Keep a value for later steps** holds a short text for the steps after it, also over a wait: give it a name, for example `order`, and write `{{kept.order}}` where you need it. The log says only that something was kept, not what. A value with words of AI in it goes out of the company only after somebody approved exactly these words. An answer to an approval can start a rule of its own: approved, refused or not answered in time. The rule learns the subject and the outcome, never the comment, and the subject only when its owner may see what the first rule was about.
 
 With **Advanced automation** and the module Quotes, the step **Draft a quote** makes a draft for a customer with one line: text, quantity and price. It takes the tax and the texts of the company like a quote you start yourself. The owner of the rule must be allowed to create quotes. Nothing is sent: a person opens the draft, checks it and sends it.
 
-If a rule asks you for an approval, you get a notice and see it on the dashboard. Open **Approvals**, then approve, or refuse with a reason. The page shows everybody who is asked the texts that go out after a yes, with receivers and prices; they are sent as they stand there, also when somebody changes the task in the meantime. An approval is not a check by a second person: the owner of the rule can be asked too, but not about an answer of AI where somebody else is asked as well. No answer in time counts as no.
-
+If a rule asks you for an approval, you get a notice and see it on the dashboard. Open **Approvals**, then approve, or refuse with a reason. The page shows everybody who is asked the texts that go out after a yes, with receivers and prices; they are sent as they stand there, also when somebody changes the task in the meantime. An approval is not a check by a second person: the owner of the rule can be asked too, but not about an answer of AI where somebody else is asked as well. No answer in time counts as no. A question goes away a year after the answer; the audit log keeps what was decided. 
 An approval can ask in up to five steps, one after the other: in the step **Ask for an approval** choose **Add another** under the further steps, and give each its people and its days. In one step, one yes is enough or everybody has to agree. Nobody is asked before it is their turn; a no ends everything. **Show all steps** shows who said what and who comes after. When something that would be sent is changed in the meantime, an approval in several steps begins anew with the first, and those already asked read why. Whoever set the rule off is not asked about their own request; when a step names nobody else, the rule stops. The task itself shows only **Waiting for approval**, without names.
 
-A step can also ask the customer: under **Who is asked** choose **Contacts of the customer** and write the question exactly as they will read it. Without an address it goes to who sent the request; other addresses must be contacts of the customer of the project or the request. Each contact gets an e-mail with a link of their own, and who has an account of the customer portal finds the question on the first page there too. They see only this text, not the other steps, names or notes. Opening the link decides nothing. Behind it they enter their name and choose **Yes**, or **No** with a reason; the page says that it cannot check who they are. The answer is kept with name, time and exactly the text that was shown, and never changes. When the text is changed before the answer, the customer is asked anew. When the contact is removed or gets another address, the link ends and the owner of the rule is told. Asking a customer needs the same right as sending an e-mail, and words written by AI reach the customer only after people of the company approved them in a step before.
+A step can also ask the customer: under **Who is asked** choose **Contacts of the customer** and write the question exactly as they will read it. Without an address it goes to who sent the request; other addresses must be contacts of the customer of the project or the request. Each contact gets an e-mail with a link of their own, and who has an account of the customer portal finds the question on the first page there too. They see only this text, not the other steps, names or notes. Opening the link decides nothing. Behind it they enter their name and choose **Yes**, or **No** with a reason; the page says that it cannot check who they are. The answer is kept with name, time and exactly the text that was shown, and never changes. After a year the approval is deleted with it; the audit log keeps the decision. When the data of the contact is removed, name, address and comment go and the decision stays. When the text is changed before the answer, the customer is asked anew. When the contact is removed, gets another address or loses the access to the portal, the link ends and the owner of the rule is told. Asking a customer needs the same right as sending an e-mail, and words written by AI reach the customer only after people of the company approved them in a step before.
+
+<!-- help: Product::Products Product::Product -->
+## Plan a product over several projects
+
+A **product** (Business edition) gathers the projects of all teams that build it. Open **Products**.
+
+1. Choose **Create product**. Give it a name, a short key for lists, the person who is responsible, and its projects. You are proposed as responsible.
+2. A project works for one product. If it already works for another, the page names that product.
+3. **Choose projects** on the page of the product changes them later. Projects you may not open are not named; they stay in the product when you save.
+4. **Close product** keeps everything readable and lets nobody change it. The projects and tasks go on as they are. **Open again** takes it back.
+
+Everybody with the right "View products" sees every product. Of its projects each person reads only those they may open.
+
+**What a product counts in**: under **Edit product** choose points, sizes XS to XL, hours or the number of tasks. All sums of the product use it. A change changes no task, and points never become hours. The company sets how many points a size counts, under Settings. Where a product counts in sizes, its tasks have a field **Size**. A sum says from how many tasks it comes; **Show those without an estimate** lists the others.
+
+<!-- help: Product::Goals -->
+## Write goals and see progress nobody types
+
+Open a product, then **Goals**. A goal says what the product is to reach.
+
+1. Choose **Write a goal**: title, why, period and the person who is responsible. A goal can stand below another one; there are two levels.
+2. In an initiative choose the **Goal** it serves.
+3. The progress is the work done of all work of these initiatives, and of the goals below. Nobody types it. "No work yet" means that there is nothing to count, not 0 percent. Dropped initiatives do not count.
+4. **Close goal** says how it ended: reached, not reached or dropped, with one sentence why. The progress of that day is kept, and later changes to tasks do not change it. **Open again** counts anew.
+
+<!-- help: Product::Initiatives Product::Initiative -->
+## Gather epics of several teams under an initiative
+
+An **epic** holds tasks of one project. An **initiative** is a large plan with epics and single tasks of several projects. Open a product, then **Initiatives**.
+
+1. Choose **Create initiative** and give it a title, start, end and the person who is responsible.
+2. Choose **Add epics and tasks**. An epic counts with all its tasks, so a task of it cannot be added a second time.
+3. A task or epic is in one initiative at most. If it is in another one already, you are asked whether to move it.
+4. The page shows how much of the work is done, and beside the planned days the first and the last day of the tasks. It says when the work goes on after the planned end.
+5. A deleted initiative can be brought back for 90 days. Its epics and tasks stay in any case.
+
+The page of an epic or a task shows the initiative it belongs to.
+
+<!-- help: Product::Roadmap -->
+## Show the plan as a roadmap
+
+Open a product, then **Roadmap**. The page **Products** has the roadmap of all products.
+
+1. **Line of time** shows initiatives as bars and releases as marks, by month or by quarter. Move or stretch a bar with the mouse. With the keyboard: put the focus on a bar, press an arrow key to move it by a month (with Shift only its end), then Enter to keep it or Escape to take it back. **Change days** opens the same as a form.
+2. Initiatives without days stand in the list **Without days**. **Set days** puts them on the line of time.
+3. **Now, next, later** shows a direction without promising days. Move a card with the mouse, with a finger, or with **Move**. Choose lanes by goal, product, team or person. An initiative of two teams stands in both lanes and counts once in the number above.
+4. The column is set by hand. When the days say something else, the card says so, and nothing is moved by itself.
+5. Filters and the look of the page can be kept under **Saved views**, for you or for all.
+
+<!-- help: Product::RoadmapShares -->
+## Share the roadmap with a customer
+
+Open the roadmap and press **Share**. The button is there only for people who may share roadmaps.
+
+1. Tick the entries that may be shown outside. At first none is. The mark counts at once, also for links that are out already.
+2. Choose what is shown besides the title: dates by quarter or by day, state, product, goal. At first nothing of it is on.
+3. The preview is the page of the customer, word for word. It never says that there are other entries.
+4. Enter who it is for, how many days the link holds and, if you want, a password. **Make link** shows the address once: copy it and send it.
+
+Below you see every link with its last visit and can withdraw it. A link also ends when the account of the person who made it is closed.
+
+<!-- help: Product::Backlog Product::Order -->
+## Order one backlog over all projects of a product
+
+Open a product, then **Backlog**. It shows the open tasks of all its projects in one order.
+
+1. Drag a task to another place, or choose **Move**: one place up or down, to the top, to the end, or to a place by number. The order inside each project stays as it is.
+2. Say how far a task is refined: **New**, **In discussion** or **Ready**. Under **Edit product** you choose what a task needs before it is ready: a description, a checklist with acceptance criteria, an estimate. Without it the task stays as it was, and the page says what is missing.
+3. Filter by project and by state to see what is ready to begin.
+4. Who may order the tasks of a project can take over the order of the product, here under **Order in the projects** or in the backlog of the project. You see the old and the new places first. On the same day it can be undone.
+
+Tasks of projects you cannot open are not shown.
+
+<!-- help: Product::Releases Product::Release -->
+## Plan a release and put tasks into it
+
+Open a product, then **Releases**.
+
+1. Choose **Plan a release**. Give the name, the version, the start and the planned day.
+2. On the page of the release choose **Add tasks**. Find tasks and epics by key or by words of the title. An epic brings all its tasks that have no release of their own.
+3. You can also set **Release** in a task, or for many tasks at once in the task list. A task is in one release at most.
+4. To take tasks out, tick them and choose **Take out of the release**.
+5. **Drop release** asks where the open tasks go: to another release or to the backlog. What is done stays, and no task is deleted.
+
+Whoever may change a task may put it into a release. Its dates are changed only by those who may manage products. Every change stands in the history of the task and of the release. A project leaves a product only when none of its tasks is in an open release or an initiative.
+
+The figures count tasks of the projects you may open. If your company shows whole figures, the page says when work in other projects is counted too.
+
+**The release is out**: choose **Release**, enter the real day (today or earlier) and say where the open tasks go. The page keeps how much was done of all that was planned, and how many days it was later or earlier. Later changes to tasks do not change that. By mistake? On the same day **Take back** opens the release again, with or without the tasks that were moved, as long as no notes are published.
+
+**Work day by day**: the page of a release shows all work and the work done for each day, so new work is seen and not only finished work. **What is left** turns the picture round, **Table** shows the numbers. After two weeks of finished work the page estimates an end from the pace of the last four weeks. When the release is out, the picture stays as it was that day.
+
+<!-- help: Product::Notes -->
+## Write the notes of a release
+
+Open a release, then **Notes**.
+
+1. **Make a draft** puts the titles of finished tasks into groups: new, better, repaired. Keys, names of people, open tasks and tasks with the label "internal" are not in it. The company can choose another label in Settings.
+2. Make the sentences good and **Save draft**. If you make a draft again later, your text stays and what is new stands beside it.
+3. Write the text for each language of the company. **Publish** names the ones that are missing; you can publish without them.
+4. A published version is kept as it is. A correction becomes version 2, and both can be read.
+
+Where AI is switched on, **Make sentences** proposes a text. It is used only when you take it, and nothing is published by itself. Who may only see the product reads published notes and no draft.
+
+<!-- help: Product::Ideas Product::Idea -->
+## Collect ideas and vote
+
+Open a product, then **Ideas**.
+
+1. **Suggest an idea** needs a title only. While you type, ideas that sound alike are shown: vote for one of them if it says the same.
+2. The button with the arrow is your vote. Press it again to take it back. Everybody has one vote, and whoever suggests an idea has voted for it.
+3. If a customer asked, name the customer and the contact. Nothing is sent to them. Who may not see customers reads only how many asked.
+4. Files such as a sketch can be added on the page of the idea.
+
+Whoever may decide about ideas sets the state: new, considered, planned, done or declined. Until then the author can change the text.
+
+**Answer an idea**: open it and press **Decide**. Choose the state and write the answer; an idea that is declined needs one. The window shows who hears of it: people of the company get a notice, and contacts who asked get a mail in the language of their customer. Untick a contact who should not get one. The mail holds the title, the state and the answer, nothing else.
+
+The **internal note** is a second field. Only those who decide about ideas read it, and it is in no mail. When an idea is done, the published notes of a release can be taken as the answer.
+
+**Make it work**: turns an idea into an epic, a task or an initiative. Title and text are taken over, and you can change them first. **Link work** points to a task that is there already. The idea and the work then show each other: the task says from which idea it is and how many votes that has, never which customer asked. The state of the idea changes only when you tick the box.

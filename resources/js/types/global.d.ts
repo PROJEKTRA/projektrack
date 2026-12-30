@@ -2,6 +2,7 @@
  * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+import type { OwnLinks } from '@/lib/legalLinks';
 import type { Directive } from 'vue';
 import type { FormatsMeta } from '@/i18n/formats';
 import type { StringsMeta, t } from '@/i18n/strings';
@@ -50,6 +51,8 @@ declare module '@inertiajs/core' {
                 logoLight: boolean;
                 licensorMark: boolean;
                 poweredBy: boolean;
+                /** Own addresses of the company (S-1884). */
+                links: OwnLinks;
             };
             [key: string]: unknown;
         };

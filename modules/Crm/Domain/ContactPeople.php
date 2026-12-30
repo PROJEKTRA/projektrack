@@ -9,6 +9,7 @@ namespace Modules\Crm\Domain;
 
 use App\Audit\AuditLog;
 use App\Privacy\ContactRecords;
+use App\Privacy\NamesContacts;
 use App\Privacy\OneAddress;
 use App\Privacy\WarnsOfRemoval;
 use App\Support\Lists;
@@ -16,7 +17,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Modules\Crm\Contracts\ContactsChanged;
 
 /** A person as contact of companies (S-1783). */
-final class ContactPeople implements ContactRecords, WarnsOfRemoval
+final class ContactPeople implements ContactRecords, NamesContacts, WarnsOfRemoval
 {
     public function area(): string
     {
@@ -38,14 +39,19 @@ final class ContactPeople implements ContactRecords, WarnsOfRemoval
         ])->all())];
     }
 
+    public function names(string $email): array
+    {
+        return array_values(OneAddress::rows(Contact::query(), 'email_normalized', $email)->map(fn (Contact $c): string => trim("{$c->first_name} {$c->last_name}"))->all());
+    }
+
     /** Clients that would be left without anybody who gets their invoices, and people who are a client themselves. */
     public function warnings(string $email): array
     {
         $contacts = OneAddress::rows(Contact::query(), 'email_normalized', $email);
         $gets = Lists::strings($contacts->where('invoice_recipient', true)->pluck('company_id'));
         $others = Lists::strings(Contact::query()->whereIn('company_id', $gets)->where('invoice_recipient', true)->whereKeyNot($contacts->modelKeys())->pluck('company_id'));
-        $alone = self::names(Company::query()->whereKey(array_diff($gets, $others)));
-        $private = self::names(Company::query()->whereKey(Lists::strings($contacts->pluck('company_id')))->whereHas('taxProfiles', fn (Builder $q) => $q->where('tax_status', 'private')));
+        $alone = self::companies(Company::query()->whereKey(array_diff($gets, $others)));
+        $private = self::companies(Company::query()->whereKey(Lists::strings($contacts->pluck('company_id')))->whereHas('taxProfiles', fn (Builder $q) => $q->where('tax_status', 'private')));
 
         return [
             ...($alone === '' ? [] : [__('crm:contacts.only_recipient', ['companies' => $alone])]),
@@ -69,7 +75,7 @@ final class ContactPeople implements ContactRecords, WarnsOfRemoval
     }
 
     /** @param  Builder<Company>  $query */
-    private static function names(Builder $query): string
+    private static function companies(Builder $query): string
     {
         return implode(', ', Lists::strings($query->orderBy('name')->pluck('name')));
     }

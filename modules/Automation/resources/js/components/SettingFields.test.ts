@@ -210,3 +210,30 @@ describe('a list of entries in a step (S-1909)', () => {
         ).toContain('Missing');
     });
 });
+
+it('says where the title of a task goes into a text that it can hold words of a customer (S-1982)', () => {
+    const shown = (name: string) =>
+        mount(SettingFields, {
+            props: {
+                settings: [
+                    { key: 'name', label: 'n', kind: 'text', required: true },
+                ],
+                path: 'steps.0.settings',
+                errors: {},
+                trigger: {
+                    key: 'x',
+                    label: 'x',
+                    items: null,
+                    settings: [],
+                    fields: [],
+                    values: [],
+                    words: [],
+                },
+                actions: [],
+                modelValue: { name },
+            },
+            global: { mocks: { $t: (key: string) => key } },
+        }).text();
+    expect(shown('New: {{task.title}}')).toContain('automation:words_customer');
+    expect(shown('New: {{task.key}}')).not.toContain('words_customer');
+});

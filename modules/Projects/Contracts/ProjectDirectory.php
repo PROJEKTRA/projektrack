@@ -62,6 +62,14 @@ interface ProjectDirectory
     public function retainers(?array $ids = null): array;
 
     /**
+     * Contracts of every type, by number: with ids those, whatever their status (S-1899).
+     *
+     * @param  list<string>|null  $ids
+     * @return array<string, array{id: string, number: string, company_id: string, active: bool, start_date: string|null, end_date: string|null}> by id
+     */
+    public function contracts(?array $ids = null): array;
+
+    /**
      * What a service report of a project can be made for (S-0953): its work packages
      * in the order of the tree, its contracts and everyone who was ever a member.
      *

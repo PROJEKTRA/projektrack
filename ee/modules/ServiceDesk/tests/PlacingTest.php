@@ -15,6 +15,8 @@ use Modules\ServiceDesk\Domain\ServicePlace;
 use Modules\ServiceDesk\Domain\ServiceRequest;
 use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\Timesheets;
+use Modules\Work\Domain\CustomField;
+use Modules\Work\Domain\CustomFieldValue;
 use Modules\Work\Domain\Issue;
 
 require_once __DIR__.'/desk.php';
@@ -56,9 +58,9 @@ it('keeps a request without a project until a person places it, and remembers th
     $request = deskAsk($this->lena);
     expect($request->issue_id)->toBeNull()->and($request->number)->toBe(1001)->and($request->public_status)->toBe('received');
 
-    $this->actingAs($this->selma)->get('/service-desk')->assertInertia(fn (AssertableInertia $p) => $p->component('ServiceDesk::Requests', false)->where('unplaced.0.id', $request->id));
+    $this->actingAs($this->selma)->get('/service-desk?queue=unplaced')->assertInertia(fn (AssertableInertia $p) => $p->component('ServiceDesk::Requests', false)->where('requests.rows.0.id', $request->id));
     $this->get("/service-desk/requests/{$request->id}")->assertInertia(fn (AssertableInertia $p) => $p->has('projects', 1)->where('projects.0.id', $this->project->id));
-    $this->post("/service-desk/requests/{$request->id}/place", ['project_id' => $this->project->id, 'work_package_id' => $this->package->id, 'remember' => true])->assertSessionHasNoErrors();
+    $this->post("/service-desk/requests/{$request->id}/place", ['project_id' => $this->project->id, 'work_package_id' => $this->package->id, 'remember' => true])->assertSessionHasNoErrors()->assertRedirect('/tasks/'.$request->refresh()->issue_id);
     expect($request->refresh()->project_id)->toBe($this->project->id)
         ->and(deskAsk($this->lena, 'The next one')->project_id)->toBe($this->project->id);
 
@@ -108,7 +110,8 @@ it('keeps placing from who does not see the project or only reads', function () 
     $this->post("/service-desk/requests/{$request->id}/place", ['project_id' => $this->project->id])->assertSessionHasErrors('project_id');
 
     $mia = deskOnly('Mia Reader', 'servicedesk.view_queues');
-    $this->actingAs($mia)->get('/service-desk')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('unplaced', null));
+    $this->actingAs($mia)->get('/service-desk?queue=open')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('requests.rows', [])->where('queues', fn ($queues): bool => ! collect($queues)->pluck('key')->contains('unplaced')));
+    $this->get('/service-desk?queue=unplaced')->assertForbidden();
     $this->get("/service-desk/requests/{$request->id}")->assertNotFound();
     $this->post("/service-desk/requests/{$request->id}/place", ['project_id' => $this->project->id])->assertForbidden();
     expect(ServiceRequest::query()->whereNotNull('issue_id')->exists())->toBeFalse();
@@ -132,4 +135,15 @@ it('gives the task of a request only the requester may see a title that tells no
     $request = deskAsk($this->lena, 'My contract ends', ['request_type_id' => $kind->id]);
 
     expect(Issue::query()->findOrFail($request->issue_id)->title)->toBe('Zahtjev R-1001')->and($request->subject)->toBe('My contract ends');
+});
+
+it('fills no own field of the task with an answer only the requester may see', function () {
+    deskPlace($this->demo, $this->project->id);
+    $this->actingAs($this->amra)->post('/tasks/fields', ['name' => 'Until', 'kind' => 'text', 'required' => false, 'active' => true])->assertSessionHasNoErrors();
+    $ask = [[...deskQuestion('text', 'Until when'), 'field_id' => CustomField::query()->sole()->id]];
+    foreach ([[true, 0], [false, 1]] as [$private, $filled]) {
+        $kind = deskKind($private ? 'Matters of staff' : 'Fault', $ask, ['only_requester' => $private]);
+        $request = deskAsk($this->lena, 'Until', ['request_type_id' => $kind->id, 'answers' => [$kind->questions[0]['id'] => 'End of March']]);
+        expect(CustomFieldValue::query()->where('issue_id', $request->issue_id)->count())->toBe($filled)->and($request->answers[0]['value'])->toBe('End of March');
+    }
 });

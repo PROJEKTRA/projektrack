@@ -38,6 +38,8 @@ type Person = {
     /** Of single days: not in the view of a year. */
     off?: Record<string, string> | [];
     absences?: Record<string, Absence[]> | [];
+    /** Minutes to work without and with absences (S-2034), of whom the viewer may know them. */
+    hours?: { full: number; free: number; assumed: boolean };
     /** Only in the view of a year: half days of each month, by what the viewer may know. */
     months?: {
         month: string;
@@ -191,6 +193,15 @@ const fewest = computed(() => {
 
     return days;
 });
+/** What is left of the hours to work, and whether they were set. */
+const hoursOf = (hours: NonNullable<Person['hours']>): string =>
+    [
+        t('absences:team.hours_of', {
+            free: hoursText(hours.free),
+            full: hoursText(hours.full),
+        }),
+        ...(hours.assumed ? [t('absences:team.hours_assumed')] : []),
+    ].join('. ');
 type MonthOf = NonNullable<Person['months']>[number];
 const sorts = (of: MonthOf['away']): [string, number][] =>
     Object.entries(of as Record<string, number>);
@@ -564,6 +575,20 @@ function cancel(): void {
                             :title="p.name"
                         >
                             <bdi>{{ p.name }}</bdi>
+                            <span
+                                v-if="p.hours"
+                                class="block truncate text-xs text-muted-foreground"
+                                :title="hoursOf(p.hours)"
+                                data-test="team-hours"
+                                ><span aria-hidden="true">{{
+                                    hoursText(p.hours.free)
+                                }}</span
+                                ><span v-if="p.hours.assumed" aria-hidden="true"
+                                    >*</span
+                                ><span class="sr-only">{{
+                                    hoursOf(p.hours)
+                                }}</span></span
+                            >
                         </th>
                         <td
                             v-for="day in days"
@@ -620,6 +645,13 @@ function cancel(): void {
                 </tbody>
             </table>
         </ScrollCue>
+        <p
+            v-if="people.some((p) => p.hours?.assumed)"
+            class="text-sm text-muted-foreground"
+            data-test="team-assumed"
+        >
+            * {{ $t('absences:team.hours_assumed') }}
+        </p>
         <section
             v-if="legend.length > 0 || holidays.length > 0"
             class="space-y-2 text-sm"

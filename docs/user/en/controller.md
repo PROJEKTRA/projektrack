@@ -252,7 +252,8 @@ Fee and interest are asked for in the letter but not added to the invoice, so **
 2. A job role ends on a day: time after it takes the rates without the role.
 3. With the right to set entry rates, one time entry gets its own rate before it is approved. After approval its value is frozen. The rate was given for the minutes you saw. If minutes are added to the entry later, it ends and the usual rate counts again; fewer minutes or another text do not change it. Check the entry before you approve, and set the rate again if it is meant for all minutes. The person who set the rate gets a notice, and the audit log keeps the old one. Approved time is different: if it is corrected later, all of its minutes keep the rate it was approved with, one set by hand too.
 4. **Contribution margin** shows value, cost and margin of every entry under **Per entry**.
-5. The page of a project shows the **Margin** of each contract and work package, in amount and percent, to who may see hourly rates and costs: sales value less cost and what suppliers billed. For a fixed price, a retainer, maintenance and an hour package it takes what was invoiced so far instead. An invoice you write by hand, without a project, counts when it names the number of the contract. While time has no value or no cost, no margin is shown.
+5. The page of a project shows the **Margin** of each contract and work package, in amount and percent, to who may see hourly rates and costs: sales value less cost and what suppliers billed. For a fixed price, a retainer, maintenance and an hour package it takes what was invoiced so far instead. An invoice you write by hand, without a project, counts when it names the number of the contract. While time has no value or no cost, the margin is "not known" and the page says how many entries are missing. **Plan and actual** at the top of the page adds all of it up for the project.
+6. Expenses of employees that the customer does not pay stand beside the cost of the project, not in it. When they shall count, enter the first day under **Admin** > **Settings** > **Projects**, for example 2027-01-01: earlier ones stay beside it, so margins from before that day do not change.
 
 <!-- help: Rates::Rates -->
 ## Several job roles of one person in a project
@@ -270,14 +271,27 @@ Rounding and the minimum billing count once for each person, work package, role,
 When your company has set an amount, a quote or an invoice from that amount on goes out only after a second person approved it. Below the amount nothing changes.
 
 1. On the draft, choose **Ask for approval** under **Second look**. Everybody who may approve gets a notice, and it stands on their dashboard.
-2. The other person opens the draft and chooses **Approve**, or **Refuse** with a reason. Nobody can approve what they wrote, changed last or asked for.
+2. The other person opens the draft and chooses **Approve**, or **Refuse** with a reason. Nobody can approve what they wrote, changed or asked for; for a quote this counts for all its versions. If everybody with the right has worked on the draft, an administrator gives the right to one more person.
 3. After the approval, send the quote or issue the invoice as always. An invoice gets its number only then.
 
-An approval is for exactly what was shown. When a price, a text, the tax case or the day it is due changes, ask again. Only the number of the fiscal receipt may be added afterwards. Each approval counts once.
+An approval is for exactly what was shown. When a price, a text, the tax case or the day it is due changes, ask again. Only the number of the fiscal receipt may be added afterwards. Each approval counts once. It has no end and cannot be withdrawn: if you change your mind, tell the person who sends it, or change the draft. After a no, the same draft can be asked about again, also with somebody else; the history shows both answers.
 
-A quote counts with everything the customer could choose, without tax. An invoice counts with tax and before down payments are taken off. A quote or an invoice in a currency without a rate of today always needs the approval.
+The approval says that a second person looked at the document. It is not a legal or tax check.
 
-Cancellations, corrections and credit notes from the amount on need it as well: the window says so and offers **Ask for approval**. After the approval, do it again with the same reason and the same amounts.
+A quote counts with everything the customer could choose, without tax. An invoice counts with tax and before down payments are taken off. A quote or an invoice in a currency without a rate from the last 31 days always needs the approval. The amount is rounded as on the document before it is compared.
+
+**Discounts are not seen by the amount.** What counts is the amount after every discount. An invoice of 10,000.00 with a discount of 100 % comes to 0.00 and needs no approval, and neither does one with a line of 10,000.00 and a line of -9,500.00. If your company wants a second look at large discounts, agree on it: the software does not ask for it.
+
+The amounts in a rule and in the second look are not always the same:
+
+| Document | In the condition of a rule | In the second look |
+|---|---|---|
+| Final invoice of 2,340.00 with a down payment of 1,170.00 taken off | 1,170.00 | 2,340.00 |
+| Sent quote of 3,000.00 with an option of 2,000.00 | 3,000.00 | 5,000.00 |
+
+A quote is measured without tax and an invoice with it. With an amount of 1,000.00 for both, a quote of 900.00 needs no approval, but its invoice of 1,053.00 does.
+
+Cancellations, corrections and credit notes from the amount on need it as well: the window says so and offers **Ask for approval**. After the approval, do it again with the same reason and the same amounts. The credit notes on one invoice are added up: from the one on that reaches the amount together with those before, each needs an approval.
 
 A repeated invoice waits as a draft, and whoever may approve is asked at once. What was issued before the company switched this on stays as it is.
 
@@ -372,3 +386,10 @@ On the page of the catalogue, **Export CSV** gives all items as a file (UTF-8, s
 Stock: tick **Keep stock of this item** in the dialog of an item. The stock is shown in the list; select the number to see the movements and to record **Goods received** or a **Correction** (which may be negative and needs a reason). A movement is never changed or deleted: take a mistake back with a correction.
 
 A delivery note lowers the stock of its lines that were taken from such an item, and taking the note back puts the goods back. A note, or a correction, that would take the stock below zero is refused, unless the item has **The stock may go below zero** ticked (off by default). The quantity of a line moves as it stands, so keep the unit of the item on that line. An item with movements cannot be removed; untick its stock if you no longer count it.
+
+<!-- help: Timesheets::TeamUtilization -->
+## See the utilization of teams
+
+Open **Timesheet** > **Utilization** > **Utilization of teams**. Each row is a department or the whole company, each column one of the last twelve months that are over. The share is the sum of the hours for customers divided by the sum of the available hours, in whole percent, not the average of the people. People count in the department they were in on the last day of the month. Hours not approved yet are drawn apart where enough people have some.
+
+At the start everybody sees only their own utilization, so your company first has to switch this on under **Who sees figures of people**. You also need the right **See the utilization of others**, which no role has at the start. Who leads a department sees this one without it. Where fewer than 3 people other than you have hours for customers the cell says **too few people**, and so does another department when the hidden one could be worked out from it. Who manages the settings enters a **target in percent** for the company or a department here, and changes on **Who sees figures of people** whether single people are shown.

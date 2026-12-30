@@ -230,7 +230,7 @@
     "errors.many_contacts": "At most {limit} contacts can be asked in one step.",
     "errors.not_contact": "Not a contact of this customer, or an address of your own company: {addresses}. Nothing was sent.",
     "errors.unread_customer": "The question to the customer holds words written by AI. Put a step before it in which people of the company read and approve them.",
-    "stopped.contact": "The approval \"{subject}\" stopped: the contact of the customer is gone or has another address, so nobody can answer any more.",
+    "stopped.contact": "The approval \"{subject}\" stopped: the contact of the customer is gone, has another address or no access to the portal any more, so nobody can answer.",
     "stopped.ai": "The approval \"{subject}\" stopped: the question to the customer now holds words written by AI that nobody of the company has read.",
     "customer.title": "A question to you",
     "customer.until": "Please answer by {time}. No answer counts as no.",
@@ -249,5 +249,6 @@
     "customer.mail.subject": "{seller} asks for your answer",
     "customer.mail.hello": "Hello,",
     "customer.mail.open": "Read and answer",
-    "customer.mail.hint": "Opening the link decides nothing. Do not pass it on: whoever has it can answer."
+    "customer.mail.hint": "Opening the link decides nothing. Do not pass it on: whoever has it can answer.",
+    "errors.access_ended": "The access of this contact to the portal was ended, so nobody is asked there any more: {addresses}. Nothing was sent."
 }

@@ -8,6 +8,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Audit\AuditLog;
+use App\Authorization\UserType;
 use App\DataReset\DataAreas;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -32,7 +33,7 @@ class DataResetController extends Controller
 
         return Inertia::render('admin/DataReset', [
             'areas' => array_map(fn (array $a): array => ['key' => $a['key'], 'needs' => $a['needs']], $areas->all()),
-            'people' => User::query()->orderBy('name')->orderBy('id')->limit(500)->get(['id', 'tenant_id', 'name', 'email'])
+            'people' => User::query()->where('user_type', '!=', UserType::Service)->orderBy('name')->orderBy('id')->limit(500)->get(['id', 'tenant_id', 'name', 'email'])
                 ->map(fn (User $u): array => ['id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'admin' => in_array($u->id, $admins, true), 'self' => $u->id === $self->id])->all(),
             'choice' => is_array($choice) ? $choice : ['keep_areas' => [], 'keep_users' => []],
             'counts' => is_array($choice) ? $areas->preview(self::list($choice['keep_areas'] ?? []), self::list($choice['keep_users'] ?? []), $self) : null,
