@@ -139,7 +139,8 @@ final class Snapshot
             }
             $this->plain(function () use ($zip, $manifest): void {
                 foreach ($this->tables() as $table) {
-                    DB::statement('DROP TABLE IF EXISTS '.$this->quoted($table));
+                    // A name takes no binding; it comes from the database itself and is quoted.
+                    DB::statement('DROP TABLE IF EXISTS '.$this->quoted($table)); // nosemgrep: semgrep.raw-sql-from-variables
                 }
                 foreach ($manifest['tables'] as $table => $told) {
                     foreach ($told['sql'] as $sql) {
@@ -255,7 +256,8 @@ final class Snapshot
         }
         foreach ($others() as $id) {
             try {
-                DB::statement('KILL '.$id);
+                // An int, and KILL takes no binding.
+                DB::statement('KILL '.$id); // nosemgrep: semgrep.raw-sql-from-variables
             } catch (Throwable) {
                 // Ended by itself in the meantime, or not ours to end: the next look says which.
             }

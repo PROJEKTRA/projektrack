@@ -115,7 +115,10 @@ jobs:
       - name: Deploy
         env:
           PULL_TOKEN: ${{ github.token }}
-        run: printf '%s\n' "${PULL_TOKEN}" | ssh server sudo deploy projektrack "${V}" "${SERVER_TARGET}"
+        # Version and target are meant to be filled in here, not on the server.
+        run: |
+          # shellcheck disable=SC2029
+          printf '%s\n' "${PULL_TOKEN}" | ssh server sudo deploy projektrack "${V}" "${SERVER_TARGET}"
 
       - name: Status
         if: always()

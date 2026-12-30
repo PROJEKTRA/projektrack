@@ -36,6 +36,7 @@ cleanup() {
     status=$?
     if [[ ${status} -ne 0 || ${failures} -ne 0 ]]; then
         docker compose ps -a || true
+        sudo -n ss -tulpn 2>/dev/null | grep -E ':(80|443) ' || true
         docker compose logs --no-color --tail=120 || true
         [[ -d "${OLD}/deploy/edge" ]] && edge logs --no-color --tail=60 || true
     fi
@@ -60,7 +61,8 @@ publish() { docker tag "$1" "${REPO}:$2" && docker push -q "${REPO}:$2" >/dev/nu
 install() {
     ./setup.sh --domain "${DOMAIN}" --email ops@example.test --image "${v1}" "$@" >/dev/null
     printf 'CADDY_GLOBAL_OPTIONS=local_certs\nPROJEKTRACK_REPOSITORY=%s\n' "${REPO}" >> .env
-    docker compose up -d
+    # On a rented machine port 443 is taken for a moment now and then: once more, and say by whom.
+    docker compose up -d || { sudo -n ss -tulpn | grep -E ':(80|443) ' || true; sleep 15; docker compose up -d; }
     healthy
     docker compose exec -T -e HOME=/tmp -e XDG_CONFIG_HOME=/tmp/config app php artisan tinker --execute="app(App\Tenancy\TenantContext::class)->run(App\Models\Tenant::query()->create(['slug' => 'ci', 'name' => 'CI d.o.o.', 'status' => 'active', 'country_code' => 'BA', 'default_locale' => 'bs', 'base_currency' => 'BAM', 'timezone' => 'Europe/Sarajevo', 'region' => 'eu', 'edition' => 'community']), fn () => App\Models\TenantDomain::query()->create(['host' => '${DOMAIN}', 'kind' => 'custom', 'is_primary' => true, 'verified_at' => now()]));"
     docker compose exec -T app sh -c 'printf "keep me\n" > storage/app/private/keep.txt'
