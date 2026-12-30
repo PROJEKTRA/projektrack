@@ -11,7 +11,10 @@ use App\Authorization\UserType;
 use App\Models\User;
 use App\Privacy\Mentions;
 use App\Privacy\OneAddress;
+use App\Privacy\PeopleData;
+use Illuminate\Database\Eloquent\Builder;
 use Modules\Crm\Contracts\CompanyDirectory;
+use Modules\Crm\Contracts\ContactDirectory;
 use Modules\Work\Contracts\Tasks;
 
 /**
@@ -20,7 +23,7 @@ use Modules\Work\Contracts\Tasks;
  */
 final readonly class CustomerWords
 {
-    public function __construct(private CompanyDirectory $companies, private MessageFiles $files, private Tasks $tasks, private Robot $robot, private History $history, private PortalAccounts $accounts) {}
+    public function __construct(private CompanyDirectory $companies, private MessageFiles $files, private Tasks $tasks, private Robot $robot, private History $history, private PortalAccounts $accounts, private ContactDirectory $contacts) {}
 
     /**
      * Everything the person asked, wrote, sent and chose.
@@ -81,15 +84,67 @@ final readonly class CustomerWords
             return;
         }
         $this->accounts->personLeft($person, null);
+        $this->wipe(ServiceMessage::query()->where('author_id', $person->id), ServiceRequest::query()->where('requester_id', $person->id));
+    }
+
+    /**
+     * Everything of a customer that is erased as a whole: a prospect whose time is over. Its contacts are gone already,
+     * so mails are found by the requests. Who also works for another customer keeps the account, and what is there.
+     */
+    public function forgetCompany(string $companyId, ?User $by): void
+    {
+        $people = PortalAccount::query()->where('company_id', $companyId)->pluck('user_id')->unique();
+        $this->accounts->closeAll($companyId, $by);
+        $requests = ServiceRequest::query()->where('company_id', $companyId);
+        $this->wipe(ServiceMessage::query()->where('side', 'customer')->whereIn('service_request_id', (clone $requests)->select('id')), clone $requests);
+
+        $mails = ServiceMail::query()->whereIn('service_request_id', (clone $requests)->select('id'));
+        $addresses = (clone $mails)->where('recipient', '!=', '')->get()->map(fn (ServiceMail $m): string => $m->recipient)->unique();
+        (clone $mails)->where('status', 'queued')->update(['status' => 'failed']);
+        $mails->update(['recipient' => '']);
+        MailStop::query()->whereIn('service_request_id', $requests->select('id'))->delete();
+
+        foreach (User::query()->whereIn('id', $people)->get() as $person) {
+            if (! $this->knownBesides($person, $companyId)) {
+                app(PeopleData::class)->removeContact($person, $by);
+            }
+        }
+        foreach ($addresses as $address) {
+            // An account that goes on elsewhere keeps its wishes.
+            if (OneAddress::rows(User::query()->where('user_type', UserType::Portal)->whereNull('deactivated_at'), 'email', mb_strtolower($address))->isEmpty()) {
+                $this->forgetStops($address);
+            }
+        }
+    }
+
+    /** Whether another customer still has something of the person: access, the contact, or a request that was not erased. */
+    private function knownBesides(User $person, string $companyId): bool
+    {
+        $ties = PortalAccount::query()->where('user_id', $person->id)->where('company_id', '!=', $companyId)->get();
+
+        return $ties->contains(fn (PortalAccount $t): bool => $t->closed_at === null || $this->contacts->find($t->contact_id) !== null)
+            || ServiceRequest::query()->where('requester_id', $person->id)->where('company_id', '!=', $companyId)->get()->contains(fn (ServiceRequest $r): bool => $r->subject !== $r->neutral());
+    }
+
+    /**
+     * @param  Builder<ServiceMessage>  $messages
+     * @param  Builder<ServiceRequest>  $requests
+     */
+    private function wipe(Builder $messages, Builder $requests): void
+    {
         $touched = [];
-        foreach (ServiceMessage::query()->where('author_id', $person->id)->get() as $message) {
+        foreach ($messages->get() as $message) {
             $this->files->remove($message, null);
-            $message->update(['body' => null, 'removed_at' => $message->removed_at ?? now()]);
+            $message->update(['body' => null, 'author_name' => null, 'removed_at' => $message->removed_at ?? now()]);
             $touched[$message->service_request_id] = true;
         }
-        foreach (ServiceRequest::query()->where('requester_id', $person->id)->get() as $request) {
-            $request->issue_id === null || $this->tasks->forget($request->issue_id, $request->subject, $request->neutral(), $this->robot->account());
-            $request->update(['subject' => $request->neutral(), 'answers' => null]);
+        foreach ($requests->get() as $request) {
+            // Also a task that was deleted and replaced by another one.
+            $placed = ServiceEvent::query()->where('service_request_id', $request->id)->where('kind', 'placed')->get()->map(fn (ServiceEvent $e): mixed => $e->data['issue_id'] ?? null)->all();
+            foreach (array_unique(array_filter([$request->issue_id, ...$placed], is_string(...))) as $task) {
+                $this->tasks->forget($task, $request->subject, $request->neutral(), $this->robot->account());
+            }
+            $request->update(['subject' => $request->neutral(), 'answers' => null, 'requester_name' => null]);
             $touched[$request->id] = true;
         }
         foreach (ServiceRequest::query()->whereIn('id', array_keys($touched))->get() as $request) {
@@ -102,8 +157,15 @@ final readonly class CustomerWords
         $mails = OneAddress::rows(ServiceMail::query(), 'recipient', mb_strtolower($email))->modelKeys();
         ServiceMail::query()->whereKey($mails)->where('status', 'queued')->update(['status' => 'failed']);
         ServiceMail::query()->whereKey($mails)->update(['recipient' => '']);
-        // Without its address nobody writes to the person: a wish not to get mails has nothing left to stop.
-        MailStop::query()->whereKey(OneAddress::rows(MailStop::query(), 'recipient', mb_strtolower($email))->modelKeys())->delete();
+        $this->forgetStops($email);
+    }
+
+    /** A wish not to get mails goes only when nobody can write to the address any more: while a contact has it, it counts. */
+    private function forgetStops(string $email): void
+    {
+        if ($this->contacts->withAddress($email) === []) {
+            MailStop::query()->whereKey(OneAddress::rows(MailStop::query(), 'recipient', mb_strtolower($email))->modelKeys())->delete();
+        }
     }
 
     /** @return list<string> sentences about what goes and what is not solved yet, for who decides */

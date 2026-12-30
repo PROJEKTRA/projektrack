@@ -22,9 +22,11 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Crm\Contracts\ClientArchived;
 use Modules\Crm\Contracts\ClientPanel;
+use Modules\Crm\Contracts\ProspectErased;
 use Modules\ServiceDesk\Domain\ContactRequests;
 use Modules\ServiceDesk\Domain\CustomerCard;
 use Modules\ServiceDesk\Domain\CustomerPart;
+use Modules\ServiceDesk\Domain\CustomerWords;
 use Modules\ServiceDesk\Domain\Desk;
 use Modules\ServiceDesk\Domain\PersonalRequests;
 use Modules\ServiceDesk\Domain\PortalAccounts;
@@ -63,6 +65,7 @@ class ServiceDeskServiceProvider extends ServiceProvider
         // Also while the module is off: an access that ended stays ended.
         Event::listen(PersonLeft::class, fn (PersonLeft $event) => $this->app->make(PortalAccounts::class)->personLeft($event->person, $event->by));
         Event::listen(PersonDeleting::class, fn (PersonDeleting $event) => $this->app->make(PortalAccounts::class)->refuseDeletion($event->person));
+        Event::listen(ProspectErased::class, fn (ProspectErased $event) => $this->app->make(CustomerWords::class)->forgetCompany($event->companyId, $event->actor));
         Event::listen(PersonReturned::class, fn (PersonReturned $event) => $this->app->make(PortalAccounts::class)->personReturned($event->person));
         Event::listen(PasswordReset::class, function (PasswordReset $event): void {
             // Only the link of an invitation: a reset of the password confirms no customer.

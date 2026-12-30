@@ -26,9 +26,9 @@ class PersonDataController extends Controller
         $person = User::query()->where('user_type', '!=', UserType::Service)->findOrFail($user);
 
         $open = $person->anonymized_at === null && $person->deactivated_at !== null ? $data->open($person) : [];
-        $texts = fn (bool $waits): array => array_column(array_filter($open, fn (array $o): bool => $o['waits'] === $waits), 'text');
+        $texts = fn (bool $waits, bool $told = false): array => array_column(array_filter($open, fn (array $o): bool => $o['waits'] === $waits && ($o['told'] ?? false) === $told), 'text');
 
-        return Inertia::render('admin/PersonData', ['person' => ['id' => $person->id, 'name' => $person->name, 'email' => $person->email], 'state' => $data->state($person), 'open' => $texts(true), 'left' => $texts(false), 'keptUntil' => $data->keptUntil($person), 'reason' => $data->reason($person)]);
+        return Inertia::render('admin/PersonData', ['person' => ['id' => $person->id, 'name' => $person->name, 'email' => $person->email], 'state' => $data->state($person), 'open' => $texts(true), 'left' => $texts(false), 'told' => $texts(false, true), 'keptUntil' => $data->keptUntil($person), 'reason' => $data->reason($person)]);
     }
 
     public function export(Request $request, string $user, PeopleData $data): HttpResponse

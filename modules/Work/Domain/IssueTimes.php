@@ -12,6 +12,7 @@ use App\Modules\TenantModules;
 use App\Support\Lists;
 use App\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Timesheets\Contracts\TaskTimeBooked;
@@ -177,6 +178,24 @@ final class IssueTimes
             app(TimeBooking::class)->take($user, $time->time_entry_id, $time->minutes, $this->texts($time));
             $time->delete();
         }, 3);
+    }
+
+    /**
+     * The title of a task has to go (S-1982). Time a person may still change gets the new one, so that nothing of the old
+     * stays when it is taken back later. What was handed in is not changed.
+     */
+    public function retitle(Issue $issue, string $old, string $new): void
+    {
+        $key = app(IssueReader::class)->key($issue);
+        foreach (IssueTime::query()->where('issue_id', $issue->id)->get() as $time) {
+            $user = User::query()->find($time->user_id);
+            $rest = $time->note === null ? '' : "; {$time->note}";
+            try {
+                $user === null || app(TimeBooking::class)->reword($user, $time->time_entry_id, ["{$key}: {$old}{$rest}"], "{$key}: {$new}{$rest}", true);
+            } catch (ModelNotFoundException|ValidationException) {
+                // Handed in, approved or in a closed month.
+            }
+        }
     }
 
     /** @return list<string> what booking this time wrote into the timesheet; nothing other time of the task still needs (BL-172) */
