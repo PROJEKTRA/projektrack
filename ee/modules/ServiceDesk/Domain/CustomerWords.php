@@ -73,6 +73,7 @@ final readonly class CustomerWords
         return [
             'mails' => array_values($mails->map(fn (ServiceMail $m): array => ['request' => $labels[$m->service_request_id] ?? null, 'kind' => $m->kind, 'at' => $m->created_at?->toIso8601ZuluString(), 'status' => $m->status])->all()),
             'unwanted_mails' => array_values($stops->map(fn (MailStop $s): array => ['kind' => $s->kind ?: null, 'request' => $labels[$s->service_request_id] ?? null])->all()),
+            'ratings' => array_values(OneAddress::rows(ServiceRating::query(), 'email', mb_strtolower($email))->map(fn (ServiceRating $r): array => ['request' => ServiceRequest::query()->find($r->service_request_id)?->label(), 'asked_at' => $r->asked_at?->toIso8601ZuluString(), 'answered_at' => $r->answered_at?->toIso8601ZuluString(), 'score' => $r->score, 'comment' => $r->comment])->all()),
             ...$this->byMail(mb_strtolower($email)),
         ];
     }
@@ -108,6 +109,8 @@ final readonly class CustomerWords
             return;
         }
         $this->accounts->personLeft($person, null);
+        // Asked under another address the account had then.
+        self::forgetRatings(ServiceRating::query()->where('user_id', $person->id));
         $this->wipe(ServiceMessage::query()->where('author_id', $person->id), ServiceRequest::query()->where('requester_id', $person->id));
     }
 
@@ -130,6 +133,7 @@ final readonly class CustomerWords
 
         (clone $mails)->where('status', 'queued')->update(['status' => 'failed']);
         $mails->update(['recipient' => '']);
+        self::forgetRatings(ServiceRating::query()->whereIn('service_request_id', (clone $requests)->select('id')));
         MailStop::query()->whereIn('service_request_id', (clone $requests)->select('id'))->delete();
         // Mails that became a request or name one: their words and the address in the log.
         InboundMail::query()->whereIn('service_request_id', $requests->select('id'))->lockForUpdate()->get()->each($this->mails->empty(...));
@@ -183,8 +187,19 @@ final readonly class CustomerWords
         $mails = OneAddress::rows(ServiceMail::query(), 'recipient', mb_strtolower($email))->modelKeys();
         ServiceMail::query()->whereKey($mails)->where('status', 'queued')->update(['status' => 'failed']);
         ServiceMail::query()->whereKey($mails)->update(['recipient' => '']);
+        self::forgetRatings(ServiceRating::query()->whereKey(OneAddress::rows(ServiceRating::query()->lockForUpdate(), 'email', mb_strtolower($email))->modelKeys()));
         $this->forgetStops($email);
         $this->forgetByMail(mb_strtolower($email));
+    }
+
+    /**
+     * How many of five it was stays: a number about the request, of nobody any more.
+     *
+     * @param  Builder<ServiceRating>  $ratings
+     */
+    private static function forgetRatings(Builder $ratings): void
+    {
+        $ratings->update(['comment' => null, 'email' => '', 'contact_id' => null, 'user_id' => null]);
     }
 
     /** What came from the address by mail, in requests and among those that wait. That a mail was there stays, so that it is not read again. */

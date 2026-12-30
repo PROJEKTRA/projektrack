@@ -2304,6 +2304,7 @@
     "audit.action.servicedesk.numbers_guessed": "Portal: an account tried many request numbers",
     "audit.action.servicedesk.mails_confirmed": "Service desk: address confirmed after a mail came back",
     "audit.action.servicedesk.closed_by_rule": "Service desk: request closed by a rule",
+    "audit.action.servicedesk.rated": "Service desk: customer rated a request",
     "audit.action.signoff.commented": "Customer sign-off: sent back with a comment",
     "audit.action.licensing.plan.retired": "License plan: no longer offered",
     "audit.action.licensing.plan.offered": "License plan: offered",

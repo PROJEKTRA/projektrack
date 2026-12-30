@@ -2304,6 +2304,7 @@
     "audit.action.servicedesk.numbers_guessed": "پورتال: یک حساب شماره‌های درخواست زیادی را امتحان کرد",
     "audit.action.servicedesk.mails_confirmed": "میز خدمت: نشانی پس از برگشت ایمیل تأیید شد",
     "audit.action.servicedesk.closed_by_rule": "میز خدمت: درخواست با قاعده بسته شد",
+    "audit.action.servicedesk.rated": "میز خدمت: مشتری به درخواستی امتیاز داد",
     "audit.action.signoff.commented": "تأیید مشتری: بازگرداندن همراه با نظر",
     "audit.action.licensing.plan.retired": "طرح مجوز: خروج از عرضه",
     "audit.action.licensing.plan.offered": "طرح مجوز: عرضه",

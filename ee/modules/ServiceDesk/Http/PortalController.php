@@ -31,6 +31,7 @@ use Modules\ServiceDesk\Domain\MessageFiles;
 use Modules\ServiceDesk\Domain\People;
 use Modules\ServiceDesk\Domain\PortalAccount;
 use Modules\ServiceDesk\Domain\PortalNotice;
+use Modules\ServiceDesk\Domain\Ratings;
 use Modules\ServiceDesk\Domain\RequestFilter;
 use Modules\ServiceDesk\Domain\Requests;
 use Modules\ServiceDesk\Domain\RequestType;
@@ -137,7 +138,7 @@ class PortalController extends Controller
         return to_route('portal.requests.show', $made->number);
     }
 
-    public function show(Request $request, int $number, Requests $requests): Response
+    public function show(Request $request, int $number, Requests $requests, Ratings $ratings): Response
     {
         $model = $this->visitor->request($number);
         $me = $this->visitor->user();
@@ -147,11 +148,15 @@ class PortalController extends Controller
         $messages = $model->messages()->with('files')->get();
         $names = People::names([$model->requester_id, ...$messages->pluck('author_id')]);
 
+        $rating = $this->open->writes() ? $ratings->mine($model, $me) : null;
+
         return Inertia::render('ServiceDesk::portal/Request', [
             ...$this->closed(),
             'request' => [
                 ...$this->row($model), 'requester' => $names[(string) $model->requester_id] ?? $model->requester_name ?? __('servicedesk:privacy.former'),
                 'said_solved' => $model->said_solved_at !== null,
+                // Only for the account that was asked.
+                'rating' => $rating === null ? null : ['score' => $rating->score, 'comment' => $rating->comment, 'until' => $rating->until()?->toIso8601String()],
                 'can' => ! $this->open->writes() ? ['solved' => false, 'again' => false, 'new' => false] : ['solved' => $model->public_status !== 'solved' && $model->said_solved_at === null, 'again' => $requests->canOpen($model), 'new' => $model->public_status === 'solved' && ! $requests->canOpen($model)],
                 'answers' => array_map(fn (array $a): array => ['label' => $a['label'], 'value' => $a['value']], $model->answers ?? []),
                 'messages' => array_values($messages->map(fn (ServiceMessage $m): array => [

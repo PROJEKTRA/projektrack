@@ -59,6 +59,7 @@ use Modules\ServiceDesk\Domain\PersonalRequests;
 use Modules\ServiceDesk\Domain\PortalAccount;
 use Modules\ServiceDesk\Domain\PortalAccounts;
 use Modules\ServiceDesk\Domain\QueuedCustomerMails;
+use Modules\ServiceDesk\Domain\Ratings;
 use Modules\ServiceDesk\Domain\ReplyDraft;
 use Modules\ServiceDesk\Domain\RequestGuard;
 use Modules\ServiceDesk\Domain\RequestHooks;
@@ -107,7 +108,7 @@ class ServiceDeskServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // What a data reset counts and keeps of this module (S-1743).
-        $this->app->make(DataAreas::class)->add('projects', ['service_requests', 'service_messages', 'service_message_files', 'service_events', 'service_mails', 'service_mail_stops', 'service_places', 'service_public_statuses', 'service_queues', 'service_queue_people', 'service_hours', 'service_target_sets', 'service_clocks', 'service_covers', 'service_handovers', 'request_types', 'service_mailboxes', 'service_inbound_mails', 'service_inbound_files', 'service_blocked_senders']);
+        $this->app->make(DataAreas::class)->add('projects', ['service_requests', 'service_messages', 'service_message_files', 'service_events', 'service_mails', 'service_mail_stops', 'service_places', 'service_public_statuses', 'service_queues', 'service_queue_people', 'service_hours', 'service_target_sets', 'service_clocks', 'service_covers', 'service_handovers', 'service_ratings', 'request_types', 'service_mailboxes', 'service_inbound_mails', 'service_inbound_files', 'service_blocked_senders']);
         $this->app->make(DataAreas::class)->add('customers', ['portal_accounts']);
         $this->app->make(Automations::class)->add('servicedesk', DeskAutomation::class);
         $this->app->make(UseCases::class)->add(new UseCase(ReplyDraft::USE, 'customer', ['texts']));
@@ -143,7 +144,22 @@ class ServiceDeskServiceProvider extends ServiceProvider
                 }
             }
         })->purpose('Tell which requests are about to miss a target or have missed it, and hand those of who is away to the deputy');
+        Artisan::command('projektrack:servicedesk:ratings', function (): void {
+            foreach (Tenant::query()->orderBy('id')->get() as $tenant) {
+                try {
+                    app(TenantContext::class)->run($tenant, function (): void {
+                        if (app(TenantModules::class)->isEnabled('servicedesk')) {
+                            app()->forgetInstance(Desk::class);
+                            app(Ratings::class)->scan();
+                        }
+                    });
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            }
+        })->purpose('Ask contacts how satisfied they are with requests that were closed a day ago');
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->command('projektrack:servicedesk:ratings')->everyFifteenMinutes()->withoutOverlapping(30);
             $schedule->command('projektrack:servicedesk:clocks')->everyMinute()->withoutOverlapping(10);
             // A day off that was taken back brings a target forward.
             $schedule->command('projektrack:servicedesk:clocks --all')->dailyAt('00:20')->withoutOverlapping(60);

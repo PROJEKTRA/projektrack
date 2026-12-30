@@ -17,6 +17,7 @@ use Modules\ServiceDesk\Http\PortalAccessApiController;
 use Modules\ServiceDesk\Http\PortalAccessController;
 use Modules\ServiceDesk\Http\PortalController;
 use Modules\ServiceDesk\Http\QuestionController;
+use Modules\ServiceDesk\Http\RatingController;
 use Modules\ServiceDesk\Http\SettingsApiController;
 use Modules\ServiceDesk\Http\SettingsController;
 use Modules\ServiceDesk\Http\StartController;
@@ -106,6 +107,7 @@ Route::middleware(['web', 'auth', 'module:servicedesk', LeadStaffToDesk::class, 
             Route::post('messages', 'answer')->middleware('throttle:30,1')->name('answer');
             Route::post('solved', 'solved')->middleware('throttle:30,1')->name('solved');
             Route::post('again', 'again')->middleware('throttle:30,1')->name('again');
+            Route::post('rating', [RatingController::class, 'rate'])->middleware('throttle:30,1')->name('rate');
             Route::get('files/{file}', 'file')->whereUlid('file')->name('file');
             Route::get('files/{file}/download', 'download')->whereUlid('file')->name('download');
         });
@@ -119,6 +121,13 @@ Route::middleware(['web', 'auth', 'module:servicedesk', LeadStaffToDesk::class, 
         Route::get('/', 'show')->name('show');
         Route::post('/', 'store')->name('store');
     });
+});
+
+// How satisfied somebody is, by the link of a mail (S-1906). Opening the page rates nothing.
+Route::middleware(['web', 'module:servicedesk', 'access:public', 'throttle:60,1'])->prefix('service-desk/ratings/{rating}/{key}')->whereUlid('rating')->where(['key' => '[a-f0-9]{40}'])->name('service_desk.rating.')->controller(RatingController::class)->group(function () {
+    Route::get('/', 'show')->name('show');
+    Route::post('/', 'store')->name('store');
+    Route::post('stop', 'stop')->name('stop');
 });
 
 // Stops mails about requests without signing in (S-1974). Opening the page stops nothing.

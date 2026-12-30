@@ -34,7 +34,7 @@ class SettingsController extends Controller
 {
     public function edit(Request $request, Desk $desk, Tasks $tasks, TenantLanguages $languages, DeskStart $start): Response
     {
-        return Inertia::render('ServiceDesk::Settings', ['start' => $start->for($this->currentUser($request)), 'settings' => self::values($desk, $tasks), 'locales' => $languages->options(), 'types' => $this->currentUser($request)->can(RequestTypes::PERMISSION), 'targets' => $this->currentUser($request)->can(TargetsController::MANAGE)]);
+        return Inertia::render('ServiceDesk::Settings', ['start' => $start->for($this->currentUser($request)), 'settings' => self::values($desk, $tasks), 'kinds' => array_values(RequestType::query()->orderBy('sort_order')->orderBy('id')->get()->map(fn (RequestType $t): array => ['value' => $t->id, 'label' => $desk->text($t->name)])->all()), 'locales' => $languages->options(), 'types' => $this->currentUser($request)->can(RequestTypes::PERMISSION), 'targets' => $this->currentUser($request)->can(TargetsController::MANAGE)]);
     }
 
     public function update(Request $request, Desk $desk, RoleManager $roles, TenantLanguages $languages): RedirectResponse
@@ -79,7 +79,7 @@ class SettingsController extends Controller
         $settings = $desk->settings();
 
         return [
-            'staff_names' => $settings->staff_names, 'shows_owner' => $settings->shows_owner, 'deputies_take' => $settings->deputies_take, 'rules_close' => $settings->rules_close, 'welcome' => $settings->welcome ?? [], 'reopen_days' => $settings->reopen_days, 'two_factor' => self::customers()->requires_two_factor,
+            'staff_names' => $settings->staff_names, 'shows_owner' => $settings->shows_owner, 'deputies_take' => $settings->deputies_take, 'rules_close' => $settings->rules_close, 'ratings' => $settings->ratings_since !== null, 'rating_kinds' => $settings->rating_kinds ?? [], 'welcome' => $settings->welcome ?? [], 'reopen_days' => $settings->reopen_days, 'two_factor' => self::customers()->requires_two_factor,
             ...$settings->only(DeskSettings::LIMITS), 'storage' => app(Limits::class)->storage(),
             'workflows' => array_map(fn (array $w): array => ['id' => $w['id'], 'name' => $w['name'], 'statuses' => array_map(fn (array $s): array => ['key' => $s['key'], 'name' => $s['name'], 'public_status' => $desk->publicOf($w['id'], $s['key'], $s['category']), 'pauses' => $desk->pauses($w['id'], $s['key'])], $w['statuses'])], $tasks->workflows()),
             'public_statuses' => ServiceRequest::STATUSES,
@@ -88,12 +88,21 @@ class SettingsController extends Controller
 
     public static function saved(Request $request, Desk $desk, RoleManager $roles, TenantLanguages $languages, User $user): void
     {
-        $request->validate(['staff_names' => ['required', Rule::in(DeskSettings::STAFF_NAMES)], 'shows_owner' => ['sometimes', 'boolean'], 'deputies_take' => ['sometimes', 'boolean'], 'rules_close' => ['sometimes', 'boolean'], 'welcome' => ['present', 'array'], 'welcome.*' => ['nullable', 'string', 'max:1000'], 'two_factor' => ['required', 'boolean'], 'reopen_days' => ['sometimes', 'integer', 'between:0,365'],
+        $request->validate(['staff_names' => ['required', Rule::in(DeskSettings::STAFF_NAMES)], 'shows_owner' => ['sometimes', 'boolean'], 'deputies_take' => ['sometimes', 'boolean'], 'rules_close' => ['sometimes', 'boolean'], 'ratings' => ['sometimes', 'boolean'], 'rating_kinds' => ['sometimes', 'list'], 'rating_kinds.*' => [Rule::in(RequestType::query()->pluck('id')->all())], 'welcome' => ['present', 'array'], 'welcome.*' => ['nullable', 'string', 'max:1000'], 'two_factor' => ['required', 'boolean'], 'reopen_days' => ['sometimes', 'integer', 'between:0,365'],
             ...array_map(fn (int $most): array => ['sometimes', 'integer', "between:1,{$most}"], DeskSettings::MOST)]);
         $welcome = self::texts($request->input('welcome'), $languages);
-        $desk->save(['staff_names' => $request->string('staff_names')->toString(), 'shows_owner' => $request->has('shows_owner') ? $request->boolean('shows_owner') : $desk->settings()->shows_owner, 'deputies_take' => $request->has('deputies_take') ? $request->boolean('deputies_take') : $desk->settings()->deputies_take, 'rules_close' => $request->has('rules_close') ? $request->boolean('rules_close') : $desk->settings()->rules_close, 'welcome' => $welcome === [] ? null : $welcome, 'reopen_days' => $request->has('reopen_days') ? $request->integer('reopen_days') : $desk->settings()->reopen_days,
+        $desk->save(['staff_names' => $request->string('staff_names')->toString(), 'shows_owner' => $request->has('shows_owner') ? $request->boolean('shows_owner') : $desk->settings()->shows_owner, 'deputies_take' => $request->has('deputies_take') ? $request->boolean('deputies_take') : $desk->settings()->deputies_take, 'rules_close' => $request->has('rules_close') ? $request->boolean('rules_close') : $desk->settings()->rules_close, ...self::ratings($request, $desk->settings()), 'welcome' => $welcome === [] ? null : $welcome, 'reopen_days' => $request->has('reopen_days') ? $request->integer('reopen_days') : $desk->settings()->reopen_days,
             ...array_map(fn (string $limit): int => $request->integer($limit), array_filter(array_combine(DeskSettings::LIMITS, DeskSettings::LIMITS), $request->has(...)))], $user);
         $roles->setTwoFactorRequired(self::customers(), $request->boolean('two_factor'), $user);
+    }
+
+    /** @return array<string, mixed> asked only about what is closed from now on */
+    private static function ratings(Request $request, DeskSettings $settings): array
+    {
+        return [
+            ...($request->has('ratings') ? ['ratings_since' => $request->boolean('ratings') ? $settings->ratings_since ?? now() : null] : []),
+            ...($request->has('rating_kinds') ? ['rating_kinds' => array_values(array_filter($request->array('rating_kinds'), is_string(...))) ?: null] : []),
+        ];
     }
 
     public static function savedStatuses(Request $request, Desk $desk, Tasks $tasks, Clocks $clocks, User $user): void

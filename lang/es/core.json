@@ -2304,6 +2304,7 @@
     "audit.action.servicedesk.numbers_guessed": "Portal: una cuenta probó muchos números de solicitud",
     "audit.action.servicedesk.mails_confirmed": "Centro de servicio: dirección confirmada tras un correo devuelto",
     "audit.action.servicedesk.closed_by_rule": "Centro de servicio: solicitud cerrada por una regla",
+    "audit.action.servicedesk.rated": "Centro de servicio: el cliente valoró una solicitud",
     "audit.action.signoff.commented": "Aprobación del cliente: devolución con comentario",
     "audit.action.licensing.plan.retired": "Plan de licencia: retirada de la oferta",
     "audit.action.licensing.plan.offered": "Plan de licencia: puesta a la venta",

@@ -2304,6 +2304,7 @@
     "audit.action.servicedesk.numbers_guessed": "Portal: nalog je isprobavao mnogo brojeva zahtjeva",
     "audit.action.servicedesk.mails_confirmed": "Servisni centar: adresa potvrđena nakon vraćenog e-maila",
     "audit.action.servicedesk.closed_by_rule": "Servisni centar: zahtjev zatvoren po pravilu",
+    "audit.action.servicedesk.rated": "Servisni centar: klijent je ocijenio zahtjev",
     "audit.action.signoff.commented": "Potvrda klijenta: vraćanje s komentarom",
     "audit.action.licensing.plan.retired": "Plan licence: povlačenje iz ponude",
     "audit.action.licensing.plan.offered": "Plan licence: stavljanje u ponudu",

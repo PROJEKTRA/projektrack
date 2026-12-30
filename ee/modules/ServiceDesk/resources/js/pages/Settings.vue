@@ -26,6 +26,8 @@ const props = defineProps<{
         shows_owner: boolean;
         deputies_take: boolean;
         rules_close: boolean;
+        ratings: boolean;
+        rating_kinds: string[];
         welcome: Record<string, string> | [];
         two_factor: boolean;
         reopen_days: number;
@@ -47,6 +49,8 @@ const props = defineProps<{
         public_statuses: string[];
     };
     locales: { value: string; label: string }[];
+    /** Kinds of requests, by name. */
+    kinds: { value: string; label: string }[];
     types: boolean;
     targets: boolean;
 }>();
@@ -78,6 +82,8 @@ const form = useForm({
     shows_owner: props.settings.shows_owner,
     deputies_take: props.settings.deputies_take,
     rules_close: props.settings.rules_close,
+    ratings: props.settings.ratings,
+    rating_kinds: props.settings.rating_kinds,
     two_factor: props.settings.two_factor,
     reopen_days: String(props.settings.reopen_days),
     limit_requests: String(props.settings.limit_requests),
@@ -211,6 +217,36 @@ const word = (workflow: string, status: string) =>
                 <p class="text-muted-foreground">
                     {{ $t('servicedesk:settings.rules_close_hint') }}
                 </p>
+            </div>
+            <div class="space-y-1 text-sm" data-test="ratings">
+                <label class="flex min-h-10 items-center gap-2"
+                    ><input
+                        v-model="form.ratings"
+                        type="checkbox"
+                        name="ratings"
+                    />{{ $t('servicedesk:settings.ratings') }}</label
+                >
+                <p class="text-muted-foreground">
+                    {{ $t('servicedesk:settings.ratings_hint') }}
+                </p>
+                <fieldset v-if="form.ratings && kinds.length > 0">
+                    <legend class="pt-2">
+                        {{ $t('servicedesk:settings.rating_kinds') }}
+                    </legend>
+                    <div class="flex flex-wrap gap-x-6">
+                        <label
+                            v-for="k in kinds"
+                            :key="k.value"
+                            class="flex min-h-10 items-center gap-2"
+                            ><input
+                                v-model="form.rating_kinds"
+                                type="checkbox"
+                                name="rating_kinds"
+                                :value="k.value"
+                            /><bdi>{{ k.label }}</bdi></label
+                        >
+                    </div>
+                </fieldset>
             </div>
 
             <fieldset class="space-y-3" data-test="limits">

@@ -88950,6 +88950,52 @@
                                                 }
                                             }
                                         },
+                                        "ratings": {
+                                            "type": "array",
+                                            "description": "How satisfied the contact is, one entry for each closing, the latest first; empty while nobody is asked.",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "state": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "answered",
+                                                            "asked",
+                                                            "lost",
+                                                            "nobody",
+                                                            "unwanted",
+                                                            "recent"
+                                                        ],
+                                                        "description": "lost: the mail with the question did not arrive. nobody, unwanted, recent: nobody was asked, because nobody gets mails about it, the address wants no questions, or it was asked in the last 30 days."
+                                                    },
+                                                    "closed_at": {
+                                                        "type": "string",
+                                                        "format": "date-time"
+                                                    },
+                                                    "score": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "minimum": 1,
+                                                        "maximum": 5
+                                                    },
+                                                    "comment": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "answered_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date-time"
+                                                    }
+                                                }
+                                            }
+                                        },
                                         "messages": {
                                             "type": "array",
                                             "items": {
@@ -90193,6 +90239,17 @@
                                             "type": "boolean",
                                             "description": "Rules may close requests of customers who do not answer, always after a reminder; off as long as nobody switched it on."
                                         },
+                                        "ratings": {
+                                            "type": "boolean",
+                                            "description": "Contacts are asked how satisfied they are, 24 hours after a request was closed; only about what is closed after it was switched on."
+                                        },
+                                        "rating_kinds": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            },
+                                            "description": "Kinds of requests they are asked about; empty for all."
+                                        },
                                         "welcome": {
                                             "type": "object",
                                             "additionalProperties": {
@@ -90378,6 +90435,17 @@
                                             "type": "boolean",
                                             "description": "Rules may close requests of customers who do not answer, always after a reminder; off as long as nobody switched it on."
                                         },
+                                        "ratings": {
+                                            "type": "boolean",
+                                            "description": "Contacts are asked how satisfied they are, 24 hours after a request was closed; only about what is closed after it was switched on."
+                                        },
+                                        "rating_kinds": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            },
+                                            "description": "Kinds of requests they are asked about; empty for all."
+                                        },
                                         "welcome": {
                                             "type": "object",
                                             "additionalProperties": {
@@ -90562,6 +90630,17 @@
                                     "rules_close": {
                                         "type": "boolean",
                                         "description": "Rules may close requests of customers who do not answer, always after a reminder; off as long as nobody switched it on."
+                                    },
+                                    "ratings": {
+                                        "type": "boolean",
+                                        "description": "Contacts are asked how satisfied they are, 24 hours after a request was closed; only about what is closed after it was switched on."
+                                    },
+                                    "rating_kinds": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "description": "Kinds of requests they are asked about; empty for all."
                                     },
                                     "welcome": {
                                         "type": "object",
@@ -92405,6 +92484,17 @@
                                         "rules_close": {
                                             "type": "boolean",
                                             "description": "Rules may close requests of customers who do not answer, always after a reminder; off as long as nobody switched it on."
+                                        },
+                                        "ratings": {
+                                            "type": "boolean",
+                                            "description": "Contacts are asked how satisfied they are, 24 hours after a request was closed; only about what is closed after it was switched on."
+                                        },
+                                        "rating_kinds": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            },
+                                            "description": "Kinds of requests they are asked about; empty for all."
                                         },
                                         "welcome": {
                                             "type": "object",
