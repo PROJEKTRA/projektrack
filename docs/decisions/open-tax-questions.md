@@ -236,4 +236,15 @@ An update that is taken back (S-1878), 30.12.2026. The documents issued since th
 |---|---|---|---|
 | 52 | Is it right to enter such an invoice again with the same number, day and content, or must the numbers used since stay unused and the gap be explained by the list in the audit log (Germany: § 14 (4) no. 4 UStG and the rules on keeping books electronically; Bosnia and Herzegovina: the books of issued invoices, and invoices already reported to a fiscal device)? | Each company gets the list of these numbers, enters what its clients already have again first, in the same order, and so gets the same numbers. | S-1878 |
 
+Revenue, expected revenue, dashboards and reports (S-1920, S-2032, S-2047 to S-2049), 30.12.2026. They are for steering and no books. For the accountant:
+
+| No. | Question | What Projektrack does until then | Where |
+|---|---|---|---|
+| 53 | Is work that is done and approved but not invoiced at the end of a year shown in the books, and at which value? | The page of the revenue shows what is open today, not on the last day of a period that is over, and says so. | S-1920 |
+| 54 | Do expenses that are passed on belong into the revenue of reports, or apart from it? | They stand on a line of their own; the sum of all names both. | S-1920 |
+| 55 | An invoice credited in full: is its work settled, or can it be invoiced again? | Its hours are not offered again. Who wants to invoice them again cancels the invoice instead. | S-1920 |
+| 56 | A cancellation in January of an invoice of December lowers January. Is that right for reports beside the books, or does the old year change? | It takes off in the month it was issued, also over the end of a year. | S-1920, S-2047 |
+| 57 | The margin of work at an agreed price: by the date of the invoice, or by the progress of the work at the end of the year? | By the date of the invoice. | S-2048, S-2049 |
+| 58 | May the reports "Margin by customer" and "Value of the work by month" go to the tax adviser as working papers, with a note on the file what they are not? | Both can be saved as spreadsheet or PDF. The note stands on the page; that it also stands in the file is in work. | S-2049 |
+
 Still to answer before they are built: exempt services with their reasons (S-1839), and sellers in other countries of the EU (S-1858).
