@@ -105,6 +105,7 @@ final class IssueTypes
         $this->knownWorkflow($data['workflow_id']);
         $type = DB::transaction(function () use ($id, $data, $actor): IssueType {
             $type = $id === null ? null : IssueType::query()->lockForUpdate()->findOrFail($id);
+            $before = $type?->workflow_id;
             if ($type === null) {
                 $type = IssueType::query()->create([...$data, 'sort_order' => (IssueType::query()->orderByDesc('sort_order')->first()->sort_order ?? 0) + 1]);
             } else {
@@ -117,7 +118,7 @@ final class IssueTypes
             }
             $this->forget();
             $this->settle($type->id, null, $actor);
-            $this->audit->record('work.type_saved', $type, ['name' => $data['name'], 'active' => $data['active']], $actor);
+            $this->audit->record('work.type_saved', $type, ['name' => $data['name'], 'active' => $data['active'], 'workflow' => $data['workflow_id'], 'workflow_before' => $before], $actor);
 
             return $type;
         }, 3);
