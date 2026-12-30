@@ -127,6 +127,7 @@ const card = (id: string, more: Partial<Initiative>): Initiative => ({
     responsible: null,
     projects: [],
     over: false,
+    outside: false,
     progress: {
         unit: 'points',
         all: '0',

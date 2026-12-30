@@ -10,6 +10,8 @@ namespace Modules\Product\Http;
 use App\Api\ApiOperation;
 use App\I18n\Locales;
 use App\I18n\TenantLanguages;
+use App\Licensing\EditionGate;
+use App\Modules\ModuleRegistry;
 use App\SharedLinks\ExternalSharing;
 use App\SharedLinks\SharedLinks;
 use App\Tenancy\TenantContext;
@@ -66,6 +68,9 @@ class RoadmapShareController extends Screen
     {
         $user = $this->currentUser($request);
         $choice = $this->choice($request, $access, $languages);
+        if ($choice['product_id'] !== null) {
+            $access->changeable($choice['product_id'], $user, 'product.roadmaps.share');
+        }
         $request->validate(['days' => ['nullable', 'integer', 'min:1', 'max:'.$links->maxDays()], 'password' => ['nullable', 'string', 'min:'.SharedLinks::PASSWORD_MIN, 'max:'.SharedLinks::PASSWORD_MAX]]);
         $recipient = $sharing->recipientOfCopy($request, 'roadmap', $user);
 
@@ -81,11 +86,13 @@ class RoadmapShareController extends Screen
     }
 
     #[ApiOperation(summary: 'Say that an initiative may be shown outside, or take that back. Links that are out follow at once.', scope: 'product:share', permission: 'product.roadmaps.share', response: self::DONE, request: ['type' => 'object', 'required' => ['outside'], 'properties' => ['outside' => self::FLAG]], tag: 'product')]
-    public function mark(Request $request, string $product, string $initiative, Access $access, RoadmapShares $shares): Response
+    public function mark(Request $request, string $product, string $initiative, Access $access, RoadmapShares $shares, EditionGate $editions, ModuleRegistry $modules): Response
     {
         $user = $this->currentUser($request);
-        $model = $access->changeable($product, $user, 'product.roadmaps.share');
         $request->validate(['outside' => ['required', 'boolean']]);
+        // Taking back works always: without a license and for a closed product too.
+        $model = $request->boolean('outside') ? $access->changeable($product, $user, 'product.roadmaps.share') : $access->product($product, $user, 'product.roadmaps.share');
+        abort_if($request->boolean('outside') && ! $editions->allows($modules->get('product')->edition), 403);
         $shares->mark(Initiative::query()->where('product_id', $model->id)->findOrFail($initiative), $request->boolean('outside'), $user);
 
         return $this->done();

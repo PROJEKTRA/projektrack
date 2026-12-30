@@ -468,5 +468,11 @@
     "overview.no_initiatives": "Rien ne figure sous « Maintenant » sur la feuille de route.",
     "overview.no_releases": "Aucune version n’est prévue.",
     "overview.until": "jusqu’au {day}",
-    "progress.bare": "{n, plural, one {# tâche, pas encore estimée} many {# tâches, pas encore estimées} other {# tâches, pas encore estimées}}"
+    "progress.bare": "{n, plural, one {# tâche, pas encore estimée} many {# tâches, pas encore estimées} other {# tâches, pas encore estimées}}",
+    "errors.outside": "Ceci est montré à des personnes extérieures. Seul quelqu’un qui peut partager des feuilles de route peut le modifier.",
+    "errors.project_planned_some": "{project} reste : certaines de ses tâches sont dans une version ouverte ou une initiative. Quelqu’un qui les voit doit d’abord les retirer.",
+    "burn.why.big": "Cette version contient trop de tâches pour être dessinée jour par jour. Les chiffres ci-dessus sont complets.",
+    "outside.live": "Montré à l’extérieur : quiconque a le lien voit aussitôt une modification.",
+    "outside.locked": "Montré à l’extérieur : ce qu’on y lit n’est modifié que par quelqu’un qui peut partager des feuilles de route.",
+    "notes.check": "Un brouillon est fait des titres des tâches. Lisez-le avant de le publier : un titre peut dire quelque chose qui n’est pas destiné aux clients."
 }

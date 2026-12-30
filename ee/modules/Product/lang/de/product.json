@@ -468,5 +468,11 @@
     "overview.no_initiatives": "Auf der Roadmap steht nichts unter „Jetzt“.",
     "overview.no_releases": "Kein Release ist geplant.",
     "overview.until": "bis {day}",
-    "progress.bare": "{n, plural, one {# Vorgang, noch nicht geschätzt} other {# Vorgänge, noch nicht geschätzt}}"
+    "progress.bare": "{n, plural, one {# Vorgang, noch nicht geschätzt} other {# Vorgänge, noch nicht geschätzt}}",
+    "errors.outside": "Das sehen Personen außerhalb der Firma. Ändern kann es nur, wer Roadmaps teilen darf.",
+    "errors.project_planned_some": "{project} bleibt: Einige Vorgänge davon sind in einem offenen Release oder einer Initiative. Zuerst muss sie jemand herausnehmen, der sie sieht.",
+    "burn.why.big": "In diesem Release sind zu viele Vorgänge, um es Tag für Tag zu zeichnen. Die Zahlen darüber sind vollständig.",
+    "outside.live": "Außen sichtbar: Wer den Link hat, sieht eine Änderung sofort.",
+    "outside.locked": "Außen sichtbar: Was dort zu lesen ist, ändert nur, wer Roadmaps teilen darf.",
+    "notes.check": "Ein Entwurf entsteht aus den Titeln der Vorgänge. Lesen Sie ihn vor dem Veröffentlichen: In einem Titel kann etwas stehen, das nicht für Kunden ist."
 }

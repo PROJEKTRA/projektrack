@@ -14,6 +14,8 @@ export type Product = {
     measure: string;
     /** What a task needs before it is ready. */
     ready_needs: string[];
+    /** Something of it is shown on shared roadmaps. */
+    outside: boolean;
     responsible: Named | null;
     projects: Named[];
 };
@@ -76,6 +78,7 @@ export type Goal = {
     ends_on: string | null;
     responsible: Named | null;
     initiatives: { id: string; title: string; state: string }[];
+    outside: boolean;
     progress: Progress;
 };
 
@@ -99,6 +102,7 @@ export type Initiative = {
     progress: Progress;
     /** The last day of its tasks is after the planned end. */
     over: boolean;
+    outside: boolean;
 };
 
 /** A roadmap for somebody outside: every word comes with it. */

@@ -13,6 +13,7 @@ use App\Tenancy\TenantContext;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Sanctum\Sanctum;
+use Modules\Product\Domain\Ideas;
 use Modules\Product\Domain\Product;
 
 require_once __DIR__.'/world.php';
@@ -138,4 +139,19 @@ it('shows on the page of the product where it stands: open goals, what is in wor
     pdRelease('1.4');
 
     $this->get("/products/{$this->product->id}")->assertInertia(fn (AssertableInertia $p) => $p->has('goals', 1)->where('goals.0.title', 'Fewer calls')->has('initiatives', 1)->where('initiatives.0.title', 'Offline mode')->has('releases', 1));
+});
+
+it('is not there for an account of a customer', function () {
+    $product = pdProduct();
+    $idea = app(Ideas::class)->suggest($product, 'Export', null, null, null, $this->selma);
+    $customer = User::factory()->create(['user_type' => 'portal', 'locale' => 'en']);
+    foreach (['', '/goals', '/roadmap', '/ideas', "/ideas/{$idea->id}", '/backlog', '/releases', '/initiatives'] as $page) {
+        $at = $page === '/roadmap' ? '/products/roadmap' : "/products/{$product->id}{$page}";
+        $answer = $this->actingAs($customer)->get($at);
+        expect($answer->status())->toBeIn([302, 403, 404])->and((string) $answer->getContent())->not->toContain('Order App');
+        app('auth')->forgetGuards();
+        Sanctum::actingAs($customer, ['product:read', 'product:write', 'product:share']);
+        $this->getJson("/api/v1{$at}")->assertNotFound();
+        app('auth')->forgetGuards();
+    }
 });

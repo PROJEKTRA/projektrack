@@ -130,6 +130,7 @@ const creating = ref(false);
         :colors="colors ?? []"
         :measures="measures ?? []"
         :needs="needs ?? []"
+        :share="false"
         :self="page.props.auth.user?.id ?? ''"
     />
 </template>

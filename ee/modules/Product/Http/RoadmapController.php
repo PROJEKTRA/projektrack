@@ -35,7 +35,7 @@ class RoadmapController extends Screen
             'products' => array_values(Product::query()->orderBy('name')->orderBy('id')->get()->map(fn (Product $p): array => $access->heading($p))->all()),
             'goals' => array_values(Goal::query()->when($filters['product'] ?? null, fn ($q, string $id) => $q->where('product_id', $id))->orderBy('title')->orderBy('id')->get(['id', 'title'])->map(fn (Goal $g): array => ['id' => $g->id, 'name' => $g->title])->all()),
             'people' => array_map(fn (string $id, string $name): array => ['id' => $id, 'name' => $name], array_keys($names = $access->names(Initiative::query()->whereNotNull('responsible_id')->distinct()->pluck('responsible_id'))), array_values($names)),
-            'may' => ['manage' => $access->may($user, 'product.manage'), 'share' => $access->may($user, 'product.roadmaps.share')],
+            'may' => ['manage' => $access->may($user, 'product.manage'), 'share' => $access->mayShare($user)],
             'today' => Access::today(),
             'saved' => app(SavedViews::class)->bar('roadmap', $user, $request),
         ]);

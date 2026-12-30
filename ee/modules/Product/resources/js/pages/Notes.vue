@@ -240,6 +240,9 @@ router.on('success', () => {
                 {{ $t('product:notes.nothing_done') }}
             </p>
 
+            <p class="text-sm text-muted-foreground">
+                {{ $t('product:notes.check') }}
+            </p>
             <div
                 class="grid gap-4"
                 :class="(offered || proposal) && 'lg:grid-cols-2'"

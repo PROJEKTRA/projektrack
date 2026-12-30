@@ -49,6 +49,9 @@ final class Goals
             $made = $goal === null;
             $goal ??= new Goal(['product_id' => $product->id, 'state' => 'open']);
             $goal->fill($values);
+            if (! $made && $goal->isDirty('title') && Initiative::query()->where('goal_id', $goal->id)->where('outside', true)->exists()) {
+                $this->access->keepOutside($actor);
+            }
             $this->history->save('goal', $goal, self::NOTED, $actor);
             if ($made) {
                 $this->audit->record('product.goal_created', $goal, ['title' => $goal->title, 'product' => $product->key], $actor);
@@ -113,15 +116,16 @@ final class Goals
     {
         $counted = $this->count($product, array_values(array_filter($goals, fn (Goal $g): bool => $g->result === null)));
         $people = $this->access->names(array_map(fn (Goal $g): ?string => $g->responsible_id, $goals));
-        $initiatives = [];
+        $initiatives = $outside = [];
         foreach (Initiative::query()->whereIn('goal_id', array_map(fn (Goal $g): string => $g->id, $goals))->orderBy('starts_on')->orderBy('id')->get() as $i) {
             $initiatives[(string) $i->goal_id][] = ['id' => $i->id, 'title' => $i->title, 'state' => $i->state];
+            $outside[(string) $i->goal_id] = ($outside[(string) $i->goal_id] ?? false) || $i->outside;
         }
 
         return array_map(fn (Goal $g): array => [
             'id' => $g->id, 'parent_id' => $g->parent_id, 'title' => $g->title, 'reason' => $g->reason, 'state' => $g->state, 'outcome' => $g->outcome, 'starts_on' => $g->starts_on?->toDateString(), 'ends_on' => $g->ends_on?->toDateString(),
             'responsible' => $g->responsible_id === null ? null : ['id' => $g->responsible_id, 'name' => $people[$g->responsible_id] ?? ''],
-            'initiatives' => $initiatives[$g->id] ?? [],
+            'initiatives' => $initiatives[$g->id] ?? [], 'outside' => $outside[$g->id] ?? false,
             'progress' => $this->progress->read($g->result ?? $counted[$g->id], $user),
         ], $goals);
     }

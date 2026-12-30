@@ -35,6 +35,7 @@ class ProductController extends Screen
 {
     private const array ROW = ['type' => 'object', 'required' => ['id', 'key', 'name', 'state'], 'properties' => [
         'id' => ['type' => 'string'], 'key' => ['type' => 'string'], 'name' => ['type' => 'string'], 'description' => ['type' => ['string', 'null']], 'state' => ['type' => 'string', 'enum' => ['active', 'closed']], 'color' => ['type' => 'string', 'enum' => Product::COLORS], 'measure' => ['type' => 'string', 'enum' => Progress::MEASURES], 'ready_needs' => ['type' => 'array', 'items' => ['type' => 'string', 'enum' => Backlog::NEEDS]],
+        'outside' => [...self::FLAG, 'description' => 'It has entries on shared roadmaps; its name is then changed only by who may share.'],
         'responsible' => self::NAMED, 'projects' => ['type' => 'array', 'description' => 'Only the projects the token user may open.', 'items' => ['type' => 'object', 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string']]]],
     ]];
 
@@ -60,7 +61,7 @@ class ProductController extends Screen
         $model = $access->product($product, $user);
 
         return $this->show('Product::Product', ['product' => self::rows([$model], $access, $user)[0]], [
-            'may' => ['manage' => $access->may($user, 'product.manage')],
+            'may' => ['manage' => $access->may($user, 'product.manage'), 'share' => $access->mayShare($user)],
             // Where the product stands; each list has its own page and its own endpoint.
             'goals' => fn (): array => array_slice(array_values(array_filter($goals->rows($model, $user), fn (array $g): bool => $g['state'] === 'open')), 0, 5),
             'initiatives' => fn (): array => array_slice(array_values(array_filter($initiatives->rows($model, $user), fn (array $i): bool => $i['horizon'] === 'now' && ! in_array($i['state'], ['done', 'dropped'], true))), 0, 5),
@@ -122,14 +123,15 @@ class ProductController extends Screen
 
     /**
      * @param  list<Product>  $products
-     * @return list<array{id: string, key: string, name: string, description: string|null, state: string, color: string, measure: string, ready_needs: list<string>, responsible: array{id: string, name: string}|null, projects: list<array{id: string, name: string}>}>
+     * @return list<array{id: string, key: string, name: string, description: string|null, state: string, color: string, measure: string, ready_needs: list<string>, outside: bool, responsible: array{id: string, name: string}|null, projects: list<array{id: string, name: string}>}>
      */
     public static function rows(array $products, Access $access, User $user): array
     {
         $people = $access->names(array_map(fn (Product $p): ?string => $p->responsible_id, $products));
+        $outside = Products::outside(array_map(fn (Product $p): string => $p->id, $products));
 
         return array_map(fn (Product $p): array => [
-            'id' => $p->id, 'key' => $p->key, 'name' => $p->name, 'description' => $p->description, 'state' => $p->state, 'color' => $p->color, 'measure' => $p->measure, 'ready_needs' => $p->ready_needs ?? [],
+            'id' => $p->id, 'key' => $p->key, 'name' => $p->name, 'description' => $p->description, 'state' => $p->state, 'color' => $p->color, 'measure' => $p->measure, 'ready_needs' => $p->ready_needs ?? [], 'outside' => in_array($p->id, $outside, true),
             'responsible' => $p->responsible_id === null ? null : ['id' => $p->responsible_id, 'name' => $people[$p->responsible_id] ?? ''],
             'projects' => $access->projects($p->projects->map(fn (ProductProject $link): string => $link->project_id), $user),
         ], $products);

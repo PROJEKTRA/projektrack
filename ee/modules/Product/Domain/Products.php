@@ -39,7 +39,11 @@ final class Products
             return DB::transaction(function () use ($product, $values, $projects, $actor): Product {
                 $made = $product === null;
                 $product ??= new Product(['state' => 'active']);
-                $product->fill($values)->save();
+                $product->fill($values);
+                if (! $made && $product->isDirty('name') && self::outside([$product->id]) !== []) {
+                    $this->access->keepOutside($actor);
+                }
+                $product->save();
                 if ($projects !== null) {
                     $this->projects($product, $projects, $actor, $made);
                 }
@@ -99,7 +103,10 @@ final class Products
             $counts[$item->project_id] = ($counts[$item->project_id] ?? 0) + 1;
         }
         foreach ($counts as $project => $count) {
-            throw ValidationException::withMessages(['projects' => __('product:errors.project_planned', ['project' => $this->access->projects([$project], $actor)[0]['name'] ?? '', 'n' => $count])]);
+            // How many tasks is told only to who may see them.
+            $seen = $this->tasks->projectIds($actor);
+            $told = $seen === null || in_array($project, $seen, true);
+            throw ValidationException::withMessages(['projects' => __($told ? 'product:errors.project_planned' : 'product:errors.project_planned_some', ['project' => $this->access->projects([$project], $actor)[0]['name'] ?? '', ...($told ? ['n' => $count] : [])])]);
         }
     }
 
@@ -108,9 +115,22 @@ final class Products
     {
         $state = $closed ? 'closed' : 'active';
         if ($product->state !== $state) {
+            // Opened again, its marked entries are outside again.
+            if (! $closed && self::outside([$product->id]) !== []) {
+                $this->access->keepOutside($actor);
+            }
             $product->update(['state' => $state]);
             $this->audit->record($closed ? 'product.closed' : 'product.opened', $product, ['key' => $product->key], $actor);
         }
+    }
+
+    /**
+     * @param  list<string>  $ids
+     * @return list<string> products with an entry that is shown outside
+     */
+    public static function outside(array $ids): array
+    {
+        return Lists::strings(Initiative::query()->whereIn('product_id', $ids)->where('outside', true)->distinct()->pluck('product_id'));
     }
 
     private function taken(): never

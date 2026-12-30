@@ -468,5 +468,11 @@
     "overview.no_initiatives": "Nothing stands under \"Now\" on the roadmap.",
     "overview.no_releases": "No release is planned.",
     "overview.until": "until {day}",
-    "progress.bare": "{n, plural, one {# task, not estimated yet} other {# tasks, none estimated yet}}"
+    "progress.bare": "{n, plural, one {# task, not estimated yet} other {# tasks, none estimated yet}}",
+    "errors.outside": "This is shown to people outside. Only somebody who may share roadmaps can change it.",
+    "errors.project_planned_some": "{project} stays: some of its tasks are in an open release or an initiative. Somebody who sees them has to take them out first.",
+    "burn.why.big": "There are too many tasks in this release to draw it day by day. The figures above are complete.",
+    "outside.live": "Shown outside: whoever has the link sees a change at once.",
+    "outside.locked": "Shown outside: what people there can read is changed only by somebody who may share roadmaps.",
+    "notes.check": "A draft is made of the titles of tasks. Read it before you publish it: a title can say something that is not for customers."
 }

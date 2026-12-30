@@ -37,6 +37,9 @@ final class Initiatives
     /** What one initiative holds at most. */
     private const int MOST = 500;
 
+    /** What of an entry people outside can read on a shared roadmap. */
+    private const array OUTSIDE = ['title', 'goal_id', 'state', 'starts_on', 'ends_on', 'horizon'];
+
     private const array NOTED = ['title', 'goal_id', 'description', 'responsible_id', 'state', 'starts_on', 'ends_on', 'horizon'];
 
     public function __construct(private readonly Access $access, private readonly History $history, private readonly AuditLog $audit, private readonly ProductTasks $tasks, private readonly Figures $figures, private readonly Progress $progress) {}
@@ -58,6 +61,9 @@ final class Initiatives
             $made = $initiative === null;
             $initiative ??= new Initiative(['product_id' => $product->id]);
             $initiative->fill($values);
+            if ($initiative->outside && $initiative->isDirty(self::OUTSIDE)) {
+                $this->access->keepOutside($actor);
+            }
             if ($initiative->isDirty('horizon')) {
                 $initiative->position = self::last($initiative->horizon) + 1;
             }
@@ -82,6 +88,9 @@ final class Initiatives
             // One after the other: two people at the board do not give one place twice.
             Product::query()->orderBy('id')->lockForUpdate()->get(['id']);
             $initiative = $this->find($product, $initiative->id)->fill($values);
+            if ($initiative->outside) {
+                $this->access->keepOutside($actor);
+            }
             if ($initiative->starts_on !== null && $initiative->ends_on !== null && $initiative->ends_on->lessThan($initiative->starts_on)) {
                 $this->refuse('ends_on', 'end_before_start');
             }
@@ -227,6 +236,9 @@ final class Initiatives
         DB::transaction(function () use ($product, $id, $actor): void {
             Product::query()->lockForUpdate()->findOrFail($product->id);
             $initiative = self::deleted($product)->findOrFail($id);
+            if ($initiative->outside) {
+                $this->access->keepOutside($actor);
+            }
             $initiative->restore();
             // A task of one of its epics went into another initiative: there it stays, and the epic waits outside.
             $under = $this->tasks->under(Lists::strings($initiative->items()->pluck('issue_id')));
@@ -286,7 +298,7 @@ final class Initiatives
                 'goal' => isset($goals[(string) $i->goal_id]) ? ['id' => (string) $i->goal_id, 'name' => $goals[(string) $i->goal_id]] : null, 'title' => $i->title, 'description' => $i->description, 'state' => $i->state, 'starts_on' => $i->starts_on?->toDateString(), 'ends_on' => $i->ends_on?->toDateString(),
                 'responsible' => $i->responsible_id === null ? null : ['id' => $i->responsible_id, 'name' => $people[$i->responsible_id] ?? ''],
                 'projects' => $this->access->projects($i->items->pluck('project_id')->unique(), $user),
-                'progress' => $progress,
+                'progress' => $progress, 'outside' => $i->outside,
                 // The work goes on after the day that was planned.
                 'over' => $i->ends_on !== null && $progress['last'] !== null && $progress['last'] > $i->ends_on->toDateString(),
             ];

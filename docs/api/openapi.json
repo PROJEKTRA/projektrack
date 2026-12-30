@@ -50002,6 +50002,10 @@
                                                             ]
                                                         }
                                                     },
+                                                    "outside": {
+                                                        "type": "boolean",
+                                                        "description": "It has entries on shared roadmaps; its name is then changed only by who may share."
+                                                    },
                                                     "responsible": {
                                                         "type": [
                                                             "object",
@@ -50413,6 +50417,10 @@
                                                     "over": {
                                                         "type": "boolean",
                                                         "description": "The last day of its tasks is after the planned end."
+                                                    },
+                                                    "outside": {
+                                                        "type": "boolean",
+                                                        "description": "Shown on shared roadmaps. Title, days, state, column and goal are then changed only with product.roadmaps.share, and by an app only with product:share."
                                                     }
                                                 }
                                             }
@@ -51197,6 +51205,10 @@
                                                             "estimate"
                                                         ]
                                                     }
+                                                },
+                                                "outside": {
+                                                    "type": "boolean",
+                                                    "description": "It has entries on shared roadmaps; its name is then changed only by who may share."
                                                 },
                                                 "responsible": {
                                                     "type": [
@@ -52463,6 +52475,10 @@
                                                                 "type": "boolean"
                                                             }
                                                         }
+                                                    },
+                                                    "outside": {
+                                                        "type": "boolean",
+                                                        "description": "It can be read on shared roadmaps through one of its initiatives; its title is then changed only by who may share."
                                                     }
                                                 }
                                             }
@@ -52820,6 +52836,10 @@
                                                             "type": "boolean"
                                                         }
                                                     }
+                                                },
+                                                "outside": {
+                                                    "type": "boolean",
+                                                    "description": "It can be read on shared roadmaps through one of its initiatives; its title is then changed only by who may share."
                                                 }
                                             }
                                         },
@@ -55850,6 +55870,10 @@
                                                     "over": {
                                                         "type": "boolean",
                                                         "description": "The last day of its tasks is after the planned end."
+                                                    },
+                                                    "outside": {
+                                                        "type": "boolean",
+                                                        "description": "Shown on shared roadmaps. Title, days, state, column and goal are then changed only with product.roadmaps.share, and by an app only with product:share."
                                                     }
                                                 }
                                             }
@@ -56281,6 +56305,10 @@
                                                 "over": {
                                                     "type": "boolean",
                                                     "description": "The last day of its tasks is after the planned end."
+                                                },
+                                                "outside": {
+                                                    "type": "boolean",
+                                                    "description": "Shown on shared roadmaps. Title, days, state, column and goal are then changed only with product.roadmaps.share, and by an app only with product:share."
                                                 }
                                             }
                                         },

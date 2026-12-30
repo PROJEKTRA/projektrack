@@ -468,5 +468,11 @@
     "overview.no_initiatives": "No hay nada en «Ahora» en la hoja de ruta.",
     "overview.no_releases": "No hay ninguna versión prevista.",
     "overview.until": "hasta el {day}",
-    "progress.bare": "{n, plural, one {# tarea, aún sin estimar} many {# tareas, aún sin estimar} other {# tareas, aún sin estimar}}"
+    "progress.bare": "{n, plural, one {# tarea, aún sin estimar} many {# tareas, aún sin estimar} other {# tareas, aún sin estimar}}",
+    "errors.outside": "Esto lo ven personas de fuera. Solo puede cambiarlo quien puede compartir hojas de ruta.",
+    "errors.project_planned_some": "{project} se queda: algunas de sus tareas están en una versión abierta o una iniciativa. Primero debe quitarlas alguien que las vea.",
+    "burn.why.big": "Esta versión tiene demasiadas tareas para dibujarla día a día. Las cifras de arriba están completas.",
+    "outside.live": "Se muestra fuera: quien tiene el enlace ve un cambio al instante.",
+    "outside.locked": "Se muestra fuera: lo que allí se lee solo lo cambia quien puede compartir hojas de ruta.",
+    "notes.check": "Un borrador se hace con los títulos de las tareas. Léalo antes de publicarlo: un título puede decir algo que no es para los clientes."
 }

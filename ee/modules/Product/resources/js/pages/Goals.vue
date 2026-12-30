@@ -25,7 +25,7 @@ import type { Errors, Goal, Heading, Named } from '../types';
 const props = defineProps<{
     product: Heading;
     goals: Goal[];
-    may: { manage: boolean };
+    may: { manage: boolean; share: boolean };
     people?: Named[];
 }>();
 
@@ -227,6 +227,7 @@ function destroy(goal: Goal): void {
             :goal="chosen"
             :goals="goals"
             :people="people ?? []"
+            :share="may.share"
         />
         <FormDialog
             v-model:open="closing"

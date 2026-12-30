@@ -28,7 +28,7 @@ import type {
 
 const props = defineProps<{
     product: Product;
-    may: { manage: boolean };
+    may: { manage: boolean; share: boolean };
     goals: Goal[];
     initiatives: Initiative[];
     releases: Release[];
@@ -146,6 +146,12 @@ const parts = computed(() => {
                         >{{ $t('product:close') }}</Button
                     >
                 </template>
+                <p
+                    v-else-if="product.outside && !may.share"
+                    class="max-w-md text-sm text-muted-foreground"
+                >
+                    {{ $t('product:outside.locked') }}
+                </p>
                 <Button
                     v-else
                     variant="secondary"
@@ -260,6 +266,7 @@ const parts = computed(() => {
             :measures="measures ?? []"
             :needs="needs ?? []"
             self=""
+            :share="may.share"
         />
         <FormDialog
             v-model:open="choosing"

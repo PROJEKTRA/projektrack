@@ -468,5 +468,11 @@
     "overview.no_initiatives": "Na mapi puta nema ničega pod „Sada“.",
     "overview.no_releases": "Nijedno izdanje nije planirano.",
     "overview.until": "do {day}",
-    "progress.bare": "{n, plural, one {# zadatak, još bez procjene} few {# zadatka, još bez procjene} other {# zadataka, još bez procjene}}"
+    "progress.bare": "{n, plural, one {# zadatak, još bez procjene} few {# zadatka, još bez procjene} other {# zadataka, još bez procjene}}",
+    "errors.outside": "Ovo vide osobe izvan firme. Mijenjati može samo ko smije dijeliti mape puta.",
+    "errors.project_planned_some": "{project} ostaje: neki njegovi zadaci su u otvorenom izdanju ili inicijativi. Prvo ih mora izvaditi neko ko ih vidi.",
+    "burn.why.big": "U ovom izdanju ima previše zadataka za prikaz po danima. Brojke iznad su potpune.",
+    "outside.live": "Prikazano vani: ko ima link, odmah vidi izmjenu.",
+    "outside.locked": "Prikazano vani: ono što se tamo čita mijenja samo ko smije dijeliti mape puta.",
+    "notes.check": "Nacrt nastaje od naslova zadataka. Pročitajte ga prije objave: u naslovu može stajati nešto što nije za klijente."
 }

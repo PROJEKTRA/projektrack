@@ -14,6 +14,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
+use Illuminate\Support\Facades\DB;
 use Modules\Crm\Domain\Company;
 use Modules\Product\Domain\Initiative;
 use Modules\Product\Domain\Initiatives;
@@ -46,6 +47,13 @@ function pdLicense(): void
     ], sodium_crypto_sign_secretkey($pair)));
     app()->forgetScopedInstances();
     @unlink($file);
+}
+
+/** The license is not there any more, as after its days of grace. */
+function pdEndLicense(): void
+{
+    DB::table('instance_licenses')->update(['is_active' => false]);
+    app()->forgetScopedInstances();
 }
 
 /** App, Backend and Website, with Selma, who leads the product, and Emir, who works in App. */
