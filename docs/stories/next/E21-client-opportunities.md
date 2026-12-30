@@ -127,6 +127,7 @@ Size: S is up to one day (8 ideal hours), M is up to two days (16 ideal hours) f
 8. Who does not use opportunities is not disturbed: no entry in the menu without the right, no notice, no tile, no empty column. When the license ends, everything can be read and exported and nothing changed.
 9. New pages work at 768 and 1024 px, by keyboard alone and from right to left. What is dragged can be done with keys and with a form.
 10. AI is off by default and proposes only. No score is given to a person.
+11. The guide "What is what" gets the chapter "What is an opportunity?" between client and quote, the page gets its box, and the glossary the term ([E22](E22-what-is-what.md)).
 
 ---
 
