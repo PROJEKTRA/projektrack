@@ -38,8 +38,10 @@ class SettingsApiController extends Controller
 
     private const array OWNER = ['type' => 'boolean', 'description' => 'Customers read who is in charge of them, by the name "staff_names" allows; never while that is "team".'];
 
+    private const array DEPUTIES = ['type' => 'boolean', 'description' => 'The deputy of an approved absence takes over the requests of who is away.'];
+
     private const array SETTINGS = ['type' => 'object', 'required' => ['staff_names', 'welcome', 'two_factor'], 'properties' => [
-        'staff_names' => ['type' => 'string', 'enum' => ['team', 'first', 'full'], 'description' => 'What customers read as the name of who answers.'], 'shows_owner' => self::OWNER, 'welcome' => self::TEXTS, 'two_factor' => ['type' => 'boolean', 'description' => 'Accounts of customers need a second factor.'], 'reopen_days' => self::DAYS,
+        'staff_names' => ['type' => 'string', 'enum' => ['team', 'first', 'full'], 'description' => 'What customers read as the name of who answers.'], 'shows_owner' => self::OWNER, 'deputies_take' => self::DEPUTIES, 'welcome' => self::TEXTS, 'two_factor' => ['type' => 'boolean', 'description' => 'Accounts of customers need a second factor.'], 'reopen_days' => self::DAYS,
         'workflows' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'statuses' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['key' => self::TEXT, 'name' => self::TEXT, 'public_status' => self::PUBLIC, 'pauses' => self::PAUSES]]]]]],
         'public_statuses' => ['type' => 'array', 'items' => self::PUBLIC],
     ]];
@@ -61,7 +63,7 @@ class SettingsApiController extends Controller
         return response()->json(SettingsController::values($desk, $tasks));
     }
 
-    #[ApiOperation(summary: 'Set names of staff, greeting and second factor of customers.', scope: 'servicedesk:write', permission: 'servicedesk.portal.manage', response: self::SETTINGS, request: ['type' => 'object', 'required' => ['staff_names', 'welcome', 'two_factor'], 'properties' => ['staff_names' => ['type' => 'string', 'enum' => ['team', 'first', 'full']], 'shows_owner' => self::OWNER, 'welcome' => self::TEXTS, 'two_factor' => self::YES, 'reopen_days' => self::DAYS]], tag: 'servicedesk')]
+    #[ApiOperation(summary: 'Set names of staff, greeting and second factor of customers.', scope: 'servicedesk:write', permission: 'servicedesk.portal.manage', response: self::SETTINGS, request: ['type' => 'object', 'required' => ['staff_names', 'welcome', 'two_factor'], 'properties' => ['staff_names' => ['type' => 'string', 'enum' => ['team', 'first', 'full']], 'shows_owner' => self::OWNER, 'deputies_take' => self::DEPUTIES, 'welcome' => self::TEXTS, 'two_factor' => self::YES, 'reopen_days' => self::DAYS]], tag: 'servicedesk')]
     public function update(Request $request, Desk $desk, Tasks $tasks, RoleManager $roles, TenantLanguages $languages): JsonResponse
     {
         SettingsController::saved($request, $desk, $roles, $languages, $this->currentUser($request));

@@ -2205,6 +2205,7 @@
     "audit.action.servicedesk.said_again": "Service-Desk: Kunde hat eine Anfrage wieder geöffnet",
     "audit.action.servicedesk.request_handed": "Service-Desk: Anfrage durch eine Regel weitergegeben",
     "audit.action.servicedesk.request_given": "Service-Desk: Anfrage durch eine Regel verteilt",
+    "audit.action.servicedesk.request_covered": "Service-Desk: Anfrage an Stellvertretung übergeben",
     "audit.action.signoff.commented": "Kundenabnahme: Rückgabe mit Kommentar",
     "audit.action.licensing.plan.retired": "Lizenztarif: nicht mehr angeboten",
     "audit.action.licensing.plan.offered": "Lizenztarif: Aufnahme ins Angebot",

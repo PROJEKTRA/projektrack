@@ -24,7 +24,7 @@ final class Notices
     /** @var array<string, list<array{0: User, 1: StaffNotice}>>|null by person, what waits to be told together */
     private ?array $held = null;
 
-    public function __construct(private readonly TenantContext $tenant, private readonly Permissions $permissions, private readonly ProjectDirectory $projects, private readonly Tasks $tasks, private readonly CompanyDirectory $companies, private readonly PortalAccounts $accounts) {}
+    public function __construct(private readonly TenantContext $tenant, private readonly Permissions $permissions, private readonly ProjectDirectory $projects, private readonly Tasks $tasks, private readonly CompanyDirectory $companies, private readonly PortalAccounts $accounts, private readonly Covers $covers, private readonly QueueContents $queues) {}
 
     public function received(ServiceRequest $request): void
     {
@@ -97,10 +97,30 @@ final class Notices
      */
     public function nobodyFree(ServiceRequest $request, ServiceQueue $queue, array $missing): void
     {
-        $head = $queue->head_id === null ? null : User::query()->whereNull('deactivated_at')->find($queue->head_id);
-        if ($head !== null && $this->permissions->allows($head, RequestReader::VIEW) && $this->tasks->may($head, 'work.view', (string) $request->project_id)) {
+        foreach ($this->heads($request, [$queue->id]) as $head) {
             $head->notify(new StaffNotice($missing === [] ? 'nobody_free' : 'nobody_free_skill', $request->id, ['number' => $request->label(), 'queue' => $queue->name, ...($missing === [] ? [] : ['skills' => implode(', ', $missing)])]));
         }
+    }
+
+    /** Somebody is away and the deputy may not open the request: the heads of its queues hear of it, else who leads the project (S-1914). */
+    public function uncovered(ServiceRequest $request, string $userId): void
+    {
+        $heads = $this->heads($request, $this->queues->of($request));
+        foreach ($heads === [] ? $this->leaders((string) $request->project_id)->filter(fn (User $u): bool => $this->permissions->allows($u, RequestReader::VIEW)) : $heads as $person) {
+            $person->notify(new StaffNotice('uncovered', $request->id, ['number' => $request->label(), 'name' => People::names([$userId])[$userId] ?? '']));
+        }
+    }
+
+    /**
+     * @param  list<string>  $queueIds
+     * @return list<User> who head these queues, or their deputies, and may open the request
+     */
+    public function heads(ServiceRequest $request, array $queueIds): array
+    {
+        $may = fn (User $u): bool => $this->permissions->allows($u, RequestReader::VIEW) && $this->tasks->may($u, 'work.view', (string) $request->project_id);
+
+        return array_values(User::query()->whereIn('id', ServiceQueue::query()->whereIn('id', $queueIds)->whereNotNull('head_id')->select('head_id'))->whereNull('deactivated_at')->get()
+            ->map(fn (User $head): User => $this->covers->acting($head, $may))->filter($may)->unique('id')->all());
     }
 
     /** The project for the requests of a customer takes no more: who leads it hears of it, once. */
@@ -140,7 +160,10 @@ final class Notices
         $task = $request->issue_id === null ? null : $this->tasks->facts([$request->issue_id])[$request->issue_id] ?? null;
         $person = ($task['assignee_id'] ?? null) === null ? null : User::query()->whereNull('deactivated_at')->find($task['assignee_id']);
 
-        return $person !== null && $this->permissions->allows($person, 'servicedesk.view_queues') ? $person : null;
+        $may = fn (User $u): bool => $this->permissions->allows($u, RequestReader::VIEW);
+
+        // Who is away hears through the deputy (S-1914).
+        return $person !== null && $may($person) ? $this->covers->acting($person, fn (User $u): bool => $may($u) && $this->tasks->may($u, 'work.view', $task['project_id'] ?? '')) : null;
     }
 
     private function news(ServiceRequest $request, string $kind): void

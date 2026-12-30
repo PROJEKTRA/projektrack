@@ -20,7 +20,7 @@ use Modules\ServiceDesk\Domain\RequestType;
 use Modules\ServiceDesk\Domain\ServiceQueue;
 use Modules\ServiceDesk\Domain\ServiceRequest;
 use Modules\ServiceDesk\Domain\StaffNotice;
-use Modules\Work\Contracts\Availability;
+use Modules\Work\Contracts\Cover;
 use Modules\Work\Domain\Issue;
 
 require_once __DIR__.'/desk.php';
@@ -39,13 +39,13 @@ beforeEach(function () {
     deskPlace($this->demo, $this->project->id, $this->package->id);
     $this->lena = deskPerson(deskContact($this->demo, 'Lena'));
     $this->away = [];
-    $this->app->instance(Availability::class, new class($this) implements Availability
+    $this->app->instance(Cover::class, new class($this) implements Cover
     {
         public function __construct(private readonly object $test) {}
 
-        public function awayUntil(array $userIds): array
+        public function today(?array $userIds = null): array
         {
-            return array_intersect_key($this->test->away, array_flip($userIds));
+            return array_map(fn (string $until): array => ['until' => $until, 'deputy' => null], array_intersect_key($this->test->away, array_flip($userIds ?? [])));
         }
     });
     $this->actingAs($this->amra)->post('/service-desk/queues', ['name' => 'Support', 'filter' => ['company_id' => $this->demo], 'sort' => 'due', 'head_id' => $this->tarik->id, 'people' => [$this->anna->id, $this->emir->id, $this->selma->id]])->assertSessionHasNoErrors();

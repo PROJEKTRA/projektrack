@@ -34,6 +34,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:servicedesk'])->prefix('se
         Route::middleware('permission:servicedesk.agent')->group(function () {
             Route::get('requests/new', 'create')->name('create');
             Route::post('requests', 'store')->middleware('throttle:60,1')->name('store');
+            Route::post('handovers', 'settle')->name('handovers.settle');
         });
         Route::prefix('requests/{item}')->whereUlid('item')->group(function () {
             Route::get('/', 'show')->name('show');
@@ -119,6 +120,8 @@ Route::prefix('api/v1/service-desk')->name('api.v1.service_desk.')
             Route::get('requests', 'index')->middleware('scope:servicedesk:read')->name('index');
             Route::get('requests/export', 'export')->middleware(['scope:servicedesk:read', 'throttle:20,1'])->name('export');
             Route::post('requests', 'store')->middleware(['scope:servicedesk:write', 'permission:servicedesk.agent', 'throttle:60,1'])->name('store');
+            Route::get('handovers', 'handovers')->middleware(['scope:servicedesk:read', 'permission:servicedesk.agent'])->name('handovers.index');
+            Route::post('handovers', 'settle')->middleware(['scope:servicedesk:write', 'permission:servicedesk.agent'])->name('handovers.settle');
             Route::prefix('queues')->name('queues.')->group(function () {
                 Route::get('/', 'queues')->middleware('scope:servicedesk:read')->name('index');
                 Route::middleware(['scope:servicedesk:write', 'permission:servicedesk.portal.manage'])->group(function () {

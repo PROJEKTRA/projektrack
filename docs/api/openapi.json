@@ -79794,6 +79794,161 @@
                 }
             }
         },
+        "/api/v1/service-desk/handovers": {
+            "get": {
+                "operationId": "api.v1.service_desk.handovers.index",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "After an absence: how many requests your deputy still has of yours, and who has them. Zero while you are away, and when there is nothing to take back.",
+                "x-scope": "servicedesk:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "count",
+                                        "names"
+                                    ],
+                                    "properties": {
+                                        "count": {
+                                            "type": "integer"
+                                        },
+                                        "names": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.agent"
+            },
+            "post": {
+                "operationId": "api.v1.service_desk.handovers.settle",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "Take these requests back (\"take\": true), or leave them with the deputy. What the deputy was given for himself is not among them.",
+                "x-scope": "servicedesk:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "taken"
+                                    ],
+                                    "properties": {
+                                        "taken": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.agent",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "take"
+                                ],
+                                "properties": {
+                                    "take": {
+                                        "type": "boolean"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/service-desk/queues": {
             "get": {
                 "operationId": "api.v1.service_desk.queues.index",
@@ -80891,6 +81046,22 @@
                                                 "first",
                                                 "full"
                                             ]
+                                        },
+                                        "cover": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "Who stands in for the person who has it, and until which day; never why.",
+                                            "properties": {
+                                                "until": {
+                                                    "type": "string",
+                                                    "format": "date"
+                                                },
+                                                "deputy": {
+                                                    "type": "string"
+                                                }
+                                            }
                                         },
                                         "contact_id": {
                                             "type": [
@@ -82087,6 +82258,10 @@
                                             "type": "boolean",
                                             "description": "Customers read who is in charge of them, by the name \"staff_names\" allows; never while that is \"team\"."
                                         },
+                                        "deputies_take": {
+                                            "type": "boolean",
+                                            "description": "The deputy of an approved absence takes over the requests of who is away."
+                                        },
                                         "welcome": {
                                             "type": "object",
                                             "additionalProperties": {
@@ -82228,6 +82403,10 @@
                                             "type": "boolean",
                                             "description": "Customers read who is in charge of them, by the name \"staff_names\" allows; never while that is \"team\"."
                                         },
+                                        "deputies_take": {
+                                            "type": "boolean",
+                                            "description": "The deputy of an approved absence takes over the requests of who is away."
+                                        },
                                         "welcome": {
                                             "type": "object",
                                             "additionalProperties": {
@@ -82368,6 +82547,10 @@
                                     "shows_owner": {
                                         "type": "boolean",
                                         "description": "Customers read who is in charge of them, by the name \"staff_names\" allows; never while that is \"team\"."
+                                    },
+                                    "deputies_take": {
+                                        "type": "boolean",
+                                        "description": "The deputy of an approved absence takes over the requests of who is away."
                                     },
                                     "welcome": {
                                         "type": "object",
@@ -84179,6 +84362,10 @@
                                         "shows_owner": {
                                             "type": "boolean",
                                             "description": "Customers read who is in charge of them, by the name \"staff_names\" allows; never while that is \"team\"."
+                                        },
+                                        "deputies_take": {
+                                            "type": "boolean",
+                                            "description": "The deputy of an approved absence takes over the requests of who is away."
                                         },
                                         "welcome": {
                                             "type": "object",

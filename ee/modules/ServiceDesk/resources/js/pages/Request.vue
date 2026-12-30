@@ -12,7 +12,7 @@ import InputError from '@/components/InputError.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextareaField from '@/components/TextareaField.vue';
 import { Button } from '@/components/ui/button';
-import { formatDateTime } from '@/i18n/formats';
+import { formatDateTime, formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { formatHours } from '@/lib/hours';
 import { useShortcuts } from '@/lib/shortcuts';
@@ -122,6 +122,7 @@ const step = (e: RequestDetails['history'][number]): string => {
             typeof e.data.queue === 'string'
                 ? t('servicedesk:auto.to_queue', { name: e.data.queue })
                 : String(e.data.who ?? ''),
+        for: String(e.data.for ?? ''),
         rule: String(e.data.rule ?? ''),
         way:
             typeof e.data.way === 'string'
@@ -203,6 +204,14 @@ const step = (e: RequestDetails['history'][number]): string => {
                     </dd>
                 </div>
             </dl>
+            <p v-if="request.cover" data-test="cover">
+                {{
+                    $t('servicedesk:cover.now', {
+                        deputy: request.cover.deputy,
+                        until: formatDay(request.cover.until),
+                    })
+                }}
+            </p>
             <div class="flex flex-wrap items-center gap-2">
                 <Button
                     v-if="request.may.take"

@@ -14,7 +14,6 @@ use App\Automation\Done;
 use App\Automation\Happened;
 use App\I18n\Formats;
 use App\Models\User;
-use App\Support\Lists;
 use Illuminate\Validation\ValidationException;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Work\Contracts\Tasks;
@@ -37,6 +36,7 @@ final class DeskAutomation extends AutomationSource
     public function __construct(
         private readonly Clocks $clocks,
         private readonly Handing $handing,
+        private readonly Notices $notices,
         private readonly GivingOut $giving,
         private readonly QueueContents $queues,
         private readonly RequestReader $reader,
@@ -103,11 +103,9 @@ final class DeskAutomation extends AutomationSource
     public function people(string $itemId, string $role): array
     {
         $request = $role === 'servicedesk.head' ? self::of($itemId) : null;
-        $heads = $request === null ? [] : ServiceQueue::query()->whereIn('id', $this->queues->of($request))->whereNotNull('head_id')->pluck('head_id');
 
         // Whoever may not open the request hears nothing of it.
-        return Lists::strings(User::query()->whereIn('id', $heads)->whereNull('deactivated_at')->get()
-            ->filter(fn (User $u): bool => $this->permissions->allows($u, RequestReader::VIEW) && $this->tasks->may($u, 'work.view', (string) $request?->project_id))->pluck('id'));
+        return $request === null ? [] : array_map(fn (User $u): string => $u->id, $this->notices->heads($request, $this->queues->of($request)));
     }
 
     public function reads(string $action): array

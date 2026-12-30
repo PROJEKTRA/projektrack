@@ -2205,6 +2205,7 @@
     "audit.action.servicedesk.said_again": "Centro de servicio: el cliente reabrió una solicitud",
     "audit.action.servicedesk.request_handed": "Centro de servicio: solicitud pasada por una regla",
     "audit.action.servicedesk.request_given": "Centro de servicio: solicitud asignada por una regla",
+    "audit.action.servicedesk.request_covered": "Centro de servicio: solicitud entregada a un suplente",
     "audit.action.signoff.commented": "Aprobación del cliente: devolución con comentario",
     "audit.action.licensing.plan.retired": "Plan de licencia: retirada de la oferta",
     "audit.action.licensing.plan.offered": "Plan de licencia: puesta a la venta",

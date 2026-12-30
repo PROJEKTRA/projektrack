@@ -8,14 +8,11 @@
 namespace Modules\ServiceDesk\Domain;
 
 use App\Audit\AuditLog;
-use App\Authorization\Permissions;
-use App\Authorization\ProjectMemberships;
 use App\I18n\Locales;
 use App\Models\User;
 use App\Support\Lists;
 use Illuminate\Support\Facades\DB;
 use Modules\Crm\Contracts\CompanyDirectory;
-use Modules\Work\Contracts\Availability;
 use Modules\Work\Contracts\Tasks;
 
 /**
@@ -31,7 +28,7 @@ final readonly class GivingOut
 {
     public const array WAYS = ['turn', 'least', 'owner', 'skill', 'language'];
 
-    public function __construct(private Tasks $tasks, private ProjectMemberships $memberships, private Availability $availability, private Permissions $permissions, private History $history, private Notices $notices, private AuditLog $audit, private CompanyDirectory $companies, private PortalAccounts $accounts, private Locales $locales) {}
+    public function __construct(private Tasks $tasks, private Covers $covers, private History $history, private Notices $notices, private AuditLog $audit, private CompanyDirectory $companies, private PortalAccounts $accounts, private Locales $locales) {}
 
     /**
      * @param  list<string>  $ways  one of WAYS each; the first that finds somebody counts
@@ -92,14 +89,9 @@ final readonly class GivingOut
      */
     private function there(array $ids, string $projectId): array
     {
-        $ids = array_values(array_intersect($ids, $this->memberships->membersOf([$projectId])));
-        $away = $this->availability->awayUntil($ids);
-        $people = User::query()->whereIn('id', $ids)->whereNull('deactivated_at')->get()->keyBy('id');
+        $away = $this->covers->today($ids);
 
-        return array_values(array_filter(
-            array_map(fn (string $id): ?User => isset($away[$id]) ? null : $people->get($id), $ids),
-            fn (?User $u): bool => $u !== null && $this->permissions->allows($u, RequestReader::AGENT) && $this->tasks->may($u, 'work.view', $projectId),
-        ));
+        return $this->covers->able(array_values(array_filter($ids, fn (string $id): bool => ! isset($away[$id]))), $projectId);
     }
 
     /** Capitals and spaces do not matter: "Firewall " is "firewall". */
@@ -115,15 +107,16 @@ final readonly class GivingOut
     }
 
     /**
-     * The person in charge of the customer, in the queue or not, when there today.
+     * The person in charge of the customer, in the queue or not, when there today; else the deputy (S-1914).
      *
      * @param  list<string>  $skills
      */
     private function owner(ServiceRequest $request, string $projectId, array $skills): ?User
     {
         $owner = $this->companies->owner($request->company_id);
+        $deputy = $owner === null ? null : $this->covers->today([$owner->id])[$owner->id]['deputy'] ?? null;
 
-        return $owner === null || ! self::knows($owner, $skills) ? null : $this->there([$owner->id], $projectId)[0] ?? null;
+        return array_find($this->there(array_values(array_filter([$owner?->id, $deputy])), $projectId), fn (User $u): bool => self::knows($u, $skills));
     }
 
     /**

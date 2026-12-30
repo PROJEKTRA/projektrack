@@ -106,6 +106,10 @@
         {
             "type": "servicedesk.nobody_free",
             "label_string": "servicedesk:notice.nobody_free_label"
+        },
+        {
+            "type": "servicedesk.cover",
+            "label_string": "servicedesk:notice.cover_label"
         }
     ],
     "api_scopes": [

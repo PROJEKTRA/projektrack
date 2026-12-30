@@ -21,6 +21,7 @@ const props = defineProps<{
     settings: {
         staff_names: string;
         shows_owner: boolean;
+        deputies_take: boolean;
         welcome: Record<string, string> | [];
         two_factor: boolean;
         reopen_days: number;
@@ -60,6 +61,7 @@ const texts = props.settings.welcome as Record<string, string>;
 const form = useForm({
     staff_names: props.settings.staff_names,
     shows_owner: props.settings.shows_owner,
+    deputies_take: props.settings.deputies_take,
     two_factor: props.settings.two_factor,
     reopen_days: String(props.settings.reopen_days),
     welcome: Object.fromEntries(
@@ -165,6 +167,18 @@ const word = (workflow: string, status: string) =>
                     name="two_factor"
                 />{{ $t('servicedesk:settings.two_factor') }}</label
             >
+            <div class="space-y-1 text-sm">
+                <label class="flex min-h-10 items-center gap-2"
+                    ><input
+                        v-model="form.deputies_take"
+                        type="checkbox"
+                        name="deputies_take"
+                    />{{ $t('servicedesk:settings.deputies_take') }}</label
+                >
+                <p class="text-muted-foreground">
+                    {{ $t('servicedesk:settings.deputies_take_hint') }}
+                </p>
+            </div>
             <Button type="submit" :disabled="form.processing">{{
                 $t('servicedesk:save')
             }}</Button>

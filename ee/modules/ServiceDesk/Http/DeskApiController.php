@@ -16,6 +16,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Modules\Crm\Contracts\CompanyDirectory;
+use Modules\ServiceDesk\Domain\Handover;
 use Modules\ServiceDesk\Domain\Placing;
 use Modules\ServiceDesk\Domain\Queues;
 use Modules\ServiceDesk\Domain\RequestFilter;
@@ -49,7 +50,7 @@ class DeskApiController extends Controller
     private const array QUEUE_IN = ['type' => 'object', 'required' => ['name', 'filter', 'sort'], 'properties' => self::QUEUE_PARTS];
 
     private const array DETAILS = ['type' => 'object', 'required' => ['id', 'number', 'subject', 'public_status', 'messages', 'history'], 'properties' => [
-        ...self::ROW, 'company_id' => self::TEXT, 'only_requester' => ['type' => 'boolean'], 'solved_at' => ['type' => ['string', 'null'], 'format' => 'date-time'], 'said_solved_at' => ['type' => ['string', 'null'], 'format' => 'date-time', 'description' => 'The customer said it is solved, and the workflow asks staff for something before it closes.'], 'follows' => ['type' => ['object', 'null'], 'description' => 'The closed request this one is about.', 'properties' => ['id' => self::NONE, 'number' => self::TEXT]], 'mails_stopped' => ['type' => 'boolean', 'description' => 'The contact stopped the mails about this request.'], 'staff_names' => ['type' => 'string', 'enum' => ['team', 'first', 'full']],
+        ...self::ROW, 'company_id' => self::TEXT, 'only_requester' => ['type' => 'boolean'], 'solved_at' => ['type' => ['string', 'null'], 'format' => 'date-time'], 'said_solved_at' => ['type' => ['string', 'null'], 'format' => 'date-time', 'description' => 'The customer said it is solved, and the workflow asks staff for something before it closes.'], 'follows' => ['type' => ['object', 'null'], 'description' => 'The closed request this one is about.', 'properties' => ['id' => self::NONE, 'number' => self::TEXT]], 'mails_stopped' => ['type' => 'boolean', 'description' => 'The contact stopped the mails about this request.'], 'staff_names' => ['type' => 'string', 'enum' => ['team', 'first', 'full']], 'cover' => ['type' => ['object', 'null'], 'description' => 'Who stands in for the person who has it, and until which day; never why.', 'properties' => ['until' => ['type' => 'string', 'format' => 'date'], 'deputy' => self::TEXT]],
         'contact_id' => self::NONE, 'channel' => ['type' => 'string', 'enum' => ['portal', ...ServiceRequest::CHANNELS]], 'entered_by' => ['type' => ['string', 'null'], 'description' => 'Who of the company entered it for the customer.'],
         'time' => ['type' => 'object', 'properties' => ['minutes' => ['type' => 'integer', 'description' => 'On the task and its parts, by everybody.'], 'book' => ['type' => 'boolean'], 'today' => ['type' => 'string', 'format' => 'date'], 'roles' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT]]]]],
         'clocks' => ['type' => ['object', 'null'], 'description' => 'Targets of the request and how far they are; null without any. No customer reads them.', 'properties' => ['from' => ['type' => 'string', 'enum' => Targets::SCOPES], 'contract' => self::NONE, 'replied' => ['type' => 'boolean', 'description' => 'Somebody wrote to the customer. The time for the first reply also ends when the request is solved without a word.'], 'clocks' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => [...self::CLOCK, 'target_minutes' => ['type' => ['integer', 'null']], 'used_minutes' => ['type' => 'integer', 'description' => 'Minutes of service so far, without those it stood still.'], 'ended_at' => self::MAYBE]]]]],
@@ -112,6 +113,20 @@ class DeskApiController extends Controller
         DeskController::taken($item, $reader, $tasks, $this->currentUser($request));
 
         return response()->json(['done' => true]);
+    }
+
+    #[ApiOperation(summary: 'After an absence: how many requests your deputy still has of yours, and who has them. Zero while you are away, and when there is nothing to take back.', scope: 'servicedesk:read', permission: 'servicedesk.agent', response: ['type' => 'object', 'required' => ['count', 'names'], 'properties' => ['count' => ['type' => 'integer'], 'names' => ['type' => 'array', 'items' => self::TEXT]]], tag: 'servicedesk')]
+    public function handovers(Request $request, Handover $handover): JsonResponse
+    {
+        return response()->json($handover->offer($this->currentUser($request)) ?? ['count' => 0, 'names' => []]);
+    }
+
+    #[ApiOperation(summary: 'Take these requests back ("take": true), or leave them with the deputy. What the deputy was given for himself is not among them.', scope: 'servicedesk:write', permission: 'servicedesk.agent', response: ['type' => 'object', 'required' => ['taken'], 'properties' => ['taken' => ['type' => 'integer']]], request: ['type' => 'object', 'required' => ['take'], 'properties' => ['take' => ['type' => 'boolean']]], tag: 'servicedesk')]
+    public function settle(Request $request, Handover $handover): JsonResponse
+    {
+        $request->validate(['take' => ['required', 'boolean']]);
+
+        return response()->json(['taken' => $handover->settle($this->currentUser($request), $request->boolean('take'))]);
     }
 
     #[ApiOperation(summary: 'Enter a request for a customer after a call. It counts from "called_at", local time of the person as 2027-02-15T09:10, never in the future; without it, from now. "contact_id" is a contact of the customer; without one, "requester_name" says who called. "receipt" tells the contact by mail that it has arrived. The same "key" sent twice is one request.', scope: 'servicedesk:write', permission: 'servicedesk.agent', response: ['type' => 'object', 'required' => ['id', 'number'], 'properties' => ['id' => self::TEXT, 'number' => self::TEXT]], status: 201, request: ['type' => 'object', 'required' => ['company_id', 'subject', 'body', 'channel'], 'properties' => ['company_id' => self::TEXT, 'contact_id' => self::NONE, 'requester_name' => self::NONE, 'request_type_id' => self::NONE, 'subject' => self::TEXT, 'body' => self::TEXT, 'channel' => ['type' => 'string', 'enum' => ServiceRequest::CHANNELS], 'called_at' => self::NONE, 'receipt' => ['type' => 'boolean'], 'key' => self::NONE]], tag: 'servicedesk')]

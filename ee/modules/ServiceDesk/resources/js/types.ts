@@ -130,6 +130,8 @@ export type RequestDetails = RequestRow & {
     /** The closed request this one is about. */
     follows: { id: string | null; number: string } | null;
     staff_names: string;
+    /** Who stands in for the person who has it; only until when, never why. */
+    cover: { until: string; deputy: string } | null;
     channel: string;
     time: RequestTime;
     clocks: RequestClocks | null;

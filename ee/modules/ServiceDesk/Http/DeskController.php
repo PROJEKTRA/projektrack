@@ -35,6 +35,7 @@ use Inertia\Response;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Crm\Contracts\ContactDirectory;
 use Modules\ServiceDesk\Domain\Desk;
+use Modules\ServiceDesk\Domain\Handover;
 use Modules\ServiceDesk\Domain\MessageFiles;
 use Modules\ServiceDesk\Domain\People;
 use Modules\ServiceDesk\Domain\Placing;
@@ -70,6 +71,8 @@ class DeskController extends Controller
             'requests' => ['rows' => $reader->rows($page->getCollection()), 'page' => $page->currentPage(), 'pages' => $page->lastPage(), 'total' => $page->total()],
             // Nobody has asked anything yet: the page says how to begin.
             'first' => ServiceRequest::query()->doesntExist(),
+            // Back from an absence: what the deputy still has (S-1914).
+            'handedOver' => app(Handover::class)->offer($user),
             'choices' => $filter->choices($user, $reader->seen($user)),
             'may' => ['settings' => $user->can('servicedesk.portal.manage'), 'types' => $user->can('servicedesk.request_types.manage'), 'targets' => $user->can(TargetsController::MANAGE), 'queues' => $user->can(self::QUEUES), 'take' => $user->can(RequestReader::AGENT)],
         ]);
@@ -90,6 +93,16 @@ class DeskController extends Controller
             // Only while nobody knows who asked.
             'contacts' => $model->contact_id === null && $user->can(RequestReader::AGENT) ? self::named($contacts->of($model->company_id)) : null,
         ]);
+    }
+
+    /** Who is back takes what went to the deputy again, or leaves it there (S-1914). */
+    public function settle(Request $request, Handover $handover): RedirectResponse
+    {
+        $request->validate(['take' => ['required', 'boolean']]);
+        $taken = $handover->settle($this->currentUser($request), $request->boolean('take'));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __($request->boolean('take') ? 'servicedesk:toast.taken_back' : 'servicedesk:toast.saved', ['count' => $taken])]);
+
+        return to_route('service_desk.index');
     }
 
     /** The form for a request after a call (S-1972). */

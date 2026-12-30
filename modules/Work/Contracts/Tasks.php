@@ -72,9 +72,11 @@ interface Tasks
     /**
      * Gives the task to somebody of its project, or to nobody.
      *
+     * @param  bool  $quiet  the person hears of it in another way
+     *
      * @throws ValidationException when the person is not in the project
      */
-    public function assign(string $id, ?string $userId, User $actor): void;
+    public function assign(string $id, ?string $userId, User $actor, bool $quiet = false): void;
 
     /** @return list<array{to: string, name: string}> the steps the person can take now that ask for nothing more */
     public function steps(string $id, User $user): array;

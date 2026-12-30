@@ -28,7 +28,7 @@ final readonly class RequestReader
 
     public const string REPLY = 'servicedesk.reply_public';
 
-    public function __construct(private Tasks $tasks, private CompanyDirectory $companies, private Permissions $permissions, private Desk $desk, private History $history, private PortalAccounts $accounts, private Clocks $clocks) {}
+    public function __construct(private Tasks $tasks, private CompanyDirectory $companies, private Permissions $permissions, private Desk $desk, private History $history, private PortalAccounts $accounts, private Clocks $clocks, private Covers $covers) {}
 
     /** @return Builder<ServiceRequest> every request the person sees: all lists, numbers and ways from one to the next start here */
     public function seen(User $user): Builder
@@ -99,7 +99,7 @@ final readonly class RequestReader
             'messages' => $this->messages($request), 'mails_stopped' => $address !== null && MailStops::silent($address, $request->id), 'history' => $this->history->of($request),
             'time' => $this->tasks->time($task['id'] ?? null, $user), 'clocks' => $this->clocks->of($request),
             'steps' => $task === null ? [] : $this->tasks->steps($task['id'], $user),
-            'staff_names' => $this->desk->settings()->staff_names,
+            'staff_names' => $this->desk->settings()->staff_names, 'cover' => $this->cover($task['assignee_id'] ?? null),
             'may' => [
                 'reply' => $this->permissions->allows($user, self::REPLY), 'place' => $request->unplaced() && $this->permissions->allows($user, self::AGENT),
                 'contact' => $request->contact_id === null && $this->permissions->allows($user, self::AGENT),
@@ -108,6 +108,14 @@ final readonly class RequestReader
                 'attach' => $task !== null && $this->tasks->may($user, 'work.edit', $task['project_id']),
             ],
         ];
+    }
+
+    /** @return array{until: string, deputy: string}|null who stands in for the person who has it; only until when, never why (S-1914) */
+    private function cover(?string $assignee): ?array
+    {
+        $away = $assignee === null ? null : $this->covers->today([$assignee])[$assignee] ?? null;
+
+        return ($away['deputy'] ?? null) === null ? null : ['until' => $away['until'], 'deputy' => People::names([$away['deputy']])[$away['deputy']] ?? ''];
     }
 
     /** @return array{id: string|null, number: string}|null the closed request this one is about; an address only for who sees it */

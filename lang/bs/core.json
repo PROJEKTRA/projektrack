@@ -2205,6 +2205,7 @@
     "audit.action.servicedesk.said_again": "Servisni centar: klijent je ponovo otvorio zahtjev",
     "audit.action.servicedesk.request_handed": "Servisni centar: zahtjev predan pravilom",
     "audit.action.servicedesk.request_given": "Servisni centar: zahtjev dodijelilo pravilo",
+    "audit.action.servicedesk.request_covered": "Servisni centar: zahtjev predat zamjeniku",
     "audit.action.signoff.commented": "Potvrda klijenta: vraćanje s komentarom",
     "audit.action.licensing.plan.retired": "Plan licence: povlačenje iz ponude",
     "audit.action.licensing.plan.offered": "Plan licence: stavljanje u ponudu",
