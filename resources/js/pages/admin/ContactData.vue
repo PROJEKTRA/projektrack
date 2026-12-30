@@ -127,6 +127,7 @@ function remove(): void {
                     {{ $t('core:privacy.contact.found') }}:
                     <bdi class="break-all">{{ shown }}</bdi>
                 </h2>
+                <p class="text-sm">{{ $t('core:privacy.contact.files') }}</p>
                 <dl class="max-w-sm text-sm" data-test="contact-found">
                     <div
                         v-for="area in found"

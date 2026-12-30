@@ -4,7 +4,7 @@
 |---|---|
 | Module key | `servicedesk` (the gate of the portal is in the core) |
 | Edition | Business |
-| Version of this model | 2 |
+| Version of this model | 3 |
 | Last updated | 29.12.2026 |
 | Authors | backend-engineer |
 | Independent reviewer | security-engineer (29.12.2026, ground and portal; the repairs are not reviewed yet) |
@@ -78,8 +78,8 @@ Trust boundaries:
 8. **Connections:** IMAP only to public addresses, the password is encrypted, a webhook counts only with its signature (S-1976).
 9. **What goes out?** The public message and the subject of the customer. Never an internal note, the name of another customer, the address of another recipient, or the text of an older mail that is quoted.
 
-10. **When does access end, and for what?** One place decides it (`PortalAccounts::opens`): the tie is open and confirmed, the account is not deactivated, the contact still exists at this customer, and the customer is active. The portal, a mail when it is made, a mail that waited in the queue, and news all ask it. Who had an account and lost it gets no mail as a plain contact either.
-11. **Who brings an account back?** One that was closed on the page of the customer: whoever invites. One that was deactivated under Users: only somebody who also has `core.users.manage`. In both cases it comes back for the customer of the new invitation only, and the audit log says so (`users.reactivated`).
+10. **When does access end, and for what?** One place decides it (`PortalAccounts::opens`): the tie is open and confirmed, the account is not deactivated, the contact still exists at this customer, and the customer is active. The portal, a mail when it is made, a mail that waited in the queue, and news all ask it. Who had an account and lost it gets no mail as a plain contact either, also not at another customer. A request only the requester may see belongs to the account that asked, never to whoever stands in the record of the contact now. Whoever has used the portal cannot be deleted under Users, because what says that the access ended would go too.
+11. **Who brings an account back?** One that was closed on the page of the customer: whoever invites. One that was deactivated under Users: only somebody who also has `core.users.manage`, also when the contact is invited with another address. In both cases it comes back for the customer of the new invitation only, and the audit log says so (`users.reactivated`).
 
 ## 5. Permissions and tenant scope
 
@@ -100,7 +100,7 @@ Trust boundaries:
 | Place a request | `servicedesk.agent` | A project of the same customer in which the person may create tasks | Global scope | `ee/modules/ServiceDesk/tests/PlacingTest.php` |
 | Remove the text of a message | `servicedesk.portal.manage` | As reading | Global scope | `ee/modules/ServiceDesk/tests/RequestTest.php` |
 | Invite, close, change what a contact sees | `servicedesk.portal.invite` | Allowed domains of the company; an account deactivated under Users also needs `core.users.manage`; requests only the requester may see are never handed over | Global scope | `ee/modules/ServiceDesk/tests/InvitationTest.php`, `AccessEndTest.php` |
-| Look at the portal as a contact | `core.roles.manage` and `servicedesk.view_queues` | Of the own roles, asked on every request | Global scope | `ee/modules/ServiceDesk/tests/AccessEndTest.php` |
+| Look at the portal as a contact | `core.roles.manage`, `servicedesk.view_queues` and `servicedesk.agent` | Of the own roles, asked on every request | Global scope | `ee/modules/ServiceDesk/tests/AccessEndTest.php` |
 | Hand out and erase the data of a contact | `core.data_requests.manage`, password confirmed anew | By address, or by the account | Global scope | `ee/modules/ServiceDesk/tests/PrivacyTest.php` |
 | Kinds of requests | `servicedesk.request_types.manage` | | Global scope | `ee/modules/ServiceDesk/tests/RequestTypeTest.php` |
 
@@ -123,7 +123,7 @@ Trust boundaries:
 | I-05 | Information disclosure | A link to a file is passed on. | 2 | 2 | 4 | Signed for five minutes and for one person, and the right is asked again. | PortalTest | backend-engineer | Mitigated |
 | I-06 | Information disclosure | A mail to a contact carries what is not for them. | 2 | 3 | 6 | Mails are made from the tables of the service desk only; one recipient for each mail. | NoticeTest | backend-engineer | Mitigated |
 | I-07 | Information disclosure | Mails and news go on after the access of a person ended. | 3 | 3 | 9 | One place decides whether a person has access, asked when a mail is made and again when it leaves. | AccessEndTest | backend-engineer | Mitigated with version 2 |
-| I-08 | Information disclosure | Address and words of a contact stay after an erasure. | 3 | 2 | 6 | Subject, answers, messages, files, addresses of mails and stops go, with their copies in the task; what stays is named below. | PrivacyTest | backend-engineer | Mitigated for the portal with version 2; mails that come in follow with S-1901 |
+| I-08 | Information disclosure | Address and words of a contact stay after an erasure. | 3 | 2 | 6 | By address, by account, and with a prospect that is erased as a whole: subject, answers, messages, files, addresses of mails and stops go, with their copies in the task of now and in tasks it replaced; what stays is named below. | PrivacyTest | backend-engineer | Mitigated for the portal with versions 2 and 3; mails that come in follow with S-1901 |
 | D-01 | Denial of service | A contact floods the company with requests or files. | 2 | 2 | 4 | Limits by the minute, 10 files for each message, 100 MB a day for each account. More with S-1992. | PortalTest | backend-engineer | Partly, rest with S-1992 |
 | D-02 | Denial of service | A mail program that opens links stops mails somebody wants. | 3 | 1 | 3 | Opening shows a page; only its button stops. | NoticeTest | backend-engineer | Mitigated |
 | E-01 | Elevation of privilege | An account of the portal gets a right of staff, by a role or in the database. | 2 | 3 | 6 | The type limits before the roles are read; the gate is before both; portal roles take only the right of the portal. | `PortalGateTest` | backend-engineer | Mitigated |
@@ -146,15 +146,16 @@ Trust boundaries:
 | SD-3. Who may see the project of the requests sees the tasks with their titles, without a right of the service desk. | That is what a project is; the page says so where the project is chosen, and the guide recommends a project of its own for requests. The task of a request only the requester may see is called "Request R-1042". Who opens the request with the rights of the service desk reads the subject there. | Security review 29.12.2026, confirmation of the product owner open | 31.01.2027 |
 | SD-4. Without a scanner nobody looks into a file. | A scanner cannot be part of plain hosting. Staff read "not scanned" before they open it, few types of files are taken, and a download is always an attachment. | Security review 29.12.2026, confirmation of the product owner open | 31.01.2027 |
 | SD-5. Texts of messages are stored readable in the database. | As notes of tasks today; the search needs them (S-1979). For 1.0, with encrypted disks and backups as a condition of the installation, removal of single texts, and S-1982. | Security review 29.12.2026, confirmation of the product owner open | 31.01.2027 |
-| SD-6. The number of a request tells a customer how many requests the company gets. | A number of its own for each customer would be mistaken on the phone. | Open: product-owner | 31.01.2027 |
-| SD-7. A rule that uses the title of a task (`task.title`) sends the subject of a customer out, by mail or webhook. | Who writes rules decides what they send. | Open: product-owner | 31.01.2027 |
-| SD-8. Answers of a kind of request that fill an own field of the task are read by everybody in the project, also for a request only the requester may see. | The company chooses the field for each question. | Open: product-owner | 31.01.2027 |
-| SD-9. After an erasure these stay: replies of staff, notes, comments and texts of booked time, files somebody copied to the task, and backups. The log of an automation that named the task keeps its title for up to 90 days, one that waits until it ends. The page lists the replies in which the name stands. | They are words and records of the company; a program cannot say whom a text means. | Open: product-owner | 31.01.2027 |
-| SD-10. When nobody has access to a request any more, a reply of staff reaches nobody, and the page does not say so. | Nothing leaves the company. A hint on the page belongs to the work on queues. | Open: product-owner | 31.01.2027 |
+| SD-6. The number of a request tells a customer how many requests the company gets. | Accepted: a number of its own for each customer would be mistaken on the phone. | Security review 30.12.2026, confirmation of the product owner open | 31.01.2027 |
+| SD-7. A rule that uses the title of a task (`task.title`) sends the subject of a customer out, by mail or webhook. | Accepted: who writes rules decides what they send. The page of the rule says so where the title is chosen. The title of a private request tells nothing. | Security review 30.12.2026, confirmation of the product owner open | 31.01.2027 |
+| SD-8. Repaired with version 3: answers to a request only the requester may see fill no own field of the task. Fields that were filled before stay until the person is erased. | | Closed | |
+| SD-9. After an erasure these stay. Words of the company: replies of staff, notes and comments. The subject: in time that was handed in, so on service reports and invoices; in a timer that runs; in a title somebody changed; in tasks a rule made with `{task.title}` or that were copied; in tasks that were replaced before version 3; in the log of an automation for up to 90 days, one that waits until it ends. Files somebody copied to a task. The audit log with the network addresses of the person, and backups. Erased by the account, the contact at the customer stays, and with it the wish for no mails. The page names the subject in booked time, the copies of files, the contact, and the replies in which the name stands. | They are records of the company, or of what was done; a program cannot say whom a text means. | Security review 30.12.2026, confirmation of the product owner open | 31.01.2027 |
+| SD-10. Repaired with version 3: the page of a request says before the reply when nobody at the customer reads it. | | Closed | |
 
 ## 9. Change log
 
 | Version | Date | Change | Reviewer |
 |---|---|---|---|
 | 1 | 29.12.2026 | Initial model, before the code: the questions of E16 and their answers | security-engineer, 29.12.2026: one high, five medium, ten low findings |
-| 2 | 29.12.2026 | Repairs of the review: end of access (I-07), accounts that come back, private requests, T-02, R-02, erasure and export (I-08, S-1982), SD-1 and SD-3 to SD-10 | Open |
+| 2 | 29.12.2026 | Repairs of the review: end of access (I-07), accounts that come back, private requests, T-02, R-02, erasure and export (I-08, S-1982), SD-1 and SD-3 to SD-10 | Second review, 30.12.2026: four medium, nine low findings |
+| 3 | 30.12.2026 | Repairs of the second review: private requests stay with the account (question 10), the bar follows the contact, erasure with a prospect and in replaced tasks (I-08), right to look at the portal, SD-6 to SD-10 | Open |

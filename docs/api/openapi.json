@@ -13998,7 +13998,7 @@
                 "tags": [
                     "crm"
                 ],
-                "summary": "Change a customer. Parts that are left out (tax, address, contacts, sites) stay as they are; a list that is sent replaces the stored one.",
+                "summary": "Change a customer. Parts that are left out (tax, address, contacts, sites) stay as they are; a list that is sent replaces the stored one. Send contacts with their \"id\": one without it is a new contact, and an account of the portal of the old one ends.",
                 "x-scope": "crm:write",
                 "responses": {
                     "200": {
@@ -81036,6 +81036,10 @@
                                         "mails_stopped": {
                                             "type": "boolean",
                                             "description": "The contact stopped the mails about this request."
+                                        },
+                                        "nobody_reads": {
+                                            "type": "boolean",
+                                            "description": "Nobody at the customer has access or gets mails: a reply is kept, and nobody reads it."
                                         },
                                         "staff_names": {
                                             "type": "string",

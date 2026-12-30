@@ -204,6 +204,13 @@ function choices(s: Setting) {
                     <bdi>{{ w.text }}</bdi>
                 </button>
             </p>
+            <p
+                v-if="text(s.key).includes('{task.title}')"
+                class="text-sm text-muted-foreground"
+                role="note"
+            >
+                {{ $t('automation:words_customer') }}
+            </p>
             <InputError
                 v-if="s.kind !== 'amount'"
                 :message="errors[`${path}.${s.key}`]"

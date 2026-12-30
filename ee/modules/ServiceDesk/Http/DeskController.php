@@ -190,7 +190,7 @@ class DeskController extends Controller
         $placed = self::put($request, $item, $reader, $placing, $this->currentUser($request));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('servicedesk:toast.placed')]);
 
-        return to_route('work.issues.show', (string) $placed->issue_id);
+        return to_route('work.show', (string) $placed->issue_id);
     }
 
     public function file(Request $request, string $item, string $file, RequestReader $reader, FileStore $files): StreamedResponse

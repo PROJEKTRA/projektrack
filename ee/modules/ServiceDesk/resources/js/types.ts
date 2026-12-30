@@ -119,6 +119,7 @@ export type RequestDetails = RequestRow & {
     said_solved_at: string | null;
     /** The closed request this one is about. */
     follows: { id: string | null; number: string } | null;
+    nobody_reads: boolean;
     staff_names: string;
     channel: string;
     time: RequestTime;

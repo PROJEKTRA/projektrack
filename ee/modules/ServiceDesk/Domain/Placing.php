@@ -105,7 +105,8 @@ final readonly class Placing
             }
             $type = $locked->request_type_id === null ? null : RequestType::query()->find($locked->request_type_id);
             $fields = [];
-            foreach ($locked->answers ?? [] as $answer) {
+            // Everybody in the project reads the task: answers only the requester may see stay in the request.
+            foreach ($locked->only_requester ? [] : $locked->answers ?? [] as $answer) {
                 if ($answer['field_id'] !== null && $answer['raw'] !== null) {
                     $fields[$answer['field_id']] = $answer['raw'];
                 }
@@ -121,7 +122,7 @@ final readonly class Placing
             $locked->update(['issue_id' => $task, 'project_id' => $projectId, 'task_gone' => false, 'public_status' => $public, 'solved_at' => $public === 'solved' ? $locked->solved_at : null]);
             // The first project says by what a request is counted from its arrival; a later one counts from now on.
             $again ? $this->clocks->changed($locked) : $this->clocks->start($locked);
-            $this->history->add($locked, 'placed', $actor, ['project' => $this->projects->projects([$projectId])[$projectId]['name'] ?? '', 'task' => $facts['key']]);
+            $this->history->add($locked, 'placed', $actor, ['project' => $this->projects->projects([$projectId])[$projectId]['name'] ?? '', 'task' => $facts['key'], 'issue_id' => $task]);
         }, 3);
         $request->refresh();
     }

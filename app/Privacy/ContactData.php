@@ -14,7 +14,7 @@ use App\Models\User;
 /** The data of somebody outside the company, by e-mail address: as a file, and removed (S-1783). */
 final readonly class ContactData
 {
-    public function __construct(private AuditLog $audit, private PeopleData $people) {}
+    public function __construct(private AuditLog $audit, private PeopleData $people, private AccountRecords $accounts) {}
 
     /** @return list<array{label: string, count: int}> areas that know the address */
     public function found(string $email): array
@@ -41,6 +41,11 @@ final readonly class ContactData
         $files = [];
         foreach ($this->areas() as $records) {
             $files[$records->area()] = $records->export(self::exact($email));
+        }
+        // The account of a contact goes with the address, so its sign-ins are handed out here as well (S-1982).
+        $account = OneAddress::rows(User::query()->where('user_type', UserType::Portal), 'email', self::exact($email))->first();
+        if ($account !== null) {
+            $files[$this->accounts->area()] = $this->accounts->export($account);
         }
         $bytes = PeopleData::zip($files);
         // Without the address: the audit log cannot forget it.

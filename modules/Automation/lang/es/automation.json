@@ -129,6 +129,7 @@
     "word.week.hours": "Horas",
     "word.week.to": "Semana hasta",
     "words": "Insertar:",
+    "words_customer": "El título de una tarea puede contener palabras de un cliente. Piense en quién lee lo que escribe esta regla.",
     "validation.attributes.query": "consulta",
     "validation.attributes.steps": "pasos",
     "validation.attributes.trigger": "desencadenante",
