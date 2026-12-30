@@ -84509,6 +84509,30 @@
                                                 "contract": {
                                                     "type": "string"
                                                 },
+                                                "not_running": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "description": "The contract offers no hours today: it has ended, is closed, or has not started.",
+                                                    "properties": {
+                                                        "why": {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "ended",
+                                                                "closed",
+                                                                "not_started"
+                                                            ]
+                                                        },
+                                                        "on": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ],
+                                                            "format": "date"
+                                                        }
+                                                    }
+                                                },
                                                 "periods": {
                                                     "type": [
                                                         "array",
@@ -84546,6 +84570,10 @@
                                                             "left_minutes": {
                                                                 "type": "integer",
                                                                 "description": "Below 0 when more is used than planned."
+                                                            },
+                                                            "part": {
+                                                                "type": "boolean",
+                                                                "description": "The contract starts within this period, which has the full hours all the same."
                                                             }
                                                         }
                                                     }

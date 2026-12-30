@@ -117,7 +117,7 @@ final readonly class RequestReader
         ];
     }
 
-    /** @return array{contract: string, periods: list<array<string, int|string|null>>|null, ask: string|null}|null hours of the contract the time of the request goes to, for staff only (S-1908) */
+    /** @return array{contract: string, not_running: array{why: string, on: string|null}|null, periods: list<array<string, bool|int|string|null>>|null, ask: string|null}|null hours of the contract the time of the request goes to, for staff only (S-1908) */
     private function hours(?string $packageId, User $user): ?array
     {
         $contract = $this->targets->contractOf($packageId);
