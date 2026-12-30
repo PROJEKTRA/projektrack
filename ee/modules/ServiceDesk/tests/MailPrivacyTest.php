@@ -68,14 +68,17 @@ it('hands out a mail that waits under "Unknown senders", and erasing removes it 
         ->and($data['incoming_mails'][0]['text'])->toContain('47114711')
         ->and($data['incoming_mails'][0]['files'][0]['name'])->toBe('lena-47114711.png')
         ->and((string) json_encode($data))->not->toContain('Mia')->not->toContain('mia@');
-    expect(($this->post)('find')->assertOk()->json('warnings'))->toContain(__('servicedesk:privacy.mails_waiting', ['count' => 1]));
+    $found = ($this->post)('find')->assertOk();
+    expect($found->json('warnings'))->toContain(__('servicedesk:privacy.mails_waiting', ['count' => 1]))
+        ->and(array_column($found->json('found'), 'count', 'label'))->toBe([__('servicedesk:module_name') => 1]);
 
     ($this->post)('remove')->assertSessionHasNoErrors();
     expect(($this->standing)('/47114711|lena@|synthetic/i'))->toBe([])
         ->and(StoredFile::query()->exists())->toBeFalse()->and(Storage::disk('local')->allFiles())->toBe([])
         // Encrypted, so the search above cannot see them.
         ->and(InboundMail::query()->where('status', 'gone')->sole()->only(['email', 'sender', 'subject', 'body', 'held_back']))->toBe(['email' => null, 'sender' => null, 'subject' => null, 'body' => null, 'held_back' => null])
-        ->and(InboundMail::query()->where('status', 'waiting')->sole()->body)->toContain('Of somebody else');
+        ->and(InboundMail::query()->where('status', 'waiting')->sole()->body)->toContain('Of somebody else')
+        ->and(($this->post)('find')->json('found'))->toBe([]);
 });
 
 it('does not read an erased mail again', function () {
@@ -104,13 +107,15 @@ it('hands out and erases requests and messages by mail of a contact without an a
         ->and($request->requester_name)->toBe(__('servicedesk:privacy.former', [], 'bs'))
         ->and(ServiceMessage::query()->sole()->removed_at)->not->toBeNull()
         ->and(PortalAccount::query()->exists())->toBeFalse()
-        ->and(User::query()->where('email', 'lena@example.com')->exists())->toBeFalse();
+        ->and(User::query()->where('email', 'lena@example.com')->exists())->toBeFalse()
+        ->and(($this->post)('find')->json('found'))->toBe([]);
 });
 
 it('forgets a block of the address, and keeps the one of another', function () {
     foreach (['lena@example.com', 'mia@example.com'] as $email) {
         BlockedSender::query()->create(['email' => $email, 'blocked_by' => $this->selma->id]);
     }
+    expect(($this->data)()['blocked'])->toHaveCount(1)->and(($this->post)('find')->json('found'))->toHaveCount(1);
     ($this->post)('remove')->assertSessionHasNoErrors();
 
     expect(BlockedSender::query()->get()->pluck('email')->all())->toBe(['mia@example.com']);

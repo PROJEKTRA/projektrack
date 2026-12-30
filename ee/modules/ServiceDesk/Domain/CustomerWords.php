@@ -91,6 +91,7 @@ final readonly class CustomerWords
             'requests_by_mail' => array_values($requests->map(fn (ServiceRequest $r): array => ['number' => $r->label(), 'name' => $r->requester_name, 'at' => $r->arrived_at->toIso8601ZuluString(), 'solved_at' => $r->solved_at?->toIso8601ZuluString(), 'subject' => $r->subject])->all()),
             'messages_by_mail' => array_values($messages->map(fn (ServiceMessage $m): array => ['request' => $labels[$m->service_request_id] ?? null, 'at' => $m->written_at->toIso8601ZuluString(), 'text' => $m->body, 'earlier_text' => $m->quoted, 'files' => $files($m)])->all()),
             'incoming_mails' => array_values(OneAddress::rows(InboundMail::query()->with('files'), 'email', $email)->map(fn (InboundMail $m): array => ['at' => $m->arrived_at->toIso8601ZuluString(), 'status' => $m->status, 'name' => $m->sender, 'subject' => $m->subject, 'text' => $m->body, 'files' => $files($m)])->all()),
+            'blocked' => array_values(OneAddress::rows(BlockedSender::query(), 'email', $email)->map(fn (BlockedSender $b): array => ['email' => $b->email, 'at' => $b->created_at?->toIso8601ZuluString()])->all()),
         ];
     }
 
