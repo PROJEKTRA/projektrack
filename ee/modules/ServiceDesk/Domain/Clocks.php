@@ -31,7 +31,7 @@ final readonly class Clocks
 
     public const string MISSED = 'servicedesk.target_missed';
 
-    public function __construct(private Targets $targets, private Hours $hours, private Tasks $tasks, private Desk $desk, private Notices $notices) {}
+    public function __construct(private Targets $targets, private Hours $hours, private Tasks $tasks, private Desk $desk, private Notices $notices, private DeskOpen $open) {}
 
     /**
      * From its arrival, by what is agreed now; without an agreement there is no clock. Again when it first gets a
@@ -283,6 +283,9 @@ final readonly class Clocks
 
     private function tell(ServiceRequest $request, ServiceClock $clock, string $what): void
     {
+        if (! $this->open->tells()) {
+            return;
+        }
         $task = $this->task($request);
         event(new Happened($what === 'missed' ? self::MISSED : self::WARNING, $request->id, $task['project_id'] ?? null, null, ['target' => $clock->kind, 'priority' => $this->priority($request)], ['number' => $request->label()]));
         // Not before it is stored: a second try of the transaction would tell it twice.

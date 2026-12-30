@@ -313,6 +313,8 @@ Ako projekat klijenta pređe drugom klijentu, novi zahtjevi čekaju pod **Servis
 
 Tekst koji ne smije stajati u poruci, npr. lozinka, uklanja se na stranici zahtjeva s **Ukloni tekst**. Obje strane tada čitaju kada je uklonjen. Za to je potrebno pravo **Postavljanje portala i redova**.
 
+**Kad licenca istekne**, zaposleni i klijenti i dalje mogu čitati sve zahtjeve. Ništa novo se ne može poslati: **Odgovori** i **Novi zahtjev** nestaju, a klijenti čitaju da vam se obrate direktno, uz adresu za pomoć iz stranice **Brend**. Klijentima ne odlazi nijedan e-mail. E-mailovi ostaju u sandučetu i postaju zahtjevi s vremenom kada su stigli čim licenca opet važi. Rokovi koji su u međuvremenu istekli pokazuju se kao propušteni; o starima niko ne dobija obavijesti. **Kad isključite modul**, program prvo kaže koliko otvorenih zahtjeva i računa na portalu to pogađa. Klijenti tada ne mogu ući; zadaci i njihovo vrijeme ostaju. Nakon ponovnog uključenja sve je kao prije.
+
 <!-- help: ServiceDesk::Mailboxes -->
 ## Zahtjevi e-mailom
 

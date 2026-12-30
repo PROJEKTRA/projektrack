@@ -313,6 +313,8 @@ If the project of a customer changes to another customer, new requests wait unde
 
 A text that must not stand in a message, such as a password, is removed on the page of the request with **Remove text**. Both sides then read when it was removed. This needs the right **Set up the portal and the queues**.
 
+**When the license ends**, staff and customers can still read all requests. Nothing new can be sent: **Reply** and **New request** are gone, and customers read that they should contact you directly, with the help address from **Brand**. Nothing goes to customers by mail. Mails stay in the mailbox and become requests with the time they arrived once a license is there again. Targets that ended meanwhile show as missed; nobody gets notices about old ones. **When you switch the module off**, the program first says how many open requests and accounts of the portal it concerns. Customers then cannot get in; tasks and their time stay. After switching on again everything is as before.
+
 <!-- help: ServiceDesk::Mailboxes -->
 ## Requests by mail
 

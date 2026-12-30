@@ -315,6 +315,8 @@ Geht das Projekt eines Kunden an einen anderen Kunden, warten neue Anfragen unte
 
 Ein Text, der nicht in einer Nachricht stehen darf, zum Beispiel ein Passwort, wird auf der Seite der Anfrage mit **Text entfernen** gelöscht. Beide Seiten lesen dann, wann er entfernt wurde. Dafür braucht es das Recht **Portal und Warteschlangen einrichten**.
 
+**Wenn die Lizenz endet**, können Mitarbeitende und Kunden weiter alle Anfragen lesen. Neues lässt sich nicht senden: **Antworten** und **Neue Anfrage** fehlen, und Kunden lesen, dass sie sich direkt an Sie wenden sollen, mit der Hilfe-Adresse aus **Marke**. An Kunden geht keine Mail. Mails bleiben im Postfach und werden zu Anfragen mit der Zeit ihres Eintreffens, sobald wieder eine Lizenz da ist. Ziele, die inzwischen abliefen, stehen als verpasst da; über alte bekommt niemand Mitteilungen. **Wenn Sie das Modul ausschalten**, sagt das Programm zuerst, wie viele offene Anfragen und Konten des Portals es betrifft. Kunden kommen dann nicht hinein; Vorgänge und ihre Zeit bleiben. Nach dem Einschalten ist alles wie zuvor.
+
 <!-- help: ServiceDesk::Mailboxes -->
 ## Anfragen per E-Mail
 

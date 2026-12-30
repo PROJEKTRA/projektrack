@@ -19,7 +19,7 @@ use Throwable;
 /** Who hears of what happens to a request. Notes, assignees and time of the task tell nobody of the customer. */
 final readonly class Notices
 {
-    public function __construct(private TenantContext $tenant, private Permissions $permissions, private ProjectDirectory $projects, private Tasks $tasks, private CompanyDirectory $companies, private PortalAccounts $accounts) {}
+    public function __construct(private TenantContext $tenant, private Permissions $permissions, private ProjectDirectory $projects, private Tasks $tasks, private CompanyDirectory $companies, private PortalAccounts $accounts, private DeskOpen $open) {}
 
     public function received(ServiceRequest $request): void
     {
@@ -88,13 +88,14 @@ final readonly class Notices
 
     private function news(ServiceRequest $request, string $kind): void
     {
-        $this->accounts->reader($request)?->notify(new PortalNotice($kind, $request));
+        $this->open->writes() && $this->accounts->reader($request)?->notify(new PortalNotice($kind, $request));
     }
 
     private function mail(ServiceRequest $request, string $kind, ?ServiceMessage $message): void
     {
         [$address, $locale] = $this->accounts->recipient($request);
-        if ($address === null || MailStops::stopped($address, $request->id, $kind) || ($kind !== 'answer' && $request->mails_paused_until?->isFuture() === true)) {
+        // Without a license nobody could answer what comes back.
+        if ($address === null || ! $this->open->writes() || MailStops::stopped($address, $request->id, $kind) || ($kind !== 'answer' && $request->mails_paused_until?->isFuture() === true)) {
             return;
         }
         $mail = new ServiceMail(['service_request_id' => $request->id, 'service_message_id' => $message?->id, 'kind' => $kind, 'recipient' => mb_strtolower($address), 'locale' => $locale ?? $this->tenant->current()->default_locale, 'status' => 'queued']);

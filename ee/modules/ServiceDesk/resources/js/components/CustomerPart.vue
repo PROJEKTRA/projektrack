@@ -286,6 +286,9 @@ function remove(id: string): void {
             <HeldBack :files="m.held_back" mailbox />
         </article>
 
+        <p v-if="request.closed" class="text-sm" data-test="closed">
+            {{ $t('servicedesk:closed') }}
+        </p>
         <template v-if="request.may.reply">
             <Button
                 v-if="!writing"

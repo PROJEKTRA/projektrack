@@ -134,6 +134,8 @@ export type RequestDetails = RequestRow & {
     mails_stopped: boolean;
     /** Only when the last mail to the customer did not arrive. */
     delivery: { state: 'queued' | 'failed' | 'bounced'; email: string } | null;
+    /** Nothing new can be sent (S-1998). */
+    closed: boolean;
     /** The customer said so; staff have something to do before it closes (S-1996). */
     said_solved_at: string | null;
     /** The closed request this one is about. */

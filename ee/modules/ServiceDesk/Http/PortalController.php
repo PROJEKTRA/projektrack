@@ -7,6 +7,7 @@
 
 namespace Modules\ServiceDesk\Http;
 
+use App\Branding\Brand;
 use App\Files\FileStore;
 use App\Http\Controllers\Controller;
 use App\I18n\TenantLanguages;
@@ -22,6 +23,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Laravel\Fortify\Features;
 use Modules\ServiceDesk\Domain\Desk;
+use Modules\ServiceDesk\Domain\DeskOpen;
 use Modules\ServiceDesk\Domain\MailStops;
 use Modules\ServiceDesk\Domain\MessageFiles;
 use Modules\ServiceDesk\Domain\People;
@@ -44,7 +46,7 @@ class PortalController extends Controller
 {
     private const int PER_PAGE = 50;
 
-    public function __construct(private readonly Visitor $visitor, private readonly Desk $desk) {}
+    public function __construct(private readonly Visitor $visitor, private readonly Desk $desk, private readonly DeskOpen $open) {}
 
     public function index(Request $request): Response
     {
@@ -57,6 +59,7 @@ class PortalController extends Controller
         $names = People::names($page->getCollection()->pluck('requester_id')->all());
 
         return Inertia::render('ServiceDesk::portal/Home', [
+            ...$this->closed(),
             'welcome' => $this->desk->text($this->desk->settings()->welcome),
             'offerSecondStep' => Features::canManageTwoFactorAuthentication() && ! $this->visitor->user()->hasEnabledTwoFactorAuthentication() && ! array_any($this->visitor->ties(), fn (PortalAccount $tie): bool => $tie->second_step_declined),
             // Only somebody who sees requests of colleagues can choose the own ones.
@@ -75,7 +78,8 @@ class PortalController extends Controller
         $about = $this->about($request->query('about'));
 
         return Inertia::render('ServiceDesk::portal/New', [
-            'kinds' => $types->offered(),
+            ...$this->closed(),
+            'kinds' => $this->open->writes() ? $types->offered() : [],
             'companies' => array_map(fn (string $id, string $name): array => ['id' => $id, 'name' => $name], array_keys($this->visitor->companies()), $this->visitor->companies()),
             'filesLimit' => MessageFiles::PER_MESSAGE,
             // The closed request it is about; nothing for a number that is not theirs.
@@ -125,10 +129,11 @@ class PortalController extends Controller
         $names = People::names([$model->requester_id, ...$messages->pluck('author_id')]);
 
         return Inertia::render('ServiceDesk::portal/Request', [
+            ...$this->closed(),
             'request' => [
                 ...$this->row($model), 'requester' => $names[(string) $model->requester_id] ?? $model->requester_name ?? __('servicedesk:privacy.former'),
                 'said_solved' => $model->said_solved_at !== null,
-                'can' => ['solved' => $model->public_status !== 'solved' && $model->said_solved_at === null, 'again' => $requests->canOpen($model), 'new' => $model->public_status === 'solved' && ! $requests->canOpen($model)],
+                'can' => ! $this->open->writes() ? ['solved' => false, 'again' => false, 'new' => false] : ['solved' => $model->public_status !== 'solved' && $model->said_solved_at === null, 'again' => $requests->canOpen($model), 'new' => $model->public_status === 'solved' && ! $requests->canOpen($model)],
                 'answers' => array_map(fn (array $a): array => ['label' => $a['label'], 'value' => $a['value']], $model->answers ?? []),
                 'messages' => array_values($messages->map(fn (ServiceMessage $m): array => [
                     'id' => $m->id, 'side' => $m->side,
@@ -212,6 +217,12 @@ class PortalController extends Controller
         PortalAccount::query()->where('user_id', $this->visitor->user()->id)->update(['second_step_declined' => true]);
 
         return to_route('portal.home');
+    }
+
+    /** @return array{closed: bool, help: string|null} whether nothing new can be sent, and how to reach the company then (S-1998) */
+    private function closed(): array
+    {
+        return $this->open->writes() ? ['closed' => false, 'help' => null] : ['closed' => true, 'help' => app(Brand::class)->current()['links']['help']];
     }
 
     /** A request of theirs, by its number. */
