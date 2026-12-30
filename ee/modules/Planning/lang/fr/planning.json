@@ -85,7 +85,7 @@
     "plan.tentative_help": "La personne est prévenue une fois la confirmation donnée.",
     "plan.preview_wait": "Remplissez les champs : vous voyez ici avant d'enregistrer si cela passe.",
     "plan.preview_all": "{hours} heures au total.",
-    "plan.too_much": "Semaine du {day} : {planned} heures sur {available} sont déjà planifiées, {over} de trop.",
+    "plan.too_much": "Semaine du {day} : {planned} heures sur {available} sont déjà planifiées, avec ces heures c'est {over} de trop.",
     "plan.all_the_same": "Vous pouvez enregistrer quand même ; le plan signale ces semaines.",
     "plan.fits": "{name} a le temps nécessaire.",
     "plan.unknown": "Le temps dont dispose la personne est inconnu, car les absences ne sont pas gérées ici.",

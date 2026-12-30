@@ -76,7 +76,12 @@ async function plan(
     await expect(dialog).toHaveCount(0);
 }
 
-async function walk(page: Page, as: string, me: string): Promise<void> {
+async function walk(
+    page: Page,
+    as: string,
+    me: RegExp,
+    name: string,
+): Promise<void> {
     await page.goto('/planning');
     await fits(page, `capacity-before-${as}`);
     await page.goto('/projects');
@@ -85,7 +90,7 @@ async function walk(page: Page, as: string, me: string): Promise<void> {
     await expect(page.getByTestId('new-allocation').first()).toBeVisible();
     await fits(page, `plan-before-${as}`);
     // More than two weeks have, for the own person; for somebody else the figures are not shown.
-    await plan(page, me, '120', false, 'too-much', `dialog-own-${as}`);
+    await plan(page, name, '120', false, 'too-much', `dialog-own-${as}`);
     await plan(page, 'E2E copylead', '20', true, 'not-shown', `dialog-${as}`);
     await expect(
         page.getByTestId('allocation').filter({ hasText: me }),
@@ -93,6 +98,8 @@ async function walk(page: Page, as: string, me: string): Promise<void> {
     await fits(page, `plan-${as}`);
 
     await page.getByTestId('to-capacity').click();
+    // The page opens with the people of this project.
+    await expect(page).toHaveURL(/project=/);
     const mine = page.getByTestId('person').filter({ hasText: me });
     await expect(mine.getByTestId('over').first()).toBeVisible();
     await expect(page.getByTestId('hidden-people')).toBeVisible();
@@ -112,11 +119,11 @@ test.afterEach(() => business(false, ['planning']));
 test('hours of a person from the plan to the capacity', async ({ page }) => {
     test.setTimeout(900_000);
     await signIn(page, 'p34');
-    await walk(page, 'bs', 'E2E p34');
+    await walk(page, 'bs', /E2E p34(?!ar)/, 'E2E p34');
 });
 
 test('the same way from right to left', async ({ page }) => {
     test.setTimeout(900_000);
     await signIn(page, 'p34ar');
-    await walk(page, 'ar', 'E2E p34ar');
+    await walk(page, 'ar', /E2E p34ar/, 'E2E p34ar');
 });

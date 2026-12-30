@@ -85,7 +85,7 @@
     "plan.tentative_help": "La persona recibe el aviso cuando se confirma.",
     "plan.preview_wait": "Rellene los campos: aquí ve antes de guardar si cabe.",
     "plan.preview_all": "{hours} horas en total.",
-    "plan.too_much": "Semana del {day}: ya están planificadas {planned} de {available} horas, {over} de más.",
+    "plan.too_much": "Semana del {day}: ya están planificadas {planned} de {available} horas, con estas horas son {over} de más.",
     "plan.all_the_same": "Puede guardar de todos modos; el plan marca estas semanas.",
     "plan.fits": "{name} tiene tiempo para ello.",
     "plan.unknown": "No se sabe cuánto tiempo tiene la persona, porque aquí no se llevan las ausencias.",

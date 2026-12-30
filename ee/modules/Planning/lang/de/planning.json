@@ -85,7 +85,7 @@
     "plan.tentative_help": "Die Person erfährt es, wenn es bestätigt ist.",
     "plan.preview_wait": "Füllen Sie die Felder aus: Hier sehen Sie vor dem Speichern, ob es passt.",
     "plan.preview_all": "{hours} Stunden insgesamt.",
-    "plan.too_much": "Woche vom {day}: {planned} von {available} Stunden sind schon geplant, {over} zu viel.",
+    "plan.too_much": "Woche vom {day}: {planned} von {available} Stunden sind schon geplant, mit diesen Stunden sind es {over} zu viel.",
     "plan.all_the_same": "Sie können trotzdem speichern; der Plan markiert diese Wochen.",
     "plan.fits": "{name} hat dafür Zeit.",
     "plan.unknown": "Wie viel Zeit die Person hat, ist nicht bekannt, weil hier keine Abwesenheiten geführt werden.",

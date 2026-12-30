@@ -85,7 +85,7 @@
     "plan.tentative_help": "يبلغ الشخص عند التأكيد.",
     "plan.preview_wait": "املأ الحقول: ترى هنا قبل الحفظ إن كان ذلك مناسبا.",
     "plan.preview_all": "{hours} ساعة في المجموع.",
-    "plan.too_much": "أسبوع {day}: خططت {planned} من {available} ساعة بالفعل، {over} أكثر من اللازم.",
+    "plan.too_much": "أسبوع {day}: خططت {planned} من {available} ساعة بالفعل، ومع هذه الساعات يصبح {over} أكثر من اللازم.",
     "plan.all_the_same": "يمكنك الحفظ رغم ذلك؛ وتميز الخطة هذه الأسابيع.",
     "plan.fits": "لدى {name} وقت لذلك.",
     "plan.unknown": "لا يعرف مقدار وقت الشخص لأن الغياب لا يدار هنا.",

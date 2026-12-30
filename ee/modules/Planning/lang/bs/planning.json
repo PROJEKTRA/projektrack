@@ -85,7 +85,7 @@
     "plan.tentative_help": "Osoba se obavještava kada se potvrdi.",
     "plan.preview_wait": "Popunite polja: ovdje prije čuvanja vidite da li stane.",
     "plan.preview_all": "Ukupno {hours} sati.",
-    "plan.too_much": "Sedmica od {day}: već je planirano {planned} od {available} sati, {over} previše.",
+    "plan.too_much": "Sedmica od {day}: već je planirano {planned} od {available} sati, s ovim satima je {over} previše.",
     "plan.all_the_same": "Ipak možete sačuvati; plan označava ove sedmice.",
     "plan.fits": "{name} ima vremena za to.",
     "plan.unknown": "Nije poznato koliko vremena osoba ima, jer se odsustva ovdje ne vode.",
