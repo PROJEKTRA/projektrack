@@ -93,7 +93,7 @@ final class Ideas
                 $this->drop($file, $actor);
             }
             ProductEvent::query()->where('about_id', $idea->id)->delete();
-            $this->audit->record('product.idea_deleted', $idea, ['title' => $idea->title, 'product' => $product->key], $actor);
+            $this->audit->record('product.idea_deleted', $idea, ['product' => $product->key], $actor);
             $idea->delete();
         });
     }

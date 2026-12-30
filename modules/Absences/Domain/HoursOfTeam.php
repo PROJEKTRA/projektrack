@@ -88,7 +88,7 @@ final class HoursOfTeam implements TeamHours
             $away[$day->user_id][$day->day->toDateString()][] = $day;
         }
 
-        return $this->of(User::query()->whereIn('id', $userIds)->get(['id', 'tenant_id', 'first_day', 'last_day', 'deactivated_at', 'created_at']), $from, $to, $this->calendar->off($userIds, $from, $to), $away, $for, $secret);
+        return $this->of($this->people($userIds), $from, $to, $this->calendar->off($userIds, $from, $to), $away, $for, $secret);
     }
 
     /**
@@ -181,14 +181,17 @@ final class HoursOfTeam implements TeamHours
         return $here;
     }
 
-    public function usual(array $userIds, string $from, string $to): array
+    public function usual(array $userIds, string $from, string $to, ?User $for = null): array
     {
-        $sums = [];
-        foreach ($userIds as $id) {
-            $times = $this->calendar->times($id);
-            $sums[$id] = array_sum(array_map(fn (string $date): int => WorkingTime::minutesOn($times, $date) ?? self::DAY, $this->calendar->workingDays($id, $from, $to)));
-        }
+        return array_map(fn (array $days): int => array_sum(array_column($days, 'full')), $this->of($this->people($userIds), $from, $to, $this->calendar->off($userIds, $from, $to), [], $for));
+    }
 
-        return $sums;
+    /**
+     * @param  list<string>  $userIds
+     * @return iterable<User>
+     */
+    private function people(array $userIds): iterable
+    {
+        return User::query()->whereIn('id', $userIds)->get(['id', 'tenant_id', 'first_day', 'last_day', 'deactivated_at', 'created_at']);
     }
 }

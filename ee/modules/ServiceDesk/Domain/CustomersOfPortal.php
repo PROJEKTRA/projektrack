@@ -14,7 +14,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 final readonly class CustomersOfPortal implements PortalCustomers
 {
-    public function __construct(private Visitor $visitor, private TenantModules $modules) {}
+    public function __construct(private Visitor $visitor, private TenantModules $modules, private PortalAccounts $accounts) {}
 
     public function isOpen(): bool
     {
@@ -40,11 +40,9 @@ final readonly class CustomersOfPortal implements PortalCustomers
         return array_map(fn (PortalAccount $tie): array => ['name' => $names[$tie->company_id] ?? '', 'contact_id' => $tie->contact_id], $this->visitor->ties());
     }
 
-    public function ended(string $companyId, string $contactId): bool
+    public function ended(string $companyId, string $contactId, string $address): bool
     {
         // Also while the module is off: an access that ended stays ended.
-        $ties = PortalAccount::query()->where('company_id', $companyId)->where('contact_id', $contactId)->get();
-
-        return $ties->isNotEmpty() && $ties->every(fn (PortalAccount $t): bool => $t->closed_at !== null);
+        return $this->accounts->ended($companyId, $contactId, $address);
     }
 }
