@@ -211,5 +211,10 @@
     "errors.own_request": "Stufe {step} fragt nur die Person, die die Regel ausgelöst hat. Niemand gibt die eigene Anfrage frei.",
     "did.step": "Stufe {step} von {steps} der Genehmigung wartet",
     "stopped.nobody": "Die Genehmigung \"{subject}\" wurde gestoppt: Von den Gefragten kann niemand mehr antworten.",
-    "stopped.long": "Die Genehmigung \"{subject}\" wurde gestoppt: Was gesendet würde, hat sich geändert und ist jetzt zu lang, um es zu zeigen."
+    "stopped.long": "Die Genehmigung \"{subject}\" wurde gestoppt: Was gesendet würde, hat sich geändert und ist jetzt zu lang, um es zu zeigen.",
+    "approvals.for": "Für {name}, zurzeit abwesend. Ihre Antwort wird mit beiden Namen aufbewahrt.",
+    "approvals.by_for": "{by} für {name}",
+    "approvals.second_factor": "Für {names} wartet etwas, und Sie vertreten. Diese Rolle braucht einen zweiten Faktor: Richten Sie ihn zuerst für sich ein, dann können Sie antworten.",
+    "approvals.set_up": "Zweiten Faktor einrichten",
+    "notice.away": "{name} ist abwesend, und die Vertretung darf hier nicht antworten: {subject}"
 }

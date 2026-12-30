@@ -10,6 +10,7 @@ namespace Modules\AutomationPro\Domain;
 use App\Models\User;
 use App\Privacy\Mentions;
 use App\Privacy\PersonalRecords;
+use Illuminate\Database\Eloquent\Builder;
 
 /** Answers of a person to approvals of rules (S-1765, S-1766). They stay without the name. */
 final class PersonalVotes implements PersonalRecords
@@ -21,7 +22,7 @@ final class PersonalVotes implements PersonalRecords
 
     public function export(User $person): array
     {
-        return ['answers' => array_values(Vote::query()->where('user_id', $person->id)->orderBy('id')->get()->map(fn (Vote $v): array => ['approved' => $v->approved, 'text' => $v->comment, 'at' => $v->decided_at?->toIso8601ZuluString()])->all())];
+        return ['answers' => array_values(Vote::query()->where(fn (Builder $q) => $q->where('user_id', $person->id)->orWhere('decided_by', $person->id))->orderBy('id')->get()->map(fn (Vote $v): array => ['approved' => $v->approved, 'text' => $v->comment, 'at' => $v->decided_at?->toIso8601ZuluString(), ...($v->decided_by === null ? [] : ['by_deputy' => $v->decided_by !== $person->id, 'as_deputy' => $v->decided_by === $person->id])])->all())];
     }
 
     public function open(User $person): array

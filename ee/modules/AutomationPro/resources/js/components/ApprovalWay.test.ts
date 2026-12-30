@@ -19,6 +19,7 @@ it('shows who said what, who is asked now and who comes after (S-1909)', () => {
                     people: [
                         {
                             name: 'Emir',
+                            by: 'Selma',
                             approved: true,
                             comment: 'Fine',
                             at: '2027-03-05T14:00:00+00:00',
@@ -32,12 +33,14 @@ it('shows who said what, who is asked now and who comes after (S-1909)', () => {
                     people: [
                         {
                             name: 'Amra',
+                            by: null,
                             approved: null,
                             comment: null,
                             at: null,
                         },
                         {
                             name: 'Lena',
+                            by: null,
                             approved: null,
                             comment: null,
                             at: null,
@@ -49,7 +52,7 @@ it('shows who said what, who is asked now and who comes after (S-1909)', () => {
         global: { mocks: { $t: (key: string) => key } },
     });
     const steps = w.findAll('[data-test="approval-step"]');
-    expect(steps[0]?.text()).toContain('Emir');
+    expect(steps[0]?.text()).toContain('automation_pro:approvals.by_for');
     expect(steps[0]?.text()).toContain('Fine');
     expect(steps[0]?.attributes('aria-current')).toBeUndefined();
     expect(steps[1]?.attributes('aria-current')).toBe('step');

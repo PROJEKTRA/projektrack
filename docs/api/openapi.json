@@ -4166,6 +4166,7 @@
                                             "step": "integer",
                                             "attempt": "integer",
                                             "seen": "string|null",
+                                            "for": "string|null",
                                             "steps": [
                                                 {
                                                     "name": "string",
@@ -4174,6 +4175,7 @@
                                                     "people": [
                                                         {
                                                             "name": "string",
+                                                            "by": "string|null",
                                                             "approved": "boolean|null",
                                                             "comment": "string|null",
                                                             "at": "string|null"
@@ -4184,6 +4186,7 @@
                                             "votes": [
                                                 {
                                                     "name": "string",
+                                                    "by": "string|null",
                                                     "approved": "boolean|null",
                                                     "comment": "string|null",
                                                     "at": "string|null"
@@ -4234,7 +4237,7 @@
                 "tags": [
                     "Automation"
                 ],
-                "summary": "One approval with all its steps, for who was asked and for who asks. \"seen\" is null when there is nothing to answer now.",
+                "summary": "One approval with all its steps, for who was asked and for who asks. \"seen\" is null when there is nothing to answer now; \"for\" names who is away when a deputy reads it.",
                 "x-scope": "automation_pro:read",
                 "responses": {
                     "200": {
@@ -4252,6 +4255,7 @@
                                     "step": "integer",
                                     "attempt": "integer",
                                     "seen": "string|null",
+                                    "for": "string|null",
                                     "steps": [
                                         {
                                             "name": "string",
@@ -4260,6 +4264,7 @@
                                             "people": [
                                                 {
                                                     "name": "string",
+                                                    "by": "string|null",
                                                     "approved": "boolean|null",
                                                     "comment": "string|null",
                                                     "at": "string|null"
@@ -4270,6 +4275,7 @@
                                     "votes": [
                                         {
                                             "name": "string",
+                                            "by": "string|null",
                                             "approved": "boolean|null",
                                             "comment": "string|null",
                                             "at": "string|null"

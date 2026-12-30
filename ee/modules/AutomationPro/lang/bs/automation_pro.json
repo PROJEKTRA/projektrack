@@ -211,5 +211,10 @@
     "errors.own_request": "Korak {step} pita samo osobu koja je pokrenula pravilo. Niko ne odobrava vlastiti zahtjev.",
     "did.step": "Čeka korak {step} od {steps} odobrenja",
     "stopped.nobody": "Odobrenje \"{subject}\" je zaustavljeno: niko od pitanih više ne može odgovoriti.",
-    "stopped.long": "Odobrenje \"{subject}\" je zaustavljeno: promijenjeno je ono što bi se poslalo i sada je predugo za prikaz."
+    "stopped.long": "Odobrenje \"{subject}\" je zaustavljeno: promijenjeno je ono što bi se poslalo i sada je predugo za prikaz.",
+    "approvals.for": "Za osobu {name}, koja je odsutna. Vaš odgovor se čuva s oba imena.",
+    "approvals.by_for": "{by} za: {name}",
+    "approvals.second_factor": "Nešto čeka za: {names}. Vi ste zamjena, a ta uloga traži drugi faktor: prvo ga postavite za sebe, pa možete odgovoriti.",
+    "approvals.set_up": "Postavi drugi faktor",
+    "notice.away": "{name} je na odsustvu, a zamjena ne smije odgovoriti umjesto te osobe: {subject}"
 }

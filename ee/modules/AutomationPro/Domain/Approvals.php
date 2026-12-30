@@ -8,6 +8,9 @@
 namespace Modules\AutomationPro\Domain;
 
 use App\Audit\AuditLog;
+use App\Authorization\Permissions;
+use App\Authorization\StandIn;
+use App\Authorization\StandIns;
 use App\Automation\Automations;
 use App\Automation\Happened;
 use App\Automation\Woken;
@@ -24,7 +27,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * Approvals rules ask for (ADR-0007 point 12), in up to five steps one after the other (S-1909). In a step one yes is
  * enough, or all have to agree; a single no refuses. Not answered in time counts as no. Only the people of the step
- * that waits are asked: everybody else hears of it when it is their turn.
+ * that waits are asked: everybody else hears of it when it is their turn. While somebody is away, their deputy may
+ * answer for them (S-2001); that is asked for at each answer, so it ends with the absence.
  *
  * @phpstan-import-type Step from Approval
  *
@@ -39,7 +43,7 @@ final class Approvals
     /** Characters an approval shows; what goes out after it has to fit in. */
     public const int MAX_SHOWN = 15000;
 
-    public function __construct(private readonly AuditLog $audit, private readonly TenantLanguages $languages, private readonly Automations $automations, private readonly Clock $clock) {}
+    public function __construct(private readonly AuditLog $audit, private readonly TenantLanguages $languages, private readonly Automations $automations, private readonly Clock $clock, private readonly StandIns $standIns, private readonly Permissions $permissions) {}
 
     /**
      * @param  list<string>  $people  of the first step
@@ -72,7 +76,7 @@ final class Approvals
     {
         [$approval, $tell, $anew] = DB::transaction(function () use ($id, $approved, $comment, $user, $seen): array {
             $approval = Approval::query()->lockForUpdate()->find($id);
-            $vote = $approval === null ? null : $this->voteOf($approval, $user);
+            [$vote, $for] = $approval === null ? [null, null] : $this->turnOf($approval, $user);
             // Whoever was not asked learns nothing about it.
             abort_if($approval === null || $vote === null, 404);
             if (! $approval->waits() || $vote->approved !== null || $vote->attempt !== $approval->attempt || $vote->position !== $approval->position) {
@@ -88,9 +92,9 @@ final class Approvals
             if ($again !== null) {
                 return [$approval, $again, true];
             }
-            $vote->update(['approved' => $approved, 'comment' => $comment, 'decided_at' => now(), 'shown_hash' => $approval->shown()]);
+            $vote->update(['approved' => $approved, 'comment' => $comment, 'decided_at' => now(), 'shown_hash' => $approval->shown(), 'decided_by' => $for === null ? null : $user->id]);
             $tell = $approved ? ($approval->everybody && $this->missing($approval)->exists() ? [] : $this->goOn($approval)) : $this->end($approval, 'refused');
-            $this->audit->record($approved ? 'automation_pro.approved' : 'automation_pro.refused', $approval, ['subject' => $approval->subject, 'status' => $approval->status, 'step' => $vote->position], $user);
+            $this->audit->record($approved ? 'automation_pro.approved' : 'automation_pro.refused', $approval, ['subject' => $approval->subject, 'status' => $approval->status, 'step' => $vote->position, ...($for === null ? [] : ['stands_in_for' => $for->id])], $user);
 
             return [$approval, $tell, false];
         }, 3);
@@ -158,11 +162,18 @@ final class Approvals
     /** @return Builder<Approval> asked of a person: what waits for them, or what they answered and what is over */
     public function of(User $user, bool $open): Builder
     {
-        $own = fn (Builder $q): Builder => $q->where('user_id', $user->id);
-        $waiting = fn (Builder $q): Builder => $q->where('status', 'open')->where('due_at', '>', now())->whereHas('votes', fn (Builder $v) => $own($v)->whereNull('approved')
-            ->whereColumn('automation_approval_votes.attempt', 'automation_approvals.attempt')->whereColumn('automation_approval_votes.position', 'automation_approvals.position'));
+        $turn = fn (Builder $v, array $people): Builder => $v->whereIn('user_id', $people)->whereNull('approved')
+            ->whereColumn('automation_approval_votes.attempt', 'automation_approvals.attempt')->whereColumn('automation_approval_votes.position', 'automation_approvals.position');
+        $waiting = fn (Builder $q): Builder => $q->where('status', 'open')->where('due_at', '>', now())->whereHas('votes', fn (Builder $v) => $turn($v, [$user->id]));
+        $away = $this->away($user);
+        if ($open && $away !== []) {
+            $others = Approval::query()->where('status', 'open')->where('due_at', '>', now())->whereHas('votes', fn (Builder $v) => $turn($v, array_map(fn (StandIn $s): string => $s->person->id, $away)))->with('votes')->get()
+                ->filter(fn (Approval $a): bool => $this->turnOf($a, $user, $away)[1] !== null)->modelKeys();
 
-        return Approval::query()->with('votes')->whereHas('votes', $own)->when($open, $waiting)->when(! $open, fn (Builder $q) => $q->whereNot($waiting))->orderByDesc('id');
+            return Approval::query()->with('votes')->where(fn (Builder $q) => $q->where($waiting)->orWhereIn('id', $others))->orderByDesc('id');
+        }
+
+        return Approval::query()->with('votes')->whereHas('votes', fn (Builder $q) => $q->where('user_id', $user->id)->orWhere('decided_by', $user->id))->when($open, $waiting)->when(! $open, fn (Builder $q) => $q->whereNot($waiting))->orderByDesc('id');
     }
 
     /** @return Builder<Approval> those a rule of the person asks for, or that the person set off */
@@ -178,6 +189,36 @@ final class Approvals
         abort_if($approval === null || ! $this->knows($approval, $user), 404);
 
         return $approval;
+    }
+
+    /**
+     * What the person can answer now, by themselves or for somebody who is away.
+     *
+     * @param  list<StandIn>|null  $away  from away(), when several are asked for
+     * @return array{seen: string|null, for: string|null}
+     */
+    public function answers(Approval $approval, User $user, ?array $away = null): array
+    {
+        [$vote, $for] = $this->turnOf($approval, $user, $away);
+        $can = $approval->waits() && $vote !== null && $vote->approved === null && $vote->attempt === $approval->attempt && $vote->position === $approval->position;
+
+        return ['seen' => $can ? $approval->seen() : null, 'for' => $can ? $for?->name : null];
+    }
+
+    /** @return list<StandIn> whom the person may answer for today; nobody while they look as somebody else */
+    public function away(User $user): array
+    {
+        return $this->permissions->looksAs($user) ? [] : $this->standIns->of($user);
+    }
+
+    /** @return list<string> names of people who are away and asked, whom the person could answer for with a second factor */
+    public function needSecondFactor(User $user): array
+    {
+        $behind = $this->permissions->looksAs($user) ? [] : $this->standIns->behindSecondFactor($user);
+        $asked = $behind === [] ? collect() : Vote::query()->whereIn('user_id', array_map(fn (StandIn $s): string => $s->person->id, $behind))->whereNull('approved')
+            ->whereHas('approval', fn (Builder $q) => $q->where('status', 'open')->where('due_at', '>', now())->whereColumn('automation_approvals.attempt', 'automation_approval_votes.attempt')->whereColumn('automation_approvals.position', 'automation_approval_votes.position'))->pluck('user_id');
+
+        return array_values(array_map(fn (StandIn $s): string => $s->person->name, array_filter($behind, fn (StandIn $s): bool => $asked->contains($s->person->id))));
     }
 
     /** @return array{url: string|null}|null whether an item waits for an approval; where, only for who is part of it */
@@ -203,13 +244,68 @@ final class Approvals
 
     private function knows(Approval $approval, User $user): bool
     {
-        return in_array($user->id, [$approval->asked_by, $approval->started_by], true) || $this->voteOf($approval, $user) !== null;
+        return in_array($user->id, [$approval->asked_by, $approval->started_by], true) || $this->turnOf($approval, $user)[0] !== null;
     }
 
-    /** What the person is asked now, else what they were asked before. */
-    private function voteOf(Approval $approval, User $user): ?Vote
+    /**
+     * What the person is asked now; else what somebody is asked whom they stand in for; else what they answered or
+     * were asked before. A deputy never answers for their own request or their own rule, and nobody has two voices.
+     *
+     * @param  list<StandIn>|null  $away
+     * @return array{Vote|null, User|null} the vote, and for whom it is
+     */
+    private function turnOf(Approval $approval, User $user, ?array $away = null): array
     {
-        return $approval->turn()->where('user_id', $user->id)->first() ?? $approval->votes()->where('user_id', $user->id)->first();
+        $votes = $approval->votes()->orderBy('id')->get();
+        $turn = $votes->where('attempt', $approval->attempt)->where('position', $approval->position);
+        $own = $turn->firstWhere('user_id', $user->id);
+        if ($own !== null) {
+            return [$own, null];
+        }
+        $before = $votes->last(fn (Vote $v): bool => $v->user_id === $user->id || $v->decided_by === $user->id);
+        $spoke = $votes->contains(fn (Vote $v): bool => $v->attempt === $approval->attempt && $v->approved !== null && ($v->user_id === $user->id || $v->decided_by === $user->id));
+        if (! $spoke && ! $this->owns($approval, $user)) {
+            $others = [];
+            foreach ($away ?? $this->away($user) as $standIn) {
+                $vote = $turn->firstWhere('user_id', $standIn->person->id);
+                $vote === null || $others[] = [$vote, $standIn->person];
+            }
+            $found = array_find($others, fn (array $o): bool => $o[0]->approved === null) ?? $others[0] ?? null;
+            if ($found !== null) {
+                return $found;
+            }
+        }
+
+        return [$before, null];
+    }
+
+    /** Whether the approval is about what the person asked for, or a rule of theirs. */
+    private function owns(Approval $approval, User $user): bool
+    {
+        return in_array($user->id, [$approval->asked_by, $approval->started_by, $approval->written_by], true);
+    }
+
+    /**
+     * Tells the owner of the rule when a step can only wait: who is asked is away, and the deputy is the one who
+     * asked, wrote the rule or is asked as well (S-2001).
+     *
+     * @param  Collection<int, User>  $users
+     * @return list<Closure(): mixed>
+     */
+    private function stuck(Approval $approval, Collection $users): array
+    {
+        $barred = User::query()->whereIn('id', array_filter([$approval->asked_by, $approval->started_by, $approval->written_by, ...$users->modelKeys()]))->whereNull('deactivated_at')->orderBy('id')->get();
+        $away = [];
+        foreach ($barred as $deputy) {
+            foreach ([...$this->standIns->of($deputy), ...$this->standIns->behindSecondFactor($deputy)] as $standIn) {
+                if ($users->contains('id', $standIn->person->id)) {
+                    $away[$standIn->person->id] = $standIn->person->name;
+                }
+            }
+        }
+        $owner = $away === [] || (! $approval->everybody && count($away) < $users->count()) ? null : User::query()->whereNull('deactivated_at')->find($approval->written_by ?? $approval->asked_by);
+
+        return $owner === null ? [] : [fn () => $owner->notify(new ApprovalNotice($approval->subject, $approval->id, 'away', implode(', ', $away)))];
     }
 
     /**
@@ -232,7 +328,7 @@ final class Approvals
             Vote::query()->create(['approval_id' => $approval->id, 'user_id' => $user->id, 'attempt' => $approval->attempt, 'position' => $position]);
         }
 
-        return array_values($users->reject(fn (User $u): bool => in_array($u->id, $told, true))->map(fn (User $u): Closure => fn () => $u->notify(new ApprovalNotice($approval->subject, $approval->id)))->all());
+        return [...$this->stuck($approval, $users), ...array_values($users->reject(fn (User $u): bool => in_array($u->id, $told, true))->map(fn (User $u): Closure => fn () => $u->notify(new ApprovalNotice($approval->subject, $approval->id)))->all())];
     }
 
     /** @return list<Closure(): mixed> */

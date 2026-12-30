@@ -10,10 +10,12 @@ use App\Licensing\InstanceId;
 use App\Licensing\InstanceLicense;
 use App\Licensing\LicenseToken;
 use App\Models\ApiToken;
+use App\Models\AuditEntry;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use App\Users\PersonLeft;
 use Illuminate\Support\Facades\Artisan;
@@ -22,6 +24,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
+use Modules\Absences\Domain\AbsenceRequest;
 use Modules\Automation\Domain\Rule;
 use Modules\Automation\Domain\RuleNotice;
 use Modules\Automation\Domain\RuleVersion;
@@ -335,4 +338,105 @@ it('knows nothing of an approval of another company', function () {
         expect($all->waiting('work', $issue->id, $this->emir))->toBeNull()->and(fn () => $all->find($approval->id, $this->emir))->toThrow(NotFoundHttpException::class);
     });
     expect($approval->refresh()->status)->toBe('open');
+});
+
+/* S-2001: a deputy answers for who is away. */
+
+function stepAway(User $away, User $deputy, string $from = '2027-03-08', string $to = '2027-03-19'): void
+{
+    AbsenceRequest::query()->create(['user_id' => $away->id, 'type' => 'vacation', 'start_date' => $from, 'end_date' => $to, 'half_start' => false, 'half_end' => false, 'halves' => 20, 'status' => 'approved', 'deputy_id' => $deputy->id]);
+}
+
+function stepDeputies(bool $on = true): void
+{
+    app(TenantModules::class)->enable('absences');
+    app()->forgetScopedInstances();
+    app(Settings::class)->save('absences', ['deputies_decide' => $on], test()->selma, only: true);
+    app()->forgetScopedInstances();
+}
+
+it('lets a deputy answer while somebody is away, and keeps both names (S-2001)', function () {
+    stepDeputies();
+    stepAway($this->amra, $this->emir);
+    stepRule([stepOf('Owner', [$this->amra->id], days: '14'), stepOf('Last', [$this->tarik->id])]);
+    stepTask('News');
+    $id = Approval::query()->sole()->id;
+    // Not before the absence begins.
+    expect(stepLists($this->emir)['open'])->toBe(0);
+    stepAnswer($this->emir, true)->assertNotFound();
+    stepSends($this->emir, 'GET', "/approvals/{$id}")->assertNotFound();
+
+    $this->travelTo('2027-03-10 08:00:00');
+    stepSends($this->emir, 'GET', '/approvals')->assertInertia(fn (AssertableInertia $p) => $p->has('open', 1)->where('open.0.for', 'Amra')->etc());
+    stepAnswer($this->emir, true, 'Fine')->assertSessionHasNoErrors();
+    $vote = Vote::query()->where('user_id', $this->amra->id)->sole();
+    expect($vote->approved)->toBeTrue()->and($vote->decided_by)->toBe($this->emir->id)->and(Approval::query()->sole()->position)->toBe(2);
+    stepSends($this->emir, 'GET', "/approvals/{$id}")->assertInertia(fn (AssertableInertia $p) => $p->where('approval.steps.0.people.0.name', 'Amra')->where('approval.steps.0.people.0.by', 'Emir')->etc());
+    // Amra comes too late, and is told so.
+    stepAnswer($this->amra, true)->assertSessionHasErrors('approval');
+    expect(AuditEntry::query()->where('action', 'automation_pro.approved')->sole()->context)->toContain($this->amra->id);
+});
+
+it('ends the right of a deputy with the absence, also for a page left open (S-2001)', function () {
+    stepDeputies();
+    stepAway($this->amra, $this->emir);
+    stepRule([stepOf('Owner', [$this->amra->id], days: '30')]);
+    stepTask('News');
+    $this->travelTo('2027-03-19 08:00:00');
+    expect(stepLists($this->emir)['open'])->toBe(1);
+    $this->travelTo('2027-03-20 08:00:00');
+    stepAnswer($this->emir, true, seen: Approval::query()->sole()->seen())->assertNotFound();
+    expect(Vote::query()->sole()->approved)->toBeNull();
+});
+
+it('never lets a deputy answer about their own request, and tells the owner of the rule (S-2001)', function () {
+    stepDeputies();
+    stepAway($this->amra, $this->emir, '2027-03-01');
+    stepRule([stepOf('Owner', [$this->amra->id])]);
+    stepTask('News', $this->emir);
+    expect(stepLists($this->emir)['open'])->toBe(0);
+    stepAnswer($this->emir, true)->assertNotFound();
+    Notification::assertSentTo($this->selma, ApprovalNotice::class, fn (ApprovalNotice $n): bool => $n->message() === 'automation_pro:notice.away' && $n->arguments()['name'] === 'Amra');
+    // The one who wrote the rule cannot either.
+    stepAway($this->tarik, $this->selma, '2027-03-01');
+    stepRule([stepOf('Owner', [$this->tarik->id])], subject: 'Second?');
+    stepTask('More');
+    stepSends($this->selma, 'POST', '/approvals/'.Approval::query()->where('subject', 'Second?')->sole()->id, ['approved' => true])->assertNotFound();
+});
+
+it('gives one person one voice (S-2001)', function () {
+    stepDeputies();
+    stepAway($this->amra, $this->emir, '2027-03-01');
+    stepRule([stepOf('Both', [$this->amra->id, $this->emir->id], 'all'), stepOf('Last', [$this->amra->id])]);
+    stepTask('News');
+    stepAnswer($this->emir, true)->assertSessionHasNoErrors();
+    expect(Approval::query()->sole()->position)->toBe(1)->and(stepLists($this->emir)['open'])->toBe(0);
+    stepAnswer($this->emir, true)->assertSessionHasErrors('approval');
+    stepAnswer($this->amra, true)->assertSessionHasNoErrors();
+    // Also in a later step: who spoke already is not a second person.
+    expect(Approval::query()->sole()->position)->toBe(2)->and(stepLists($this->emir)['open'])->toBe(0);
+});
+
+it('asks for a second factor first where the role of who is away needs one (S-2001)', function () {
+    stepDeputies();
+    Role::query()->where('key', 'sees')->update(['requires_two_factor' => true]);
+    $this->emir->forceFill(['two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_confirmed_at' => null])->save();
+    // Only the role of Amra asks for it.
+    $plain = Role::query()->create(['key' => 'plain', 'name' => 'Plain'])->refresh();
+    app(RoleManager::class)->grant($plain, ['work.view']);
+    DB::table('user_roles')->where('user_id', $this->emir->id)->update(['role_id' => $plain->id]);
+    stepAway($this->amra, $this->emir, '2027-03-01');
+    stepRule([stepOf('Owner', [$this->amra->id])]);
+    stepTask('News');
+    stepSends($this->emir->refresh(), 'GET', '/approvals')->assertInertia(fn (AssertableInertia $p) => $p->has('open', 0)->where('secondFactor', ['Amra'])->etc());
+    stepAnswer($this->emir, true)->assertNotFound();
+});
+
+it('shows a deputy nothing where the company does not want it (S-2001)', function () {
+    stepDeputies(false);
+    stepAway($this->amra, $this->emir, '2027-03-01');
+    stepRule([stepOf('Owner', [$this->amra->id])]);
+    stepTask('News');
+    expect(stepLists($this->emir)['open'])->toBe(0);
+    stepAnswer($this->emir, true)->assertNotFound();
 });

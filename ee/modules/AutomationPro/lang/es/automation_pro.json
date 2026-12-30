@@ -211,5 +211,10 @@
     "errors.own_request": "El paso {step} pregunta solo a la persona que activó la regla. Nadie aprueba su propia solicitud.",
     "did.step": "El paso {step} de {steps} de la aprobación espera",
     "stopped.nobody": "La aprobación \"{subject}\" se detuvo: ya no puede responder nadie de los preguntados.",
-    "stopped.long": "La aprobación \"{subject}\" se detuvo: ha cambiado lo que se enviaría y ahora es demasiado largo para mostrarlo."
+    "stopped.long": "La aprobación \"{subject}\" se detuvo: ha cambiado lo que se enviaría y ahora es demasiado largo para mostrarlo.",
+    "approvals.for": "Por {name}, que está ausente. Su respuesta se guarda con ambos nombres.",
+    "approvals.by_for": "{by} en lugar de {name}",
+    "approvals.second_factor": "Hay algo pendiente para {names}, a quien sustituye. Ese rol exige un segundo factor: configúrelo primero para usted y después podrá responder.",
+    "approvals.set_up": "Configurar el segundo factor",
+    "notice.away": "{name} está ausente y quien le sustituye no puede responder en su lugar: {subject}"
 }

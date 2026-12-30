@@ -211,5 +211,10 @@
     "errors.own_request": "L'étape {step} ne demande qu'à la personne qui a déclenché la règle. Personne ne valide sa propre demande.",
     "did.step": "L'étape {step} sur {steps} de la validation attend",
     "stopped.nobody": "La validation \"{subject}\" s'est arrêtée : plus aucune personne interrogée ne peut répondre.",
-    "stopped.long": "La validation \"{subject}\" s'est arrêtée : ce qui serait envoyé a changé et est maintenant trop long pour être affiché."
+    "stopped.long": "La validation \"{subject}\" s'est arrêtée : ce qui serait envoyé a changé et est maintenant trop long pour être affiché.",
+    "approvals.for": "Pour {name}, en absence. Votre réponse est conservée avec les deux noms.",
+    "approvals.by_for": "{by} pour {name}",
+    "approvals.second_factor": "Une demande attend {names}, que vous remplacez. Ce rôle exige un second facteur : configurez-le d'abord pour vous, puis vous pourrez répondre.",
+    "approvals.set_up": "Configurer le second facteur",
+    "notice.away": "{name} est en absence, et la personne qui remplace ne peut pas répondre à sa place : {subject}"
 }

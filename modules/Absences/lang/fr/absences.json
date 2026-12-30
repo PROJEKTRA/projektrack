@@ -312,7 +312,7 @@
     "team.days_away": "Jours d’absence",
     "manage.lead": "Les responsables des projets",
     "settings.deputies_decide": "Les remplaçants approuvent les temps et les frais",
-    "settings.deputies_decide_help": "Pendant l’absence approuvée d’un approbateur, le remplaçant indiqué peut approuver ce que celui-ci peut approuver, jamais ce qui lui est propre. Désactivé, un remplaçant ne décide que des absences.",
+    "settings.deputies_decide_help": "Pendant l’absence approuvée d’un approbateur, le remplaçant indiqué peut approuver ce que celui-ci peut approuver, jamais ce qui lui est propre. Désactivé, un remplaçant ne décide que des absences. Cela vaut aussi pour les validations demandées par des règles.",
     "stands_for": "Vous remplacez {name} jusqu’au {date} et approuvez les temps et les frais à sa place.",
     "stands_for_factor": "Vous remplacez {name} jusqu’au {date}. Pour approuver les temps et les frais à sa place, configurez d’abord la double authentification dans vos paramètres de sécurité.",
     "carry.waiting_title": "Jours de {year} dans des demandes en attente",

@@ -6,6 +6,8 @@
 /** What a person said, or null as long as they have not. */
 export type Answer = {
     name: string;
+    /** The deputy who answered for the person. */
+    by: string | null;
     approved: boolean | null;
     comment: string | null;
     at: string | null;
@@ -31,6 +33,8 @@ export type Approval = {
     attempt: number;
     /** Goes back with the answer; null when this person has nothing to answer now. */
     seen: string | null;
+    /** Who is away, when a deputy answers for them. */
+    for: string | null;
     steps: ApprovalStep[];
     votes: Answer[];
 };

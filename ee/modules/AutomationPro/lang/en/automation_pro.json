@@ -211,5 +211,10 @@
     "errors.own_request": "Step {step} asks only the person who set the rule off. Nobody approves their own request.",
     "did.step": "Step {step} of {steps} of the approval is waiting",
     "stopped.nobody": "The approval \"{subject}\" stopped: nobody who was asked can answer any more.",
-    "stopped.long": "The approval \"{subject}\" stopped: what would be sent was changed and is now too long to be shown."
+    "stopped.long": "The approval \"{subject}\" stopped: what would be sent was changed and is now too long to be shown.",
+    "approvals.for": "For {name}, who is away. Your answer is kept with both names.",
+    "approvals.by_for": "{by} for {name}",
+    "approvals.second_factor": "Something waits for {names}, whom you stand in for. Their role needs a second factor: set it up for yourself first, then you can answer.",
+    "approvals.set_up": "Set up the second factor",
+    "notice.away": "{name} is away, and the deputy may not answer in their place: {subject}"
 }

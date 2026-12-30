@@ -37,7 +37,14 @@ defineProps<{ steps: ApprovalStep[] }>();
             </p>
             <ul class="space-y-1">
                 <li v-for="(p, x) in s.people" :key="x">
-                    <bdi>{{ p.name }}</bdi>
+                    <bdi>{{
+                        p.by === null
+                            ? p.name
+                            : $t('automation_pro:approvals.by_for', {
+                                  by: p.by,
+                                  name: p.name,
+                              })
+                    }}</bdi>
                     <template v-if="p.approved !== null">
                         <span class="text-muted-foreground">
                             ·

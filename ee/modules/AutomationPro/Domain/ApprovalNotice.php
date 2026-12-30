@@ -10,11 +10,11 @@ namespace Modules\AutomationPro\Domain;
 use App\Notifications\AppNotice;
 
 /**
- * Asks a person for an approval, or says why one begins anew.
+ * Asks a person for an approval, or says why one begins anew or only waits.
  */
 class ApprovalNotice extends AppNotice
 {
-    public function __construct(private readonly string $subject, private readonly ?string $approvalId = null, private readonly string $what = 'asked') {}
+    public function __construct(private readonly string $subject, private readonly ?string $approvalId = null, private readonly string $what = 'asked', private readonly string $name = '') {}
 
     public function type(): string
     {
@@ -29,7 +29,7 @@ class ApprovalNotice extends AppNotice
     /** @return array<string, scalar> */
     public function arguments(): array
     {
-        return ['subject' => $this->subject];
+        return ['subject' => $this->subject, ...($this->name === '' ? [] : ['name' => $this->name])];
     }
 
     public function url(): string

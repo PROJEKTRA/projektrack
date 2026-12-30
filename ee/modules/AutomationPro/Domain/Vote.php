@@ -12,6 +12,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * The answer of one person to an approval.
@@ -33,6 +34,12 @@ class Vote extends Model
     use BelongsToTenant, HasUlids;
 
     protected $table = 'automation_approval_votes';
+
+    /** @return BelongsTo<Approval, $this> */
+    public function approval(): BelongsTo
+    {
+        return $this->belongsTo(Approval::class);
+    }
 
     protected function casts(): array
     {

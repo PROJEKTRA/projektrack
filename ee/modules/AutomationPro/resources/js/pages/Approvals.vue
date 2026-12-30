@@ -10,6 +10,7 @@ import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
 import { Badge } from '@/components/ui/badge';
 import { t } from '@/i18n/strings';
+import { edit as security } from '@/routes/security';
 import ApprovalQuestion from '../components/ApprovalQuestion.vue';
 import type { Approval } from '../types';
 
@@ -17,6 +18,8 @@ const props = defineProps<{
     open: Approval[];
     done: Approval[];
     asked: Approval[];
+    /** Who is away and could be answered for with a second factor. */
+    secondFactor: string[];
 }>();
 
 defineOptions({
@@ -46,6 +49,20 @@ const lists = computed(() =>
             :title="$t('automation_pro:approvals.title')"
             :description="$t('automation_pro:approvals.description')"
         />
+        <p
+            v-if="secondFactor.length > 0"
+            class="rounded-lg border p-4 text-sm"
+            data-test="second-factor"
+        >
+            {{
+                $t('automation_pro:approvals.second_factor', {
+                    names: secondFactor.join(', '),
+                })
+            }}
+            <Link :href="security.url()" class="underline underline-offset-4">{{
+                $t('automation_pro:approvals.set_up')
+            }}</Link>
+        </p>
         <EmptyState
             v-if="open.length === 0"
             :title="$t('automation_pro:approvals.empty')"
@@ -95,7 +112,8 @@ const lists = computed(() =>
                         :key="i"
                         class="text-muted-foreground"
                     >
-                        <bdi>{{ v.name }}</bdi>: <bdi>{{ v.comment }}</bdi>
+                        <bdi>{{ v.by ?? v.name }}</bdi>:
+                        <bdi>{{ v.comment }}</bdi>
                     </p>
                 </li>
             </ul>

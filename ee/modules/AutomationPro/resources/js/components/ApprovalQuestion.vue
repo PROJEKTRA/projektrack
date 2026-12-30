@@ -45,6 +45,13 @@ function decide(approved: boolean): void {
                 }}
             </p>
         </div>
+        <p v-if="approval.for" class="text-sm" data-test="on-behalf">
+            {{
+                $t('automation_pro:approvals.for', {
+                    name: approval.for,
+                })
+            }}
+        </p>
         <p v-if="approval.attempt > 1" class="text-sm">
             {{ $t('automation_pro:approvals.anew') }}
         </p>
