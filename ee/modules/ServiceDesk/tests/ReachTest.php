@@ -156,6 +156,18 @@ it('tells of a missed target, and nothing at all of a private request', function
         ->and(WebhookCall::query()->count() === 0)->toBe($private);
 })->with(['open' => false, 'private' => true]);
 
+it('tells other systems of no missed target while the license has ended (R-3)', function () {
+    ($this->hook)();
+    deskTargets(deskHours());
+    deskAsk(deskPerson($this->contact), more: ['request_type_id' => deskKind('Fault')->id]);
+    config(['license-keys.keys' => []]);
+    app()->forgetScopedInstances();
+    $this->travel(3)->days();
+    app(Clocks::class)->scan();
+    expect(ServiceEvent::query()->where('kind', 'target_missed')->count())->toBeGreaterThan(0)
+        ->and(WebhookCall::query()->pluck('event')->all())->toBe(['servicedesk.arrived']);
+});
+
 it('sends no webhook for what only its rules start on', function () {
     ($this->hook)();
     event(new Happened('servicedesk.target_missed', 'task', 'project', null, ['target' => 'reply']));
