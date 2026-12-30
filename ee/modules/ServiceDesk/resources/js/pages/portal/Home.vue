@@ -4,14 +4,16 @@
 -->
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
+import { ref } from 'vue';
 import PortalController from '@/actions/Modules/ServiceDesk/Http/PortalController';
+import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/i18n/formats';
 import { edit as security } from '@/routes/security';
 import PublicBadge from '../../components/PublicBadge.vue';
 
 /** What a customer asked, the open requests first (S-1895). */
-defineProps<{
+const props = defineProps<{
     welcome: string;
     /** Until the person has set one up or said no. */
     offerSecondStep: boolean;
@@ -25,18 +27,26 @@ defineProps<{
         subject: string;
         status: string;
         arrived_at: string;
+        entered: boolean;
         company: string;
         kind: string | null;
         requester: string;
     }[];
+    /** What was searched for. */
+    find: string;
     page: number;
     pages: number;
     news: { id: string; text: string; url: string | null; at: string }[];
 }>();
 
+const word = ref(props.find);
 const to = (show: string | null, page: number) =>
     PortalController.index.url({
-        query: { ...(show ? { show } : {}), page },
+        query: {
+            ...(show ? { show } : {}),
+            ...(props.find ? { q: props.find } : {}),
+            page,
+        },
     });
 
 const later = () =>
@@ -129,11 +139,43 @@ const later = () =>
                 ></Button
             >
         </div>
+        <form
+            v-if="requests.length > 0 || find"
+            class="flex flex-wrap items-end gap-2"
+            role="search"
+            data-test="find"
+            @submit.prevent="
+                router.get(PortalController.index.url(), {
+                    ...(show ? { show } : {}),
+                    ...(word ? { q: word } : {}),
+                })
+            "
+        >
+            <TextField
+                v-model="word"
+                class="min-w-60 flex-1"
+                name="q"
+                type="search"
+                :maxlength="100"
+                :label="$t('servicedesk:portal.find')"
+                :errors="{}"
+            />
+            <Button type="submit" variant="outline">{{
+                $t('servicedesk:portal.find_go')
+            }}</Button>
+            <Button v-if="find" as-child variant="ghost"
+                ><Link :href="PortalController.index.url()">{{
+                    $t('servicedesk:portal.find_all')
+                }}</Link></Button
+            >
+        </form>
         <p v-if="requests.length === 0" data-test="empty">
             {{
-                hasCompany
-                    ? $t('servicedesk:portal.empty')
-                    : $t('servicedesk:portal.no_company')
+                find
+                    ? $t('servicedesk:portal.find_nothing')
+                    : hasCompany
+                      ? $t('servicedesk:portal.empty')
+                      : $t('servicedesk:portal.no_company')
             }}
         </p>
         <ul v-else class="divide-y rounded-lg border">
@@ -158,6 +200,9 @@ const later = () =>
                                 ><bdi>{{ r.requester }}</bdi> ·
                             </template>
                             <bdi>{{ formatDateTime(r.arrived_at) }}</bdi>
+                            <template v-if="r.entered">
+                                · {{ $t('servicedesk:portal.entered') }}
+                            </template>
                         </span>
                     </span>
                     <PublicBadge :status="r.status" />

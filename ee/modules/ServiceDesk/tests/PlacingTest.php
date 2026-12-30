@@ -56,7 +56,7 @@ it('keeps a request without a project until a person places it, and remembers th
     $request = deskAsk($this->lena);
     expect($request->issue_id)->toBeNull()->and($request->number)->toBe(1001)->and($request->public_status)->toBe('received');
 
-    $this->actingAs($this->selma)->get('/service-desk')->assertInertia(fn (AssertableInertia $p) => $p->component('ServiceDesk::Requests', false)->where('unplaced.0.id', $request->id));
+    $this->actingAs($this->selma)->get('/service-desk?queue=unplaced')->assertInertia(fn (AssertableInertia $p) => $p->component('ServiceDesk::Requests', false)->where('requests.rows.0.id', $request->id));
     $this->get("/service-desk/requests/{$request->id}")->assertInertia(fn (AssertableInertia $p) => $p->has('projects', 1)->where('projects.0.id', $this->project->id));
     $this->post("/service-desk/requests/{$request->id}/place", ['project_id' => $this->project->id, 'work_package_id' => $this->package->id, 'remember' => true])->assertSessionHasNoErrors();
     expect($request->refresh()->project_id)->toBe($this->project->id)
@@ -108,7 +108,8 @@ it('keeps placing from who does not see the project or only reads', function () 
     $this->post("/service-desk/requests/{$request->id}/place", ['project_id' => $this->project->id])->assertSessionHasErrors('project_id');
 
     $mia = deskOnly('Mia Reader', 'servicedesk.view_queues');
-    $this->actingAs($mia)->get('/service-desk')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('unplaced', null));
+    $this->actingAs($mia)->get('/service-desk?queue=open')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('requests.rows', [])->where('queues', fn ($queues): bool => ! collect($queues)->pluck('key')->contains('unplaced')));
+    $this->get('/service-desk?queue=unplaced')->assertForbidden();
     $this->get("/service-desk/requests/{$request->id}")->assertNotFound();
     $this->post("/service-desk/requests/{$request->id}/place", ['project_id' => $this->project->id])->assertForbidden();
     expect(ServiceRequest::query()->whereNotNull('issue_id')->exists())->toBeFalse();

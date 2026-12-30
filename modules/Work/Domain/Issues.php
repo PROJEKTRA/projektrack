@@ -8,6 +8,7 @@
 namespace Modules\Work\Domain;
 
 use App\Audit\AuditLog;
+use App\Authorization\UserType;
 use App\Automation\Causation;
 use App\Automation\Happened;
 use App\Files\FileStore;
@@ -235,7 +236,8 @@ final class Issues
             }
             $status = $workflow->status($way['to']) ?? throw new \LogicException('A transition leads to a status.');
             $assignee = match ($way['assign']) {
-                'actor' => $actor->id,
+                // An account that only writes for others is nobody to give a task to.
+                'actor' => $actor->user_type === UserType::Service ? $issue->assignee_id : $actor->id,
                 'reporter' => $issue->reporter_id,
                 'none' => null,
                 default => $issue->assignee_id,

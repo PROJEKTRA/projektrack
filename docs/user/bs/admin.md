@@ -281,16 +281,18 @@ Pod **Zadaci** > **Vlastita polja** dodajete ono što vaša firma želi znati o 
 
 Obrisani zadaci i komentari trajno se uklanjaju nakon 90 dana. Zadatak s knjiženim vremenom zadržava broj i naslov, pa se i dalje vidi za šta je vrijeme bilo.
 
-<!-- help: ServiceDesk::Settings ServiceDesk::Kinds -->
+<!-- help: ServiceDesk::Settings ServiceDesk::Kinds ServiceDesk::Targets -->
 ## Servisni centar i portal za klijente
 
 Uz modul **Servisni centar** kontakti vaših klijenata šalju zahtjeve u vlastitom portalu. Svaki zahtjev postaje zadatak, a vaš tim na njega odgovara u tom zadatku. Nalozi klijenata ne koštaju ništa: ne računaju se u osobe vaše licence.
 
-1. Otvorite stranicu klijenta pod **Klijenti**. U dijelu **Portal za klijente** izaberite **Odredi projekat**: novi zahtjevi tog klijenta postaju zadaci u njemu, u radnom paketu koji izaberete. Paket određuje kojem ugovoru pripada vrijeme. Naslove zadataka čitaju svi koji vide projekat, zato je najbolje imati zaseban projekat za zahtjeve. Bez projekta zahtjevi čekaju pod **Servisni centar** dok ga neko ne izabere.
+1. Otvorite stranicu klijenta pod **Klijenti**. U dijelu **Portal za klijente** izaberite **Odredi projekat**: novi zahtjevi tog klijenta postaju zadaci u njemu, u radnom paketu koji izaberete. Paket određuje kojem ugovoru pripada vrijeme. Naslove zadataka čitaju svi koji vide projekat, zato je najbolje imati zaseban projekat za zahtjeve. Bez projekta zahtjevi čekaju pod **Servisni centar** > **Za svrstavanje** dok ga neko ne izabere.
 2. Pored kontakta izaberite **Pozovi**. Osoba dobija e-mail s linkom za postavljanje lozinke; važi 7 dana. **Pošalji ponovo** pravi novi link, a stari prestaje važiti. Adresa vaših zaposlenih ne može se koristiti.
 3. Kontakt vidi samo svoje zahtjeve. Za nekoga kome treba pregled označite **Vidi sve zahtjeve klijenta**.
 4. **Servisni centar** > **Vrste zahtjeva**: za svaku vrstu napišite naziv i do 20 pitanja na jezicima svojih klijenata. Pitanje može popuniti vlastito polje zadatka. **Kako klijent vidi** pokazuje obrazac prije nego što ga sačuvate. Bez vrsta portal nudi opći zahtjev.
-5. **Servisni centar** > **Postavke portala**: tekst koji dočekuje klijente, da li čitaju samo tim ili i ime onoga ko odgovara, da li im za prijavu treba drugi korak i šta čitaju za svaki status vaših zadataka.
+5. **Servisni centar** > **Postavke portala**: tekst koji dočekuje klijente, da li čitaju samo tim ili i ime onoga ko odgovara, da li im za prijavu treba drugi korak i šta čitaju za svaki status vaših zadataka. U polju **Dani u kojima klijenti mogu ponovo otvoriti zatvoren zahtjev** određujete koliko dugo se nudi **Nije riješeno**; 14 dana ako ne promijenite, 0 za nikad.
+6. **Servisni centar** > **Dodaj red**: red za sve, na primjer hitni zahtjevi jednog klijenta, s vlastitim redoslijedom. **Novi**, **Moji**, **Čekaju klijenta** i **Za svrstavanje** uvijek postoje. Svako u redu nalazi samo zahtjeve projekata koje vidi.
+7. **Servisni centar** > **Vrijeme servisa**: u kojem roku odgovarate i rješavate. Prvo dodajte **Radno vrijeme servisa**: sedmicu, vremensku zonu, praznike jedne regije i vlastite dane, na primjer do podne 24. decembra. Bez kalendara odsustava unesite praznike kao vlastite dane. Zatim **Dodaj rokove**: minute do prvog odgovora i do rješenja za svaki prioritet, za sve klijente, za jednog klijenta ili za jedan ugovor. Ugovor ima prednost pred klijentom, a klijent pred svima; ugovor vrijedi ako traje na dan kada zahtjev stigne. Rok od 60 minuta uz servis do 16:00 znači: što stigne u petak u 15:30, ima rok u ponedjeljak u 08:30. Otvoreni zahtjevi zadržavaju rokove s kojima su stigli. Bez rokova ništa se ne prikazuje kao zakašnjelo. U **Postavke portala** označite statuse u kojima **Rok miruje**, na primjer dok se čeka naručeni dio; dok zahtjev čeka klijenta, uvijek miruje. Kada promijenite radno vrijeme servisa, otvoreni zahtjevi se od tog trenutka računaju po novom. Za to je potrebno pravo **Upravljanje rokovima odgovora**. Klijenti nikada ne vide rokove.
 
 Osobe klijenta mogu otvoriti samo portal. Nikad ne vide bilješke, komentare, procjene, cijene, datoteke zadatka ni druge klijente. Da to provjerite, otvorite **Administracija** > **Korisnici** i pogledajte program očima te osobe.
 
@@ -300,7 +302,7 @@ Ko je poslao pozivnicu, dobija obavijest kad je prihvaćena. Kontaktima se na pr
 
 Ako projekat klijenta pređe drugom klijentu, novi zahtjevi čekaju pod **Servisni centar** dok ne izaberete projekat. Zadatak zahtjeva koji smije vidjeti samo podnosilac zove se "Zahtjev" i broj, jer naslov čitaju svi u projektu. Kada arhivirate klijenta, zatvaraju se svi njegovi nalozi; program prije toga pita. Kontakt koji dobije drugu adresu i dalje se prijavljuje starom dok ne pozovete novu.
 
-Tekst koji ne smije stajati u poruci, npr. lozinka, uklanja se na stranici zahtjeva s **Ukloni tekst**. Obje strane tada čitaju kada je uklonjen. Za to je potrebno pravo **Postavljanje portala**.
+Tekst koji ne smije stajati u poruci, npr. lozinka, uklanja se na stranici zahtjeva s **Ukloni tekst**. Obje strane tada čitaju kada je uklonjen. Za to je potrebno pravo **Postavljanje portala i redova**.
 
 <!-- help: AutomationPro::Connections -->
 ## Povežite druge sisteme

@@ -3,7 +3,8 @@
     Proprietary. Not part of the Community Edition.
 -->
 <script setup lang="ts">
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { ref } from 'vue';
 import PortalController from '@/actions/Modules/ServiceDesk/Http/PortalController';
 import TextareaField from '@/components/TextareaField.vue';
 import { Button } from '@/components/ui/button';
@@ -19,9 +20,13 @@ const props = defineProps<{
         subject: string;
         status: string;
         arrived_at: string;
+        entered: boolean;
         company: string;
         kind: string | null;
         requester: string;
+        /** The customer said so, and the team has something to do before it closes. */
+        said_solved: boolean;
+        can: { solved: boolean; again: boolean; new: boolean };
         answers: { label: string; value: string }[];
         messages: {
             id: string;
@@ -52,6 +57,32 @@ function send(): void {
         },
     });
 }
+
+const busy = ref(false);
+
+function solved(): void {
+    router.post(
+        PortalController.solved.url(props.request.number),
+        {},
+        {
+            preserveScroll: true,
+            onStart: () => (busy.value = true),
+            onFinish: () => (busy.value = false),
+        },
+    );
+}
+
+const again = useForm({ body: '', key: crypto.randomUUID() });
+
+function open(): void {
+    again.post(PortalController.again.url(props.request.number), {
+        preserveScroll: true,
+        onSuccess: () => {
+            again.reset();
+            again.key = crypto.randomUUID();
+        },
+    });
+}
 </script>
 
 <template>
@@ -71,6 +102,9 @@ function send(): void {
                 · <bdi>{{ request.kind }}</bdi></template
             >
             · <bdi>{{ formatDateTime(request.arrived_at) }}</bdi>
+            <template v-if="request.entered">
+                · {{ $t('servicedesk:portal.entered') }}
+            </template>
         </p>
     </header>
 
@@ -135,6 +169,51 @@ function send(): void {
         </article>
     </section>
 
+    <section
+        v-if="request.said_solved || request.can.again || request.can.new"
+        class="space-y-3 rounded-lg border p-4"
+        data-test="closed"
+    >
+        <p v-if="request.said_solved" class="text-sm">
+            {{ $t('servicedesk:portal.said_solved') }}
+        </p>
+        <template v-if="request.can.new">
+            <p class="text-sm">{{ $t('servicedesk:portal.too_late') }}</p>
+            <Button as-child variant="outline"
+                ><Link
+                    :href="
+                        PortalController.create.url({
+                            query: { about: request.number },
+                        })
+                    "
+                    data-test="about"
+                    >{{ $t('servicedesk:portal.about_new') }}</Link
+                ></Button
+            >
+        </template>
+        <form
+            v-else-if="request.can.again"
+            class="space-y-3"
+            data-test="again-form"
+            @submit.prevent="open"
+        >
+            <TextareaField
+                v-model="again.body"
+                name="again"
+                :label="$t('servicedesk:portal.again_text')"
+                :rows="2"
+                :maxlength="10000"
+                :errors="{ again: again.errors.body }"
+            />
+            <Button
+                type="submit"
+                variant="outline"
+                :disabled="again.processing || again.body.trim() === ''"
+                >{{ $t('servicedesk:portal.again') }}</Button
+            >
+        </form>
+    </section>
+
     <form class="space-y-3" data-test="answer-form" @submit.prevent="send">
         <TextareaField
             v-model="form.body"
@@ -152,8 +231,22 @@ function send(): void {
             {{ $t('servicedesk:portal.files_hint', { count: filesLimit }) }}
             {{ $t('servicedesk:portal.final') }}
         </p>
-        <Button type="submit" :disabled="form.processing" data-test="send">{{
-            $t('servicedesk:portal.send')
-        }}</Button>
+        <div class="flex flex-wrap gap-3">
+            <Button
+                type="submit"
+                :disabled="form.processing"
+                data-test="send"
+                >{{ $t('servicedesk:portal.send') }}</Button
+            >
+            <Button
+                v-if="request.can.solved"
+                type="button"
+                variant="outline"
+                :disabled="busy"
+                data-test="solved"
+                @click="solved"
+                >{{ $t('servicedesk:portal.it_is_solved') }}</Button
+            >
+        </div>
     </form>
 </template>

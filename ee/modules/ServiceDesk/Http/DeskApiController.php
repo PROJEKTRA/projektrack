@@ -8,14 +8,23 @@
 namespace Modules\ServiceDesk\Http;
 
 use App\Api\ApiOperation;
+use App\Audit\AuditLog;
 use App\Files\FileStore;
 use App\Http\Controllers\Controller;
+use App\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\ServiceDesk\Domain\Placing;
+use Modules\ServiceDesk\Domain\Queues;
+use Modules\ServiceDesk\Domain\RequestFilter;
 use Modules\ServiceDesk\Domain\RequestReader;
 use Modules\ServiceDesk\Domain\Requests;
+use Modules\ServiceDesk\Domain\ServiceClock;
+use Modules\ServiceDesk\Domain\ServiceQueue;
 use Modules\ServiceDesk\Domain\ServiceRequest;
+use Modules\ServiceDesk\Domain\Targets;
 use Modules\Work\Contracts\Tasks;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -27,10 +36,24 @@ class DeskApiController extends Controller
 
     private const array AT = ['type' => 'string', 'format' => 'date-time'];
 
-    private const array ROW = ['id' => self::TEXT, 'number' => ['type' => 'string', 'description' => 'What the customer calls it, for example R-1042.'], 'subject' => self::TEXT, 'company' => self::TEXT, 'requester' => self::TEXT, 'public_status' => ['type' => 'string', 'enum' => ServiceRequest::STATUSES], 'arrived_at' => self::AT, 'type' => self::NONE, 'task' => ['type' => ['object', 'null'], 'description' => 'null while the request waits for a project.', 'properties' => ['id' => self::TEXT, 'key' => self::TEXT, 'status' => self::TEXT, 'assignee' => self::NONE]]];
+    private const array MAYBE = ['type' => ['string', 'null'], 'format' => 'date-time'];
+
+    private const array CLOCK = ['kind' => ['type' => 'string', 'enum' => ServiceClock::KINDS, 'description' => 'First reply or solution.'], 'state' => ['type' => 'string', 'enum' => ['running', 'paused', 'ended']], 'due_at' => self::MAYBE, 'left_minutes' => ['type' => ['integer', 'null'], 'description' => 'Minutes of service left.'], 'missed_at' => self::MAYBE];
+
+    private const array ROW = ['id' => self::TEXT, 'number' => ['type' => 'string', 'description' => 'What the customer calls it, for example R-1042.'], 'subject' => self::TEXT, 'company' => self::TEXT, 'requester' => self::TEXT, 'public_status' => ['type' => 'string', 'enum' => ServiceRequest::STATUSES], 'arrived_at' => self::AT, 'type' => self::NONE, 'task' => ['type' => ['object', 'null'], 'description' => 'null while the request waits for a project.', 'properties' => ['id' => self::TEXT, 'key' => self::TEXT, 'status' => self::TEXT, 'assignee' => self::NONE, 'project_id' => self::TEXT]], 'priority' => ['type' => 'string', 'enum' => Tasks::PRIORITIES, 'description' => 'Of its task; without one, of its kind.'], 'clock' => ['type' => ['object', 'null'], 'description' => 'The target that is due next; null without one.', 'properties' => self::CLOCK]];
+
+    private const array QUEUE_PARTS = ['name' => self::TEXT, 'sort' => ['type' => 'string', 'enum' => RequestFilter::SORTS], 'filter' => ['type' => 'object', 'description' => 'priority and status take several with commas between; assignee is me, none or an id.', 'properties' => ['company_id' => self::TEXT, 'request_type_id' => self::TEXT, 'project_id' => self::TEXT, 'priority' => self::TEXT, 'status' => self::TEXT, 'assignee' => self::TEXT]]];
+
+    private const array QUEUE = ['key' => ['type' => 'string', 'description' => 'What "queue" takes in the list of requests.'], ...self::QUEUE_PARTS, 'own' => ['type' => 'boolean', 'description' => 'Added by the company.']];
+
+    private const array QUEUE_IN = ['type' => 'object', 'required' => ['name', 'filter', 'sort'], 'properties' => self::QUEUE_PARTS];
 
     private const array DETAILS = ['type' => 'object', 'required' => ['id', 'number', 'subject', 'public_status', 'messages', 'history'], 'properties' => [
-        ...self::ROW, 'company_id' => self::TEXT, 'only_requester' => ['type' => 'boolean'], 'solved_at' => ['type' => ['string', 'null'], 'format' => 'date-time'], 'mails_stopped' => ['type' => 'boolean', 'description' => 'The contact stopped the mails about this request.'], 'staff_names' => ['type' => 'string', 'enum' => ['team', 'first', 'full']],
+        ...self::ROW, 'company_id' => self::TEXT, 'only_requester' => ['type' => 'boolean'], 'solved_at' => ['type' => ['string', 'null'], 'format' => 'date-time'], 'said_solved_at' => ['type' => ['string', 'null'], 'format' => 'date-time', 'description' => 'The customer said it is solved, and the workflow asks staff for something before it closes.'], 'follows' => ['type' => ['object', 'null'], 'description' => 'The closed request this one is about.', 'properties' => ['id' => self::NONE, 'number' => self::TEXT]], 'mails_stopped' => ['type' => 'boolean', 'description' => 'The contact stopped the mails about this request.'], 'staff_names' => ['type' => 'string', 'enum' => ['team', 'first', 'full']],
+        'contact_id' => self::NONE, 'channel' => ['type' => 'string', 'enum' => ['portal', ...ServiceRequest::CHANNELS]], 'entered_by' => ['type' => ['string', 'null'], 'description' => 'Who of the company entered it for the customer.'],
+        'time' => ['type' => 'object', 'properties' => ['minutes' => ['type' => 'integer', 'description' => 'On the task and its parts, by everybody.'], 'book' => ['type' => 'boolean'], 'today' => ['type' => 'string', 'format' => 'date'], 'roles' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT]]]]],
+        'clocks' => ['type' => ['object', 'null'], 'description' => 'Targets of the request and how far they are; null without any. No customer reads them.', 'properties' => ['from' => ['type' => 'string', 'enum' => Targets::SCOPES], 'contract' => self::NONE, 'clocks' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => [...self::CLOCK, 'target_minutes' => ['type' => ['integer', 'null']], 'used_minutes' => ['type' => 'integer', 'description' => 'Minutes of service so far, without those it stood still.'], 'ended_at' => self::MAYBE]]]]],
+        'steps' => ['type' => 'array', 'description' => 'Steps of the task you can take now that ask for nothing more.', 'items' => ['type' => 'object', 'properties' => ['to' => self::TEXT, 'name' => self::TEXT]]],
         'answers' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['label' => self::TEXT, 'value' => self::TEXT]]],
         'messages' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'side' => ['type' => 'string', 'enum' => ['customer', 'staff']], 'author' => self::TEXT, 'body' => self::NONE, 'removed_at' => self::NONE, 'removed_by' => self::NONE, 'at' => self::AT, 'files' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'bytes' => ['type' => 'integer'], 'scanned' => ['type' => 'boolean']]]]]]],
         'history' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'kind' => self::TEXT, 'at' => self::AT, 'by' => self::NONE, 'data' => ['type' => ['object', 'array']]]]],
@@ -39,16 +62,80 @@ class DeskApiController extends Controller
 
     private const array DONE = ['type' => 'object', 'required' => ['done'], 'properties' => ['done' => ['type' => 'boolean']]];
 
-    #[ApiOperation(summary: 'Requests of customers in the projects you see, 50 per page ("page"). "show": open (the usual), solved, or unplaced for those without a project, which needs servicedesk.agent.', scope: 'servicedesk:read', permission: 'servicedesk.view_queues', response: ['type' => 'object', 'required' => ['data', 'page', 'pages', 'total'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => self::ROW]], 'page' => ['type' => 'integer'], 'pages' => ['type' => 'integer'], 'total' => ['type' => 'integer']]], tag: 'servicedesk')]
-    public function index(Request $request, RequestReader $reader): JsonResponse
+    #[ApiOperation(summary: 'Requests of customers you see, 50 per page ("page"), in the order of the queue. "queue": new (the usual: nobody has them yet), mine, waiting, open, solved, unplaced for those without a project, which needs servicedesk.agent, or the key of a queue of the company. With one of the filters it is all requests you see that fit: "q" (number, customer, who asked, or a word in subject, messages and notes), company_id, request_type_id, project_id, priority and status (several with commas), assignee (me, none or an id), older (days), sort (oldest, newest, priority, due).', scope: 'servicedesk:read', permission: 'servicedesk.view_queues', response: ['type' => 'object', 'required' => ['data', 'page', 'pages', 'total'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => self::ROW]], 'page' => ['type' => 'integer'], 'pages' => ['type' => 'integer'], 'total' => ['type' => 'integer']]], tag: 'servicedesk')]
+    public function index(Request $request, RequestReader $reader, Queues $queues, RequestFilter $filter, RequestViews $views): JsonResponse
     {
         $user = $this->currentUser($request);
-        $show = $request->query('show');
-        abort_if($show === 'unplaced' && ! $user->can(RequestReader::AGENT), 403);
-        $query = $show === 'unplaced' ? $reader->unplaced() : $reader->placed($user)->where('public_status', $show === 'solved' ? '=' : '!=', 'solved');
-        $page = $query->orderByDesc('arrived_at')->orderByDesc('id')->paginate(DeskController::PER_PAGE);
+        $request->validate(array_map(fn (array $rule): array => ['sometimes', ...$rule], $filter->listRules()));
+        [, $page] = DeskController::listed($request, $queues, $views->fit($request->query(), $user, ''), $user);
 
         return response()->json(['data' => $reader->rows($page->getCollection()), 'page' => $page->currentPage(), 'pages' => $page->lastPage(), 'total' => $page->total()]);
+    }
+
+    #[ApiOperation(summary: 'The requests of a queue or of a filter as a file, with the columns of the page: "format" is xlsx (the usual) or csv, the rest as in the list. At most 10 000.', scope: 'servicedesk:read', permission: 'servicedesk.view_queues', response: ['type' => 'string', 'contentMediaType' => 'application/octet-stream'], tag: 'servicedesk')]
+    public function export(Request $request, RequestReader $reader, Queues $queues, RequestFilter $filter, RequestViews $views, AuditLog $audit, TenantContext $tenant): Response
+    {
+        $request->validate(array_map(fn (array $rule): array => ['sometimes', ...$rule], $filter->listRules()));
+
+        return DeskController::exported($request, $reader, $queues, $views, $audit, $tenant, $this->currentUser($request));
+    }
+
+    #[ApiOperation(summary: 'The queues of the service desk, each with the number of requests in it that you see.', scope: 'servicedesk:read', permission: 'servicedesk.view_queues', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => [...self::QUEUE, 'count' => ['type' => 'integer']]]]]], tag: 'servicedesk')]
+    public function queues(Request $request, Queues $queues): JsonResponse
+    {
+        return response()->json(['data' => array_map(fn (array $q): array => [...$q, 'filter' => (object) $q['filter']], $queues->counted($this->currentUser($request)))]);
+    }
+
+    #[ApiOperation(summary: 'Add a queue for everybody. Each person finds in it only requests they see.', scope: 'servicedesk:write', permission: 'servicedesk.portal.manage', response: ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => self::TEXT]], status: 201, request: self::QUEUE_IN, tag: 'servicedesk')]
+    public function storeQueue(Request $request, Queues $queues, RequestFilter $filter): JsonResponse
+    {
+        return response()->json(['id' => DeskController::queue($request, null, $queues, $filter, $this->currentUser($request))->id], 201);
+    }
+
+    #[ApiOperation(summary: 'Change a queue of the company.', scope: 'servicedesk:write', permission: 'servicedesk.portal.manage', response: ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => self::TEXT]], request: self::QUEUE_IN, tag: 'servicedesk')]
+    public function updateQueue(Request $request, string $queue, Queues $queues, RequestFilter $filter): JsonResponse
+    {
+        return response()->json(['id' => DeskController::queue($request, $queue, $queues, $filter, $this->currentUser($request))->id]);
+    }
+
+    #[ApiOperation(summary: 'Remove a queue of the company. Its requests stay.', scope: 'servicedesk:write', permission: 'servicedesk.portal.manage', response: self::DONE, tag: 'servicedesk')]
+    public function destroyQueue(Request $request, string $queue, Queues $queues): JsonResponse
+    {
+        $queues->delete(ServiceQueue::query()->findOrFail($queue), $this->currentUser($request));
+
+        return response()->json(['done' => true]);
+    }
+
+    #[ApiOperation(summary: 'Take a request that nobody has: you become the assignee of its task. When somebody has it already, the answer is 422 and says who.', scope: 'servicedesk:write', permission: 'servicedesk.agent', response: self::DONE, tag: 'servicedesk')]
+    public function take(Request $request, string $item, RequestReader $reader, Tasks $tasks): JsonResponse
+    {
+        DeskController::taken($item, $reader, $tasks, $this->currentUser($request));
+
+        return response()->json(['done' => true]);
+    }
+
+    #[ApiOperation(summary: 'Enter a request for a customer after a call. It counts from "called_at", local time of the person as 2027-02-15T09:10, never in the future; without it, from now. "contact_id" is a contact of the customer; without one, "requester_name" says who called. "receipt" tells the contact by mail that it has arrived. The same "key" sent twice is one request.', scope: 'servicedesk:write', permission: 'servicedesk.agent', response: ['type' => 'object', 'required' => ['id', 'number'], 'properties' => ['id' => self::TEXT, 'number' => self::TEXT]], status: 201, request: ['type' => 'object', 'required' => ['company_id', 'subject', 'body', 'channel'], 'properties' => ['company_id' => self::TEXT, 'contact_id' => self::NONE, 'requester_name' => self::NONE, 'request_type_id' => self::NONE, 'subject' => self::TEXT, 'body' => self::TEXT, 'channel' => ['type' => 'string', 'enum' => ServiceRequest::CHANNELS], 'called_at' => self::NONE, 'receipt' => ['type' => 'boolean'], 'key' => self::NONE]], tag: 'servicedesk')]
+    public function store(Request $request, Requests $requests, CompanyDirectory $companies, TenantContext $tenant): JsonResponse
+    {
+        $made = DeskController::entered($request, $requests, $companies, $tenant, $this->currentUser($request));
+
+        return response()->json(['id' => $made->id, 'number' => $made->label()], 201);
+    }
+
+    #[ApiOperation(summary: 'Book minutes of yours on the task of a request. A request that waits for a project needs "project_id" and "work_package_id" too: it gets them with the time, both or nothing.', scope: 'timesheets:write', permission: 'timesheets.book', response: self::DONE, request: ['type' => 'object', 'required' => ['date', 'minutes'], 'properties' => ['date' => ['type' => 'string', 'format' => 'date'], 'minutes' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 1500], 'note' => self::NONE, 'job_role_id' => self::NONE, 'project_id' => self::NONE, 'work_package_id' => self::NONE]], tag: 'servicedesk')]
+    public function time(Request $request, string $item, RequestReader $reader, Placing $placing, Tasks $tasks): JsonResponse
+    {
+        DeskController::booked($request, $item, $reader, $placing, $tasks, $this->currentUser($request));
+
+        return response()->json(['done' => true]);
+    }
+
+    #[ApiOperation(summary: 'Say which contact of the customer asked, for a request that has none yet.', scope: 'servicedesk:write', permission: 'servicedesk.agent', response: self::DONE, request: ['type' => 'object', 'required' => ['contact_id'], 'properties' => ['contact_id' => self::TEXT]], tag: 'servicedesk')]
+    public function contact(Request $request, string $item, RequestReader $reader, Requests $requests): JsonResponse
+    {
+        DeskController::known($request, $item, $reader, $requests, $this->currentUser($request));
+
+        return response()->json(['done' => true]);
     }
 
     #[ApiOperation(summary: 'One request with the messages between customer and company and its history.', scope: 'servicedesk:read', permission: 'servicedesk.view_queues', response: self::DETAILS, tag: 'servicedesk')]

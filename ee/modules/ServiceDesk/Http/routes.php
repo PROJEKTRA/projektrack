@@ -18,16 +18,31 @@ use Modules\ServiceDesk\Http\PortalController;
 use Modules\ServiceDesk\Http\SettingsApiController;
 use Modules\ServiceDesk\Http\SettingsController;
 use Modules\ServiceDesk\Http\StopController;
+use Modules\ServiceDesk\Http\TargetsApiController;
+use Modules\ServiceDesk\Http\TargetsController;
 
 // Requests for staff. Which of them somebody sees is asked with each: by the project of its task.
 Route::middleware(['web', 'auth', 'verified', 'module:servicedesk'])->prefix('service-desk')->name('service_desk.')->group(function () {
     Route::controller(DeskController::class)->middleware('permission:servicedesk.view_queues')->group(function () {
         Route::get('/', 'index')->name('index');
+        Route::get('export', 'export')->middleware('throttle:20,1')->name('export');
+        Route::prefix('queues')->name('queues.')->middleware('permission:servicedesk.portal.manage')->group(function () {
+            Route::post('/', 'storeQueue')->name('store');
+            Route::put('{queue}', 'updateQueue')->whereUlid('queue')->name('update');
+            Route::delete('{queue}', 'destroyQueue')->whereUlid('queue')->name('destroy');
+        });
+        Route::middleware('permission:servicedesk.agent')->group(function () {
+            Route::get('requests/new', 'create')->name('create');
+            Route::post('requests', 'store')->middleware('throttle:60,1')->name('store');
+        });
         Route::prefix('requests/{item}')->whereUlid('item')->group(function () {
             Route::get('/', 'show')->name('show');
+            Route::put('contact', 'contact')->middleware('permission:servicedesk.agent')->name('contact');
             Route::post('messages', 'reply')->middleware(['permission:servicedesk.reply_public', 'throttle:60,1'])->name('reply');
             Route::delete('messages/{message}', 'removeText')->whereUlid('message')->middleware('permission:servicedesk.portal.manage')->name('messages.remove');
             Route::post('place', 'place')->middleware('permission:servicedesk.agent')->name('place');
+            Route::post('take', 'take')->middleware('permission:servicedesk.agent')->name('take');
+            Route::post('time', 'time')->middleware(['permission:timesheets.book', 'throttle:60,1'])->name('time');
             Route::get('files/{file}', 'file')->whereUlid('file')->name('files.show');
             Route::post('files/{file}/task', 'attach')->whereUlid('file')->middleware('throttle:60,1')->name('files.attach');
         });
@@ -40,6 +55,20 @@ Route::middleware(['web', 'auth', 'verified', 'module:servicedesk'])->prefix('se
         Route::get('kinds', 'types')->middleware('permission:servicedesk.request_types.manage')->name('types.index');
         Route::post('kinds', 'storeType')->middleware('permission:servicedesk.request_types.manage')->name('types.store');
         Route::put('kinds/{type}', 'updateType')->whereUlid('type')->middleware('permission:servicedesk.request_types.manage')->name('types.update');
+    });
+
+    Route::controller(TargetsController::class)->prefix('settings')->name('settings.')->middleware('permission:servicedesk.sla.manage')->group(function () {
+        Route::prefix('hours')->name('hours.')->group(function () {
+            Route::post('/', 'storeHours')->name('store');
+            Route::put('{service}', 'updateHours')->whereUlid('service')->name('update');
+            Route::delete('{service}', 'destroyHours')->whereUlid('service')->name('destroy');
+        });
+        Route::prefix('targets')->name('targets.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::put('{set}', 'update')->whereUlid('set')->name('update');
+            Route::delete('{set}', 'destroy')->whereUlid('set')->name('destroy');
+        });
     });
 
     // On the page of a customer: its contacts in the portal, and where its requests go.
@@ -62,6 +91,8 @@ Route::middleware(['web', 'auth', 'module:servicedesk', LeadStaffToDesk::class, 
         Route::prefix('requests/{number}')->where(['number' => '[1-9]\d{0,8}'])->name('requests.')->group(function () {
             Route::get('/', 'show')->name('show');
             Route::post('messages', 'answer')->middleware('throttle:30,1')->name('answer');
+            Route::post('solved', 'solved')->middleware('throttle:30,1')->name('solved');
+            Route::post('again', 'again')->middleware('throttle:30,1')->name('again');
             Route::get('files/{file}', 'file')->whereUlid('file')->name('file');
             Route::get('files/{file}/download', 'download')->whereUlid('file')->name('download');
         });
@@ -86,11 +117,24 @@ Route::prefix('api/v1/service-desk')->name('api.v1.service_desk.')
     ->group(function () {
         Route::controller(DeskApiController::class)->middleware('permission:servicedesk.view_queues')->group(function () {
             Route::get('requests', 'index')->middleware('scope:servicedesk:read')->name('index');
+            Route::get('requests/export', 'export')->middleware(['scope:servicedesk:read', 'throttle:20,1'])->name('export');
+            Route::post('requests', 'store')->middleware(['scope:servicedesk:write', 'permission:servicedesk.agent', 'throttle:60,1'])->name('store');
+            Route::prefix('queues')->name('queues.')->group(function () {
+                Route::get('/', 'queues')->middleware('scope:servicedesk:read')->name('index');
+                Route::middleware(['scope:servicedesk:write', 'permission:servicedesk.portal.manage'])->group(function () {
+                    Route::post('/', 'storeQueue')->name('store');
+                    Route::put('{queue}', 'updateQueue')->whereUlid('queue')->name('update');
+                    Route::delete('{queue}', 'destroyQueue')->whereUlid('queue')->name('destroy');
+                });
+            });
             Route::prefix('requests/{item}')->whereUlid('item')->group(function () {
                 Route::get('/', 'show')->middleware('scope:servicedesk:read')->name('show');
                 Route::post('messages', 'reply')->middleware(['scope:servicedesk:write', 'permission:servicedesk.reply_public', 'throttle:60,1'])->name('reply');
                 Route::delete('messages/{message}', 'removeText')->whereUlid('message')->middleware(['scope:servicedesk:write', 'permission:servicedesk.portal.manage'])->name('messages.remove');
                 Route::post('place', 'place')->middleware(['scope:servicedesk:write', 'permission:servicedesk.agent'])->name('place');
+                Route::put('contact', 'contact')->middleware(['scope:servicedesk:write', 'permission:servicedesk.agent'])->name('contact');
+                Route::post('take', 'take')->middleware(['scope:servicedesk:write', 'permission:servicedesk.agent'])->name('take');
+                Route::post('time', 'time')->middleware(['scope:timesheets:write', 'permission:timesheets.book', 'throttle:60,1'])->name('time');
                 Route::get('files/{file}', 'file')->whereUlid('file')->middleware('scope:servicedesk:read')->name('files.show');
                 Route::post('files/{file}/task', 'attach')->whereUlid('file')->middleware(['scope:servicedesk:write', 'throttle:60,1'])->name('files.attach');
             });
@@ -102,6 +146,20 @@ Route::prefix('api/v1/service-desk')->name('api.v1.service_desk.')
             Route::get('kinds', 'types')->middleware(['scope:servicedesk:read', 'permission:servicedesk.request_types.manage'])->name('types.index');
             Route::post('kinds', 'storeType')->middleware(['scope:servicedesk:write', 'permission:servicedesk.request_types.manage'])->name('types.store');
             Route::put('kinds/{type}', 'updateType')->whereUlid('type')->middleware(['scope:servicedesk:write', 'permission:servicedesk.request_types.manage'])->name('types.update');
+        });
+        Route::controller(TargetsApiController::class)->prefix('settings')->name('settings.')->middleware('permission:servicedesk.sla.manage')->group(function () {
+            Route::prefix('hours')->name('hours.')->group(function () {
+                Route::get('/', 'hours')->middleware('scope:servicedesk:read')->name('index');
+                Route::post('/', 'storeHours')->middleware('scope:servicedesk:write')->name('store');
+                Route::put('{service}', 'updateHours')->whereUlid('service')->middleware('scope:servicedesk:write')->name('update');
+                Route::delete('{service}', 'destroyHours')->whereUlid('service')->middleware('scope:servicedesk:write')->name('destroy');
+            });
+            Route::prefix('targets')->name('targets.')->group(function () {
+                Route::get('/', 'index')->middleware('scope:servicedesk:read')->name('index');
+                Route::post('/', 'store')->middleware('scope:servicedesk:write')->name('store');
+                Route::put('{set}', 'update')->whereUlid('set')->middleware('scope:servicedesk:write')->name('update');
+                Route::delete('{set}', 'destroy')->whereUlid('set')->middleware('scope:servicedesk:write')->name('destroy');
+            });
         });
         Route::controller(PortalAccessApiController::class)->prefix('customers/{company}')->whereUlid('company')->name('customers.')->middleware('permission:crm.view')->group(function () {
             Route::get('/', 'show')->middleware('scope:servicedesk:read')->name('show');

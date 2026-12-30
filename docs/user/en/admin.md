@@ -281,16 +281,18 @@ Under **Tasks** > **Own fields** you add what your company wants to know of a ta
 
 Deleted tasks and comments are removed for good after 90 days. A task with booked time keeps its number and title, so the time still says what it was for.
 
-<!-- help: ServiceDesk::Settings ServiceDesk::Kinds -->
+<!-- help: ServiceDesk::Settings ServiceDesk::Kinds ServiceDesk::Targets -->
 ## Service desk and customer portal
 
 With the **Service desk** module, contacts of your customers send requests in a portal of their own. Each request becomes a task, and your team answers it there. Accounts of customers cost nothing: they do not count as people of your license.
 
-1. Open the page of a customer under **Customers**. In **Customer portal** choose **Set project**: new requests of this customer become tasks there, in the work package you choose. The package decides which contract the time belongs to. Everybody who sees the project reads the titles of its tasks, so a project of its own for requests is best. Without a project, requests wait under **Service desk** until somebody chooses one.
+1. Open the page of a customer under **Customers**. In **Customer portal** choose **Set project**: new requests of this customer become tasks there, in the work package you choose. The package decides which contract the time belongs to. Everybody who sees the project reads the titles of its tasks, so a project of its own for requests is best. Without a project, requests wait under **Service desk** > **To be placed** until somebody chooses one.
 2. Next to a contact choose **Invite**. The person gets a mail with a link to set a password; it works for 7 days. **Send again** makes a new link and ends the old one. An address of your own staff cannot be used.
 3. A contact sees only the own requests. Tick **Sees all requests of the customer** for somebody who needs an overview.
 4. **Service desk** > **Kinds of requests**: for each kind, write its name and up to 20 questions in the languages of your customers. A question can fill an own field of the task. **As the customer sees it** shows the form before you save. Without kinds, the portal offers a general request.
-5. **Service desk** > **Portal settings**: the text that greets customers, whether they read only the team or also the name of who answers, whether they need a second step to sign in, and what they read for each status of your tasks.
+5. **Service desk** > **Portal settings**: the text that greets customers, whether they read only the team or also the name of who answers, whether they need a second step to sign in, and what they read for each status of your tasks. Under **Days in which customers can open a closed request again** you set how long **Not solved** is offered; 14 days unless you change it, 0 for never.
+6. **Service desk** > **Add queue**: a queue for everybody, for example the urgent requests of one customer, with its own order. **New**, **Mine**, **Waiting for the customer** and **To be placed** are always there. Each person finds in a queue only requests of projects they see.
+7. **Service desk** > **Service times**: within what time you answer and solve. First add **Hours of service**: the week, the time zone, the public holidays of a region, and own days, for example until noon on 24 December. Without the absence calendar, enter public holidays as own days. Then **Add targets**: minutes to the first reply and to the solution for each priority, for all customers, for one customer or for one contract. The contract counts before the customer, and the customer before all; a contract counts while it runs on the day the request arrives. A target of 60 minutes with service until 16:00 means: what arrives on Friday at 15:30 is due on Monday at 08:30. Open requests keep the targets they arrived with. Without targets nothing is shown as late. Under **Portal settings** you mark statuses in which **The service time stands still**, for example while a part is on order; while a request waits for the customer it always does. When you change hours of service, open requests are counted by the new ones from that moment on. This needs the right **Manage response times**. Customers never see targets.
 
 People of a customer reach only the portal. They never see notes, comments, estimates, prices, files of the task or other customers. To check it, open **Administration** > **Users** and look at the program as that person.
 
@@ -300,7 +302,7 @@ Whoever sent an invitation is told when it is accepted. On their first page, con
 
 If the project of a customer changes to another customer, new requests wait under **Service desk** until you choose a project. The task of a request only the requester may see is called "Request" with its number, because everybody in the project reads the title. When you archive a customer, all its accounts close; the program asks before. A contact that gets another address keeps signing in with the old one until you invite the new one.
 
-A text that must not stand in a message, such as a password, is removed on the page of the request with **Remove text**. Both sides then read when it was removed. This needs the right **Set up the portal**.
+A text that must not stand in a message, such as a password, is removed on the page of the request with **Remove text**. Both sides then read when it was removed. This needs the right **Set up the portal and the queues**.
 
 <!-- help: AutomationPro::Connections -->
 ## Connect other systems

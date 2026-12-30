@@ -8,26 +8,29 @@
 namespace Modules\ServiceDesk\Domain;
 
 use App\Audit\AuditLog;
+use App\Authorization\UserType;
 use App\Automation\Happened;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Modules\Crm\Contracts\ContactDirectory;
 use Modules\Work\Contracts\TaskGone;
 use Modules\Work\Contracts\Tasks;
 
 /**
  * Requests of customers and what is written in them (ADR-0012). Whoever calls this has checked who may.
  *
- * @phpstan-type Given array{company_id: string, contact_id: string|null, type: RequestType|null, subject: string, body: string|null, answers: list<array{label: string, value: string, field_id: string|null, raw: mixed}>, files: list<UploadedFile>, sent_key: string|null}
+ * @phpstan-type Given array{company_id: string, contact_id: string|null, type: RequestType|null, subject: string, body: string|null, answers: list<array{label: string, value: string, field_id: string|null, raw: mixed}>, files: list<UploadedFile>, sent_key: string|null, follows_id: string|null}
  */
 final readonly class Requests
 {
     /** Steps of a task that show in the history of the request. */
     private const array STEPS = ['work.moved', 'work.changed', 'work.commented'];
 
-    public function __construct(private Desk $desk, private Placing $placing, private Tasks $tasks, private History $history, private MessageFiles $files, private Notices $notices, private AuditLog $audit) {}
+    public function __construct(private Desk $desk, private Placing $placing, private Tasks $tasks, private History $history, private MessageFiles $files, private Notices $notices, private AuditLog $audit, private ContactDirectory $contacts, private Clocks $clocks, private Robot $robot) {}
 
     /**
      * A request a contact wrote in the portal.
@@ -43,11 +46,12 @@ final readonly class Requests
                 $request = ServiceRequest::query()->create([
                     'number' => $this->desk->nextNumber(), 'company_id' => $given['company_id'], 'contact_id' => $given['contact_id'], 'requester_id' => $requester->id,
                     'request_type_id' => $given['type']?->id, 'only_requester' => $given['type']->only_requester ?? false, 'subject' => $given['subject'], 'answers' => $given['answers'] === [] ? null : $given['answers'],
-                    'channel' => 'portal', 'public_status' => 'received', 'arrived_at' => now(), 'sent_key' => $key,
+                    'channel' => 'portal', 'public_status' => 'received', 'arrived_at' => now(), 'sent_key' => $key, 'follows_id' => $given['follows_id'],
                 ]);
                 if ($given['body'] !== null || $given['files'] !== []) {
                     $this->write($request, 'customer', $requester, $given['body'], $given['files'], null);
                 }
+                $this->clocks->start($request);
                 $this->history->add($request, 'arrived', $requester, ['channel' => 'portal']);
                 $this->audit->record('servicedesk.request_arrived', $request, ['channel' => 'portal'], $requester);
 
@@ -63,6 +67,60 @@ final readonly class Requests
         }
 
         return $request;
+    }
+
+    /**
+     * A request staff enter for a customer after a call or a talk (S-1972). It counts from the time of the call and
+     * reads in the portal as if the contact had written it.
+     *
+     * @param  array{company_id: string, contact_id: string|null, requester_name: string|null, type: RequestType|null, subject: string, body: string, channel: string, called_at: CarbonInterface, receipt: bool, sent_key: string|null}  $given
+     *
+     * @throws ValidationException
+     */
+    public function enter(array $given, User $actor): ServiceRequest
+    {
+        $by = $given['contact_id'] === null ? ['contact_id' => null, 'requester_id' => null, 'requester_name' => $given['requester_name']] : $this->asker($given['company_id'], $given['contact_id']);
+        $key = self::key($given['sent_key'], $actor);
+        try {
+            $request = $this->sent($key) ?? DB::transaction(function () use ($given, $by, $actor, $key): ServiceRequest {
+                $request = ServiceRequest::query()->create([
+                    ...$by, 'number' => $this->desk->nextNumber(), 'company_id' => $given['company_id'], 'entered_by' => $actor->id,
+                    'request_type_id' => $given['type']?->id, 'only_requester' => $given['type']->only_requester ?? false, 'subject' => $given['subject'],
+                    'channel' => $given['channel'], 'public_status' => 'received', 'arrived_at' => $given['called_at'], 'sent_key' => $key,
+                ]);
+                ServiceMessage::query()->create(['service_request_id' => $request->id, 'side' => 'customer', 'author_id' => $by['requester_id'], 'author_name' => $by['requester_name'], 'body' => $given['body'], 'written_at' => $given['called_at']]);
+                $this->clocks->start($request);
+                $this->history->add($request, 'arrived', $actor, ['channel' => $given['channel']]);
+                $this->audit->record('servicedesk.request_arrived', $request, ['channel' => $given['channel']], $actor);
+
+                return $request;
+            }, 3);
+        } catch (UniqueConstraintViolationException $e) {
+            return $this->sent($key) ?? throw $e;
+        }
+        if ($request->wasRecentlyCreated) {
+            $this->placing->auto($request);
+            if ($given['receipt']) {
+                $this->notices->received($request);
+            }
+        }
+
+        return $request;
+    }
+
+    /** The contact of a caller nobody knew becomes known later (S-1972). What was written stays under the name of then. */
+    public function setContact(ServiceRequest $request, string $contactId, User $actor): void
+    {
+        $by = $this->asker($request->company_id, $contactId);
+        DB::transaction(function () use ($request, $by, $actor): void {
+            $locked = ServiceRequest::query()->lockForUpdate()->findOrFail($request->id);
+            if ($locked->contact_id !== null) {
+                throw ValidationException::withMessages(['contact_id' => __('servicedesk:errors.has_contact')]);
+            }
+            $locked->update($by);
+            $this->history->add($locked, 'contact_changed', $actor);
+            $this->audit->record('servicedesk.contact_changed', $locked, ['contact_id' => $by['contact_id']], $actor);
+        });
     }
 
     /** @param list<UploadedFile> $files */
@@ -84,12 +142,101 @@ final readonly class Requests
                     $locked->update(['public_status' => 'in_work']);
                     $this->history->add($locked, 'public_status', $customer, ['to' => 'in_work']);
                 }
+                $this->clocks->follow($locked);
                 $this->audit->record('servicedesk.message_arrived', $locked, [], $customer);
             });
         } catch (UniqueConstraintViolationException) {
             return;
         }
         $this->notices->answered($request->refresh(), $customer);
+    }
+
+    /**
+     * The customer says that it is solved (S-1996): it closes. Where the workflow asks staff for something first, it
+     * waits for them, and its time stands still.
+     */
+    public function solvedBy(ServiceRequest $request, User $customer): void
+    {
+        $first = DB::transaction(function () use ($request, $customer): bool {
+            $locked = ServiceRequest::query()->lockForUpdate()->findOrFail($request->id);
+            if ($locked->public_status === 'solved' || $locked->said_solved_at !== null) {
+                return false;
+            }
+            $locked->update(['said_solved_at' => now()]);
+            $this->history->add($locked, 'said_solved', $customer);
+            $this->audit->record('servicedesk.said_solved', $locked, [], $customer);
+            // Nothing to close: no task yet, a deleted one, or one that no step leads back from.
+            if ($this->reads($locked) !== false) {
+                $locked->update(['public_status' => 'solved', 'solved_at' => now(), 'said_solved_at' => null]);
+            }
+            $this->clocks->follow($locked);
+
+            return true;
+        }, 3);
+        if ($first) {
+            $this->step($request->refresh(), true);
+            $this->notices->said($request->refresh(), 'said_solved', $customer);
+        }
+    }
+
+    /**
+     * It is not solved after all: it is open again with the same assignee, and its time goes on where it stood.
+     *
+     * @throws ValidationException when it was closed too long ago
+     */
+    public function again(ServiceRequest $request, User $customer, string $body, ?string $sentKey): void
+    {
+        $key = self::key($sentKey, $customer);
+        if ($key !== null && ServiceMessage::query()->where('sent_key', $key)->exists()) {
+            return;
+        }
+        try {
+            DB::transaction(function () use ($request, $customer, $body, $key): void {
+                $locked = ServiceRequest::query()->lockForUpdate()->findOrFail($request->id);
+                if (! $this->canOpen($locked)) {
+                    throw ValidationException::withMessages(['body' => __('servicedesk:portal.too_late')]);
+                }
+                $closed = $locked->public_status === 'solved';
+                $this->write($locked, 'customer', $customer, $body, [], $key);
+                $locked->update(['said_solved_at' => null, ...($closed ? ['public_status' => 'received', 'solved_at' => null] : [])]);
+                $this->history->add($locked, 'said_again', $customer);
+                $this->audit->record('servicedesk.said_again', $locked, [], $customer);
+                $this->clocks->follow($locked);
+            }, 3);
+        } catch (UniqueConstraintViolationException) {
+            return;
+        }
+        $this->step($request->refresh(), false);
+        $this->notices->said($request->refresh(), 'said_again', $customer);
+    }
+
+    /** Whether the customer can say "not solved": for some days after it closed, and while it waits to be closed. */
+    public function canOpen(ServiceRequest $request): bool
+    {
+        return $request->said_solved_at !== null || ($request->public_status === 'solved' && $request->solved_at !== null && $request->solved_at->addDays($this->desk->settings()->reopen_days)->isFuture());
+    }
+
+    /** Takes the task to a status that reads as solved, or away from it, where its workflow has such a way that asks for nothing. */
+    private function step(ServiceRequest $request, bool $solved): void
+    {
+        if ($this->reads($request) !== ! $solved) {
+            return;
+        }
+        $task = $this->tasks->facts([(string) $request->issue_id])[(string) $request->issue_id];
+        $workflow = array_find($this->tasks->workflows(), fn (array $w): bool => $w['id'] === $task['workflow_id']);
+        foreach ($workflow['statuses'] ?? [] as $status) {
+            if (($this->desk->publicOf($task['workflow_id'], $status['key'], $status['category']) === 'solved') === $solved && $this->tasks->move($task['id'], $status['key'], $this->robot->account())) {
+                return;
+            }
+        }
+    }
+
+    /** Whether its task reads as solved; null without a task. */
+    private function reads(ServiceRequest $request): ?bool
+    {
+        $task = $request->unplaced() ? null : $this->tasks->facts([(string) $request->issue_id])[(string) $request->issue_id] ?? null;
+
+        return $task === null ? null : $this->desk->publicOf($task['workflow_id'], $task['status'], $task['category']) === 'solved';
     }
 
     /**
@@ -114,6 +261,7 @@ final readonly class Requests
                 $locked->update(['public_status' => 'waiting', 'solved_at' => null]);
                 $this->history->add($locked, 'public_status', $actor, ['to' => 'waiting']);
             }
+            $this->clocks->follow($locked);
             $this->audit->record('servicedesk.message_sent', $locked, ['wait' => $wait], $actor);
 
             return $message;
@@ -157,6 +305,9 @@ final readonly class Requests
             return;
         }
         $this->taken($request, $facts['assignee_id'], $actor);
+        if ($event->trigger === 'work.changed') {
+            $this->clocks->changed($request);
+        }
         if ($event->trigger === 'work.moved') {
             $this->moved($request, $facts['status_name'], $this->desk->publicOf($facts['workflow_id'], $facts['status'], $facts['category']), $actor);
         }
@@ -183,8 +334,8 @@ final readonly class Requests
 
     private function moved(ServiceRequest $request, string $status, string $public, ?User $actor): void
     {
-        $solved = false;
-        DB::transaction(function () use ($request, $status, $public, $actor, &$solved): void {
+        [$solved, $said] = [false, false];
+        DB::transaction(function () use ($request, $status, $public, $actor, &$solved, &$said): void {
             $locked = ServiceRequest::query()->lockForUpdate()->findOrFail($request->id);
             $solved = $public === 'solved' && $locked->public_status !== 'solved';
             $this->history->add($locked, 'status', $actor, ['status' => $status]);
@@ -192,10 +343,33 @@ final readonly class Requests
                 $locked->update(['public_status' => $public, 'solved_at' => $public === 'solved' ? now() : null]);
                 $this->history->add($locked, 'public_status', $actor, ['to' => $public]);
             }
+            // Closed by what the customer said: they know. Somebody has seen to it in any case.
+            $said = $actor?->user_type === UserType::Service;
+            $locked->update(['said_solved_at' => null]);
+            $this->clocks->follow($locked);
         });
-        if ($solved) {
+        // Who said so knows.
+        if ($solved && ! $said) {
             $this->notices->solved($request->refresh());
         }
+    }
+
+    /**
+     * Who asked: the account of the contact when there is one, else the name.
+     *
+     * @return array{contact_id: string, requester_id: string|null, requester_name: string|null}
+     *
+     * @throws ValidationException when it is no contact of this customer
+     */
+    private function asker(string $companyId, string $contactId): array
+    {
+        $contact = $this->contacts->find($contactId);
+        if (($contact['company_id'] ?? null) !== $companyId) {
+            throw ValidationException::withMessages(['contact_id' => __('servicedesk:errors.contact_of')]);
+        }
+        $account = PortalAccount::query()->where('company_id', $companyId)->where('contact_id', $contactId)->whereNull('closed_at')->whereNotNull('confirmed_at')->value('user_id');
+
+        return ['contact_id' => $contactId, 'requester_id' => is_string($account) ? $account : null, 'requester_name' => is_string($account) ? null : $contact['name']];
     }
 
     /** @param list<UploadedFile> $files */

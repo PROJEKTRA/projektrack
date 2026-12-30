@@ -53,6 +53,7 @@ const props = defineProps<{
     questionKinds: string[];
     questionsLimit: number;
     settings: boolean;
+    targets: boolean;
 }>();
 
 defineOptions({
@@ -185,7 +186,13 @@ const triedFiles = ref<Record<string, File[]>>({});
             :title="$t('servicedesk:kinds.title')"
             :description="$t('servicedesk:kinds.description')"
         />
-        <DeskTabs current="kinds" requests kinds :settings="settings" />
+        <DeskTabs
+            current="kinds"
+            requests
+            kinds
+            :targets="targets"
+            :settings="settings"
+        />
         <Button data-test="new-kind" @click="start(null)">{{
             $t('servicedesk:kinds.add')
         }}</Button>

@@ -4,25 +4,46 @@
 -->
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
+import { Inbox } from '@lucide/vue';
+import { computed, ref } from 'vue';
+import CompanyController from '@/actions/Modules/Crm/Http/CompanyController';
 import DeskController from '@/actions/Modules/ServiceDesk/Http/DeskController';
+import SettingsController from '@/actions/Modules/ServiceDesk/Http/SettingsController';
+import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
+import SavedViews from '@/components/SavedViews.vue';
 import { Button } from '@/components/ui/button';
 import { t } from '@/i18n/strings';
+import type { SavedViewsBar } from '@/types/savedViews';
 import DeskTabs from '../components/DeskTabs.vue';
+import QueueBar from '../components/QueueBar.vue';
+import QueueDialog from '../components/QueueDialog.vue';
+import RequestFilters from '../components/RequestFilters.vue';
 import RequestTable from '../components/RequestTable.vue';
-import type { RequestRow } from '../types';
+import type { Choices, Queue, RequestRow } from '../types';
 
-defineProps<{
-    /** Null for who may not place them. */
-    unplaced: RequestRow[] | null;
-    show: 'open' | 'solved';
+const props = defineProps<{
+    queues: Queue[];
+    /** The one that is open; null for a list by filters. */
+    queue: string | null;
+    filters: Record<string, string>;
+    saved: SavedViewsBar;
     requests: {
         rows: RequestRow[];
         page: number;
         pages: number;
         total: number;
     };
-    may: { settings: boolean; types: boolean };
+    /** Nobody has asked anything yet. */
+    first: boolean;
+    choices: Choices;
+    may: {
+        settings: boolean;
+        types: boolean;
+        targets: boolean;
+        queues: boolean;
+        take: boolean;
+    };
 }>();
 
 defineOptions({
@@ -36,62 +57,121 @@ defineOptions({
     }),
 });
 
-const to = (show: string, page: number) =>
-    DeskController.index.url({ query: { show, page } });
+const current = computed(() => props.queues.find((q) => q.key === props.queue));
+/** What is shown, as the address says it. */
+const address = computed<Record<string, string>>(() =>
+    props.queue === null ? props.filters : { queue: props.queue },
+);
+const to = (page: number) =>
+    DeskController.index.url({ query: { ...address.value, page } });
+
+const dialog = ref(false);
+const editing = ref<Queue | null>(null);
+
+function edit(queue: Queue | null): void {
+    editing.value = queue;
+    dialog.value = true;
+}
 </script>
 
 <template>
     <Head :title="$t('servicedesk:module_name')" />
 
     <div class="space-y-6 px-4 py-6">
-        <Heading
-            :title="$t('servicedesk:module_name')"
-            :description="$t('servicedesk:description')"
-        />
+        <div class="flex flex-wrap items-start justify-between gap-3">
+            <Heading
+                :title="$t('servicedesk:module_name')"
+                :description="$t('servicedesk:description')"
+            />
+            <Button v-if="may.take" as-child
+                ><Link
+                    :href="DeskController.create.url()"
+                    data-test="new-request"
+                    >{{ $t('servicedesk:enter.title') }}</Link
+                ></Button
+            >
+        </div>
         <DeskTabs
             current="requests"
             requests
             :kinds="may.types"
+            :targets="may.targets"
             :settings="may.settings"
         />
-
-        <section
-            v-if="unplaced && unplaced.length > 0"
-            class="space-y-3"
-            data-test="unplaced"
-        >
-            <h2 class="font-medium">{{ $t('servicedesk:unplaced') }}</h2>
-            <p class="text-sm text-muted-foreground">
-                {{ $t('servicedesk:unplaced_hint') }}
-            </p>
-            <RequestTable
-                :rows="unplaced"
-                :caption="$t('servicedesk:unplaced')"
-            />
-        </section>
-
-        <section class="space-y-3">
-            <div class="flex flex-wrap items-center gap-2">
+        <QueueBar :queues="queues" :current="queue">
+            <template v-if="may.queues">
                 <Button
-                    v-for="s in ['open', 'solved']"
-                    :key="s"
-                    as-child
+                    v-if="current?.own"
                     size="sm"
-                    :variant="s === show ? 'secondary' : 'outline'"
-                    ><Link
-                        :href="to(s, 1)"
-                        :aria-current="s === show ? 'true' : undefined"
-                        >{{ $t(`servicedesk:show.${s}`) }}</Link
-                    ></Button
+                    variant="ghost"
+                    data-test="edit-queue"
+                    @click="edit(current)"
+                    >{{ $t('servicedesk:queues.edit') }}</Button
+                >
+                <Button
+                    size="sm"
+                    variant="ghost"
+                    data-test="add-queue"
+                    @click="edit(null)"
+                    >{{ $t('servicedesk:queues.add') }}</Button
+                >
+            </template>
+        </QueueBar>
+
+        <template v-if="!first">
+            <SavedViews :saved="saved" :address="filters" />
+            <RequestFilters
+                :filters="filters"
+                :choices="choices"
+                :shown="address"
+            />
+        </template>
+
+        <EmptyState
+            v-if="first"
+            :icon="Inbox"
+            :title="$t('servicedesk:empty.first')"
+            :description="$t('servicedesk:empty.first_hint')"
+            data-test="first-day"
+        >
+            <div v-if="may.settings" class="flex flex-wrap gap-2">
+                <Button as-child variant="outline"
+                    ><Link :href="SettingsController.edit.url()">{{
+                        $t('servicedesk:settings.title')
+                    }}</Link></Button
+                >
+                <Button as-child variant="outline"
+                    ><Link :href="CompanyController.index.url()">{{
+                        $t('servicedesk:empty.customers')
+                    }}</Link></Button
                 >
             </div>
-            <p v-if="requests.rows.length === 0" class="text-muted-foreground">
-                {{ $t(`servicedesk:empty.${show}`) }}
-            </p>
+        </EmptyState>
+        <EmptyState
+            v-else-if="requests.rows.length === 0"
+            :icon="Inbox"
+            :title="
+                $t(
+                    queue === null
+                        ? 'servicedesk:find.nothing'
+                        : 'servicedesk:empty.queue',
+                )
+            "
+        >
+            <Button v-if="queue === null" as-child variant="outline"
+                ><Link
+                    :href="DeskController.index.url()"
+                    data-test="nothing-clear"
+                    >{{ $t('core:list.clear') }}</Link
+                ></Button
+            >
+        </EmptyState>
+        <section v-else class="space-y-3">
             <RequestTable
-                v-else
                 :rows="requests.rows"
-                :caption="$t(`servicedesk:show.${show}`)"
+                :caption="current?.name ?? $t('servicedesk:find.found')"
+                :address="address"
+                :take="may.take"
             />
             <nav
                 v-if="requests.pages > 1"
@@ -103,7 +183,7 @@ const to = (show: string, page: number) =>
                     as-child
                     size="sm"
                     variant="outline"
-                    ><Link :href="to(show, requests.page - 1)">{{
+                    ><Link :href="to(requests.page - 1)">{{
                         $t('servicedesk:portal.back')
                     }}</Link></Button
                 >
@@ -113,11 +193,18 @@ const to = (show: string, page: number) =>
                     as-child
                     size="sm"
                     variant="outline"
-                    ><Link :href="to(show, requests.page + 1)">{{
+                    ><Link :href="to(requests.page + 1)">{{
                         $t('servicedesk:portal.next')
                     }}</Link></Button
                 >
             </nav>
         </section>
     </div>
+
+    <QueueDialog
+        v-if="may.queues"
+        v-model:open="dialog"
+        :queue="editing"
+        :choices="choices"
+    />
 </template>

@@ -18,7 +18,95 @@ export type RequestRow = {
         key: string;
         status: string;
         assignee: string | null;
+        project_id: string;
     } | null;
+    priority: string;
+    /** The target that is due next. */
+    clock: NextClock | null;
+};
+
+/** Minutes on the task and its parts, and what the person can choose when booking some (S-1905). */
+export type RequestTime = {
+    minutes: number;
+    book: boolean;
+    today: string;
+    roles: { id: string; name: string }[];
+};
+
+/** When a day of service starts and ends; 00:00 as an end is midnight. */
+export type Span = { from: string; to: string };
+
+export type ServiceHours = {
+    id: string;
+    name: string;
+    timezone: string;
+    region: string;
+    company_days: boolean;
+    /** Seven days, Monday first. */
+    week: Span[][];
+    days: { date: string; name: string; spans: Span[] }[];
+};
+
+/** Minutes of service to the first reply and to the solution, by priority. */
+export type TargetSet = {
+    id: string;
+    for: 'all' | 'company' | 'contract';
+    for_id: string | null;
+    name: string | null;
+    service_hours_id: string;
+    targets: Record<string, { reply: number | null; solve: number | null }>;
+    warn_percent: number;
+};
+
+/** How far a target is: what is left counts in minutes of service (S-1900). */
+export type NextClock = {
+    kind: 'reply' | 'solve';
+    state: 'running' | 'paused' | 'ended';
+    due_at: string | null;
+    left_minutes: number | null;
+    missed_at: string | null;
+};
+
+/** The targets of a request and where they come from (S-1899). */
+export type RequestClocks = {
+    from: 'all' | 'company' | 'contract';
+    contract: string | null;
+    clocks: (NextClock & {
+        target_minutes: number | null;
+        used_minutes: number;
+        ended_at: string | null;
+    })[];
+};
+
+/** A queue with how many requests the person sees in it (S-1897). */
+export type Queue = {
+    key: string;
+    name: string;
+    filter: Record<string, string>;
+    sort: string;
+    own: boolean;
+    count: number;
+};
+
+/** Where a request stands in the queue somebody came from; no position once it has left. */
+export type QueuePlace = {
+    key: string;
+    /** The queue, or the filters of a list. */
+    address: Record<string, string>;
+    name: string;
+    previous: string | null;
+    next: string | null;
+    position: number | null;
+    total: number;
+};
+
+/** What requests can be narrowed down by. */
+export type Choices = {
+    companies: { id: string; name: string }[];
+    kinds: { id: string; name: string }[];
+    projects: { id: string; name: string }[];
+    people: { id: string; name: string }[];
+    priorities: string[];
 };
 
 /** A request with everything staff read of it. */
@@ -27,7 +115,18 @@ export type RequestDetails = RequestRow & {
     answers: { label: string; value: string }[];
     only_requester: boolean;
     mails_stopped: boolean;
+    /** The customer said so; staff have something to do before it closes (S-1996). */
+    said_solved_at: string | null;
+    /** The closed request this one is about. */
+    follows: { id: string | null; number: string } | null;
     staff_names: string;
+    channel: string;
+    time: RequestTime;
+    clocks: RequestClocks | null;
+    /** Who of the team entered it for the customer. */
+    entered_by: string | null;
+    /** Steps of the task the person can take now that ask for nothing more. */
+    steps: { to: string; name: string }[];
     messages: {
         id: string;
         side: 'customer' | 'staff';
@@ -47,6 +146,8 @@ export type RequestDetails = RequestRow & {
     }[];
     may: {
         reply: boolean;
+        take: boolean;
+        contact: boolean;
         place: boolean;
         note: boolean;
         remove: boolean;

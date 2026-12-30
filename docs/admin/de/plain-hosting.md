@@ -273,3 +273,4 @@ Auch diese beiden startet der Scheduler; jeder lässt sich auch von Hand ausfüh
 |---|---|---|
 | `php artisan projektrack:work:prune` | täglich, 04:20 | Entfernt Vorgänge und Kommentare, die vor mehr als 90 Tagen gelöscht wurden, endgültig und mit ihren Dateien. Vorgänge mit gebuchter Zeit behalten Nummer und Titel. Läuft auch, wo das Modul Vorgänge ausgeschaltet ist. |
 | `php artisan projektrack:addresses:look` | montags, 05:10 | Prüft, ob eigene Adressen noch auf diesen Server führen, und benachrichtigt die Administratoren, wenn eine zweimal hintereinander woandershin führt. |
+| `php artisan projektrack:servicedesk:clocks` (neu in 0.32) | jede Minute | Benachrichtigt, wer eine Anfrage des Service-Desk hat, wenn ihre Zielzeit abläuft oder abgelaufen ist, je einmal. War der Server aus, zählt der Moment, in dem die Zeit abgelaufen ist. |

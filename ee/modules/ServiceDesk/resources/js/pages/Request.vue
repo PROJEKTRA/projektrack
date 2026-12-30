@@ -3,22 +3,34 @@
     Proprietary. Not part of the Community Edition.
 -->
 <script setup lang="ts">
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { ref } from 'vue';
 import DeskController from '@/actions/Modules/ServiceDesk/Http/DeskController';
 import IssueController from '@/actions/Modules/Work/Http/IssueController';
 import Heading from '@/components/Heading.vue';
+import InputError from '@/components/InputError.vue';
+import SelectField from '@/components/SelectField.vue';
+import TextareaField from '@/components/TextareaField.vue';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
+import { useShortcuts } from '@/lib/shortcuts';
+import BookTime from '../components/BookTime.vue';
+import ClockPart from '../components/ClockPart.vue';
 import CustomerPart from '../components/CustomerPart.vue';
 import PlaceFields from '../components/PlaceFields.vue';
 import type { PlaceProject } from '../components/PlaceFields.vue';
-import type { RequestDetails } from '../types';
+import QueueNav from '../components/QueueNav.vue';
+import type { QueuePlace, RequestDetails } from '../types';
 
 const props = defineProps<{
     request: RequestDetails;
     /** Projects of the customer this person may use; only while the request waits for one. */
     projects: PlaceProject[] | null;
+    /** The queue the person came from, with the way on through it. */
+    queue: QueuePlace | null;
+    /** Contacts of the customer, while the request belongs to none. */
+    contacts: { id: string; name: string }[] | null;
 }>();
 
 defineOptions({
@@ -45,6 +57,59 @@ function place(): void {
     })).post(DeskController.place.url(props.request.id));
 }
 
+const stay = { preserveScroll: true };
+const refused = ref<string | undefined>();
+const said = {
+    ...stay,
+    onError: (e: Record<string, string>) =>
+        (refused.value = Object.values(e)[0]),
+    onSuccess: () => (refused.value = undefined),
+};
+
+function take(): void {
+    router.post(DeskController.take.url(props.request.id), {}, said);
+}
+
+function move(to: string): void {
+    router.post(
+        IssueController.move.url(props.request.task?.id ?? ''),
+        { status: to },
+        said,
+    );
+}
+
+const contact = useForm({ contact_id: '' });
+const note = useForm({ body: '' });
+
+function keepNote(): void {
+    note.post(IssueController.comment.url(props.request.task?.id ?? ''), {
+        ...stay,
+        onSuccess: () => note.reset(),
+    });
+}
+
+useShortcuts({
+    t: {
+        text: 'servicedesk:keys.take',
+        on: () => props.request.may.take,
+        run: take,
+    },
+    m: {
+        text: 'servicedesk:keys.note',
+        on: () => props.request.may.note,
+        run: () =>
+            document.querySelector<HTMLElement>('textarea[name=note]')?.focus(),
+    },
+    o: {
+        text: 'servicedesk:keys.task',
+        on: () => props.request.task !== null,
+        run: () =>
+            router.visit(
+                IssueController.show.url(props.request.task?.id ?? ''),
+            ),
+    },
+});
+
 const step = (e: RequestDetails['history'][number]): string => {
     const to = e.data.to;
 
@@ -66,17 +131,85 @@ const step = (e: RequestDetails['history'][number]): string => {
     <Head :title="`${request.number} ${request.subject}`" />
 
     <div class="max-w-4xl space-y-6 px-4 py-6">
+        <QueueNav v-if="queue" :queue="queue" />
         <Heading :title="request.number" :description="request.company" />
-        <p v-if="request.task" class="text-sm">
-            <Link
-                class="text-link underline-offset-4 hover:underline"
-                :href="IssueController.show.url(request.task.id)"
-                data-test="to-task"
-                >{{
-                    $t('servicedesk:open_task', { task: request.task.key })
-                }}</Link
-            >
+        <p
+            v-if="request.said_solved_at"
+            class="rounded-lg bg-primary/10 p-4 text-sm"
+            role="status"
+            data-test="said-solved"
+        >
+            {{
+                $t('servicedesk:said_solved', {
+                    at: formatDateTime(request.said_solved_at),
+                })
+            }}
         </p>
+        <p v-if="request.follows" class="text-sm" data-test="follows">
+            {{ $t('servicedesk:follows') }}
+            <Link
+                v-if="request.follows.id"
+                class="text-link underline-offset-4 hover:underline"
+                :href="DeskController.show.url(request.follows.id)"
+                ><bdi>{{ request.follows.number }}</bdi></Link
+            >
+            <bdi v-else>{{ request.follows.number }}</bdi>
+        </p>
+        <section
+            v-if="request.task"
+            class="space-y-3 text-sm"
+            :aria-label="$t('servicedesk:field.task')"
+        >
+            <dl class="flex flex-wrap gap-x-6 gap-y-2">
+                <div
+                    v-for="[key, value] in [
+                        [
+                            'assignee',
+                            request.task.assignee ??
+                                $t('servicedesk:unassigned'),
+                        ],
+                        ['state', request.task.status],
+                        ['priority', $t(`work:priority.${request.priority}`)],
+                    ]"
+                    :key="key"
+                >
+                    <dt class="text-muted-foreground">
+                        {{ $t(`servicedesk:field.${key}`) }}
+                    </dt>
+                    <dd :data-test="`task-${key}`">
+                        <bdi>{{ value }}</bdi>
+                    </dd>
+                </div>
+            </dl>
+            <div class="flex flex-wrap items-center gap-2">
+                <Button
+                    v-if="request.may.take"
+                    size="sm"
+                    data-test="take"
+                    @click="take"
+                    >{{ $t('servicedesk:take') }}</Button
+                >
+                <Button
+                    v-for="s in request.steps"
+                    :key="s.to"
+                    size="sm"
+                    variant="outline"
+                    data-test="step"
+                    @click="move(s.to)"
+                    ><bdi>{{ s.name }}</bdi></Button
+                >
+                <Link
+                    class="text-link underline-offset-4 hover:underline"
+                    :href="IssueController.show.url(request.task.id)"
+                    data-test="to-task"
+                    >{{
+                        $t('servicedesk:open_task', { task: request.task.key })
+                    }}</Link
+                >
+            </div>
+            <InputError :message="refused" />
+        </section>
+        <ClockPart v-if="request.clocks" :clocks="request.clocks" />
         <form
             v-if="projects"
             class="space-y-4 rounded-lg border p-4"
@@ -113,6 +246,68 @@ const step = (e: RequestDetails['history'][number]): string => {
         </form>
 
         <CustomerPart :request="request" here />
+
+        <form
+            v-if="contacts && contacts.length > 0"
+            class="space-y-3 rounded-lg border p-4"
+            data-test="contact-form"
+            @submit.prevent="
+                contact.put(DeskController.contact.url(request.id), stay)
+            "
+        >
+            <p class="text-sm">{{ $t('servicedesk:contact.hint') }}</p>
+            <SelectField
+                v-model="contact.contact_id"
+                name="contact_id"
+                required
+                :label="$t('servicedesk:enter.contact')"
+                :errors="contact.errors"
+                :options="[
+                    { value: '', text: t('servicedesk:portal.choose') },
+                    ...contacts.map((c) => ({ value: c.id, text: c.name })),
+                ]"
+            />
+            <Button
+                type="submit"
+                size="sm"
+                :disabled="contact.processing || contact.contact_id === ''"
+                >{{ $t('servicedesk:contact.add') }}</Button
+            >
+        </form>
+
+        <BookTime
+            v-if="request.time.book || request.time.minutes > 0"
+            :id="request.id"
+            :time="request.time"
+            :projects="projects"
+            :only-requester="request.only_requester"
+        />
+
+        <form
+            v-if="request.may.note"
+            class="space-y-2"
+            data-test="note-form"
+            @submit.prevent="keepNote"
+        >
+            <TextareaField
+                v-model="note.body"
+                name="note"
+                :rows="2"
+                :maxlength="10000"
+                :label="$t('servicedesk:note.label')"
+                :errors="{ note: note.errors.body }"
+            />
+            <p class="text-sm text-muted-foreground">
+                {{ $t('servicedesk:note.hint') }}
+            </p>
+            <Button
+                type="submit"
+                size="sm"
+                variant="outline"
+                :disabled="note.processing || note.body.trim() === ''"
+                >{{ $t('servicedesk:note.save') }}</Button
+            >
+        </form>
 
         <section class="space-y-3">
             <h2 class="font-medium">{{ $t('servicedesk:history') }}</h2>
