@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $link where the thing it is about is shown
  * @property string $asked_by owner of the rule
  * @property string|null $project_id project of the rule that asked
+ * @property string|null $about trigger and item the rule that asked started on
  * @property bool $by_ai the subject may hold words AI wrote
  * @property bool $everybody every person has to say yes, not just one
  * @property 'open'|'approved'|'refused'|'expired' $status
@@ -31,7 +32,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonInterface $created_at
  * @property-read Collection<int, Vote> $votes
  */
-#[Fillable(['subject', 'detail', 'link', 'asked_by', 'project_id', 'by_ai', 'everybody', 'status', 'due_at'])]
+#[Fillable(['subject', 'detail', 'link', 'asked_by', 'project_id', 'about', 'by_ai', 'everybody', 'status', 'due_at'])]
 class Approval extends Model
 {
     use BelongsToTenant, HasUlids;

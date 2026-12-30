@@ -153,7 +153,8 @@ final readonly class Conditions
     }
 
     /**
-     * Each condition with what it asks for, what there was, and whether it holds: for the log and for a trial.
+     * Each condition with what it asks for, what there was, and whether it holds: for the log and for a trial. The roles
+     * of a colleague are not named: the reader may have no right to see them.
      *
      * @param  list<Condition>  $conditions  as checked when the rule was saved
      * @param  Trigger  $trigger
@@ -179,7 +180,7 @@ final readonly class Conditions
             return [
                 'field' => $field === null ? (string) __('automation:gone') : (string) __($field['label']),
                 'asked' => $field === null ? '' : __("automation:op.{$c['op']}").' '.(is_array($c['value']) ? self::named($c['value'], $field) : $this->said($c['value'], $c['currency'] ?? null)),
-                'value' => $field === null || $is === null ? (string) __('automation:unknown') : $this->was($is, $field),
+                'value' => $field === null || $is === null ? (string) __('automation:unknown') : ($c['field'] === 'role' ? (string) __(self::one([...$c, 'op' => 'is'], $field, $is) ? 'automation:role_has' : 'automation:role_not') : $this->was($is, $field)),
                 'holds' => $field !== null && $is !== null && self::one($c, $field, $is),
             ];
         }, $conditions);

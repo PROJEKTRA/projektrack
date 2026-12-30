@@ -29,9 +29,6 @@ final readonly class Trials
 {
     private const int OFFERED = 20;
 
-    /** Events looked at for a list or a count: a page has to answer. */
-    private const int LOOKED_AT = 1000;
-
     private const int MAX_TYPED = 300;
 
     public function __construct(private Engine $engine, private Definition $definition, private Conditions $conditions, private Automations $automations) {}
@@ -48,7 +45,7 @@ final readonly class Trials
         if ($about === null) {
             return [];
         }
-        foreach (Heard::query()->where('trigger', $trigger)->where('occurred_at', '>=', now()->subDays(Heard::KEEP_DAYS))->latest('id')->limit(self::LOOKED_AT)->lazy(100) as $heard) {
+        foreach (Heard::query()->where('trigger', $trigger)->where('occurred_at', '>=', now()->subDays(Heard::KEEP_DAYS))->latest('id')->limit(Heard::KEPT)->lazy(100) as $heard) {
             $happened = $this->seen($heard, $about, $projectId, $user);
             if ($happened === null) {
                 continue;
@@ -129,7 +126,7 @@ final readonly class Trials
     {
         $about = $this->definition->trigger($content['trigger']) ?? abort(404);
         [$looked, $since, $at, $mails] = [0, null, [], []];
-        foreach (Heard::query()->where('trigger', $about['key'])->where('occurred_at', '>=', now()->subDays(Heard::KEEP_DAYS))->latest('id')->limit(self::LOOKED_AT)->lazy(100) as $heard) {
+        foreach (Heard::query()->where('trigger', $about['key'])->where('occurred_at', '>=', now()->subDays(Heard::KEEP_DAYS))->latest('id')->limit(Heard::KEPT)->lazy(100) as $heard) {
             $happened = $this->seen($heard, $about, $projectId, $user);
             if ($happened === null) {
                 continue;
@@ -179,7 +176,7 @@ final readonly class Trials
             return null;
         }
 
-        return $happened;
+        return $this->definition->told($happened, $user);
     }
 
     /**

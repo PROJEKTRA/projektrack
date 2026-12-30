@@ -19,14 +19,24 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $automation_rule_id
  * @property int $version_no
  * @property Content $content
+ * @property string|null $scope the project it was written for, or 'company'; null when that is not known any more
  * @property string $created_by
  */
-#[Fillable(['automation_rule_id', 'version_no', 'content', 'created_by'])]
+#[Fillable(['automation_rule_id', 'version_no', 'content', 'scope', 'created_by'])]
 class RuleVersion extends Model
 {
     use BelongsToTenant, HasUlids;
 
+    /** The scope of a rule for all projects. */
+    public const string COMPANY = 'company';
+
     protected $table = 'automation_rule_versions';
+
+    /** Where the right to read its runs is asked for; what is not known any more only the whole company answers for. */
+    public function projectId(): ?string
+    {
+        return $this->scope === self::COMPANY ? null : $this->scope;
+    }
 
     protected function casts(): array
     {

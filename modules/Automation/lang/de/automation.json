@@ -172,6 +172,8 @@
     "rights.logs_view": "Läufe der Regeln ansehen",
     "rights.logs_view_help": "Sehen, wann eine Regel gelaufen ist, was sie getan hat und was fehlgeschlagen ist. Braucht auch „Regeln ansehen“.",
     "unknown": "nicht bekannt",
+    "role_has": "eine davon",
+    "role_not": "keine davon",
     "skip.right": "Nicht gelaufen: Der Besitzer der Regel darf nicht sehen, was geschehen ist.",
     "skip.query": "Nicht gelaufen: Der Vorgang passt nicht zu „{query}“.",
     "skip.condition": "Nicht gelaufen: „{field} {asked}“ trifft nicht zu, der Wert war: {value}.",

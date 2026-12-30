@@ -6369,7 +6369,7 @@
                 "tags": [
                     "automation"
                 ],
-                "summary": "Change a rule; the user becomes its owner. \"version\" is the one you started from.",
+                "summary": "Change a rule; the user becomes its owner. \"version\" is the one you started from. A rule that runs as a service account is closed to connected apps.",
                 "x-scope": "automation:write",
                 "responses": {
                     "200": {
@@ -6709,7 +6709,7 @@
                 "tags": [
                     "automation"
                 ],
-                "summary": "Delete a rule with its runs.",
+                "summary": "Delete a rule with its runs. A rule that runs as a service account is closed to connected apps.",
                 "x-scope": "automation:write",
                 "responses": {
                     "200": {
@@ -7312,7 +7312,7 @@
                 "tags": [
                     "automation"
                 ],
-                "summary": "Switch a rule on or off. On also ends a pause and makes the user its owner.",
+                "summary": "Switch a rule on or off. On also ends a pause and makes the user its owner. A connected app can only switch off a rule that runs as a service account.",
                 "x-scope": "automation:write",
                 "responses": {
                     "200": {

@@ -5,11 +5,14 @@
  * Proprietary. Not part of the Community Edition.
  */
 
+use App\Ai\Answer;
+use App\Ai\Gateway;
 use App\Api\ApiTokens;
 use App\Auth\AuthenticateUser;
 use App\Authorization\Permissions;
 use App\Authorization\RoleManager;
 use App\Authorization\UserType;
+use App\Integrations\OauthApps;
 use App\Licensing\InstanceId;
 use App\Licensing\InstanceLicense;
 use App\Licensing\LicenseSeats;
@@ -47,6 +50,7 @@ use Modules\Work\Domain\Issue;
 use Modules\Work\Domain\IssueEvent;
 use Modules\Work\Domain\Issues;
 use Modules\Work\Domain\IssueTypes;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /*
  * S-2006: a rule of the company runs as an account that belongs to nobody.
@@ -432,4 +436,106 @@ it('has a page for who may use accounts, and a choice on rules of the company', 
     deskSends($this->lena, 'GET', "/automation/{$rule->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('accounts', []));
     // A new rule is nobody's yet: its form is open.
     deskSends($this->emir, 'GET', '/automation/new')->assertInertia(fn (AssertableInertia $p) => $p->where('canManage', true)->where('canWrite', true));
+});
+
+it('asks for the account again while it switches or deletes a rule (S-2006, review)', function () {
+    $account = deskAccount();
+    $rule = deskRule([['do' => 'automation.notify', 'settings' => ['to' => [$this->amra->id], 'text' => 'x']]]);
+    app(Rules::class)->switch($rule, false, $this->selma);
+    // Read before the other person let it run as the account.
+    $seen = Rule::query()->findOrFail($rule->id);
+    deskLends($rule, $account)->assertSessionHasNoErrors();
+    app()->forgetScopedInstances();
+    expect(fn () => app(Rules::class)->switch($seen, true, $this->emir))->toThrow(HttpException::class)
+        ->and(fn () => app(Rules::class)->delete($seen, $this->emir))->toThrow(HttpException::class)
+        ->and($rule->refresh()->enabled)->toBeFalse()->and($rule->owner_id)->toBe($this->selma->id);
+});
+
+it('holds the rule and the company while it counts and asks (S-2006, review)', function () {
+    $asked = [];
+    $open = DB::transactionLevel();
+    DB::listen(function ($query) use (&$asked, $open): void {
+        if (DB::transactionLevel() > $open) {
+            $asked[] = str_replace('`', '"', $query->sql);
+        }
+    });
+    $first = function (Closure $does) use (&$asked): string {
+        $asked = [];
+        $does();
+
+        return $asked[0] ?? '';
+    };
+    $rule = deskRule([['do' => 'automation.notify', 'settings' => ['to' => [$this->amra->id], 'text' => 'x']]]);
+    expect($first(fn () => app(Accounts::class)->create('Bot', [$this->desk->id], $this->selma)))->toContain('from "tenants"')->toEndWith('for update')
+        ->and($first(fn () => app(Rules::class)->switch($rule, true, $this->selma)))->toContain('from "automation_rules"')->toEndWith('for update')
+        ->and($first(fn () => app(Rules::class)->delete($rule, $this->selma)))->toContain('from "automation_rules"')->toEndWith('for update');
+})->skip(fn (): bool => DB::getDriverName() === 'sqlite', 'SQLite has no row locks.');
+
+it('lets no connected app write or switch on what runs as an account (S-2006, review)', function () {
+    $account = deskAccount();
+    $rule = deskRule([['do' => 'automation.notify', 'settings' => ['to' => [$this->amra->id], 'text' => 'x']]]);
+    $app = app(OauthApps::class)->create('Planner', ['https://app.example.com/back'], ['automation:read', 'automation:write'], true, 60, $this->selma)['app'];
+    app(RoleManager::class)->grant(Role::query()->where('key', 'admin')->firstOrFail(), ['core.api_tokens.manage']);
+    $call = function (bool $byApp, string $method, string $path, array $data = []) use ($app, $rule): TestResponse {
+        app('auth')->forgetGuards();
+        app()->forgetScopedInstances();
+        $made = $this->selma->fresh()->createToken('t', ['automation:read', 'automation:write'], now()->addHour());
+        if ($byApp) {
+            $made->accessToken->forceFill(['app_id' => $app->id])->save();
+        }
+
+        return $this->flushSession()->withToken($made->plainTextToken)->json($method, "/api/v1/automation/{$rule->id}{$path}", $data);
+    };
+    $content = ['name' => 'Support', 'project_id' => null, 'trigger' => 'work.created', 'on' => (object) [], 'query' => '', 'steps' => [['do' => 'automation.notify', 'settings' => ['to' => [$this->emir->id], 'text' => 'y']]]];
+    // One of the person's own it may change.
+    $call(true, 'PUT', '', [...$content, 'version' => 1])->assertOk();
+    deskLends($rule, $account)->assertSessionHasNoErrors();
+    $call(true, 'PUT', '', [...$content, 'version' => 2])->assertForbidden();
+    $call(true, 'DELETE', '')->assertForbidden();
+    // To stop it is always right.
+    $call(true, 'PUT', '/switch', ['enabled' => false])->assertOk();
+    $call(true, 'PUT', '/switch', ['enabled' => true])->assertForbidden();
+    expect($rule->refresh()->enabled)->toBeFalse();
+    $call(false, 'PUT', '/switch', ['enabled' => true])->assertOk();
+    $call(false, 'PUT', '', [...$content, 'version' => 2])->assertOk();
+    $call(false, 'DELETE', '')->assertSuccessful();
+});
+
+it('does not let the author alone wave words of AI through where others are asked (S-2006, WFL-3, review)', function () {
+    app()->instance(Gateway::class, new class implements Gateway
+    {
+        public function available(User $user, string $useCase): bool
+        {
+            return true;
+        }
+
+        public function provider(string $useCase): ?string
+        {
+            return null;
+        }
+
+        public function sends(string $useCase, string $category): bool
+        {
+            return true;
+        }
+
+        public function ask(User $user, string $useCase, array $data, string $task = '', ?string $locale = null, array $hide = [], ?string $rule = null, ?string $picture = null): Answer
+        {
+            return new Answer('01JD8QA2H6W4C8E0G2J4L6N8Q0', 'Dear customer');
+        }
+
+        public function decided(string $request, bool $accepted, ?string $userId): void {}
+    });
+    app(TenantModules::class)->enable('ai');
+    app()->forgetScopedInstances();
+    app(RoleManager::class)->grant($this->desk, ['ai.use', 'ai.automate']);
+    $account = deskAccount();
+    $rule = deskRule([
+        ['do' => 'automation_pro.ai', 'settings' => ['way' => 'draft', 'text' => '{{task.title}}', 'about' => 'a reply', 'language' => '']],
+        ['do' => 'automation_pro.approve', 'settings' => ['who' => [$this->selma->id, $this->amra->id], 'mode' => 'one', 'subject' => 'Send?', 'days' => '', 'then' => [], 'else' => []]],
+    ]);
+    deskLends($rule, $account)->assertSessionHasNoErrors();
+    app()->forgetScopedInstances();
+    deskTask();
+    expect(Approval::query()->sole()->votes()->pluck('user_id')->all())->toBe([$this->amra->id]);
 });

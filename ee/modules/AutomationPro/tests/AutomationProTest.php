@@ -16,6 +16,7 @@ use App\Licensing\InstanceId;
 use App\Licensing\InstanceLicense;
 use App\Licensing\LicenseToken;
 use App\Models\AuditEntry;
+use App\Models\ProjectRole;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
@@ -36,6 +37,7 @@ use Laravel\Sanctum\Sanctum;
 use Modules\Automation\Domain\Definition;
 use Modules\Automation\Domain\Rule;
 use Modules\Automation\Domain\RuleNotice;
+use Modules\Automation\Domain\Rules;
 use Modules\Automation\Domain\RuleVersion;
 use Modules\Automation\Domain\Run;
 use Modules\AutomationPro\Domain\Approval;
@@ -48,6 +50,7 @@ use Modules\AutomationPro\Domain\StepMail;
 use Modules\Crm\Domain\Company;
 use Modules\Invoices\Domain\Invoice;
 use Modules\Projects\Domain\Project;
+use Modules\Projects\Domain\ProjectMember;
 use Modules\Quotes\Domain\QuoteLine;
 use Modules\Work\Domain\Issue;
 use Modules\Work\Domain\IssueComment;
@@ -1114,3 +1117,69 @@ it('lets words of AI into a quote only after a person said yes to them (S-1892)'
     expect(Run::query()->where('automation_rule_id', $rule->id)->sole()->status)->toBe($yes === true ? 'done' : 'failed')
         ->and(QuoteLine::query()->pluck('description')->all())->toBe($yes === true ? ['Work on the start page'] : []);
 })->with(['nobody asked' => [null], 'a no' => [false], 'a yes' => [true]]);
+
+/** Somebody who leads the project and may see neither invoices nor the names of contacts. */
+function proLead(): User
+{
+    $lead = proUser('project_lead', 'Lena');
+    ProjectMember::query()->create(['project_id' => test()->project->id, 'user_id' => $lead->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_lead')->firstOrFail()->id]);
+    app()->forgetScopedInstances();
+
+    return $lead;
+}
+
+it('tells the subject of an approval only to who may see what it was about (S-1889, review)', function () {
+    app(TenantModules::class)->enable('invoices');
+    app()->forgetScopedInstances();
+    $lead = proLead();
+    $note = ['trigger' => 'automation_pro.approval', 'on' => ['outcome' => ''], 'query' => '', 'conditions' => [], 'steps' => [['do' => 'automation_pro.note', 'settings' => ['text' => 'About {{approval.subject}}']]]];
+    $theirs = app(Rules::class)->save(null, 'Of the lead', $this->project->id, $note, null, $lead);
+    app(Rules::class)->switch($theirs, true, $lead);
+    $ours = app(Rules::class)->save(null, 'Of the office', $this->project->id, $note, null, $this->admin);
+    app(Rules::class)->switch($ours, true, $this->admin);
+    proRule('invoices.finalized', [askThem([$this->boss->id], 'Invoice {{invoice.amount}}')]);
+    proRule('work.created', [askThem([$this->boss->id], 'Task {{task.title}}')]);
+
+    event(new Happened('invoices.finalized', null, $this->project->id, null, values: ['invoice.amount' => '12.500,00 EUR']));
+    proIssue('Printer');
+    proWork();
+    answerIt($this->boss, 'Invoice 12.500,00 EUR', true);
+    answerIt($this->boss, 'Task Printer', true);
+    proWork();
+
+    $log = fn (Rule $rule): array => array_map(fn (Run $r): string => $r->log[0]['what'], Run::query()->where('automation_rule_id', $rule->id)->orderBy('id')->get()->all());
+    expect(implode('|', $log($theirs)))->toContain('Task Printer')->not->toContain('12.500')
+        ->and(implode('|', $log($ours)))->toContain('Task Printer')->toContain('12.500');
+
+    $asks = function (User $who, string $path): string {
+        auth()->logout();
+        app()->forgetScopedInstances();
+
+        return (string) json_encode($this->flushSession()->actingAs($who)->get($path, ['Accept' => 'application/json'])->assertOk()->getContent());
+    };
+    $events = "/automation/events?trigger=automation_pro.approval&project_id={$this->project->id}";
+    expect($asks($lead, $events))->toContain('Task Printer')->not->toContain('12.500')
+        ->and($asks($this->admin, $events))->toContain('Task Printer')->toContain('12.500');
+    // Neither from the log of a rule of somebody who may see it.
+    foreach (['/automation/log', "/automation/{$ours->id}"] as $page) {
+        expect($asks($lead, $page))->toContain('Task Printer')->not->toContain('12.500')->and($asks($this->admin, $page))->toContain('12.500');
+    }
+    app(RoleManager::class)->grant(Role::query()->where('key', 'project_lead')->firstOrFail(), ['core.api_tokens.manage']);
+    auth()->forgetGuards();
+    app()->forgetScopedInstances();
+    Sanctum::actingAs($lead->fresh(), ['automation:read']);
+    foreach ([str_replace('/automation', '/api/v1/automation', $events), '/api/v1/automation/runs', "/api/v1/automation/{$ours->id}/runs"] as $path) {
+        expect($this->getJson($path)->assertOk()->getContent())->toContain('Task Printer')->not->toContain('12.500');
+    }
+});
+
+it('says nothing of an approval from before that does not know what it was about (S-1889, review)', function () {
+    $rule = proRule('automation_pro.approval', [['do' => 'automation_pro.note', 'settings' => ['text' => 'About {{approval.subject}}']]]);
+    proRule('work.created', [askThem([$this->boss->id], 'Task {{task.title}}')]);
+    proIssue('Printer');
+    proWork();
+    DB::table('automation_approvals')->update(['about' => null]);
+    answerIt($this->boss, 'Task Printer', true);
+    proWork();
+    expect(Run::query()->where('automation_rule_id', $rule->id)->sole()->log[0]['what'])->toContain('About')->not->toContain('Printer');
+});
