@@ -9,6 +9,7 @@ use App\Models\AppNotification;
 use App\Models\ProjectRole;
 use App\Modules\TenantModules;
 use Inertia\Testing\AssertableInertia;
+use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkBreakdown;
 use Modules\ServiceDesk\Domain\ServicePlace;
@@ -133,4 +134,21 @@ it('gives the task of a request only the requester may see a title that tells no
     $request = deskAsk($this->lena, 'My contract ends', ['request_type_id' => $kind->id]);
 
     expect(Issue::query()->findOrFail($request->issue_id)->title)->toBe('Zahtjev R-1001')->and($request->subject)->toBe('My contract ends');
+});
+
+it('keeps the customer of a project that holds requests of theirs, and lets every other project change', function () {
+    deskPlace($this->demo, $this->project->id, $this->package->id);
+    $request = deskAsk($this->lena);
+    [$free] = deskProject($this->demo, 'Without requests');
+    $to = fn (Project $p, string $company) => $this->actingAs($this->amra)->put("/projects/{$p->id}", ['name' => $p->name, 'company_id' => $company, 'billing_model' => 'time_and_material', 'currency' => 'EUR']);
+
+    $to($this->project, $this->muster)->assertSessionHasErrors(['company_id' => 'This project holds requests of its customer, with their time. Close it and open a new project for the other customer.']);
+    expect($this->project->refresh()->company_id)->toBe($this->demo)->and($request->refresh()->project_id)->toBe($this->project->id);
+    // Everything else of it can still change.
+    $to($this->project, $this->demo)->assertSessionHasNoErrors();
+    $to($free, $this->muster)->assertSessionHasNoErrors();
+    expect($free->refresh()->company_id)->toBe($this->muster);
+    // A project that belongs to the wrong customer already goes back to the right one.
+    Project::query()->whereKey($this->project->id)->update(['company_id' => $this->muster]);
+    $to($this->project->refresh(), $this->demo)->assertSessionHasNoErrors();
 });

@@ -100,6 +100,7 @@
     "errors.spans": "Sati završavaju nakon početka i ne preklapaju se.",
     "errors.taken": "Ovaj zahtjev već ima {name}.",
     "errors.targets_for": "Za ovo već postoje rokovi. Izmijenite njih.",
+    "errors.project_customer": "U ovom projektu su zahtjevi njegovog klijenta, s njihovim vremenom. Zatvorite ga i otvorite novi projekat za drugog klijenta.",
     "errors.task_type": "Izaberite jedan od tipova zadataka.",
     "errors.text": "Napišite ovo na najmanje jednom jeziku.",
     "errors.unplaced": "Prvo svrstajte ovaj zahtjev u projekat.",

@@ -300,7 +300,7 @@ Ko je poslao pozivnicu, dobija obavijest kad je prihvaćena. Kontaktima se na pr
 
 **Zatvori nalog** odmah odjavljuje osobu i zaustavlja sve e-mailove. Zahtjevi ostaju kod klijenta; izaberite ko od sada dobija odgovore. Zahtjevi koje smije vidjeti samo podnosilac ne predaju se; program kaže koliko ih je. Ako uklonite kontakt ili deaktivirate nalog pod **Korisnici**, pristup i e-mailovi također prestaju. Nalog deaktiviran pod **Korisnici** može ponovo pozvati samo onaj ko smije upravljati korisnicima.
 
-Ako projekat klijenta pređe drugom klijentu, novi zahtjevi čekaju pod **Servisni centar** dok ne izaberete projekat. Zadatak zahtjeva koji smije vidjeti samo podnosilac zove se "Zahtjev" i broj, jer naslov čitaju svi u projektu. Kada arhivirate klijenta, zatvaraju se svi njegovi nalozi; program prije toga pita. Kontakt koji dobije drugu adresu i dalje se prijavljuje starom dok ne pozovete novu.
+Projekat u kojem su zahtjevi jednog klijenta ne može preći drugom klijentu: njihovo vrijeme bi platio pogrešan. Zatvorite ga i otvorite novi projekat. Ako je projekat klijenta zatvoren ili je već ranije prešao drugom klijentu, novi zahtjevi čekaju pod **Servisni centar** dok ne izaberete projekat. Zadatak zahtjeva koji smije vidjeti samo podnosilac zove se "Zahtjev" i broj, jer naslov čitaju svi u projektu. Kada arhivirate klijenta, zatvaraju se svi njegovi nalozi; program prije toga pita. Kontakt koji dobije drugu adresu i dalje se prijavljuje starom dok ne pozovete novu.
 
 Tekst koji ne smije stajati u poruci, npr. lozinka, uklanja se na stranici zahtjeva s **Ukloni tekst**. Obje strane tada čitaju kada je uklonjen. Za to je potrebno pravo **Postavljanje portala i redova**.
 

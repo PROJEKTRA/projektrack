@@ -15,6 +15,8 @@ use App\Models\User;
 use App\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Modules\Projects\Contracts\CustomerHold;
 
 final class Projects
 {
@@ -76,6 +78,15 @@ final class Projects
         $fields = array_keys($project->getDirty());
         if ($fields === [] && $custom === []) {
             return;
+        }
+        if (in_array('company_id', $fields, true)) {
+            foreach (app()->tagged(CustomerHold::TAG) as $hold) {
+                /** @var CustomerHold $hold */
+                $why = $hold->against($project->id, $project->company_id);
+                if ($why !== null) {
+                    throw ValidationException::withMessages(['company_id' => $why]);
+                }
+            }
         }
         DB::transaction(function () use ($project, $fields, $custom, $actor, $recheck): void {
             if ($recheck !== null && in_array('currency', $fields, true)) {

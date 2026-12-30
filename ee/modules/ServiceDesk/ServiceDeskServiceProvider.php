@@ -28,6 +28,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Crm\Contracts\ClientArchived;
 use Modules\Crm\Contracts\ClientPanel;
+use Modules\Projects\Contracts\CustomerHold;
 use Modules\ServiceDesk\Domain\Clocks;
 use Modules\ServiceDesk\Domain\ContactRequests;
 use Modules\ServiceDesk\Domain\CustomerCard;
@@ -39,6 +40,7 @@ use Modules\ServiceDesk\Domain\QueuedCustomerMails;
 use Modules\ServiceDesk\Domain\RequestGuard;
 use Modules\ServiceDesk\Domain\RequestLabels;
 use Modules\ServiceDesk\Domain\Requests;
+use Modules\ServiceDesk\Domain\RequestsOfProject;
 use Modules\ServiceDesk\Domain\Visitor;
 use Modules\ServiceDesk\Http\RequestSearchSource;
 use Modules\ServiceDesk\Http\RequestViews;
@@ -62,6 +64,7 @@ class ServiceDeskServiceProvider extends ServiceProvider
         $this->app->tag([ContactRequests::class], ContactRecords::TAG);
         $this->app->tag([QueuedCustomerMails::class], QueuedMails::TAG);
         $this->app->tag([RequestGuard::class], NoticeGuard::TAG);
+        $this->app->tag([RequestsOfProject::class], CustomerHold::TAG);
     }
 
     public function boot(): void

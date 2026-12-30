@@ -100,6 +100,7 @@
     "errors.spans": "Las horas terminan después de empezar y no se solapan.",
     "errors.taken": "{name} ya tiene esta solicitud.",
     "errors.targets_for": "Ya hay objetivos para esto. Cámbielos.",
+    "errors.project_customer": "Este proyecto contiene solicitudes de su cliente, con su tiempo. Ciérrelo y abra un proyecto nuevo para el otro cliente.",
     "errors.task_type": "Elija uno de los tipos de tareas.",
     "errors.text": "Escriba esto al menos en un idioma.",
     "errors.unplaced": "Asigne primero esta solicitud a un proyecto.",

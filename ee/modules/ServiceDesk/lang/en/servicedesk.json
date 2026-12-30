@@ -100,6 +100,7 @@
     "errors.spans": "Hours end after they start and do not overlap.",
     "errors.taken": "{name} has this request already.",
     "errors.targets_for": "There are targets for this already. Change those.",
+    "errors.project_customer": "This project holds requests of its customer, with their time. Close it and open a new project for the other customer.",
     "errors.task_type": "Choose one of the types of tasks.",
     "errors.text": "Write this in at least one language.",
     "errors.unplaced": "Put this request into a project first.",

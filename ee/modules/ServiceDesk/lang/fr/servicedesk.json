@@ -100,6 +100,7 @@
     "errors.spans": "Les heures se terminent après leur début et ne se chevauchent pas.",
     "errors.taken": "{name} a déjà cette demande.",
     "errors.targets_for": "Des objectifs existent déjà pour cela. Modifiez-les.",
+    "errors.project_customer": "Ce projet contient des demandes de son client, avec leur temps. Clôturez-le et ouvrez un nouveau projet pour l'autre client.",
     "errors.task_type": "Choisissez l’un des types de tâches.",
     "errors.text": "Écrivez ceci dans au moins une langue.",
     "errors.unplaced": "Placez d’abord cette demande dans un projet.",

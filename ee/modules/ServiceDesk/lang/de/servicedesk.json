@@ -100,6 +100,7 @@
     "errors.spans": "Stunden enden nach ihrem Beginn und überschneiden sich nicht.",
     "errors.taken": "Diese Anfrage hat schon {name}.",
     "errors.targets_for": "Dafür gibt es schon Zielzeiten. Ändern Sie diese.",
+    "errors.project_customer": "In diesem Projekt liegen Anfragen seines Kunden mit ihrer Zeit. Schließen Sie es und legen Sie für den anderen Kunden ein neues Projekt an.",
     "errors.task_type": "Wählen Sie einen der Vorgangstypen.",
     "errors.text": "Schreiben Sie das in mindestens einer Sprache.",
     "errors.unplaced": "Ordnen Sie diese Anfrage zuerst einem Projekt zu.",
