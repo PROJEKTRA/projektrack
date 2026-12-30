@@ -1243,7 +1243,7 @@ What exists: for people outside `ContactData` finds, hands out and erases by add
 
 New: the service desk speaks for its tables in both: requests, messages, files, mails that wait, account and its ties. The words of the person are removed; that a request existed, with its times and booked minutes, stays.
 
-Built on 29.12.2026, also for sent mails, the stop list, files, ends of ties and copies of the words in the task. Open: the scenario "Mails that wait", which needs the mailbox (S-1901).
+Built on 29.12.2026, also for sent mails, the stop list, files, ends of ties and copies of the words in the task. "Mails that wait" was added on 30.12.2026 with the mailbox, also for requests and messages by mail of a contact without an account.
 
 ```gherkin
 Scenario: The file

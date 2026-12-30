@@ -34,7 +34,7 @@ final readonly class PersonalRequests implements PersonalRecords
         }
         $companies = array_values(PortalAccount::query()->where('user_id', $person->id)->get()->map(fn (PortalAccount $t): string => $t->company_id)->all());
 
-        return array_map(fn (string $text): array => ['text' => $text, 'waits' => false], [...$this->words->open($person), ...$this->words->quoted($person, $companies)]);
+        return array_map(fn (string $text): array => ['text' => $text, 'waits' => false], [...$this->words->open($person), ...$this->words->warnings($person->email), ...$this->words->quoted($person, $companies)]);
     }
 
     public function forget(User $person, string $former): void
