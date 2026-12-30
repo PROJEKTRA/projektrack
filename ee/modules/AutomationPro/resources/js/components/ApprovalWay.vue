@@ -25,6 +25,9 @@ defineProps<{ steps: ApprovalStep[] }>();
                     {{ $t('automation_pro:approvals.step', { n: i + 1 }) }}
                     <bdi v-if="s.name">{{ s.name }}</bdi>
                 </span>
+                <span v-if="s.customer" class="text-muted-foreground">{{
+                    $t('automation_pro:asks.customer')
+                }}</span>
                 <Badge :variant="s.state === 'now' ? 'default' : 'secondary'">{{
                     $t(`automation_pro:state.${s.state}`)
                 }}</Badge>
@@ -38,7 +41,7 @@ defineProps<{ steps: ApprovalStep[] }>();
             <ul class="space-y-1">
                 <li v-for="(p, x) in s.people" :key="x">
                     <bdi>{{
-                        p.by === null
+                        p.by === null || s.customer
                             ? p.name
                             : $t('automation_pro:approvals.by_for', {
                                   by: p.by,
@@ -52,7 +55,14 @@ defineProps<{ steps: ApprovalStep[] }>();
                                 $t(
                                     `automation_pro:status.${p.approved ? 'approved' : 'refused'}`,
                                 )
-                            }}<template v-if="p.at">
+                            }}<template v-if="s.customer && p.by">
+                                ·
+                                {{
+                                    $t('automation_pro:approvals.typed', {
+                                        name: p.by,
+                                    })
+                                }}</template
+                            ><template v-if="p.at">
                                 · {{ formatDateTime(p.at) }}</template
                             >
                         </span>
@@ -68,7 +78,13 @@ defineProps<{ steps: ApprovalStep[] }>();
                         v-else-if="s.state === 'now'"
                         class="text-muted-foreground"
                     >
-                        · {{ $t('automation_pro:approvals.waits') }}</span
+                        · {{ $t('automation_pro:approvals.waits')
+                        }}<template v-if="p.unsent"
+                            >,
+                            {{
+                                $t('automation_pro:approvals.unsent')
+                            }}</template
+                        ></span
                     >
                 </li>
             </ul>

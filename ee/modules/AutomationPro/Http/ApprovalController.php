@@ -12,6 +12,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ApiToken;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,13 +20,14 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\AutomationPro\Domain\Approval;
 use Modules\AutomationPro\Domain\Approvals;
+use Modules\AutomationPro\Domain\Question;
 use Modules\AutomationPro\Domain\Vote;
 
 /**
  * Approvals asked of the signed-in person, and those they ask for. For everybody else they are not there.
  *
- * @phpstan-type Person array{name: string, by: string|null, approved: bool|null, comment: string|null, at: string|null}
- * @phpstan-type Way array{name: string, state: string, everybody: bool, people: list<Person>}
+ * @phpstan-type Person array{name: string, by: string|null, approved: bool|null, comment: string|null, at: string|null, unsent: bool}
+ * @phpstan-type Way array{name: string, customer: bool, state: string, everybody: bool, people: list<Person>}
  * @phpstan-type Row array{id: string, subject: string, detail: string|null, link: string|null, status: string, asked_by: string, due_at: string, step: int, attempt: int, seen: string|null, for: string|null, steps: list<Way>, votes: list<Person>}
  */
 class ApprovalController extends Controller
@@ -34,11 +36,11 @@ class ApprovalController extends Controller
 
     private const int DONE = 30;
 
-    private const array PERSON = ['name' => 'string', 'by' => 'string|null', 'approved' => 'boolean|null', 'comment' => 'string|null', 'at' => 'string|null'];
+    private const array PERSON = ['name' => 'string', 'by' => 'string|null', 'approved' => 'boolean|null', 'comment' => 'string|null', 'at' => 'string|null', 'unsent' => 'boolean'];
 
     private const array ROW = [
         'id' => 'string', 'subject' => 'string', 'detail' => 'string|null', 'link' => 'string|null', 'status' => 'string', 'asked_by' => 'string', 'due_at' => 'string', 'step' => 'integer', 'attempt' => 'integer', 'seen' => 'string|null', 'for' => 'string|null',
-        'steps' => [['name' => 'string', 'state' => 'string', 'everybody' => 'boolean', 'people' => [self::PERSON]]], 'votes' => [self::PERSON],
+        'steps' => [['name' => 'string', 'customer' => 'boolean', 'state' => 'string', 'everybody' => 'boolean', 'people' => [self::PERSON]]], 'votes' => [self::PERSON],
     ];
 
     public function index(Request $request, Approvals $approvals): Response
@@ -118,15 +120,16 @@ class ApprovalController extends Controller
         /** @var array<string, string> $names */
         $names = User::query()->whereIn('id', $ids)->pluck('name', 'id')->all();
 
+        $questions = Question::query()->whereIn('approval_id', $found->modelKeys())->orderBy('id')->get();
         $away = $reader === null ? [] : $approvals?->away($reader);
 
-        return array_values($found->map(function (Approval $a) use ($names, $approvals, $reader, $away): array {
+        return array_values($found->map(function (Approval $a) use ($names, $approvals, $reader, $away, $questions): array {
             $status = $a->status === 'open' && $a->due_at->isPast() ? 'expired' : $a->status;
-            $person = fn (Vote $v): array => ['name' => $names[$v->user_id] ?? '', 'by' => $v->decided_by === null ? null : $names[$v->decided_by] ?? '', 'approved' => $v->approved, 'comment' => $v->comment, 'at' => $v->decided_at?->toIso8601String()];
+            $person = fn (Vote $v): array => ['name' => $names[$v->user_id] ?? '', 'by' => $v->decided_by === null ? null : $names[$v->decided_by] ?? '', 'approved' => $v->approved, 'comment' => $v->comment, 'at' => $v->decided_at?->toIso8601String(), 'unsent' => false];
 
             return [
                 'id' => $a->id, 'subject' => $a->subject, 'detail' => $a->detail, 'link' => $a->link, 'status' => $status, 'asked_by' => $names[$a->asked_by] ?? '', 'due_at' => $a->due_at->toIso8601String(),
-                'step' => $a->position, 'attempt' => $a->attempt, ...($reader === null || $approvals === null ? ['seen' => null, 'for' => null] : $approvals->answers($a, $reader, $away)), 'steps' => self::way($a, $status, $names, $person),
+                'step' => $a->position, 'attempt' => $a->attempt, ...($reader === null || $approvals === null ? ['seen' => null, 'for' => null] : $approvals->answers($a, $reader, $away)), 'steps' => self::way($a, $status, $names, $person, $questions->where('approval_id', $a->id)),
                 // When the time was over, nobody is named as slow.
                 'votes' => array_values($a->votes->filter(fn (Vote $v): bool => $v->attempt === $a->attempt && ($v->approved !== null || $status === 'open'))->map($person)->all()),
             ];
@@ -136,9 +139,10 @@ class ApprovalController extends Controller
     /**
      * @param  array<string, string>  $names
      * @param  callable(Vote): Person  $person
+     * @param  Collection<int, Question>  $questions
      * @return list<Way> what every step said or will ask
      */
-    private static function way(Approval $a, string $status, array $names, callable $person): array
+    private static function way(Approval $a, string $status, array $names, callable $person, Collection $questions): array
     {
         $way = [];
         foreach ($a->plan ?? [['name' => '', 'who' => [], 'everybody' => $a->everybody]] as $i => $step) {
@@ -153,12 +157,25 @@ class ApprovalController extends Controller
                 default => 'over',
             };
             $way[] = [
-                'name' => $step['name'], 'everybody' => $step['everybody'], 'state' => $state,
-                'people' => $at > $a->position ? array_map(fn (string $id): array => ['name' => $names[$id] ?? '', 'by' => null, 'approved' => null, 'comment' => null, 'at' => null], $step['who'])
-                    : array_values($votes->filter(fn (Vote $v): bool => $waits || $v->approved !== null)->map($person)->all()),
+                'name' => $step['name'], 'customer' => ($step['ask'] ?? 'team') === 'customer', 'everybody' => $step['everybody'], 'state' => $state,
+                'people' => $at > $a->position ? array_map(fn (string $id): array => ['name' => $names[$id] ?? '', 'by' => null, 'approved' => null, 'comment' => null, 'at' => null, 'unsent' => false], $step['who'])
+                    : [...array_values($votes->filter(fn (Vote $v): bool => $waits || $v->approved !== null)->map($person)->all()), ...self::customers($questions->where('attempt', $a->attempt)->where('position', $at), $waits)],
             ];
         }
 
         return $way;
+    }
+
+    /**
+     * Contacts of the customer: "name" is the contact, "by" what was typed behind the link, which proves nobody.
+     *
+     * @param  Collection<int, Question>  $questions
+     * @return list<Person>
+     */
+    private static function customers(Collection $questions, bool $waits): array
+    {
+        return array_values($questions->filter(fn (Question $q): bool => $q->approved !== null || ($waits && $q->ended_at === null))->map(fn (Question $q): array => [
+            'name' => $q->contact_name, 'by' => $q->name, 'approved' => $q->approved, 'comment' => $q->comment, 'at' => $q->decided_at?->toIso8601String(), 'unsent' => $q->approved === null && $q->mail_status === 'failed',
+        ])->all());
     }
 }

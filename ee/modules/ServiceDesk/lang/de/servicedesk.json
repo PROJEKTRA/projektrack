@@ -293,5 +293,10 @@
     "validation.attributes.sees_all": "sieht alle Anfragen",
     "validation.attributes.staff_names": "Name von Mitarbeitenden",
     "validation.attributes.two_factor": "zweiter Schritt",
-    "validation.attributes.welcome": "Begrüßung"
+    "validation.attributes.welcome": "Begrüßung",
+    "portal.questions.title": "Wartet auf Ihre Antwort",
+    "portal.questions.comment": "Kommentar (bei einem Nein nötig)",
+    "portal.questions.yes": "Ja",
+    "portal.questions.no": "Nein",
+    "portal.questions.answered": "Ihre Antwort wurde gespeichert."
 }

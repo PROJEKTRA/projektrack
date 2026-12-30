@@ -11,10 +11,13 @@ use App\Ai\UseCase;
 use App\Ai\UseCases;
 use App\Automation\Automations;
 use App\Automation\Happened;
+use App\Backup\QueuedMails;
 use App\Dashboard\Dashboard;
 use App\DataReset\DataAreas;
 use App\Models\User;
+use App\Privacy\ContactRecords;
 use App\Privacy\PersonalRecords;
+use App\SharedLinks\SharedLinkTargets;
 use App\Tenancy\TenantContext;
 use App\Users\PersonLeft;
 use Illuminate\Support\Facades\DB;
@@ -24,9 +27,16 @@ use Modules\AutomationPro\Domain\Accounts;
 use Modules\AutomationPro\Domain\AiStep;
 use Modules\AutomationPro\Domain\Approval;
 use Modules\AutomationPro\Domain\Approvals;
+use Modules\AutomationPro\Domain\AsksInPortal;
 use Modules\AutomationPro\Domain\CheckApprovals;
+use Modules\AutomationPro\Domain\ContactQuestions;
+use Modules\AutomationPro\Domain\CustomerLink;
 use Modules\AutomationPro\Domain\PersonalVotes;
 use Modules\AutomationPro\Domain\ProSteps;
+use Modules\AutomationPro\Domain\QueuedQuestions;
+use Modules\Crm\Contracts\ClientArchived;
+use Modules\Crm\Contracts\ContactsChanged;
+use Modules\ServiceDesk\Contracts\PortalQuestions;
 
 /**
  * More for automation rules (PRD-AUTO-01 to PRD-AUTO-05, Business edition).
@@ -36,13 +46,20 @@ class AutomationProServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->app->tag([PersonalVotes::class], PersonalRecords::TAG);
+        $this->app->tag([ContactQuestions::class], ContactRecords::TAG);
+        $this->app->tag([QueuedQuestions::class], QueuedMails::TAG);
+        $this->app->bind(PortalQuestions::class, AsksInPortal::class);
         // What a data reset counts and keeps of this module (S-1743).
-        $this->app->make(DataAreas::class)->add('automation', ['automation_connections', 'automation_approvals', 'automation_approval_votes', 'automation_accounts']);
+        $this->app->make(DataAreas::class)->add('automation', ['automation_connections', 'automation_approvals', 'automation_approval_votes', 'automation_questions', 'automation_accounts']);
         $this->app->make(UseCases::class)->add(new UseCase(AiStep::USE, 'internal', ['rules']));
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         $this->app->make(Automations::class)->add('automation_pro', ProSteps::class);
         $this->app->make(Automations::class)->serveAccounts(fn (): Accounts => $this->app->make(Accounts::class));
+        $this->callAfterResolving(SharedLinkTargets::class, fn (SharedLinkTargets $targets) => $targets->register($this->app->make(CustomerLink::class)));
+        // Also while the module is off: a question ends with its contact (S-2000).
+        Event::listen(ContactsChanged::class, fn (ContactsChanged $event) => DB::afterCommit(fn () => $this->app->make(Approvals::class)->contactsChanged($event->companyId)));
+        Event::listen(ClientArchived::class, fn (ClientArchived $event) => DB::afterCommit(fn () => $this->app->make(Approvals::class)->contactsChanged($event->companyId)));
         $this->app->make(Automations::class)->answerWaiting(fn (string $module, string $itemId, User $user): ?array => $this->app->make(Approvals::class)->waiting($module, $itemId, $user));
         Event::listen(Happened::class, function (Happened $happened): void {
             $tenant = $this->app->make(TenantContext::class);

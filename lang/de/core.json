@@ -2513,5 +2513,11 @@
     "doctor.visitor_addresses.fix": "Anmeldungen kamen mit der Adresse des Netzes zwischen Proxy und Anwendung, Besucher lassen sich also nicht unterscheiden: Eine Person mit falschen Passwörtern sperrt die anderen aus, und eine Liste der Netze für die Anmeldung lässt alle oder niemanden hinein. Siehe „Besucher über IPv6“ in docs/admin/de/docker.md.",
     "doctor.sign_in_networks_proxy.title": "Eine Liste der Netze für die Anmeldung gilt nur mit einem genannten Proxy",
     "doctor.sign_in_networks_proxy.fix": "TRUSTED_PROXIES hält jeden, der anfragt, für einen Proxy. Ein Besucher kann also jede Adresse in die Kopfzeile schreiben und die Listen der Netze umgehen. Nennen Sie genau die Adresse Ihres Proxys, oder lassen Sie den Wert leer, wenn es keinen gibt.",
-    "audit.action.automation_pro.approval_anew": "Automatisierung: Genehmigung neu begonnen"
+    "audit.action.automation_pro.approval_anew": "Automatisierung: Genehmigung neu begonnen",
+    "audit.object.automation_questions": "Frage an einen Kunden",
+    "audit.action.automation_pro.question_sent": "Automatisierung: Frage an einen Kunden gesendet",
+    "audit.action.automation_pro.question_refused": "Automatisierung: Frage an eine Adresse abgelehnt, die kein Kontakt ist",
+    "audit.action.automation_pro.customer_approved": "Automatisierung: Ein Kunde hat Ja gesagt",
+    "audit.action.automation_pro.customer_refused": "Automatisierung: Ein Kunde hat Nein gesagt",
+    "audit.action.automation_pro.questions_failed_by_restore": "Automatisierung: Fragen an Kunden nach einer Wiederherstellung nicht gesendet"
 }

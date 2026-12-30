@@ -15,6 +15,7 @@ use Modules\ServiceDesk\Http\LeadStaffToDesk;
 use Modules\ServiceDesk\Http\PortalAccessApiController;
 use Modules\ServiceDesk\Http\PortalAccessController;
 use Modules\ServiceDesk\Http\PortalController;
+use Modules\ServiceDesk\Http\QuestionController;
 use Modules\ServiceDesk\Http\SettingsApiController;
 use Modules\ServiceDesk\Http\SettingsController;
 use Modules\ServiceDesk\Http\StopController;
@@ -69,6 +70,7 @@ Route::middleware(['web', 'auth', 'module:servicedesk', LeadStaffToDesk::class, 
         Route::put('settings', 'saveSettings')->name('settings.update');
         Route::post('second-step/later', 'declineSecondStep')->name('second_step.decline');
     });
+    Route::post('questions/{question}', [QuestionController::class, 'store'])->whereUlid('question')->middleware('throttle:30,1')->name('questions.store');
     Route::controller(ConfirmController::class)->prefix('confirm/{account}')->whereUlid('account')->name('confirm.')->group(function () {
         Route::get('/', 'show')->name('show');
         Route::post('/', 'store')->name('store');

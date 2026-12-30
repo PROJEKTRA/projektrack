@@ -4170,6 +4170,7 @@
                                             "steps": [
                                                 {
                                                     "name": "string",
+                                                    "customer": "boolean",
                                                     "state": "string",
                                                     "everybody": "boolean",
                                                     "people": [
@@ -4178,7 +4179,8 @@
                                                             "by": "string|null",
                                                             "approved": "boolean|null",
                                                             "comment": "string|null",
-                                                            "at": "string|null"
+                                                            "at": "string|null",
+                                                            "unsent": "boolean"
                                                         }
                                                     ]
                                                 }
@@ -4189,7 +4191,8 @@
                                                     "by": "string|null",
                                                     "approved": "boolean|null",
                                                     "comment": "string|null",
-                                                    "at": "string|null"
+                                                    "at": "string|null",
+                                                    "unsent": "boolean"
                                                 }
                                             ]
                                         }
@@ -4259,6 +4262,7 @@
                                     "steps": [
                                         {
                                             "name": "string",
+                                            "customer": "boolean",
                                             "state": "string",
                                             "everybody": "boolean",
                                             "people": [
@@ -4267,7 +4271,8 @@
                                                     "by": "string|null",
                                                     "approved": "boolean|null",
                                                     "comment": "string|null",
-                                                    "at": "string|null"
+                                                    "at": "string|null",
+                                                    "unsent": "boolean"
                                                 }
                                             ]
                                         }
@@ -4278,7 +4283,8 @@
                                             "by": "string|null",
                                             "approved": "boolean|null",
                                             "comment": "string|null",
-                                            "at": "string|null"
+                                            "at": "string|null",
+                                            "unsent": "boolean"
                                         }
                                     ]
                                 }

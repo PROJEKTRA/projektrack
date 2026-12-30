@@ -2513,5 +2513,11 @@
     "doctor.visitor_addresses.fix": "Des connexions sont arrivées avec l'adresse du réseau entre le proxy et l'application ; les visiteurs ne peuvent donc pas être distingués : une personne avec de mauvais mots de passe bloque les autres, et une liste de réseaux de connexion laisse entrer tout le monde ou personne. Voir « Visitors over IPv6 » dans docs/admin/docker.md.",
     "doctor.sign_in_networks_proxy.title": "Une liste de réseaux de connexion ne vaut qu’avec un proxy nommé",
     "doctor.sign_in_networks_proxy.fix": "TRUSTED_PROXIES prend quiconque appelle pour un proxy : un visiteur peut écrire n’importe quelle adresse dans l’en-tête et contourner les listes de réseaux de connexion. Nommez exactement l’adresse de votre proxy, ou laissez vide s’il n’y en a pas.",
-    "audit.action.automation_pro.approval_anew": "Automatisation : validation recommencée"
+    "audit.action.automation_pro.approval_anew": "Automatisation : validation recommencée",
+    "audit.object.automation_questions": "Question à un client",
+    "audit.action.automation_pro.question_sent": "Automatisation : question envoyée à un client",
+    "audit.action.automation_pro.question_refused": "Automatisation : question refusée, l'adresse n'est pas un contact",
+    "audit.action.automation_pro.customer_approved": "Automatisation : un client a dit oui",
+    "audit.action.automation_pro.customer_refused": "Automatisation : un client a dit non",
+    "audit.action.automation_pro.questions_failed_by_restore": "Automatisation : questions aux clients non envoyées après une restauration"
 }

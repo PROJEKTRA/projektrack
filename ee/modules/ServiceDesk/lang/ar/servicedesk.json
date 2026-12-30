@@ -293,5 +293,10 @@
     "validation.attributes.sees_all": "يرى كل الطلبات",
     "validation.attributes.staff_names": "اسم الموظف",
     "validation.attributes.two_factor": "الخطوة الثانية",
-    "validation.attributes.welcome": "نص الترحيب"
+    "validation.attributes.welcome": "نص الترحيب",
+    "portal.questions.title": "بانتظار إجابتك",
+    "portal.questions.comment": "تعليق (مطلوب عند الرفض)",
+    "portal.questions.yes": "نعم",
+    "portal.questions.no": "لا",
+    "portal.questions.answered": "تم حفظ إجابتك."
 }

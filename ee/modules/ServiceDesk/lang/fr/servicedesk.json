@@ -293,5 +293,10 @@
     "validation.attributes.sees_all": "voit toutes les demandes",
     "validation.attributes.staff_names": "nom du personnel",
     "validation.attributes.two_factor": "deuxième étape",
-    "validation.attributes.welcome": "texte d’accueil"
+    "validation.attributes.welcome": "texte d’accueil",
+    "portal.questions.title": "En attente de votre réponse",
+    "portal.questions.comment": "Commentaire (nécessaire pour un refus)",
+    "portal.questions.yes": "Oui",
+    "portal.questions.no": "Non",
+    "portal.questions.answered": "Votre réponse a été enregistrée."
 }

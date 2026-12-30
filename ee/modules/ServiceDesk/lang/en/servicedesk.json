@@ -293,5 +293,10 @@
     "validation.attributes.sees_all": "sees all requests",
     "validation.attributes.staff_names": "name of staff",
     "validation.attributes.two_factor": "second step",
-    "validation.attributes.welcome": "greeting"
+    "validation.attributes.welcome": "greeting",
+    "portal.questions.title": "Waiting for your answer",
+    "portal.questions.comment": "Comment (needed for a no)",
+    "portal.questions.yes": "Yes",
+    "portal.questions.no": "No",
+    "portal.questions.answered": "Your answer was saved."
 }

@@ -68,3 +68,16 @@ export type FormKind = {
         required: boolean;
     }[];
 };
+
+/** A question of the company to a contact, in the language of the customer (S-2000). */
+export type PortalQuestion = {
+    id: string;
+    /** Goes back with the answer, so that it counts for this text only. */
+    seen: string;
+    seller: string;
+    text: string;
+    until: string;
+    note: string;
+    locale: string;
+    dir: string;
+};

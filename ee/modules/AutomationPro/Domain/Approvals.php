@@ -14,8 +14,10 @@ use App\Authorization\StandIns;
 use App\Automation\Automations;
 use App\Automation\Happened;
 use App\Automation\Woken;
+use App\I18n\Strings;
 use App\I18n\TenantLanguages;
 use App\Models\User;
+use App\SharedLinks\SharedLinks;
 use App\Support\Lists;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -43,7 +45,7 @@ final class Approvals
     /** Characters an approval shows; what goes out after it has to fit in. */
     public const int MAX_SHOWN = 15000;
 
-    public function __construct(private readonly AuditLog $audit, private readonly TenantLanguages $languages, private readonly Automations $automations, private readonly Clock $clock, private readonly StandIns $standIns, private readonly Permissions $permissions) {}
+    public function __construct(private readonly AuditLog $audit, private readonly TenantLanguages $languages, private readonly Automations $automations, private readonly Clock $clock, private readonly StandIns $standIns, private readonly SharedLinks $links, private readonly Strings $strings, private readonly Permissions $permissions, private readonly Questions $questions) {}
 
     /**
      * @param  list<string>  $people  of the first step
@@ -93,7 +95,7 @@ final class Approvals
                 return [$approval, $again, true];
             }
             $vote->update(['approved' => $approved, 'comment' => $comment, 'decided_at' => now(), 'shown_hash' => $approval->shown(), 'decided_by' => $for === null ? null : $user->id]);
-            $tell = $approved ? ($approval->everybody && $this->missing($approval)->exists() ? [] : $this->goOn($approval)) : $this->end($approval, 'refused');
+            $tell = $approved ? ($approval->everybody && $this->pending($approval) ? [] : $this->goOn($approval)) : $this->end($approval, 'refused');
             $this->audit->record($approved ? 'automation_pro.approved' : 'automation_pro.refused', $approval, ['subject' => $approval->subject, 'status' => $approval->status, 'step' => $vote->position, ...($for === null ? [] : ['stands_in_for' => $for->id])], $user);
 
             return [$approval, $tell, false];
@@ -102,6 +104,72 @@ final class Approvals
         $this->over($approval, $user->id);
         if ($anew) {
             throw ValidationException::withMessages(['approval' => __('automation_pro:errors.anew')]);
+        }
+    }
+
+    /**
+     * A contact of the customer answers (S-2000), once and only what they were shown.
+     *
+     * @param  string  $seen  hash of what the page showed
+     * @param  array{name: string, via: 'link'|'portal', shared_link_id: string|null, ip_prefix: string|null, browser: string}  $how
+     */
+    public function answer(string $questionId, bool $approved, ?string $comment, string $seen, array $how): void
+    {
+        [$approval, $tell, $anew] = DB::transaction(function () use ($questionId, $approved, $comment, $seen, $how): array {
+            // The approval first, as for every answer: two at the same moment count once.
+            $approval = Approval::query()->lockForUpdate()->findOrFail(Question::query()->findOrFail($questionId)->approval_id);
+            $question = Question::query()->lockForUpdate()->findOrFail($questionId);
+            $say = fn (string $key): string => $this->strings->get("automation_pro:customer.{$key}", [], $question->locale);
+            if (! $this->questions->open($question, $approval) || ! $this->questions->stands($question)) {
+                throw ValidationException::withMessages(['question' => $say('closed')]);
+            }
+            if (! hash_equals($question->shown_hash, $seen)) {
+                throw ValidationException::withMessages(['question' => $say('replaced')]);
+            }
+            if (! $approved && trim((string) $comment) === '') {
+                throw ValidationException::withMessages(['comment' => $say('reason')]);
+            }
+            $again = $this->again($approval);
+            if ($again !== null) {
+                return [$approval, $again, $say('replaced')];
+            }
+            $question->update([...$how, 'approved' => $approved, 'comment' => $comment, 'decided_at' => now()]);
+            $tell = $approved ? ($approval->everybody && $this->pending($approval) ? [] : $this->goOn($approval)) : $this->end($approval, 'refused');
+            $this->audit->record($approved ? 'automation_pro.customer_approved' : 'automation_pro.customer_refused', $approval, ['subject' => $approval->subject, 'step' => $question->position, 'hash' => $question->shown_hash, 'via' => $how['via'], 'link' => $how['shared_link_id']]);
+
+            return [$approval, $tell, null];
+        }, 3);
+        self::tell($tell);
+        $this->over($approval, null);
+        if ($anew !== null) {
+            throw ValidationException::withMessages(['question' => $anew]);
+        }
+    }
+
+    /** Contacts of a customer were changed: who is gone or has another address is not waited for. */
+    public function contactsChanged(string $companyId): void
+    {
+        $open = Question::query()->where('company_id', $companyId)->whereNull('approved')->whereNull('ended_at')->orderBy('id')->get();
+        $this->withdraw(array_values($open->reject(fn (Question $q): bool => $this->questions->stands($q))->all()));
+    }
+
+    /** @param list<Question> $questions nobody can answer any more */
+    public function withdraw(array $questions): void
+    {
+        foreach ($questions as $question) {
+            [$approval, $tell, $waited] = DB::transaction(function () use ($question): array {
+                $approval = Approval::query()->lockForUpdate()->findOrFail($question->approval_id);
+                $fresh = Question::query()->lockForUpdate()->findOrFail($question->id);
+                if ($fresh->approved !== null || $fresh->ended_at !== null) {
+                    return [$approval, [], false];
+                }
+                $mine = $this->questions->open($fresh, $approval);
+                $this->questions->end($fresh);
+
+                return [$approval, $mine && ! $this->pending($approval) ? $this->settle($approval, 'contact') : [], $mine];
+            }, 3);
+            self::tell($tell);
+            $waited && $this->over($approval, null);
         }
     }
 
@@ -148,8 +216,8 @@ final class Approvals
                 $approval = Approval::query()->lockForUpdate()->findOrFail($id);
                 $tell = [];
                 $waited = $approval->waits();
-                if ($waited && $this->missing($approval)->doesntExist()) {
-                    $tell = $approval->turn()->where('approved', true)->exists() ? $this->goOn($approval) : $this->end($approval, 'stopped', 'nobody');
+                if ($waited && ! $approval->asksCustomer() && ! $this->pending($approval)) {
+                    $tell = $this->settle($approval, 'nobody');
                 }
 
                 return [$approval, $tell, $waited];
@@ -318,8 +386,20 @@ final class Approvals
     {
         $step = ($approval->plan ?? [])[$position - 1] ?? throw new \LogicException("No step {$position}.");
         $due ??= $this->clock->after($step['days'] > 0 ? $step['days'] : 14, 'days');
+        if ($step['ask'] === 'customer') {
+            // The link has to live as long as the question.
+            $due = $due->min(CarbonImmutable::now()->addDays($this->links->maxDays()));
+        }
         $approval->update(['position' => $position, 'everybody' => $step['everybody'], 'due_at' => $due]);
         $this->automations->paused()?->postpone("approval:{$approval->id}", $due);
+        if ($step['ask'] === 'customer') {
+            $asked = $this->questions->ask($approval, $step);
+            foreach ($asked as $question) {
+                SendQuestion::dispatch($approval->tenant_id, $question->id);
+            }
+
+            return $asked === [] ? $this->end($approval, 'stopped', 'contact') : [];
+        }
         $users = $this->active($step['who']);
         if ($users->isEmpty()) {
             return $this->end($approval, 'stopped', 'nobody');
@@ -357,12 +437,16 @@ final class Approvals
     private function again(Approval $approval): ?array
     {
         $plan = $approval->plan ?? [];
-        $now = count($plan) < 2 || $approval->sends_hash === null ? null : $this->automations->paused()?->renew("approval:{$approval->id}", $approval->sends_hash);
+        $now = (count($plan) < 2 && ! $approval->asksCustomer()) || $approval->sends_hash === null ? null : $this->automations->paused()?->renew("approval:{$approval->id}", $approval->sends_hash);
         if ($now === null) {
             return null;
         }
         $people = Lists::strings($approval->votes()->where('attempt', $approval->attempt)->distinct()->pluck('user_id'));
-        $approval->fill(['attempt' => $approval->attempt + 1, 'detail' => self::detail([...$now['sends'], ...$now['leaves']], $now['answer']), 'sends_hash' => $now['seal']]);
+        $approval->fill(['attempt' => $approval->attempt + 1, 'detail' => self::detail([...$now['sends'], ...self::forCustomer($now['leaves'])], $now['answer']), 'sends_hash' => $now['seal']]);
+        $texts = $now['leaves'];
+        $approval->plan = array_map(function (array $s) use (&$texts): array {
+            return $s['ask'] === 'customer' ? [...$s, 'text' => array_shift($texts) ?? $s['text']] : $s;
+        }, $plan);
         $this->audit->record('automation_pro.approval_anew', $approval, ['subject' => $approval->subject, 'attempt' => $approval->attempt]);
         $told = array_values($this->active($people)->map(fn (User $u): Closure => fn () => $u->notify(new ApprovalNotice($approval->subject, $approval->id, 'anew')))->all());
         if (mb_strlen((string) $approval->detail) > self::MAX_SHOWN) {
@@ -371,13 +455,42 @@ final class Approvals
             return [...$told, ...$this->end($approval, 'stopped', 'long')];
         }
 
+        if ($now['unread'] && ($plan[0]['ask'] ?? '') === 'customer') {
+            return [...$told, ...$this->end($approval, 'stopped', 'ai')];
+        }
+
         return [...$told, ...$this->begin($approval, 1, null, $people)];
     }
 
-    /** @return Builder<Vote> answers the step still waits for; nobody waits for who has no account any more */
-    private function missing(Approval $approval): Builder
+    /** Whether the step still waits for an answer; nobody waits for who has no account or is no contact any more. */
+    private function pending(Approval $approval): bool
     {
-        return $approval->turn()->getQuery()->whereNull('approved')->whereIn('user_id', User::query()->whereNull('deactivated_at')->select('id'));
+        return $approval->asksCustomer() ? $this->questions->waiting($approval)->exists()
+            : $approval->turn()->whereNull('approved')->whereIn('user_id', User::query()->whereNull('deactivated_at')->select('id'))->exists();
+    }
+
+    /**
+     * Nobody is left to answer: with a yes the step is done, without one nobody can say it.
+     *
+     * @return list<Closure(): mixed>
+     */
+    private function settle(Approval $approval, string $why): array
+    {
+        $yes = $approval->asksCustomer() ? Question::query()->where('approval_id', $approval->id)->where('attempt', $approval->attempt)->where('position', $approval->position)->where('approved', true)->exists()
+            : $approval->turn()->where('approved', true)->exists();
+
+        return $yes ? $this->goOn($approval) : $this->end($approval, 'stopped', $why);
+    }
+
+    /**
+     * Questions to customers as people of the company read them.
+     *
+     * @param  list<string>  $texts
+     * @return list<string>
+     */
+    public static function forCustomer(array $texts): array
+    {
+        return array_map(fn (string $text): string => __('automation_pro:approvals.to_customer', ['text' => $text]), $texts);
     }
 
     /**

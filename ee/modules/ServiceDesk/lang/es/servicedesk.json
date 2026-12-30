@@ -293,5 +293,10 @@
     "validation.attributes.sees_all": "ve todas las solicitudes",
     "validation.attributes.staff_names": "nombre del personal",
     "validation.attributes.two_factor": "segundo paso",
-    "validation.attributes.welcome": "saludo"
+    "validation.attributes.welcome": "saludo",
+    "portal.questions.title": "Pendiente de su respuesta",
+    "portal.questions.comment": "Comentario (necesario para un no)",
+    "portal.questions.yes": "Sí",
+    "portal.questions.no": "No",
+    "portal.questions.answered": "Su respuesta se ha guardado."
 }

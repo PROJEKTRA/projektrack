@@ -6,15 +6,19 @@
 /** What a person said, or null as long as they have not. */
 export type Answer = {
     name: string;
-    /** The deputy who answered for the person. */
+    /** The deputy who answered for the person; of a customer, the name typed with the answer. */
     by: string | null;
     approved: boolean | null;
     comment: string | null;
     at: string | null;
+    /** The e-mail with the question to a contact did not leave. */
+    unsent: boolean;
 };
 
 export type ApprovalStep = {
     name: string;
+    /** Asks contacts of the customer. */
+    customer: boolean;
     state: 'done' | 'refused' | 'over' | 'now' | 'later';
     everybody: boolean;
     people: Answer[];

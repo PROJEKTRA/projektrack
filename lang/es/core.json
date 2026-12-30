@@ -2513,5 +2513,11 @@
     "doctor.visitor_addresses.fix": "Hubo inicios de sesión con la dirección de la red entre el proxy y la aplicación, así que no se puede distinguir a los visitantes: una persona con contraseñas erróneas bloquea a las demás, y una lista de redes de acceso deja entrar a todos o a nadie. Consulte «Visitors over IPv6» en docs/admin/docker.md.",
     "doctor.sign_in_networks_proxy.title": "Una lista de redes de acceso solo vale con un proxy indicado",
     "doctor.sign_in_networks_proxy.fix": "TRUSTED_PROXIES toma por proxy a cualquiera que llame, así que un visitante puede escribir cualquier dirección en la cabecera y eludir las listas de redes de acceso. Indique exactamente la dirección de su proxy, o déjelo vacío si no hay ninguno.",
-    "audit.action.automation_pro.approval_anew": "Automatización: aprobación empezada de nuevo"
+    "audit.action.automation_pro.approval_anew": "Automatización: aprobación empezada de nuevo",
+    "audit.object.automation_questions": "Pregunta a un cliente",
+    "audit.action.automation_pro.question_sent": "Automatización: pregunta enviada a un cliente",
+    "audit.action.automation_pro.question_refused": "Automatización: pregunta rechazada, la dirección no es un contacto",
+    "audit.action.automation_pro.customer_approved": "Automatización: un cliente dijo que sí",
+    "audit.action.automation_pro.customer_refused": "Automatización: un cliente dijo que no",
+    "audit.action.automation_pro.questions_failed_by_restore": "Automatización: preguntas a clientes no enviadas tras una restauración"
 }

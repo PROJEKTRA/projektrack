@@ -2513,5 +2513,11 @@
     "doctor.visitor_addresses.fix": "وصلت عمليات تسجيل دخول بعنوان الشبكة الواقعة بين الوكيل والتطبيق، فلا يمكن تمييز الزوار: شخص واحد بكلمات مرور خاطئة يقفل الباب على الآخرين، وقائمة شبكات تسجيل الدخول تُدخل الجميع أو لا أحد. انظر \"Visitors over IPv6\" في docs/admin/docker.md.",
     "doctor.sign_in_networks_proxy.title": "لا تسري قائمة شبكات تسجيل الدخول إلا مع وكيل مذكور",
     "doctor.sign_in_networks_proxy.fix": "يعدّ TRUSTED_PROXIES كل من يتصل وكيلًا، فيستطيع أي زائر كتابة أي عنوان في الترويسة وتجاوز قوائم شبكات تسجيل الدخول. اذكر عنوان وكيلك بالذات، أو اتركه فارغًا إن لم يوجد وكيل.",
-    "audit.action.automation_pro.approval_anew": "الأتمتة: بدأ الاعتماد من جديد"
+    "audit.action.automation_pro.approval_anew": "الأتمتة: بدأ الاعتماد من جديد",
+    "audit.object.automation_questions": "سؤال موجه إلى عميل",
+    "audit.action.automation_pro.question_sent": "الأتمتة: أُرسل سؤال إلى عميل",
+    "audit.action.automation_pro.question_refused": "الأتمتة: رُفض سؤال إلى عنوان ليس جهة اتصال",
+    "audit.action.automation_pro.customer_approved": "الأتمتة: أجاب عميل بنعم",
+    "audit.action.automation_pro.customer_refused": "الأتمتة: أجاب عميل بلا",
+    "audit.action.automation_pro.questions_failed_by_restore": "الأتمتة: لم تُرسل الأسئلة إلى العملاء بعد استعادة النسخة"
 }

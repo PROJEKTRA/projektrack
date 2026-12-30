@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A question a rule asks people before it goes on, in one step or in several (S-1909).
+ * Of a step that asks a customer, "to" holds their contacts and "text" what they are asked (S-2000).
  *
  * @phpstan-type Step array{name: string, ask: 'team'|'customer', who: list<string>, everybody: bool, days: int, to: list<string>, text: string}
  *
@@ -59,6 +60,12 @@ class Approval extends Model
     public function turn(): HasMany
     {
         return $this->votes()->where('attempt', $this->attempt)->where('position', $this->position);
+    }
+
+    /** Whether the step that waits asks a customer (S-2000). */
+    public function asksCustomer(): bool
+    {
+        return ($this->plan[$this->position - 1]['ask'] ?? 'team') === 'customer';
     }
 
     public function waits(): bool

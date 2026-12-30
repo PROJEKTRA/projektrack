@@ -293,5 +293,10 @@
     "validation.attributes.sees_all": "vidi sve zahtjeve",
     "validation.attributes.staff_names": "ime zaposlenih",
     "validation.attributes.two_factor": "drugi korak",
-    "validation.attributes.welcome": "pozdravni tekst"
+    "validation.attributes.welcome": "pozdravni tekst",
+    "portal.questions.title": "Čeka vaš odgovor",
+    "portal.questions.comment": "Komentar (potreban kod odgovora ne)",
+    "portal.questions.yes": "Da",
+    "portal.questions.no": "Ne",
+    "portal.questions.answered": "Vaš odgovor je sačuvan."
 }

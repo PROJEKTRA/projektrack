@@ -71,6 +71,7 @@ final class ProSteps extends AutomationSource
         private readonly TenantLanguages $languages,
         private readonly Permissions $permissions,
         private readonly QuoteStep $quotes,
+        private readonly Questions $questions,
     ) {}
 
     public function answers(): array
@@ -138,7 +139,12 @@ final class ProSteps extends AutomationSource
         // One step of an approval; what a rule from before says is its only one (S-1909).
         $step = [
             [...self::setting('step', 'text', false), 'words' => false],
-            self::setting('who', 'choices', true, [...$roles, ...$people]), self::setting('mode', 'choice', true, self::options('mode', ['one', 'all'])), self::setting('days', 'number', false),
+            // Asking a customer sends a mail out of the company, so it needs the same right (S-2000).
+            [...self::setting('asks', 'choice', false, $this->sends($user, $projectId) ? [['value' => 'customer', 'text' => __('automation_pro:asks.customer')]] : []), 'none' => 'automation_pro:asks.team'],
+            [...self::setting('who', 'choices', true, [...$roles, ...$people]), 'when' => ['asks', ['']]],
+            [...self::setting('contacts', 'text', false), 'words' => false, 'when' => ['asks', ['customer']]],
+            [...self::setting('question', 'long', true), 'when' => ['asks', ['customer']]],
+            self::setting('mode', 'choice', true, self::options('mode', ['one', 'all'])), self::setting('days', 'number', false),
         ];
         $customers = $this->invoices($user) ? StepPrice::customers() : [];
         $price = [...self::setting('price', 'amount', true), 'currency_of' => 'customer'];
@@ -268,6 +274,26 @@ final class ProSteps extends AutomationSource
         return new Done((string) __('automation_pro:did.wait', ['time' => $this->formats->for($as)->dateTime($until)]), [], $until);
     }
 
+    /** The questions a step puts to customers; whom they go to is asked of the contacts, so it is no text. */
+    public function leaves(string $action, array $settings): array
+    {
+        if ($action === 'automation_pro.decided') {
+            // As written in the rule, for the look whether a text has changed while the approval waits.
+            return is_array($settings['leaves'] ?? null) ? Lists::strings($settings['leaves']) : [];
+        }
+        if ($action !== 'automation_pro.approve') {
+            return [];
+        }
+        $texts = [];
+        foreach ([$settings, ...(is_array($settings['more'] ?? null) ? $settings['more'] : [])] as $step) {
+            if (is_array($step) && ($step['asks'] ?? '') === 'customer' && is_string($step['question'] ?? null)) {
+                $texts[] = $step['question'];
+            }
+        }
+
+        return $texts;
+    }
+
     /** @param array<string, mixed> $settings */
     private function approve(array $settings, string $subject, Happened $happened, User $as, bool $trial): Done
     {
@@ -276,17 +302,24 @@ final class ProSteps extends AutomationSource
         $more = is_array($settings['more'] ?? null) ? $settings['more'] : [];
         foreach ([$settings, ...$more] as $i => $step) {
             $text = fn (string $key): string => is_string($step[$key] ?? null) ? trim($step[$key]) : '';
+            $customer = $text('asks') === 'customer';
+            abort_if($customer && ! $this->sends($as, $happened->projectId), 403);
             $steps[] = [
-                'name' => $text('step'), 'ask' => 'team', 'who' => $this->asked(is_array($step['who'] ?? null) ? $step['who'] : [], $happened, $as, isset($settings['more']), $i),
-                'everybody' => $text('mode') === 'all', 'days' => (int) $text('days'), 'to' => [], 'text' => '',
+                'name' => $text('step'), 'ask' => $customer ? 'customer' : 'team', 'who' => $customer ? [] : $this->asked(is_array($step['who'] ?? null) ? $step['who'] : [], $happened, $as, isset($settings['more']), $i),
+                'everybody' => $text('mode') === 'all', 'days' => (int) $text('days'), 'to' => $customer && ! $trial ? $this->questions->contacts($text('contacts'), $this->automations->itemsOf($happened->trigger), $happened->itemId, $happened->projectId, $as) : [], 'text' => $customer ? $text('question') : '',
             ];
+        }
+        $customers = array_keys(array_filter($steps, fn (array $s): bool => $s['ask'] === 'customer'));
+        // Words of AI reach a customer only after somebody of the company read them, and never after a no (WFL-3).
+        if (($settings['unread'] ?? false) === true && $customers !== [] && ($customers[0] === 0 || ($settings['refused'] ?? false) === true)) {
+            throw ValidationException::withMessages(['question' => __('automation_pro:errors.unread_customer')]);
         }
         $did = (string) __('automation_pro:did.approve', ['subject' => $subject]);
         if ($trial) {
             return new Done($did, self::steps($settings, 'then'), values: ['ai.checked' => '1', 'approved' => '1']);
         }
         $due = $this->clock->after($steps[0]['days'] > 0 ? $steps[0]['days'] : 14, 'days');
-        $detail = Approvals::detail(is_array($settings['sends'] ?? null) ? $settings['sends'] : [], $happened->values['ai.answer'] ?? '');
+        $detail = Approvals::detail([...(is_array($settings['sends'] ?? null) ? $settings['sends'] : []), ...Approvals::forCustomer(array_map(fn (int $at): string => $steps[$at]['text'], $customers))], $happened->values['ai.answer'] ?? '');
         if (mb_strlen($detail) > Approvals::MAX_SHOWN) {
             // Nobody says yes to what the page cannot show.
             throw ValidationException::withMessages(['then' => __('automation_pro:errors.shown', ['limit' => Approvals::MAX_SHOWN])]);
@@ -296,7 +329,7 @@ final class ProSteps extends AutomationSource
             'written_by' => is_string($settings['author'] ?? null) ? $settings['author'] : null, 'seal' => is_string($settings['seal'] ?? null) ? $settings['seal'] : '',
         ]);
 
-        return new Done($did, [['do' => 'automation_pro.decided', 'settings' => ['approval' => $approval->id, 'then' => self::steps($settings, 'then'), 'else' => self::steps($settings, 'else')]]], $due, "approval:{$approval->id}");
+        return new Done($did, [['do' => 'automation_pro.decided', 'settings' => ['approval' => $approval->id, 'then' => self::steps($settings, 'then'), 'else' => self::steps($settings, 'else'), 'leaves' => $settings['raw'] ?? []]]], $due, "approval:{$approval->id}");
     }
 
     /**
