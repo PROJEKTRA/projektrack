@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $id
  * @property string $webhook_id
  * @property string $event
- * @property string $body
+ * @property string $body encrypted: it can carry what was written to a customer
  * @property 'waiting'|'sent'|'failed' $status
  * @property int $attempts
  * @property int|null $answer HTTP status
@@ -32,6 +32,6 @@ class WebhookCall extends Model
 
     protected function casts(): array
     {
-        return ['attempts' => 'integer', 'answer' => 'integer'];
+        return ['body' => 'encrypted', 'attempts' => 'integer', 'answer' => 'integer'];
     }
 }
