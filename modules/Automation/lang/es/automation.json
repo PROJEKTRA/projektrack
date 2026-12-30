@@ -115,6 +115,9 @@
     "word.invoice.number": "Número de factura",
     "word.invoice.open": "Importe pendiente",
     "word.person": "Quién la activó",
+    "word.request.customer": "Cliente",
+    "word.request.number": "Número de la solicitud",
+    "word.request.target": "Qué plazo",
     "word.rule": "Nombre de la regla",
     "word.task.assignee": "Persona asignada",
     "word.task.due": "Fecha de vencimiento",
@@ -266,5 +269,6 @@
     "errors.many_entries": "Aquí caben {limit} como máximo.",
     "add_entry": "Añadir otro",
     "entry": "N.º {n}",
-    "remove_entry": "Quitar el n.º {n}"
+    "remove_entry": "Quitar el n.º {n}",
+    "word.way.name": "Paso del flujo de trabajo"
 }

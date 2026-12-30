@@ -15,6 +15,19 @@ export type CustomField = {
     in_list: boolean;
 };
 
+/** Why a light is not green (S-1921); the rule is null when the person may not see it. */
+export type HealthReason = {
+    rule: string | null;
+    percent?: number;
+    /** Something has no value yet: it is this much or more. */
+    at_least?: boolean;
+    /** The limit that was passed, and on which side of it the figure is. */
+    limit?: number;
+    side?: 'from' | 'above' | 'below';
+    name?: string;
+    days?: number;
+};
+
 export type ProjectRow = {
     id: string;
     number: string;
@@ -26,6 +39,8 @@ export type ProjectRow = {
     budget_minutes?: number | null;
     booked_minutes: number;
     health?: 'green' | 'amber' | 'red';
+    health_reasons?: HealthReason[];
+    health_unknown?: string[];
     /** What stands in the own fields the user may see, by field id. */
     fields?: Record<string, string>;
 };
@@ -39,6 +54,8 @@ export type PortfolioRow = {
     company: string;
     lead: { id: string; name: string } | null;
     health?: 'green' | 'amber' | 'red';
+    health_reasons?: HealthReason[];
+    health_unknown?: string[];
     planned_minutes: number | null;
     booked_minutes: number;
     budget_used?: number | null;
@@ -92,6 +109,11 @@ export type ContractData = {
     fields?: Record<string, string>;
     /** Hours of job roles, for who may see the budget (S-1841). */
     quotas?: RoleQuota[];
+    /** Why it offers none of these hours today; for the same people. */
+    not_running?: {
+        why: 'ended' | 'closed' | 'not_started';
+        on: string | null;
+    } | null;
     totals?: ContractTotals;
     /** Where the monthly invoice of a retainer contract is set up (S-1722). */
     invoice_url?: string | null;
@@ -284,6 +306,8 @@ export type ProjectFormMeta = {
         cost?: boolean;
         /** Whether values may be seen: the budget of money of a contract. */
         sales?: boolean;
+        /** A rule counts the budget of money, and the person may not see what is held against it. */
+        budget_locked?: boolean;
     };
 };
 

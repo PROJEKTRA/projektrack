@@ -124,4 +124,4 @@ it('names only addresses in the developer guide that exist, and its examples wor
     expect(array_keys($this->getJson('/api/v1/crm/companies?page=1&search=lipa', $headers)->assertOk()->json()))->toEqualCanonicalizing(array_keys($json('Ask for the next one with `page`')));
     $this->postJson('/api/v1/connections/webhooks', $json('`POST /api/v1/connections/webhooks`'), $headers)->assertCreated()->assertJsonStructure(['id', 'secret']);
     expect(array_column($this->getJson('/api/v1/connections', $headers)->assertOk()->json('events'), 'value'))->toContain($json('A call to you looks like this')['event']);
-});
+})->skip(fn (): bool => ! is_dir(base_path('ee/modules')), 'Needs the commercial editions');

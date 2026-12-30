@@ -108,7 +108,7 @@
     "set.text": "Text",
     "set.language": "Language of the answer (empty: that of the owner of the rule)",
     "set.about": "In detail: the possible answers separated by commas, what to extract or what to write",
-    "set.way": "What to do",
+    "set.way": "Step of the workflow",
     "set.then": "Then",
     "set.time": "Time",
     "set.to": "E-mail addresses, separated by commas",
@@ -255,5 +255,14 @@
     "stopped.address": "The approval \"{subject}\" stopped: the question to the customer now holds a web address that came in with a filled-in word, and nobody of the company has read it.",
     "errors.address_customer": "A filled-in word brings a web address into the question to the customer. Put a step before it in which people of the company read and approve it.",
     "notice.unsent": "A question to the customer could not be sent by mail: {subject}",
-    "approvals.other_address": "Questions of approvals went to this contact at another address too. They are found by that address only, remove it as well: {addresses}"
+    "approvals.other_address": "Questions of approvals went to this contact at another address too. They are found by that address only, remove it as well: {addresses}",
+    "on.way": "Somebody asks for the approval of a step in a workflow",
+    "template.change": "Ask for approval of a change",
+    "template.change_hint": "For a workflow with a step that needs an approval. You choose who approves; after the last yes the task moves by itself.",
+    "errors.way_waits": "An approval for this task was asked for already.",
+    "errors.way_nobody": "No rule says who approves this step. The administrator adds one under Automation, from the template \"Ask for approval of a change\".",
+    "errors.way_several": "There are several rules that would ask for this approval. The administrator leaves one of them on.",
+    "errors.way_own": "Nobody approves the step they asked for. The task stays where it is.",
+    "errors.way_refused": "The step stays closed: somebody refused before, or did not answer in time. Ask for a new approval.",
+    "errors.way_twice": "Step {step} asks only people who answered in an approval before it. Everybody counts once."
 }

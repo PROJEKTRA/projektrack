@@ -6,6 +6,7 @@
  */
 
 use App\Automation\Happened;
+use App\I18n\Strings;
 use App\Models\ProjectRole;
 use App\Models\User;
 use App\Modules\TenantModules;
@@ -82,6 +83,12 @@ function ruleHistory(ServiceRequest $request, string ...$kinds): array
 {
     return collect(app(History::class)->of($request))->whereIn('kind', $kinds)->map(fn (array $e): array => [$e['kind'], (new DateTimeImmutable($e['at']))->setTimezone(new DateTimeZone('Europe/Sarajevo'))->format('H:i')])->values()->all();
 }
+
+it('has a name for every word a rule can fill in', function () {
+    $texts = collect($this->actingAs($this->amra)->getJson('/automation/choices')->assertOk()->json('triggers'))->flatMap(fn (array $t): array => array_column($t['words'], 'text', 'value'));
+    expect($texts)->toHaveKeys(['request.number', 'request.customer', 'request.target'])
+        ->and($texts->values()->all())->not->toContain(__(Strings::MISSING, [], 'en'));
+});
 
 it('tells its person once when a target is close, and shows it at the top of the queue', function () {
     ($this->rule)('servicedesk.target_warning', [['do' => 'automation.notify', 'settings' => ['to' => ['work.assignee'], 'text' => '{{request.number}} of {{request.customer}}: {{request.target}}']]], ['target' => 'reply']);

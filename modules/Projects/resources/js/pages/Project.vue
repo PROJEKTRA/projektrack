@@ -18,6 +18,7 @@ import { computed, ref, watch } from 'vue';
 import HistoryController from '@/actions/Modules/Projects/Http/HistoryController';
 import MemberController from '@/actions/Modules/Projects/Http/MemberController';
 import PlanController from '@/actions/Modules/Projects/Http/PlanController';
+import HealthRuleController from '@/actions/Modules/Projects/Http/HealthRuleController';
 import ProjectController from '@/actions/Modules/Projects/Http/ProjectController';
 import StatusReportController from '@/actions/Modules/Projects/Http/StatusReportController';
 import WorkPackageController from '@/actions/Modules/Projects/Http/WorkPackageController';
@@ -26,7 +27,7 @@ import Heading from '@/components/Heading.vue';
 import SelectField from '@/components/SelectField.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { formatMoney, formatNumber } from '@/i18n/formats';
+import { formatDay, formatMoney, formatNumber } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { formatHours } from '@/lib/hours';
 import { useTouchDrag } from '@/lib/touch';
@@ -34,6 +35,7 @@ import ContractDialog from '../components/ContractDialog.vue';
 import RoleHoursDialog from '../components/RoleHoursDialog.vue';
 import OwnFieldValues from '../components/OwnFieldValues.vue';
 import HealthBadge from '../components/HealthBadge.vue';
+import HealthReasons from '../components/HealthReasons.vue';
 import KeepDialog from '../components/KeepDialog.vue';
 import KickoffPoints from '../components/KickoffPoints.vue';
 import PackageBoard from '../components/PackageBoard.vue';
@@ -41,9 +43,11 @@ import PackageDialog from '../components/PackageDialog.vue';
 import ProjectTotals from '../components/ProjectTotals.vue';
 import PasteRows from '../components/PasteRows.vue';
 import ProjectDialog from '../components/ProjectDialog.vue';
+import type { Explanation } from '../explained';
 import { againstPlan, costAgainstPlan, invoiceBalance } from '../figures';
 import type { Figure } from '../figures';
 import { fieldText } from '../customFields';
+import { byOther } from '../health';
 import { ZONES, dropPlace, placeOf } from '../packageOrder';
 import type { Place, Zone } from '../packageOrder';
 import { namesOf } from '../people';
@@ -60,6 +64,8 @@ import type {
 const page = usePage();
 const props = defineProps<{
     project: ProjectDetails;
+    /** How its figures are made, and what is missing. */
+    explained: Explanation;
     /** What the project was made from, for example a quote. */
     origin: { label: string; href: string } | null;
     form: ProjectFormMeta;
@@ -100,6 +106,13 @@ const quotasOpen = ref(false);
 const contract = ref<ContractData | null>(null);
 const packageOpen = ref(false);
 const workPackage = ref<PackageData | null>(null);
+
+/** The window of a work package from the list of what is missing, or of a new one. */
+function plan(id: string | null): void {
+    workPackage.value =
+        props.project.work_packages.find((p) => p.id === id) ?? null;
+    packageOpen.value = true;
+}
 
 // The work packages as a list or as a board (BL-091), as the person left it.
 const VIEW = 'projects.packages';
@@ -710,6 +723,17 @@ const contractValues = computed(() =>
                     >
                     <Button
                         v-if="form.can.edit"
+                        as-child
+                        size="sm"
+                        variant="outline"
+                        ><Link
+                            :href="HealthRuleController.editProject(project.id)"
+                            data-test="health-rules"
+                            >{{ $t('projects:health_rules.open') }}</Link
+                        ></Button
+                    >
+                    <Button
+                        v-if="form.can.edit"
                         size="sm"
                         variant="outline"
                         data-test="keep-template"
@@ -730,6 +754,7 @@ const contractValues = computed(() =>
                     <HealthBadge
                         v-if="project.health"
                         :health="project.health"
+                        :other="byOther(project.health_reasons)"
                     />
                     <span class="tabular-nums">{{
                         project.budget_minutes
@@ -768,6 +793,11 @@ const contractValues = computed(() =>
             </Button>
         </div>
 
+        <HealthReasons
+            :reasons="project.health_reasons ?? []"
+            :unknown="project.health_unknown"
+        />
+
         <p
             v-if="project.rate_missing"
             class="rounded-lg border bg-muted/50 px-4 py-3 text-sm"
@@ -783,8 +813,9 @@ const contractValues = computed(() =>
 
         <ProjectTotals
             :project="project"
+            :explained="explained"
             :can-plan="form.can.wbs"
-            @plan="((workPackage = null), (packageOpen = true))"
+            @plan="plan"
         />
 
         <KickoffPoints
@@ -808,7 +839,7 @@ const contractValues = computed(() =>
             </dl>
         </section>
 
-        <section class="space-y-3">
+        <section id="packages" class="scroll-mt-20 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 class="me-auto font-medium">
                     {{ $t('projects:section.wbs') }}
@@ -1178,7 +1209,7 @@ const contractValues = computed(() =>
                 </form>
             </section>
 
-            <section class="space-y-3">
+            <section id="contracts" class="scroll-mt-20 space-y-3">
                 <div class="flex items-center justify-between gap-4">
                     <div class="flex items-center gap-1">
                         <h2 class="font-medium">
@@ -1258,6 +1289,20 @@ const contractValues = computed(() =>
                                 </dd>
                             </template>
                         </dl>
+                        <p
+                            v-if="c.quotas?.length && c.not_running"
+                            class="basis-full text-xs text-muted-foreground"
+                            data-test="contract-not-running"
+                        >
+                            {{
+                                $t(`projects:quota.${c.not_running.why}`, {
+                                    contract: c.number,
+                                    day: c.not_running.on
+                                        ? formatDay(c.not_running.on)
+                                        : '',
+                                })
+                            }}
+                        </p>
                         <dl
                             v-if="c.quotas?.length"
                             class="grid basis-full grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 text-xs text-muted-foreground"
@@ -1286,7 +1331,9 @@ const contractValues = computed(() =>
                                         $t(
                                             q.left_minutes < 0
                                                 ? 'projects:quota.over'
-                                                : 'projects:quota.left',
+                                                : c.not_running
+                                                  ? 'projects:quota.used'
+                                                  : 'projects:quota.left',
                                             {
                                                 used: hours(q.used_minutes),
                                                 planned: hours(q.minutes),
@@ -1307,9 +1354,11 @@ const contractValues = computed(() =>
                                             })
                                         }}</span
                                     >
-                                    <span v-if="q.part" class="block">{{
-                                        $t('projects:quota.part')
-                                    }}</span>
+                                    <span
+                                        v-if="q.part && !c.not_running"
+                                        class="block"
+                                        >{{ $t('projects:quota.part') }}</span
+                                    >
                                 </dd>
                             </template>
                         </dl>

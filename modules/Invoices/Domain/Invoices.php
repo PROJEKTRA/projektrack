@@ -363,7 +363,9 @@ final class Invoices
             $currency = $project['currency'];
 
             // The class of the category as it is now: the report is about time, not about tax (S-1829).
-            $of = array_column($this->time->between($project['id'], $report['from'], $report['to']), 'work_package_id', 'id');
+            $rows = $this->time->between($project['id'], $report['from'], $report['to']);
+            $this->refuseAgreed($project['id'], array_filter($rows, fn (array $r): bool => in_array($r['id'], $report['entries'], true)));
+            $of = array_column($rows, 'work_package_id', 'id');
             $packages = $this->projects->workPackages(array_values(array_unique(array_values($of))));
             $groups = ['package' => [], 'role' => []];
             foreach ($report['lines'] as $line) {
@@ -436,6 +438,24 @@ final class Invoices
 
             return $this->drafted($invoice, $actor);
         }, 3);
+    }
+
+    /**
+     * Hours of an agreed price are billed by that price (S-1920). A report cannot leave them out as a draft from time
+     * does, or it would not be what was approved.
+     *
+     * @param  array<array{contract_id: string|null, billable_minutes: int, ...}>  $rows
+     */
+    private function refuseAgreed(string $projectId, array $rows): void
+    {
+        $agreed = $this->projects->agreedContracts($projectId);
+        $on = array_filter($rows, fn (array $r): bool => in_array($r['contract_id'], $agreed, true));
+        if ($on === []) {
+            return;
+        }
+        $numbers = array_map(fn (string $id): string => $this->projects->contract($id)['number'] ?? '', array_values(array_unique(array_filter(array_column($on, 'contract_id')))));
+        sort($numbers, SORT_NATURAL);
+        throw ValidationException::withMessages(['report_id' => __('invoices:errors.report_agreed', ['hours' => self::clock(array_sum(array_column($on, 'billable_minutes'))), 'contracts' => implode(', ', $numbers)])]);
     }
 
     /**
@@ -1984,6 +2004,16 @@ final class Invoices
         $rows = $agreed === [] ? [] : array_filter($this->time->between($draft->project_id, $draft->service_from->toDateString(), $draft->service_to->toDateString()), fn (array $r): bool => in_array($r['contract_id'], $agreed, true));
         $held = $rows === [] ? [] : InvoiceTime::query()->whereIn('active_key', array_column($rows, 'id'))->pluck('active_key')->all();
         $minutes = array_sum(array_column(array_filter($rows, fn (array $r): bool => ! in_array($r['id'], $held, true)), 'billable_minutes'));
+
+        return $minutes === 0 ? null : self::clock($minutes);
+    }
+
+    /** Hours this very draft holds of contracts that have an agreed price now, as "20:00", or null: made by an older version, or the contract was changed since. */
+    public function agreedHeld(Invoice $draft): ?string
+    {
+        $agreed = $draft->project_id === null || ! $draft->isDraft() ? [] : $this->projects->agreedContracts($draft->project_id);
+        $minutes = $agreed === [] ? 0 : (int) $this->time->approvedQuery((string) $draft->project_id)->whereIn('contract_id', $agreed)
+            ->whereIn('id', InvoiceTime::query()->where('invoice_id', $draft->id)->select('time_entry_id')->toBase())->sum('billable_minutes');
 
         return $minutes === 0 ? null : self::clock($minutes);
     }

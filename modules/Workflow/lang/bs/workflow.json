@@ -125,5 +125,14 @@
     "rights.view_help": "Prikazuje kroz koje statuse zadaci prolaze i kojim redom. Izmjena nije uključena.",
     "rights.design": "Kreiranje i izmjena tokova rada",
     "rights.design_help": "Određuje koji statusi postoje i ko smije pomjeriti zadatak dalje. Izmjena važi za sve projekte koji koriste taj tok rada. Potrebno je i pravo „Pregled tokova rada“.",
-    "keys.move": "Pomjeri izabrano polje na crtežu"
+    "keys.move": "Pomjeri izabrano polje na crtežu",
+    "status.requested": "Zatraženo",
+    "status.assessed": "Procijenjeno",
+    "status.declined": "Odbijeno",
+    "transition.assess": "Procijeni",
+    "transition.decline": "Odbij",
+    "template.change": "Promjena s odobrenjem",
+    "require.approval": "Odobrenje",
+    "require.approval_off": "Odobrenje (nije uključeno, niko ne može uraditi ovaj korak)",
+    "require.approval_help": "Za odobrenje se pitaju osobe koje navodi pravilo pod Automatizacija, u jednom ili više koraka; nakon posljednjeg odobrenja zadatak sam prelazi dalje. „Ne osoba koja je uradila prethodni korak“ je samo drugi pogled: korak može uraditi bilo ko drugi."
 }

@@ -61,7 +61,7 @@ class StartController extends Controller
         return $this->apiShow($request, $start);
     }
 
-    #[ApiOperation(summary: 'Add a sample: an invented customer with three kinds of requests, not offered in the portal, and four requests. Nobody is told. 422 while one is there.', scope: 'servicedesk:write', permission: 'servicedesk.portal.manage', response: self::START, status: 201, tag: 'servicedesk')]
+    #[ApiOperation(summary: 'Add a sample: an invented customer with three kinds of requests, not offered in the portal, and four requests. Nobody is told. 422 while one is there. Needs crm:write too.', scope: 'servicedesk:write', permission: 'servicedesk.portal.manage', response: self::START, status: 201, tag: 'servicedesk')]
     public function apiAdd(Request $request, DeskStart $start): JsonResponse
     {
         $start->add($this->currentUser($request));
@@ -69,7 +69,7 @@ class StartController extends Controller
         return $this->apiShow($request, $start)->setStatusCode(201);
     }
 
-    #[ApiOperation(summary: 'Remove the sample. What the company uses or changed of its kinds and its customer stays.', scope: 'servicedesk:write', permission: 'servicedesk.portal.manage', response: self::START, tag: 'servicedesk')]
+    #[ApiOperation(summary: 'Remove the sample. What the company uses or changed of its kinds and its customer stays. Needs crm:write too.', scope: 'servicedesk:write', permission: 'servicedesk.portal.manage', response: self::START, tag: 'servicedesk')]
     public function apiRemove(Request $request, DeskStart $start): JsonResponse
     {
         $kept = $start->remove($this->currentUser($request));

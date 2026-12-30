@@ -95,6 +95,8 @@ export type Details = Row & {
         name: string;
         to: string;
         comment: boolean;
+        /** It needs an approval: "ask" for it, or "off" where nobody can be asked. */
+        approval: 'ask' | 'off' | null;
         missing: string[];
     }[];
     links: { id: string; kind: string; issue: Row }[];

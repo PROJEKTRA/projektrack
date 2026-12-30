@@ -30,6 +30,8 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Invoices\Contracts\InvoiceDrafts;
+use Modules\Workflow\Contracts\Workflow;
+use Modules\Workflow\Contracts\Workflows;
 use Throwable;
 
 /**
@@ -72,6 +74,7 @@ final class ProSteps extends AutomationSource
         private readonly Permissions $permissions,
         private readonly QuoteStep $quotes,
         private readonly Questions $questions,
+        private readonly Workflows $workflows,
     ) {}
 
     public function answers(): array
@@ -122,6 +125,7 @@ final class ProSteps extends AutomationSource
             self::trigger('schedule', null, 'automation.manage', $clock, []),
             ...($this->modules->isEnabled('work') ? [self::trigger('tasks', 'work', 'work.view', $clock, [])] : []),
             ...($hooks === [] ? [] : [self::trigger('webhook', null, 'automation.manage', [self::setting('hook', 'choice', true, $hooks)], array_map(fn (string $f): string => "hook.{$f}", array_keys(Connections::FIELDS)))]),
+            ...($this->modules->isEnabled('work') ? [[...self::trigger('way', 'work', 'work.view', [self::setting('way', 'choice', false, $this->ways())], ['way.name']), 'also' => ['workflow.design']]] : []),
             self::trigger('approval', null, 'automation.logs.view', [self::setting('outcome', 'choice', false, array_map(fn (string $s): array => ['value' => $s, 'text' => (string) __("automation_pro:status.{$s}")], ['approved', 'refused', 'expired']))], ['approval.subject', 'approval.outcome']),
         ];
     }
@@ -186,6 +190,9 @@ final class ProSteps extends AutomationSource
                 self::template('maintenance', 'automation_pro.schedule', ['every' => 'month', 'time' => '08:00', 'weekday' => '', 'monthday' => '1'], '', [
                     ['do' => 'work.create', 'settings' => ['project' => '', 'title' => $say('maintenance_text'), 'description' => '', 'link' => '']],
                 ]),
+                self::template('change', AsksForWays::WAY, ['way' => ''], '', [
+                    ['do' => 'automation_pro.approve', 'settings' => ['step' => '', 'asks' => '', 'who' => [], 'mode' => 'one', 'days' => '5', 'more' => [], 'subject' => '{{way.name}}: {{task.key}} {{task.title}}', 'then' => [], 'else' => [['do' => 'work.comment', 'settings' => ['text' => $say('approval_no')]]]]],
+                ]),
                 self::template('approval', 'work.created', [], 'priority >= high', [
                     ['do' => 'automation_pro.approve', 'settings' => ['who' => [], 'mode' => 'one', 'subject' => '{{task.key}} {{task.title}}', 'days' => '3', 'then' => [['do' => 'work.comment', 'settings' => ['text' => $say('approval_yes')]]], 'else' => [['do' => 'work.comment', 'settings' => ['text' => $say('approval_no')]]]]],
                 ]),
@@ -232,7 +239,7 @@ final class ProSteps extends AutomationSource
             'automation_pro.each' => $this->each($text('relation'), self::steps($settings, 'steps'), $happened, $as),
             'automation_pro.wait' => $this->wait($text('unit'), (int) $text('amount'), $as),
             'automation_pro.approve' => $this->approve($settings, $text('subject'), $happened, $as, $trial),
-            'automation_pro.decided' => $this->decided($text('approval'), $settings, $happened),
+            'automation_pro.decided' => $this->decided($text('approval'), $settings, $happened, $as),
             'automation_pro.ai' => $this->ai->take($text('way'), $text('text'), $text('about'), $text('language'), $as, $this->rule(), $trial),
             'automation_pro.mail' => $this->mail($text('to'), $text('subject'), $text('text'), $happened, $as, $trial),
             'automation_pro.webhook' => $this->webhook($text('target'), $text('text'), $happened, $as, $trial),
@@ -294,13 +301,27 @@ final class ProSteps extends AutomationSource
         return $texts;
     }
 
+    /** @return list<array{value: string, text: string}> the ways of all workflows that need an approval */
+    private function ways(): array
+    {
+        $ways = [];
+        foreach ($this->modules->isEnabled('workflow') ? $this->workflows->choices() : [] as $choice) {
+            foreach ($this->workflows->find($choice['id'])->transitions ?? [] as $way) {
+                if (in_array(Workflow::APPROVAL, $way['require'], true)) {
+                    $ways[] = ['value' => AsksForWays::value($choice['id'], $way['key']), 'text' => "{$choice['name']}: {$way['name']}"];
+                }
+            }
+        }
+
+        return $ways;
+    }
+
     /** @param array<string, mixed> $settings */
     private function approve(array $settings, string $subject, Happened $happened, User $as, bool $trial): Done
     {
         $steps = [];
         $type = $this->automations->itemsOf($happened->trigger);
-        // A step can be about a linked item of another project: its own project says who the customer is.
-        $project = ($happened->itemId === null ? null : $this->source($happened)->item($happened->itemId, $as))['project_id'] ?? ($type === 'work' && $happened->itemId !== null ? null : $happened->projectId);
+        $project = $this->projectOf($happened, $as);
         /** @var list<array<string, mixed>> $more */
         $more = is_array($settings['more'] ?? null) ? $settings['more'] : [];
         foreach ([$settings, ...$more] as $i => $step) {
@@ -309,7 +330,7 @@ final class ProSteps extends AutomationSource
             abort_if($customer && ! $this->sends($as, $project), 403);
             $steps[] = [
                 'name' => $text('step'), 'ask' => $customer ? 'customer' : 'team', 'who' => $customer ? [] : $this->asked(is_array($step['who'] ?? null) ? $step['who'] : [], $happened, [$as->id, is_string($settings['author'] ?? null) ? $settings['author'] : ''], isset($settings['more']), $i),
-                'everybody' => $text('mode') === 'all', 'days' => (int) $text('days'), 'to' => $customer && ! $trial ? $this->questions->contacts($text('contacts'), $type, $happened->itemId, $project, $as) : [], 'text' => $customer ? $text('question') : '',
+                'everybody' => $text('mode') === 'all', 'days' => (int) $text('days'), 'to' => $customer && ! $trial ? $this->questions->contacts($text('contacts'), $type, $happened->itemId, $project, $as) : [], 'text' => $customer ? $text('question') : '', 'out' => AsksForWays::spoken($happened),
             ];
         }
         $customers = array_keys(array_filter($steps, fn (array $s): bool => $s['ask'] === 'customer'));
@@ -338,7 +359,7 @@ final class ProSteps extends AutomationSource
             'written_by' => is_string($settings['author'] ?? null) ? $settings['author'] : null, 'seal' => is_string($settings['seal'] ?? null) ? $settings['seal'] : '',
         ]);
 
-        return new Done($did, [['do' => 'automation_pro.decided', 'settings' => ['approval' => $approval->id, 'then' => self::steps($settings, 'then'), 'else' => self::steps($settings, 'else'), 'leaves' => $settings['raw'] ?? []]]], $due, "approval:{$approval->id}");
+        return new Done($did, [['do' => 'automation_pro.decided', 'settings' => ['approval' => $approval->id, 'then' => self::steps($settings, 'then'), 'else' => self::steps($settings, 'else'), 'leaves' => $settings['raw'] ?? [], 'last' => ($settings['last'] ?? false) === true, 'in_place_of' => $settings['in_place_of'] ?? '']]], $due, "approval:{$approval->id}");
     }
 
     /**
@@ -364,6 +385,13 @@ final class ProSteps extends AutomationSource
         }
         // Who can answer at all: somebody who left does not count as another one.
         $ids = Lists::strings(User::query()->whereIn('id', array_unique($ids))->whereNull('deactivated_at')->whereNotIn('user_type', ['portal', 'service'])->pluck('id'));
+        $spoken = array_intersect($ids, AsksForWays::spoken($happened));
+        if ($spoken !== []) {
+            $ids = array_values(array_diff($ids, $spoken));
+            if ($ids === []) {
+                throw ValidationException::withMessages(['who' => __('automation_pro:errors.way_twice', ['step' => $step + 1])]);
+            }
+        }
         if (($happened->values['ai.answer'] ?? '') !== '' && count($ids) > 1) {
             // The author of the rule does not wave the words of AI through where others are asked (WFL-3).
             $ids = array_values(array_diff($ids, $own));
@@ -379,7 +407,7 @@ final class ProSteps extends AutomationSource
     }
 
     /** @param array<string, mixed> $settings */
-    private function decided(string $id, array $settings, Happened $happened): Done
+    private function decided(string $id, array $settings, Happened $happened, User $as): Done
     {
         $approval = $this->approvals->close($id);
         if ($approval->status === 'open') {
@@ -390,15 +418,33 @@ final class ProSteps extends AutomationSource
             throw ValidationException::withMessages(['who' => __("automation_pro:stopped.{$approval->why}", ['subject' => $approval->subject])]);
         }
         $yes = $approval->status === 'approved';
+        // A way of a workflow opens with the last yes the rule asks for, and only for the task it was asked for (S-1915).
+        if ($yes && ($settings['last'] ?? false) === true && AsksForWays::isFor($happened)) {
+            app(AsksForWays::class)->approved($approval, $happened, $as, is_string($settings['in_place_of'] ?? null) ? $settings['in_place_of'] : '');
+        }
         // What AI wrote was on the page of the approval.
         if (($happened->values['ai.request'] ?? '') !== '') {
             $this->gateway->decided($happened->values['ai.request'], $yes, $approval->votes->whereNotNull('approved')->sortBy('decided_at')->last()?->user_id);
         }
 
+        if ($approval->status === 'expired' && $happened->trigger === AsksForWays::WAY) {
+            $settings['else'] = AsksForWays::inPlaceOf($approval->id, is_array($settings['else'] ?? null) ? $settings['else'] : []);
+        }
+
         return new Done((string) __("automation_pro:status.{$approval->status}"), self::steps($settings, $yes ? 'then' : 'else'), values: [
+            ...AsksForWays::leaves($approval, $happened),
             // A no to an answer stays until there is a new one, whoever is asked next (AUT-17).
             'ai.checked' => $yes && ($happened->values['ai.refused'] ?? '') === '' ? '1' : '', ...($yes ? [] : ['ai.refused' => '1']), 'approved' => $yes ? '1' : '',
         ]);
+    }
+
+    /** A step can be about a linked item of another project: its own project says who the customer is and who may send. */
+    private function projectOf(Happened $happened, User $as): ?string
+    {
+        $type = $this->automations->itemsOf($happened->trigger);
+        $item = $happened->itemId === null || $type === null ? null : $this->automations->source($type)?->item($happened->itemId, $as);
+
+        return $item['project_id'] ?? ($type === 'work' && $happened->itemId !== null ? null : $happened->projectId);
     }
 
     /** Whether the rules of a person may send mails and call other systems (AUT-12). */
@@ -409,7 +455,7 @@ final class ProSteps extends AutomationSource
 
     private function mail(string $to, string $subject, string $text, Happened $happened, User $as, bool $trial): Done
     {
-        abort_unless($this->sends($as, $happened->projectId), 403);
+        abort_unless($this->sends($as, $this->projectOf($happened, $as)), 403);
         $addresses = array_values(array_unique(array_filter(array_map(trim(...), explode(',', $to)), fn (string $a): bool => $a !== '')));
         if ($addresses === [] || count($addresses) > self::MAX_MAILS || array_any($addresses, fn (string $a): bool => filter_var($a, FILTER_VALIDATE_EMAIL) === false)) {
             throw ValidationException::withMessages(['to' => __('automation_pro:errors.mail_to', ['limit' => self::MAX_MAILS])]);
@@ -444,12 +490,13 @@ final class ProSteps extends AutomationSource
 
     private function webhook(string $target, string $text, Happened $happened, User $as, bool $trial): Done
     {
-        abort_unless($this->sends($as, $happened->projectId), 403);
+        $project = $this->projectOf($happened, $as);
+        abort_unless($this->sends($as, $project), 403);
         $connection = Connection::query()->where('direction', 'out')->find($target) ?? throw ValidationException::withMessages(['target' => __('automation:errors.choice')]);
         if (! $trial) {
             $answered = false;
             try {
-                $this->connections->send($connection, ['id' => (string) Str::ulid(), 'trigger' => $happened->trigger, 'item_id' => $happened->itemId, 'project_id' => $happened->projectId, 'text' => $text]);
+                $this->connections->send($connection, ['id' => (string) Str::ulid(), 'trigger' => $happened->trigger, 'item_id' => $happened->itemId, 'project_id' => $project, 'text' => $text]);
                 $answered = true;
             } finally {
                 // Also without a good answer the text may have arrived.

@@ -19,7 +19,7 @@ final readonly class RequestHooks implements WebhookEvents
 {
     private const string REPLIED = 'servicedesk.replied';
 
-    public function __construct(private Webhooks $webhooks) {}
+    public function __construct(private Webhooks $webhooks, private DeskOpen $open) {}
 
     public function module(): string
     {
@@ -41,7 +41,8 @@ final readonly class RequestHooks implements WebhookEvents
         match (true) {
             $kind === 'arrived' => $this->tell('servicedesk.arrived', $request, $actor, ['channel' => $request->channel]),
             $kind === 'public_status' && ($data['to'] ?? null) === 'solved' => $this->tell('servicedesk.solved', $request, $actor),
-            $kind === 'target_missed' => $this->tell('servicedesk.target_missed', $request, $actor, ['target' => (string) ($data['target'] ?? '')]),
+            // As with people: not of those that ran out while nobody could answer.
+            $kind === 'target_missed' && $this->open->tells() => $this->tell('servicedesk.target_missed', $request, $actor, ['target' => (string) ($data['target'] ?? '')]),
             default => null,
         };
     }

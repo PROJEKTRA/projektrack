@@ -119,6 +119,12 @@ function page(
     return mount(Project, {
         props: {
             project,
+            explained: {
+                day: '2026-12-14',
+                currency: 'EUR',
+                figures: [],
+                missing: [],
+            },
             kickoff: { closed: false, points: [] },
             copyForm: null,
             form: {

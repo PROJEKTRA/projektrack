@@ -122,6 +122,7 @@ const to = ref(props.to);
         <Heading
             :title="$t('rates:margin.title')"
             :description="$t('rates:margin.description')"
+            about="margin"
         />
         <RateTabs current="margin" />
         <form

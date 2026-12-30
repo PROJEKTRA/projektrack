@@ -11,10 +11,12 @@ import ProductController from '@/actions/Modules/Product/Http/ProductController'
 import EmptyState from '@/components/EmptyState.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import IdeaDialog from '../components/IdeaDialog.vue';
+import PortalDialog from '../components/PortalDialog.vue';
 import ProductHead from '../components/ProductHead.vue';
 import StateBadge from '../components/StateBadge.vue';
 import VoteButton from '../components/VoteButton.vue';
@@ -26,7 +28,8 @@ const props = defineProps<{
     ideas: Idea[];
     more: boolean;
     by: { state: string | null; q: string | null; sort: string; page: number };
-    may: { submit: boolean };
+    may: { submit: boolean; manage: boolean };
+    customerPortal: { there: boolean; open: boolean; votes: boolean };
     customers: Named[];
 }>();
 
@@ -50,6 +53,7 @@ const open = computed(
     () => props.may.submit && props.product.state === 'active',
 );
 const writing = ref(false);
+const opening = ref(false);
 const filter = reactive({
     state: props.by.state ?? '',
     q: props.by.q ?? '',
@@ -76,6 +80,19 @@ function go(page = 1): void {
 
     <div class="space-y-6 px-4 py-6">
         <ProductHead :product="product" current="ideas">
+            <Button
+                v-if="
+                    may.manage && (customerPortal.there || customerPortal.open)
+                "
+                variant="secondary"
+                data-test="portal-ideas"
+                @click="opening = true"
+                >{{
+                    customerPortal.open
+                        ? $t('product:customers.is_open')
+                        : $t('product:customers.title')
+                }}</Button
+            >
             <Button
                 v-if="open && (ideas.length || filtered)"
                 data-test="create-idea"
@@ -164,6 +181,9 @@ function go(page = 1): void {
                                 ><bdi>{{ i.title }}</bdi></Link
                             >
                             <StateBadge kind="idea" :state="i.state" />
+                            <Badge v-if="i.outside" variant="outline">{{
+                                $t('product:customers.outside')
+                            }}</Badge>
                         </div>
                         <p
                             v-if="i.description"
@@ -179,6 +199,9 @@ function go(page = 1): void {
                                 $t('product:idea.asked_by', { n: i.customers })
                             }}</span>
                             <bdi>{{ i.author }}</bdi>
+                            <span v-if="i.company" data-test="from">{{
+                                $t('product:idea.from', { name: i.company })
+                            }}</span>
                             <bdi>{{ formatDateTime(i.at) }}</bdi>
                         </p>
                     </div>
@@ -204,6 +227,13 @@ function go(page = 1): void {
             </nav>
         </template>
 
+        <PortalDialog
+            v-if="may.manage"
+            v-model:open="opening"
+            :product-id="product.id"
+            :now="customerPortal"
+            :active="product.state === 'active'"
+        />
         <IdeaDialog
             v-if="open"
             v-model:open="writing"

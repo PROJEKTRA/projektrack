@@ -88,10 +88,59 @@ Such a report holds only projects in which you may make reports. If others have 
 <!-- help: Projects::Projects Projects::Project -->
 ## Watch the budget
 
-1. Open **Projects** and look at **Health**: **Good**, **Budget nearly used** or **Over budget**.
+1. Open **Projects** and look at **Health**: **Good**, **Budget nearly used** or **Over budget**. With other rules (see below) also **Needs attention** or **Critical**, with the reason beside it.
 2. Open a project to see the booked hours per work package.
 
 The box **Plan and actual** at the top of the project adds up its work packages: approved hours of the planned ones, percent complete, and what you may see of cost, income and margin. A work package shows **Against the plan** once it is done or above its plan, for example +4:00 h (+10%); before that it shows what is left. The hour budget of the project counts booked hours, that of a contract approved ones.
+
+<!-- help: Projects::Project -->
+## Find out how a figure is made and what is missing
+
+A figure says "not known" when something in it is missing. The project page tells you what, and who can repair it.
+
+1. Under **Plan and actual** choose the question mark beside a figure, for example **Margin**. You read how it is counted, its parts with their amounts and the day. Example: income 10,000.00 less cost of the time 4,160.00 less bought from suppliers 300.00 is 5,540.00.
+2. Choose a part with an arrow, for example the cost of the time, to see its sum by work package. **Show the single entries** is there only for who may see the values and cost of the whole company.
+3. Below the figures open **What is missing**. Each line says what it is, where, and who can repair it. You see **Repair this**, or the name of the work package as a link, when you may do it yourself.
+
+| Missing | What to do |
+|---|---|
+| Entries without a value or a cost | Set the hourly rate, then give the entries their value on the page of margins |
+| Work packages without planned hours, planned cost or days | Open the work package and enter them. One with others below it takes them from there; a closed one is not asked |
+| People without a working time | Set it under **Absences** > **Working hours (plan)**. Until then eight hours from Monday to Friday are assumed |
+| Agreed price without a contract, time without a contract | Make the contract and name it in the work package |
+| Invoices or expenses in another currency | They stay as they are. Take them into account by hand |
+
+- What you may not see is not named: a figure with such a part is not there, and the list gives no rates.
+- People without a working time are named only to who manages the project or absences.
+- In a new project the list is open and says what to begin with. When nothing is missing it says so in one line.
+
+<!-- help: Projects::HealthRules -->
+## Say when a project turns amber or red
+
+At first each project has one rule: amber from the share you set with **Warning from (%)**, red above the hour budget. Your company can add rules, and each project can have its own.
+
+1. For all projects: open **Projects** > **Health of projects** (for whoever manages the settings). For one project: open it and choose **Health rules**.
+2. Switch a rule **On** and give both limits. Amber comes first.
+3. Save. The light changes at once; approved status reports keep theirs.
+
+| Rule | What is counted | Example |
+|---|---|---|
+| Hours used | Booked hours of the hour budget | Amber from 80%, red above 100% |
+| Budget of money used | Approved hours and expenses passed on, of the budget of money | Amber from 80%, red above 100% |
+| Margin | What is left of the income after its cost. With an agreed price only what was invoiced counts as income | Amber below 20%, red below 10% |
+| Late milestones | The open milestone that is late the longest | Amber from 3 days, red from 10 |
+| Late work packages | The open work package whose end has passed the longest ago | Amber from 5 days, red from 15 |
+| Cost at completion | How far the expected cost of the work packages with a planned cost is above that plan. What is spent on others is not in it (Business, module **Controlling**) | Amber above 5%, red above 15% |
+
+- The worst rule counts, and under the light you read why, for example "Milestone Go-live is 4 days late".
+- When something is missing for the margin or the cost at completion, for example the cost of an entry, the rule does not count, and the project, the list and the portfolio say so. Before there is income there is no margin either.
+- The budget of money counts what is known: if that is already too much, the light turns, for example "At least 105% of the budget of money is used".
+- The limit stands beside the reason, because 100% can be exactly the budget or a little more.
+- A status report takes the light of all rules. Its author reads so when writing it: the customer sees "Needs attention" or "Critical".
+- While a rule counts the budget of money, only who may see sales values can change that budget.
+- **Warning from (%)** in the project counts only while neither the company nor the project has a rule for the hours.
+- Everybody who may see the budget sees the same light. A reason about figures you may not see is called "A rule you may not see", and only who may see the figures can set such a rule.
+- With the late rules a closed project is never late.
 
 <!-- help: Controlling::EarnedValue -->
 ## See what a project will cost in the end
@@ -383,7 +432,31 @@ Whoever may decide about ideas sets the state: new, considered, planned, done or
 
 The **internal note** is a second field. Only those who decide about ideas read it, and it is in no mail. When an idea is done, the published notes of a release can be taken as the answer.
 
+**Ideas from customers**: with the **Service desk** module, contacts of your customers can send ideas for a product in the portal. Press **Ideas from customers** on the page of the ideas and switch it on for the product. This takes the right to decide on ideas.
+
+- What is what: an **idea** is a wish for the product. Something that does not work, or a question, is a **request** and belongs to the service desk. The portal says this to customers too.
+- An idea from the portal shows its customer beside it, to everybody who may see customers. Everybody of this customer with access to the portal reads its text, state and answer. Nobody changes the words of a customer.
+- Naming a customer on an idea of your team shows them nothing.
+- **Show to all customers** on the page of an idea: write a title for outside. All customers in the portal then read this title, the state and the answer, and can support the idea. They never read the text, the files, the internal note or who asked. The window shows what they read; look for names that are not for others.
+- Whether customers see the number of votes is set for each product. Without it, they see only their own.
+- Customers read a new state and answer in the portal as soon as you save. A contact who only voted is offered for the mail and not ticked. When you end the access of a contact, their ideas and votes stay, and no mail goes to them any more.
+- One account can send 10 ideas within an hour.
+
 **Make it work**: turns an idea into an epic, a task or an initiative. Title and text are taken over, and you can change them first. **Link work** points to a task that is there already. The idea and the work then show each other: the task says from which idea it is and how many votes that has, never which customer asked. The state of the idea changes only when you tick the box.
+
+<!-- help: ServiceDesk::TargetReport -->
+## Show a customer how many targets were met
+
+Open **Service desk** > **Targets met**. It is part of the Business edition. The page answers one question: how often did you keep to the time you promised? **Service times** is where that time is set; this page only counts.
+
+1. Choose the days, for example those of last month. Each customer and contract has a row, of the projects you see.
+2. "38 of 40, 95.0 %" means: 40 first replies were counted, 38 of them came in time. A request that is still open and whose time has run out counts as late. One that still has time counts nowhere yet.
+3. A target counts on the day it was met or on the day its time ran out. Each request is judged by the target it began with, also when the targets were changed since. Another priority changes the target only while it is not missed. A request that was solved without a reply counts among the solutions, not among the first replies.
+4. Of fewer than 10 there is no percentage: it would say more than is known.
+5. **2 late** lists these requests: by how much, and why their time stood still. "0:00 hours of service" means that the reply came after closing time.
+6. **As a file** gives the same numbers for a spreadsheet, with the time zone and the day it was made. Opening a request again or moving it to another contract also changes earlier months. Keep the file you sent.
+
+There are no figures by person, on purpose.
 
 <!-- help: ServiceDesk::RatingReport -->
 ## See how satisfied customers are

@@ -24,6 +24,8 @@ use Modules\ServiceDesk\Http\SettingsApiController;
 use Modules\ServiceDesk\Http\SettingsController;
 use Modules\ServiceDesk\Http\StartController;
 use Modules\ServiceDesk\Http\StopController;
+use Modules\ServiceDesk\Http\TargetReportApiController;
+use Modules\ServiceDesk\Http\TargetReportController;
 use Modules\ServiceDesk\Http\TargetsApiController;
 use Modules\ServiceDesk\Http\TargetsController;
 
@@ -48,7 +50,12 @@ Route::middleware(['web', 'auth', 'verified', 'module:servicedesk'])->prefix('se
             Route::post('messages', 'reply')->middleware(['permission:servicedesk.reply_public', 'throttle:60,1'])->name('reply');
             // A page waits for it while the person goes on; nothing of the request changes.
             Route::post('draft', 'draft')->middleware(['permission:servicedesk.reply_public', 'throttle:20,1', KeepFlash::class])->name('draft');
-            Route::delete('messages/{message}', 'removeText')->whereUlid('message')->middleware('permission:servicedesk.portal.manage')->name('messages.remove');
+            Route::prefix('sort')->name('sort.')->middleware('permission:servicedesk.agent')->group(function () {
+                Route::post('/', 'sort')->middleware('throttle:20,1')->name('ask');
+                Route::put('/', 'decideSort')->name('decide');
+                Route::delete('/', 'dismissSort')->name('dismiss');
+                Route::post('undo', 'undoSort')->name('undo');
+            });
             Route::post('place', 'place')->middleware('permission:servicedesk.agent')->name('place');
             Route::post('take', 'take')->middleware('permission:servicedesk.agent')->name('take');
             Route::post('time', 'time')->middleware(['permission:timesheets.book', 'throttle:60,1'])->name('time');
@@ -87,6 +94,10 @@ Route::middleware(['web', 'auth', 'verified', 'module:servicedesk'])->prefix('se
         });
     });
 
+    Route::controller(TargetReportController::class)->prefix('reports/targets')->name('reports.targets.')->middleware('permission:servicedesk.reports.view')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('export', 'export')->middleware('throttle:20,1')->name('export');
+    });
     Route::controller(RatingReportController::class)->prefix('reports/satisfaction')->name('reports.satisfaction.')->middleware('permission:servicedesk.reports.view')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('export', 'export')->middleware('throttle:20,1')->name('export');
@@ -97,9 +108,16 @@ Route::middleware(['web', 'auth', 'verified', 'module:servicedesk'])->prefix('se
         Route::put('place', 'place')->middleware('permission:servicedesk.agent')->name('place');
         Route::middleware('permission:servicedesk.portal.invite')->group(function () {
             Route::post('contacts/{contact}', 'invite')->whereUlid('contact')->middleware('throttle:30,1')->name('invite');
-            Route::patch('accounts/{account}', 'change')->whereUlid('account')->name('change');
-            Route::delete('accounts/{account}', 'close')->whereUlid('account')->name('close');
         });
+    });
+});
+
+// What takes something back works without a license too (S-1998); what gives more asks for the license itself.
+Route::middleware(['web', 'auth', 'verified', 'module:servicedesk,ending'])->prefix('service-desk')->name('service_desk.')->whereUlid(['item', 'message', 'company', 'account'])->group(function () {
+    Route::delete('requests/{item}/messages/{message}', [DeskController::class, 'removeText'])->middleware(['permission:servicedesk.view_queues', 'permission:servicedesk.portal.manage'])->name('messages.remove');
+    Route::controller(PortalAccessController::class)->prefix('customers/{company}/accounts/{account}')->name('customers.')->middleware(['permission:crm.view', 'permission:servicedesk.portal.invite'])->group(function () {
+        Route::patch('/', 'change')->name('change');
+        Route::delete('/', 'close')->name('close');
     });
 });
 
@@ -138,7 +156,7 @@ Route::middleware(['web', 'module:servicedesk', 'access:public', 'throttle:60,1'
 });
 
 // Stops mails about requests without signing in (S-1974). Opening the page stops nothing.
-Route::middleware(['web', 'module:servicedesk', 'access:public', 'throttle:60,1'])->prefix('service-desk/mails/{mail}/{key}')->whereUlid('mail')->where(['key' => '[a-f0-9]{40}'])->name('service_desk.stop.')->controller(StopController::class)->group(function () {
+Route::middleware(['web', 'module:servicedesk,ending', 'access:public', 'throttle:60,1'])->prefix('service-desk/mails/{mail}/{key}')->whereUlid('mail')->where(['key' => '[a-f0-9]{40}'])->name('service_desk.stop.')->controller(StopController::class)->group(function () {
     Route::get('/', 'show')->name('show');
     Route::post('/', 'store')->name('store');
 });
@@ -165,7 +183,12 @@ Route::prefix('api/v1/service-desk')->name('api.v1.service_desk.')
                 Route::get('/', 'show')->middleware('scope:servicedesk:read')->name('show');
                 Route::post('messages', 'reply')->middleware(['scope:servicedesk:write', 'permission:servicedesk.reply_public', 'throttle:60,1'])->name('reply');
                 Route::post('draft', 'draft')->middleware(['scope:ai:write', 'scope:servicedesk:read', 'permission:servicedesk.reply_public', 'throttle:20,1'])->name('draft');
-                Route::delete('messages/{message}', 'removeText')->whereUlid('message')->middleware(['scope:servicedesk:write', 'permission:servicedesk.portal.manage'])->name('messages.remove');
+                Route::prefix('sort')->name('sort.')->middleware(['scope:servicedesk:write', 'permission:servicedesk.agent'])->group(function () {
+                    Route::post('/', 'sort')->middleware(['scope:ai:write', 'throttle:20,1'])->name('ask');
+                    Route::put('/', 'decideSort')->name('decide');
+                    Route::delete('/', 'dismissSort')->name('dismiss');
+                    Route::post('undo', 'undoSort')->name('undo');
+                });
                 Route::post('place', 'place')->middleware(['scope:servicedesk:write', 'permission:servicedesk.agent'])->name('place');
                 Route::put('contact', 'contact')->middleware(['scope:servicedesk:write', 'permission:servicedesk.agent'])->name('contact');
                 Route::post('take', 'take')->middleware(['scope:servicedesk:write', 'permission:servicedesk.agent'])->name('take');
@@ -174,11 +197,15 @@ Route::prefix('api/v1/service-desk')->name('api.v1.service_desk.')
                 Route::post('files/{file}/task', 'attach')->whereUlid('file')->middleware(['scope:servicedesk:write', 'throttle:60,1'])->name('files.attach');
             });
         });
+        Route::controller(TargetReportApiController::class)->prefix('reports/targets')->name('reports.targets.')->middleware(['scope:servicedesk:read', 'permission:servicedesk.reports.view'])->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('export', 'export')->middleware('throttle:20,1')->name('export');
+        });
         Route::controller(StartController::class)->prefix('start')->name('start.')->middleware('permission:servicedesk.portal.manage')->group(function () {
             Route::get('/', 'apiShow')->middleware('scope:servicedesk:read')->name('show');
             Route::put('steps/{step}', 'apiSkip')->middleware('scope:servicedesk:write')->name('skip');
-            Route::post('sample', 'apiAdd')->middleware(['scope:servicedesk:write', 'throttle:10,1'])->name('sample.add');
-            Route::delete('sample', 'apiRemove')->middleware(['scope:servicedesk:write', 'throttle:10,1'])->name('sample.remove');
+            Route::post('sample', 'apiAdd')->middleware(['scope:servicedesk:write', 'scope:crm:write', 'throttle:10,1'])->name('sample.add');
+            Route::delete('sample', 'apiRemove')->middleware(['scope:servicedesk:write', 'scope:crm:write', 'throttle:10,1'])->name('sample.remove');
         });
         Route::controller(RatingReportApiController::class)->prefix('reports/satisfaction')->name('reports.satisfaction.')->middleware(['scope:servicedesk:read', 'permission:servicedesk.reports.view'])->group(function () {
             Route::get('/', 'index')->name('index');
@@ -211,8 +238,15 @@ Route::prefix('api/v1/service-desk')->name('api.v1.service_desk.')
             Route::put('place', 'place')->middleware(['scope:servicedesk:write', 'permission:servicedesk.agent'])->name('place');
             Route::middleware(['scope:servicedesk:write', 'permission:servicedesk.portal.invite'])->group(function () {
                 Route::post('contacts/{contact}', 'invite')->whereUlid('contact')->middleware('throttle:30,1')->name('invite');
-                Route::patch('accounts/{account}', 'change')->whereUlid('account')->name('change');
-                Route::delete('accounts/{account}', 'close')->whereUlid('account')->name('close');
             });
+        });
+    });
+Route::prefix('api/v1/service-desk')->name('api.v1.service_desk.')->whereUlid(['item', 'message', 'company', 'account'])
+    ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:servicedesk,ending', 'scope:servicedesk:write'])
+    ->group(function () {
+        Route::delete('requests/{item}/messages/{message}', [DeskApiController::class, 'removeText'])->middleware(['permission:servicedesk.view_queues', 'permission:servicedesk.portal.manage'])->name('messages.remove');
+        Route::controller(PortalAccessApiController::class)->prefix('customers/{company}/accounts/{account}')->name('customers.')->middleware(['permission:crm.view', 'permission:servicedesk.portal.invite'])->group(function () {
+            Route::patch('/', 'change')->name('change');
+            Route::delete('/', 'close')->name('close');
         });
     });

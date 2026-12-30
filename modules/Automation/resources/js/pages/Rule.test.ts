@@ -26,6 +26,7 @@ const rule: Rule = {
     next_run: null,
     hidden: false,
     wrong: {},
+    figures: [],
     trigger: 'work.created',
     on: {},
     query: '',

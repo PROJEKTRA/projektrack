@@ -81,6 +81,7 @@ const hoursOf = (s: TargetSet): string =>
         <Heading
             :title="$t('servicedesk:targets.title')"
             :description="$t('servicedesk:targets.description')"
+            about="target"
         />
         <DeskTabs
             current="targets"

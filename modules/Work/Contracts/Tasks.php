@@ -62,6 +62,16 @@ interface Tasks
     public function move(string $id, string $status, User $actor): bool;
 
     /**
+     * The way of the workflow that needed an approval, after the yes (S-1915): whoever calls it answers for that.
+     *
+     * @param  string  $workflow  the workflow in which it was asked for
+     * @param  string  $from  the status in which it was asked for
+     *
+     * @throws ValidationException when the task has moved on, or the way is another one by now
+     */
+    public function approved(string $id, string $workflow, string $way, string $from, string $to, User $by): void;
+
+    /**
      * Gives the task to the person, unless somebody holds it already.
      *
      * @param  User|null  $by  who gives it, when it is not the person
@@ -77,6 +87,9 @@ interface Tasks
      * @throws ValidationException when the person is not in the project
      */
     public function assign(string $id, ?string $userId, User $actor, bool $quiet = false): void;
+
+    /** Sets the priority, one of PRIORITIES. Whoever calls this has asked for "work.edit". */
+    public function prioritize(string $id, string $priority, User $actor): void;
 
     /** @return list<array{to: string, name: string}> the steps the person can take now that ask for nothing more */
     public function steps(string $id, User $user): array;

@@ -187,7 +187,7 @@ it('lets a customer in from the device used before while strangers outside use u
     anAt('198.51.100.20')->withCookie('device', $device);
     anSignIn($customer->email)->assertSessionHasNoErrors();
     expect(Auth::id())->toBe($customer->id);
-});
+})->skip(fn (): bool => ! is_dir(base_path('ee/modules')), 'Needs the commercial editions');
 
 it('shows an administrator the lock from outside and ends it, also after an earlier lock inside', function () {
     anOnly();

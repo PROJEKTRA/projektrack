@@ -28,6 +28,7 @@ use Modules\ServiceDesk\Domain\ServiceClock;
 use Modules\ServiceDesk\Domain\ServiceQueue;
 use Modules\ServiceDesk\Domain\ServiceRating;
 use Modules\ServiceDesk\Domain\ServiceRequest;
+use Modules\ServiceDesk\Domain\Sorter;
 use Modules\ServiceDesk\Domain\Targets;
 use Modules\Work\Contracts\Tasks;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -52,10 +53,14 @@ class DeskApiController extends Controller
 
     private const array QUEUE_IN = ['type' => 'object', 'required' => ['name', 'filter', 'sort'], 'properties' => self::QUEUE_PARTS];
 
+    private const array THING = ['type' => ['object', 'null'], 'properties' => ['id' => self::TEXT, 'name' => self::TEXT]];
+
+    private const array SORTING = ['type' => ['object', 'null'], 'description' => 'The last proposal of AI for kind, queue and priority; null without one. No customer reads it.', 'properties' => ['state' => ['type' => 'string', 'enum' => ['proposed', 'set', 'accepted', 'changed', 'dismissed', 'undone', 'empty'], 'description' => 'set: by itself, for a rule. empty: AI was not sure of anything.'], 'rule' => [...self::NONE, 'description' => 'The rule that asked; null when a person did.'], 'by' => [...self::NONE, 'description' => 'Who decided.'], 'proposed' => ['type' => 'object', 'properties' => ['kind' => self::THING, 'queue' => self::THING, 'priority' => self::NONE]], 'set' => ['type' => ['object', 'array'], 'description' => 'What was changed in the request, by name.'], 'unsure' => ['type' => 'array', 'items' => self::TEXT, 'description' => 'What AI was not sure of.'], 'reason' => self::NONE, 'undo' => ['type' => 'boolean'], 'choices' => ['type' => ['object', 'null'], 'additionalProperties' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['value' => self::TEXT, 'text' => self::TEXT]]]]]];
+
     private const array DETAILS = ['type' => 'object', 'required' => ['id', 'number', 'subject', 'public_status', 'messages', 'history'], 'properties' => [
         ...self::ROW, 'company_id' => self::TEXT, 'only_requester' => ['type' => 'boolean'], 'solved_at' => ['type' => ['string', 'null'], 'format' => 'date-time'], 'said_solved_at' => ['type' => ['string', 'null'], 'format' => 'date-time', 'description' => 'The customer said it is solved, and the workflow asks staff for something before it closes.'], 'follows' => ['type' => ['object', 'null'], 'description' => 'The closed request this one is about.', 'properties' => ['id' => self::NONE, 'number' => self::TEXT]], 'mails_stopped' => ['type' => 'boolean', 'description' => 'The contact stopped the mails about this request.'], 'nobody_reads' => ['type' => 'boolean', 'description' => 'Nobody at the customer has access or gets mails: a reply is kept, and nobody reads it.'], 'staff_names' => ['type' => 'string', 'enum' => ['team', 'first', 'full']], 'delivery' => ['type' => ['object', 'null'], 'description' => 'Only when the last mail to the customer did not arrive: queued (it is tried again), failed, or bounced (the address gets nothing until somebody confirms it).', 'properties' => ['state' => ['type' => 'string', 'enum' => ['queued', 'failed', 'bounced']], 'email' => self::TEXT]], 'cover' => ['type' => ['object', 'null'], 'description' => 'Who stands in for the person who has it, and until which day; never why.', 'properties' => ['until' => ['type' => 'string', 'format' => 'date'], 'deputy' => self::TEXT]],
         'contact_id' => self::NONE, 'entered_by' => ['type' => ['string', 'null'], 'description' => 'Who of the company entered it for the customer.'],
-        'hours' => ['type' => ['object', 'null'], 'description' => 'Hours planned for the contract of the request in the month or quarter of today; null without any. "periods" needs projects.budget.view and the scope projects:read. Without them only "ask" once the hours are used up: who leads the project. No customer reads them.', 'properties' => ['contract' => self::TEXT, 'periods' => ['type' => ['array', 'null'], 'items' => ['type' => 'object', 'properties' => ['period' => ['type' => 'string', 'enum' => ['month', 'quarter']], 'from' => ['type' => 'string', 'format' => 'date'], 'to' => ['type' => 'string', 'format' => 'date'], 'minutes' => ['type' => 'integer'], 'used_minutes' => ['type' => 'integer', 'description' => 'Approved working time before rounding.'], 'waiting_minutes' => ['type' => 'integer', 'description' => 'Booked and not approved yet.'], 'left_minutes' => ['type' => 'integer', 'description' => 'Below 0 when more is used than planned.']]]], 'ask' => self::NONE]],
+        'hours' => ['type' => ['object', 'null'], 'description' => 'Hours planned for the contract of the request in the month or quarter of today; null without any. "periods" needs projects.budget.view or the lead of the project, and the scope projects:read. Without them only "ask" once the hours are used up: who leads the project. No customer reads them.', 'properties' => ['contract' => self::TEXT, 'not_running' => ['type' => ['object', 'null'], 'description' => 'The contract offers no hours today: it has ended, is closed, or has not started.', 'properties' => ['why' => ['type' => 'string', 'enum' => ['ended', 'closed', 'not_started']], 'on' => ['type' => ['string', 'null'], 'format' => 'date']]], 'periods' => ['type' => ['array', 'null'], 'items' => ['type' => 'object', 'properties' => ['period' => ['type' => 'string', 'enum' => ['month', 'quarter']], 'from' => ['type' => 'string', 'format' => 'date'], 'to' => ['type' => 'string', 'format' => 'date'], 'minutes' => ['type' => 'integer'], 'used_minutes' => ['type' => 'integer', 'description' => 'Approved working time before rounding.'], 'waiting_minutes' => ['type' => 'integer', 'description' => 'Booked and not approved yet.'], 'left_minutes' => ['type' => 'integer', 'description' => 'Below 0 when more is used than planned.'], 'part' => ['type' => 'boolean', 'description' => 'The contract starts within this period, which has the full hours all the same.']]]], 'ask' => self::NONE]],
         'time' => ['type' => 'object', 'properties' => ['minutes' => ['type' => 'integer', 'description' => 'On the task and its parts, by everybody.'], 'book' => ['type' => 'boolean'], 'today' => ['type' => 'string', 'format' => 'date'], 'roles' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT]]]]],
         'clocks' => ['type' => ['object', 'null'], 'description' => 'Targets of the request and how far they are; null without any. No customer reads them.', 'properties' => ['from' => ['type' => 'string', 'enum' => Targets::SCOPES], 'contract' => self::NONE, 'replied' => ['type' => 'boolean', 'description' => 'Somebody wrote to the customer. The time for the first reply also ends when the request is solved without a word.'], 'clocks' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => [...self::CLOCK, 'target_minutes' => ['type' => ['integer', 'null']], 'used_minutes' => ['type' => 'integer', 'description' => 'Minutes of service so far, without those it stood still.'], 'ended_at' => self::MAYBE]]]]],
         'steps' => ['type' => 'array', 'description' => 'Steps of the task you can take now that ask for nothing more.', 'items' => ['type' => 'object', 'properties' => ['to' => self::TEXT, 'name' => self::TEXT]]],
@@ -66,6 +71,7 @@ class DeskApiController extends Controller
         ]]],
         'messages' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'side' => ['type' => 'string', 'enum' => ['customer', 'staff']], 'author' => self::TEXT, 'body' => self::NONE, 'by_mail' => ['type' => 'boolean', 'description' => 'It came by mail: nobody signed in, so the sender is what the mail says.'], 'rule' => ['type' => ['string', 'null'], 'description' => 'The name of the rule that wrote it.'], 'quoted' => ['type' => ['string', 'null'], 'description' => 'Earlier mails below the text, and what is longer than a message.'], 'held_back' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['name' => self::TEXT, 'why' => self::TEXT]], 'description' => 'Files of the mail that did not come through.'], 'removed_at' => self::NONE, 'removed_by' => self::NONE, 'at' => self::AT, 'files' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'bytes' => ['type' => 'integer'], 'scanned' => ['type' => 'boolean']]]]]]],
         'history' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'kind' => self::TEXT, 'at' => self::AT, 'by' => self::NONE, 'data' => ['type' => ['object', 'array']]]]],
+        'sorting' => self::SORTING,
         'may' => ['type' => 'object', 'additionalProperties' => ['type' => 'boolean']],
     ]];
 
@@ -151,10 +157,13 @@ class DeskApiController extends Controller
         return response()->json(['id' => $made->id, 'number' => $made->label()], 201);
     }
 
-    #[ApiOperation(summary: 'Book minutes of yours on the task of a request. A request that waits for a project needs "project_id" and "work_package_id" too: it gets them with the time, both or nothing.', scope: 'timesheets:write', permission: 'timesheets.book', response: self::DONE, request: ['type' => 'object', 'required' => ['date', 'minutes'], 'properties' => ['date' => ['type' => 'string', 'format' => 'date'], 'minutes' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 1500], 'note' => self::NONE, 'job_role_id' => self::NONE, 'project_id' => self::NONE, 'work_package_id' => self::NONE]], tag: 'servicedesk')]
+    #[ApiOperation(summary: 'Book minutes of yours on the task of a request. A request that waits for a project needs "project_id" and "work_package_id" too: it gets them with the time, both or nothing, and the token needs servicedesk:write as well.', scope: 'timesheets:write', permission: 'timesheets.book', response: self::DONE, request: ['type' => 'object', 'required' => ['date', 'minutes'], 'properties' => ['date' => ['type' => 'string', 'format' => 'date'], 'minutes' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 1500], 'note' => self::NONE, 'job_role_id' => self::NONE, 'project_id' => self::NONE, 'work_package_id' => self::NONE]], tag: 'servicedesk')]
     public function time(Request $request, string $item, RequestReader $reader, Placing $placing, Tasks $tasks): JsonResponse
     {
-        DeskController::booked($request, $item, $reader, $placing, $tasks, $this->currentUser($request));
+        $user = $this->currentUser($request);
+        // A request that waits gets its project and its task with the time.
+        abort_if($reader->find($item, $user)->unplaced() && ! $user->tokenCan('servicedesk:write'), 403);
+        DeskController::booked($request, $item, $reader, $placing, $tasks, $user);
 
         return response()->json(['done' => true]);
     }
@@ -181,13 +190,37 @@ class DeskApiController extends Controller
         return response()->json(DeskController::drafted($request, $item, $reader, $draft, $this->currentUser($request)));
     }
 
+    #[ApiOperation(summary: 'Ask AI how to sort the request: kind, queue and priority from the lists of the company. Nothing is set before somebody takes the proposal. Needs ai:write too, ai.use of the person, and AI switched on for this use.', scope: 'servicedesk:write', permission: RequestReader::AGENT, response: self::SORTING, tag: 'servicedesk')]
+    public function sort(Request $request, string $item, RequestReader $reader, Sorter $sorter): JsonResponse
+    {
+        return response()->json(DeskController::sorted('ask', $request, $item, $reader, $sorter, $this->currentUser($request)));
+    }
+
+    #[ApiOperation(summary: 'Set kind, queue and priority after a proposal of AI, as proposed or otherwise, in the name of the user. The values are among "choices"; what is left out stays as it is. Who has the request keeps it. The priority needs work.edit.', scope: 'servicedesk:write', permission: RequestReader::AGENT, response: self::SORTING, request: ['type' => 'object', 'properties' => ['kind' => self::NONE, 'queue' => self::NONE, 'priority' => self::NONE]], tag: 'servicedesk')]
+    public function decideSort(Request $request, string $item, RequestReader $reader, Sorter $sorter): JsonResponse
+    {
+        return response()->json(DeskController::sorted('decide', $request, $item, $reader, $sorter, $this->currentUser($request)));
+    }
+
+    #[ApiOperation(summary: 'Dismiss a proposal of AI that is still open. Nothing of the request changes.', scope: 'servicedesk:write', permission: RequestReader::AGENT, response: self::SORTING, tag: 'servicedesk')]
+    public function dismissSort(Request $request, string $item, RequestReader $reader, Sorter $sorter): JsonResponse
+    {
+        return response()->json(DeskController::sorted('dismiss', $request, $item, $reader, $sorter, $this->currentUser($request)));
+    }
+
+    #[ApiOperation(summary: 'Take back what came of the last proposal, also what a rule set by itself. What somebody has set since stays.', scope: 'servicedesk:write', permission: RequestReader::AGENT, response: self::SORTING, tag: 'servicedesk')]
+    public function undoSort(Request $request, string $item, RequestReader $reader, Sorter $sorter): JsonResponse
+    {
+        return response()->json(DeskController::sorted('undo', $request, $item, $reader, $sorter, $this->currentUser($request)));
+    }
+
     #[ApiOperation(summary: 'Answer the customer: public, never for a note. A note inside is a comment on the task (POST tasks/{issue}/comments). It cannot be changed or taken back. "seen" is the id of the last message you read: when somebody wrote meanwhile the answer is refused. "wait" shows "Waiting for you" to the customer; on a solved request it does nothing. With files as multipart/form-data.', scope: 'servicedesk:write', permission: 'servicedesk.reply_public', response: ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => self::TEXT]], status: 201, request: ['type' => 'object', 'required' => ['body'], 'properties' => ['body' => self::TEXT, 'wait' => ['type' => 'boolean'], 'seen' => self::NONE, 'files' => ['type' => 'array', 'items' => ['type' => 'string', 'contentMediaType' => 'application/octet-stream']]]], tag: 'servicedesk')]
     public function reply(Request $request, string $item, RequestReader $reader, Requests $requests): JsonResponse
     {
         return response()->json(['id' => DeskController::answered($request, $item, $reader, $requests, $this->currentUser($request))->id], 201);
     }
 
-    #[ApiOperation(summary: 'Remove the text and the files of a message that must not stand there. Both sides then read that it was removed.', scope: 'servicedesk:write', permission: 'servicedesk.portal.manage', response: self::DONE, tag: 'servicedesk')]
+    #[ApiOperation(summary: 'Remove the text and the files of a message that must not stand there. Both sides then read that it was removed. Works without a license.', scope: 'servicedesk:write', permission: 'servicedesk.portal.manage', response: self::DONE, tag: 'servicedesk')]
     public function removeText(Request $request, string $item, string $message, RequestReader $reader, Requests $requests): JsonResponse
     {
         DeskController::removed($item, $message, $reader, $requests, $this->currentUser($request));

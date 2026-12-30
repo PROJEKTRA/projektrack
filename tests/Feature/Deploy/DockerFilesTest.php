@@ -147,4 +147,4 @@ it('tests the database that is shipped, and looks at every image of the stack ea
     expect($audit)->toEqualCanonicalizing(array_keys($images));
     preg_match_all('/mariadb:\S+/', (string) file_get_contents(base_path('.github/workflows/ci.yml')), $tested);
     expect(array_values(array_unique($tested[0])))->toBe([$images['MARIADB']]);
-});
+})->skip(fn (): bool => ! is_file(base_path('.github/workflows/audit.yml')), 'Needs the checks of the company');

@@ -199,7 +199,7 @@ class InvoiceApiController extends Controller
         return response()->json([
             'problems' => $preview['problems'],
             'problem_details' => $invoices->problems($model, $preview),
-            'warnings' => [...$preview['warnings'], ...($invoices->agreedTime($model) === null ? [] : ['agreed_time'])],
+            'warnings' => [...$preview['warnings'], ...($invoices->agreedTime($model) === null ? [] : ['agreed_time']), ...($invoices->agreedHeld($model) === null ? [] : ['agreed_time_held'])],
             'notices' => $invoices->noticeTexts($preview),
             'totals' => $totals === null ? null : ['currency' => $model->currency, 'net_minor' => $totals->netMinor, 'tax_minor' => $totals->taxMinor, 'gross_minor' => $totals->grossMinor(), 'groups' => $totals->groups],
             'to_pay_minor' => $preview['rest']['gross_minor'] ?? $totals?->grossMinor(),
@@ -362,7 +362,7 @@ class InvoiceApiController extends Controller
     }
 
     #[ApiOperation(
-        summary: 'Draft an invoice from an approved, current service report version with amounts. "group_by": "package" (default) or "role"; one line per group and rate, each rounded once, to the amount total of the report. The time of the report is held by the draft; a version goes into one invoice only.',
+        summary: 'Draft an invoice from an approved, current service report version with amounts. "group_by": "package" (default) or "role"; one line per group and rate, each rounded once, to the amount total of the report. The time of the report is held by the draft; a version goes into one invoice only. A report with hours of a contract with an agreed price is refused (422 on report_id, with the contract and the way out).',
         scope: 'invoices:write',
         permission: 'invoices.create',
         response: [

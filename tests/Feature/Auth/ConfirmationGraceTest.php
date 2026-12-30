@@ -485,10 +485,13 @@ it('lets no page change a setting of the company without the password, only thes
     expect($open)->toBe([
         // Takes a link back, nothing more is shared.
         'admin.external_sharing.revoke', 'admin.external_sharing.revoke_all',
+        // Whoever may see the figures goes on with what somebody who left has built (S-2049, S-1924).
+        ...(is_dir(base_path('ee/modules')) ? ['controlling.dashboards.remove_left', 'controlling.dashboards.take_over', 'controlling.schedules.take_over'] : []),
         'dashboard.steps.skip', 'dashboard.steps.undo',
         // Only shows how an invoice would look.
         'invoices.live_sample',
-        'projects.categories.update', 'projects.fields.update',
+        // The rules for the light of projects change no figure (S-1921).
+        'projects.categories.update', 'projects.fields.update', 'projects.health_rules.update',
         'setup.samples.destroy', 'setup.samples.store',
     ]);
 });
@@ -502,12 +505,13 @@ it('lets apps use only these routes of the administration and of data protection
         'api.v1.audit.export', 'api.v1.audit.index', 'api.v1.audit.verify',
         // Look and languages (S-1870) and the system check (S-1871): their pages ask no confirmation.
         'api.v1.brand.edit', 'api.v1.brand.icon.destroy', 'api.v1.brand.icon.store', 'api.v1.brand.logo.destroy', 'api.v1.brand.logo.store', 'api.v1.brand.update',
+        ...(is_dir(base_path('ee/modules')) ? ['api.v1.controlling.dashboards.left', 'api.v1.controlling.dashboards.remove_left', 'api.v1.controlling.dashboards.take_over', 'api.v1.controlling.schedules.take_over'] : []),
         'api.v1.doctor.index', 'api.v1.doctor.mail', 'api.v1.doctor.store',
         'api.v1.external_sharing.index', 'api.v1.external_sharing.revoke', 'api.v1.external_sharing.revoke_all',
         'api.v1.getting_started.skip', 'api.v1.getting_started.undo',
         'api.v1.languages.export', 'api.v1.languages.import', 'api.v1.languages.index', 'api.v1.languages.store', 'api.v1.languages.update',
         // The list of service categories (S-1829): the page asks no confirmation either.
-        'api.v1.projects.categories.update', 'api.v1.projects.fields.update',
+        'api.v1.projects.categories.update', 'api.v1.projects.fields.update', 'api.v1.projects.health_rules.update',
         // Removes only what the program made itself and nothing of the company hangs on (S-1798); the page asks no confirmation either.
         'api.v1.samples.destroy', 'api.v1.samples.show', 'api.v1.samples.store', 'api.v1.settings.show',
         'api.v1.strings.destroy', 'api.v1.strings.index', 'api.v1.strings.update',

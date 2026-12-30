@@ -5,10 +5,13 @@
  * Proprietary. Not part of the Community Edition.
  */
 
+use App\Api\ApiTokens;
 use App\Branding\Brand;
 use App\Modules\TenantModules;
 use Illuminate\Support\Facades\Notification;
 use Modules\ServiceDesk\Domain\InboundMail;
+use Modules\ServiceDesk\Domain\MailStops;
+use Modules\ServiceDesk\Domain\PortalAccount;
 use Modules\ServiceDesk\Domain\ServiceClock;
 use Modules\ServiceDesk\Domain\ServiceMail;
 use Modules\ServiceDesk\Domain\ServiceMailbox;
@@ -63,6 +66,49 @@ it('lets staff and contacts read after the license has ended, and says why nothi
     expect($request->refresh()->public_status)->toBe('solved')->and(ServiceMail::query()->count())->toBe($sent);
     ($this->license)(true);
     $this->actingAs($this->lena)->get("/portal/requests/{$request->number}")->assertInertia(fn ($page) => $page->where('closed', false)->where('request.can.again', true));
+});
+
+it('takes access and texts back without a license, and gives no more (F-2)', function () {
+    $request = deskAsk($this->lena);
+    deskReply($this->amra, $request, 'Sent by mistake')->assertSessionHasNoErrors();
+    $tie = PortalAccount::query()->sole();
+    $tie->update(['sees_all' => true]);
+    $mia = deskContact($this->demo, 'Mia');
+    $mail = ServiceMail::query()->firstOrFail();
+    $account = "/service-desk/customers/{$this->demo}/accounts/{$tie->id}";
+    ($this->license)(false);
+
+    $this->actingAs($this->amra)->get("/crm/companies/{$this->demo}")->assertInertia(fn ($page) => $page->where('panel.may', ['invite' => false, 'close' => true, 'place' => false]));
+    $this->get("/service-desk/requests/{$request->id}")->assertInertia(fn ($page) => $page->where('request.may.remove', true)->where('request.may.reply', false));
+    $this->post("/service-desk/customers/{$this->demo}/contacts/{$mia->id}")->assertForbidden();
+    $this->patch($account, ['sees_all' => false])->assertSessionHasNoErrors()->assertRedirect();
+    $this->patch($account, ['sees_all' => true])->assertForbidden();
+    expect($tie->refresh()->sees_all)->toBeFalse();
+
+    $text = ServiceMessage::query()->where('side', 'staff')->sole();
+    $this->delete("/service-desk/requests/{$request->id}/messages/{$text->id}")->assertSessionHasNoErrors()->assertRedirect();
+    expect($text->refresh()->body)->toBeNull();
+    $this->post("/service-desk/requests/{$request->id}/messages", ['body' => 'Text'])->assertForbidden();
+    $this->flushSession()->post("/service-desk/mails/{$mail->id}/".MailStops::key($mail), ['what' => 'all'])->assertRedirect();
+    expect(MailStops::silent('lena@example.com', $request->id))->toBeTrue();
+
+    // The same by the API.
+    app()->forgetScopedInstances();
+    $tie->update(['sees_all' => true]);
+    $secret = app(ApiTokens::class)->create($this->amra, 'Script', ['servicedesk:write'], 30)['secret'];
+    auth()->forgetGuards();
+    $with = ['Authorization' => "Bearer {$secret}"];
+    $this->patchJson("/api/v1{$account}", ['sees_all' => false], $with)->assertOk();
+    $this->patchJson("/api/v1{$account}", ['sees_all' => true], $with)->assertForbidden();
+    $this->deleteJson("/api/v1/service-desk/requests/{$request->id}/messages/{$text->id}", [], $with)->assertOk();
+    $this->postJson("/api/v1/service-desk/requests/{$request->id}/messages", ['body' => 'Text'], $with)->assertForbidden();
+    auth()->forgetGuards();
+
+    $this->actingAs($this->amra)->delete($account, ['contact_id' => $mia->id])->assertForbidden();
+    $this->delete($account)->assertSessionHasNoErrors()->assertRedirect();
+    expect($tie->refresh()->closed_at)->not->toBeNull();
+    app()->forgetScopedInstances();
+    $this->flushSession()->actingAs($this->lena)->get("/portal/requests/{$request->number}")->assertNotFound();
 });
 
 it('leaves mails in the mailbox while the license has ended, and reads them later with the time they arrived', function () {

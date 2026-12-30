@@ -27,6 +27,7 @@ use Illuminate\Validation\ValidationException;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Work\Contracts\Releases;
 use Modules\Work\Contracts\TaskGone;
+use Modules\Work\Contracts\WayApprovals;
 use Modules\Workflow\Contracts\Workflow;
 use Modules\Workflow\Contracts\Workflows;
 
@@ -34,6 +35,8 @@ use Modules\Workflow\Contracts\Workflows;
  * Tasks (PRD-TASK-01, PRD-TASK-05): what happens to them, with every change
  * in their history and a word to the people it concerns. The caller checks
  * the permissions; the workflow decides on every move.
+ *
+ * @phpstan-import-type Transition from Workflow
  *
  * @phpstan-type Values array{title?: string, description?: string|null, issue_type_id?: string, parent_id?: string|null, priority?: string, assignee_id?: string|null, reporter_id?: string, work_package_id?: string|null, sprint_id?: string|null, release_id?: string|null, points?: string|null, size?: string|null, estimate_minutes?: int|null, start_date?: string|null, due_date?: string|null}
  */
@@ -221,24 +224,56 @@ final class Issues
      */
     public function move(string $id, string $how, bool $byStatus, ?string $comment, User $actor): Issue
     {
+        return $this->take($id, $how, $byStatus, $comment, $actor, null);
+    }
+
+    /**
+     * Asks for the approval a way needs (S-1915). Everything else it needs has to be there; a comment is written now, by
+     * who asks.
+     */
+    public function askApproval(string $id, string $key, ?string $comment, User $actor): void
+    {
+        $issue = Issue::query()->findOrFail($id);
+        $workflow = $this->workflows->find($issue->workflow_id) ?? throw new \LogicException('A task has a workflow.');
+        $way = array_find($workflow->available($issue->status, $this->person($issue, $actor, $this->lastSteps([$issue->id]))), fn (array $t): bool => $t['key'] === $key);
+        if ($way === null || ! in_array(Workflow::APPROVAL, $way['require'], true)) {
+            throw ValidationException::withMessages(['transition' => __('work:errors.no_way')]);
+        }
+        $this->needs($way, [...$this->present($issue, $comment), Workflow::APPROVAL => true]);
+        app(WayApprovals::class)->ask(['task' => $issue->id, 'project' => $issue->project_id, 'workflow' => $workflow->id, 'key' => $way['key'], 'name' => $way['name'], 'from' => $issue->status, 'to' => $way['to']], $actor);
+        if ($comment !== null && in_array('comment', $way['require'], true)) {
+            $this->comment($issue, $comment, $actor);
+        }
+    }
+
+    /**
+     * The way that was asked for, after the yes: only in the workflow and from where the task stood then, and to where
+     * the way led.
+     */
+    public function approved(string $id, string $workflow, string $key, string $from, string $to, User $actor): Issue
+    {
+        return $this->take($id, $key, false, null, $actor, ['workflow' => $workflow, 'from' => $from, 'to' => $to]);
+    }
+
+    /** @param array{workflow: string, from: string, to: string}|null $approved */
+    private function take(string $id, string $how, bool $byStatus, ?string $comment, User $actor, ?array $approved): Issue
+    {
         $assigned = null;
-        [$issue, $status, $tell] = DB::transaction(function () use ($id, $how, $byStatus, $comment, $actor, &$assigned): array {
+        [$issue, $status, $tell] = DB::transaction(function () use ($id, $how, $byStatus, $comment, $actor, $approved, &$assigned): array {
             $issue = $this->locked($id);
             $workflow = $this->workflows->find($issue->workflow_id) ?? throw new \LogicException('A task has a workflow.');
             $person = $this->person($issue, $actor, $this->lastSteps([$issue->id]));
-            $way = array_find($workflow->available($issue->status, $person), fn (array $t): bool => $t[$byStatus ? 'to' : 'key'] === $how);
+            $way = $approved !== null ? $this->way($workflow, $issue, $how, $approved)
+                : array_find($workflow->available($issue->status, $person), fn (array $t): bool => $t[$byStatus ? 'to' : 'key'] === $how);
             if ($way === null) {
                 $other = array_any($workflow->available($issue->status, [...$person, 'before' => false]), fn (array $t): bool => $t[$byStatus ? 'to' : 'key'] === $how);
                 throw ValidationException::withMessages(['transition' => __($other ? 'work:errors.other_person' : 'work:errors.no_way')]);
             }
-            $missing = Workflow::missing($way, $this->present($issue, $comment));
-            if ($missing !== []) {
-                throw ValidationException::withMessages(['transition' => __('work:errors.missing', ['what' => implode(', ', array_map(fn (string $m): string => str_starts_with($m, 'field:') ? ($this->fields->find(substr($m, 6))->name ?? '') : (string) __("work:need.{$m}"), $missing))])]);
-            }
+            $this->needs($way, [...$this->present($issue, $comment), ...($approved === null ? [] : [Workflow::APPROVAL => true, 'comment' => true])]);
             $status = $workflow->status($way['to']) ?? throw new \LogicException('A transition leads to a status.');
             $assignee = match ($way['assign']) {
-                // An account that only writes for others is nobody to give a task to.
-                'actor' => $actor->user_type === UserType::Service ? $issue->assignee_id : $actor->id,
+                // An account that only writes for others is nobody to give a task to, nor is who approved it from outside of the project.
+                'actor' => $actor->user_type === UserType::Service || ($approved !== null && ! isset($this->access->people($issue->project_id)[$actor->id])) ? $issue->assignee_id : $actor->id,
                 'reporter' => User::query()->whereKey($issue->reporter_id)->where('user_type', UserType::Service)->exists() ? $issue->assignee_id : $issue->reporter_id,
                 'none' => null,
                 default => $issue->assignee_id,
@@ -542,6 +577,31 @@ final class Issues
     }
 
     /**
+     * @param  array{workflow: string, from: string, to: string}  $approved
+     * @return Transition
+     */
+    private function way(Workflow $workflow, Issue $issue, string $key, array $approved): array
+    {
+        return ($workflow->id !== $approved['workflow'] || $issue->status !== $approved['from'] ? null : array_find($workflow->from($issue->status), fn (array $t): bool => $t['key'] === $key && $t['to'] === $approved['to'] && in_array(Workflow::APPROVAL, $t['require'], true)))
+            ?? throw ValidationException::withMessages(['transition' => __('work:errors.approval_late')]);
+    }
+
+    /**
+     * @param  Transition  $way
+     * @param  array<string, bool>  $present
+     */
+    private function needs(array $way, array $present): void
+    {
+        $missing = Workflow::missing($way, $present);
+        if (in_array(Workflow::APPROVAL, $missing, true)) {
+            throw ValidationException::withMessages(['transition' => __(app(WayApprovals::class)->offered() ? 'work:errors.needs_approval' : 'work:errors.approval_off')]);
+        }
+        if ($missing !== []) {
+            throw ValidationException::withMessages(['transition' => __('work:errors.missing', ['what' => implode(', ', array_map(fn (string $m): string => str_starts_with($m, 'field:') ? ($this->fields->find(substr($m, 6))->name ?? '') : (string) __("work:need.{$m}"), $missing))])]);
+        }
+    }
+
+    /**
      * What a task has of the things a transition may ask for.
      *
      * @return array<string, bool>
@@ -694,8 +754,9 @@ final class Issues
             return;
         }
         $status = $workflow->status($issue->status) ?? IssuesOnWorkflows::like($workflow, $issue->status_category);
-        // Where a second person has to look, a task from a workflow without that check starts anew.
-        if ($workflow->checked($status['key']) && $this->workflows->find($issue->workflow_id)?->checked($issue->status) !== true) {
+        // Where a second person has to look, a task from a workflow without that check starts anew. Behind an approval it
+        // always does: those who approve here never saw it (S-1915).
+        if ($workflow->approved($status['key']) || ($workflow->checked($status['key']) && $this->workflows->find($issue->workflow_id)?->checked($issue->status) !== true)) {
             $status = $workflow->initial();
         }
         $issue->fill(['workflow_id' => $workflow->id, 'status' => $status['key'], 'status_category' => $status['category'], 'resolved_at' => $status['category'] === 'done' ? ($issue->resolved_at ?? now()) : null]);

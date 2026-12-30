@@ -11,6 +11,7 @@ use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
 use Modules\Projects\Http\CategoryController;
 use Modules\Projects\Http\ContractController;
+use Modules\Projects\Http\HealthRuleController;
 use Modules\Projects\Http\HistoryApiController;
 use Modules\Projects\Http\HistoryController;
 use Modules\Projects\Http\KickoffController;
@@ -56,6 +57,18 @@ Route::middleware(['web', 'auth', 'verified', 'module:projects'])->prefix('proje
     Route::controller(CategoryController::class)->middleware('permission:core.settings.manage')->prefix('categories')->name('categories.')->group(function () {
         Route::get('/', 'edit')->name('edit');
         Route::put('/', 'update')->middleware('throttle:30,1')->name('update');
+    });
+
+    // When a project is amber or red (S-1921).
+    Route::controller(HealthRuleController::class)->name('health_rules.')->group(function () {
+        Route::middleware('permission:core.settings.manage')->group(function () {
+            Route::get('health-rules', 'edit')->name('edit');
+            Route::put('health-rules', 'update')->middleware('throttle:30,1')->name('update');
+        });
+        Route::middleware('permission:projects.manage,project')->whereUlid('project')->name('project.')->group(function () {
+            Route::get('{project}/health-rules', 'editProject')->name('edit');
+            Route::put('{project}/health-rules', 'updateProject')->middleware('throttle:30,1')->name('update');
+        });
     });
 
     // Rounding of the time of a client (S-1836).
@@ -140,6 +153,16 @@ Route::prefix('api/v1/projects/rounding')->name('api.v1.projects.rounding.')
         Route::put('{company}', 'apiSetClient')->middleware(['permission:projects.contracts.manage', 'scope:projects:write', 'throttle:60,1'])->name('client.update');
     });
 
+Route::prefix('api/v1/projects')->name('api.v1.projects.health_rules.')
+    ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:projects'])
+    ->controller(HealthRuleController::class)->whereUlid('project')
+    ->group(function () {
+        Route::get('health-rules', 'apiShow')->middleware(['permission:core.settings.manage', 'scope:projects:read'])->name('show');
+        Route::put('health-rules', 'apiUpdate')->middleware(['permission:core.settings.manage', 'scope:core:admin', 'throttle:30,1'])->name('update');
+        Route::get('{project}/health-rules', 'apiShowProject')->middleware(['permission:projects.manage,project', 'scope:projects:read'])->name('project.show');
+        Route::put('{project}/health-rules', 'apiUpdateProject')->middleware(['permission:projects.manage,project', 'scope:projects:write', 'throttle:60,1'])->name('project.update');
+    });
+
 Route::prefix('api/v1/projects/categories')->name('api.v1.projects.categories.')
     ->middleware(['api', 'throttle:api-ip', 'auth:sanctum', 'access:self', GuardApiRequest::class, SetLocale::class, 'throttle:api', 'module:projects'])
     ->controller(CategoryController::class)
@@ -168,6 +191,7 @@ Route::prefix('api/v1/projects')->name('api.v1.projects.')
             Route::put('{package}', 'apiUpdate')->name('update');
         });
         Route::get('{project}/figures', 'figures')->whereUlid('project')->middleware('permission:projects.view,project')->name('figures');
+        Route::get('{project}/figures/explained', 'explained')->whereUlid('project')->middleware('permission:projects.view,project')->name('figures.explained');
         Route::put('{project}/work-packages/{package}/fields', [ProjectFieldController::class, 'apiPackage'])->whereUlid(['project', 'package'])->middleware(['scope:projects:write', 'permission:projects.wbs.manage,project'])->name('work_packages.fields');
         Route::post('{project}/contracts', [ContractController::class, 'apiStore'])->whereUlid('project')->middleware(['scope:projects:write', 'permission:projects.contracts.manage,project'])->name('contracts.store');
         Route::put('{project}/contracts/{contract}', [ContractController::class, 'apiUpdate'])->whereUlid(['project', 'contract'])->middleware(['scope:projects:write', 'permission:projects.contracts.manage,project'])->name('contracts.update');

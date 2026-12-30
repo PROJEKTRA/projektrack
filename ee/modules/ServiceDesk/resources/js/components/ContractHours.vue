@@ -3,6 +3,7 @@
     Proprietary. Not part of the Community Edition.
 -->
 <script setup lang="ts">
+import { formatDay } from '@/i18n/formats';
 import { formatHours } from '@/lib/hours';
 import type { ContractUse } from '../types';
 
@@ -16,7 +17,17 @@ defineProps<{ hours: ContractUse }>();
         :aria-label="$t('servicedesk:contract_hours.title')"
         data-test="contract-hours"
     >
-        <template v-if="hours.periods">
+        <p v-if="hours.not_running">
+            {{
+                $t(`projects:quota.${hours.not_running.why}`, {
+                    contract: hours.contract,
+                    day: hours.not_running.on
+                        ? formatDay(hours.not_running.on)
+                        : '',
+                })
+            }}
+        </p>
+        <template v-else-if="hours.periods">
             <h2 class="font-medium">
                 {{
                     $t('servicedesk:contract_hours.of', {
@@ -47,6 +58,9 @@ defineProps<{ hours: ContractUse }>();
                 <strong v-if="p.left_minutes <= 0">{{
                     $t('servicedesk:contract_hours.used_up')
                 }}</strong>
+                <span v-if="p.part" class="block text-muted-foreground">{{
+                    $t('projects:quota.part')
+                }}</span>
             </p>
             <p class="text-muted-foreground">
                 {{ $t('servicedesk:contract_hours.hint') }}

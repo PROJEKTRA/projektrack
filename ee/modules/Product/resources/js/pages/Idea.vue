@@ -18,6 +18,7 @@ import AskedBy from '../components/AskedBy.vue';
 import ChangeList from '../components/ChangeList.vue';
 import DecideDialog from '../components/DecideDialog.vue';
 import IdeaDialog from '../components/IdeaDialog.vue';
+import OutsidePart from '../components/OutsidePart.vue';
 import ProductHead from '../components/ProductHead.vue';
 import StateBadge from '../components/StateBadge.vue';
 import TaskPicker from '../components/TaskPicker.vue';
@@ -33,6 +34,8 @@ const props = defineProps<{
         company_id: string;
         company: string;
         contact: string | null;
+        /** Voted in the portal and did not ask. */
+        voted: boolean;
     }[];
     files: { id: string; name: string; size: number; own: boolean }[];
     history: Change[];
@@ -57,6 +60,7 @@ const props = defineProps<{
         types: { id: string; name: string; level: number }[];
     }[];
     customers: Named[];
+    customerPortal: { there: boolean };
     /** Published notes of the latest releases, to answer with. */
     notes: { release: string; texts: Record<string, string> }[];
     /** Only for who decides. */
@@ -175,7 +179,10 @@ function remove(url: string, ask: string): void {
                         <StateBadge kind="idea" :state="idea.state" />
                     </div>
                     <p class="text-sm text-muted-foreground">
-                        <bdi>{{ idea.author }}</bdi>,
+                        <bdi>{{ idea.author }}</bdi><template
+                            v-if="idea.company"
+                            >, <bdi>{{ idea.company }}</bdi></template
+                        >,
                         <bdi>{{ formatDateTime(idea.at) }}</bdi>
                     </p>
                 </div>
@@ -211,6 +218,13 @@ function remove(url: string, ask: string): void {
 
         <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <div class="min-w-0 space-y-6">
+                <p
+                    v-if="idea.from_customer"
+                    class="max-w-3xl rounded-lg border bg-muted/40 p-3 text-sm"
+                    data-test="from-portal"
+                >
+                    {{ $t('product:idea.from_portal') }}
+                </p>
                 <p
                     v-if="idea.description"
                     class="max-w-3xl whitespace-pre-line"
@@ -368,6 +382,12 @@ function remove(url: string, ask: string): void {
                         >
                     </div>
                 </template>
+                <OutsidePart
+                    v-if="may.manage && (idea.outside || customerPortal.there)"
+                    :product-id="product.id"
+                    :idea="idea"
+                    :active="active"
+                />
                 <h3 class="font-medium">{{ $t('product:idea.asked') }}</h3>
                 <p data-test="asked-count">
                     {{ $t('product:idea.asked_by', { n: idea.customers }) }}
@@ -382,10 +402,14 @@ function remove(url: string, ask: string): void {
                             ><bdi>{{ a.company }}</bdi
                             ><template v-if="a.contact"
                                 >, <bdi>{{ a.contact }}</bdi></template
+                            ><span
+                                v-if="a.voted"
+                                class="block text-muted-foreground"
+                                >{{ $t('product:idea.voted_portal') }}</span
                             ></span
                         >
                         <Button
-                            v-if="active && may.submit"
+                            v-if="active && may.submit && !a.voted"
                             size="sm"
                             variant="ghost"
                             :aria-label="`${$t('product:delete')}: ${a.company}`"

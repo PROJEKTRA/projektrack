@@ -466,6 +466,8 @@ it('knows every table that names a person (S-1765)', function () {
     $follows = ['absence_approvers', 'absence_days', 'captured_times', 'data_reset_grants', 'issue_events', 'issue_watchers', 'oauth_grants', 'work_filter_tiles', 'saved_view_tiles', 'automation_runs', 'work_packages',
         // Who did a step of a request; the message itself is exported.
         'service_events',
+        // Who stood in for whom follows from the absence; who works in a queue is nothing but the id.
+        'service_covers', 'service_queue_people',
         // Who did a step of an order; the audit log of the person has it.
         'license_order_events',
         // Accounts that rules run as: nobody is behind them (S-2006).

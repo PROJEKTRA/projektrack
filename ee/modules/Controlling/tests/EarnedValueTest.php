@@ -9,6 +9,7 @@ use App\Authorization\RoleManager;
 use App\Licensing\InstanceId;
 use App\Licensing\InstanceLicense;
 use App\Models\ProjectRole;
+use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
@@ -19,6 +20,7 @@ use Illuminate\Testing\TestResponse;
 use Modules\Absences\Domain\CompanyDay;
 use Modules\Crm\Domain\Company;
 use Modules\Expenses\Domain\Expense;
+use Modules\Projects\Domain\HealthRules;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkPackage;
@@ -208,4 +210,35 @@ it('keeps the percent of a package that is closed below 100', function () {
     $this->site->time($package, '2027-03-02', 60);
     $package->update(['status' => 'closed']);
     expect(evAsk()->json('cost'))->toMatchArray(['planned_value_minor' => 10_000, 'earned_minor' => 8_000, 'actual_minor' => 4_000, 'at_completion_minor' => 5_000]);
+});
+
+it('turns the light of a project by its cost at completion, only while the module is on (S-1921)', function () {
+    evBuild();
+    $amra = WebsiteExample::person('admin', 'Amra');
+    app(RoleManager::class)->grant(Role::query()->where('key', 'admin')->firstOrFail(), ['rates.view_cost']);
+    $light = function (): array {
+        WebsiteExample::fresh();
+
+        return app(HealthRules::class)->lights([$this->site->project], [], $this->site->lejla)[$this->site->project->id];
+    };
+    // 7,928.89 instead of 6,400.00: 23.9 percent above the plan.
+    app(HealthRules::class)->save(null, [['rule' => 'completion', 'mode' => 'on', 'amber' => 23, 'red' => 24]], $amra);
+    expect($light())->toBe(['health' => 'amber', 'reasons' => [['rule' => 'completion', 'percent' => 24, 'limit' => 23, 'side' => 'above']], 'unknown' => []]);
+    // 3,000.00 on a work package without a planned cost are beside the plan, so they do not count here.
+    $beside = $this->site->package('Beside');
+    foreach (range(1, 5) as $day) {
+        $this->site->time($beside, "2027-03-0{$day}", 900);
+    }
+    expect($light()['reasons'])->toBe([['rule' => 'completion', 'percent' => 24, 'limit' => 23, 'side' => 'above']]);
+    // Who may see cost, but not the earned value, reads no reason; a token needs its scope too.
+    $lena = WebsiteExample::person('employee', 'Lena');
+    app(RoleManager::class)->grant(Role::query()->where('key', 'employee')->firstOrFail(), ['projects.view', 'projects.budget.view', 'rates.view_cost']);
+    WebsiteExample::fresh();
+    expect(app(HealthRules::class)->lights([$this->site->project], [], $lena->refresh())[$this->site->project->id]['reasons'])->toBe([['rule' => null]]);
+    WebsiteExample::api($this->site->lejla, ['projects:read', 'rates:read']);
+    expect($this->getJson("/api/v1/projects/{$this->site->project->id}")->assertOk()->json('health_reasons'))->toBe([['rule' => null]]);
+    WebsiteExample::api($this->site->lejla, ['projects:read', 'rates:read', 'controlling:read']);
+    expect($this->getJson("/api/v1/projects/{$this->site->project->id}")->assertOk()->json('health_reasons.0.rule'))->toBe('completion');
+    app(TenantModules::class)->disable('controlling');
+    expect($light()['health'])->toBe('green');
 });

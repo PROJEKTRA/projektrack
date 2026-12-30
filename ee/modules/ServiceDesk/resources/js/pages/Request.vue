@@ -23,6 +23,7 @@ import CustomerPart from '../components/CustomerPart.vue';
 import PlaceFields from '../components/PlaceFields.vue';
 import type { PlaceProject } from '../components/PlaceFields.vue';
 import QueueNav from '../components/QueueNav.vue';
+import SortBox from '../components/SortBox.vue';
 import type { QueuePlace, RequestDetails } from '../types';
 
 const props = defineProps<{
@@ -124,6 +125,15 @@ const step = (e: RequestDetails['history'][number]): string => {
                 ? t('servicedesk:auto.to_queue', { name: e.data.queue })
                 : String(e.data.who ?? ''),
         for: String(e.data.for ?? ''),
+        what: [
+            e.data.kind,
+            e.data.queue,
+            typeof e.data.priority === 'string'
+                ? t(`work:priority.${e.data.priority}`)
+                : null,
+        ]
+            .filter((part) => typeof part === 'string')
+            .join(', '),
         rule: String(e.data.rule ?? ''),
         score: Number(e.data.score ?? 0),
         way:
@@ -273,6 +283,11 @@ const step = (e: RequestDetails['history'][number]): string => {
             </div>
             <InputError :message="refused" />
         </section>
+        <SortBox
+            :id="request.id"
+            :sorting="request.sorting"
+            :may="request.may.sort"
+        />
         <ClockPart v-if="request.clocks" :clocks="request.clocks" />
         <ContractHours v-if="request.hours" :hours="request.hours" />
         <form

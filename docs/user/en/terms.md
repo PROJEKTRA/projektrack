@@ -9,12 +9,13 @@ Every job goes the same way. You do not always need all of it: take what fits yo
 
 1. Win work: prospect, customer, contact, quote, order confirmation.
 2. Agree: contract, hourly rate, budget.
-3. Do the work: project, work package, task, product.
-4. Help a customer: request.
+3. Do the work: project, work package, task, product, initiative.
+4. Help a customer: request, targets.
 5. Record: timesheet, expense, absence.
 6. Prove: service report, customer sign-off, delivery note.
 7. Get paid: down payment, invoice, cancellation, credit note, reminder.
 8. Pay others: incoming invoice, supplier.
+9. See how it went: revenue, contribution margin, earned value.
 
 **Example:** Demo d.o.o. builds computer networks. Uzorak d.o.o. from Zenica wants a network for its new office. Amra sends a quote, the customer accepts it, and she makes a project with a contract from it. Emir does the work and books 20 hours. Amra approves them and makes the service report, then the invoice for 1,872.00 KM. Uzorak d.o.o. pays it. We follow this job through the whole guide. The companies and people are invented.
 
@@ -174,12 +175,25 @@ Every job goes the same way. You do not always need all of it: take what fits yo
 
 **Example:** The network for Uzorak d.o.o. is a project. An app of its own that Demo d.o.o. develops would be a product.
 
+<!-- help: #initiative Product::Initiatives Product::Initiative Product::Goals Product::Releases Product::Release -->
+## What are initiatives?
+
+**What it is:** An initiative is a large plan for a product, with work from several projects. It is part of the Business edition.
+
+**When you use it:** When several teams work on the same plan for months. Open the product, then **Initiatives**.
+
+**What is the difference:** A goal says what the product is to reach, an initiative what you do for it, and a release what goes out together and on which day.
+
+**What comes next:** Choose the goal it serves and add epics and tasks.
+
+**Example:** The app of Demo d.o.o. has the goal "Fewer calls". The initiative is "Order without a call", and its first part goes out with release 1.4.
+
 <!-- help: #request ServiceDesk::Requests ServiceDesk::Request ServiceDesk::Enter -->
 ## What is a request?
 
-**What it is:** A request is what a customer wants from you: a question, a fault or a wish. It is part of the Business edition.
+**What it is:** A request is what a customer wants from you: a question, a fault or something they need. It is part of the Business edition.
 
-**When you use it:** When a customer waits for an answer. They send it through the portal, or you enter it under **New request** while on the phone.
+**When you use it:** When a customer waits for an answer. They send it through the portal, or you enter it under **New request** on the phone.
 
 **What is the difference:** A request comes from a customer and waits for your answer; a task is something you give yourself or a colleague.
 
@@ -199,6 +213,19 @@ Every job goes the same way. You do not always need all of it: take what fits yo
 **What comes next:** Read the low ratings first and call the customer.
 
 **Example:** Lena gives the request about the computer without a network 4 of 5 and writes "Fast".
+
+<!-- help: #target ServiceDesk::Targets -->
+## What are targets?
+
+**What it is:** A target says within what time you answer a request and solve it. It is part of the Business edition.
+
+**When you use it:** When you promise customers quick help. Under **Service times** set targets for all customers, one customer or one contract.
+
+**What is the difference:** A target counts from the arrival of a request; a due date is a day you set for a task.
+
+**What comes next:** Set the hours of service first, because time counts only inside them.
+
+**Example:** Demo d.o.o. works from Monday to Friday, 8:00 to 16:00, and answers within an hour. Lena writes on Friday at 15:30. Emir has until Monday at 8:30.
 
 <!-- help: #time Timesheets::Week Timesheets::Day -->
 ## What is the timesheet?
@@ -291,6 +318,19 @@ Every job goes the same way. You do not always need all of it: take what fits yo
 
 **Example:** Lena opens the link, sees 20 hours and approves the report with her name.
 
+<!-- help: #approval AutomationPro::Approvals AutomationPro::Approval -->
+## What are approvals?
+
+**What it is:** With an approval a rule or a step of a workflow waits until somebody says yes or no. It is part of the Business edition.
+
+**When you use it:** When something should not go out or go on without a second look. The question stands under **Approvals**. Hours are approved under **Approve time**.
+
+**What is the difference:** An approval lets the next step in the program go on; with customer sign-off the customer confirms a service report.
+
+**What comes next:** Read what will happen after a yes, then approve, or refuse with a reason.
+
+**Example:** A rule prepares an e-mail to Lena. It goes out only after Amra has said yes.
+
 <!-- help: #delivery Quotes::Quote -->
 ## What is a delivery note?
 
@@ -309,24 +349,24 @@ Every job goes the same way. You do not always need all of it: take what fits yo
 
 **What it is:** With a down payment invoice you ask for a part of the money before the work is done.
 
-**When you use it:** If you must buy material first. For now only for companies in Bosnia and Herzegovina that are not registered for VAT.
+**When you use it:** If you must buy material first or want to be sure. For now only for companies in Bosnia and Herzegovina that are not registered for VAT.
 
 **What is the difference:** A down payment invoice asks for money before the work, an ordinary invoice for what was done.
 
 **What comes next:** When the down payment is paid, record the payment and take it off the final invoice.
 
-**Example:** Demo d.o.o. is registered for VAT, so the program does not offer this yet. If the customer pays in advance, Amra asks the accountant first.
+**Example:** Demo d.o.o. is registered for VAT, so the program does not offer this yet. If the customer pays early, Amra asks the accountant.
 
 <!-- help: #invoice Invoices::Invoices Invoices::Invoice -->
 ## What is an invoice?
 
 **What it is:** With an invoice you ask the customer to pay for what you did or delivered. Once issued, it has a number and never changes.
 
-**When you use it:** When the work is done. Make it from an approved service report or an accepted quote: the lines are there already.
+**When you use it:** When the work is done. Make it from an approved service report or an accepted quote.
 
 **What is the difference:** A service report is not an invoice: it proves what was done, and the invoice asks for the money.
 
-**What comes next:** Send it to the customer, and record the payment when the money arrives.
+**What comes next:** Send it to the customer, and record the payment when the money arrives. In Bosnia and Herzegovina also enter the **Fiscal receipt number**.
 
 **Example:** 20 hours at 80.00 KM are 1,600.00 KM. With VAT of 272.00 KM that is 1,872.00 KM. Uzorak d.o.o. pays 1,872.00 KM, and the invoice is paid.
 
@@ -394,6 +434,45 @@ Every job goes the same way. You do not always need all of it: take what fits yo
 **What comes next:** You keep its bills as incoming invoices.
 
 **Example:** Proba d.o.o. sells the cables for the network. For Demo d.o.o. it is a supplier.
+
+<!-- help: #revenue Controlling::Revenue Controlling::RevenueForecast -->
+## What is revenue?
+
+**What it is:** Revenue is what you invoiced in a period, without VAT. Credit notes and cancellations are taken off. The page is part of the Business edition.
+
+**When you use it:** When you want to know how a month or a customer went. Open **Revenue**; **Expected revenue** looks at the next months.
+
+**What is the difference:** Revenue is what you invoiced; a payment is money that has arrived. Expected revenue is not invoiced yet and can still change.
+
+**What comes next:** See what is approved and not invoiced yet, and make the invoices for it.
+
+**Example:** The invoice to Uzorak d.o.o. brings 1,600.00 KM of revenue in the month of its date.
+
+<!-- help: #margin Rates::Margin -->
+## What is the contribution margin?
+
+**What it is:** The contribution margin is what is left of the value of the work once its cost is taken off.
+
+**When you use it:** To see whether a job paid off. Open **Contribution margin**. For a fixed price, see the page of the project.
+
+**What is the difference:** Revenue comes from invoices; the contribution margin compares the value of the work with its cost. It is not the profit: rent, for example, is not in it.
+
+**What comes next:** If the page says "not known", add the rate or the cost that is missing.
+
+**Example:** 20 hours are worth 1,600.00 KM. If an hour costs Demo d.o.o. 45.00 KM, the cost is 900.00 KM and the margin 700.00 KM.
+
+<!-- help: #earned Controlling::EarnedValue -->
+## What is the earned value?
+
+**What it is:** The earned value says how much of the plan is done: the planned cost times percent complete. It is part of the Business edition.
+
+**When you use it:** In a longer project, to see in time whether the work costs more than planned. Open the project, then **Earned value and forecast**.
+
+**What is the difference:** The earned value shows progress against your plan; revenue is what you invoiced.
+
+**What comes next:** Keep percent complete up to date at the work packages.
+
+**Example:** After two days Emir has booked 16 of 20 hours, and three quarters of the network are done. That is worth 15 hours in the plan: one hour less than he needed.
 
 <!-- help: #role admin/Users admin/Roles -->
 ## What is a role in the company?

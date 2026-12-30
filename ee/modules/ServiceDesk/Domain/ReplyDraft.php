@@ -44,8 +44,7 @@ final readonly class ReplyDraft
         // The language a mail to them has.
         $locale = $this->accounts->recipient($request)[1] ?? $this->tenant->current()->default_locale;
         $answer = $this->gateway->ask($user, self::USE, ['texts' => $said], self::TASK."\n\nTo say:\n{$say}", $locale, $this->names($request));
-        // Without control characters (tab and line break stay), direction controls and zero width characters.
-        $text = mb_substr(trim((string) preg_replace('/[^\P{Cc}\t\n]|[\x{202A}-\x{202E}\x{2066}-\x{2069}\x{200B}\x{2060}\x{FEFF}]/u', '', $answer->text)), 0, self::LONGEST);
+        $text = mb_substr(self::clean($answer->text), 0, self::LONGEST);
         if ($text === '') {
             $this->gateway->decided($answer->request, false, $user->id);
 
@@ -53,6 +52,12 @@ final readonly class ReplyDraft
         }
 
         return ['request' => $answer->request, 'text' => $text, 'sent' => $said, 'provider' => (string) $this->gateway->provider(self::USE)];
+    }
+
+    /** Words of AI without control characters (tab and line break stay), direction controls and zero width characters. */
+    public static function clean(string $text): string
+    {
+        return trim((string) preg_replace('/[^\P{Cc}\t\n]|[\x{202A}-\x{202E}\x{2066}-\x{2069}\x{200B}\x{2060}\x{FEFF}]/u', '', $text));
     }
 
     /** What the customer reads of the request as well. */
@@ -73,7 +78,7 @@ final readonly class ReplyDraft
     }
 
     /** @return list<string> how the people of the customer are called, whole and word by word; the gateway hides users and customers itself */
-    private function names(ServiceRequest $request): array
+    public function names(ServiceRequest $request): array
     {
         $names = array_filter([$request->requester_name, $request->contact_id === null ? null : $this->contacts->find($request->contact_id)['name'] ?? null, ...People::names([$request->requester_id]), ...$request->messages()->where('side', 'customer')->whereNotNull('author_name')->pluck('author_name')->unique()->all()], is_string(...));
         $words = array_merge(...array_map(fn (string $name): array => preg_split('/[^\p{L}]+/u', $name) ?: [], array_values($names)));

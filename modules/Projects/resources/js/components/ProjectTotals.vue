@@ -11,12 +11,38 @@ import { formatMoney, formatNumber } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { formatHours } from '@/lib/hours';
 import { againstPlan, costAgainstPlan } from '../figures';
+import type { Explanation } from '../explained';
 import type { Figure } from '../figures';
 import type { ProjectDetails } from '../types';
+import HowCounted from './HowCounted.vue';
+import WhatIsMissing from './WhatIsMissing.vue';
 
 /** Plan and actual of the whole project in one line (S-1917); its work packages and contracts follow on the page. */
-const props = defineProps<{ project: ProjectDetails; canPlan: boolean }>();
-const emit = defineEmits<{ plan: [] }>();
+const props = defineProps<{
+    project: ProjectDetails;
+    explained: Explanation;
+    canPlan: boolean;
+}>();
+/** The window of a work package, or that of a new one. */
+const emit = defineEmits<{ plan: [packageId: string | null] }>();
+
+/** The figure of the list of figures behind each line here (S-2045). */
+const HOW: Record<string, string> = {
+    approved: 'approved_minutes',
+    percent: 'percent_complete',
+    deviation: 'deviation_minutes',
+    plan_left: 'left_minutes',
+    booked_of_budget: 'booked_minutes',
+    cost_total: 'cost',
+    deviation_cost: 'deviation_cost',
+    purchased_in_it: 'purchased',
+    own_expenses_in_it: 'own_expenses_in_cost',
+    own_expenses_beside: 'own_expenses',
+    income: 'income',
+    margin: 'margin',
+    money_left: 'budget_left',
+    money_over: 'budget_left',
+};
 
 const line = computed(() => props.project.totals);
 const money = (minor: number): string =>
@@ -177,7 +203,7 @@ const groups = computed<Figure[][]>(() => {
                 v-if="canPlan"
                 size="sm"
                 variant="outline"
-                @click="emit('plan')"
+                @click="emit('plan', null)"
                 >{{ $t('projects:new_package') }}</Button
             >
             <Button v-if="canBook" as-child size="sm" variant="outline"
@@ -197,6 +223,11 @@ const groups = computed<Figure[][]>(() => {
                 >
                     <dt :class="{ 'text-muted-foreground': !f.alert }">
                         {{ f.label }}
+                        <HowCounted
+                            v-if="HOW[f.key]"
+                            :explained="explained"
+                            :figure="HOW[f.key]"
+                        />
                     </dt>
                     <dd class="font-medium tabular-nums">
                         <bdi>{{ f.value }}</bdi>
@@ -204,5 +235,10 @@ const groups = computed<Figure[][]>(() => {
                 </div>
             </dl>
         </div>
+        <WhatIsMissing
+            :missing="explained.missing"
+            :start="empty || line.approved_minutes === 0"
+            @edit="emit('plan', $event)"
+        />
     </section>
 </template>

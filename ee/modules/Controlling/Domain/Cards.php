@@ -8,6 +8,7 @@
 namespace Modules\Controlling\Domain;
 
 use App\Figures\FigureList;
+use App\Models\ApiToken;
 use App\Models\User;
 use App\Tenancy\TenantContext;
 use App\Users\Departments;
@@ -27,6 +28,7 @@ use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
  * nothing says so.
  *
  * @phpstan-import-type FigureValue from FigureList
+ * @phpstan-import-type TeamRow from TeamUtilization
  *
  * @phpstan-type Card array{id: string, figure: string, form: string, size: string, by: string|null, of: string|null, period: string}
  * @phpstan-type Choice array{figure: string, unit: string, name: string, formula: string, forms: list<string>, by: list<string>, of: list<string>, needs_project: bool, period: bool}
@@ -52,6 +54,10 @@ final readonly class Cards
         $choices = [];
         foreach ($this->figures->for($user) as $figure) {
             $ofProjects = in_array('project', $figure['by'], true);
+            if ($ofProjects && ! self::scope($user, 'projects:read')) {
+                // Such a card names projects and customers, as the list of figures does for this scope only.
+                continue;
+            }
             $byMonth = $figure['period'] && in_array('month', $figure['by'], true);
             // A share cannot be added over projects, and some figures say something of one project only.
             $needsProject = $ofProjects && ($figure['unit'] === 'percent' || ! in_array('customer', $figure['by'], true));
@@ -63,7 +69,7 @@ final readonly class Cards
                 'needs_project' => $needsProject, 'period' => $figure['period'],
             ];
         }
-        if ($this->privacy->step() !== PeoplePrivacy::OWN && $this->teams->may($user)) {
+        if ($this->privacy->step() !== PeoplePrivacy::OWN && $this->teams->may($user) && self::scope($user, 'timesheets:read')) {
             $choices[self::TEAMS] = [
                 'figure' => self::TEAMS, 'unit' => 'percent', 'name' => __('controlling:cards.team_utilization'), 'formula' => __('controlling:cards.team_utilization_formula'),
                 'forms' => self::FORMS, 'by' => ['department'], 'of' => ['department'], 'needs_project' => false, 'period' => false,
@@ -71,6 +77,12 @@ final readonly class Cards
         }
 
         return $choices;
+    }
+
+    /** A session has no scopes; what does not come from the list of figures has to ask for them here. */
+    public static function scope(User $user, string $scope): bool
+    {
+        return ! $user->currentAccessToken() instanceof ApiToken || $user->tokenCan($scope);
     }
 
     /**
@@ -149,13 +161,15 @@ final readonly class Cards
                 $questions[implode('|', [$card['period'], ...$by])][$i] = [$card['figure'], $by, MovingPeriod::days($card['period'], $today)];
             }
         }
-        $found = $this->oneAtATime($user, function () use ($questions, $user): array {
+        $ofTeams = array_any($open, fn (array $one): bool => $one['card']['figure'] === self::TEAMS);
+        [$found, $teams] = $this->oneAtATime($user, function () use ($questions, $user, $ofTeams): array {
             $found = [];
             foreach ($questions as $asked) {
                 $found += $this->ask($asked, $user);
             }
 
-            return $found;
+            // Twelve months of the whole company: once for all cards.
+            return [$found, $ofTeams ? $this->teams->of($user)['rows'] : []];
         });
 
         $shown = [];
@@ -165,12 +179,12 @@ final readonly class Cards
                 continue;
             }
             $tooLarge = $values === false;
-            $rows = $card['figure'] === self::TEAMS ? $this->ofTeams($card, $user) : $this->rows($card, $values ?: []);
+            $rows = $card['figure'] === self::TEAMS ? $this->ofTeams($card, $teams) : $this->rows($card, $values ?: []);
             if ($rows === null) {
                 continue;
             }
             [$from, $to] = $choice['period'] ? MovingPeriod::days($card['period'], $today) : [null, null];
-            $some = $card['form'] === 'table' && $card['by'] !== 'month' ? array_slice($rows, 0, self::ROWS) : $rows;
+            $some = $card['form'] === 'table' && $card['by'] !== 'month' ? self::first($rows) : $rows;
             $shown[] = [
                 'id' => $card['id'], 'figure' => $card['figure'], 'name' => $choice['name'], 'formula' => $choice['formula'], 'unit' => $choice['unit'], 'form' => $card['form'], 'size' => $card['size'],
                 'by' => $card['by'], 'of' => $of, 'from' => $from, 'to' => $to, 'rows' => $some, 'more' => count($rows) - count($some), 'too_large' => $tooLarge,
@@ -178,6 +192,24 @@ final readonly class Cards
         }
 
         return $shown;
+    }
+
+    /**
+     * The first rows of each currency.
+     *
+     * @param  list<Row>  $rows
+     * @return list<Row>
+     */
+    private static function first(array $rows): array
+    {
+        $count = [];
+
+        return array_values(array_filter($rows, function (array $row) use (&$count): bool {
+            $currency = $row['currency'] ?? '';
+            $count[$currency] = ($count[$currency] ?? 0) + 1;
+
+            return $count[$currency] <= self::ROWS;
+        }));
     }
 
     /**
@@ -270,8 +302,8 @@ final readonly class Cards
             ];
         }
         if ($card['form'] === 'table' && $card['by'] !== 'month') {
-            // The largest first, what is not known at the end.
-            usort($rows, fn (array $a, array $b): int => [$b['value'] !== null, $b['value'], $a['name'] ?? ''] <=> [$a['value'] !== null, $a['value'], $b['name'] ?? '']);
+            // The largest first, what is not known at the end; amounts of two currencies cannot be compared, so one after the other.
+            usort($rows, fn (array $a, array $b): int => [$a['currency'] ?? '', $b['value'] !== null, $b['value'], $a['name'] ?? ''] <=> [$b['currency'] ?? '', $a['value'] !== null, $a['value'], $b['name'] ?? '']);
         }
 
         return $rows;
@@ -279,11 +311,11 @@ final readonly class Cards
 
     /**
      * @param  Card  $card
+     * @param  list<TeamRow>  $teams
      * @return list<Row>|null
      */
-    private function ofTeams(array $card, User $user): ?array
+    private function ofTeams(array $card, array $teams): ?array
     {
-        $teams = $this->teams->of($user)['rows'];
         $id = $card['of'] === null ? null : explode(':', $card['of'])[1];
         $chosen = array_values(array_filter($teams, fn (array $row): bool => $id === null || ($row['department']['id'] ?? null) === $id));
         if ($card['form'] !== 'table') {

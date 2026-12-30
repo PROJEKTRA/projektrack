@@ -194,11 +194,14 @@ it('holds the levels: epics above work, sub-tasks below it', function () {
 it('follows the workflow of the type and moves its tasks when that changes', function () {
     $task = workIssue('Build', [], 'story');
     $this->post("/tasks/{$task->id}/move", ['status' => 'doing']);
+    $before = $task->workflow_id;
     $software = app(Workflows::class)->standard('software');
     $admin = workUser('admin', 'Admin');
     $this->actingAs($this->lead)->get('/tasks/types')->assertForbidden();
     $this->actingAs($admin)->put('/tasks/types/'.workType('story'), ['name' => 'Story', 'level' => 0, 'workflow_id' => $software->id, 'active' => true])->assertSessionHasNoErrors();
-    expect($task->refresh()->only(['workflow_id', 'status']))->toBe(['workflow_id' => $software->id, 'status' => 'doing']);
+    expect($task->refresh()->only(['workflow_id', 'status']))->toBe(['workflow_id' => $software->id, 'status' => 'doing'])
+        // The log names both: with another workflow tasks can get past an approval (A7).
+        ->and(AuditEntry::query()->where('action', 'work.type_saved')->sole()->contextData())->toMatchArray(['workflow' => $software->id, 'workflow_before' => $before]);
 
     // Only the ways of the workflow, and only with what they ask for.
     $this->actingAs($this->member)->post("/tasks/{$task->id}/move", ['status' => 'done'])->assertSessionHasErrors('transition');

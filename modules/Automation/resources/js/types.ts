@@ -126,6 +126,8 @@ export type Rule = {
     hidden: boolean;
     /** What was saved before and cannot be taken any more: the message by its place. */
     wrong: Record<string, string>;
+    /** How its steps did, for example how often AI was right. */
+    figures: string[];
     trigger: string;
     on: Values;
     query: string;

@@ -104,7 +104,7 @@ class ShareController extends Controller
         return response()->json($this->shares($this->own->find($dashboard, $user), $user));
     }
 
-    #[ApiOperation(summary: 'Share an own dashboard: only its cards and filters, never a number. What is sent takes the place of what was; nothing in it ends sharing at once.', scope: 'controlling:write', permission: 'controlling.share', request: self::WITH, status: 204, tag: 'controlling', notFound: true, invalid: true)]
+    #[ApiOperation(summary: 'Share an own dashboard: only its cards and filters, never a number. What is sent takes the place of what was; nothing in it ends sharing at once. Sharing needs controlling.share and a license; ending it needs neither.', scope: 'controlling:write', request: self::WITH, status: 204, tag: 'controlling', notFound: true, invalid: true)]
     public function apiUpdate(Request $request, string $dashboard): JsonResponse
     {
         $this->keep($request, $dashboard);

@@ -659,5 +659,11 @@
     "auto.template.start_kickoff": "Celebrar la reunión inicial",
     "auto.template.start_contacts": "Reunir contactos y accesos",
     "auto.template.start_plan": "Acordar el plan y las fechas",
-    "waiting_approval": "Pendiente de aprobación"
+    "waiting_approval": "Pendiente de aprobación",
+    "errors.needs_approval": "Este paso necesita una aprobación. Solicítela en la página de la tarea.",
+    "errors.approval_off": "Este paso necesita una aprobación y las aprobaciones no están activadas. El administrador activa la Automatización avanzada o cambia el flujo de trabajo.",
+    "errors.approval_late": "Aprobado, pero la tarea ha avanzado o su flujo de trabajo ha cambiado desde la solicitud. Se queda donde está.",
+    "toast.approval_asked": "Aprobación solicitada. La tarea avanza sola tras el último sí.",
+    "ask_approval": "Solicitar aprobación: {name}",
+    "ask_approval_hint": "Este paso necesita una aprobación. Tras el último sí la tarea avanza sola."
 }

@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Support\Contains;
 use App\Support\Lists;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -24,8 +25,8 @@ use Modules\Crm\Contracts\ContactDirectory;
  * Ideas of a product, votes for them and who asked (S-1941). The caller checks the permissions, except the one to see
  * customers: whoever has not got it reads how many asked and no name.
  *
- * @phpstan-type Row array{id: string, title: string, description: string|null, state: string, answer: string|null, votes: int, voted: bool, customers: int, author: string, at: string}
- * @phpstan-type Asked array{id: string, company_id: string, company: string, contact: string|null}
+ * @phpstan-type Row array{id: string, title: string, description: string|null, state: string, answer: string|null, votes: int, voted: bool, customers: int, author: string, at: string, from_customer: bool, company: string|null, outside: bool, outside_title: string|null}
+ * @phpstan-type Asked array{id: string, company_id: string, company: string, contact: string|null, voted: bool}
  */
 final class Ideas
 {
@@ -65,10 +66,24 @@ final class Ideas
         }, 3);
     }
 
-    /** The own idea as long as nobody has decided about it, or who decides. */
+    /** The own idea as long as nobody has decided about it, or who decides. The words of a customer are changed by nobody. */
     public function mayChange(Idea $idea, User $user): bool
     {
-        return $this->access->may($user, 'product.ideas.manage') || ($idea->author_id === $user->id && $idea->state === 'new' && $this->access->may($user, 'product.ideas.submit'));
+        return $idea->company_id === null && ($this->access->may($user, 'product.ideas.manage') || ($idea->author_id === $user->id && $idea->state === 'new' && $this->access->may($user, 'product.ideas.submit')));
+    }
+
+    /** Shows it to every customer in the portal by this title; null takes that back (S-2071). */
+    public function mark(Product $product, Idea $idea, ?string $title, User $actor): void
+    {
+        DB::transaction(function () use ($product, $idea, $title, $actor): void {
+            $idea = Idea::query()->lockForUpdate()->findOrFail($idea->id);
+            // The title stays for the next time.
+            $idea->fill(['outside' => $title !== null, 'outside_title' => $title ?? $idea->outside_title]);
+            if ($idea->isDirty()) {
+                $this->history->save('idea', $idea, ['outside', 'outside_title'], $actor);
+                $this->audit->record('product.idea_outside', $idea, ['title' => (string) $idea->outside_title, 'product' => $product->key, 'outside' => $idea->outside ? 'yes' : 'no'], $actor);
+            }
+        }, 3);
     }
 
     public function delete(Product $product, Idea $idea, User $actor): void
@@ -78,7 +93,7 @@ final class Ideas
                 $this->drop($file, $actor);
             }
             ProductEvent::query()->where('about_id', $idea->id)->delete();
-            $this->audit->record('product.idea_deleted', $idea, ['title' => $idea->title, 'product' => $product->key], $actor);
+            $this->audit->record('product.idea_deleted', $idea, ['product' => $product->key], $actor);
             $idea->delete();
         });
     }
@@ -146,7 +161,7 @@ final class Ideas
     }
 
     /**
-     * @return list<Asked> who asked, with names; empty for who may not see customers
+     * @return list<Asked> who asked, and then who voted in the portal without asking, with names; empty for who may not see customers
      */
     public function asked(Idea $idea, User $user): array
     {
@@ -154,9 +169,22 @@ final class Ideas
             return [];
         }
         $requests = IdeaRequest::query()->where('idea_id', $idea->id)->orderBy('id')->get();
-        $names = $this->companies->names(Lists::strings($requests->pluck('company_id')->unique()));
+        $voters = self::voters($idea, $requests);
+        $names = $this->companies->names(Lists::strings([...$requests->pluck('company_id'), ...array_map(fn (IdeaVote $v): ?string => $v->company_id, $voters)]));
+        $row = fn (IdeaRequest|IdeaVote $r): array => ['id' => $r->id, 'company_id' => (string) $r->company_id, 'company' => $names[(string) $r->company_id] ?? '', 'contact' => $r->contact_id === null ? null : ($this->contacts->find($r->contact_id)['name'] ?? null), 'voted' => $r instanceof IdeaVote];
 
-        return array_values($requests->map(fn (IdeaRequest $r): array => ['id' => $r->id, 'company_id' => $r->company_id, 'company' => $names[$r->company_id] ?? '', 'contact' => $r->contact_id === null ? null : ($this->contacts->find($r->contact_id)['name'] ?? null)])->all());
+        return array_map($row, [...array_values($requests->all()), ...$voters]);
+    }
+
+    /**
+     * @param  Collection<int, IdeaRequest>  $requests
+     * @return list<IdeaVote> votes of customers who did not ask themselves
+     */
+    public static function voters(Idea $idea, Collection $requests): array
+    {
+        $asked = $requests->pluck('contact_id')->filter()->all();
+
+        return array_values(IdeaVote::query()->where('idea_id', $idea->id)->whereNotNull('company_id')->orderBy('id')->get()->reject(fn (IdeaVote $v): bool => in_array($v->contact_id, $asked, true))->all());
     }
 
     /**
@@ -184,7 +212,10 @@ final class Ideas
     {
         $ids = array_map(fn (Idea $i): string => $i->id, $ideas);
         $votes = $mine = $customers = [];
-        foreach (IdeaVote::query()->whereIn('idea_id', $ids)->get(['idea_id', 'user_id']) as $vote) {
+        foreach (IdeaVote::query()->whereIn('idea_id', $ids)->get(['idea_id', 'user_id', 'company_id']) as $vote) {
+            if ($vote->company_id !== null) {
+                $customers[$vote->idea_id][$vote->company_id] = true;
+            }
             $votes[$vote->idea_id] = ($votes[$vote->idea_id] ?? 0) + 1;
             $mine[$vote->idea_id] = ($mine[$vote->idea_id] ?? false) || $vote->user_id === $user->id;
         }
@@ -192,10 +223,19 @@ final class Ideas
             $customers[$request->idea_id][$request->company_id] = true;
         }
         $people = $this->access->names(array_map(fn (Idea $i): string => $i->author_id, $ideas));
+        $companies = [];
+        $sent = array_filter($ideas, fn (Idea $i): bool => $i->company_id !== null);
+        if ($sent !== [] && $this->seesCustomers($user)) {
+            $companies = $this->companies->names(Lists::strings(array_unique(array_map(fn (Idea $i): ?string => $i->company_id, $sent))));
+            foreach (User::query()->whereIn('id', array_map(fn (Idea $i): string => $i->author_id, $sent))->get(['id', 'name']) as $author) {
+                $people[$author->id] = $author->name;
+            }
+        }
 
         return array_map(fn (Idea $i): array => [
             'id' => $i->id, 'title' => $i->title, 'description' => $i->description, 'state' => $i->state, 'answer' => $i->answer, 'votes' => $votes[$i->id] ?? 0, 'voted' => $mine[$i->id] ?? false,
             'customers' => count($customers[$i->id] ?? []), 'author' => $people[$i->author_id] ?? '', 'at' => $i->created_at->toIso8601String(),
+            'from_customer' => $i->company_id !== null, 'company' => $companies[(string) $i->company_id] ?? null, 'outside' => $i->outside, 'outside_title' => $i->outside_title,
         ], $ideas);
     }
 

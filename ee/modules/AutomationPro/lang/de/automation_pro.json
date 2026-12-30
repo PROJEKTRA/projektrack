@@ -108,7 +108,7 @@
     "set.text": "Text",
     "set.language": "Sprache der Antwort (leer: die des Besitzers der Regel)",
     "set.about": "Genauer: die möglichen Antworten durch Kommas getrennt, was herauszuziehen oder was zu schreiben ist",
-    "set.way": "Was zu tun ist",
+    "set.way": "Schritt des Workflows",
     "set.then": "Dann",
     "set.time": "Uhrzeit",
     "set.to": "E-Mail-Adressen, durch Kommas getrennt",
@@ -255,5 +255,14 @@
     "stopped.address": "Die Genehmigung \"{subject}\" wurde gestoppt: Die Frage an den Kunden enthält jetzt eine Webadresse, die mit einem eingesetzten Wort kam, und niemand aus der Firma hat sie gelesen.",
     "errors.address_customer": "Ein eingesetztes Wort bringt eine Webadresse in die Frage an den Kunden. Setzen Sie davor eine Stufe, in der Personen der Firma sie lesen und genehmigen.",
     "notice.unsent": "Eine Frage an den Kunden konnte nicht per E-Mail gesendet werden: {subject}",
-    "approvals.other_address": "Fragen aus Genehmigungen gingen an diesen Kontakt auch unter einer anderen Adresse. Sie werden nur über diese Adresse gefunden, entfernen Sie auch sie: {addresses}"
+    "approvals.other_address": "Fragen aus Genehmigungen gingen an diesen Kontakt auch unter einer anderen Adresse. Sie werden nur über diese Adresse gefunden, entfernen Sie auch sie: {addresses}",
+    "on.way": "Jemand bittet um die Genehmigung eines Schritts im Workflow",
+    "template.change": "Genehmigung einer Änderung einholen",
+    "template.change_hint": "Für einen Workflow mit einem Schritt, der eine Genehmigung braucht. Sie wählen, wer genehmigt; nach dem letzten Ja geht der Vorgang von selbst weiter.",
+    "errors.way_waits": "Für diesen Vorgang wurde schon eine Genehmigung angefragt.",
+    "errors.way_nobody": "Keine Regel sagt, wer diesen Schritt genehmigt. Der Administrator legt sie unter Automatisierung an, aus der Vorlage „Genehmigung einer Änderung einholen“.",
+    "errors.way_several": "Mehrere Regeln würden diese Genehmigung einholen. Der Administrator lässt eine davon eingeschaltet.",
+    "errors.way_own": "Niemand genehmigt den Schritt, um den er selbst gebeten hat. Der Vorgang bleibt, wo er ist.",
+    "errors.way_refused": "Der Schritt bleibt geschlossen: Jemand hat vorher abgelehnt oder nicht rechtzeitig geantwortet. Bitten Sie um eine neue Genehmigung.",
+    "errors.way_twice": "Stufe {step} fragt nur Personen, die schon in einer Genehmigung davor geantwortet haben. Jede Person zählt einmal."
 }

@@ -7,8 +7,10 @@
 
 use App\Ai\Answer;
 use App\Ai\Gateway;
+use App\Authorization\RoleManager;
 use App\Automation\Happened;
 use App\Models\AuditEntry;
+use App\Models\ProjectRole;
 use App\Models\SharedLink;
 use App\Models\Tenant;
 use App\Models\User;
@@ -44,12 +46,14 @@ use Modules\Crm\Contracts\ProspectErased;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Company;
 use Modules\Crm\Domain\Contact;
+use Modules\Projects\Domain\ProjectMember;
 use Modules\ServiceDesk\Domain\PortalAccounts;
 use Modules\ServiceDesk\Domain\ServiceRequest;
 use Modules\Work\Domain\Issue;
 use Modules\Work\Domain\IssueComment;
 use Modules\Work\Domain\Issues;
 use Modules\Work\Domain\IssueTypes;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 require_once __DIR__.'/../../ServiceDesk/tests/desk.php';
 
@@ -543,6 +547,12 @@ it('mails no web address that a filled-in word brought in, unless the company re
     expect(Approval::query()->latest('id')->firstOrFail()->status)->toBe('open');
 });
 
+it('knows a web address without its beginning, and leaves names of files alone (L4)', function (string $title, bool $mailed) {
+    custRule(custStep(['question' => 'See demo.example.com. May we do this: {{task.title}}?']));
+    deskAsk($this->lena, $title);
+    expect(custMails())->toHaveCount($mailed ? 1 : 0)->and(Run::query()->sole()->status)->toBe($mailed ? 'waiting' : 'failed');
+})->with([['Pay at bad.example/pay', false], ['Pay at BAD.Example.Com', false], ['Pay at bäd.example', false], ['Pay at {{..bad.example-now}}', false], ['Read invoice.2027.pdf, 2.500,00 for Demo d.o.o.', true], ['Restart at 14.30. Then test', true]]);
+
 it('takes the answer out with the account of the portal, and names an earlier address', function () {
     custRule(custStep());
     deskAsk($this->lena);
@@ -577,4 +587,22 @@ it('tells the owner of the rule when the question could not be mailed', function
     expect($question->refresh()->mail_status)->toBe('failed')->and((new SendQuestion('t', 'q'))->backoff)->toBe([300, 1800]);
     Notification::assertSentToTimes($this->amra, ApprovalNotice::class, 1);
     Notification::assertSentTo($this->amra, ApprovalNotice::class, fn (ApprovalNotice $n): bool => $n->message() === 'automation_pro:notice.unsent' && ! isset($n->arguments()['name']));
+});
+
+it('sends a mail and a call about a linked task only with the right in the project of that task', function () {
+    [$other] = deskProject($this->muster, 'Support Muster');
+    [$ours, $linked] = [custTask('Ours'), custTask('Theirs', $other->id)];
+    // May send in the first project only, and sees tasks in both.
+    $role = ProjectRole::query()->create(['key' => 'sender', 'name' => 'Sender'])->refresh();
+    app(RoleManager::class)->grantInProject($role, ['work.view', 'automation_pro.send']);
+    $sender = deskOnly('Sees', 'work.view');
+    ProjectMember::query()->create(['project_id' => $this->project->id, 'user_id' => $sender->id, 'project_role_id' => $role->id]);
+    deskJoin($sender, $other);
+    app(RoleManager::class)->refreshUserType($sender->refresh());
+    $steps = app(ProSteps::class);
+    $mail = fn (string $item) => $steps->act('automation_pro.mail', ['to' => 'mia@example.com', 'subject' => 'x', 'text' => 'x'], new Happened('work.created', $item, $this->project->id, $this->amra->id), $sender, false);
+    expect(fn () => $mail($linked->id))->toThrow(HttpException::class)->and(custMails())->toBe([]);
+    $mail($ours->id);
+    expect(custMails())->toHaveCount(1);
+    expect(fn () => $steps->act('automation_pro.webhook', ['target' => '', 'text' => 'x'], new Happened('work.created', $linked->id, $this->project->id, $this->amra->id), $sender, false))->toThrow(HttpException::class);
 });

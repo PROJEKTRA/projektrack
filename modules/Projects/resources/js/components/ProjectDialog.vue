@@ -117,7 +117,7 @@ function submit(): void {
             ...(!props.project || props.meta.can.money
                 ? { budget_minutes: form.budget_minutes }
                 : {}),
-            ...(props.meta.can.money
+            ...(props.meta.can.money && !props.meta.can.budget_locked
                 ? { budget_minor: form.budget_minor }
                 : {}),
         },
@@ -260,8 +260,15 @@ function submit(): void {
             :hint="$t('projects:hint.budget_hours')"
             :errors="errors"
         />
+        <p
+            v-if="meta.can.budget_locked"
+            class="self-end text-sm text-muted-foreground"
+            data-test="budget-locked"
+        >
+            {{ $t('projects:hint.budget_locked') }}
+        </p>
         <TextField
-            v-if="meta.can.money"
+            v-else-if="meta.can.money"
             v-model="form.budget_minor"
             name="budget_minor"
             inputmode="decimal"

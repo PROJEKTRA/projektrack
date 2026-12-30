@@ -165,7 +165,7 @@ it('shows, filters, queues, gives and exports by one list of ways a request can 
     $enter('mail', 'Not so')->assertSessionHasErrors('channel');
     $rows = fn (string $query): array => array_column($this->actingAs($this->selma)->get("/service-desk?{$query}")->assertOk()->inertiaProps('requests.rows'), 'channel', 'number');
     expect($rows('sort=oldest'))->toEqual(['R-1001' => 'mail', 'R-1002' => 'portal', 'R-1003' => 'phone'])->and($rows('channel=mail'))->toBe(['R-1001' => 'mail'])->and(array_keys($rows('channel=portal,phone&sort=oldest')))->toEqualCanonicalizing(['R-1002', 'R-1003'])
-        ->and($this->get('/service-desk')->inertiaProps('choices.channels'))->toBe(['portal', 'mail', 'phone', 'on_site', 'other']);
+        ->and($this->get('/service-desk')->inertiaProps('choices.channels'))->toBe(['portal', 'mail', 'api', 'phone', 'on_site', 'other']);
     $this->actingAs($this->amra)->post('/service-desk/queues', ['name' => 'Mail', 'sort' => 'oldest', 'filter' => ['channel' => 'mail']])->assertSessionHasNoErrors();
     expect(collect($this->get('/service-desk')->inertiaProps('queues'))->firstWhere('name', 'Mail')['count'])->toBe(1);
     $lines = explode("\r\n", trim((string) $this->get('/service-desk/export?format=csv&channel=mail')->assertOk()->getContent()));

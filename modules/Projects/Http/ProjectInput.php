@@ -20,6 +20,8 @@ use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BilledWork;
 use Modules\Projects\Contracts\PurchasedCosts;
 use Modules\Projects\Domain\Contract;
+use Modules\Projects\Domain\Figures;
+use Modules\Projects\Domain\HealthRules;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectFields;
 use Modules\Projects\Domain\WorkPackage;
@@ -33,6 +35,8 @@ final class ProjectInput
         private readonly PurchasedCosts $purchased,
         private readonly TenantContext $tenant,
         private readonly ProjectFields $fields,
+        private readonly HealthRules $health,
+        private readonly Figures $figures,
     ) {}
 
     /**
@@ -55,6 +59,8 @@ final class ProjectInput
         }
         $mayMoney = $user->can('projects.budget.view', $project === null ? [] : [$project]);
         abort_if($request->has('budget_minor') && ! $mayMoney, 403);
+        // While a rule holds the value of the time against it, moving it until the light changes would tell that value (S-1921).
+        abort_if($project !== null && $request->has('budget_minor') && $request->integer('budget_minor') !== ($project->budget_minor ?? 0) && $this->budgetLocked($project, $user), 403);
         // The hour budget one may not see is not overwritten either (BL-124); a new project
         // has none yet, so whoever may create it may set it.
         abort_if($project !== null && $request->has('budget_minutes') && ! $mayMoney, 403);
@@ -87,6 +93,12 @@ final class ProjectInput
         ])->validate();
 
         return $values;
+    }
+
+    /** Whether a rule for the light counts the budget of money and the person may not see what is held against it. */
+    public function budgetLocked(Project $project, User $user): bool
+    {
+        return ! $this->figures->sees($user, $project->id)['sales'] && $this->health->counts('budget', $project);
     }
 
     /** The currency is still free to change, asked again while nobody can enter an amount (Projects::update()). */

@@ -69,6 +69,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:work', 'access:self'])->pr
             Route::delete('/', 'destroy')->name('destroy');
             Route::post('restore', 'restore')->name('restore');
             Route::post('move', 'move')->name('move');
+            Route::post('approval', 'ask')->middleware('throttle:30,1')->name('approval');
             Route::post('rank', 'rank')->name('rank');
             Route::post('drop', 'drop')->name('drop');
             Route::put('watch', 'watch')->name('watch');
@@ -144,6 +145,7 @@ Route::prefix('api/v1/tasks')->name('api.v1.work.')
                 Route::delete('/', 'destroy')->name('destroy');
                 Route::post('restore', 'restore')->name('restore');
                 Route::post('move', 'move')->name('move');
+                Route::post('approval', 'ask')->middleware('throttle:30,1')->name('approval');
                 Route::post('rank', 'rank')->name('rank');
                 Route::post('drop', 'drop')->name('drop');
                 Route::put('watch', 'watch')->name('watch');

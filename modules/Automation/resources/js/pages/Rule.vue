@@ -260,6 +260,14 @@ function remove(): void {
         <p v-if="rule?.paused" class="text-sm text-destructive" role="status">
             {{ $t(`automation:run.${rule.paused}`) }}
         </p>
+        <p
+            v-for="figure in rule?.figures ?? []"
+            :key="figure"
+            class="text-sm"
+            data-test="figure"
+        >
+            {{ figure }}
+        </p>
 
         <section
             v-if="templates && templates.length > 0"

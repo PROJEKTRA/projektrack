@@ -114,7 +114,10 @@ final readonly class Requests
         return $request;
     }
 
-    /** The contact of a caller nobody knew becomes known later (S-1972). What was written stays under the name of then. */
+    /**
+     * The contact of a caller nobody knew becomes known later (S-1972). What was written stays under the name of then.
+     * A request that came by mail belongs to the account of the contact only when it came from its address.
+     */
     public function setContact(ServiceRequest $request, string $contactId, User $actor): void
     {
         $by = $this->asker($request->company_id, $contactId);
@@ -123,7 +126,8 @@ final readonly class Requests
             if ($locked->contact_id !== null) {
                 throw ValidationException::withMessages(['contact_id' => __('servicedesk:errors.has_contact')]);
             }
-            $locked->update($by);
+            $own = $locked->requester_email === null || mb_strtolower($locked->requester_email) === mb_strtolower((string) User::query()->find($by['requester_id'])?->email);
+            $locked->update($own ? $by : ['contact_id' => $by['contact_id']]);
             $this->history->add($locked, 'contact_changed', $actor);
             $this->audit->record('servicedesk.contact_changed', $locked, ['contact_id' => $by['contact_id']], $actor);
         });
@@ -323,6 +327,7 @@ final readonly class Requests
             $this->hooks->forget($locked);
             $locked->update(['body' => null, 'quoted' => null, 'held_back' => null, 'removed_at' => now(), 'removed_by' => $actor->id]);
             $request = ServiceRequest::query()->findOrFail($locked->service_request_id);
+            Sorting::forget($request->id);
             $this->history->add($request, 'text_removed', $actor);
             $this->audit->record('servicedesk.text_removed', $locked, ['service_request_id' => $request->id], $actor);
         });

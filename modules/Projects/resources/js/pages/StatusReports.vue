@@ -38,6 +38,7 @@ import { decideAi } from '@/lib/ai';
 import { formatHours } from '@/lib/hours';
 import { requestJson } from '@/lib/requestJson';
 import HealthBadge from '../components/HealthBadge.vue';
+import HealthReasons from '../components/HealthReasons.vue';
 
 type Health = 'green' | 'amber' | 'red';
 type Report = {
@@ -60,6 +61,8 @@ type Report = {
     figures: {
         as_of: string;
         health: Health;
+        /** Rules besides the hour budget may have decided it (S-1921). */
+        health_by_rules?: boolean;
         booked_minutes: number;
         approved_minutes: number;
         /** Hours of the period; reports approved before they existed lack them. */
@@ -102,6 +105,8 @@ const props = defineProps<{
         budget: boolean;
     };
     reports: Report[];
+    /** The light a new report would take, for whoever writes one and may see it: whether more than the hours decide it, and what could not be counted. */
+    light?: { by_rules: boolean; unknown: string[] } | null;
     /** Whether a draft may get a suggestion of text by AI: AI is on and the person edits drafts. */
     ai: boolean;
     /** Addresses of the customer's contacts, for whoever may send; else empty. */
@@ -172,12 +177,19 @@ const form = useForm(values());
 const errors = computed(
     () => form.errors as Record<string, string | undefined>,
 );
+/** Not called by the budget when more than it decides, nor to who may not know the budget. */
+const other = computed(() => !props.can.budget || !!props.light?.by_rules);
 const healthOptions = computed(() => [
     // "Automatic" takes the health of the project, which tells the budget (BL-124).
     ...(editing.value || !props.can.budget
         ? []
         : [{ value: '', text: t('projects:reports.health_auto') }]),
-    ...HEALTH.map((h) => ({ value: h, text: t(`projects:health.${h}`) })),
+    ...HEALTH.map((h) => ({
+        value: h,
+        text: t(
+            `projects:health.${h}${other.value && h !== 'green' ? '_other' : ''}`,
+        ),
+    })),
 ]);
 
 // A suggestion of text by AI (BL-060): it fills only empty fields and is saved, or not, like any text.
@@ -447,7 +459,12 @@ function act(
                         <CircleDashed aria-hidden="true" />
                         {{ $t('projects:reports.status.draft') }}
                     </Badge>
-                    <HealthBadge :health="r.health" />
+                    <HealthBadge
+                        :health="r.health"
+                        :other="
+                            !can.budget || r.figures.health_by_rules === true
+                        "
+                    />
                 </div>
 
                 <div
@@ -917,6 +934,21 @@ function act(
             :errors="errors"
             :options="healthOptions"
         />
+        <div v-if="light" class="space-y-1 sm:col-span-2">
+            <p
+                v-if="light.by_rules"
+                class="text-xs text-muted-foreground"
+                data-test="health-note"
+            >
+                {{
+                    $t('projects:reports.health_note', {
+                        amber: $t('projects:health.amber_other'),
+                        red: $t('projects:health.red_other'),
+                    })
+                }}
+            </p>
+            <HealthReasons :reasons="[]" :unknown="light.unknown" />
+        </div>
         <div v-if="ai && editing" class="space-y-2 sm:col-span-2">
             <div class="flex flex-wrap items-center gap-3">
                 <Button

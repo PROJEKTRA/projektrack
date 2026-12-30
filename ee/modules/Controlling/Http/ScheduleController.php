@@ -40,7 +40,7 @@ class ScheduleController extends Controller
 
     private const array SCHEDULE = ['type' => 'object', 'required' => ['id', 'report', 'only_for', 'period', 'file_format', 'every', 'weekday', 'monthday', 'at_time', 'send_empty', 'people', 'next_at', 'left_out', 'last'], 'properties' => [
         'id' => ['type' => 'string'], ...self::FIELDS, 'next_at' => ['type' => ['string', 'null'], 'format' => 'date-time'], 'left_out' => ['type' => 'integer', 'description' => 'People who get nothing now, as they may not open the report; never who.'],
-        'last' => ['type' => ['object', 'null'], 'properties' => ['due_at' => ['type' => 'string', 'format' => 'date-time'], 'sent' => ['type' => 'integer'], 'failed' => ['type' => 'integer']]],
+        'last' => ['type' => ['object', 'null'], 'properties' => ['due_at' => ['type' => 'string', 'format' => 'date-time'], 'sent' => ['type' => 'integer'], 'in_app' => ['type' => 'integer', 'description' => 'Who got only the notice in the program, as mails are switched off.'], 'failed' => ['type' => 'integer']]],
     ]];
 
     private const array INPUT = ['type' => 'object', 'required' => ['report', 'period', 'file_format', 'every', 'at_time', 'send_empty', 'people'], 'properties' => self::FIELDS];
@@ -110,7 +110,7 @@ class ScheduleController extends Controller
         return response()->json(['id' => $this->keep($request, $schedule)->id]);
     }
 
-    #[ApiOperation(summary: 'Remove an own schedule, or with core.settings.manage one whose owner has left.', scope: 'controlling:write', permission: 'controlling.view', status: 204, tag: 'controlling', notFound: true)]
+    #[ApiOperation(summary: 'Remove an own schedule, or with core.settings.manage and the scope core:admin one whose owner has left.', scope: 'controlling:write', permission: 'controlling.view', status: 204, tag: 'controlling', notFound: true)]
     public function apiDestroy(Request $request, string $schedule): JsonResponse
     {
         $this->schedules->delete($schedule, $this->currentUser($request));
@@ -118,7 +118,7 @@ class ScheduleController extends Controller
         return response()->json(null, 204);
     }
 
-    #[ApiOperation(summary: 'Take over a schedule whose owner has left; it goes on from the next time.', scope: 'core:admin', permission: 'core.settings.manage', status: 204, tag: 'controlling', notFound: true)]
+    #[ApiOperation(summary: 'Take over a schedule whose owner has left; it goes on from the next time. Also needs controlling.view.', scope: 'core:admin', permission: 'core.settings.manage', status: 204, tag: 'controlling', notFound: true)]
     public function apiTakeOver(Request $request, string $schedule): JsonResponse
     {
         $this->schedules->takeOver($schedule, $this->currentUser($request));
@@ -158,7 +158,7 @@ class ScheduleController extends Controller
             return [
                 ...$s->only(['id', 'report', 'only_for', 'period', 'file_format', 'every', 'weekday', 'monthday', 'at_time', 'send_empty']),
                 'people' => $this->schedules->people($s), 'next_at' => $s->next_at?->toIso8601ZuluString(), 'left_out' => $this->schedules->leftOut($s),
-                'last' => $last === null ? null : ['due_at' => $last->due_at->toIso8601ZuluString(), 'sent' => $then->filter(fn (mixed $status): bool => $status === 'sent')->count(), 'failed' => $then->filter(fn (mixed $status): bool => $status === 'failed')->count()],
+                'last' => $last === null ? null : ['due_at' => $last->due_at->toIso8601ZuluString(), 'sent' => $then->filter(fn (mixed $status): bool => $status === 'sent')->count(), 'in_app' => $then->filter(fn (mixed $status): bool => $status === 'in_app')->count(), 'failed' => $then->filter(fn (mixed $status): bool => $status === 'failed')->count()],
             ];
         })->all());
     }

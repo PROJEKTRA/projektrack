@@ -88,10 +88,59 @@ Takav izvještaj sadrži samo projekte u kojima smijete praviti izvještaje. Ako
 <!-- help: Projects::Projects Projects::Project -->
 ## Pratite budžet
 
-1. Otvorite **Projekti** i pogledajte **Stanje**: **Dobro**, **Budžet skoro potrošen** ili **Preko budžeta**.
+1. Otvorite **Projekti** i pogledajte **Stanje**: **Dobro**, **Budžet skoro potrošen** ili **Preko budžeta**. Uz druga pravila (vidi dolje) i **Potrebna pažnja** ili **Kritično**, a pored toga piše razlog.
 2. Otvorite projekat da vidite knjižene sate po radnom paketu.
 
 Okvir **Plan i ostvarenje** na vrhu projekta sabira njegove radne pakete: odobrene sate od planiranih, procenat završenosti i ono što smijete vidjeti od troška, prihoda i marže. Radni paket pokazuje **Odstupanje od plana** tek kada je gotov ili iznad plana, na primjer +4:00 h (+10%); prije toga pokazuje koliko je preostalo. Budžet sati projekta računa unesene sate, a budžet ugovora odobrene.
+
+<!-- help: Projects::Project -->
+## Saznajte kako nastaje brojka i šta nedostaje
+
+Brojka piše "nije poznato" kada u njoj nešto nedostaje. Stranica projekta kaže šta nedostaje i ko to može popraviti.
+
+1. U dijelu **Plan i ostvarenje** izaberite upitnik pored brojke, na primjer **Marža**. Tu piše kako se računa, od kojih je dijelova s iznosima i za koji dan. Primjer: prihod 10.000,00 umanjen za trošak vremena 4.160,00 i za nabavku od dobavljača 300,00 iznosi 5.540,00.
+2. Izaberite dio sa strelicom, na primjer trošak vremena, da vidite zbir po radnim paketima. **Prikaži pojedinačne unose** postoji samo za onoga ko smije vidjeti vrijednosti i troškove cijele firme.
+3. Ispod brojki otvorite **Šta nedostaje**. Svaki red kaže šta je to, gdje je i ko može popraviti. Ako smijete sami, vidite **Popravi** ili naziv radnog paketa kao link.
+
+| Nedostaje | Šta uraditi |
+|---|---|
+| Unosi bez vrijednosti ili troška | Odredite cijenu sata, pa unosima dajte vrijednost na stranici marži |
+| Radni paketi bez planiranih sati, planiranog troška ili dana | Otvorite radni paket i unesite ih. Paket iznad drugih uzima ih od njih; zatvoren paket se ne traži |
+| Osobe bez radnog vremena | Unesite ga u **Odsustva** > **Radni sati (plan)**. Do tada se uzima osam sati od ponedjeljka do petka |
+| Dogovorena cijena bez ugovora, vrijeme bez ugovora | Napravite ugovor i navedite ga u radnom paketu |
+| Fakture ili troškovi u drugoj valuti | Ostaju kakvi jesu. Uzmite ih u obzir ručno |
+
+- Ono što ne smijete vidjeti ne spominje se: brojke s takvim dijelom nema, a lista ne navodi cijene.
+- Osobe bez radnog vremena vidi samo onaj ko vodi projekat ili upravlja odsustvima.
+- U novom projektu lista je otvorena i kaže čime početi. Kada ništa ne nedostaje, to piše u jednom redu.
+
+<!-- help: Projects::HealthRules -->
+## Odredite kada projekat postaje žut ili crven
+
+Na početku svaki projekat ima jedno pravilo: žuto od udjela koji postavite s **Upozorenje od (%)**, crveno iznad budžeta sati. Firma može dodati pravila, a svaki projekat može imati svoja.
+
+1. Za sve projekte: otvorite **Projekti** > **Stanje projekata** (za one koji upravljaju postavkama). Za jedan projekat: otvorite ga i izaberite **Pravila stanja**.
+2. Postavite pravilo na **Uključeno** i upišite obje granice. Žuto dolazi prvo.
+3. Sačuvajte. Svjetlo se mijenja odmah; odobreni izvještaji o stanju zadržavaju svoje.
+
+| Pravilo | Šta se računa | Primjer |
+|---|---|---|
+| Utrošeni sati | Knjiženi sati od budžeta sati | Žuto od 80%, crveno iznad 100% |
+| Utrošen novčani budžet | Odobreni sati i prefakturisani troškovi od novčanog budžeta | Žuto od 80%, crveno iznad 100% |
+| Marža | Šta ostaje od prihoda nakon troška. Kod dogovorene cijene kao prihod se računa samo ono što je fakturisano | Žuto ispod 20%, crveno ispod 10% |
+| Prekretnice koje kasne | Otvorena prekretnica koja najduže kasni | Žuto od 3 dana, crveno od 10 |
+| Radni paketi koji kasne | Otvoren radni paket čiji je kraj najdavnije prošao | Žuto od 5 dana, crveno od 15 |
+| Trošak na kraju | Koliko je očekivani trošak radnih paketa s planiranim troškom iznad tog plana. Ono što je potrošeno na druge nije uračunato (Business, modul **Kontroling**) | Žuto iznad 5%, crveno iznad 15% |
+
+- Računa se najgore pravilo, a ispod svjetla piše zašto, na primjer „Prekretnica Go-live kasni 4 dana“.
+- Kada za maržu ili trošak na kraju nešto nedostaje, na primjer trošak jednog unosa, pravilo se ne računa, a projekat, lista i portfolio to kažu. Dok nema prihoda, nema ni marže.
+- Kod novčanog budžeta računa se ono što je poznato: ako je već to previše, svjetlo se mijenja, na primjer „Utrošeno je najmanje 105 % novčanog budžeta“.
+- Pored razloga stoji granica, jer 100 % može biti tačno budžet ili malo više.
+- Izvještaj o stanju uzima svjetlo svih pravila. Autor to pročita dok ga piše: klijent vidi „Potrebna pažnja“ ili „Kritično“.
+- Dok neko pravilo računa novčani budžet, može ga mijenjati samo onaj ko smije vidjeti prodajne vrijednosti.
+- **Upozorenje od (%)** u projektu važi samo dok ni firma ni projekat nemaju pravilo za sate.
+- Svi koji smiju vidjeti budžet vide isto svjetlo. Razlog o brojkama koje ne smijete vidjeti zove se „Pravilo koje ne smijete vidjeti“, a takvo pravilo može postaviti samo onaj ko te brojke smije vidjeti.
+- Zatvoren projekat nikad ne kasni.
 
 <!-- help: Controlling::EarnedValue -->
 ## Pogledajte koliko će projekat na kraju koštati
@@ -383,7 +432,31 @@ Ko smije odlučivati o idejama postavlja stanje: nova, razmatra se, planirana, u
 
 **Interna napomena** je drugo polje. Čitaju je samo oni koji odlučuju o idejama i nije ni u jednom mailu. Kad je ideja urađena, objavljene bilješke izdanja mogu poslužiti kao odgovor.
 
+**Ideje klijenata**: uz modul **Servisni centar** kontakti vaših klijenata mogu u portalu slati ideje za proizvod. Na stranici ideja pritisnite **Ideje klijenata** i uključite to za proizvod. Za to je potrebno pravo odlučivanja o idejama.
+
+- Šta je šta: **ideja** je želja za proizvod. Ono što ne radi, ili pitanje, jeste **zahtjev** i pripada Servisnom centru. To i portal kaže klijentima.
+- Uz ideju iz portala stoji njen klijent, za sve koji smiju vidjeti klijente. Svi iz te firme s pristupom portalu čitaju njen tekst, stanje i odgovor. Riječi klijenta niko ne mijenja.
+- Ako na ideji svog tima navedete klijenta, klijent od toga ne vidi ništa.
+- **Pokaži svim klijentima** na stranici ideje: napišite naslov za van. Svi klijenti u portalu tada čitaju taj naslov, stanje i odgovor i mogu podržati ideju. Nikad ne čitaju tekst, datoteke, internu napomenu ni ko je tražio. Prozor pokazuje šta čitaju; provjerite ima li u tome imena koja nisu za druge.
+- Da li klijenti vide broj glasova određuje se za svaki proizvod. Bez toga vide samo svoj glas.
+- Novo stanje i odgovor klijenti u portalu čitaju čim sačuvate. Kontakt koji je samo glasao nudi se za mail, ali nije označen. Kad kontaktu ukinete pristup, njegove ideje i glasovi ostaju, a mail mu više ne ide.
+- S jednog naloga može se poslati 10 ideja u jednom satu.
+
 **Pretvori u posao**: od ideje pravi epik, zadatak ili inicijativu. Naslov i tekst se preuzimaju, a možete ih prije toga izmijeniti. **Poveži posao** pokazuje na zadatak koji već postoji. Ideja i posao se zatim međusobno prikazuju: zadatak kaže iz koje je ideje i koliko glasova ona ima, a nikad koji je klijent tražio. Stanje ideje se mijenja samo ako to označite.
+
+<!-- help: ServiceDesk::TargetReport -->
+## Pokažite klijentu koliko je rokova ispunjeno
+
+Otvorite **Servisni centar** > **Ispunjeni rokovi**. Dio je Business izdanja. Stranica odgovara na jedno pitanje: koliko ste se često držali obećanog roka? Rok se postavlja u **Vrijeme servisa**; ova stranica samo broji.
+
+1. Izaberite dane, na primjer prošli mjesec. Svaki klijent i ugovor ima svoj red, za projekte koje vidite.
+2. "38 od 40, 95,0 %" znači: izbrojano je 40 prvih odgovora, a 38 je stiglo na vrijeme. Zahtjev koji je još otvoren, a rok mu je istekao, broji se kao zakašnjeli. Onaj koji još ima vremena ne broji se nigdje.
+3. Rok se broji na dan kada je ispunjen ili na dan kada je istekao. Svaki zahtjev mjeri se rokom s kojim je počeo, i kada su rokovi u međuvremenu promijenjeni. Drugi prioritet mijenja rok samo dok nije propušten. Zahtjev riješen bez odgovora broji se kod rješenja, ne kod prvih odgovora.
+4. Kod manje od 10 nema procenta: rekao bi više nego što se zna.
+5. **2 zakašnjela** otvara te zahtjeve: za koliko kasne i zašto im je vrijeme stajalo. "0:00 radnih sati servisa" znači da je odgovor stigao nakon kraja radnog vremena.
+6. **Kao datoteka** daje iste brojeve za tabelu, s vremenskom zonom i danom kada je napravljena. Ponovno otvaranje zahtjeva ili premještanje na drugi ugovor mijenja i ranije mjesece. Sačuvajte datoteku koju ste poslali.
+
+Brojki po osobi nema, i to je namjerno.
 
 <!-- help: ServiceDesk::RatingReport -->
 ## Pogledajte koliko su klijenti zadovoljni

@@ -106,6 +106,11 @@ final readonly class TasksForModules implements Tasks
         }
     }
 
+    public function approved(string $id, string $workflow, string $way, string $from, string $to, User $by): void
+    {
+        $this->issues->approved($id, $workflow, $way, $from, $to, $by);
+    }
+
     public function take(string $id, User $user, ?User $by = null): ?string
     {
         return DB::transaction(function () use ($id, $user, $by): ?string {
@@ -122,6 +127,11 @@ final readonly class TasksForModules implements Tasks
     public function assign(string $id, ?string $userId, User $actor, bool $quiet = false): void
     {
         $this->issues->change($id, ['assignee_id' => $userId], null, null, $actor, quiet: $quiet);
+    }
+
+    public function prioritize(string $id, string $priority, User $actor): void
+    {
+        $this->issues->change($id, ['priority' => $priority], null, null, $actor);
     }
 
     public function steps(string $id, User $user): array

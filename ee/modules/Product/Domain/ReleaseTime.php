@@ -104,15 +104,17 @@ final class ReleaseTime
     private function hours(Product $product, Release $release, User $user, array $fit, int $open, string $from, string $to): array
     {
         $team = $this->team($product, $user, $this->progress->whole());
+        $usual = $this->hours->usual($team, $from, $to, $user);
+        $all = array_sum($usual);
+        // Who has left stands behind no figure; when nobody works, as in days of holidays only, all count as before.
+        $team = $all === 0 ? $team : array_values(array_filter($team, fn (string $id): bool => ($usual[$id] ?? 0) > 0));
         $working = array_values(array_filter($team, fn (string $id): bool => ($release->shares[$id] ?? 100) > 0));
         if (count(array_diff($team, [$user->id])) < self::LEAST || count($working) < self::LEAST) {
             return [...$fit, 'why' => 'few'];
         }
-        $usual = $this->hours->usual($team, $from, $to);
-        $all = array_sum($usual);
         // Hundredths of minutes until the one rounding at the end.
         $given = array_sum(array_map(fn (string $id): int => ($usual[$id] ?? 0) * ($release->shares[$id] ?? 100), $working));
-        $known = $this->hours->between($team, $from, $to);
+        $known = $this->hours->between($team, $from, $to, for: $user);
         $time = $all === 0 ? 0 : ($known === null || $known['full'] === 0 ? intdiv($given, 100)
             : BigRational::ofFraction($given, 100)->multipliedBy($known['free'])->dividedBy($known['full'])->toScale(0, RoundingMode::Down)->toInt());
 

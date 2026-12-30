@@ -30,6 +30,7 @@ use Modules\Projects\Contracts\BookedTime;
 use Modules\Projects\Contracts\BudgetWatch;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Projects\Domain\Contract;
+use Modules\Projects\Domain\HealthRules;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\Projects;
@@ -81,15 +82,16 @@ it('creates a project that is active and green, led by its creator', function ()
     $lead = projectUser('project_lead');
     $project = newProject($lead);
 
-    expect($project->number)->toBe('P-00001')->and($project->status)->toBe('active')->and($project->health(0))->toBe('green')
+    expect($project->number)->toBe('P-00001')->and($project->status)->toBe('active')->and(app(HealthRules::class)->health($project, 0))->toBe('green')
         ->and(AuditEntry::query()->where('action', 'projects.project.created')->count())->toBe(1);
     $this->get('/projects')->assertInertia(fn (AssertableInertia $p) => $p->component('Projects::Projects', false)->where('projects.data.0.name', 'GG Operations')->missing('projects.data.0.health'));
     $this->get("/projects/{$project->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('project.members.0.name', $lead->name)->where('form.can.wbs', true));
 });
 
 it('turns amber at the threshold and red above the budget', function (int $minutes, string $health) {
-    $project = new Project(['budget_minutes' => 18000, 'amber_percent' => 90]);
-    expect($project->health($minutes))->toBe($health);
+    $project = newProject(projectUser('project_lead'));
+    $project->update(['budget_minutes' => 18000, 'amber_percent' => 90]);
+    expect(app(HealthRules::class)->health($project, $minutes))->toBe($health);
 })->with([[16199, 'green'], [16200, 'amber'], [16560, 'amber'], [18000, 'amber'], [18001, 'red']]);
 
 it('shows the health from booked time', function () {

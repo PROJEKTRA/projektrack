@@ -115,6 +115,9 @@
     "word.invoice.number": "Broj fakture",
     "word.invoice.open": "Otvoreni iznos",
     "word.person": "Ko je pokrenuo",
+    "word.request.customer": "Klijent",
+    "word.request.number": "Broj zahtjeva",
+    "word.request.target": "Koji rok",
     "word.rule": "Naziv pravila",
     "word.task.assignee": "Izvršilac",
     "word.task.due": "Rok",
@@ -266,5 +269,6 @@
     "errors.many_entries": "Ovdje ih može biti najviše {limit}.",
     "add_entry": "Dodaj još",
     "entry": "Br. {n}",
-    "remove_entry": "Ukloni br. {n}"
+    "remove_entry": "Ukloni br. {n}",
+    "word.way.name": "Korak toka rada"
 }

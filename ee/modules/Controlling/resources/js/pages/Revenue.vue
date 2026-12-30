@@ -158,6 +158,7 @@ const money = (minor: number | null) =>
         <Heading
             :title="$t('controlling:revenue.title')"
             :description="$t('controlling:revenue.description')"
+            about="revenue"
         />
         <RevenueTabs current="revenue" />
         <form

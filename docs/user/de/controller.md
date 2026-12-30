@@ -24,7 +24,7 @@ Ein Vertrag kann auch ein **Budget (Betrag)** haben, ohne Steuer und in der Wäh
 
 **Warnungen (Prozent)** sagen, ab welchem Anteil eines Budgets die Projektleitung und die Vertragsverwaltung benachrichtigt werden, für Stunden und Betrag getrennt: bis zu fünf Zahlen, zum Beispiel 50, 80. Ohne Zahl wird niemand benachrichtigt. Ein Budget stoppt nie Arbeit.
 
-**Geplante Stunden** unter einem Vertrag sagen, wie viele Stunden er hat: **Ganzer Vertrag** jeden Monat oder jedes Quartal, zum Beispiel zehn Stunden Support im Monat, oder eine Rolle jeden Monat, jedes Quartal oder für die ganze Laufzeit (beim ganzen Vertrag ist das sein Stundenbudget). Für den ganzen Vertrag zeigt die Seite auch, was gebucht und noch nicht freigegeben ist; dasselbe steht auf jeder Anfrage des Service-Desks, deren Aufgabe auf diesem Vertrag liegt. Freigegebene Zeit zählt für den Monat ihres Tages, auch wenn sie später korrigiert wird; ein neuer Monat beginnt um Mitternacht in der Zeitzone der Firma. Wer keine Budgets sehen darf, liest auf einer Anfrage keine Stunden, nur wen er fragen soll, wenn sie aufgebraucht sind. Eine Regel kann beginnen, wenn sie zur Neige gehen, zum Beispiel um eine Freigabe zu holen. Die Projektseite zeigt dann verbrauchte und übrige Stunden dieses Monats, dieses Quartals oder des Vertrags. Es zählt die freigegebene Arbeitszeit vor der Rundung; Zeit ohne Rolle zählt für die erste Rolle, die die Person im Projekt bekommen hat, und eine Person ohne Rolle zählt für keine. Übrige Stunden werden nicht übertragen, und ein Vertrag, der mitten im Monat beginnt, hat die vollen Stunden dieses Monats. Die Warnungen des Vertrags gelten auch für diese Stunden, einmal je Zeitraum. Das ist Planung in Ihrer Firma: Es steht auf keinem Dokument und hält niemanden davon ab, Zeit zu buchen. Eine Rolle mit Stunden in einem Vertrag kann nicht gelöscht werden.
+**Geplante Stunden** unter einem Vertrag sagen, wie viele Stunden er hat: **Ganzer Vertrag** jeden Monat oder jedes Quartal, zum Beispiel zehn Stunden Support im Monat, oder eine Rolle jeden Monat, jedes Quartal oder für die ganze Laufzeit (beim ganzen Vertrag ist das sein Stundenbudget). Für den ganzen Vertrag zeigt die Seite auch, was gebucht und noch nicht freigegeben ist; dasselbe steht auf jeder Anfrage des Service-Desks, deren Aufgabe auf diesem Vertrag liegt. Freigegebene Zeit zählt für den Monat ihres Tages, auch wenn sie später korrigiert wird; ein neuer Monat beginnt um Mitternacht in der Zeitzone der Firma. Auf einer Anfrage liest diese Stunden, wer Budgets sehen darf und wer das Projekt leitet; alle anderen lesen nur, wen sie fragen sollen, wenn sie aufgebraucht sind. Ein Vertrag, der beendet oder geschlossen ist oder noch nicht begonnen hat, bietet keine Stunden: Anfrage und Projektseite sagen es, und die Projektseite zeigt weiter, was verbraucht wurde. Eine Regel kann beginnen, wenn sie zur Neige gehen, zum Beispiel um eine Freigabe zu holen. Die Projektseite zeigt dann verbrauchte und übrige Stunden dieses Monats, dieses Quartals oder des Vertrags. Es zählt die freigegebene Arbeitszeit vor der Rundung; Zeit ohne Rolle zählt für die erste Rolle, die die Person im Projekt bekommen hat, und eine Person ohne Rolle zählt für keine. Übrige Stunden werden nicht übertragen, und ein Vertrag, der mitten im Monat beginnt, hat die vollen Stunden dieses Monats. Die Warnungen des Vertrags gelten auch für diese Stunden, einmal je Zeitraum. Das ist Planung in Ihrer Firma: Es steht auf keinem Dokument und hält niemanden davon ab, Zeit zu buchen. Eine Rolle mit Stunden in einem Vertrag kann nicht gelöscht werden.
 
 Während Sie die Steuerdaten erfassen, sagt ein Satz unter **Steuer**, wie eine Rechnung an diesen Kunden heute besteuert würde und warum. Fehlt etwas, etwa die USt-IdNr., steht es dort; speichern können Sie trotzdem. Passt ein anderer Steuerstatus besser zum Land, trägt **Übernehmen** ihn ein. Das ist eine Vorschau: Die Rechnung entscheidet an ihrem Tag neu. Sie sehen sie mit dem Recht, Steuerdaten zu ändern, wenn Angebote oder Rechnungen eingeschaltet sind. Eine Leistung ohne Steuer aus Bosnien und Herzegowina an ein Unternehmen in der EU braucht die USt-IdNr. des Kunden.
 
@@ -158,7 +158,7 @@ Die Karte **Ergebnis des Zeitraums** auf dem **Dashboard** zeigt Einnahmen, Ausg
 
 1. Öffnen Sie **Rechnungen**, klicken Sie auf **Neue Rechnung** und wählen Sie **Aus Zeiten**.
 2. Wählen Sie **Projekt**, **Leistung von** und **Leistung bis**, dann **Entwurf erstellen**.
-3. Prüfen Sie die Positionen. Mit **Bearbeiten** fügen Sie eigene hinzu. Stunden zu einem Vertrag mit vereinbartem Preis (Festpreis, Pauschale, Wartung, Stundenpaket) bleiben weg, und der Entwurf nennt ihre Zahl: Das Vereinbarte wird mit dem Vertrag abgerechnet.
+3. Prüfen Sie die Positionen. Mit **Bearbeiten** fügen Sie eigene hinzu. Stunden zu einem Vertrag mit vereinbartem Preis (Festpreis, Pauschale, Wartung, Stundenpaket) bleiben weg, und der Entwurf nennt ihre Zahl: Das Vereinbarte wird mit dem Vertrag abgerechnet. Ein Leistungsnachweis ist, was der Kunde freigegeben hat, daraus bleibt nichts weg: Enthält er solche Stunden, wird der Entwurf abgelehnt und nennt den Vertrag. Erstellen Sie einen Leistungsnachweis nur für den Vertrag oder das Arbeitspaket nach Stunden.
 4. Erledigen Sie alles unter **Bevor die Rechnung ausgestellt werden kann:**.
 5. Wählen Sie **Rechnung ausstellen**. Bestätigen Sie mit einem Code aus Ihrer Authenticator-App; Sie kommen zum Entwurf zurück.
 6. Wählen Sie erneut **Rechnung ausstellen** und bestätigen Sie. Die Rechnung erhält ihre Nummer und ändert sich nie mehr.
@@ -416,7 +416,7 @@ Teilen Sie eine Übersicht, wenn mehrere auf dieselbe Seite sehen sollen, zum Be
 
 1. Öffnen Sie Ihre Übersicht und wählen Sie **Teilen**.
 2. Wählen Sie **Alle in der Firma**, Abteilungen oder Personen und speichern Sie. Darunter steht, wie viele sie erhalten und welche Karten einige davon wegen ihrer Rechte nicht sehen. Ihnen wird das nicht gesagt, und Sie erfahren nicht, wer es ist.
-3. **Freigabe beenden** nimmt sie allen anderen sofort weg.
+3. **Freigabe beenden** nimmt sie allen anderen sofort weg. Beenden und Entfernen gehen auch, wenn Sie das Recht zum Teilen nicht mehr haben oder keine gültige Lizenz da ist.
 
 **Was geteilt wird und was nicht:** nur, welche Karten wo stehen. Nie eine Zahl. Jede Karte wird für den gerechnet, der hinsieht: Amra sieht vielleicht die Marge aller Projekte, Selma nur die erfassten Stunden ihrer eigenen. Niemand außerhalb der Firma, kein Kunde und kein Link kann sie öffnen.
 
@@ -432,12 +432,14 @@ Wer eine Übersicht erhält, findet sie unter **Mit Ihnen geteilt** auf der Star
 | **Stunden nach Projekten** | erfasste, genehmigte und abrechenbare Stunden | ob sie auf einer Rechnung stehen |
 | **Marge nach Kunden** | was die Arbeit gebracht hat, minus was sie gekostet hat | den Gewinn: Miete und andere Kosten der Firma fehlen darin |
 | **Auslastung nach Monaten** | Ihre Stunden für Kunden von Ihren verfügbaren Stunden; für Abteilungen mit dem Recht, sie zu sehen | etwas über eine einzelne andere Person |
-| **Wert der Arbeit nach Monaten** | was genehmigte Arbeit in dem Monat wert ist, in dem sie getan wurde | die Rechnungen dieses Monats oder das erhaltene Geld |
+| **Wert der Arbeit nach Monaten** | was genehmigte Arbeit in dem Monat wert ist, in dem sie getan wurde | die Rechnungen dieses Monats oder das erhaltene Geld; seine beiden Spalten werden nie addiert |
 
 1. Wählen Sie den Bericht, den Zeitraum und, wo es angeboten wird, einen Kunden oder ein Projekt, dann **Anzeigen**.
 2. Wählen Sie **Tabelle (XLSX)** oder **PDF**. Die Datei enthält, was die Seite zeigt, für alles, was Sie sehen dürfen.
 
 In der Tabelle sind Beträge, Stunden und Prozente Zahlen, mit denen Sie weiterrechnen können. Ein Betrag hat seine Währung in der Spalte daneben, Stunden stehen zweimal da: als Zahl (1,50) und als Stunden und Minuten (1:30). Jede Währung hat ihre eigene Summe. Ein Feld, das nicht bekannt ist, ist **leer**, nie 0, und eine Zeile unter der Tabelle sagt, wie viele es sind. Spalten, die Sie nicht sehen dürfen, fehlen in der Datei. Jede Datei wird mit Ihrem Namen, dem Bericht und dem Zeitraum im Protokoll festgehalten.
+
+**Drei Beträge, die man leicht verwechselt:** **Einnahmen** auf der Startseite sind die Summe der ausgestellten Rechnungen. **Wert der Zeit** ist, was genehmigte Stunden wert sind, abgerechnet oder nicht. **Ertrag der Arbeit, für die Marge** ist dieser Wert bei Verträgen nach Stunden und bei einem vereinbarten Preis das, was abgerechnet wurde, im Monat der Rechnung. Darum ist die Marge eines vereinbarten Preises in einem Monat mit Kosten und ohne Rechnung negativ und im Monat der Rechnung hoch. Jede Datei sagt in ihren Hinweisen zuerst, was der Bericht nicht ist.
 
 Beispiel: Demo d.o.o. hat im ersten Quartal 10.000,00 BAM gebracht und 4.460,00 BAM gekostet, also steht in der Marge 5.540,00 und daneben BAM.
 
@@ -452,9 +454,9 @@ Ein Bericht kann von selbst kommen, zum Beispiel die Stunden der letzten Woche j
 
 **Wer was erhält:** Jeder erhält einen eigenen Bericht, in diesem Moment mit den eigenen Rechten erstellt. Derselbe Zeitplan kann Amra also 40 Projekte bringen und Selma drei. Wer das Recht verloren hat, erhält nichts und erfährt es nicht. Wählbar sind nur Konten der Firma; einen Bericht für einen Kunden senden Sie selbst.
 
-**Was in der E-Mail ist:** Stunden nach Projekten und Wert der Arbeit nach Monaten kommen als Datei. **Marge nach Kunden** und **Auslastung nach Monaten** kommen nur als Link, weil es um Kosten und Personen geht. Im Text der E-Mail steht nie ein Betrag.
+**Was in der E-Mail ist:** Stunden nach Projekten und Wert der Arbeit nach Monaten kommen als Datei. **Marge nach Kunden** und **Auslastung nach Monaten** kommen nur als Link, weil es um Kosten und Personen geht. Im Text der E-Mail steht nie ein Betrag. Wer seine E-Mail-Adresse geändert und noch nicht bestätigt hat, erhält den Link, nicht die Datei.
 
-War der Server zu dieser Zeit aus, folgt eine E-Mail, für den Tag, für den sie gedacht war. Verlässt der Besitzer eines Zeitplans die Firma, wird nichts mehr gesendet: Wer die Einstellungen verwaltet, wird benachrichtigt und übernimmt oder entfernt ihn. Für andere brauchen Sie das Recht **Übersichten und Berichte teilen**; an sich selbst dürfen Sie ohne es senden.
+War der Server zu dieser Zeit aus, folgt eine E-Mail, für den Tag, für den sie gedacht war. Verlässt der Besitzer eines Zeitplans die Firma, wird nichts mehr gesendet: Wer die Einstellungen verwaltet und diese Berichte öffnen darf, wird benachrichtigt und übernimmt oder entfernt ihn. Verliert der Besitzer das Recht, diese Berichte zu sehen oder zu teilen, erhalten die anderen nichts. Für andere brauchen Sie das Recht **Übersichten und Berichte teilen**; an sich selbst dürfen Sie ohne es senden.
 
 <!-- help: Controlling::Revenue -->
 ## Sehen, was abgerechnet ist und was abgerechnet werden kann

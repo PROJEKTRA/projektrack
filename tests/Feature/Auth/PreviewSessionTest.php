@@ -126,7 +126,7 @@ it('covers every live preview, every proposal of AI and what pages ask for on th
         'invoices/design-sample', 'invoices/{invoice}/draft-preview', 'invoices/{invoice}/draft-totals', 'crm/companies/tax-case', 'projects/{project}/status-reports/{report}/suggest',
         'quotes/{quote}/draft-preview', 'service-reports/draft-preview', 'timesheets/improve',
         // The source of the Community edition has none of these.
-        ...(is_dir(base_path('ee/modules')) ? ['command-window/documents', 'command-window/documents/picture', 'command-window/documents/proposal', 'command-window/proposal', 'command-window/run', 'quotes/{quote}/proposal', 'service-desk/requests/{item}/draft'] : []),
+        ...(is_dir(base_path('ee/modules')) ? ['command-window/documents', 'command-window/documents/picture', 'command-window/documents/proposal', 'command-window/proposal', 'command-window/run', 'planning/allocations/preview', 'quotes/{quote}/proposal', 'service-desk/requests/{item}/draft'] : []),
     ]);
 });
 

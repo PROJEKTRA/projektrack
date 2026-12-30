@@ -9,6 +9,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import { Plus } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import CategoryController from '@/actions/Modules/Projects/Http/CategoryController';
+import HealthRuleController from '@/actions/Modules/Projects/Http/HealthRuleController';
 import ProjectController from '@/actions/Modules/Projects/Http/ProjectController';
 import ProjectFieldController from '@/actions/Modules/Projects/Http/ProjectFieldController';
 import TemplateController from '@/actions/Modules/Projects/Http/TemplateController';
@@ -20,8 +21,10 @@ import { Button } from '@/components/ui/button';
 import { t } from '@/i18n/strings';
 import { formatHours } from '@/lib/hours';
 import HealthBadge from '../components/HealthBadge.vue';
+import HealthReasons from '../components/HealthReasons.vue';
 import ProjectDialog from '../components/ProjectDialog.vue';
 import { fieldText } from '../customFields';
+import { byOther } from '../health';
 import type { ProjectFormMeta, ProjectRow } from '../types';
 
 const props = defineProps<{
@@ -108,6 +111,13 @@ function applyFilter(): void {
                         :href="CategoryController.edit()"
                         data-test="service-categories"
                         >{{ $t('projects:categories.title') }}</Link
+                    ></Button
+                >
+                <Button v-if="form.can.fields" as-child variant="outline"
+                    ><Link
+                        :href="HealthRuleController.edit()"
+                        data-test="health-rules"
+                        >{{ $t('projects:health_rules.title') }}</Link
                     ></Button
                 >
                 <Button as-child variant="outline"
@@ -289,6 +299,12 @@ function applyFilter(): void {
                             <HealthBadge
                                 v-if="project.health"
                                 :health="project.health"
+                                :other="byOther(project.health_reasons)"
+                            />
+                            <HealthReasons
+                                class="mt-1"
+                                :reasons="project.health_reasons ?? []"
+                                :unknown="project.health_unknown"
                             />
                         </td>
                         <td

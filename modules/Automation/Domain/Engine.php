@@ -90,6 +90,34 @@ final class Engine implements PausedRuns
         }
     }
 
+    public function listening(Happened $happened): int
+    {
+        $rules = Rule::query()->where('trigger', $happened->trigger)->where('enabled', true)->whereNull('paused')
+            ->where(fn (Builder $q) => $q->whereNull('project_id')->orWhereIn('project_id', self::touched($happened)))->get();
+
+        return $rules->filter(function (Rule $rule) use ($happened): bool {
+            $trigger = $this->definition->trigger($rule->trigger);
+            $content = $this->rules->version($rule)->content;
+            $owner = $this->runner($rule, $rule->runs_as_id ?? $rule->owner_id);
+
+            return $trigger !== null && ! is_string($owner) && self::fits($content['on'], $trigger, $happened) && $this->asking($content['steps'])
+                && $this->refusal($rule, $content, $trigger, $happened->in($rule->project_id), $owner) === null;
+        })->count();
+    }
+
+    /**
+     * Whether one of the steps, or a step inside of one, asks people.
+     *
+     * @param  array<mixed>  $steps
+     */
+    private function asking(array $steps): bool
+    {
+        return array_any($steps, fn (mixed $s): bool => is_array($s) && (
+            (is_string($s['do'] ?? null) && in_array($s['do'], $this->automations->source(explode('.', $s['do'])[0])?->asks() ?? [], true))
+            || (is_array($s['settings'] ?? null) && array_any($s['settings'], fn (mixed $inside): bool => is_array($inside) && $this->asking($inside)))
+        ));
+    }
+
     /** @return list<string> the projects whose rules hear of it */
     public static function touched(Happened $happened): array
     {
@@ -402,6 +430,8 @@ final class Engine implements PausedRuns
                         || array_any(array_intersect($kept, $inside), fn (string $w): bool => ! $approved || ! isset($asked[$w]) || ($values['ai.refused'] ?? '') === '1');
                     $settings['refused'] = ($values['ai.refused'] ?? '') === '1' && $settings['unread'];
                     $settings['raw'] = $raw;
+                    // Whether this yes is the last one the rule asks for.
+                    $settings['last'] = ! $this->asking([...(is_array($settings['then'] ?? null) ? $settings['then'] : []), ...$steps]);
                     // Also where the steps are those of a service account.
                     $settings['author'] = $rule->owner_id;
                     $settings['sends'] = $this->sends([...(is_array($settings['then'] ?? null) ? $settings['then'] : []), ...array_map(fn (array $s): array => ['for' => ($s['item'] ?? '') === $of, ...$s], $steps)], $values, $at, $owner);

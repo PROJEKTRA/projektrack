@@ -115,6 +115,9 @@
     "word.invoice.number": "Rechnungsnummer",
     "word.invoice.open": "Offener Betrag",
     "word.person": "Wer sie ausgelöst hat",
+    "word.request.customer": "Kunde",
+    "word.request.number": "Nummer der Anfrage",
+    "word.request.target": "Welche Zielzeit",
     "word.rule": "Name der Regel",
     "word.task.assignee": "Zuständig",
     "word.task.due": "Fälligkeit",
@@ -266,5 +269,6 @@
     "errors.many_entries": "Hier sind höchstens {limit} möglich.",
     "add_entry": "Weitere hinzufügen",
     "entry": "Nr. {n}",
-    "remove_entry": "Nr. {n} entfernen"
+    "remove_entry": "Nr. {n} entfernen",
+    "word.way.name": "Schritt des Workflows"
 }

@@ -31,6 +31,7 @@ use Modules\AutomationPro\Domain\AiStep;
 use Modules\AutomationPro\Domain\Approval;
 use Modules\AutomationPro\Domain\Approvals;
 use Modules\AutomationPro\Domain\ApprovalsNamingContacts;
+use Modules\AutomationPro\Domain\AsksForWays;
 use Modules\AutomationPro\Domain\AsksInPortal;
 use Modules\AutomationPro\Domain\CheckApprovals;
 use Modules\AutomationPro\Domain\ContactQuestions;
@@ -43,6 +44,7 @@ use Modules\Crm\Contracts\ContactsChanged;
 use Modules\Crm\Contracts\ProspectErased;
 use Modules\ServiceDesk\Contracts\PortalAccessEnded;
 use Modules\ServiceDesk\Contracts\PortalQuestions;
+use Modules\Work\Contracts\WayApprovals;
 
 /**
  * More for automation rules (PRD-AUTO-01 to PRD-AUTO-05, Business edition).
@@ -55,6 +57,7 @@ class AutomationProServiceProvider extends ServiceProvider
         $this->app->tag([ContactQuestions::class], ContactRecords::TAG);
         $this->app->tag([QueuedQuestions::class], QueuedMails::TAG);
         $this->app->bind(PortalQuestions::class, AsksInPortal::class);
+        $this->app->bind(WayApprovals::class, AsksForWays::class);
         $this->app->tag([ApprovalsNamingContacts::class], ContactRecords::TAG);
         // What a data reset counts and keeps of this module (S-1743).
         $this->app->make(DataAreas::class)->add('automation', ['automation_connections', 'automation_approvals', 'automation_approval_votes', 'automation_questions', 'automation_accounts']);

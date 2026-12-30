@@ -32,7 +32,7 @@ use Modules\Projects\Contracts\LateBookings;
  * The audit log
  * holds ids, the period and the version, never the text.
  *
- * @phpstan-type Live array{as_of: string, health: string, booked_minutes: int, approved_minutes: int, period_booked_minutes: int, period_approved_minutes: int, planned_minutes: int|null, budget_minutes: int|null, milestones: list<array{name: string, due_date: string, status: string}>, milestones_truncated: bool, open_entries?: int, booked_to_end_minutes?: int, late_entries?: int, late_minutes?: int, late_added_minutes?: int, late_taken_minutes?: int, late_known_from?: string|null}
+ * @phpstan-type Live array{as_of: string, health: string, health_by_rules?: bool, booked_minutes: int, approved_minutes: int, period_booked_minutes: int, period_approved_minutes: int, planned_minutes: int|null, budget_minutes: int|null, milestones: list<array{name: string, due_date: string, status: string}>, milestones_truncated: bool, open_entries?: int, booked_to_end_minutes?: int, late_entries?: int, late_minutes?: int, late_added_minutes?: int, late_taken_minutes?: int, late_known_from?: string|null}
  * @phpstan-type Row array{id: string, period_from: string, period_to: string, version: int, health: string, highlights: string|null, risks: string|null, next_steps: string|null, status: string, approved_at: string|null, approved_by: string|null, created_by: string, figures: array<string, mixed>, mails_sent: int, mails_failed: int, last_sent_at: string|null}
  * @phpstan-type Mails array{mails_sent: int, mails_failed: int, last_sent_at: string|null}
  */
@@ -62,11 +62,12 @@ final class StatusReports
         private readonly ChainKeys $keys,
         private readonly LateBookings $late,
         private readonly TenantContext $tenant,
+        private readonly HealthRules $health,
     ) {}
 
     /**
      * A row as a person without projects.budget.view on the project gets it (BL-124): the figures lack the hour
-     * budget and the health that follows from it. The health the author gave the report stays. Only what is shown
+     * budget, the health that follows from it, and whether other rules decided it. The health the author gave the report stays. Only what is shown
      * is cut: the sealed figures are not touched.
      *
      * @param  Row  $row
@@ -74,7 +75,7 @@ final class StatusReports
      */
     public static function withoutBudget(array $row): array
     {
-        unset($row['figures']['budget_minutes'], $row['figures']['health']);
+        unset($row['figures']['budget_minutes'], $row['figures']['health'], $row['figures']['health_by_rules']);
 
         return $row;
     }
@@ -177,7 +178,9 @@ final class StatusReports
         $plan = WorkPackage::query()->where('project_id', $project->id)->selectRaw('count(planned_minutes) as plans, sum(planned_minutes) as planned')->toBase()->first();
         $common = [
             'as_of' => now()->utc()->toJSON(),
-            'health' => $project->health($booked),
+            'health' => $this->health->health($project, $booked),
+            // More than the hour budget may have decided it, so it is not called by the budget.
+            ...($this->health->wider($project) ? ['health_by_rules' => true] : []),
             'booked_minutes' => $booked,
             'approved_minutes' => array_sum(array_column($this->approved->byWorkPackage($project->id), 'minutes')),
             'planned_minutes' => $plan !== null && is_numeric($plan->plans) && (int) $plan->plans > 0 && is_numeric($plan->planned) ? (int) $plan->planned : null,
@@ -238,7 +241,7 @@ final class StatusReports
                 $this->room($project, 'period_from');
                 $report = new StatusReport($values);
                 $report->forceFill(['project_id' => $project->id, 'version' => 1, 'status' => 'draft', 'created_by' => $actor->id]);
-                $report->health = $values['health'] ?? $project->health($this->time->minutesByProject([$project->id])[$project->id] ?? 0);
+                $report->health = $values['health'] ?? $this->health->health($project, $this->time->minutesByProject([$project->id])[$project->id] ?? 0);
                 $report->save();
                 $this->record('created', $report, $actor);
 

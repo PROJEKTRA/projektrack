@@ -141,6 +141,11 @@ export type MailRow = {
 /** A request with everything staff read of it. */
 export type ContractUse = {
     contract: string;
+    /** It has ended, is closed, or has not started: no hours. */
+    not_running: {
+        why: 'ended' | 'closed' | 'not_started';
+        on: string | null;
+    } | null;
     periods:
         | {
               period: string;
@@ -148,9 +153,42 @@ export type ContractUse = {
               used_minutes: number;
               waiting_minutes: number;
               left_minutes: number;
+              part: boolean;
           }[]
         | null;
     ask: string | null;
+};
+
+type Named = { id: string; name: string };
+
+type SortPart = 'kind' | 'queue' | 'priority';
+
+/** The last proposal of AI for kind, queue and priority (S-1913). */
+export type RequestSorting = {
+    state:
+        | 'proposed'
+        | 'set'
+        | 'accepted'
+        | 'changed'
+        | 'dismissed'
+        | 'undone'
+        | 'empty';
+    /** The rule that asked; null when a person did. */
+    rule: string | null;
+    /** Who decided. */
+    by: string | null;
+    proposed: {
+        kind: Named | null;
+        queue: Named | null;
+        priority: string | null;
+    };
+    /** What was changed in the request, by name. */
+    set: Partial<Record<SortPart, string>>;
+    unsure: SortPart[];
+    reason: string | null;
+    undo: boolean;
+    /** Only for who may change it. */
+    choices: Record<SortPart, { value: string; text: string }[]> | null;
 };
 
 export type RequestDetails = RequestRow & {
@@ -183,6 +221,7 @@ export type RequestDetails = RequestRow & {
     /** Hours planned for its contract (S-1908); without the right only whom to ask once they are used up. */
     hours: ContractUse | null;
     clocks: RequestClocks | null;
+    sorting: RequestSorting | null;
     /** Who of the team entered it for the customer. */
     entered_by: string | null;
     /** Steps of the task the person can take now that ask for nothing more. */
@@ -212,6 +251,8 @@ export type RequestDetails = RequestRow & {
         reply: boolean;
         /** Ask AI for a draft of the reply (S-2004). */
         draft: boolean;
+        /** Ask AI how to sort it (S-1913). */
+        sort: boolean;
         take: boolean;
         contact: boolean;
         place: boolean;

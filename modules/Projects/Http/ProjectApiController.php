@@ -120,6 +120,8 @@ class ProjectApiController extends Controller
 
     private const array DETAILS = [...self::SCHEMA, 'properties' => [
         ...self::SCHEMA['properties'],
+        'health' => ['type' => 'string', 'enum' => ['green', 'amber', 'red']], 'health_reasons' => HealthRuleController::REASONS,
+        'health_unknown' => HealthRuleController::UNKNOWN,
         'work_packages' => ['type' => 'array', 'items' => [...self::PACKAGE, 'properties' => [...self::PACKAGE['properties'], ...self::FIGURES, ...self::INCLUDING_CHILDREN, ...self::OWN]]],
         'wbs_seen' => ['type' => 'string', 'description' => 'What the order of the work packages is told by, for "seen" when one is moved.'],
         'contracts' => ['type' => 'array', 'items' => self::CONTRACT],
@@ -152,6 +154,33 @@ class ProjectApiController extends Controller
         $details = $view->details($projects->visibleTo($user)->findOrFail($project), $user);
 
         return response()->json(['project' => $details['totals'], ...Arr::only($details, ['currency', 'work_packages', 'contracts'])]);
+    }
+
+    private const array EXPLAINED = ['type' => 'object', 'required' => ['day', 'currency', 'figures', 'missing'], 'properties' => [
+        'day' => ['type' => 'string', 'format' => 'date', 'description' => 'The figures are those of this day.'], 'currency' => ['type' => 'string'],
+        'figures' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['key', 'name', 'formula', 'unit', 'state', 'value', 'parts', 'lacks', 'packages', 'entries'], 'properties' => [
+            'key' => ['type' => 'string', 'description' => 'As in GET /figures.'], 'name' => ['type' => 'string'], 'formula' => ['type' => 'string'], 'unit' => ['type' => 'string', 'enum' => ['minutes', 'amount', 'percent', 'number']],
+            'state' => ['type' => 'string', 'enum' => ['known', 'not_known']], 'value' => ['type' => ['integer', 'null']],
+            'parts' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['key', 'name', 'sign', 'value'], 'properties' => ['key' => ['type' => 'string'], 'name' => ['type' => 'string'], 'sign' => ['type' => 'integer', 'enum' => [1, -1]], 'value' => ['type' => ['integer', 'null']]]]],
+            'lacks' => ['type' => 'array', 'description' => 'Why it is not known.', 'items' => ['type' => 'object', 'required' => ['what', 'count'], 'properties' => ['what' => ['type' => 'string'], 'count' => ['type' => 'integer', 'description' => 'Of unpriced_minutes the minutes.']]]],
+            'packages' => ['type' => 'array', 'description' => 'The sum by work package, where it has one.', 'items' => ['type' => 'object', 'required' => ['id', 'name', 'value'], 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string'], 'value' => ['type' => 'integer']]]],
+            'entries' => ['type' => ['string', 'null'], 'description' => 'The page of the single entries, for who may see it.'],
+        ]]],
+        'missing' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['what', 'count', 'packages', 'people', 'who', 'may', 'url'], 'properties' => [
+            'what' => ['type' => 'string'], 'count' => ['type' => 'integer', 'description' => 'Of unpriced_minutes the minutes.'],
+            'packages' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['id', 'name', 'count'], 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string'], 'count' => ['type' => 'integer']]]],
+            'people' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Names of those without a working time.'],
+            'who' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Names of those who can repair it; empty where nobody can, as for an amount in another currency.'],
+            'may' => ['type' => 'boolean', 'description' => 'Whether the token user can.'], 'url' => ['type' => ['string', 'null'], 'description' => 'Where, for who can.'],
+        ]]],
+    ]];
+
+    #[ApiOperation(summary: 'How the figures of a project are made and what is missing in them (S-2045): value, state and formula of each figure as in GET /figures, its parts, its sum by work package, and the list of what is missing with who can repair it. The same rights and scopes as GET /projects/{project}/figures; a figure with a part the token user may not see is not there. Who has no working time is told only to who manages the project or absences, with the scope absences:read.', scope: 'projects:read', response: self::EXPLAINED, tag: 'projects')]
+    public function explained(Request $request, string $project, Projects $projects, ProjectView $view): JsonResponse
+    {
+        $user = $this->currentUser($request);
+
+        return response()->json($view->details($projects->visibleTo($user)->findOrFail($project), $user, true)['explained']);
     }
 
     private const array SAVED = ['type' => 'object', 'required' => ['id', 'number', 'status'], 'properties' => ['id' => ['type' => 'string'], 'number' => ['type' => 'string'], 'status' => ['type' => 'string']]];

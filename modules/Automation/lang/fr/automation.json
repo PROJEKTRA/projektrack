@@ -115,6 +115,9 @@
     "word.invoice.number": "Numéro de facture",
     "word.invoice.open": "Reste à payer",
     "word.person": "Personne à l’origine",
+    "word.request.customer": "Client",
+    "word.request.number": "Numéro de la demande",
+    "word.request.target": "Quel délai",
     "word.rule": "Nom de la règle",
     "word.task.assignee": "Responsable",
     "word.task.due": "Date d’échéance",
@@ -266,5 +269,6 @@
     "errors.many_entries": "Au maximum {limit} possibles ici.",
     "add_entry": "En ajouter",
     "entry": "N° {n}",
-    "remove_entry": "Retirer le n° {n}"
+    "remove_entry": "Retirer le n° {n}",
+    "word.way.name": "Étape du workflow"
 }

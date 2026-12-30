@@ -31,6 +31,7 @@ use App\Users\PersonLeft;
 use App\Users\PersonReturned;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -41,12 +42,14 @@ use Modules\Crm\Contracts\ProspectErased;
 use Modules\EinvoiceInbound\Contracts\ReadsMailbox;
 use Modules\Projects\Contracts\CustomerHold;
 use Modules\ServiceDesk\Console\FetchMails;
+use Modules\ServiceDesk\Contracts\PortalCustomers;
 use Modules\ServiceDesk\Contracts\PortalQuestions;
 use Modules\ServiceDesk\Contracts\RequestCustomers;
 use Modules\ServiceDesk\Domain\Clocks;
 use Modules\ServiceDesk\Domain\ContactRequests;
 use Modules\ServiceDesk\Domain\CustomerCard;
 use Modules\ServiceDesk\Domain\CustomerPart;
+use Modules\ServiceDesk\Domain\CustomersOfPortal;
 use Modules\ServiceDesk\Domain\CustomersOfTasks;
 use Modules\ServiceDesk\Domain\CustomerWords;
 use Modules\ServiceDesk\Domain\Desk;
@@ -71,8 +74,10 @@ use Modules\ServiceDesk\Domain\RequestsOfProject;
 use Modules\ServiceDesk\Domain\RequestType;
 use Modules\ServiceDesk\Domain\ServiceMailbox;
 use Modules\ServiceDesk\Domain\ServicePlace;
+use Modules\ServiceDesk\Domain\Sorter;
 use Modules\ServiceDesk\Domain\TargetSet;
 use Modules\ServiceDesk\Domain\Visitor;
+use Modules\ServiceDesk\Http\LeadStaffToDesk;
 use Modules\ServiceDesk\Http\RequestSearchSource;
 use Modules\ServiceDesk\Http\RequestViews;
 use Modules\Work\Contracts\TaskGone;
@@ -87,6 +92,7 @@ class ServiceDeskServiceProvider extends ServiceProvider
         $this->app->scoped(Desk::class);
         $this->app->scoped(DeskOpen::class);
         $this->app->scoped(Visitor::class);
+        $this->app->bind(PortalCustomers::class, CustomersOfPortal::class);
         $this->app->bind(TaskPanel::class, CustomerPart::class);
         $this->app->bind(TimeLabels::class, RequestLabels::class);
         $this->app->tag([RequestSearchSource::class], SearchSource::TAG);
@@ -108,11 +114,14 @@ class ServiceDeskServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // What a data reset counts and keeps of this module (S-1743).
-        $this->app->make(DataAreas::class)->add('projects', ['service_requests', 'service_messages', 'service_message_files', 'service_events', 'service_mails', 'service_mail_stops', 'service_places', 'service_public_statuses', 'service_queues', 'service_queue_people', 'service_hours', 'service_target_sets', 'service_clocks', 'service_covers', 'service_handovers', 'service_ratings', 'request_types', 'service_mailboxes', 'service_inbound_mails', 'service_inbound_files', 'service_blocked_senders']);
+        $this->app->make(DataAreas::class)->add('projects', ['service_requests', 'service_messages', 'service_message_files', 'service_events', 'service_mails', 'service_mail_stops', 'service_places', 'service_public_statuses', 'service_queues', 'service_queue_people', 'service_hours', 'service_target_sets', 'service_clocks', 'service_covers', 'service_handovers', 'service_ratings', 'service_sortings', 'request_types', 'service_mailboxes', 'service_inbound_mails', 'service_inbound_files', 'service_blocked_senders']);
         $this->app->make(DataAreas::class)->add('customers', ['portal_accounts']);
         $this->app->make(Automations::class)->add('servicedesk', DeskAutomation::class);
         $this->app->make(UseCases::class)->add(new UseCase(ReplyDraft::USE, 'customer', ['texts']));
+        $this->app->make(UseCases::class)->add(new UseCase(Sorter::USE, 'internal', ['texts'], fields: true));
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
+        // For pages other modules add to the portal (S-2071).
+        $this->app->make(Router::class)->aliasMiddleware('portal.staff', LeadStaffToDesk::class);
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         $this->loadRoutesFrom(__DIR__.'/Http/mail-routes.php');
         $this->commands([FetchMails::class]);
