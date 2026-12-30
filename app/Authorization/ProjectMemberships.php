@@ -44,6 +44,15 @@ interface ProjectMemberships
     public function membersOf(array $projectIds): array;
 
     /**
+     * Who was or will be in one of the projects in a period, and from when to when (S-2034), those who left the
+     * company as well.
+     *
+     * @param  list<string>  $projectIds
+     * @return array<string, list<array{0: string, 1: string}>> user id => first and last days inside the period; two of them may overlap
+     */
+    public function membersBetween(array $projectIds, string $from, string $to): array;
+
+    /**
      * @param  list<string>  $projectRoleIds
      * @return list<string> users who hold one of the roles today, in the project or, with null, in any
      */

@@ -1898,7 +1898,7 @@
                 "tags": [
                     "absences"
                 ],
-                "summary": "A month (\"month\", YYYY-MM, \"this\" or \"last\", default this one) of the people the token user may see; with \"view=quarter\" that month and the two after it, with \"view=year\" its year with the half days of each month in place of the single days; with \"project_id\" only the members of a project the token user may choose, with \"department_id\" only the people of a department. \"planned\" and \"there\" of a day are half days: who would work and who does. The type is \"absent\" unless the token user may know it, and then every absence counts as not there.",
+                "summary": "A month (\"month\", YYYY-MM, \"this\" or \"last\", default this one) of the people the token user may see; with \"view=quarter\" that month and the two after it, with \"view=year\" its year with the half days of each month in place of the single days; with \"project_id\" only those who were in a project the token user may choose, on their days in it, with \"department_id\" only the people of a department. \"planned\" and \"there\" of a day are half days: who would work and who does. The type is \"absent\" unless the token user may know it, and then every absence counts as not there.",
                 "x-scope": "absences:read",
                 "responses": {
                     "200": {
@@ -1957,6 +1957,26 @@
                                                     },
                                                     "name": {
                                                         "type": "string"
+                                                    },
+                                                    "hours": {
+                                                        "type": "object",
+                                                        "description": "Minutes to work in the period shown without (\"full\") and with (\"free\") approved absences, not in the view of a year; \"assumed\" when some of the days count with eight hours because no working time is set. Only of the token user and with the right to see the sort of an absence.",
+                                                        "required": [
+                                                            "full",
+                                                            "free",
+                                                            "assumed"
+                                                        ],
+                                                        "properties": {
+                                                            "full": {
+                                                                "type": "integer"
+                                                            },
+                                                            "free": {
+                                                                "type": "integer"
+                                                            },
+                                                            "assumed": {
+                                                                "type": "boolean"
+                                                            }
+                                                        }
                                                     },
                                                     "months": {
                                                         "type": "array",
@@ -13045,6 +13065,235 @@
                 ]
             }
         },
+        "/api/v1/controlling/projects/{project}/earned-value": {
+            "get": {
+                "operationId": "api.v1.controlling.earned_value",
+                "tags": [
+                    "controlling"
+                ],
+                "summary": "What the work done so far is worth in the plan and what the project will take in the end, in hours and, for who may see cost, in money: planned value, earned value, cost index, time index and cost at completion of today.",
+                "x-scope": "controlling:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "day",
+                                        "percent_complete",
+                                        "hours",
+                                        "without_planned_hours"
+                                    ],
+                                    "properties": {
+                                        "day": {
+                                            "type": "string",
+                                            "format": "date"
+                                        },
+                                        "percent_complete": {
+                                            "type": "integer"
+                                        },
+                                        "hours": {
+                                            "type": "object",
+                                            "required": [
+                                                "planned_minutes",
+                                                "earned_minutes",
+                                                "approved_minutes",
+                                                "outside_minutes",
+                                                "at_completion_minutes",
+                                                "difference_minutes"
+                                            ],
+                                            "properties": {
+                                                "planned_minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "earned_minutes": {
+                                                    "type": "integer",
+                                                    "description": "Planned hours times percent complete."
+                                                },
+                                                "approved_minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "outside_minutes": {
+                                                    "type": "integer",
+                                                    "description": "Approved on work packages without planned hours."
+                                                },
+                                                "at_completion_minutes": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "Planned times approved, divided by earned; null while nothing is earned."
+                                                },
+                                                "difference_minutes": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                }
+                                            }
+                                        },
+                                        "without_planned_hours": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "without_planned_cost": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "without_days": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "cost": {
+                                            "type": "object",
+                                            "description": "Only for who may see cost, with the scope rates:read.",
+                                            "required": [
+                                                "currency",
+                                                "planned_minor",
+                                                "planned_value_minor",
+                                                "earned_minor",
+                                                "actual_minor",
+                                                "outside_minor",
+                                                "without_cost",
+                                                "expenses_other",
+                                                "cost_index",
+                                                "time_index",
+                                                "at_completion_minor",
+                                                "difference_minor"
+                                            ],
+                                            "properties": {
+                                                "currency": {
+                                                    "type": "string"
+                                                },
+                                                "planned_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "planned_value_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "In minor units; null when it is not known."
+                                                },
+                                                "earned_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "actual_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "In minor units; null when it is not known."
+                                                },
+                                                "outside_minor": {
+                                                    "type": "integer",
+                                                    "description": "Cost of work packages without a planned cost; not in the other figures."
+                                                },
+                                                "without_cost": {
+                                                    "type": "integer",
+                                                    "description": "Entries without a cost."
+                                                },
+                                                "expenses_other": {
+                                                    "type": "integer",
+                                                    "description": "Expenses in another currency that should be in the cost; with one the cost is not known."
+                                                },
+                                                "cost_index": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "In whole hundredths, 81 for 0.81; null when it is not known."
+                                                },
+                                                "time_index": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "In whole hundredths, 81 for 0.81; null when it is not known."
+                                                },
+                                                "at_completion_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "In minor units; null when it is not known."
+                                                },
+                                                "difference_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "In minor units; null when it is not known."
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "controlling.view",
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
         "/api/v1/crm/companies": {
             "get": {
                 "operationId": "api.v1.crm.companies.index",
@@ -19572,6 +19821,300 @@
                         }
                     }
                 ]
+            }
+        },
+        "/api/v1/figures": {
+            "get": {
+                "operationId": "api.v1.figures",
+                "tags": [
+                    "core"
+                ],
+                "summary": "The list of all figures the token user may read: key, unit, what each can be asked by (project, customer, person, month), its name and its formula in the language of the token user. A figure that needs a right or a scope the token lacks is not in it: values of time and cost need the scope rates:read, what was invoiced invoices:read.",
+                "x-scope": "projects:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "key",
+                                                    "unit",
+                                                    "by",
+                                                    "period",
+                                                    "name",
+                                                    "formula"
+                                                ],
+                                                "properties": {
+                                                    "key": {
+                                                        "type": "string"
+                                                    },
+                                                    "unit": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "minutes",
+                                                            "amount",
+                                                            "percent",
+                                                            "number"
+                                                        ],
+                                                        "description": "Amounts are minor units."
+                                                    },
+                                                    "by": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "project",
+                                                                "customer",
+                                                                "person",
+                                                                "month"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "period": {
+                                                        "type": "boolean",
+                                                        "description": "False when it says how things stand today, whatever the period."
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "formula": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/figures/values": {
+            "get": {
+                "operationId": "api.v1.figures.values",
+                "tags": [
+                    "core"
+                ],
+                "summary": "Values of figures (query): \"figures\" and \"by\" are lists with commas, \"by\" is project without anything else, \"from\" and \"to\" are days, both included. Only projects the token user may open count, and of these only those whose figure the user may see; by customer, month or person their values are added, each currency for itself. A value is \"not_known\" (null) when something in it is missing. By person needs the scope timesheets:read; it has the user and, in projects whose time the user approves, those whose figures the company shows to the user (each look is written down and shown to them). Ten years at most, by month or person two; not more than 10,000 rows, and not more than 50,000 numbers to count (figures times months times projects). One question at a time for a user, otherwise 429.",
+                "x-scope": "projects:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "from",
+                                        "to",
+                                        "by",
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "from": {
+                                            "type": "string",
+                                            "format": "date"
+                                        },
+                                        "to": {
+                                            "type": "string",
+                                            "format": "date"
+                                        },
+                                        "by": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "figure",
+                                                    "unit",
+                                                    "state",
+                                                    "value",
+                                                    "missing"
+                                                ],
+                                                "properties": {
+                                                    "figure": {
+                                                        "type": "string"
+                                                    },
+                                                    "unit": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "minutes",
+                                                            "amount",
+                                                            "percent",
+                                                            "number"
+                                                        ],
+                                                        "description": "Amounts are minor units."
+                                                    },
+                                                    "project": {
+                                                        "type": "object",
+                                                        "required": [
+                                                            "id",
+                                                            "name"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            }
+                                                        }
+                                                    },
+                                                    "customer": {
+                                                        "type": "object",
+                                                        "required": [
+                                                            "id",
+                                                            "name"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            }
+                                                        }
+                                                    },
+                                                    "person": {
+                                                        "type": "object",
+                                                        "required": [
+                                                            "id",
+                                                            "name"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            }
+                                                        }
+                                                    },
+                                                    "month": {
+                                                        "type": "string",
+                                                        "description": "YYYY-MM"
+                                                    },
+                                                    "currency": {
+                                                        "type": "string",
+                                                        "description": "Of an amount; amounts in several currencies are never added."
+                                                    },
+                                                    "state": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "known",
+                                                            "not_known"
+                                                        ]
+                                                    },
+                                                    "value": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "missing": {
+                                                        "type": "integer",
+                                                        "description": "How many things are missing in it: entries without a value or a cost, expenses or invoices in another currency, time without a price, an agreed price without a contract."
+                                                    },
+                                                    "left_out": {
+                                                        "type": "integer",
+                                                        "description": "How many projects the user may open are not in this sum, because their figure may not be seen. Not there when none."
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/files": {
@@ -62370,6 +62913,39 @@
                                                             "null"
                                                         ]
                                                     },
+                                                    "deviation_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "deviation_percent": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "left_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "cost_total_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "deviation_cost_minor": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "deviation_cost_percent": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
                                                     "including_children": {
                                                         "type": "object",
                                                         "properties": {
@@ -62416,6 +62992,39 @@
                                                                 ]
                                                             },
                                                             "margin_percent": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "deviation_minutes": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "deviation_percent": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "left_minutes": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "cost_total_minor": {
+                                                                "type": "integer"
+                                                            },
+                                                            "deviation_cost_minor": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "deviation_cost_percent": {
                                                                 "type": [
                                                                     "integer",
                                                                     "null"
@@ -62561,6 +63170,9 @@
                                                             "purchased_minor": {
                                                                 "type": "integer"
                                                             },
+                                                            "cost_total_minor": {
+                                                                "type": "integer"
+                                                            },
                                                             "margin_minor": {
                                                                 "type": [
                                                                     "integer",
@@ -62588,6 +63200,158 @@
                                                             }
                                                         }
                                                     }
+                                                }
+                                            }
+                                        },
+                                        "totals": {
+                                            "type": "object",
+                                            "required": [
+                                                "planned_minutes",
+                                                "booked_minutes",
+                                                "approved_minutes",
+                                                "billable_minutes",
+                                                "percent_complete",
+                                                "deviation_minutes",
+                                                "deviation_percent",
+                                                "left_minutes"
+                                            ],
+                                            "properties": {
+                                                "planned_minutes": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "approved_minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "billable_minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "sales_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "without_sales": {
+                                                    "type": "integer"
+                                                },
+                                                "planned_cost_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "cost_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "without_cost": {
+                                                    "type": "integer"
+                                                },
+                                                "purchased_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "percent_complete": {
+                                                    "type": "integer"
+                                                },
+                                                "margin_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "margin_percent": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "deviation_minutes": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "deviation_percent": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "left_minutes": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "cost_total_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "deviation_cost_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "deviation_cost_percent": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "booked_minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "without_planned_cost": {
+                                                    "type": "integer"
+                                                },
+                                                "own_expenses_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "own_expenses_counted_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "own_expenses_other": {
+                                                    "type": "integer"
+                                                },
+                                                "own_expenses_missing": {
+                                                    "type": "integer",
+                                                    "description": "Of these the ones that should be in the cost."
+                                                },
+                                                "income_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "income_without_sales": {
+                                                    "type": "integer"
+                                                },
+                                                "unpriced_minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "invoices_left_out": {
+                                                    "type": "integer"
+                                                },
+                                                "without_contract": {
+                                                    "type": "integer",
+                                                    "enum": [
+                                                        1
+                                                    ],
+                                                    "description": "An agreed price without a contract: the income is not known."
+                                                },
+                                                "budget_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "used_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "left_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "expenses_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "expenses_not_counted": {
+                                                    "type": "integer"
                                                 }
                                             }
                                         },
@@ -63918,7 +64682,7 @@
                 "tags": [
                     "projects"
                 ],
-                "summary": "Only the figures of a project: percent complete, plan against approved time, values, cost and margin for each work package and contract, as in GET /projects/{project} and with the same rights and scopes. A margin needs both rates.view_sales and rates.view_cost and is null while time has no value or no cost. For a fixed price, a retainer, maintenance and an hour package it takes what was invoiced so far (margin_from_invoices 1, invoiced_net_minor; needs invoices.view and the scope invoices:read as well); invoices_left_out counts issued invoices of the project that name no contract of it.",
+                "summary": "Only the figures of a project: percent complete, plan against approved time, values, cost and margin for each work package and contract, as in GET /projects/{project} and with the same rights and scopes. A margin needs both rates.view_sales and rates.view_cost and is null while time has no value or no cost. For a fixed price, a retainer, maintenance and an hour package it takes what was invoiced so far (margin_from_invoices 1, invoiced_net_minor; needs invoices.view and the scope invoices:read as well); invoices_left_out counts issued invoices of the project that name no contract of it. \"project\" is the project as a whole: its work packages added up, cost_total_minor is the cost of the time and of what was bought, income_minor the value of time by the hour and what was invoiced of agreed prices, each once; it is left out where a price is agreed and the token user may not see invoices, and null while something is not known (unpriced_minutes are on no contract of a project with an agreed price). A deviation is null until the work is done or above its plan; left_minutes is what is left of the plan before that. own_expenses_minor are approved expenses nobody passes on; own_expenses_counted_minor is the part that counts as cost, from the day in the settings.",
                 "x-scope": "projects:read",
                 "responses": {
                     "200": {
@@ -63929,12 +64693,165 @@
                                     "type": "object",
                                     "required": [
                                         "currency",
+                                        "project",
                                         "work_packages",
                                         "contracts"
                                     ],
                                     "properties": {
                                         "currency": {
                                             "type": "string"
+                                        },
+                                        "project": {
+                                            "type": "object",
+                                            "required": [
+                                                "planned_minutes",
+                                                "booked_minutes",
+                                                "approved_minutes",
+                                                "billable_minutes",
+                                                "percent_complete",
+                                                "deviation_minutes",
+                                                "deviation_percent",
+                                                "left_minutes"
+                                            ],
+                                            "properties": {
+                                                "planned_minutes": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "approved_minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "billable_minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "sales_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "without_sales": {
+                                                    "type": "integer"
+                                                },
+                                                "planned_cost_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "cost_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "without_cost": {
+                                                    "type": "integer"
+                                                },
+                                                "purchased_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "percent_complete": {
+                                                    "type": "integer"
+                                                },
+                                                "margin_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "margin_percent": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "deviation_minutes": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "deviation_percent": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "left_minutes": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "cost_total_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "deviation_cost_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "deviation_cost_percent": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "booked_minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "without_planned_cost": {
+                                                    "type": "integer"
+                                                },
+                                                "own_expenses_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "own_expenses_counted_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "own_expenses_other": {
+                                                    "type": "integer"
+                                                },
+                                                "own_expenses_missing": {
+                                                    "type": "integer",
+                                                    "description": "Of these the ones that should be in the cost."
+                                                },
+                                                "income_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "income_without_sales": {
+                                                    "type": "integer"
+                                                },
+                                                "unpriced_minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "invoices_left_out": {
+                                                    "type": "integer"
+                                                },
+                                                "without_contract": {
+                                                    "type": "integer",
+                                                    "enum": [
+                                                        1
+                                                    ],
+                                                    "description": "An agreed price without a contract: the income is not known."
+                                                },
+                                                "budget_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "used_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "left_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "expenses_minor": {
+                                                    "type": "integer"
+                                                },
+                                                "expenses_not_counted": {
+                                                    "type": "integer"
+                                                }
+                                            }
                                         },
                                         "work_packages": {
                                             "type": "array",
@@ -64024,6 +64941,39 @@
                                                             "null"
                                                         ]
                                                     },
+                                                    "deviation_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "deviation_percent": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "left_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "cost_total_minor": {
+                                                        "type": "integer"
+                                                    },
+                                                    "deviation_cost_minor": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "deviation_cost_percent": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
                                                     "including_children": {
                                                         "type": "object",
                                                         "properties": {
@@ -64070,6 +65020,39 @@
                                                                 ]
                                                             },
                                                             "margin_percent": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "deviation_minutes": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "deviation_percent": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "left_minutes": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "cost_total_minor": {
+                                                                "type": "integer"
+                                                            },
+                                                            "deviation_cost_minor": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "deviation_cost_percent": {
                                                                 "type": [
                                                                     "integer",
                                                                     "null"
@@ -64209,6 +65192,9 @@
                                                                 "type": "integer"
                                                             },
                                                             "purchased_minor": {
+                                                                "type": "integer"
+                                                            },
+                                                            "cost_total_minor": {
                                                                 "type": "integer"
                                                             },
                                                             "margin_minor": {
@@ -102992,6 +103978,187 @@
                 }
             }
         },
+        "/api/v1/timesheets/privacy": {
+            "get": {
+                "operationId": "api.v1.timesheets.privacy",
+                "tags": [
+                    "timesheets"
+                ],
+                "summary": "Who sees figures of single people in this company, and how many people a figure of a group needs.",
+                "x-scope": "timesheets:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "step",
+                                        "least"
+                                    ],
+                                    "properties": {
+                                        "step": {
+                                            "type": "string",
+                                            "enum": [
+                                                "own",
+                                                "teams",
+                                                "people"
+                                            ],
+                                            "description": "own: everybody sees only the own figures; teams: also groups of enough people, without names; people: single people for those with the right."
+                                        },
+                                        "least": {
+                                            "type": "integer",
+                                            "description": "The least number of people behind a figure of a group."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "timesheets.view"
+            },
+            "put": {
+                "operationId": "api.v1.timesheets.privacy.update",
+                "tags": [
+                    "timesheets"
+                ],
+                "summary": "Changes who sees figures of single people; when \"step\" changes, all people of the company are told once. \"least\" cannot be lower than 3.",
+                "x-scope": "core:admin",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "step",
+                                        "least"
+                                    ],
+                                    "properties": {
+                                        "step": {
+                                            "type": "string",
+                                            "enum": [
+                                                "own",
+                                                "teams",
+                                                "people"
+                                            ],
+                                            "description": "own: everybody sees only the own figures; teams: also groups of enough people, without names; people: single people for those with the right."
+                                        },
+                                        "least": {
+                                            "type": "integer",
+                                            "description": "The least number of people behind a figure of a group."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.settings.manage",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "step",
+                                    "least"
+                                ],
+                                "properties": {
+                                    "step": {
+                                        "type": "string",
+                                        "enum": [
+                                            "own",
+                                            "teams",
+                                            "people"
+                                        ],
+                                        "description": "own: everybody sees only the own figures; teams: also groups of enough people, without names; people: single people for those with the right."
+                                    },
+                                    "least": {
+                                        "type": "integer",
+                                        "description": "The least number of people behind a figure of a group."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/timesheets/recurring": {
             "get": {
                 "operationId": "api.v1.timesheets.recurring.index",
@@ -103853,6 +105020,515 @@
                 }
             }
         },
+        "/api/v1/timesheets/utilization": {
+            "get": {
+                "operationId": "api.v1.timesheets.utilization",
+                "tags": [
+                    "timesheets"
+                ],
+                "summary": "The utilization of the token user between two dates (query: \"from\" and \"to\", at most a year; without them this month): available time, what was booked, of it for customers and not approved yet, and both as a share of the available time. With \"user_id\" that of another person, only where the company shows single people and you have the right to see it or lead their department; each look is written down and shown to them. In every other case the answer is 404.",
+                "x-scope": "timesheets:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "from",
+                                        "to",
+                                        "available_minutes",
+                                        "assumed",
+                                        "booked_minutes",
+                                        "customer_minutes",
+                                        "customer_open_minutes",
+                                        "open_minutes",
+                                        "booked_percent",
+                                        "utilization_percent"
+                                    ],
+                                    "properties": {
+                                        "from": {
+                                            "type": "string",
+                                            "format": "date"
+                                        },
+                                        "to": {
+                                            "type": "string",
+                                            "format": "date"
+                                        },
+                                        "available_minutes": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ],
+                                            "description": "Hours to work without public holidays, company days and approved absences; null when the module of absences is off."
+                                        },
+                                        "assumed": {
+                                            "type": "boolean",
+                                            "description": "No working time is set, so eight hours from Monday to Friday were taken."
+                                        },
+                                        "booked_minutes": {
+                                            "type": "integer"
+                                        },
+                                        "customer_minutes": {
+                                            "type": "integer",
+                                            "description": "Of the booked ones for customers, as worked and not as billed."
+                                        },
+                                        "customer_open_minutes": {
+                                            "type": "integer",
+                                            "description": "Of those for customers not approved yet."
+                                        },
+                                        "open_minutes": {
+                                            "type": "integer",
+                                            "description": "Of the booked ones not approved yet."
+                                        },
+                                        "booked_percent": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ],
+                                            "description": "Whole percent, half up; null when nothing was available."
+                                        },
+                                        "utilization_percent": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ],
+                                            "description": "Whole percent, half up; null when nothing was available."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "timesheets.view"
+            }
+        },
+        "/api/v1/timesheets/utilization/looks": {
+            "get": {
+                "operationId": "api.v1.timesheets.utilization.looks",
+                "tags": [
+                    "timesheets"
+                ],
+                "summary": "Who opened the utilization of the token user in the last twelve months: each viewer with the number of days and the last one, in the time zone of the company, the latest first.",
+                "x-scope": "timesheets:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "name",
+                                                    "count",
+                                                    "day"
+                                                ],
+                                                "properties": {
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "count": {
+                                                        "type": "integer"
+                                                    },
+                                                    "day": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "timesheets.view"
+            }
+        },
+        "/api/v1/timesheets/utilization/targets": {
+            "put": {
+                "operationId": "api.v1.timesheets.utilization.aim",
+                "tags": [
+                    "timesheets"
+                ],
+                "summary": "Sets the utilization a department, or without \"department_id\" the company, wants to reach; null takes it back. A department without one of its own has that of the company.",
+                "x-scope": "core:admin",
+                "responses": {
+                    "204": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "core.settings.manage",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "percent"
+                                ],
+                                "properties": {
+                                    "department_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "percent": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 1,
+                                        "maximum": 100
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/timesheets/utilization/teams": {
+            "get": {
+                "operationId": "api.v1.timesheets.utilization.teams",
+                "tags": [
+                    "timesheets"
+                ],
+                "summary": "The utilization of each department and of the company in the last twelve months that are over, in whole percent, for people with the right to see it; who leads a department sees this one. The share of a group is the sum of its hours divided by the sum of its available hours. Where too few people other than you have hours for customers it is \"few\", and so are as many others as it takes that it cannot be worked out. People count in the department they were in on the last day of the month.",
+                "x-scope": "timesheets:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "step",
+                                        "least",
+                                        "months",
+                                        "rows"
+                                    ],
+                                    "properties": {
+                                        "step": {
+                                            "type": "string",
+                                            "enum": [
+                                                "own",
+                                                "teams",
+                                                "people"
+                                            ]
+                                        },
+                                        "least": {
+                                            "type": "integer"
+                                        },
+                                        "months": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "month",
+                                                    "locked"
+                                                ],
+                                                "properties": {
+                                                    "month": {
+                                                        "type": "string"
+                                                    },
+                                                    "locked": {
+                                                        "type": "boolean",
+                                                        "description": "All time in it is approved."
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "rows": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "department",
+                                                    "target_percent",
+                                                    "people",
+                                                    "months"
+                                                ],
+                                                "properties": {
+                                                    "department": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "description": "Null for the whole company.",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            }
+                                                        }
+                                                    },
+                                                    "target_percent": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "people": {
+                                                        "type": "array",
+                                                        "description": "Who is in it today, only when figures of single people are shown.",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "required": [
+                                                                "id",
+                                                                "name"
+                                                            ],
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "string"
+                                                                },
+                                                                "name": {
+                                                                    "type": "string"
+                                                                }
+                                                            }
+                                                        }
+                                                    },
+                                                    "months": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "required": [
+                                                                "month",
+                                                                "state"
+                                                            ],
+                                                            "properties": {
+                                                                "month": {
+                                                                    "type": "string",
+                                                                    "description": "YYYY-MM"
+                                                                },
+                                                                "state": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "known",
+                                                                        "few",
+                                                                        "nothing"
+                                                                    ],
+                                                                    "description": "few: too few people other than you have hours for customers, so nothing is said; nothing: nobody had hours."
+                                                                },
+                                                                "utilization_percent": {
+                                                                    "type": [
+                                                                        "integer",
+                                                                        "null"
+                                                                    ],
+                                                                    "description": "Whole percent, half up; null when nothing was available."
+                                                                },
+                                                                "open_percent": {
+                                                                    "type": [
+                                                                        "integer",
+                                                                        "null"
+                                                                    ],
+                                                                    "description": "The part of it not approved yet, in percent of the available hours; null also when too few people have such hours."
+                                                                },
+                                                                "points": {
+                                                                    "type": [
+                                                                        "integer",
+                                                                        "null"
+                                                                    ],
+                                                                    "description": "Points above the target, below it with a minus."
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "timesheets.view"
+            }
+        },
         "/api/v1/users": {
             "get": {
                 "operationId": "api.v1.users.index",
@@ -103890,7 +105566,9 @@
                                                     "roles",
                                                     "skills",
                                                     "languages",
-                                                    "department_id"
+                                                    "department_id",
+                                                    "first_day",
+                                                    "last_day"
                                                 ],
                                                 "properties": {
                                                     "id": {
@@ -103947,6 +105625,22 @@
                                                             "null"
                                                         ],
                                                         "description": "As /api/v1/departments gives them."
+                                                    },
+                                                    "first_day": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date",
+                                                        "description": "First day in the company; no hours to work before it. Null when it is not known."
+                                                    },
+                                                    "last_day": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date",
+                                                        "description": "Last day in the company; no hours to work after it. It ends no account."
                                                     }
                                                 }
                                             }
@@ -104303,7 +105997,9 @@
                                         "roles",
                                         "skills",
                                         "languages",
-                                        "department_id"
+                                        "department_id",
+                                        "first_day",
+                                        "last_day"
                                     ],
                                     "properties": {
                                         "id": {
@@ -104360,6 +106056,22 @@
                                                 "null"
                                             ],
                                             "description": "As /api/v1/departments gives them."
+                                        },
+                                        "first_day": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date",
+                                            "description": "First day in the company; no hours to work before it. Null when it is not known."
+                                        },
+                                        "last_day": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date",
+                                            "description": "Last day in the company; no hours to work after it. It ends no account."
                                         }
                                     }
                                 }
@@ -104424,7 +106136,7 @@
                 "tags": [
                     "core"
                 ],
-                "summary": "Change name, roles, skills or languages; what is left out stays. Skills and languages can also be changed for the own account. The address only while the invitation is unused: afterwards it is the way to a new password, so only a person changes it (422). \"roles\" replaces all roles. Not the own account, nobody with more rights than the token user (403), and never the last administrator (422).",
+                "summary": "Change name, roles, skills, languages or the first and last day in the company; what is left out stays. Skills, languages and the two days can also be changed for the own account. The address only while the invitation is unused: afterwards it is the way to a new password, so only a person changes it (422). \"roles\" replaces all roles. Not the own account, nobody with more rights than the token user (403), and never the last administrator (422).",
                 "x-scope": "core:people",
                 "responses": {
                     "200": {
@@ -104444,7 +106156,9 @@
                                         "roles",
                                         "skills",
                                         "languages",
-                                        "department_id"
+                                        "department_id",
+                                        "first_day",
+                                        "last_day"
                                     ],
                                     "properties": {
                                         "id": {
@@ -104501,6 +106215,22 @@
                                                 "null"
                                             ],
                                             "description": "As /api/v1/departments gives them."
+                                        },
+                                        "first_day": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date",
+                                            "description": "First day in the company; no hours to work before it. Null when it is not known."
+                                        },
+                                        "last_day": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date",
+                                            "description": "Last day in the company; no hours to work after it. It ends no account."
                                         }
                                     }
                                 }
@@ -104607,6 +106337,20 @@
                                             "type": "string",
                                             "maxLength": 60
                                         }
+                                    },
+                                    "first_day": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date"
+                                    },
+                                    "last_day": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date"
                                     }
                                 }
                             }
@@ -104907,7 +106651,9 @@
                                         "roles",
                                         "skills",
                                         "languages",
-                                        "department_id"
+                                        "department_id",
+                                        "first_day",
+                                        "last_day"
                                     ],
                                     "properties": {
                                         "id": {
@@ -104964,6 +106710,22 @@
                                                 "null"
                                             ],
                                             "description": "As /api/v1/departments gives them."
+                                        },
+                                        "first_day": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date",
+                                            "description": "First day in the company; no hours to work before it. Null when it is not known."
+                                        },
+                                        "last_day": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date",
+                                            "description": "Last day in the company; no hours to work after it. It ends no account."
                                         }
                                     }
                                 }
@@ -105131,7 +106893,9 @@
                                         "roles",
                                         "skills",
                                         "languages",
-                                        "department_id"
+                                        "department_id",
+                                        "first_day",
+                                        "last_day"
                                     ],
                                     "properties": {
                                         "id": {
@@ -105188,6 +106952,22 @@
                                                 "null"
                                             ],
                                             "description": "As /api/v1/departments gives them."
+                                        },
+                                        "first_day": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date",
+                                            "description": "First day in the company; no hours to work before it. Null when it is not known."
+                                        },
+                                        "last_day": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "format": "date",
+                                            "description": "Last day in the company; no hours to work after it. It ends no account."
                                         }
                                     }
                                 }

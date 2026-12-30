@@ -993,9 +993,9 @@ final class ServiceReportTimeSpy implements ApprovedTime
         return $this->inner->worked($projectId, $userId);
     }
 
-    public function approvedQuery(string $projectId): Builder
+    public function approvedQuery(string|array $projectIds, ?string $from = null, ?string $to = null): Builder
     {
-        return $this->inner->approvedQuery($projectId);
+        return $this->inner->approvedQuery($projectIds, $from, $to);
     }
 }
 

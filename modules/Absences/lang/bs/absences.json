@@ -391,5 +391,7 @@
     "auto.cancelled": "Odsustvo je otkazano",
     "auto.template.rejected": "Obavijestiti nekoga kada je odsustvo odbijeno",
     "auto.template.rejected_hint": "Vi birate koga obavijestiti. Poruka navodi osobu i dane, nikada vrstu ni razlog.",
-    "auto.template.rejected_text": "Odsustvo '{{absence.person}}' od '{{absence.from}}' do '{{absence.to}}' je odbijeno."
+    "auto.template.rejected_text": "Odsustvo '{{absence.person}}' od '{{absence.from}}' do '{{absence.to}}' je odbijeno.",
+    "team.hours_of": "{free} od {full} radnih sati",
+    "team.hours_assumed": "Za ovu osobu nije uneseno radno vrijeme: pretpostavlja se 8 sati od ponedjeljka do petka"
 }

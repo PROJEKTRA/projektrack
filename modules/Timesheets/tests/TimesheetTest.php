@@ -138,7 +138,7 @@ it('allows no more than 24 hours on a day over all packages', function () {
 });
 
 it('requires a description by the rule of the company', function () {
-    app(Settings::class)->save('timesheets', ['description_from_minutes' => 30, 'day_warning_minutes' => 600], timeUser('admin'));
+    app(Settings::class)->save('timesheets', ['description_from_minutes' => 30, 'day_warning_minutes' => 600, 'people_figures' => 'teams', 'people_least' => 3], timeUser('admin'));
     app()->forgetScopedInstances();
     book($this->employee, 45)->assertUnprocessable()->assertJsonValidationErrors('description')->assertJsonPath('errors.description.0', 'From 30 minutes a description is required.');
     book($this->employee, 29)->assertOk();
@@ -688,7 +688,7 @@ it('allows more than the warning hours of a day and gives the week the limit to 
     book($this->employee, 660)->assertOk()->assertJsonPath('entry.duration_minutes', 660);
     $this->get('/timesheets?date=2026-11-03')->assertInertia(fn (AssertableInertia $p) => $p->where('dayWarning', 600));
 
-    app(Settings::class)->save('timesheets', ['description_from_minutes' => 0, 'day_warning_minutes' => 480], timeUser('admin'));
+    app(Settings::class)->save('timesheets', ['description_from_minutes' => 0, 'day_warning_minutes' => 480, 'people_figures' => 'teams', 'people_least' => 3], timeUser('admin'));
     app()->forgetScopedInstances();
     book($this->employee, 500, '2026-11-04')->assertOk();
     $this->get('/timesheets?date=2026-11-03')->assertInertia(fn (AssertableInertia $p) => $p->where('dayWarning', 480));
@@ -1203,7 +1203,7 @@ it('keeps recurring bookings with their person', function () {
 it('names the proposal that cannot be booked, and refuses a rule that never could be', function () {
     $rule = ['work_package_id' => $this->package->id, 'days' => [4], 'minutes' => 60, 'description' => null, 'valid_from' => '2026-11-02', 'valid_to' => null];
     $made = app(RecurringBookings::class)->add($this->employee, $rule);
-    app(Settings::class)->save('timesheets', ['description_from_minutes' => 30, 'day_warning_minutes' => 600], timeUser('admin'));
+    app(Settings::class)->save('timesheets', ['description_from_minutes' => 30, 'day_warning_minutes' => 600, 'people_figures' => 'teams', 'people_least' => 3], timeUser('admin'));
     app()->forgetScopedInstances();
     expect(fn () => app(RecurringBookings::class)->add($this->employee, $rule))->toThrow(ValidationException::class)
         ->and(fn () => app(RecurringBookings::class)->answer($this->employee, [['rule_id' => $made->id, 'date' => '2026-11-05']], true))->toThrow(ValidationException::class, $this->package->name);

@@ -1,0 +1,30 @@
+{
+    "key": "controlling",
+    "name_string": "controlling:module_name",
+    "description_string": "controlling:module_description",
+    "version": "1.0.0",
+    "core": "^0.9 || ^1.0",
+    "edition": "business",
+    "vendor": "projektra",
+    "requires": ["core", "crm", "projects", "timesheets", "rates"],
+    "permissions": ["controlling.view"],
+    "permission_info": {
+        "controlling.view": {
+            "needs": ["projects.view"],
+            "project": true
+        }
+    },
+    "role_defaults": {
+        "admin": ["controlling.view"],
+        "controller": ["controlling.view"]
+    },
+    "project_role_defaults": {
+        "project_lead": ["controlling.view"]
+    },
+    "api_scopes": [
+        {
+            "scope": "controlling:read",
+            "label_string": "controlling:scopes.read"
+        }
+    ]
+}

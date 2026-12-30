@@ -35,6 +35,8 @@ Pogrešni redovi i osobe koje već postoje se izostavljaju. Ispravite ih i poša
 
 Trebate nekoga za projekat? Pod **Više** izaberite **Vještine i jezici** i zabilježite šta osoba zna i koje jezike govori. Polje **Ime, adresa, vještina ili jezik** iznad liste je zatim pronalazi po tome. Osoba vidi unose na svom profilu, a dio su i izvoza njenih podataka. Bilježite samo ono što posao traži.
 
+Pod **Više** > **Prvi i posljednji dan** unesite od kada do kada je osoba u firmi. Radni sati se računaju samo između tih dana, na primjer u satima sprinta: ako je prvi dan srijeda, sedmica ima tri dana. Prazan dan znači da nije poznat. Račun ostaje otvoren i poslije posljednjeg dana; deaktivirajte i njega. Oba dana vidi samo onaj ko upravlja korisnicima, a dio su izvoza podataka osobe. Prekovremeni sati se računaju kao i prije.
+
 Ako se uređaj izgubi, **Ukloni pristupne ključeve** pod **Više** ukida prijavu svim pristupnim ključevima osobe. Isto radi i poništavanje dvofaktorske autentifikacije.
 
 <!-- help: admin/Departments -->
@@ -44,7 +46,7 @@ Pod **Korisnici** > **Odjeli** grupišete ljude, na primjer „Dizajn“ sa šes
 
 Zatim jedan odjel možete gledati pod **Korisnici**, u kalendaru tima i pod **Odsustva > Radni sati (plan)**. Tu ljudi stoje jedan ispod drugog s planom, knjiženim i prekovremenim satima u godini; klik na ime otvara osobu.
 
-Odjel nikome ne daje prava, ni voditelju: šta neko smije vidjeti i uraditi, određuju uloge. U kalendaru tima nude se samo odjeli u kojima je neko koga smijete vidjeti; ko tamo vidi kolegu, može saznati i njegov odjel, pa naziv odjela ne treba odavati ništa povjerljivo. Kad obrišete odjel, njegovi ljudi ostaju, bez odjela.
+Odjel nikome ne daje prava: šta neko smije vidjeti i uraditi, određuju uloge. Jedini izuzetak je voditelj: on smije vidjeti iskorištenost svog tima ako je firma prikazuje. Zato niko ne može sebe postaviti za voditelja ako već nema pravo da vidi iskorištenost drugih. U kalendaru tima nude se samo odjeli u kojima je neko koga smijete vidjeti; ko tamo vidi kolegu, može saznati i njegov odjel, pa naziv odjela ne treba odavati ništa povjerljivo. Kad obrišete odjel, njegovi ljudi ostaju, bez odjela.
 
 <!-- help: admin/Roles admin/Role -->
 ## Uloge i prava

@@ -542,6 +542,8 @@ it('shows a parent work package with its own figures and with those of its sub-p
         ->and($parent['including_children'])->toBe([
             'planned_minutes' => 780, 'booked_minutes' => 135, 'approved_minutes' => 105, 'billable_minutes' => 105,
             'sales_minor' => 17500, 'without_sales' => 0, 'planned_cost_minor' => 80000, 'without_planned_cost' => 1, 'cost_minor' => 10500, 'without_cost' => 0, 'purchased_minor' => 0,
+            // Below the plan and still open (S-1917).
+            'deviation_minutes' => null, 'deviation_percent' => null, 'left_minutes' => 675, 'cost_total_minor' => 10500, 'deviation_cost_minor' => null, 'deviation_cost_percent' => null,
             // One of them stands on a contract with an agreed price (S-1828).
             'margin_minor' => null, 'margin_percent' => null,
         ])
@@ -552,13 +554,13 @@ it('shows a parent work package with its own figures and with those of its sub-p
 
     // Time without values for those who may not see them.
     $lead = ctPackage($this->lead, $this->package)['including_children'];
-    expect($lead)->toBe(['planned_minutes' => 780, 'booked_minutes' => 135, 'approved_minutes' => 105, 'billable_minutes' => 105]);
+    expect($lead)->toBe(['planned_minutes' => 780, 'booked_minutes' => 135, 'approved_minutes' => 105, 'billable_minutes' => 105, 'deviation_minutes' => null, 'deviation_percent' => null, 'left_minutes' => 675]);
 
     // Over the API values need the scope rates:read as well (SEC-26).
     app(RoleManager::class)->grant(Role::query()->where('key', 'controller')->firstOrFail(), ['core.api_tokens.manage']);
     $secret = app(ApiTokens::class)->create($this->controller, 't', ['projects:read'], 30)['secret'];
     $api = collect($this->withToken($secret)->getJson("/api/v1/projects/{$this->project->id}")->assertOk()->json('work_packages'))->firstWhere('id', $this->package->id);
-    expect($api['including_children'])->toBe(['planned_minutes' => 780, 'booked_minutes' => 135, 'approved_minutes' => 105, 'billable_minutes' => 105]);
+    expect($api['including_children'])->toBe(['planned_minutes' => 780, 'booked_minutes' => 135, 'approved_minutes' => 105, 'billable_minutes' => 105, 'deviation_minutes' => null, 'deviation_percent' => null, 'left_minutes' => 675]);
 
     // Summed from the figures already read: no query per package.
     expect($count())->toBe($before);

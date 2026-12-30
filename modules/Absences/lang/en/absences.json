@@ -391,5 +391,7 @@
     "auto.cancelled": "An absence is cancelled",
     "auto.template.rejected": "Tell somebody when an absence is refused",
     "auto.template.rejected_hint": "You choose who is told. The message names the person and the days, never the kind or the reason.",
-    "auto.template.rejected_text": "The absence of '{{absence.person}}' from '{{absence.from}}' to '{{absence.to}}' was refused."
+    "auto.template.rejected_text": "The absence of '{{absence.person}}' from '{{absence.from}}' to '{{absence.to}}' was refused.",
+    "team.hours_of": "{free} of {full} to work",
+    "team.hours_assumed": "No working time is set for this person: 8 hours from Monday to Friday are assumed"
 }

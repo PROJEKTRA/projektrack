@@ -64,12 +64,14 @@ use Laravel\Sanctum\HasApiTokens;
  * @property list<string> $skills
  * @property list<string> $languages
  * @property string|null $department_id gives no right (S-1855)
+ * @property Carbon|null $first_day in the company (S-2034), only for who manages people
+ * @property Carbon|null $last_day
  * @property string|null $remember_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
 #[Fillable(['name', 'email', 'password', 'locale', 'format_locale', 'timezone'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
+#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'first_day', 'last_day'])]
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
@@ -233,6 +235,8 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'compact' => 'boolean',
             'skills' => Words::class,
             'languages' => Words::class,
+            'first_day' => 'date',
+            'last_day' => 'date',
         ];
     }
 }

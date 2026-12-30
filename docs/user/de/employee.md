@@ -134,7 +134,7 @@ Die Art sehen nur Sie und Berechtigte. Andere sehen im Teamkalender nur "Abwesen
 
 Vertreten Sie jemanden, der freigibt, und lässt Ihr Unternehmen Vertretungen Zeiten und Spesen freigeben, sagt die Seite **Abwesenheiten**, für wen und bis wann. Die Seiten zum Freigeben von Zeiten und Spesen zeigen dann auch, was auf diese Person wartet, mit ihrem Namen. Sind Sie selbst früher zurück, wählen Sie neben Ihrer Abwesenheit **Vertretung beenden**.
 
-**Team** zeigt den Teamkalender. Wählen Sie **Ein Monat**, **Drei Monate** oder **Jahr** und unter **Personen** ein Projekt, um nur dessen Mitglieder zu sehen, oder eine **Abteilung**, wo die Firma welche hat. Die Zeile **Bei der Arbeit** sagt für jeden Tag, wie viele der gezeigten Personen arbeiten; ein halber Tag zählt halb. In der Jahresansicht hat jede Person eine Zeile mit den Abwesenheitstagen je Monat, und **Wenigste an einem Tag** nennt den Tag, an dem die meisten fehlen; Arbeit von anderswo, Reisen und Schulungen sind keine Abwesenheitstage; mit einem Klick auf einen Monat öffnen Sie ihn.
+**Team** zeigt den Teamkalender. Wählen Sie **Ein Monat**, **Drei Monate** oder **Jahr** und unter **Personen** ein Projekt, um nur dessen Mitglieder zu sehen, oder eine **Abteilung**, wo die Firma welche hat. Die Zeile **Bei der Arbeit** sagt für jeden Tag, wie viele der gezeigten Personen arbeiten; ein halber Tag zählt halb. In der Jahresansicht hat jede Person eine Zeile mit den Abwesenheitstagen je Monat, und **Wenigste an einem Tag** nennt den Tag, an dem die meisten fehlen; Arbeit von anderswo, Reisen und Schulungen sind keine Abwesenheitstage; mit einem Klick auf einen Monat öffnen Sie ihn. Unter Ihrem Namen, und unter denen, deren Gründe Sie sehen dürfen, stehen die Stunden, die zum Arbeiten bleiben; ein Stern heißt, dass keine Arbeitszeit eingetragen ist und 8 Stunden von Montag bis Freitag angenommen werden. Ist ein Projekt gewählt, zählt jede Person an ihren Tagen darin, auch wer es inzwischen verlassen hat.
 
 **Arbeitszeit (Plan)** zeigt Ihre vereinbarten Stunden, Ihre Buchungen und Ihre Überstunden bis gestern. Um Überstunden zu nutzen, beantragen Sie eine Abwesenheit der Art **Freizeitausgleich für Überstunden**.
 
@@ -245,6 +245,20 @@ Tasten: **/** führt zur Suche, **c** legt einen Vorgang an, **j** und **k** geh
 ## Monat ansehen
 
 Öffnen Sie **Stundenzettel** > **Kalender**. Jeder Tag zeigt seine Stunden und Einträge, jede Zeile die Summe der Woche. Klicken Sie auf einen Tag, um ihn zu ändern. **Monat einreichen** gibt alle Einträge dieses Monats auf einmal zur Freigabe.
+
+<!-- help: Timesheets::Utilization -->
+## Die eigene Auslastung ansehen
+
+Öffnen Sie **Stundenzettel** > **Auslastung** und wählen Sie einen Monat, ein Quartal oder eigene Tage. **Verfügbare Stunden** sind Ihre Arbeitsstunden ohne Feiertage, Firmentage und genehmigte Abwesenheiten. **Gebuchter Anteil** ist, was Sie davon gebucht haben, **Auslastung**, was davon Kunden galt. Stunden zählen, wie sie geleistet wurden, nicht wie eine Rechnung sie rundet, und eine Korrektur zählt in der Woche der Arbeit.
+
+Wo keine Stunden verfügbar waren, steht **nicht bekannt** und nicht 0 Prozent. Mehr als 100 Prozent heißt, dass Sie länger als Ihre Arbeitszeit gearbeitet haben. Steht dort, dass 8 Stunden von Montag bis Freitag angenommen wurden, ist für Sie keine Arbeitszeit eingetragen: Fragen Sie, wer die Abwesenheiten verwaltet. In einem Monat, der noch läuft, zählen nur die Tage bis heute. Ob jemand anders diese Seite über Sie öffnen kann, steht unter **Wer Zahlen von Personen sieht**; am Anfang kann es niemand.
+
+<!-- help: Timesheets::Privacy -->
+## Sehen, wer Zahlen über Sie sieht
+
+Öffnen Sie **Stundenzettel** > **Auslastung** > **Wer Zahlen von Personen sieht**. Die Seite sagt in einfachen Worten, was Ihre Firma über die Arbeit von Personen zeigt. Am Anfang sieht jeder nur die eigene Auslastung. Die Firma kann die Auslastung von Teams einschalten: ganze Prozent für abgeschlossene Monate, ohne Namen und nur, wo außer der Person, die schaut, mindestens 3 Personen Stunden haben. Sie kann auch einzelne Personen einschalten. Wird das geändert oder genügen weniger Personen, erhalten alle eine Nachricht.
+
+Zeigt Ihre Firma einzelne Personen, steht auf Ihrer eigenen Seite zur Auslastung, wer Ihre im letzten Jahr angesehen hat, an wie vielen Tagen und wann zuletzt. Die Seite sagt auch, was möglich bleibt: Arbeiten in einem Projekt nur Sie, sind die Stunden des Projekts Ihre.
 
 <!-- help: Timesheets::Offline -->
 ## Ohne Netz buchen

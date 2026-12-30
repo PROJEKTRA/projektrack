@@ -131,6 +131,7 @@ Route::middleware(['auth', 'verified', 'permission:core.users.manage'])->group(f
     // Leavers (BL-033): no sign-in, sessions and tokens end, the data stays.
     // Skills and languages give no rights: no further confirmation (S-1813).
     Route::put('admin/users/{user}/words', [UserController::class, 'describe'])->whereUlid('user')->middleware([RequirePassword::class, 'throttle:60,1'])->name('admin.users.words');
+    Route::put('admin/users/{user}/days', [UserController::class, 'employ'])->whereUlid('user')->middleware([RequirePassword::class, 'sensitive:users', 'throttle:60,1'])->name('admin.users.days');
     Route::post('admin/users/{user}/deactivate', [UserController::class, 'deactivate'])->whereUlid('user')->middleware([RequirePassword::class, 'sensitive:users', 'throttle:30,1'])->name('admin.users.deactivate');
     Route::post('admin/users/{user}/reactivate', [UserController::class, 'reactivate'])->whereUlid('user')->middleware([RequirePassword::class, 'sensitive:users', 'throttle:30,1'])->name('admin.users.reactivate');
     // Lift a sign-in lock after failed attempts (BL-005).
@@ -139,12 +140,12 @@ Route::middleware(['auth', 'verified', 'permission:core.users.manage'])->group(f
     Route::post('admin/users/{user}/password-link', [UserController::class, 'passwordLink'])->whereUlid('user')->middleware([RequirePassword::class, 'sensitive:users', 'throttle:30,1'])->name('admin.users.password_link');
     Route::post('admin/users/{user}/password', [UserController::class, 'setPassword'])->whereUlid('user')->middleware([RequirePassword::class, 'sensitive:users', 'throttle:30,1'])->name('admin.users.set_password');
     Route::delete('admin/users/{user}', [UserController::class, 'destroy'])->whereUlid('user')->middleware([RequirePassword::class, 'sensitive:users', 'throttle:30,1'])->name('admin.users.destroy');
-    // Departments give no rights either (S-1855).
+    // Being in a department gives no right (S-1855); its head may see the utilization of its people (S-2036), so a change asks for the password every time.
     Route::middleware([RequirePassword::class, 'throttle:60,1'])->prefix('admin/departments')->name('admin.departments.')->controller(DepartmentController::class)->group(function () {
         Route::get('/', 'index')->name('index');
-        Route::post('/', 'store')->name('store');
-        Route::put('{department}', 'update')->whereUlid('department')->name('update');
-        Route::delete('{department}', 'destroy')->whereUlid('department')->name('destroy');
+        Route::post('/', 'store')->middleware('sensitive:users')->name('store');
+        Route::put('{department}', 'update')->whereUlid('department')->middleware('sensitive:users')->name('update');
+        Route::delete('{department}', 'destroy')->whereUlid('department')->middleware('sensitive:users')->name('destroy');
     });
     Route::delete('users/{user}/two-factor', [UserTwoFactorController::class, 'destroy'])
         ->middleware([RequirePassword::class, 'sensitive:users'])

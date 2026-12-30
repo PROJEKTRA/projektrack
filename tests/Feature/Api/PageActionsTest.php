@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\Route;
 const PA_TWINS = [
     'admin.users.list.check' => 'users.list',
     'admin.users.words' => 'users.update',
+    'admin.users.days' => 'users.update',
     'admin.users.data.export' => 'users.data',
     'admin.outside_people.find' => 'outside_people.data',
     'appearance.update' => 'me.update',

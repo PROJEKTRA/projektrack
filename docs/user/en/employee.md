@@ -133,7 +133,7 @@ Only you and authorized people see the type. Others see "Absent" in the team cal
 
 If you are the deputy of somebody who approves, and your company lets deputies approve time and expenses, the page **Absences** says for whom and until when. **Approve time** and **Expenses** > **Approve** then also list what waits for that person, marked with their name. If you are back early yourself, choose **End deputy** beside your absence.
 
-**Team** shows the team calendar. Choose **One month**, **Three months** or **Year**, and under **People of** a project to see only its members, or a **Department** where the company has some. The row **At work** says for each day how many of the people shown work; half a day counts half. In the view of a year each person has one row with the days absent of each month, and **Fewest on a day** names the day on which the most people are missing; remote work, journeys and training are no days absent; click a month to open it.
+**Team** shows the team calendar. Choose **One month**, **Three months** or **Year**, and under **People of** a project to see only its members, or a **Department** where the company has some. The row **At work** says for each day how many of the people shown work; half a day counts half. In the view of a year each person has one row with the days absent of each month, and **Fewest on a day** names the day on which the most people are missing; remote work, journeys and training are no days absent; click a month to open it. Under your own name, and under those whose reasons you may see, stand the hours that are left to work; an asterisk means that no working time is set and 8 hours from Monday to Friday are assumed. With a project chosen, everybody counts on their days in it, also who has left it since.
 
 **Working hours (plan)** shows your agreed hours, what you booked and your overtime up to yesterday. To use overtime, ask for an absence of the type **Time off for overtime**.
 
@@ -244,6 +244,20 @@ Keys: **/** goes to the search, **c** creates a task, **j** and **k** move throu
 ## See your month
 
 Open **Timesheet** > **Calendar**. Every day shows its hours and entries, every row the total of the week. Click a day to change it. **Submit month** sends all entries of that month for approval at once.
+
+<!-- help: Timesheets::Utilization -->
+## See how busy you were
+
+Open **Timesheet** > **Utilization** and choose a month, a quarter or days of your own. **Available hours** are your hours to work without public holidays, company days and approved absences. **Booked share** is what you booked of them, **Utilization** what of them went to customers. Hours count as you worked them, not as an invoice rounds them, and a correction counts in the week of the work.
+
+Where no hours were available, the page says **not known** and not 0 percent. More than 100 percent means that you worked longer than your working time. If the page says that 8 hours from Monday to Friday were taken, no working time is entered for you: ask the person who looks after absences. Of a month that still runs only the days up to today count. Whether anybody else can open this page about you is said under **Who sees figures of people**; at the start nobody can.
+
+<!-- help: Timesheets::Privacy -->
+## See who sees figures about you
+
+Open **Timesheet** > **Utilization** > **Who sees figures of people**. The page says in plain words what your company shows about the work of people. At the start everybody sees only their own utilization. Your company can switch on the utilization of teams: whole percent for months that are over, without names, and only where at least 3 people other than the one who looks have hours in it. It can also switch on single people. When this is changed, or fewer people are enough, everybody gets a notice.
+
+If your company shows single people, your own page of utilization lists who looked at yours in the last year, on how many days and when last. The page also says what stays possible: where you are the only one who works in a project, the hours of the project are yours.
 
 <!-- help: Timesheets::Offline -->
 ## Book without a network

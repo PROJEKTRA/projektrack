@@ -69,6 +69,8 @@ interface ApprovedTime
      * other modules to join and sum in the database (S-0942, S-0944): columns
      * id, work_package_id, contract_id (the contract when the time was booked,
      * P-4), minutes and billable_minutes, of the current tenant.
+     *
+     * @param  string|list<string>  $projectIds
      */
-    public function approvedQuery(string $projectId): Builder;
+    public function approvedQuery(string|array $projectIds, ?string $from = null, ?string $to = null): Builder;
 }
