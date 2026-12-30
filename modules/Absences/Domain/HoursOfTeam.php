@@ -24,7 +24,7 @@ final class HoursOfTeam implements TeamHours
 {
     private const int DAY = 480;
 
-    public function __construct(private readonly WorkCalendar $calendar, private readonly TenantModules $modules, private readonly WorkedTime $worked, private readonly Permissions $permissions) {}
+    public function __construct(private readonly WorkCalendar $calendar, private readonly TenantModules $modules, private readonly WorkedTime $worked, private readonly Permissions $permissions, private readonly Absences $absences) {}
 
     public function between(array $userIds, string $from, string $to, ?array $within = null, ?User $for = null): ?array
     {
@@ -51,16 +51,32 @@ final class HoursOfTeam implements TeamHours
         return $within === null || array_any($within[$userId] ?? [], fn (array $span): bool => $date >= $span[0] && $date <= $span[1]);
     }
 
-    public function days(array $userIds, string $from, string $to): ?array
+    public function days(array $userIds, string $from, string $to, ?User $for = null, bool $secret = false): ?array
     {
-        return $this->read($userIds, $from, $to, null);
+        return $this->read($userIds, $from, $to, $for, $secret);
+    }
+
+    public function waiting(User $viewer, array $userIds, string $from, string $to): array
+    {
+        if (! $this->modules->isEnabled('absences')) {
+            return [];
+        }
+        $decidesOn = $this->absences->decidesOn($viewer);
+        $ids = array_values(array_diff($decidesOn === null ? $userIds : array_intersect($userIds, $decidesOn), [$viewer->id]));
+        $waiting = [];
+        foreach ($ids === [] ? [] : AbsenceDay::query()->whereIn('user_id', $ids)->whereDate('day', '>=', $from)->whereDate('day', '<=', $to)
+            ->whereHas('request', fn ($q) => $q->where('status', 'requested'))->orderBy('day')->get() as $day) {
+            $waiting[$day->user_id][] = $day->day->toDateString();
+        }
+
+        return $waiting;
     }
 
     /**
      * @param  list<string>  $userIds
      * @return array<string, array<string, array{full: int, free: int, assumed: bool}>>|null
      */
-    private function read(array $userIds, string $from, string $to, ?User $for): ?array
+    private function read(array $userIds, string $from, string $to, ?User $for, bool $secret = false): ?array
     {
         if (! $this->modules->isEnabled('absences')) {
             return null;
@@ -72,7 +88,7 @@ final class HoursOfTeam implements TeamHours
             $away[$day->user_id][$day->day->toDateString()][] = $day;
         }
 
-        return $this->of(User::query()->whereIn('id', $userIds)->get(['id', 'tenant_id', 'first_day', 'last_day', 'deactivated_at', 'created_at']), $from, $to, $this->calendar->off($userIds, $from, $to), $away, $for);
+        return $this->of(User::query()->whereIn('id', $userIds)->get(['id', 'tenant_id', 'first_day', 'last_day', 'deactivated_at', 'created_at']), $from, $to, $this->calendar->off($userIds, $from, $to), $away, $for, $secret);
     }
 
     /**
@@ -82,16 +98,17 @@ final class HoursOfTeam implements TeamHours
      * @param  array<string, array<string, string>>  $off  as WorkCalendar::off() gives them
      * @param  array<string, array<string, list<AbsenceDay>>>  $away  by person and day: approved, on which the person does not work
      * @param  User|null  $for  as in between()
+     * @param  bool  $secret  as in days()
      * @return array<string, array<string, array{full: int, free: int, assumed: bool}>>
      */
-    public function of(iterable $people, string $from, string $to, array $off, array $away, ?User $for = null): array
+    public function of(iterable $people, string $from, string $to, array $off, array $away, ?User $for = null, bool $secret = false): array
     {
         $weekdays = [];
         $monday = CarbonImmutable::parse($from, 'UTC')->dayOfWeekIso - 1;
         foreach (WorkCalendar::dates($from, $to) as $i => $date) {
             $weekdays[$date] = ($monday + $i) % 7;
         }
-        $here = $this->here($people, $for);
+        $here = $this->here($people, $for, $secret);
         $times = $this->calendar->timesOf(array_keys($here));
         $result = [];
         foreach ($here as $id => $spans) {
@@ -137,7 +154,7 @@ final class HoursOfTeam implements TeamHours
      * @param  iterable<User>  $people
      * @return array<string, list<array{0: string, 1: string}>>
      */
-    private function here(iterable $people, ?User $for): array
+    private function here(iterable $people, ?User $for, bool $always): array
     {
         $here = [];
         // That a colleague leaves is told by who manages people, not by a number that falls on a day to come.
@@ -151,7 +168,7 @@ final class HoursOfTeam implements TeamHours
             $known = array_filter([$person->created_at === null ? null : $this->calendar->dayOf($person->created_at), $times[$person->id] ?? null, $booked[$person->id] ?? null]);
             $last = $person->last_day?->toDateString();
             $closed = $person->deactivated_at === null ? '9999-12-31' : $this->calendar->dayOf($person->deactivated_at);
-            $here[$person->id] = [[$person->first_day?->toDateString() ?? ($known === [] ? '' : min($known)), min($closed, $last === null || ($secret && $last >= $today && $person->id !== $for->id) ? $closed : $last)]];
+            $here[$person->id] = [[$person->first_day?->toDateString() ?? ($known === [] ? '' : min($known)), min($closed, $last === null || ($last >= $today && ($always || ($secret && $person->id !== $for->id))) ? $closed : $last)]];
         }
         foreach (AwayPeriod::query()->whereIn('user_id', array_keys($here))->orderBy('first_day')->get() as $gap) {
             $spans = [];
@@ -162,5 +179,16 @@ final class HoursOfTeam implements TeamHours
         }
 
         return $here;
+    }
+
+    public function usual(array $userIds, string $from, string $to): array
+    {
+        $sums = [];
+        foreach ($userIds as $id) {
+            $times = $this->calendar->times($id);
+            $sums[$id] = array_sum(array_map(fn (string $date): int => WorkingTime::minutesOn($times, $date) ?? self::DAY, $this->calendar->workingDays($id, $from, $to)));
+        }
+
+        return $sums;
     }
 }

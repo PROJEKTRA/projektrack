@@ -119,7 +119,7 @@ it('counts a request that waited for its project from its arrival, by the contra
 
     $this->travelTo(deskAt('2027-01-08 08:40'));
     $this->actingAs($this->amra)->post("/service-desk/requests/{$request->id}/place", ['project_id' => $this->project->id, 'work_package_id' => $this->package->id])->assertSessionHasNoErrors();
-    expect(deskDue($request, 'reply'))->toBe('2027-01-08 09:00')->and(ServiceClock::query()->where('service_request_id', $request->id)->count())->toBe(2);
+    expect(deskDue($request, 'reply'))->toBe('2027-01-08 09:00')->and(ServiceClock::query()->where('service_request_id', $request->id)->whereIn('kind', ServiceClock::KINDS)->count())->toBe(2);
 });
 
 it('keeps the target of open requests when it is changed, and gives the new one to new requests', function () {
@@ -216,4 +216,12 @@ it('sets hours and targets by the API as on the page, and knows none of another 
     $this->deleteJson("/api/v1/service-desk/settings/targets/{$set}", [], $write)->assertOk();
     $this->deleteJson("/api/v1/service-desk/settings/hours/{$hours}", [], $write)->assertOk();
     expect(ServiceHours::query()->count())->toBe(0);
+});
+
+it('refuses a target that would never be due', function () {
+    $hours = deskHours();
+    $this->actingAs($this->amra)->post('/service-desk/settings/targets', deskTargetsInput($hours, ['high' => ['reply' => 60, 'solve' => 525600]]))->assertSessionHasErrors('targets.high.solve')->assertSessionDoesntHaveErrors('targets.high.reply');
+    expect(TargetSet::query()->count())->toBe(0);
+    // Round the clock a year is a year.
+    deskTargets(deskHours(['name' => 'Always', 'week' => array_fill(0, 7, [['from' => '00:00', 'to' => '00:00']])]), ['high' => ['reply' => 60, 'solve' => 525600]]);
 });

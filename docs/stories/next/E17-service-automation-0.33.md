@@ -586,6 +586,8 @@ Scenario: Our own names
   Then an update of the program never overwrites them
 ```
 
+Decided while building (30.12.2026): **partly built.** There is the requirement "approval" for a step of any workflow, the workflow "Change with approval" and the rule "Ask for approval of a change". The page says "step" where this text says "way", as everywhere in the program. Who approves is named in the rule, because the group of a change comes with S-1989; without Advanced automation the workflow for changes asks for a second person in its place. The other nine rules and the hint on what is missing wait for the stories that bring their triggers (BL-310, BL-311), what makes an approval void for S-1989 (BL-312). A rule made from a template is a copy of its own, so no update touches its texts.
+
 Priority: Must. Size: M. Edition: Business. Reviews: security. Source: PRD-AUTO-05, PRD-WF-03, PRD-SD-08.
 
 ## S-1916 Find requests in the history of a customer
@@ -675,7 +677,7 @@ Scenario: The contact has left
   Then the link ends, and the owner of the rule is told that nobody can answer any more
 ```
 
-Who may write such a step: `automation_pro.send`, as for mails. The API of the portal has the same two actions with the same checks.
+Who may write such a step: `automation_pro.send`, as for mails. Decision of 30.12.2026: the two actions stay in the portal and behind the link. An API for them is not built, because accounts of the portal have no API by design (S-1970).
 
 Priority: Must. Size: M. Edition: Business. Reviews: security. Source: PRD-SD-09, BL-086.
 

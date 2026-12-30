@@ -203,7 +203,7 @@ final class Definitions implements Workflows
     private function make(string $name, string $template, ?string $standard, ?User $actor): WorkflowDefinition
     {
         $definition = WorkflowDefinition::query()->create(['name' => $name, 'template' => $template, 'standard' => $standard]);
-        $version = WorkflowVersion::query()->create(['workflow_definition_id' => $definition->id, 'version_no' => 1, 'content' => Templates::content($template), 'published_by' => $actor?->id]);
+        $version = WorkflowVersion::query()->create(['workflow_definition_id' => $definition->id, 'version_no' => 1, 'content' => Templates::content($template, isset($this->items->needs()[Workflow::APPROVAL])), 'published_by' => $actor?->id]);
         $definition->update(['current_version_id' => $version->id]);
 
         return $definition;

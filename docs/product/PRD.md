@@ -252,7 +252,7 @@ The most important feature for internal use. It replaces monthly spreadsheet-bas
 | PRD-SD-04 | Queues, assignment rules, canned responses and macros, internal notes vs. public replies. | 1.1 | B |
 | PRD-SD-05 | Knowledge base suggestions while creating a request (ticket deflection). | 1.3 | B |
 | PRD-SD-06 | CSAT survey; SLA reports per customer and contract. | 1.1 | B |
-| PRD-SD-07 | Time booked on a request counts for the hour budget of its contract, and the request shows what is used and left. The budget is an internal effort budget in working time (ADR-0010); quotas sold to the customer are not planned. | 1.1 | B |
+| PRD-SD-07 | Hours of support planned for each month or quarter of a contract are used up by the approved working time of its requests, before rounding. Staff only; no figure for the customer (ADR-0010). | 1.1 | B |
 | PRD-SD-08 | ITSM processes (ITIL-aligned), each with its own workflow template: incident, service request, problem, change (risk assessment, change advisory approval), major incident; service catalog per customer. | 1.1 | B |
 | PRD-SD-09 | Approvals: single, multi-step, parallel; by email link or portal; delegation when the approver is absent. | 1.1 | B |
 | PRD-SD-10 | Service automation: auto-triage, assignment (round robin, least busy, skills, customer owner), SLA warnings and escalations, auto-replies, reminders, auto-close with notice, duplicate linking, follow-up tasks, quota alerts. | 1.1 | B |
@@ -376,6 +376,7 @@ One engine for tickets, service desk, projects, work packages, quotes, invoices,
 | PRD-HELP-05 | Documentation website, versioned per release: admin guide, user guides per role, tutorials, developer docs, release notes, upgrade guides. Screenshots generated automatically per language including RTL. | 1.0 | C |
 | PRD-HELP-06 | 0.9 docs: installation guide (AMP, Docker), admin quick start, user quick starts for employee, project lead, controller in `bs`, `en`, `de`. | 0.9 | C |
 | PRD-HELP-07 | Short scripted video tutorials recorded from demo data with subtitles; quick reference cards per role; training curricula. | 1.0+ | C |
+| PRD-HELP-08 | Every thing with a name of its own is explained as what it is, in which part of the business it belongs and what it is not: a guide of terms with one worked example, a quiet box beside the title of the main pages, a hint where two things are mixed up, and the glossary. | 0.35 | C |
 
 ### 5.20 PROJEKTRA as customer zero
 

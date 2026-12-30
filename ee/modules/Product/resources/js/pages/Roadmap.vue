@@ -74,7 +74,10 @@ const states = computed(() =>
     Object.fromEntries(props.products.map((p) => [p.id, p.state])),
 );
 const editable = (i: Initiative) =>
-    props.may.manage && states.value[i.product.id] === 'active';
+    props.may.manage &&
+    states.value[i.product.id] === 'active' &&
+    // Who may not share leaves what stands outside where it is.
+    (props.may.share || !i.outside);
 const filtered = computed(() =>
     ['goal', 'person', 'state'].some((k) => props.filters[k]),
 );

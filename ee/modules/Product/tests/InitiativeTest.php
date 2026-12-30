@@ -10,6 +10,7 @@ use Laravel\Sanctum\Sanctum;
 use Modules\Product\Domain\Initiative;
 use Modules\Product\Domain\InitiativeItem;
 use Modules\Product\Domain\Initiatives;
+use Modules\Product\Domain\ProductEvent;
 use Modules\Projects\Domain\Project;
 use Modules\Work\Domain\Issue;
 use Modules\Work\Domain\Issues;
@@ -56,7 +57,7 @@ it('shows what is done of the epics of two teams', function () {
 
 it('refuses a task that is in already through its epic', function () {
     $epic = pdEpic($this->app_, 'Cache', [3, 5]);
-    $task = Issue::query()->where('parent_id', $epic->id)->firstOrFail();
+    $task = Issue::query()->where('parent_id', $epic->id)->orderBy('number')->firstOrFail();
     $put = fn (Initiative $in, array $add, bool $move = false) => $this->actingAs($this->selma)->put("{$this->url}/{$in->id}/items", ['add' => $add, 'move' => $move]);
     $put($this->offline, [$epic->id])->assertSessionHasNoErrors();
     $put($this->offline, [$task->id])->assertSessionHasErrors(['items' => 'APP-2 is in an initiative already, through its epic.']);
@@ -141,3 +142,31 @@ it('explains itself while there is none, and lets only a manager write', functio
     // Of another product it is not there.
     $this->getJson("/api/v1/products/{$this->product->id}/initiatives/{$id}")->assertNotFound();
 });
+
+it('counts a task once that gets an epic of another initiative, or comes back under one', function () {
+    $epic = pdEpic($this->app_, 'Cache', [10]);
+    $dark = pdInitiative($this->product, 'Dark mode');
+    $put = fn (Initiative $in, array $add) => app(Initiatives::class)->put($this->product, $in, $add, [], false, $this->selma);
+    [$late, $gone] = [pdTask($this->app_, 'Late', ['points' => '90']), pdTask($this->app_, 'Gone', ['points' => '7', 'parent_id' => pdTask($this->app_, 'Colors', [], 'epic')->id])];
+    pdDone($late);
+    $put($this->offline, [$epic->id]);
+    $put($dark, [$late->id, $gone->id]);
+    $sums = fn (): array => array_column(array_map(fn (array $i): array => [$i['title'], $i['progress']['all']], app(Initiatives::class)->rows($this->product, $this->selma)), 1, 0);
+    expect($sums())->toEqualCanonicalizing(['Offline mode' => '10', 'Dark mode' => '97']);
+
+    app(Issues::class)->change($late->id, ['parent_id' => $epic->id], null, null, $this->selma);
+    expect($sums())->toEqualCanonicalizing(['Offline mode' => '100', 'Dark mode' => '7']);
+
+    app(Issues::class)->delete($gone->id, $this->selma);
+    $put($this->offline, [$gone->parent_id]);
+    app(Issues::class)->restore(Issue::query()->withTrashed()->findOrFail($gone->id), $this->selma);
+    expect($sums())->toEqualCanonicalizing(['Offline mode' => '107', 'Dark mode' => '0']);
+    // The history of the initiative says that the tasks left.
+    expect(ProductEvent::query()->where('about_id', $dark->id)->where('field', 'item')->whereNull('new_value')->count())->toBe(2);
+});
+
+it('refuses an epic with one of its tasks in every order', function (bool $epicFirst) {
+    $epic = pdEpic($this->app_, 'Cache', [3]);
+    $both = [$epic->id, Issue::query()->where('parent_id', $epic->id)->firstOrFail()->id];
+    $this->actingAs($this->selma)->put("{$this->url}/{$this->offline->id}/items", ['add' => $epicFirst ? $both : array_reverse($both)])->assertSessionHasErrors('items');
+})->with([true, false]);

@@ -122,6 +122,13 @@ useShortcuts({
                             "
                             ><bdi>{{ r.subject }}</bdi></Link
                         >
+                        <Badge
+                            v-if="r.sample"
+                            class="ms-2"
+                            variant="outline"
+                            data-test="sample"
+                            >{{ $t('servicedesk:sample.mark') }}</Badge
+                        >
                         <span v-if="r.type" class="block text-muted-foreground"
                             ><bdi>{{ r.type }}</bdi></span
                         >
@@ -165,6 +172,11 @@ useShortcuts({
                     </td>
                     <td class="px-3 py-2 whitespace-nowrap">
                         <bdi>{{ formatDateTime(r.arrived_at) }}</bdi>
+                        <span
+                            class="block text-muted-foreground"
+                            data-test="channel"
+                            >{{ $t(`servicedesk:channel.${r.channel}`) }}</span
+                        >
                     </td>
                 </tr>
             </tbody>

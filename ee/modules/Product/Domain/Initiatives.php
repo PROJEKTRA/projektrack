@@ -37,6 +37,9 @@ final class Initiatives
     /** What one initiative holds at most. */
     private const int MOST = 500;
 
+    /** What of an entry people outside can read on a shared roadmap. */
+    private const array OUTSIDE = ['title', 'goal_id', 'state', 'starts_on', 'ends_on', 'horizon'];
+
     private const array NOTED = ['title', 'goal_id', 'description', 'responsible_id', 'state', 'starts_on', 'ends_on', 'horizon'];
 
     public function __construct(private readonly Access $access, private readonly History $history, private readonly AuditLog $audit, private readonly ProductTasks $tasks, private readonly Figures $figures, private readonly Progress $progress) {}
@@ -58,6 +61,9 @@ final class Initiatives
             $made = $initiative === null;
             $initiative ??= new Initiative(['product_id' => $product->id]);
             $initiative->fill($values);
+            if ($initiative->outside && $initiative->isDirty(self::OUTSIDE)) {
+                $this->access->keepOutside($actor);
+            }
             if ($initiative->isDirty('horizon')) {
                 $initiative->position = self::last($initiative->horizon) + 1;
             }
@@ -82,6 +88,9 @@ final class Initiatives
             // One after the other: two people at the board do not give one place twice.
             Product::query()->orderBy('id')->lockForUpdate()->get(['id']);
             $initiative = $this->find($product, $initiative->id)->fill($values);
+            if ($initiative->outside) {
+                $this->access->keepOutside($actor);
+            }
             if ($initiative->starts_on !== null && $initiative->ends_on !== null && $initiative->ends_on->lessThan($initiative->starts_on)) {
                 $this->refuse('ends_on', 'end_before_start');
             }
@@ -145,6 +154,8 @@ final class Initiatives
             if (count($rows) !== count($add) || array_any($rows, fn (array $t): bool => $t['level'] < 0)) {
                 $this->refuse('items', 'task_unknown');
             }
+            // Epics first: a task of one of them is then refused in every order.
+            uasort($rows, fn (array $a, array $b): int => $b['level'] <=> $a['level']);
             $projects = Lists::strings($product->projects()->pluck('project_id'));
             $removed = InitiativeItem::query()->where('initiative_id', $initiative->id)->whereIn('issue_id', array_keys($this->tasks->rows($remove, $actor)))->get();
             foreach ($removed as $item) {
@@ -212,6 +223,22 @@ final class Initiatives
         return $held;
     }
 
+    /** A task got an epic, or came back: where an initiative holds its epic, it is in through the epic and not once more itself. */
+    public function follow(string $taskId, ?User $actor): void
+    {
+        $epic = $this->tasks->parent($taskId);
+        if ($epic === null || self::holding([$epic]) === []) {
+            return;
+        }
+        foreach (InitiativeItem::query()->where('issue_id', $taskId)->get() as $item) {
+            $initiative = Initiative::query()->find($item->initiative_id);
+            if ($initiative !== null) {
+                $this->history->note('initiative', $initiative, 'item', $taskId, null, $actor);
+            }
+            $item->delete();
+        }
+    }
+
     /** Its epics and tasks stay; it can be brought back for 90 days. */
     public function delete(Product $product, Initiative $initiative, User $actor): void
     {
@@ -227,6 +254,9 @@ final class Initiatives
         DB::transaction(function () use ($product, $id, $actor): void {
             Product::query()->lockForUpdate()->findOrFail($product->id);
             $initiative = self::deleted($product)->findOrFail($id);
+            if ($initiative->outside) {
+                $this->access->keepOutside($actor);
+            }
             $initiative->restore();
             // A task of one of its epics went into another initiative: there it stays, and the epic waits outside.
             $under = $this->tasks->under(Lists::strings($initiative->items()->pluck('issue_id')));
@@ -254,13 +284,16 @@ final class Initiatives
         }
     }
 
-    /** @return list<Row> those that run and are planned first, by their start */
-    public function rows(Product $product, User $user): array
+    /**
+     * @param  int|null  $now  only so many of those in work now
+     * @return list<Row> those that run and are planned first, by their start
+     */
+    public function rows(Product $product, User $user, ?int $now = null): array
     {
         $order = ['in_progress' => '1', 'planned' => '2', 'done' => '3', 'dropped' => '4'];
 
-        return $this->read($product, array_values(Initiative::query()->where('product_id', $product->id)->with('items')->get()
-            ->sortBy(fn (Initiative $i): string => ($order[$i->state] ?? '5').($i->starts_on?->toDateString() ?? '9999').$i->id)->all()), $user);
+        return $this->read($product, array_values(Initiative::query()->where('product_id', $product->id)->when($now !== null, fn ($q) => $q->where('horizon', 'now')->whereNotIn('state', ['done', 'dropped']))->with('items')->get()
+            ->sortBy(fn (Initiative $i): string => ($order[$i->state] ?? '5').($i->starts_on?->toDateString() ?? '9999').$i->id)->take($now ?? PHP_INT_MAX)->all()), $user);
     }
 
     /**
@@ -277,16 +310,18 @@ final class Initiatives
         $goals = self::goals($product);
         $today = Access::today();
         $people = $this->access->names(array_map(fn (Initiative $i): ?string => $i->responsible_id, $initiatives));
+        // Asked once for all of them.
+        $projects = $this->access->projects(array_unique(array_merge(...array_map(fn (Initiative $i): array => Lists::strings($i->items->pluck('project_id')), $initiatives))), $user);
 
-        return array_map(function (Initiative $i) use ($product, $figures, $goals, $people, $today, $user): array {
+        return array_map(function (Initiative $i) use ($product, $figures, $goals, $people, $projects, $today, $user): array {
             $progress = $this->progress->of($product, $figures[$i->id] ?? [], $user);
 
             return [
                 'id' => $i->id, 'product' => ['id' => $product->id, 'name' => $product->name, 'color' => $product->color], 'horizon' => $i->horizon, 'position' => $i->position, 'hint' => self::hint($i, $today),
                 'goal' => isset($goals[(string) $i->goal_id]) ? ['id' => (string) $i->goal_id, 'name' => $goals[(string) $i->goal_id]] : null, 'title' => $i->title, 'description' => $i->description, 'state' => $i->state, 'starts_on' => $i->starts_on?->toDateString(), 'ends_on' => $i->ends_on?->toDateString(),
                 'responsible' => $i->responsible_id === null ? null : ['id' => $i->responsible_id, 'name' => $people[$i->responsible_id] ?? ''],
-                'projects' => $this->access->projects($i->items->pluck('project_id')->unique(), $user),
-                'progress' => $progress,
+                'projects' => array_values(array_filter($projects, fn (array $p): bool => $i->items->contains('project_id', $p['id']))),
+                'progress' => $progress, 'outside' => $i->outside,
                 // The work goes on after the day that was planned.
                 'over' => $i->ends_on !== null && $progress['last'] !== null && $progress['last'] > $i->ends_on->toDateString(),
             ];

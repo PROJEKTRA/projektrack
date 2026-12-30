@@ -15,6 +15,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Crm\Contracts\ClientArchived;
+use Modules\Crm\Contracts\ContactsChanged;
 
 /**
  * Saves a customer with everything that belongs to it, together or not at all
@@ -97,6 +98,7 @@ final class Companies
         }
         if (isset($data['contacts'])) {
             $this->saveContacts($company, $data['contacts']);
+            event(new ContactsChanged($company->id));
             $parts[] = 'contacts';
         }
         if (isset($data['sites'])) {
@@ -211,7 +213,9 @@ final class Companies
         $addresses = Address::query()->where('owner_type', 'site')->whereIn('owner_id', $sites->pluck('id'))->get()->keyBy('owner_id');
 
         return [
-            ...$company->only(['id', 'number', 'name', 'legal_name', 'kind', 'status', 'document_locale', 'currency', 'payment_days', 'einvoice_format', 'leitweg_id', 'delivery_channel']),
+            ...$company->only(['id', 'number', 'name', 'legal_name', 'kind', 'status', 'document_locale', 'currency', 'payment_days', 'einvoice_format', 'leitweg_id', 'delivery_channel', 'account_owner_id']),
+            // Null also when the person has left.
+            'account_owner' => $company->accountOwner?->deactivated_at === null ? $company->accountOwner?->name : null,
             'tax' => $tax?->only(['tax_status', 'country_code', 'vat_id', 'tax_number']),
             'address' => $billing?->only(Address::FIELDS),
             'contacts' => $company->contacts()->get()->map(fn (Contact $contact): array => [

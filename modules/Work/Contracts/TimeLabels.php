@@ -15,4 +15,7 @@ interface TimeLabels
 {
     /** @return array{label: string, title: string|null}|null null for the key and title of the task; without a title only the label */
     public function of(string $issueId): ?array;
+
+    /** Who else reads a note on the time of this task, in words for the person who writes one; null when nobody does. */
+    public function hint(string $issueId): ?string;
 }

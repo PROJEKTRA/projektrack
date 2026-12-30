@@ -241,5 +241,10 @@
     "assistant.several": "Plusieurs clients ont ce numéro de TVA ou ce nom et cette ville. Regardez-les avant d'en ajouter un autre.",
     "assistant.other_town": "La ville ou le code postal est différent. Si le client a déménagé dans un autre pays, modifiez l'adresse et le statut fiscal sur la page du client.",
     "assistant.contact": "Contact",
-    "assistant.not_here": "Également indiqué, mais pas modifié ici : {fields}. Vérifiez-le sur la page du client."
+    "assistant.not_here": "Également indiqué, mais pas modifié ici : {fields}. Vérifiez-le sur la page du client.",
+    "field.account_owner": "Personne responsable",
+    "hint.account_owner": "Qui, chez vous, connaît le mieux ce client. Les règles du centre de services peuvent lui donner ses demandes en premier. Cela ne donne aucun droit et n'ouvre aucun projet.",
+    "owner.nobody": "Personne n'est responsable",
+    "owner.left": "{count, plural, one {# client n'a} many {# clients n'ont} other {# clients n'ont}} plus de personne responsable : elle est partie.",
+    "validation.attributes.account_owner_id": "personne responsable"
 }

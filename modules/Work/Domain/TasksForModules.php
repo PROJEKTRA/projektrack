@@ -106,17 +106,27 @@ final readonly class TasksForModules implements Tasks
         }
     }
 
-    public function take(string $id, User $user): ?string
+    public function approved(string $id, string $way, string $from, string $to, User $by): void
     {
-        return DB::transaction(function () use ($id, $user): ?string {
+        $this->issues->approved($id, $way, $from, $to, $by);
+    }
+
+    public function take(string $id, User $user, ?User $by = null): ?string
+    {
+        return DB::transaction(function () use ($id, $user, $by): ?string {
             // Two at the same moment: the second waits here and then sees who has it.
             $held = Issue::query()->lockForUpdate()->findOrFail($id)->assignee_id;
             if ($held === null) {
-                $this->issues->change($id, ['assignee_id' => $user->id], null, null, $user);
+                $this->issues->change($id, ['assignee_id' => $user->id], null, null, $by ?? $user);
             }
 
             return $held === $user->id ? null : $held;
         }, 3);
+    }
+
+    public function assign(string $id, ?string $userId, User $actor, bool $quiet = false): void
+    {
+        $this->issues->change($id, ['assignee_id' => $userId], null, null, $actor, quiet: $quiet);
     }
 
     public function steps(string $id, User $user): array
@@ -151,13 +161,13 @@ final readonly class TasksForModules implements Tasks
         $this->issues->attach(Issue::query()->findOrFail($id), $file, $actor);
     }
 
-    public function forget(string $id, string $written, string $title, User $author): void
+    public function forget(string $id, string $written, string $title, User $author, ?string $label = null): void
     {
         $issue = Issue::query()->withTrashed()->find($id);
         if ($issue === null) {
             return;
         }
-        app(IssueTimes::class)->retitle($issue, $written, $title);
+        app(IssueTimes::class)->retitle($issue, $written, $title, $label);
         $events = IssueEvent::query()->where('issue_id', $id)->where(fn ($q) => $q->where('field', 'title')->orWhere('field', 'like', 'field:%'))->get();
         $gone = ['title' => [$written]];
         foreach ($events as $event) {

@@ -14,6 +14,8 @@ export type Product = {
     measure: string;
     /** What a task needs before it is ready. */
     ready_needs: string[];
+    /** Something of it is shown on shared roadmaps. */
+    outside: boolean;
     responsible: Named | null;
     projects: Named[];
 };
@@ -61,7 +63,7 @@ export type Release = {
     progress: Progress;
 };
 
-export type RoadmapRelease = Release & {
+export type RoadmapRelease = Omit<Release, 'progress'> & {
     product: Named & { color: string };
 };
 
@@ -76,6 +78,7 @@ export type Goal = {
     ends_on: string | null;
     responsible: Named | null;
     initiatives: { id: string; title: string; state: string }[];
+    outside: boolean;
     progress: Progress;
 };
 
@@ -99,6 +102,7 @@ export type Initiative = {
     progress: Progress;
     /** The last day of its tasks is after the planned end. */
     over: boolean;
+    outside: boolean;
 };
 
 /** A roadmap for somebody outside: every word comes with it. */
@@ -141,6 +145,34 @@ export type Idea = {
     customers: number;
     author: string;
     at: string;
+    /** Sent from the portal. */
+    from_customer: boolean;
+    /** Only for who may see customers. */
+    company: string | null;
+    /** Every customer in the portal sees it by its title for outside. */
+    outside: boolean;
+    outside_title: string | null;
+};
+
+/** An idea as a customer reads it in the portal (S-2071). */
+export type PortalIdea = {
+    id: string;
+    title: string;
+    state: (typeof IDEA_STATES)[number];
+    answer: string | null;
+    product: string;
+    /** Of the own customer: only then the rest is there. */
+    ours: boolean;
+    /** Takes votes. */
+    open: boolean;
+    voted: boolean;
+    /** Null when the product does not show it. */
+    votes: number | null;
+    by?: string;
+    at?: string;
+    /** Only for who belongs to several customers. */
+    company?: string;
+    description?: string | null;
 };
 /** A task or an epic as it stands in a plan. */
 export type Task = {

@@ -10,16 +10,25 @@ import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/i18n/formats';
 import { edit as security } from '@/routes/security';
+import ClosedNote from '../../components/ClosedNote.vue';
+import PortalQuestion from '../../components/PortalQuestion.vue';
 import PublicBadge from '../../components/PublicBadge.vue';
+import type { PortalQuestion as Question } from '../../types';
 
 /** What a customer asked, the open requests first (S-1895). */
 const props = defineProps<{
+    /** Nothing new can be sent (S-1998). */
+    closed: boolean;
+    /** What the company asks this person, from another module (S-2000). */
+    questions: Question[];
     welcome: string;
     /** Until the person has set one up or said no. */
     offerSecondStep: boolean;
     /** Null for who sees only the own requests: there is nothing to choose. */
     show: 'all' | 'mine' | null;
     severalCompanies: boolean;
+    /** Who is in charge of them, when the company shows it. */
+    owners: { company: string; name: string }[];
     hasCompany: boolean;
     requests: {
         number: number;
@@ -63,6 +72,29 @@ const later = () =>
     <p class="break-words whitespace-pre-wrap" dir="auto" data-test="welcome">
         {{ welcome || $t('servicedesk:portal.welcome') }}
     </p>
+    <p v-for="o in owners" :key="o.company" class="text-sm" data-test="owner">
+        {{ $t('servicedesk:portal.owner') }}: <bdi>{{ o.name }}</bdi>
+        <template v-if="severalCompanies"
+            >(<bdi>{{ o.company }}</bdi
+            >)</template
+        >
+    </p>
+
+    <section
+        v-if="questions.length > 0"
+        class="space-y-3 rounded-lg border border-primary/40 p-4"
+        :aria-label="$t('servicedesk:portal.questions.title')"
+        data-test="questions"
+    >
+        <h2 class="font-medium">
+            {{ $t('servicedesk:portal.questions.title') }}
+        </h2>
+        <ul class="divide-y">
+            <li v-for="q in questions" :key="q.seen + q.id" class="py-3">
+                <PortalQuestion :question="q" />
+            </li>
+        </ul>
+    </section>
 
     <section
         v-if="offerSecondStep"
@@ -131,7 +163,7 @@ const later = () =>
                     ></Button
                 >
             </template>
-            <Button v-if="hasCompany" as-child class="ms-auto"
+            <Button v-if="hasCompany && !closed" as-child class="ms-auto"
                 ><Link
                     :href="PortalController.create.url()"
                     data-test="new-request"
@@ -139,6 +171,7 @@ const later = () =>
                 ></Button
             >
         </div>
+        <ClosedNote v-if="closed" />
         <form
             v-if="requests.length > 0 || find"
             class="flex flex-wrap items-end gap-2"

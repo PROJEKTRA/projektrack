@@ -8,16 +8,20 @@
 namespace Modules\ServiceDesk\Http;
 
 use App\Audit\AuditLog;
+use App\Authorization\UserType;
 use App\Files\FileStore;
 use App\Http\Controllers\Controller;
 use App\I18n\Strings;
 use App\Models\StoredFile;
 use App\Models\User;
 use App\SavedViews\SavedViews;
+use App\Support\Lists;
 use App\Support\TextTable;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -32,14 +36,19 @@ use Inertia\Response;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Crm\Contracts\ContactDirectory;
 use Modules\ServiceDesk\Domain\Desk;
+use Modules\ServiceDesk\Domain\DeskOpen;
+use Modules\ServiceDesk\Domain\DeskStart;
+use Modules\ServiceDesk\Domain\Handover;
 use Modules\ServiceDesk\Domain\MessageFiles;
 use Modules\ServiceDesk\Domain\People;
 use Modules\ServiceDesk\Domain\Placing;
 use Modules\ServiceDesk\Domain\Queues;
+use Modules\ServiceDesk\Domain\ReplyDraft;
 use Modules\ServiceDesk\Domain\RequestFilter;
 use Modules\ServiceDesk\Domain\RequestReader;
 use Modules\ServiceDesk\Domain\Requests;
 use Modules\ServiceDesk\Domain\RequestType;
+use Modules\ServiceDesk\Domain\RequestTypes;
 use Modules\ServiceDesk\Domain\ServiceMessage;
 use Modules\ServiceDesk\Domain\ServiceQueue;
 use Modules\ServiceDesk\Domain\ServiceRequest;
@@ -56,7 +65,7 @@ class DeskController extends Controller
     /** Queues are for everybody: who sets up the service desk adds them. */
     public const string QUEUES = 'servicedesk.portal.manage';
 
-    public function index(Request $request, RequestReader $reader, Queues $queues, RequestFilter $filter, RequestViews $views, SavedViews $saved): Response
+    public function index(Request $request, RequestReader $reader, Queues $queues, RequestFilter $filter, RequestViews $views, SavedViews $saved, DeskStart $start, DeskOpen $open): Response
     {
         $user = $this->currentUser($request);
         $filters = $views->fit($request->query(), $user, '');
@@ -67,12 +76,14 @@ class DeskController extends Controller
             'requests' => ['rows' => $reader->rows($page->getCollection()), 'page' => $page->currentPage(), 'pages' => $page->lastPage(), 'total' => $page->total()],
             // Nobody has asked anything yet: the page says how to begin.
             'first' => ServiceRequest::query()->doesntExist(),
-            'choices' => $filter->choices($user, $reader->seen($user)),
-            'may' => ['settings' => $user->can('servicedesk.portal.manage'), 'types' => $user->can('servicedesk.request_types.manage'), 'targets' => $user->can(TargetsController::MANAGE), 'queues' => $user->can(self::QUEUES), 'take' => $user->can(RequestReader::AGENT)],
+            // Back from an absence: what the deputy still has (S-1914).
+            'handedOver' => $open->writes() ? app(Handover::class)->offer($user) : null,
+            'choices' => $filter->choices($user, $reader->seen($user)), 'start' => $open->writes() ? $start->for($user) : null, 'closed' => ! $open->writes(),
+            'may' => ['settings' => $user->can('servicedesk.portal.manage'), 'types' => $user->can('servicedesk.request_types.manage'), 'targets' => $user->can(TargetsController::MANAGE), 'queues' => $user->can(self::QUEUES), 'take' => $open->writes() && $user->can(RequestReader::AGENT)],
         ]);
     }
 
-    public function show(Request $request, string $item, RequestReader $reader, Placing $placing, Queues $queues, ContactDirectory $contacts, RequestViews $views): Response
+    public function show(Request $request, string $item, RequestReader $reader, Placing $placing, Queues $queues, ContactDirectory $contacts, RequestViews $views, DeskOpen $open): Response
     {
         $user = $this->currentUser($request);
         $model = $reader->find($item, $user);
@@ -81,17 +92,31 @@ class DeskController extends Controller
 
         return Inertia::render('ServiceDesk::Request', [
             'request' => $reader->details($model, $user),
-            'projects' => $model->unplaced() && $user->can(RequestReader::AGENT) ? $placing->choices($model->company_id, $user) : null,
+            'projects' => $open->writes() && $model->unplaced() && $user->can(RequestReader::AGENT) ? $placing->choices($model->company_id, $user) : null,
             // Only for who came from a queue or a list: the way on through it.
             'queue' => $filters === [] && $list === null ? null : [...$queues->around($queues->asked($filters, $list, $user), $model, $user), 'address' => $filters ?: ['queue' => $list]],
             // Only while nobody knows who asked.
-            'contacts' => $model->contact_id === null && $user->can(RequestReader::AGENT) ? self::named($contacts->of($model->company_id)) : null,
+            'contacts' => $open->writes() && $model->contact_id === null && $user->can(RequestReader::AGENT) ? self::named($contacts->of($model->company_id)) : null,
         ]);
     }
 
-    /** The form for a request after a call (S-1972). */
-    public function create(Request $request, CompanyDirectory $companies, ContactDirectory $contacts, Desk $desk, TenantContext $tenant): Response
+    /** Who is back takes what went to the deputy again, or leaves it there (S-1914). */
+    public function settle(Request $request, Handover $handover): RedirectResponse
     {
+        $request->validate(['take' => ['required', 'boolean']]);
+        $taken = $handover->settle($this->currentUser($request), $request->boolean('take'));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __($request->boolean('take') ? 'servicedesk:toast.taken_back' : 'servicedesk:toast.saved', ['count' => $taken])]);
+
+        return to_route('service_desk.index');
+    }
+
+    /** The form for a request after a call (S-1972). */
+    public function create(Request $request, CompanyDirectory $companies, ContactDirectory $contacts, Desk $desk, TenantContext $tenant, DeskOpen $open): Response|RedirectResponse
+    {
+        if (! $open->writes()) {
+            // The list says why.
+            return to_route('service_desk.index');
+        }
         $choices = self::named($companies->choices());
         $company = $request->query('company');
         $company = is_string($company) && in_array($company, array_column($choices, 'id'), true) ? $company : null;
@@ -99,7 +124,7 @@ class DeskController extends Controller
         return Inertia::render('ServiceDesk::Enter', [
             'companies' => $choices, 'company' => $company, 'contacts' => $company === null ? [] : self::named($contacts->of($company)),
             'kinds' => array_values(RequestType::query()->where('active', true)->orderBy('sort_order')->orderBy('id')->get()->map(fn (RequestType $t): array => ['id' => $t->id, 'name' => $desk->text($t->name)])->all()),
-            'channels' => ServiceRequest::CHANNELS, 'now' => now(self::zone($this->currentUser($request), $tenant))->format('Y-m-d\TH:i'),
+            'channels' => ServiceRequest::ENTERED, 'now' => now(self::zone($this->currentUser($request), $tenant))->format('Y-m-d\TH:i'),
         ]);
     }
 
@@ -169,6 +194,23 @@ class DeskController extends Controller
         return $this->saved(null);
     }
 
+    /** A draft of the reply by AI; nothing is saved or sent (S-2004). */
+    public function draft(Request $request, string $item, RequestReader $reader, ReplyDraft $draft): JsonResponse
+    {
+        return response()->json(self::drafted($request, $item, $reader, $draft, $this->currentUser($request)));
+    }
+
+    /** @return array{request: string, text: string, sent: string, provider: string} */
+    public static function drafted(Request $request, string $item, RequestReader $reader, ReplyDraft $draft, User $user): array
+    {
+        $model = $reader->find($item, $user);
+        // Switched off or without a provider it says why; without the right there is nothing to say.
+        abort_unless($user->can('ai.use'), 403);
+        $request->validate(['say' => ['required', 'string', 'max:2000']]);
+
+        return $draft->write($model, $request->string('say')->trim()->toString(), $user);
+    }
+
     public function reply(Request $request, string $item, RequestReader $reader, Requests $requests): RedirectResponse
     {
         self::answered($request, $item, $reader, $requests, $this->currentUser($request));
@@ -222,8 +264,9 @@ class DeskController extends Controller
             foreach ($reader->rows($some) as $r) {
                 $rows[] = [
                     $r['number'], $r['subject'], $r['type'] ?? '', $r['company'], $r['requester'], __("work:priority.{$r['priority']}"), __("servicedesk:portal.status.{$r['public_status']}"),
-                    $r['task'] === null ? __('servicedesk:unplaced') : $r['task']['assignee'] ?? __('servicedesk:unassigned'), CarbonImmutable::parse($r['arrived_at'])->setTimezone($zone)->format('Y-m-d H:i'),
+                    $r['task'] === null ? __('servicedesk:unplaced') : $r['task']['assignee'] ?? __('servicedesk:unassigned'), CarbonImmutable::parse($r['arrived_at'])->setTimezone($zone)->format('Y-m-d H:i'), __("servicedesk:channel.{$r['channel']}"),
                     ($due = $r['clock']['missed_at'] ?? $r['clock']['due_at'] ?? null) === null ? '' : CarbonImmutable::parse($due)->setTimezone($zone)->format('Y-m-d H:i'),
+                    $r['clock'] === null ? '' : __("servicedesk:clock.{$r['clock']['kind']}"), $r['clock'] === null ? '' : __('servicedesk:clock.state.'.($r['clock']['missed_at'] === null ? $r['clock']['state'] : 'missed')),
                 ];
             }
         }
@@ -231,7 +274,11 @@ class DeskController extends Controller
         $names = array_keys($filters);
         sort($names);
         $audit->record('servicedesk.exported', null, ['format' => $format, 'count' => count($rows), 'filters' => $names], $user);
-        $head = array_map(fn (string $c): string => __("servicedesk:field.{$c}"), ['number', 'subject', 'kind', 'company', 'requester', 'priority', 'status', 'assignee', 'arrived', 'due']);
+        $head = array_map(fn (string $c): string => __("servicedesk:field.{$c}"), ['number', 'subject', 'kind', 'company', 'requester', 'priority', 'status', 'assignee', 'arrived', 'channel', 'due', 'target', 'target_state']);
+        // A time in a file says by which clock it is read.
+        foreach ([8, 10] as $i) {
+            $head[$i] = __('servicedesk:export.zone', ['field' => $head[$i], 'zone' => $zone]);
+        }
 
         return TextTable::response('requests-'.now($zone)->toDateString(), $format, $head, $rows, app(Strings::class)->direction(app()->getLocale()) === 'rtl');
     }
@@ -277,20 +324,29 @@ class DeskController extends Controller
         return $user->timezone ?? $tenant->current()->timezone;
     }
 
-    /** "called_at" is the local time of who enters it; without it the call is now. */
-    public static function entered(Request $request, Requests $requests, CompanyDirectory $companies, TenantContext $tenant, User $user): ServiceRequest
+    /**
+     * "called_at" is the local time of who enters it; without it the call is now. A program needs no name, and answers
+     * the questions of the kind as a customer does (S-1991).
+     */
+    public static function entered(Request $request, Requests $requests, CompanyDirectory $companies, TenantContext $tenant, User $user, ?RequestTypes $types = null): ServiceRequest
     {
+        $channel = $types === null ? $request->input('channel') : $request->input('channel') ?? ServiceRequest::API;
+        $program = $channel === ServiceRequest::API && $types !== null;
         $kinds = RequestType::query()->where('active', true)->get();
         $request->validate([
-            'company_id' => ['required', 'string', Rule::in(array_column($companies->choices(), 'id'))], 'contact_id' => ['nullable', 'string', 'max:26'], 'requester_name' => ['nullable', 'required_without:contact_id', 'string', 'max:150'],
+            'company_id' => ['required', 'string', Rule::in(array_column($companies->choices(), 'id'))], 'contact_id' => ['nullable', 'string', 'max:26'], 'requester_name' => ['nullable', ...($program ? [] : ['required_without:contact_id']), 'string', 'max:150'],
             'request_type_id' => ['nullable', 'string', Rule::in($kinds->pluck('id')->all())], 'subject' => ['required', 'string', 'max:200'], 'body' => ['required', 'string', 'max:10000'],
-            'channel' => ['required', Rule::in(ServiceRequest::CHANNELS)], 'called_at' => ['nullable', 'string', 'date_format:Y-m-d\TH:i'], 'receipt' => ['sometimes', 'boolean'], 'key' => ['nullable', 'string', 'max:64'],
+            'channel' => $program ? ['nullable'] : ['required', Rule::in(ServiceRequest::ENTERED)], 'called_at' => ['nullable', 'string', 'date_format:Y-m-d\TH:i'], 'receipt' => ['sometimes', 'boolean'], 'key' => ['nullable', 'string', 'max:64'],
+            'answers' => ['sometimes', 'array'], 'answer_files' => ['sometimes', 'array'], 'answer_files.*' => ['list'], 'answer_files.*.*' => ['file'],
         ]);
+        $type = $kinds->firstWhere('id', $request->string('request_type_id')->toString());
+        [$answers, $files] = $types === null || $type === null || (! $program && ! $request->hasAny(['answers', 'answer_files'])) ? [[], []]
+            : $types->answers($type, $request->array('answers'), is_array($request->file('answer_files')) ? $request->file('answer_files') : []);
 
         return $requests->enter([
-            'company_id' => $request->string('company_id')->toString(), 'contact_id' => $request->string('contact_id')->toString() ?: null, 'requester_name' => $request->string('requester_name')->trim()->toString() ?: null,
-            'type' => $kinds->firstWhere('id', $request->string('request_type_id')->toString()), 'subject' => $request->string('subject')->trim()->toString(), 'body' => $request->string('body')->trim()->toString(),
-            'channel' => $request->string('channel')->toString(), 'called_at' => self::calledAt($request->string('called_at')->toString(), self::zone($user, $tenant)), 'receipt' => $request->boolean('receipt'), 'sent_key' => $request->string('key')->toString() ?: null,
+            'company_id' => $request->string('company_id')->toString(), 'contact_id' => $request->string('contact_id')->toString() ?: null, 'requester_name' => $request->string('requester_name')->trim()->toString() ?: ($program ? (string) __('servicedesk:by_program', [], $tenant->current()->default_locale) : null),
+            'type' => $type, 'subject' => $request->string('subject')->trim()->toString(), 'body' => $request->string('body')->trim()->toString(),
+            'channel' => $program ? ServiceRequest::API : $request->string('channel')->toString(), 'answers' => $answers, 'files' => $files, 'called_at' => self::calledAt($request->string('called_at')->toString(), self::zone($user, $tenant)), 'receipt' => $request->boolean('receipt'), 'sent_key' => $request->string('key')->toString() ?: null,
         ], $user);
     }
 
@@ -351,13 +407,17 @@ class DeskController extends Controller
     {
         $queue = $id === null ? null : ServiceQueue::query()->findOrFail($id);
         $rules = $filter->rules();
+        // Who is there already stays, also after leaving.
+        $known = $queue === null ? [] : [$queue->head_id, ...$queue->people->pluck('user_id')->all()];
+        $staff = fn (string $attribute, mixed $id, Closure $fail) => (is_string($id) && (in_array($id, $known, true) || User::query()->whereKey($id)->whereNotIn('user_type', [UserType::Portal, UserType::Service])->whereNull('deactivated_at')->exists())) || $fail(__('servicedesk:errors.filter'));
         $request->validate([
             'name' => ['required', 'string', 'max:80'], 'sort' => ['required', Rule::in(RequestFilter::SORTS)], 'filter' => ['present', 'array'],
+            'head_id' => ['nullable', $staff], 'handed_only' => ['sometimes', 'boolean'], 'people' => ['sometimes', 'list', 'max:100'], 'people.*' => ['distinct', $staff],
             ...array_combine(array_map(fn (string $part): string => "filter.{$part}", array_keys($rules)), array_map(fn (array $rule): array => ['nullable', ...$rule], $rules)),
         ]);
         $given = array_filter(array_intersect_key($request->array('filter'), $rules), fn (mixed $value): bool => is_string($value) && $value !== '');
 
-        return $queues->save($queue, $request->string('name')->trim()->toString(), $given, $request->string('sort')->toString(), $user);
+        return $queues->save($queue, $request->string('name')->trim()->toString(), $given, $request->string('sort')->toString(), $user, $request->filled('head_id') ? $request->string('head_id')->toString() : null, $request->boolean('handed_only'), Lists::strings($request->array('people')));
     }
 
     public static function answered(Request $request, string $item, RequestReader $reader, Requests $requests, User $user): ServiceMessage

@@ -14,15 +14,25 @@ import TextareaField from '@/components/TextareaField.vue';
 import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import { t } from '@/i18n/strings';
+import DeskStart from '../components/DeskStart.vue';
 import DeskTabs from '../components/DeskTabs.vue';
+import type { Start } from '../types';
 
 /** What customers see of the company in the portal. */
 const props = defineProps<{
+    start: Start | null;
     settings: {
         staff_names: string;
+        shows_owner: boolean;
+        deputies_take: boolean;
         welcome: Record<string, string> | [];
         two_factor: boolean;
         reopen_days: number;
+        limit_requests: number;
+        limit_messages: number;
+        limit_sender: number;
+        limit_mails: number;
+        storage: { used: number; share: number };
         workflows: {
             id: string;
             name: string;
@@ -55,11 +65,23 @@ defineOptions({
     }),
 });
 
+const limits = [
+    'limit_requests',
+    'limit_messages',
+    'limit_sender',
+    'limit_mails',
+] as const;
 const texts = props.settings.welcome as Record<string, string>;
 const form = useForm({
     staff_names: props.settings.staff_names,
+    shows_owner: props.settings.shows_owner,
+    deputies_take: props.settings.deputies_take,
     two_factor: props.settings.two_factor,
     reopen_days: String(props.settings.reopen_days),
+    limit_requests: String(props.settings.limit_requests),
+    limit_messages: String(props.settings.limit_messages),
+    limit_sender: String(props.settings.limit_sender),
+    limit_mails: String(props.settings.limit_mails),
     welcome: Object.fromEntries(
         props.locales.map((l) => [l.value, texts[l.value] ?? '']),
     ) as Record<string, string>,
@@ -99,6 +121,7 @@ const word = (workflow: string, status: string) =>
             :targets="targets"
             settings
         />
+        <DeskStart v-if="start" :start="start" />
 
         <form
             class="max-w-2xl space-y-6"
@@ -116,6 +139,19 @@ const word = (workflow: string, status: string) =>
                     }))
                 "
             />
+            <div class="space-y-1 text-sm">
+                <label class="flex min-h-10 items-center gap-2"
+                    ><input
+                        v-model="form.shows_owner"
+                        type="checkbox"
+                        name="shows_owner"
+                        :disabled="form.staff_names === 'team'"
+                    />{{ $t('servicedesk:settings.shows_owner') }}</label
+                >
+                <p class="text-muted-foreground">
+                    {{ $t('servicedesk:settings.shows_owner_hint') }}
+                </p>
+            </div>
             <fieldset class="space-y-3">
                 <legend class="text-sm font-medium">
                     {{ $t('servicedesk:settings.welcome') }}
@@ -150,6 +186,45 @@ const word = (workflow: string, status: string) =>
                     name="two_factor"
                 />{{ $t('servicedesk:settings.two_factor') }}</label
             >
+            <div class="space-y-1 text-sm">
+                <label class="flex min-h-10 items-center gap-2"
+                    ><input
+                        v-model="form.deputies_take"
+                        type="checkbox"
+                        name="deputies_take"
+                    />{{ $t('servicedesk:settings.deputies_take') }}</label
+                >
+                <p class="text-muted-foreground">
+                    {{ $t('servicedesk:settings.deputies_take_hint') }}
+                </p>
+            </div>
+
+            <fieldset class="space-y-3" data-test="limits">
+                <legend class="text-sm font-medium">
+                    {{ $t('servicedesk:settings.limits') }}
+                </legend>
+                <p class="text-sm text-muted-foreground">
+                    {{ $t('servicedesk:settings.limits_hint') }}
+                    {{
+                        $t('servicedesk:settings.storage', {
+                            used: settings.storage.used,
+                            share: settings.storage.share,
+                        })
+                    }}
+                </p>
+                <div class="grid items-end gap-3 sm:grid-cols-2">
+                    <TextField
+                        v-for="l in limits"
+                        :key="l"
+                        v-model="form[l]"
+                        :name="l"
+                        inputmode="numeric"
+                        required
+                        :label="$t(`servicedesk:settings.${l}`)"
+                        :errors="errors"
+                    />
+                </div>
+            </fieldset>
             <Button type="submit" :disabled="form.processing">{{
                 $t('servicedesk:save')
             }}</Button>

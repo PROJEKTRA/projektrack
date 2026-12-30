@@ -17,6 +17,7 @@ vi.mock('@inertiajs/vue3', async () => ({
     ...(await vi.importActual<Record<string, unknown>>('@inertiajs/vue3')),
     Head: { render: () => null },
     Link: { template: '<a><slot /></a>' },
+    usePage: () => ({ props: { modules: ['einvoice_inbound'] } }),
 }));
 
 const row = (id: string, payment: 'open' | 'paid' | null) => ({

@@ -24,6 +24,7 @@
     "errors.mail_protocol": "Le serveur de messagerie a donné une réponse inutilisable.",
     "errors.mail_quota": "Il n’y a plus de place pour d’autres fichiers : trop de fichiers sont arrivés en 24 heures, ou l’espace de stockage est plein. Les nouveaux messages attendent dans la boîte aux lettres et rien n’est perdu.",
     "errors.mail_scan": "L’antivirus n’a pas répondu. Le message attend dans la boîte aux lettres et sera retenté à la prochaine vérification ; rien n’est perdu.",
+    "errors.mail_taken": "Cette boîte est déjà lue par le centre de services. Utilisez-en une autre pour les factures.",
     "errors.no_rate": "Il n’y a pas de taux de change de {from} vers {to} pour le jour de la facture. Ajoutez-en d’abord un sous Tarifs horaires.",
     "errors.no_xml": "Ce PDF n’est pas une facture électronique : il ne contient aucune donnée de facture. Saisissez la facture à la main, ou demandez au fournisseur un fichier ZUGFeRD ou XRechnung.",
     "errors.not_einvoice": "Ce fichier n’est pas une facture électronique (XRechnung, ZUGFeRD ou Factur-X).",

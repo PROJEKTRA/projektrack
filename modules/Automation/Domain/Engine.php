@@ -14,6 +14,7 @@ use App\Automation\Automations;
 use App\Automation\AutomationSource;
 use App\Automation\Causation;
 use App\Automation\Happened;
+use App\Automation\PausedRuns;
 use App\DataReset\DataAreas;
 use App\I18n\Formats;
 use App\I18n\TenantLanguages;
@@ -41,7 +42,7 @@ use Throwable;
  * @phpstan-import-type Content from Definition
  * @phpstan-import-type Entry from Run
  */
-final class Engine
+final class Engine implements PausedRuns
 {
     use Localizable;
 
@@ -87,6 +88,34 @@ final class Engine
         foreach ($rules as $rule) {
             RunRule::dispatch($this->tenant->id(), $rule->id, $happened, $chain);
         }
+    }
+
+    public function listening(Happened $happened): int
+    {
+        $rules = Rule::query()->where('trigger', $happened->trigger)->where('enabled', true)->whereNull('paused')
+            ->where(fn (Builder $q) => $q->whereNull('project_id')->orWhereIn('project_id', self::touched($happened)))->get();
+
+        return $rules->filter(function (Rule $rule) use ($happened): bool {
+            $trigger = $this->definition->trigger($rule->trigger);
+            $content = $this->rules->version($rule)->content;
+            $owner = $this->runner($rule, $rule->runs_as_id ?? $rule->owner_id);
+
+            return $trigger !== null && ! is_string($owner) && self::fits($content['on'], $trigger, $happened) && $this->asking($content['steps'])
+                && $this->refusal($rule, $content, $trigger, $happened->in($rule->project_id), $owner) === null;
+        })->count();
+    }
+
+    /**
+     * Whether one of the steps, or a step inside of one, asks people.
+     *
+     * @param  array<mixed>  $steps
+     */
+    private function asking(array $steps): bool
+    {
+        return array_any($steps, fn (mixed $s): bool => is_array($s) && (
+            (is_string($s['do'] ?? null) && in_array($s['do'], $this->automations->source(explode('.', $s['do'])[0])?->asks() ?? [], true))
+            || (is_array($s['settings'] ?? null) && array_any($s['settings'], fn (mixed $inside): bool => is_array($inside) && $this->asking($inside)))
+        ));
     }
 
     /** @return list<string> the projects whose rules hear of it */
@@ -366,7 +395,7 @@ final class Engine
                 // Read anew for every step: the one before may have changed the item.
                 $values = $this->values($rule, $trigger, $at, $owner);
                 $outward = in_array($step['do'], $source->outward(), true);
-                $words = array_merge(...array_values(array_map(fn (mixed $s): array => is_string($s) ? Definition::used($s) : [], $step['settings'])));
+                $words = self::used($step['settings']);
                 $written = ($values['ai.checked'] ?? '') !== '1' && in_array('ai.answer', $words, true);
                 // What a person was shown about this item with the question, and said yes to.
                 $asked = self::asked($values, $step['item'] ?? '');
@@ -388,10 +417,25 @@ final class Engine
                 $asks = in_array($step['do'], $source->asks(), true);
                 $byAi = $written || $kept !== [] || in_array($mark, $words, true);
                 if ($asks) {
+                    $raw = $source->leaves($step['do'], $step['settings']);
+                    if ($raw !== [] && $approved) {
+                        // As shown with the question before, like every step that sends.
+                        $values = [...$values, ...$asked];
+                        $settings = self::filled($step['settings'], $values);
+                    }
                     $settings['by_ai'] = $byAi;
+                    // Words of AI nobody has read: a question to a customer needs a person before it.
+                    $inside = array_merge(...array_map(Definition::used(...), $raw));
+                    $settings['unread'] = (($values['ai.checked'] ?? '') !== '1' && in_array('ai.answer', $inside, true)) || (! $approved && in_array($mark, $inside, true))
+                        || array_any(array_intersect($kept, $inside), fn (string $w): bool => ! $approved || ! isset($asked[$w]) || ($values['ai.refused'] ?? '') === '1');
+                    $settings['refused'] = ($values['ai.refused'] ?? '') === '1' && $settings['unread'];
+                    $settings['raw'] = $raw;
+                    // Whether this yes is the last one the rule asks for.
+                    $settings['last'] = ! $this->asking([...(is_array($settings['then'] ?? null) ? $settings['then'] : []), ...$steps]);
                     // Also where the steps are those of a service account.
                     $settings['author'] = $rule->owner_id;
                     $settings['sends'] = $this->sends([...(is_array($settings['then'] ?? null) ? $settings['then'] : []), ...array_map(fn (array $s): array => ['for' => ($s['item'] ?? '') === $of, ...$s], $steps)], $values, $at, $owner);
+                    $settings['seal'] = self::seal($settings['sends'], $source->leaves($step['do'], $settings));
                 }
                 // Of the texts a step writes only a title is a word for others; a choice of the author's own list is none of AI.
                 $title = is_string($step['settings']['title'] ?? null) ? Definition::used($step['settings']['title']) : null;
@@ -448,6 +492,11 @@ final class Engine
     private static function filled(array $settings, array $values): array
     {
         foreach ($settings as $key => $value) {
+            if (is_array($value) && self::entries($value) !== []) {
+                $settings[$key] = array_map(fn (array $entry): array => self::filled($entry, $values), self::entries($value));
+
+                continue;
+            }
             // A condition is never put together from texts, nor what AI is asked to do.
             if (is_string($value) && $key !== 'query' && $key !== 'about') {
                 // One word is one address: who sends the word does not make a list of it.
@@ -456,6 +505,99 @@ final class Engine
         }
 
         return $settings;
+    }
+
+    /**
+     * The entries of a setting that is a list of its own; nothing for steps, which are filled in when it is their turn.
+     *
+     * @param  array<mixed>  $value
+     * @return list<array<string, mixed>>
+     */
+    private static function entries(array $value): array
+    {
+        /** @var list<array<string, mixed>> $entries checked when the rule was saved */
+        $entries = array_values(array_filter($value, is_array(...)));
+
+        return $entries !== [] && count($entries) === count($value) && ! array_any($entries, fn (array $e): bool => isset($e['do'])) ? $entries : [];
+    }
+
+    /**
+     * @param  array<string, mixed>  $settings
+     * @return list<string> the words its texts fill in, also those of its entries
+     */
+    private static function used(array $settings): array
+    {
+        $words = [];
+        foreach ($settings as $value) {
+            if (is_string($value)) {
+                array_push($words, ...Definition::used($value));
+            } elseif (is_array($value)) {
+                foreach (self::entries($value) as $entry) {
+                    array_push($words, ...self::used($entry));
+                }
+            }
+        }
+
+        return $words;
+    }
+
+    /**
+     * @param  list<string>  $sends
+     * @param  list<string>  $leaves
+     */
+    private static function seal(array $sends, array $leaves): string
+    {
+        return hash('sha256', json_encode([$sends, $leaves], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+    }
+
+    public function postpone(string $key, CarbonImmutable $until): void
+    {
+        Run::query()->where('status', 'waiting')->where('wake', $key)->update(['resume_at' => $until]);
+    }
+
+    public function renew(string $key, string $seal): ?array
+    {
+        $run = Run::query()->where('status', 'waiting')->where('wake', $key)->lockForUpdate()->first();
+        $rule = $run === null ? null : Rule::query()->find($run->automation_rule_id);
+        $trigger = $rule === null ? null : $this->definition->trigger($rule->trigger);
+        $state = $run->state ?? [];
+        $owner = is_string($state['owner'] ?? null) ? User::query()->whereNull('deactivated_at')->find($state['owner']) : null;
+        $happened = is_string($state['happened'] ?? null) ? unserialize($state['happened'], ['allowed_classes' => [Happened::class]]) : null;
+        /** @var list<Step> $steps */
+        $steps = is_array($state['steps'] ?? null) ? $state['steps'] : [];
+        $step = array_shift($steps);
+        if ($run === null || $rule === null || $trigger === null || $owner === null || ! $happened instanceof Happened || $step === null || $trigger['items'] === null) {
+            return null;
+        }
+
+        return $this->withLocale(app(TenantLanguages::class)->official($owner->preferredLocale()), function () use ($run, $rule, $trigger, $owner, $happened, $steps, $step, $state, $seal): ?array {
+            $of = $step['item'] ?? '';
+            $at = $of === '' ? $happened : new Happened($happened->trigger, $of, $happened->projectId, $happened->actorId, $happened->facts, $happened->values, at: $happened->at, about: $happened->about);
+            try {
+                $fresh = $at->itemId === null ? [] : $this->automations->source((string) $trigger['items'])?->values($at->itemId, $owner) ?? [];
+            } catch (Throwable) {
+                // The item is gone or closed to the owner: the run says so when it goes on.
+                return null;
+            }
+            // Only the item is read anew: the day and who set it off are those of the question.
+            $words = array_diff_key([...self::asked($happened->values, $of), ...$fresh], ['ai.unread' => 1]);
+            $values = [...$this->values($rule, $trigger, $at, $owner), ...$words];
+            $then = is_array($step['settings']['then'] ?? null) ? $step['settings']['then'] : [];
+            $sends = $this->sends([...$then, ...array_map(fn (array $s): array => ['for' => ($s['item'] ?? '') === $of, ...$s], $steps)], $values, $at, $owner);
+            $raw = $this->automations->source(explode('.', $step['do'])[0])?->leaves($step['do'], $step['settings']) ?? [];
+            $leaves = array_map(fn (string $t): string => Definition::fill($t, $values), $raw);
+            if (self::seal($sends, $leaves) === $seal) {
+                return null;
+            }
+            $kept = [];
+            foreach ($words as $word => $value) {
+                $kept["asked:{$of}:{$word}"] = $value;
+            }
+            $run->update(['state' => [...$state, 'happened' => serialize(self::with($happened, $kept))]]);
+            $mark = $fresh['ai.unread'] ?? '';
+
+            return ['sends' => $sends, 'leaves' => $leaves, 'raw' => $raw, 'answer' => $happened->values['ai.answer'] ?? '', 'unread' => $mark !== '' && in_array($mark, array_merge(...array_map(Definition::used(...), $raw)), true), 'seal' => self::seal($sends, $leaves)];
+        });
     }
 
     /**
@@ -486,6 +628,8 @@ final class Engine
 
                 continue;
             }
+            // A question to a customer inside of a part leaves as well.
+            array_push($texts, ...($source?->leaves($do, $known === null ? $settings : self::filled($settings, $values)) ?? []));
             foreach (['then', 'else', 'steps'] as $part) {
                 array_push($texts, ...$this->sends(is_array($settings[$part] ?? null) ? $settings[$part] : [], $part === 'steps' ? null : $known, $at, $owner));
             }

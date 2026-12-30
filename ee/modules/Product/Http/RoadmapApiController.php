@@ -11,4 +11,6 @@ namespace Modules\Product\Http;
 class RoadmapApiController extends RoadmapController
 {
     use AnswersApps;
+
+    protected const bool COUNTED = true;
 }

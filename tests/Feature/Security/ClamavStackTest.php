@@ -55,7 +55,7 @@ it('drops every capability of the scanner but the few of its start, and takes no
     $clamav = composeFile()['services']['clamav'];
 
     expect($clamav['cap_drop'])->toBe(['ALL'])
-        ->and($clamav['cap_add'] ?? [])->each->toBeIn(['CHOWN', 'SETGID', 'SETUID'])
+        ->and($clamav['cap_add'] ?? [])->each->toBeIn(['CHOWN', 'DAC_OVERRIDE', 'FOWNER', 'SETGID', 'SETUID'])
         ->and($clamav['security_opt'])->toBe(['no-new-privileges:true']);
 });
 

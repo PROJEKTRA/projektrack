@@ -4,8 +4,9 @@
 -->
 <script setup lang="ts">
 import { Link, router, useForm } from '@inertiajs/vue3';
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import DeskController from '@/actions/Modules/ServiceDesk/Http/DeskController';
+import MailsController from '@/actions/Modules/ServiceDesk/Http/MailsController';
 import InputError from '@/components/InputError.vue';
 import TextareaField from '@/components/TextareaField.vue';
 import { Badge } from '@/components/ui/badge';
@@ -13,9 +14,13 @@ import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
 import { useShortcuts } from '@/lib/shortcuts';
+import { useReplyDraft } from '../draft';
 import type { RequestDetails } from '../types';
+import DraftReply from './DraftReply.vue';
 import FilesField from './FilesField.vue';
+import HeldBack from './HeldBack.vue';
 import PublicBadge from './PublicBadge.vue';
+import QuotedText from './QuotedText.vue';
 
 /**
  * What the customer sees of a task (S-1896): who asked, the answers of the form and the messages. Notes of staff are
@@ -35,6 +40,9 @@ const form = useForm({
     files: [] as File[],
     seen: null as string | null,
 });
+
+const drafting = useReplyDraft(props.request.id, form);
+onBeforeUnmount(() => drafting.leave());
 
 function start(): void {
     writing.value = true;
@@ -71,6 +79,7 @@ function send(): void {
         preserveScroll: true,
         forceFormData: form.files.length > 0,
         onSuccess: () => {
+            drafting.settle(true);
             form.reset();
             writing.value = false;
         },
@@ -149,6 +158,37 @@ function remove(id: string): void {
             <p v-else-if="request.mails_stopped" class="text-sm" role="note">
                 {{ $t('servicedesk:mails_stopped') }}
             </p>
+            <div
+                v-if="request.delivery"
+                class="flex flex-wrap items-center gap-2 text-sm"
+                role="status"
+                data-test="delivery"
+            >
+                <p>
+                    {{
+                        $t(`servicedesk:delivery.${request.delivery.state}`, {
+                            email: request.delivery.email,
+                        })
+                    }}
+                </p>
+                <Button
+                    v-if="
+                        request.delivery.state === 'bounced' &&
+                        request.may.reply
+                    "
+                    size="sm"
+                    variant="outline"
+                    data-test="confirm-address"
+                    @click="
+                        router.post(
+                            MailsController.confirm.url(request.id),
+                            {},
+                            { preserveScroll: true },
+                        )
+                    "
+                    >{{ $t('servicedesk:delivery.confirm') }}</Button
+                >
+            </div>
         </div>
 
         <dl v-if="request.answers.length > 0" class="space-y-2 text-sm">
@@ -174,6 +214,9 @@ function remove(id: string): void {
             >
                 <bdi class="font-medium text-foreground">{{ m.author }}</bdi>
                 <bdi>{{ formatDateTime(m.at) }}</bdi>
+                <Badge v-if="m.by_mail" variant="outline">{{
+                    $t('servicedesk:portal.by_mail')
+                }}</Badge>
                 <Badge v-if="m.side === 'staff'" variant="outline">{{
                     $t('servicedesk:public')
                 }}</Badge>
@@ -202,6 +245,7 @@ function remove(id: string): void {
             >
                 {{ m.body }}
             </p>
+            <QuotedText :text="m.quoted" />
             <ul v-if="m.files.length > 0" class="space-y-1">
                 <li
                     v-for="f in m.files"
@@ -245,8 +289,12 @@ function remove(id: string): void {
                     >
                 </li>
             </ul>
+            <HeldBack :files="m.held_back" mailbox />
         </article>
 
+        <p v-if="request.closed" class="text-sm" data-test="closed">
+            {{ $t('servicedesk:closed') }}
+        </p>
         <template v-if="request.may.reply">
             <Button
                 v-if="!writing"
@@ -263,6 +311,11 @@ function remove(id: string): void {
                     :errors="{ reply: form.errors.body }"
                     :maxlength="10000"
                 />
+                <DraftReply
+                    v-if="request.may.draft"
+                    :drafting="drafting"
+                    @say="drafting.say = $event"
+                />
                 <p class="text-sm" role="note">
                     {{ $t('servicedesk:reply_final') }}
                 </p>
@@ -271,7 +324,9 @@ function remove(id: string): void {
                     :label="$t('servicedesk:portal.files_add')"
                     :error="form.errors.files"
                 />
-                <label class="flex items-center gap-2 text-sm"
+                <label
+                    v-if="request.public_status !== 'solved'"
+                    class="flex items-center gap-2 text-sm"
                     ><input v-model="form.wait" type="checkbox" name="wait" />{{
                         $t('servicedesk:reply_wait')
                     }}</label

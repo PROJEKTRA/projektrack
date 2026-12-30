@@ -175,7 +175,7 @@ final class IssueTypes
             return false;
         }
 
-        return array_any($from->transitions, fn (array $t): bool => $t['other'])
+        return array_any($from->transitions, Workflow::closed(...))
             || $rows->contains(fn (object $row): bool => $to->checked(IssuesOnWorkflows::landing($to, $row)['key']));
     }
 

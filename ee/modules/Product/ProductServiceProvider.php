@@ -9,7 +9,9 @@ namespace Modules\Product;
 
 use App\Ai\UseCase;
 use App\Ai\UseCases;
+use App\Authorization\PortalEntry;
 use App\Automation\Automations;
+use App\Automation\Happened;
 use App\DataReset\DataAreas;
 use App\Models\Tenant;
 use App\Models\User;
@@ -29,6 +31,7 @@ use Modules\Product\Domain\IdeaGuard;
 use Modules\Product\Domain\IdeaWork;
 use Modules\Product\Domain\Initiatives;
 use Modules\Product\Domain\PersonalIdeas;
+use Modules\Product\Domain\PortalIdeasEntry;
 use Modules\Product\Domain\ProductAutomation;
 use Modules\Product\Domain\ReleaseNotes;
 use Modules\Product\Domain\ReleasesOfTasks;
@@ -51,6 +54,7 @@ class ProductServiceProvider extends ServiceProvider
         $this->app->tag([PersonalIdeas::class], PersonalRecords::TAG);
         $this->app->tag([ContactIdeas::class], ContactRecords::TAG);
         $this->app->tag([IdeaGuard::class], NoticeGuard::TAG);
+        $this->app->tag([PortalIdeasEntry::class], PortalEntry::TAG);
     }
 
     public function boot(): void
@@ -60,6 +64,17 @@ class ProductServiceProvider extends ServiceProvider
         $this->app->make(Automations::class)->add('product', ProductAutomation::class);
         // Makes sentences out of titles when the company has switched it on; a person publishes (S-2065).
         $this->app->make(UseCases::class)->add(new UseCase(ReleaseNotes::AI, 'customer', ['texts']));
+        // A task that gets an epic, or comes back, is in one initiative only (S-1939).
+        Event::listen(Happened::class, function (Happened $event): void {
+            if ($event->trigger === 'work.changed' && $event->itemId !== null && in_array('parent_id', (array) ($event->facts['field'] ?? []), true)) {
+                $this->app->make(Initiatives::class)->follow($event->itemId, User::query()->find($event->actorId));
+            }
+        });
+        Event::listen(TaskGone::class, function (TaskGone $event): void {
+            if ($event->back) {
+                $this->app->make(Initiatives::class)->follow($event->id, User::query()->find($event->actorId));
+            }
+        });
         Event::listen(TaskGone::class, fn (TaskGone $event) => $event->back ? null : $this->app->make(IdeaWork::class)->deleted($event->id, User::query()->find($event->actorId)));
         $this->callAfterResolving(SharedLinkTargets::class, fn (SharedLinkTargets $targets) => $targets->register($this->app->make(RoadmapLink::class)));
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');

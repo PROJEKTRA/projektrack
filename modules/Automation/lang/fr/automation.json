@@ -259,5 +259,13 @@
     "to_step": "Aller à l’étape",
     "word.release.day": "Jour de la sortie",
     "word.release.name": "Version",
-    "word.release.product": "Produit"
+    "word.release.product": "Produit",
+    "locked": "Une étape que vous ne pouvez pas utiliser",
+    "locked_hint": "Vous pouvez lire cette étape mais pas l’utiliser. Elle reste telle quelle. Pour enregistrer la règle, il faut quelqu’un qui peut utiliser l’étape, ou il faut la retirer.",
+    "locked_choice": "Choisi ; le nom est réservé à qui peut utiliser cette étape",
+    "errors.many_entries": "Au maximum {limit} possibles ici.",
+    "add_entry": "En ajouter",
+    "entry": "N° {n}",
+    "remove_entry": "Retirer le n° {n}",
+    "word.way.name": "Étape du workflow"
 }

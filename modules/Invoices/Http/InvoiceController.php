@@ -255,6 +255,8 @@ class InvoiceController extends Controller
                     ...($kept === 'currency_of_expenses' && $client !== null ? [__('invoices:currency_client', ['client' => $client, 'draft' => $i->currency]).' '.__('invoices:errors.currency_of_expenses')] : []),
                     // S-1829: which service has which rate is for the company and its adviser.
                     ...($i->isDraft() && $i->lines()->whereNotNull('minutes')->where('rate_class', '!=', 'standard')->exists() ? [__('invoices:warning.category_class')] : []),
+                    // Hours of an agreed price are never on a draft from time (S-1920).
+                    ...(($hours = $invoices->agreedTime($i)) === null ? [] : [__('invoices:warning.agreed_time', ['hours' => $hours])]),
                     // Time of a contract that is also billed by a recurring invoice (S-1722).
                     ...($i->isDraft() ? array_map(fn (string $number): string => __('invoices:warning.recurring_contract', ['number' => $number]), app(ContractPlans::class)->recurringIn($i)) : []),
                 ],

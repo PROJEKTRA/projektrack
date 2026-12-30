@@ -38,6 +38,11 @@ final class NoFigures implements ApprovedMinutes, BilledWork, WorkValues
         return [];
     }
 
+    public function openByContract(array $contractIds, string $from, string $to): array
+    {
+        return [];
+    }
+
     public function approvedInPeriod(string $projectId, string $from, string $to): int
     {
         return 0;
@@ -49,6 +54,16 @@ final class NoFigures implements ApprovedMinutes, BilledWork, WorkValues
     }
 
     public function invoiced(array $projects, string $currency, ?string $from = null, ?string $to = null): array
+    {
+        return [];
+    }
+
+    public function notInvoiced(array $projectIds, string $currency, ?array $months): array
+    {
+        return [];
+    }
+
+    public function notInvoicedBefore(array $projectIds, string $day): array
     {
         return [];
     }

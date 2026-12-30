@@ -32,7 +32,7 @@ final class Backlog
     /** What "ready" can ask for. */
     public const array NEEDS = ['description', 'checklist', 'estimate'];
 
-    public function __construct(private readonly Access $access, private readonly ProductTasks $tasks, private readonly Settings $settings, private readonly AuditLog $audit, private readonly TenantContext $context) {}
+    public function __construct(private readonly ProductTasks $tasks, private readonly Settings $settings, private readonly AuditLog $audit, private readonly TenantContext $context) {}
 
     /**
      * @param  array{project?: string|null, refinement?: string|null}  $filters
@@ -183,7 +183,8 @@ final class Backlog
      */
     private function seen(array $order, User $user): array
     {
-        $projects = $this->access->projectIds($user);
+        // Whose name one may know is not yet whose tasks one may see.
+        $projects = $this->tasks->projectIds($user);
 
         return $projects === null ? $order : array_filter($order, fn (string $project): bool => in_array($project, $projects, true));
     }

@@ -16,7 +16,7 @@ use Modules\Projects\Contracts\ProjectDirectory;
 /** The part "Portal" on the page of a customer: accounts of its contacts, and where its requests go. */
 final readonly class CustomerCard implements ClientPanel
 {
-    public function __construct(private TenantModules $modules, private Permissions $permissions, private PortalAccounts $accounts, private Placing $placing, private ProjectDirectory $projects, private Desk $desk) {}
+    public function __construct(private TenantModules $modules, private Permissions $permissions, private PortalAccounts $accounts, private Placing $placing, private ProjectDirectory $projects, private Desk $desk, private DeskOpen $open) {}
 
     public function of(string $companyId, User $user): ?array
     {
@@ -41,7 +41,7 @@ final readonly class CustomerCard implements ClientPanel
             'company' => $companyId,
             // Asked before the customer is archived.
             'archive_warning' => $open === 0 ? null : __('servicedesk:card.archive_warning', ['count' => $open]),
-            'may' => ['invite' => $this->permissions->allows($user, PortalAccounts::INVITE), 'place' => $agent],
+            'may' => ['invite' => $this->open->writes() && $this->permissions->allows($user, PortalAccounts::INVITE), 'place' => $agent && $this->open->writes()],
         ];
     }
 }

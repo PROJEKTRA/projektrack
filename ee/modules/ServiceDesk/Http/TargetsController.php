@@ -81,16 +81,16 @@ class TargetsController extends Controller
         return $this->done();
     }
 
-    public function store(Request $request, Targets $targets, CompanyDirectory $companies, ProjectDirectory $projects): RedirectResponse
+    public function store(Request $request, Targets $targets, Hours $hours, CompanyDirectory $companies, ProjectDirectory $projects): RedirectResponse
     {
-        self::saved($request, null, $targets, $companies, $projects, $this->currentUser($request));
+        self::saved($request, null, $targets, $hours, $companies, $projects, $this->currentUser($request));
 
         return $this->done();
     }
 
-    public function update(Request $request, string $set, Targets $targets, CompanyDirectory $companies, ProjectDirectory $projects): RedirectResponse
+    public function update(Request $request, string $set, Targets $targets, Hours $hours, CompanyDirectory $companies, ProjectDirectory $projects): RedirectResponse
     {
-        self::saved($request, $set, $targets, $companies, $projects, $this->currentUser($request));
+        self::saved($request, $set, $targets, $hours, $companies, $projects, $this->currentUser($request));
 
         return $this->done();
     }
@@ -135,13 +135,13 @@ class TargetsController extends Controller
 
     /**
      * @param  array<string, array<string, string>>  $names
-     * @return array{id: string, for: string, for_id: string|null, name: string|null, service_hours_id: string, targets: array<string, array{reply: int|null, solve: int|null}>, warn_percent: int}
+     * @return array{id: string, for: string, for_id: string|null, name: string|null, service_hours_id: string, targets: array<string, array{reply: int|null, solve: int|null}>, warn_percent: int, nobody_minutes: int|null}
      */
     private static function row(TargetSet $set, array $names): array
     {
         [$for, $id] = self::scope($set);
 
-        return ['id' => $set->id, 'for' => $for, 'for_id' => $id, 'name' => $id === null ? null : $names[$for][$id] ?? null, 'service_hours_id' => $set->service_hours_id, 'targets' => $set->targets, 'warn_percent' => $set->warn_percent];
+        return ['id' => $set->id, 'for' => $for, 'for_id' => $id, 'name' => $id === null ? null : $names[$for][$id] ?? null, 'service_hours_id' => $set->service_hours_id, 'targets' => $set->targets, 'warn_percent' => $set->warn_percent, 'nobody_minutes' => $set->nobody_minutes];
     }
 
     /** @return array{0: string, 1: string|null} whom a set is for */
@@ -190,9 +190,11 @@ class TargetsController extends Controller
             'name' => $request->string('name')->trim()->toString(), 'timezone' => $request->string('timezone')->toString(), 'region' => $request->string('region')->toString(), 'company_days' => $request->boolean('company_days'),
             'week' => $week, 'days' => $days,
         ];
-        $before = $model === null ? null : $hours->time($model);
 
-        return DB::transaction(function () use ($hours, $clocks, $model, $values, $before, $user): ServiceHours {
+        return DB::transaction(function () use ($hours, $clocks, $id, $values, $user): ServiceHours {
+            // Read here: a second try after a conflict starts from what is stored.
+            $model = $id === null ? null : ServiceHours::query()->lockForUpdate()->findOrFail($id);
+            $before = $model === null ? null : $hours->time($model);
             $saved = $hours->save($model, $values, $user);
             if ($before !== null) {
                 $clocks->hoursChanged($saved, $before);
@@ -202,7 +204,7 @@ class TargetsController extends Controller
         }, 3);
     }
 
-    public static function saved(Request $request, ?string $id, Targets $targets, CompanyDirectory $companies, ProjectDirectory $projects, User $user): TargetSet
+    public static function saved(Request $request, ?string $id, Targets $targets, Hours $hours, CompanyDirectory $companies, ProjectDirectory $projects, User $user): TargetSet
     {
         $set = $id === null ? null : TargetSet::query()->findOrFail($id);
         $for = $request->input('for');
@@ -212,7 +214,7 @@ class TargetsController extends Controller
             default => [],
         };
         $time = ['nullable', 'integer', 'between:1,'.self::LONGEST];
-        $rules = ['service_hours_id' => ['required', 'string', Rule::in(Lists::strings(ServiceHours::query()->pluck('id')))], 'targets' => ['required', 'array:'.implode(',', Tasks::PRIORITIES)], 'targets.*.reply' => $time, 'targets.*.solve' => $time, 'warn_percent' => ['required', 'integer', 'between:10,99']];
+        $rules = ['service_hours_id' => ['required', 'string', Rule::in(Lists::strings(ServiceHours::query()->pluck('id')))], 'targets' => ['required', 'array:'.implode(',', Tasks::PRIORITIES)], 'targets.*.reply' => $time, 'targets.*.solve' => $time, 'warn_percent' => ['required', 'integer', 'between:10,99'], 'nobody_minutes' => $time];
         // Whom a set is for is chosen once.
         $request->validate([...$rules, ...($set === null ? ['for' => ['required', Rule::in(Targets::SCOPES)], 'for_id' => $for === 'all' ? ['nullable'] : ['required', 'string', Rule::in($known)]] : [])]);
         $given = [];
@@ -221,9 +223,22 @@ class TargetsController extends Controller
             $given[$priority] = ['reply' => $minutes('reply'), 'solve' => $minutes('solve')];
         }
 
+        $time = $hours->time(ServiceHours::query()->findOrFail($request->string('service_hours_id')->toString()));
+        foreach ($given as $priority => $kinds) {
+            foreach ($kinds as $kind => $minutes) {
+                if ($minutes !== null && $time->due(now(), $minutes) === null) {
+                    throw ValidationException::withMessages(["targets.{$priority}.{$kind}" => __('servicedesk:errors.target_never')]);
+                }
+            }
+        }
+
+        if ($request->filled('nobody_minutes') && $time->due(now(), $request->integer('nobody_minutes')) === null) {
+            throw ValidationException::withMessages(['nobody_minutes' => __('servicedesk:errors.target_never')]);
+        }
+
         return $targets->save($set, [
             'scope' => $set->scope ?? ($for === 'all' ? 'all' : $request->string('for')->toString().':'.$request->string('for_id')->toString()),
-            'service_hours_id' => $request->string('service_hours_id')->toString(), 'targets' => $given, 'warn_percent' => $request->integer('warn_percent'),
+            'service_hours_id' => $request->string('service_hours_id')->toString(), 'targets' => $given, 'warn_percent' => $request->integer('warn_percent'), 'nobody_minutes' => $request->filled('nobody_minutes') ? $request->integer('nobody_minutes') : null,
         ], $user);
     }
 

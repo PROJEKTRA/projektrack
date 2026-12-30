@@ -9,9 +9,11 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import { Plus } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import CategoryController from '@/actions/Modules/Projects/Http/CategoryController';
+import HealthRuleController from '@/actions/Modules/Projects/Http/HealthRuleController';
 import ProjectController from '@/actions/Modules/Projects/Http/ProjectController';
 import ProjectFieldController from '@/actions/Modules/Projects/Http/ProjectFieldController';
 import TemplateController from '@/actions/Modules/Projects/Http/TemplateController';
+import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
@@ -19,8 +21,10 @@ import { Button } from '@/components/ui/button';
 import { t } from '@/i18n/strings';
 import { formatHours } from '@/lib/hours';
 import HealthBadge from '../components/HealthBadge.vue';
+import HealthReasons from '../components/HealthReasons.vue';
 import ProjectDialog from '../components/ProjectDialog.vue';
 import { fieldText } from '../customFields';
+import { byOther } from '../health';
 import type { ProjectFormMeta, ProjectRow } from '../types';
 
 const props = defineProps<{
@@ -91,6 +95,7 @@ function applyFilter(): void {
         <div class="flex flex-wrap items-start justify-between gap-4">
             <Heading
                 :title="$t('projects:title')"
+                about="project"
                 :description="$t('projects:description')"
             />
             <div v-if="form.can.edit" class="flex flex-wrap gap-2">
@@ -106,6 +111,13 @@ function applyFilter(): void {
                         :href="CategoryController.edit()"
                         data-test="service-categories"
                         >{{ $t('projects:categories.title') }}</Link
+                    ></Button
+                >
+                <Button v-if="form.can.fields" as-child variant="outline"
+                    ><Link
+                        :href="HealthRuleController.edit()"
+                        data-test="health-rules"
+                        >{{ $t('projects:health_rules.title') }}</Link
                     ></Button
                 >
                 <Button as-child variant="outline"
@@ -194,9 +206,18 @@ function applyFilter(): void {
             >
         </form>
 
-        <p v-if="projects.data.length === 0" class="text-muted-foreground">
-            {{ $t('projects:empty') }}
-        </p>
+        <EmptyState
+            v-if="projects.data.length === 0"
+            :title="$t('projects:empty')"
+            :description="filtered ? undefined : $t('core:what.project.is')"
+        >
+            <Button
+                v-if="form.can.edit && !filtered"
+                data-test="new-project-empty"
+                @click="open = true"
+                >{{ $t('projects:new') }}</Button
+            >
+        </EmptyState>
         <div v-else class="relative overflow-x-auto rounded-lg border">
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">
@@ -278,6 +299,11 @@ function applyFilter(): void {
                             <HealthBadge
                                 v-if="project.health"
                                 :health="project.health"
+                                :other="byOther(project.health_reasons)"
+                            />
+                            <HealthReasons
+                                class="mt-1"
+                                :reasons="project.health_reasons ?? []"
                             />
                         </td>
                         <td

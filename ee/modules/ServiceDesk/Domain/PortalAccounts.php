@@ -26,6 +26,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Crm\Contracts\ContactDirectory;
+use Modules\ServiceDesk\Contracts\PortalAccessEnded;
 use Throwable;
 
 /**
@@ -220,12 +221,21 @@ final readonly class PortalAccounts
             && $this->belongs($tie->contact_id, $tie->company_id);
     }
 
+    /** Whether the company ended the access of a contact and has not given it back, or deactivated the account with this address. */
+    public function ended(string $companyId, string $contactId, string $address): bool
+    {
+        $ties = PortalAccount::query()->where('company_id', $companyId)->where('contact_id', $contactId)->get();
+
+        return ($ties->isNotEmpty() && $ties->every(fn (PortalAccount $t): bool => $t->closed_at !== null))
+            || OneAddress::rows(User::query()->where('user_type', UserType::Portal)->whereNotNull('deactivated_at'), 'email', mb_strtolower($address))->isNotEmpty();
+    }
+
     /** The account that reads a request in the portal, if its person has access now. */
     public function reader(ServiceRequest $request): ?User
     {
         $tie = $this->tie($request);
 
-        return $tie !== null && $this->modules->isEnabled('servicedesk') && $this->opens($tie) ? $tie->user : null;
+        return $tie !== null && $this->modules->isEnabled('servicedesk') && $this->opens($tie) && self::asked($request, $tie->user?->email) ? $tie->user : null;
     }
 
     /** @return array{0: string|null, 1: string|null, 2: bool} address, language and whether the person has an account that works, for a mail about a request; no address: nobody to write to */
@@ -243,7 +253,7 @@ final readonly class PortalAccounts
         }
         $email = $this->contacts->find($request->contact_id)['email'] ?? null;
         // The same person at another customer: an account that was ended stays ended for mails as well.
-        if ($email === null || OneAddress::rows(User::query()->where('user_type', UserType::Portal)->whereNotNull('deactivated_at'), 'email', mb_strtolower($email))->isNotEmpty()) {
+        if ($email === null || ! self::asked($request, $email) || OneAddress::rows(User::query()->where('user_type', UserType::Portal)->whereNotNull('deactivated_at'), 'email', mb_strtolower($email))->isNotEmpty()) {
             return [null, null, false];
         }
 
@@ -261,6 +271,12 @@ final readonly class PortalAccounts
         $colleagues = PortalAccount::query()->where('company_id', $request->company_id)->where('sees_all', true)->whereNull('closed_at')->with('user')->get()->all();
 
         return $request->only_requester || ! array_any($colleagues, $this->opens(...));
+    }
+
+    /** A private request that came by mail without an account belongs to the address it came from: the contact can be somebody else by now. */
+    private static function asked(ServiceRequest $request, ?string $email): bool
+    {
+        return ! $request->only_requester || $request->requester_id !== null || $request->requester_email === null || mb_strtolower($request->requester_email) === mb_strtolower((string) $email);
     }
 
     /** A private request an account asked: it belongs to this account alone. */
@@ -314,6 +330,7 @@ final readonly class PortalAccounts
             $this->tokens->forget($user);
         }
         $this->audit->record('servicedesk.portal_closed', $tie, ['company_id' => $tie->company_id, 'contact_id' => $tie->contact_id, 'user_id' => $user->id, 'account_closed' => $user->deactivated_at !== null], $actor);
+        event(new PortalAccessEnded($tie->company_id));
     }
 
     private function account(string $name, string $email, string $companyId): User

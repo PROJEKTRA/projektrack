@@ -36,6 +36,8 @@ const props = defineProps<{
     options: Options;
     /** Automation rules this person may start on the task. */
     rules: Named[];
+    /** It waits for an approval; the way there only for who is part of it (S-1909). */
+    approval?: { url: string | null } | null;
     /** What the service desk adds for the request of a customer (S-1896). */
     panel?: Record<string, unknown> | null;
 }>();
@@ -111,10 +113,13 @@ function go(chosen: Details['transitions'][number]): void {
 }
 
 function send(): void {
-    step.post(IssueController.move.url(props.issue.id), {
-        ...stay,
-        onSuccess: () => (way.value = null),
-    });
+    const asks = props.issue.transitions.some(
+        (w) => w.key === step.transition && w.approval,
+    );
+    step.post(
+        (asks ? IssueController.ask : IssueController.move).url(props.issue.id),
+        { ...stay, onSuccess: () => (way.value = null) },
+    );
 }
 
 function assign(id: string | null): void {
@@ -336,6 +341,14 @@ function value(field: string, text: string | null): string {
                     <bdi v-else>{{ issue.title }}</bdi>
                 </h1>
                 <p class="flex flex-wrap gap-1">
+                    <Badge v-if="approval" data-test="waiting-approval">
+                        <Link v-if="approval.url" :href="approval.url">{{
+                            $t('work:waiting_approval')
+                        }}</Link>
+                        <template v-else>{{
+                            $t('work:waiting_approval')
+                        }}</template>
+                    </Badge>
                     <Badge
                         v-for="l in issue.labels"
                         :key="l"
@@ -415,11 +428,32 @@ function value(field: string, text: string | null): string {
                         <Button
                             class="w-full"
                             variant="outline"
-                            :disabled="w.missing.length > 0 || step.processing"
+                            :disabled="
+                                w.missing.length > 0 ||
+                                step.processing ||
+                                w.approval === 'off' ||
+                                (w.approval !== null && !!approval)
+                            "
                             :data-test="`go-${w.key}`"
                             @click="go(w)"
-                            ><bdi>{{ w.name }}</bdi></Button
+                            ><bdi>{{
+                                w.approval
+                                    ? $t('work:ask_approval', { name: w.name })
+                                    : w.name
+                            }}</bdi></Button
                         >
+                        <p
+                            v-if="w.approval"
+                            class="text-sm text-muted-foreground"
+                        >
+                            {{
+                                $t(
+                                    w.approval === 'off'
+                                        ? 'work:errors.approval_off'
+                                        : 'work:ask_approval_hint',
+                                )
+                            }}
+                        </p>
                         <p
                             v-if="w.missing.length > 0"
                             class="text-sm text-muted-foreground"
@@ -948,6 +982,13 @@ function value(field: string, text: string | null): string {
                             >{{ $t('work:time.book') }}</Button
                         >
                         <InputError class="col-span-full" :message="refused" />
+                        <p
+                            v-if="issue.time.hint"
+                            class="col-span-full text-sm text-muted-foreground"
+                            data-test="time-hint"
+                        >
+                            {{ issue.time.hint }}
+                        </p>
                     </form>
                 </section>
 

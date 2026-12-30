@@ -7,6 +7,7 @@ import { Head, router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import SignoffController from '@/actions/Modules/Signoff/Http/SignoffController';
 import FormDialog from '@/components/FormDialog.vue';
+import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import TextField from '@/components/TextField.vue';
@@ -111,6 +112,7 @@ function askLink(row: Row): void {
     <div class="space-y-6 px-4 py-6">
         <Heading
             :title="$t('signoff:title')"
+            about="signoff"
             :description="$t('signoff:description')"
         />
         <div
@@ -138,9 +140,11 @@ function askLink(row: Row): void {
         </div>
 
         <InputError :message="$page.props.errors.report" />
-        <p v-if="reports.length === 0" class="text-muted-foreground">
-            {{ $t('signoff:empty') }}
-        </p>
+        <EmptyState
+            v-if="reports.length === 0"
+            :title="$t('signoff:empty')"
+            :description="$t('core:what.signoff.is')"
+        />
         <div v-else class="relative overflow-x-auto rounded-lg border">
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">

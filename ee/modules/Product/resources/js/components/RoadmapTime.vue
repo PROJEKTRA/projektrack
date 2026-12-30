@@ -4,7 +4,7 @@
 -->
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { useForm } from '@inertiajs/vue3';
+import { Link, useForm } from '@inertiajs/vue3';
 import InitiativeController from '@/actions/Modules/Product/Http/InitiativeController';
 import ReleaseController from '@/actions/Modules/Product/Http/ReleaseController';
 import FormDialog from '@/components/FormDialog.vue';
@@ -31,6 +31,9 @@ const emit = defineEmits<{
 
 const dated = (i: Initiative) => i.starts_on !== null || i.ends_on !== null;
 const without = computed(() => props.initiatives.filter((i) => !dated(i)));
+const bare = computed(() =>
+    props.releases.filter((r) => !(r.released_on ?? r.planned_on)),
+);
 const rest = { summary: false, people: [], editable: false, start: null };
 
 const items = computed<PlanItem[]>(() =>
@@ -200,7 +203,7 @@ function change(): void {
             </div>
         </div>
         <section
-            v-if="without.length"
+            v-if="without.length + bare.length"
             class="self-start rounded-card border bg-card p-4 text-sm"
             :aria-label="$t('product:roadmap.without_days')"
             data-test="without-days"
@@ -222,6 +225,15 @@ function change(): void {
                         "
                         @click="edit(i)"
                         >{{ $t('product:roadmap.set_days') }}</Button
+                    >
+                </li>
+                <li v-for="r in bare" :key="r.id">
+                    <Link
+                        :href="
+                            ReleaseController.release.url([r.product.id, r.id])
+                        "
+                        class="underline-offset-4 hover:underline"
+                        ><bdi>{{ r.label }}</bdi></Link
                     >
                 </li>
             </ul>

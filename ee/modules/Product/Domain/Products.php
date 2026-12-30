@@ -39,7 +39,11 @@ final class Products
             return DB::transaction(function () use ($product, $values, $projects, $actor): Product {
                 $made = $product === null;
                 $product ??= new Product(['state' => 'active']);
-                $product->fill($values)->save();
+                $product->fill($values);
+                if (! $made && $product->isDirty('name') && self::outside([$product->id]) !== []) {
+                    $this->access->keepOutside($actor);
+                }
+                $product->save();
                 if ($projects !== null) {
                     $this->projects($product, $projects, $actor, $made);
                 }
@@ -66,24 +70,39 @@ final class Products
         if (array_diff($wanted, $known) !== []) {
             throw ValidationException::withMessages(['projects' => __('product:errors.project')]);
         }
-        DB::transaction(function () use ($product, $wanted, $actor, $new): void {
-            Product::query()->lockForUpdate()->findOrFail($product->id);
-            $has = Lists::strings(ProductProject::query()->where('product_id', $product->id)->pluck('project_id'));
-            foreach (ProductProject::query()->whereIn('project_id', $wanted)->where('product_id', '!=', $product->id)->get() as $other) {
-                throw ValidationException::withMessages(['projects' => __('product:errors.project_taken', [
-                    'project' => $this->access->projects([$other->project_id], $actor)[0]['name'] ?? '', 'product' => Product::query()->find($other->product_id)->name ?? '',
-                ])]);
-            }
-            $gone = array_diff(array_column($this->access->projects($has, $actor), 'id'), $wanted);
-            $this->free($product, array_values($gone), $actor);
-            ProductProject::query()->where('product_id', $product->id)->whereIn('project_id', $gone)->delete();
-            foreach (array_diff($wanted, $has) as $id) {
-                ProductProject::query()->create(['product_id' => $product->id, 'project_id' => $id]);
-            }
-            if (! $new && ($gone !== [] || array_diff($wanted, $has) !== [])) {
-                $this->audit->record('product.projects_changed', $product, ['key' => $product->key, 'added' => count(array_diff($wanted, $has)), 'removed' => count($gone)], $actor);
-            }
-        }, 3);
+        try {
+            DB::transaction(function () use ($product, $wanted, $actor, $new): void {
+                Product::query()->lockForUpdate()->findOrFail($product->id);
+                $has = Lists::strings(ProductProject::query()->where('product_id', $product->id)->pluck('project_id'));
+                $this->notElsewhere($product, $wanted, $actor);
+                $gone = array_diff(array_column($this->access->projects($has, $actor), 'id'), $wanted);
+                $this->free($product, array_values($gone), $actor);
+                ProductProject::query()->where('product_id', $product->id)->whereIn('project_id', $gone)->delete();
+                foreach (array_diff($wanted, $has) as $id) {
+                    ProductProject::query()->create(['product_id' => $product->id, 'project_id' => $id]);
+                }
+                if (! $new && ($gone !== [] || array_diff($wanted, $has) !== [])) {
+                    $this->audit->record('product.projects_changed', $product, ['key' => $product->key, 'added' => count(array_diff($wanted, $has)), 'removed' => count($gone)], $actor);
+                }
+            }, 3);
+        } catch (UniqueConstraintViolationException $e) {
+            // Somebody gave the project to another product at the same moment.
+            $this->notElsewhere($product, $wanted, $actor, true);
+            throw $e;
+        }
+    }
+
+    /**
+     * @param  list<string>  $wanted
+     * @param  bool  $latest  also what others kept since this transaction began
+     */
+    private function notElsewhere(Product $product, array $wanted, User $actor, bool $latest = false): void
+    {
+        foreach (ProductProject::query()->whereIn('project_id', $wanted)->where('product_id', '!=', $product->id)->when($latest, fn ($q) => $q->lockForUpdate())->get() as $other) {
+            throw ValidationException::withMessages(['projects' => __('product:errors.project_taken', [
+                'project' => $this->access->projects([$other->project_id], $actor)[0]['name'] ?? '', 'product' => Product::query()->find($other->product_id)->name ?? '',
+            ])]);
+        }
     }
 
     /**
@@ -99,7 +118,10 @@ final class Products
             $counts[$item->project_id] = ($counts[$item->project_id] ?? 0) + 1;
         }
         foreach ($counts as $project => $count) {
-            throw ValidationException::withMessages(['projects' => __('product:errors.project_planned', ['project' => $this->access->projects([$project], $actor)[0]['name'] ?? '', 'n' => $count])]);
+            // How many tasks is told only to who may see them.
+            $seen = $this->tasks->projectIds($actor);
+            $told = $seen === null || in_array($project, $seen, true);
+            throw ValidationException::withMessages(['projects' => __($told ? 'product:errors.project_planned' : 'product:errors.project_planned_some', ['project' => $this->access->projects([$project], $actor)[0]['name'] ?? '', ...($told ? ['n' => $count] : [])])]);
         }
     }
 
@@ -108,8 +130,31 @@ final class Products
     {
         $state = $closed ? 'closed' : 'active';
         if ($product->state !== $state) {
+            // Opened again, its marked entries are outside again.
+            if (! $closed && self::outside([$product->id]) !== []) {
+                $this->access->keepOutside($actor);
+            }
             $product->update(['state' => $state]);
             $this->audit->record($closed ? 'product.closed' : 'product.opened', $product, ['key' => $product->key], $actor);
+        }
+    }
+
+    /**
+     * @param  list<string>  $ids
+     * @return list<string> products with an entry that is shown outside, and those whose name customers read in the portal
+     */
+    public static function outside(array $ids): array
+    {
+        return array_values(array_unique(Lists::strings([...Initiative::query()->whereIn('product_id', $ids)->where('outside', true)->distinct()->pluck('product_id'), ...Product::query()->whereIn('id', $ids)->where('portal_open', true)->pluck('id')])));
+    }
+
+    /** Whether customers send ideas for it in the portal, and whether they see how many voted (S-2071). */
+    public function portal(Product $product, bool $open, bool $votes, User $actor): void
+    {
+        $product->fill(['portal_open' => $open, 'portal_votes' => $votes]);
+        if ($product->isDirty()) {
+            $product->save();
+            $this->audit->record('product.portal_changed', $product, ['key' => $product->key, 'open' => $open ? 'yes' : 'no', 'votes' => $votes ? 'yes' : 'no'], $actor);
         }
     }
 

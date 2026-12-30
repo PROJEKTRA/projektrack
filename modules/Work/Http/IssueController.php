@@ -138,7 +138,7 @@ class IssueController extends Controller
         $user = $this->currentUser($request);
         $model = $access->issue($issue, $user);
 
-        return Inertia::render('Work::Task', ['issue' => $reader->details($model, $user), 'options' => $reader->options($model->project_id), 'rules' => $automations->buttons('work', $model->id, $model->project_id, $user), 'panel' => $panel->of($model->id, $user)]);
+        return Inertia::render('Work::Task', ['issue' => $reader->details($model, $user), 'options' => $reader->options($model->project_id), 'rules' => $automations->buttons('work', $model->id, $model->project_id, $user), 'approval' => $automations->waiting('work', $model->id, $user), 'panel' => $panel->of($model->id, $user)]);
     }
 
     public function store(Request $request, string $project, Access $access, Issues $issues, IssueReader $reader): RedirectResponse
@@ -159,6 +159,15 @@ class IssueController extends Controller
     public function move(Request $request, string $issue, Access $access, Issues $issues): RedirectResponse
     {
         self::transition($request, $issue, $access, $issues, $this->currentUser($request));
+
+        return back();
+    }
+
+    /** Ask for the approval a way of the workflow needs. */
+    public function ask(Request $request, string $issue, Access $access, Issues $issues): RedirectResponse
+    {
+        self::askApproval($request, $issue, $access, $issues, $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('work:toast.approval_asked')]);
 
         return back();
     }
@@ -579,6 +588,13 @@ class IssueController extends Controller
         $byStatus = ! $request->filled('transition');
 
         return $issues->move($issue, $request->string($byStatus ? 'status' : 'transition')->toString(), $byStatus, $request->filled('comment') ? $request->string('comment')->toString() : null, $user);
+    }
+
+    public static function askApproval(Request $request, string $issue, Access $access, Issues $issues, User $user): void
+    {
+        $access->issue($issue, $user, 'work.transition');
+        $request->validate(['transition' => ['required', 'string', 'max:40'], 'comment' => ['nullable', 'string', 'max:10000']]);
+        $issues->askApproval($issue, $request->string('transition')->toString(), $request->filled('comment') ? $request->string('comment')->toString() : null, $user);
     }
 
     /** A new place, and with "sprint_id" a new sprint. */

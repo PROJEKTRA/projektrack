@@ -5,16 +5,21 @@
  * Proprietary. Not part of the Community Edition.
  */
 
+use App\Models\AuditEntry;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
+use App\SharedLinks\ExternalSharing;
+use App\SharedLinks\SharedLinks;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Sanctum\Sanctum;
 use Modules\Product\Domain\Goal;
+use Modules\Product\Domain\Goals;
 use Modules\Product\Domain\Initiative;
+use Modules\Product\Domain\Products;
 use Modules\Product\Domain\RoadmapShare;
 
 require_once __DIR__.'/world.php';
@@ -159,4 +164,113 @@ it('previews the page of the customer word for word, and lists links with their 
     $this->get($url)->assertInertia(fn (AssertableInertia $p) => $p->component('Product::Shared', false)->where('columns', $preview['columns'])->where('title', $preview['title']));
     Sanctum::actingAs($this->selma, ['product:read']);
     expect($this->getJson($this->base)->json('links.0.visited'))->not->toBeNull();
+});
+
+it('is among the links outside the policy when the policy changes later, and ends with the others', function () {
+    $url = ($this->share)(['recipient' => 'weber@muster.example']);
+    app(Settings::class)->save('core', [...app(Settings::class)->values('core'), 'external_share_domains' => 'demo.example'], $this->selma);
+    $found = app(ExternalSharing::class)->report();
+    expect($found['total'])->toBe(1)->and($found['links'][0])->toMatchArray(['type' => 'product_roadmap', 'recipient' => 'weber@muster.example']);
+    expect(app(ExternalSharing::class)->revoke($this->selma))->toBe(1);
+    $this->get($url)->assertNotFound();
+});
+
+it('can be withdrawn and unmarked without a license, but not made or marked', function () {
+    $url = ($this->share)();
+    $marked = Initiative::query()->where('title', 'Export')->sole();
+    $hidden = Initiative::query()->where('title', 'Secret plan')->sole();
+    pdEndLicense();
+    Sanctum::actingAs($this->selma, ['product:read', 'product:write', 'product:share']);
+    $at = fn (Initiative $i): string => "/api/v1/products/{$this->product->id}/initiatives/{$i->id}/outside";
+    $this->postJson($this->base)->assertForbidden();
+    $this->putJson($at($hidden), ['outside' => true])->assertForbidden();
+    $this->putJson($at($marked), ['outside' => false])->assertOk();
+    expect($hidden->refresh()->outside)->toBeFalse()->and($marked->refresh()->outside)->toBeFalse();
+    // What is out stays readable until somebody ends it, and that must work.
+    auth()->forgetGuards();
+    $this->get($url)->assertOk();
+    $this->actingAs($this->selma)->delete('/products/roadmap/shares/'.RoadmapShare::query()->sole()->id)->assertRedirect();
+    auth()->forgetGuards();
+    $this->get($url)->assertNotFound();
+});
+
+it('shows nothing of a product that was closed, makes no new link to it, and lets its entries be unmarked', function () {
+    $url = ($this->share)(['product_id' => $this->product->id]);
+    $marked = Initiative::query()->where('title', 'Export')->sole();
+    app(Products::class)->close($this->product, true, $this->selma);
+    expect(($this->open)($url))->not->toContain('Export')->not->toContain('Barcode');
+    Sanctum::actingAs($this->selma, ['product:read', 'product:share']);
+    $this->postJson($this->base, ['product_id' => $this->product->id])->assertUnprocessable();
+    $at = "/api/v1/products/{$this->product->id}/initiatives/{$marked->id}/outside";
+    $this->putJson($at, ['outside' => true])->assertUnprocessable();
+    $this->putJson($at, ['outside' => false])->assertOk();
+    expect($marked->refresh()->outside)->toBeFalse()->and(RoadmapShare::query()->count())->toBe(1);
+});
+
+it('has in the audit log who put an entry outside and who took it back', function () {
+    $entry = Initiative::query()->where('title', 'Secret plan')->sole();
+    Sanctum::actingAs($this->selma, ['product:share']);
+    foreach ([true, true, false] as $outside) {
+        $this->putJson("/api/v1/products/{$this->product->id}/initiatives/{$entry->id}/outside", ['outside' => $outside])->assertOk();
+    }
+    $log = AuditEntry::query()->where('action', 'product.outside_changed')->oldest('id')->get();
+    // Marked twice is marked once.
+    expect($log->map(fn (AuditEntry $e): array => array_intersect_key($e->contextData(), ['title' => 1, 'product' => 1, 'outside' => 1]))->all())->toEqual([['title' => 'Secret plan', 'product' => 'ORD', 'outside' => 'yes'], ['title' => 'Secret plan', 'product' => 'ORD', 'outside' => 'no']])
+        ->and($log->pluck('actor_id')->unique()->all())->toBe([$this->selma->id]);
+});
+
+it('asks for the password, locks after wrong ones, and is gone while the module is off', function () {
+    $url = ($this->share)(['password' => 'roadmap-2027']);
+    $closed = $this->get($url)->assertOk();
+    expect((string) $closed->getContent())->not->toContain('Export')->not->toContain('Primjer');
+    foreach (range(1, SharedLinks::MAX_FAILED_PASSWORDS) as $n) {
+        $this->post($url, ['password' => "wrong-{$n}-word"]);
+    }
+    // The right one does not open a locked link either.
+    $this->post($url, ['password' => 'roadmap-2027']);
+    expect((string) $this->get($url)->getContent())->not->toContain('Export');
+
+    $open = ($this->share)();
+    app(TenantModules::class)->disable('product');
+    app()->forgetScopedInstances();
+    $this->get($open)->assertNotFound();
+});
+
+it('is changed outside only by who may share, person or app', function () {
+    $lena = pdUser('Lena', ['product.view', 'product.manage', 'projects.view']);
+    $goal = app(Goals::class)->save($this->product, null, ['title' => 'Faster orders', 'reason' => null, 'parent_id' => null, 'responsible_id' => null, 'starts_on' => null, 'ends_on' => null], $this->selma);
+    $entry = Initiative::query()->where('title', 'Export')->sole();
+    $entry->update(['goal_id' => $goal->id]);
+    $free = Initiative::query()->where('title', 'Secret plan')->sole();
+    $base = "/api/v1/products/{$this->product->id}";
+    $values = fn (Initiative $i, array $more = []): array => [...$i->refresh()->only('title', 'description', 'goal_id', 'responsible_id', 'state', 'horizon'), 'starts_on' => $i->starts_on?->toDateString(), 'ends_on' => $i->ends_on?->toDateString(), ...$more];
+    $before = $entry->refresh()->toArray();
+
+    foreach ([[$lena, ['product:read', 'product:write', 'product:share']], [$this->selma, ['product:read', 'product:write']]] as [$user, $scopes]) {
+        Sanctum::actingAs($user, $scopes);
+        foreach ([['title' => 'Export for Muster'], ['ends_on' => '2027-12-01'], ['state' => 'dropped'], ['horizon' => 'now'], ['goal_id' => null]] as $change) {
+            $this->putJson("{$base}/initiatives/{$entry->id}", $values($entry, $change))->assertUnprocessable()->assertJsonValidationErrors('product');
+        }
+        $this->putJson("{$base}/initiatives/{$entry->id}/place", ['horizon' => 'now'])->assertUnprocessable();
+        $this->putJson("{$base}/goals/{$goal->id}", ['title' => 'Better margins'])->assertUnprocessable();
+        $this->putJson($base, ['name' => 'Order App for Muster', 'key' => 'ORD'])->assertUnprocessable();
+        expect($entry->refresh()->toArray())->toEqual($before)->and($goal->refresh()->title)->toBe('Faster orders');
+        // What nobody outside reads is theirs to change, and so is every entry that is not outside.
+        $this->putJson("{$base}/initiatives/{$entry->id}", array_diff_key($values($entry, ['description' => "Written by {$user->name}"]), ['horizon' => 1]))->assertOk();
+        $this->putJson("{$base}/goals/{$goal->id}", ['title' => 'Faster orders', 'reason' => 'Asked for'])->assertOk();
+        $this->putJson("{$base}/initiatives/{$free->id}", $values($free, ['title' => "Plan of {$user->name}"]))->assertOk();
+        $before = $entry->refresh()->toArray();
+    }
+    // Taking away is always possible; bringing back what stands outside is not.
+    Sanctum::actingAs($lena, ['product:read', 'product:write']);
+    $this->deleteJson("{$base}/initiatives/{$entry->id}")->assertOk();
+    $this->deleteJson("{$base}/initiatives/{$entry->id}/deleted")->assertUnprocessable();
+    $this->putJson("{$base}/closed", ['closed' => true])->assertOk();
+    Sanctum::actingAs($this->selma, ['product:read', 'product:write', 'product:share']);
+    $this->putJson("{$base}/closed", ['closed' => false])->assertOk();
+    $this->deleteJson("{$base}/initiatives/{$entry->id}/deleted")->assertOk();
+    $this->putJson("{$base}/initiatives/{$entry->id}", $values($entry, ['title' => 'Export for all']))->assertOk();
+    $this->putJson("{$base}/closed", ['closed' => true])->assertOk();
+    Sanctum::actingAs($lena, ['product:read', 'product:write', 'product:share']);
+    $this->putJson("{$base}/closed", ['closed' => false])->assertUnprocessable();
 });

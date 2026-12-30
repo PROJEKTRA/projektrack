@@ -1,0 +1,50 @@
+{
+    "key": "planning",
+    "name_string": "planning:module_name",
+    "description_string": "planning:module_description",
+    "version": "1.0.0",
+    "core": "^0.9 || ^1.0",
+    "edition": "business",
+    "vendor": "projektra",
+    "requires": ["core", "projects", "timesheets"],
+    "optional": ["absences", "rates"],
+    "permissions": ["planning.view", "planning.plan"],
+    "permission_info": {
+        "planning.view": {
+            "risk": "people",
+            "needs": ["projects.view"],
+            "project": true
+        },
+        "planning.plan": {
+            "needs": ["planning.view"],
+            "project": true
+        }
+    },
+    "role_defaults": {
+        "admin": ["planning.view", "planning.plan"],
+        "controller": ["planning.view"]
+    },
+    "project_role_defaults": {
+        "project_lead": ["planning.view", "planning.plan"]
+    },
+    "notifications": [
+        {
+            "type": "planning.planned",
+            "label_string": "planning:notice.planned_label"
+        },
+        {
+            "type": "planning.open",
+            "label_string": "planning:notice.open_label"
+        }
+    ],
+    "api_scopes": [
+        {
+            "scope": "planning:read",
+            "label_string": "planning:scopes.read"
+        },
+        {
+            "scope": "planning:write",
+            "label_string": "planning:scopes.write"
+        }
+    ]
+}

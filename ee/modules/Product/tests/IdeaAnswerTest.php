@@ -12,6 +12,7 @@ use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Laravel\Sanctum\Sanctum;
 use Modules\Crm\Domain\Company;
 use Modules\Crm\Domain\Contact;
@@ -19,6 +20,7 @@ use Modules\Product\Domain\AnswerMail;
 use Modules\Product\Domain\IdeaMail;
 use Modules\Product\Domain\IdeaNotice;
 use Modules\Product\Domain\Ideas;
+use Modules\Product\Domain\SendIdeaMail;
 
 require_once __DIR__.'/world.php';
 
@@ -38,7 +40,7 @@ beforeEach(function () {
     $ideas->vote($this->idea, $this->selma);
     $ideas->ask($this->idea, $this->company->id, $this->weber->id, $this->lena);
     $this->url = "/api/v1/products/{$this->product->id}/ideas/{$this->idea->id}";
-    $this->as = fn (User $user, array $scopes = ['product:read', 'product:write', 'product:share']) => Sanctum::actingAs($user, $scopes);
+    $this->as = fn (User $user, array $scopes = ['product:read', 'product:write', 'product:share', 'crm:read']) => Sanctum::actingAs($user, $scopes);
     // Mails go out at once, also where the environment has a queue.
     config(['queue.default' => 'sync']);
     Notification::fake();
@@ -46,7 +48,7 @@ beforeEach(function () {
 
 it('shows who is told and tells each of them once, in their language', function () {
     ($this->as)($this->lena);
-    $this->getJson("{$this->url}/audience")->assertOk()->assertExactJson(['people' => ['Emir', 'Selma'], 'contacts' => [['id' => $this->weber->id, 'name' => 'Eva Weber', 'company' => 'Muster GmbH', 'reachable' => true]]]);
+    $this->getJson("{$this->url}/audience")->assertOk()->assertExactJson(['people' => ['Emir', 'Selma'], 'contacts' => [['id' => $this->weber->id, 'name' => 'Eva Weber', 'company' => 'Muster GmbH', 'reachable' => true, 'voted' => false, 'ended' => false, 'untitled' => false]]]);
     $this->putJson("{$this->url}/state", ['state' => 'planned', 'answer' => "Comes in the *second* quarter\nWe tell you", 'contacts' => [$this->weber->id]])->assertOk()->assertJson(['people' => 2, 'mails' => 1]);
     Notification::assertSentTo($this->emir, IdeaNotice::class);
     Notification::assertSentTo($this->selma, IdeaNotice::class);
@@ -129,5 +131,52 @@ it('forgets the mails to a contact with the contact', function () {
     $area = collect(app()->tagged(ContactRecords::TAG))->first(fn (ContactRecords $r): bool => $r->area() === 'product');
     expect($area->export('weber@muster.example')['answers'][0])->toMatchArray(['title' => 'Scan *the* barcode', 'answer' => 'Soon']);
     $area->forget('weber@muster.example');
+    expect(IdeaMail::query()->count())->toBe(0);
+});
+
+it('mails the same answer once, however often it is sent, and a new one again', function () {
+    ($this->as)($this->lena);
+    $say = fn (string $state, string $answer): int => $this->putJson("{$this->url}/state", ['state' => $state, 'answer' => $answer, 'contacts' => [$this->weber->id]])->assertOk()->json('mails');
+    expect([$say('planned', 'Soon'), $say('planned', 'Soon'), $say('planned', 'In spring'), $say('done', 'In spring'), $say('done', 'In spring')])->toBe([1, 0, 1, 1, 0]);
+    Notification::assertSentOnDemandTimes(AnswerMail::class, 3);
+    // One that did not arrive may be sent again.
+    IdeaMail::query()->latest('id')->firstOrFail()->update(['status' => 'failed']);
+    expect($say('done', 'In spring'))->toBe(1);
+});
+
+it('lets nobody send answers without an end', function () {
+    ($this->as)($this->lena);
+    foreach (range(1, 20) as $n) {
+        $this->putJson("{$this->url}/state", ['state' => 'planned', 'answer' => "Answer {$n}"])->assertOk();
+    }
+    $this->putJson("{$this->url}/state", ['state' => 'planned', 'answer' => 'One more'])->assertTooManyRequests();
+});
+
+it('names no customer to an app that may not read customers', function () {
+    ($this->as)($this->lena, ['product:read', 'product:write', 'product:share']);
+    $this->getJson($this->url)->assertOk()->assertJsonPath('asked', [])->assertJsonPath('idea.customers', 1);
+    $this->getJson("{$this->url}/audience")->assertJsonPath('contacts', []);
+    $this->getJson("/api/v1/products/{$this->product->id}/ideas/contacts?company_id={$this->company->id}")->assertForbidden();
+    $this->postJson("{$this->url}/customers", ['company_id' => $this->company->id])->assertForbidden();
+    $this->putJson("{$this->url}/state", ['state' => 'planned', 'contacts' => [$this->weber->id]])->assertForbidden();
+    ($this->as)($this->lena, ['product:read', 'crm:read']);
+    $this->getJson($this->url)->assertJsonPath('asked.0.company', 'Muster GmbH');
+});
+
+it('sends no mail that waited while the policy changed, and none to a contact that was forgotten', function () {
+    Queue::fake();
+    ($this->as)($this->lena);
+    $this->putJson("{$this->url}/state", ['state' => 'planned', 'answer' => 'Soon', 'contacts' => [$this->weber->id]])->assertOk();
+    $mail = IdeaMail::query()->sole();
+    $job = new SendIdeaMail($this->tenant->id, $mail->id);
+    app(Settings::class)->save('core', [...app(Settings::class)->values('core'), 'external_share_domains' => 'demo.example'], $this->lena);
+    app()->call([$job, 'handle']);
+    expect($mail->refresh()->status)->toBe('failed');
+
+    app(Settings::class)->save('core', [...app(Settings::class)->values('core'), 'external_share_domains' => ''], $this->lena);
+    $mail->update(['status' => 'queued']);
+    collect(app()->tagged(ContactRecords::TAG))->first(fn (ContactRecords $r): bool => $r->area() === 'product')->forget('weber@muster.example');
+    app()->call([$job, 'handle']);
+    Notification::assertNothingSent();
     expect(IdeaMail::query()->count())->toBe(0);
 });

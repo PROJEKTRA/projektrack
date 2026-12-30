@@ -14,9 +14,11 @@
   ],
   "optional": [
     "work",
+    "workflow",
     "invoices",
     "quotes",
-    "crm"
+    "crm",
+    "servicedesk"
   ],
   "permissions": [
     "automation_pro.connections.manage",

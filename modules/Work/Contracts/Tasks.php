@@ -62,11 +62,30 @@ interface Tasks
     public function move(string $id, string $status, User $actor): bool;
 
     /**
+     * The way of the workflow that needed an approval, after the yes (S-1915): whoever calls it answers for that.
+     *
+     * @param  string  $from  the status in which it was asked for
+     *
+     * @throws ValidationException when the task has moved on, or the way is another one by now
+     */
+    public function approved(string $id, string $way, string $from, string $to, User $by): void;
+
+    /**
      * Gives the task to the person, unless somebody holds it already.
      *
+     * @param  User|null  $by  who gives it, when it is not the person
      * @return string|null who holds it instead; null when it is with the person now
      */
-    public function take(string $id, User $user): ?string;
+    public function take(string $id, User $user, ?User $by = null): ?string;
+
+    /**
+     * Gives the task to somebody of its project, or to nobody.
+     *
+     * @param  bool  $quiet  the person hears of it in another way
+     *
+     * @throws ValidationException when the person is not in the project
+     */
+    public function assign(string $id, ?string $userId, User $actor, bool $quiet = false): void;
 
     /** @return list<array{to: string, name: string}> the steps the person can take now that ask for nothing more */
     public function steps(string $id, User $user): array;
@@ -95,8 +114,9 @@ interface Tasks
      *
      * @param  string  $written  the title as it was made
      * @param  string  $title  stands there from now on
+     * @param  string|null  $label  the name its booked time stands under (TimeLabels); in time that can still change it stays alone
      */
-    public function forget(string $id, string $written, string $title, User $author): void;
+    public function forget(string $id, string $written, string $title, User $author, ?string $label = null): void;
 
     /** @return list<array{id: string, name: string}> types a request can become: no epics and nothing that needs a task above it */
     public function types(): array;

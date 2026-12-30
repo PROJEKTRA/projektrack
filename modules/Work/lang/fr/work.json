@@ -658,5 +658,12 @@
     "auto.template.start_hint": "Trois tâches pour commencer. Changez leurs titres selon ce que vous faites toujours en premier.",
     "auto.template.start_kickoff": "Tenir la réunion de lancement",
     "auto.template.start_contacts": "Réunir les contacts et les accès",
-    "auto.template.start_plan": "Convenir du plan et des dates"
+    "auto.template.start_plan": "Convenir du plan et des dates",
+    "waiting_approval": "En attente de validation",
+    "errors.needs_approval": "Cette étape nécessite une validation. Demandez-la sur la page de la tâche.",
+    "errors.approval_off": "Cette étape nécessite une validation, et les validations ne sont pas activées. L’administrateur active l’Automatisation avancée ou modifie le workflow.",
+    "errors.approval_late": "Validé, mais la tâche a avancé ou son workflow a changé depuis la demande. Elle reste où elle est.",
+    "toast.approval_asked": "Validation demandée. La tâche avance d’elle-même après le dernier accord.",
+    "ask_approval": "Demander une validation : {name}",
+    "ask_approval_hint": "Cette étape nécessite une validation. Après le dernier accord, la tâche avance d’elle-même."
 }

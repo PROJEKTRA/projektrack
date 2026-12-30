@@ -69,12 +69,12 @@ class WorkApiController extends Controller
         'idea' => ['type' => ['object', 'null'], 'description' => 'The idea of a product the task was made of, with its votes and how many customers asked. Missing where the token user sees no products.', 'properties' => ['name' => self::TEXT, 'votes' => ['type' => 'integer'], 'customers' => ['type' => 'integer'], 'href' => self::TEXT]],
         'initiative' => ['type' => ['object', 'null'], 'description' => 'The initiative of a product that holds the task or its epic. Missing where the token user sees no products.', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'href' => self::TEXT]],
         'parent' => ['type' => ['object', 'null'], 'properties' => ['id' => self::TEXT, 'key' => self::TEXT, 'title' => self::TEXT]], 'children' => self::ROWS,
-        'transitions' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['key' => self::TEXT, 'name' => self::TEXT, 'to' => self::TEXT, 'comment' => ['type' => 'boolean'], 'missing' => self::TEXTS]]],
+        'transitions' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['key' => self::TEXT, 'name' => self::TEXT, 'to' => self::TEXT, 'comment' => ['type' => 'boolean'], 'approval' => [...self::NULLABLE, 'description' => '\"ask\": it needs an approval that can be asked for; \"off\": it needs one, and nobody can be asked.'], 'missing' => self::TEXTS]]],
         'links' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'kind' => self::TEXT, 'issue' => self::ROW]]],
         'comments' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'author' => self::TEXT, 'body' => self::TEXT, 'at' => self::TEXT, 'edited' => ['type' => 'boolean'], 'own' => ['type' => 'boolean']]]],
         'files' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'bytes' => ['type' => 'integer'], 'by' => self::TEXT, 'at' => self::TEXT, 'own' => ['type' => 'boolean']]]],
         'history' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['at' => self::TEXT, 'by' => self::TEXT, 'rule' => [...self::NULLABLE, 'description' => 'Name of the rule that made the change, on behalf of "by".'], 'run' => [...self::NULLABLE, 'description' => 'Where the user can read what that rule did; null without the right, or when the run is deleted.'], 'field' => self::TEXT, 'name' => self::NULLABLE, 'old' => self::NULLABLE, 'new' => self::NULLABLE]]],
-        'time' => ['type' => 'object', 'properties' => ['minutes' => ['type' => 'integer'], 'book' => ['type' => 'boolean'], 'today' => self::TEXT, 'timer' => [...self::TIMER, 'type' => ['object', 'null']], 'roles' => [...self::LIST, 'description' => 'The job roles of the token user to choose from when booking, the one taken where none is said first; empty without a choice.'], 'rows' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'day' => self::TEXT, 'person' => self::TEXT, 'minutes' => ['type' => 'integer'], 'note' => self::NULLABLE, 'own' => ['type' => 'boolean']]]]]],
+        'time' => ['type' => 'object', 'properties' => ['minutes' => ['type' => 'integer'], 'book' => ['type' => 'boolean'], 'today' => self::TEXT, 'hint' => [...self::NULLABLE, 'description' => 'Who else reads a note on this time.'], 'timer' => [...self::TIMER, 'type' => ['object', 'null']], 'roles' => [...self::LIST, 'description' => 'The job roles of the token user to choose from when booking, the one taken where none is said first; empty without a choice.'], 'rows' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'day' => self::TEXT, 'person' => self::TEXT, 'minutes' => ['type' => 'integer'], 'note' => self::NULLABLE, 'own' => ['type' => 'boolean']]]]]],
         'fields' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'name' => self::TEXT, 'kind' => self::TEXT, 'values' => self::TEXTS, 'text' => self::TEXT]]],
         'checklist' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'text' => self::TEXT, 'done' => ['type' => 'boolean']]]],
         'watching' => ['type' => 'boolean'], 'watchers' => self::TEXTS, 'may' => ['type' => 'object', 'additionalProperties' => ['type' => 'boolean']],
@@ -200,6 +200,15 @@ class WorkApiController extends Controller
         $user = $this->currentUser($request);
 
         return response()->json($reader->details(IssueController::transition($request, $issue, $access, $issues, $user), $user));
+    }
+
+    #[ApiOperation(summary: 'Ask for the approval a transition needs ("approval": "ask"). A rule says who approves; after the last yes the task moves by itself. 422 when nobody can be asked or an approval waits already.', scope: 'work:write', permission: 'work.transition', response: self::DETAILS, request: ['type' => 'object', 'required' => ['transition'], 'properties' => ['transition' => self::TEXT, 'comment' => self::NULLABLE]], tag: 'work')]
+    public function ask(Request $request, string $issue, Access $access, Issues $issues, IssueReader $reader): JsonResponse
+    {
+        $user = $this->currentUser($request);
+        IssueController::askApproval($request, $issue, $access, $issues, $user);
+
+        return response()->json($reader->details(Issue::query()->findOrFail($issue), $user));
     }
 
     #[ApiOperation(summary: 'Put a task after or before another one in the order of the project, and with "sprint_id" into a sprint or back to the backlog (null).', scope: 'work:write', permission: 'work.edit', response: self::DETAILS, request: ['type' => 'object', 'properties' => ['after' => self::NULLABLE, 'before' => self::NULLABLE, 'sprint_id' => self::NULLABLE]], tag: 'work')]

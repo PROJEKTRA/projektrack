@@ -22,6 +22,7 @@ use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Timesheets\Contracts\TeamHours;
 use Modules\Work\Contracts\Availability;
 use Modules\Work\Contracts\Releases;
+use Modules\Work\Contracts\WayApprovals;
 use Modules\Work\Domain\Pql\PqlError;
 use Modules\Work\Domain\Pql\PqlSearch;
 use Modules\Workflow\Contracts\Workflow;
@@ -256,7 +257,7 @@ final class IssueReader
         ];
     }
 
-    /** @return list<array{key: string, name: string, to: string, comment: bool, missing: list<string>}> the steps the person can take now */
+    /** @return list<array{key: string, name: string, to: string, comment: bool, approval: string|null, missing: list<string>}> the steps the person can take now; approval: "ask" when it needs one, "off" when nobody can be asked */
     private function ways(Issue $issue, User $user): array
     {
         if (! $this->access->may($user, 'work.transition', $issue->project_id)) {
@@ -264,14 +265,15 @@ final class IssueReader
         }
         $workflow = $this->workflow($issue);
         $present = $this->issues->present($issue);
+        $ask = app(WayApprovals::class)->offered() ? 'ask' : 'off';
 
-        return array_map(fn (array $t): array => ['key' => $t['key'], 'name' => $t['name'], 'to' => $workflow->status($t['to'])['name'] ?? '', 'comment' => in_array('comment', $t['require'], true), 'missing' => array_values(array_diff(Workflow::missing($t, $present), ['comment']))], $workflow->available($issue->status, $this->issues->person($issue, $user, $this->issues->lastSteps([$issue->id]))));
+        return array_map(fn (array $t): array => ['key' => $t['key'], 'name' => $t['name'], 'to' => $workflow->status($t['to'])['name'] ?? '', 'comment' => in_array('comment', $t['require'], true), 'approval' => in_array(Workflow::APPROVAL, $t['require'], true) ? $ask : null, 'missing' => array_values(array_diff(Workflow::missing($t, $present), ['comment', Workflow::APPROVAL]))], $workflow->available($issue->status, $this->issues->person($issue, $user, $this->issues->lastSteps([$issue->id]))));
     }
 
-    /** @return list<array{key: string, name: string, to: string, comment: bool, missing: list<string>}> those that ask for nothing more */
+    /** @return list<array{key: string, name: string, to: string, comment: bool, approval: string|null, missing: list<string>}> those that ask for nothing more */
     public function steps(Issue $issue, User $user): array
     {
-        return array_values(array_filter($this->ways($issue, $user), fn (array $t): bool => ! $t['comment'] && $t['missing'] === []));
+        return array_values(array_filter($this->ways($issue, $user), fn (array $t): bool => ! $t['comment'] && $t['approval'] === null && $t['missing'] === []));
     }
 
     /**
@@ -396,7 +398,7 @@ final class IssueReader
         return ($this->keys[$issue->project_id] ??= $this->issues->project($issue->project_id)->key)."-{$issue->no}";
     }
 
-    /** @return array{minutes: int, book: bool, today: string, roles: list<array{id: string, name: string}>, rows: list<array{id: string, day: string, person: string, minutes: int, note: string|null, own: bool}>} the sum for everybody, single rows only the own ones and those a person approves */
+    /** @return array{minutes: int, book: bool, today: string, hint: string|null, roles: list<array{id: string, name: string}>, rows: list<array{id: string, day: string, person: string, minutes: int, note: string|null, own: bool}>} the sum for everybody, single rows only the own ones and those a person approves */
     private function time(Issue $issue, User $user): array
     {
         $all = $this->access->may($user, 'timesheets.approve', $issue->project_id);
@@ -405,7 +407,7 @@ final class IssueReader
         $package = $this->times->package($issue);
 
         return [
-            'minutes' => $this->times->sum($issue), 'book' => $this->times->open($user) && $package !== null, 'today' => $this->times->today($user), 'roles' => $this->times->roles($package, $user), 'timer' => $this->times->timer($issue, $user),
+            'minutes' => $this->times->sum($issue), 'book' => $this->times->open($user) && $package !== null, 'today' => $this->times->today($user), 'hint' => $this->times->hint($issue), 'roles' => $this->times->roles($package, $user), 'timer' => $this->times->timer($issue, $user),
             'rows' => array_values($rows->map(fn (IssueTime $t): array => ['id' => $t->id, 'day' => $t->work_date->toDateString(), 'person' => $names[$t->user_id] ?? '', 'minutes' => $t->minutes, 'note' => $t->note, 'own' => $t->user_id === $user->id])->all()),
         ];
     }
@@ -477,8 +479,8 @@ final class IssueReader
             }
             $workflow = $this->workflow($issue);
             foreach ($workflow->available($issue->status, $this->issues->person($issue, $user, $last)) as $step) {
-                // The board has no field for a comment: such a step is taken on the task.
-                if (in_array('comment', $step['require'], true)) {
+                // The board has no field for a comment and asks nobody: such a step is taken on the task.
+                if (array_intersect(['comment', Workflow::APPROVAL], $step['require']) !== []) {
                     continue;
                 }
                 $category = $workflow->status($step['to'])['category'] ?? null;

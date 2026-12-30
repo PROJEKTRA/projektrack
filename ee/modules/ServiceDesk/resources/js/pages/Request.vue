@@ -12,11 +12,13 @@ import InputError from '@/components/InputError.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextareaField from '@/components/TextareaField.vue';
 import { Button } from '@/components/ui/button';
-import { formatDateTime } from '@/i18n/formats';
+import { formatDateTime, formatDay } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
+import { formatHours } from '@/lib/hours';
 import { useShortcuts } from '@/lib/shortcuts';
 import BookTime from '../components/BookTime.vue';
 import ClockPart from '../components/ClockPart.vue';
+import ContractHours from '../components/ContractHours.vue';
 import CustomerPart from '../components/CustomerPart.vue';
 import PlaceFields from '../components/PlaceFields.vue';
 import type { PlaceProject } from '../components/PlaceFields.vue';
@@ -117,11 +119,33 @@ const step = (e: RequestDetails['history'][number]): string => {
         who: String(e.data.who ?? t('servicedesk:unassigned')),
         status: String(e.data.status ?? ''),
         project: String(e.data.project ?? ''),
+        receiver:
+            typeof e.data.queue === 'string'
+                ? t('servicedesk:auto.to_queue', { name: e.data.queue })
+                : String(e.data.who ?? ''),
+        for: String(e.data.for ?? ''),
+        rule: String(e.data.rule ?? ''),
+        way:
+            typeof e.data.way === 'string'
+                ? t(`servicedesk:auto.way.${e.data.way}`)
+                : '',
         task: String(e.data.task ?? ''),
         to: typeof to === 'string' ? t(`servicedesk:portal.status.${to}`) : '',
         channel:
             typeof e.data.channel === 'string'
                 ? t(`servicedesk:channel.${e.data.channel}`)
+                : '',
+        target:
+            typeof e.data.target === 'string'
+                ? t(`servicedesk:clock.${e.data.target}`)
+                : '',
+        used: formatHours(Number(e.data.used ?? 0)),
+        of: formatHours(Number(e.data.of ?? 0)),
+        from:
+            typeof e.data.from === 'string'
+                ? t(`servicedesk:clock.from.${e.data.from}`, {
+                      number: String(e.data.contract ?? ''),
+                  })
                 : '',
     });
 };
@@ -181,6 +205,14 @@ const step = (e: RequestDetails['history'][number]): string => {
                     </dd>
                 </div>
             </dl>
+            <p v-if="request.cover" data-test="cover">
+                {{
+                    $t('servicedesk:cover.now', {
+                        deputy: request.cover.deputy,
+                        until: formatDay(request.cover.until),
+                    })
+                }}
+            </p>
             <div class="flex flex-wrap items-center gap-2">
                 <Button
                     v-if="request.may.take"
@@ -210,6 +242,7 @@ const step = (e: RequestDetails['history'][number]): string => {
             <InputError :message="refused" />
         </section>
         <ClockPart v-if="request.clocks" :clocks="request.clocks" />
+        <ContractHours v-if="request.hours" :hours="request.hours" />
         <form
             v-if="projects"
             class="space-y-4 rounded-lg border p-4"

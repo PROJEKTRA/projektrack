@@ -62,6 +62,17 @@ export function filterFields(
             ],
         },
         {
+            name: 'channel',
+            label: t('servicedesk:field.channel'),
+            options: [
+                any,
+                ...choices.channels.map((c) => ({
+                    value: c,
+                    text: t(`servicedesk:channel.${c}`),
+                })),
+            ],
+        },
+        {
             name: 'project_id',
             label: t('servicedesk:field.project'),
             options: named(choices.projects),

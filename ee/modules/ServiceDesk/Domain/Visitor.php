@@ -7,11 +7,13 @@
 
 namespace Modules\ServiceDesk\Domain;
 
+use App\Audit\AuditLog;
 use App\Authorization\Permissions;
 use App\Authorization\PortalGate;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Modules\Crm\Contracts\CompanyDirectory;
 
 /**
@@ -21,6 +23,9 @@ use Modules\Crm\Contracts\CompanyDirectory;
 final class Visitor
 {
     public const string PERMISSION = 'servicedesk.portal.use';
+
+    /** Numbers of others an account may open in a minute. */
+    private const int MISSES = 20;
 
     private ?User $user = null;
 
@@ -100,14 +105,24 @@ final class Visitor
     /** By the number the customer knows; what is not theirs does not exist. */
     public function request(int $number): ServiceRequest
     {
-        return $this->requests()->where('number', $number)->first() ?? abort(404);
+        // Who tries numbers is slowed down on all of them: nothing tells which one was right (S-1992).
+        $key = "portal-numbers:{$this->user()->id}";
+        abort_if(RateLimiter::tooManyAttempts($key, self::MISSES), 429);
+        $found = $this->requests()->where('number', $number)->first();
+        if ($found === null) {
+            RateLimiter::hit($key) === self::MISSES && app(AuditLog::class)->record('servicedesk.numbers_guessed', $this->user(), ['count' => self::MISSES], $this->user());
+            abort(404);
+        }
+
+        return $found;
     }
 
     /** @param Builder<ServiceRequest> $query */
     private function own(Builder $query, PortalAccount $tie): void
     {
-        // A private request stays with the account that asked: the contact can be somebody else by now.
+        // A private request stays with the account or the address that asked: the contact can be somebody else by now.
         $query->where(fn (Builder $q) => $q->where('requester_id', $tie->user_id)->orWhere(fn (Builder $c) => $c->where('contact_id', $tie->contact_id)
-            ->where(fn (Builder $any) => $any->where('only_requester', false)->orWhereNull('requester_id'))));
+            ->where(fn (Builder $any) => $any->where('only_requester', false)
+                ->orWhere(fn (Builder $asked) => $asked->whereNull('requester_id')->where(fn (Builder $by) => $by->whereNull('requester_email')->orWhereRaw('lower(requester_email) = ?', [mb_strtolower((string) $tie->user?->email)]))))));
     }
 }

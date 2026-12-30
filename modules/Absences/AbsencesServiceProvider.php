@@ -25,6 +25,7 @@ use Illuminate\Validation\ValidationException;
 use Modules\Absences\Contracts\HolidayRegions;
 use Modules\Absences\Domain\AbsenceAutomation;
 use Modules\Absences\Domain\Absences;
+use Modules\Absences\Domain\AwayToday;
 use Modules\Absences\Domain\DaysOfCompany;
 use Modules\Absences\Domain\DaysOfRegions;
 use Modules\Absences\Domain\Deputies;
@@ -43,6 +44,7 @@ use Modules\Timesheets\Contracts\DaysOff;
 use Modules\Timesheets\Contracts\PublicHolidays;
 use Modules\Timesheets\Contracts\TeamHours;
 use Modules\Work\Contracts\Availability;
+use Modules\Work\Contracts\Cover;
 
 /**
  * Absence calendar (S-0998).
@@ -59,6 +61,7 @@ class AbsencesServiceProvider extends ServiceProvider
         $this->app->bind(HolidayRegions::class, DaysOfRegions::class);
         $this->app->bind(TeamHours::class, HoursOfTeam::class);
         $this->app->bind(Availability::class, OutOfOffice::class);
+        $this->app->bind(Cover::class, AwayToday::class);
         $this->app->bind(StandIns::class, Deputies::class);
     }
 

@@ -71,7 +71,7 @@ const PA_ONLY_PAGES = [
     // What an app may do is decided by a person.
     'api-tokens.' => 'tokens', 'oauth.decide' => 'consent for apps', 'oauth.revoke' => 'consent for apps', 'oauth.token' => 'is an endpoint itself', 'settings.apps.withdraw' => 'consent for apps', 'preview.' => 'looking as another person',
     // Nobody else is asked for a secret, and what leaves for a provider of AI is chosen by a person.
-    'admin.integrations.providers.store' => 'secret of a provider', 'einvoice_inbound.mailbox.' => 'password of a mailbox', 'ai.providers.store' => 'secret of a provider', 'ai.providers.update' => 'secret of a provider', 'ai.providers.destroy' => 'providers of AI', 'ai.providers.try' => 'a question to a provider',
+    'admin.integrations.providers.store' => 'secret of a provider', 'einvoice_inbound.mailbox.' => 'password of a mailbox', 'service_desk.mailboxes.' => 'password of a mailbox', 'ai.providers.store' => 'secret of a provider', 'ai.providers.update' => 'secret of a provider', 'ai.providers.destroy' => 'providers of AI', 'ai.providers.try' => 'a question to a provider',
     'ai.update' => 'what is sent to a provider', 'ai.uses.update' => 'what is sent to a provider',
     'admin.license.store' => 'the license of the installation', 'admin.license.trial' => 'the trial of the installation', 'admin.addresses.primary' => 'the main address of the company', 'admin.sign_in_networks.update' => 'from where people get in', 'admin.data_reset.' => 'wiping data (S-1743)', 'admin.updates.' => 'the software of the installation, changed by a person (S-1878)',
     'crm.companies.vat_check' => 'a question to a public office, asked by a person',

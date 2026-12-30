@@ -259,5 +259,13 @@
     "to_step": "Idi na korak",
     "word.release.day": "Dan izdanja",
     "word.release.name": "Izdanje",
-    "word.release.product": "Proizvod"
+    "word.release.product": "Proizvod",
+    "locked": "Korak koji ne smijete koristiti",
+    "locked_hint": "Ovaj korak smijete čitati, ali ne i koristiti. Ostaje kakav jeste. Pravilo mora sačuvati neko ko smije koristiti taj korak, ili se korak mora ukloniti.",
+    "locked_choice": "Odabrano; naziv vidi samo ko smije koristiti ovaj korak",
+    "errors.many_entries": "Ovdje ih može biti najviše {limit}.",
+    "add_entry": "Dodaj još",
+    "entry": "Br. {n}",
+    "remove_entry": "Ukloni br. {n}",
+    "word.way.name": "Korak toka rada"
 }

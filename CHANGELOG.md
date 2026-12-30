@@ -23,6 +23,14 @@ Follows 0.29.0 and carries 0.30.0 to 0.34.0.
 - One backlog over all projects of a product, in one order, with the state of each task (new, in talks, ready), and the way to take the order over into the projects (S-1938). REST: `GET /api/v1/products/{product}/backlog`, `GET`, `PUT` and `DELETE .../backlog/order`, `PUT .../backlog/{issue}/place` and `/refinement`.
 - Ideas of a product with votes, files, similar ideas while typing and the customers who asked. An answer goes to colleagues in the program and by mail to the contacts that are chosen (S-1941, S-2072). An idea becomes a task, an epic or an initiative, and both show each other (S-2073). REST: `/api/v1/products/{product}/ideas`, `GET .../ideas/similar`, `/contacts` and `.../ideas/{idea}/audience`, `POST` and `DELETE .../vote`, `PUT .../state`, `POST`, `PUT` and `DELETE .../work`.
 
+### Fixed
+
+- Sprints: the burndown of a running sprint counts a deleted task on the days it was still there, and a task that was created in the middle of the sprint only from its day on. Until now both changed days that were over. The burndown of closed sprints stays as it was kept (S-1943).
+- Sprints and releases: a task that becomes a sub-task or an epic leaves from that day on, and no longer from the days before.
+- Tasks: when a deleted task comes back without its epic, sprint or release, its history says so.
+- Tasks on PostgreSQL: the order in lists and on boards no longer depends on the language of the database.
+- Report signatures: a link to a customer can be withdrawn also when the license has ended.
+
 ## [0.34.0] „Kantarion“ - not released separately (included in 0.35.0)
 
 ### Added

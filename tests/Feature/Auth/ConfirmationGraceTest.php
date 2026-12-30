@@ -188,6 +188,12 @@ describe('sensitive actions', function () {
         expect(User::query()->whereKey($other->id)->exists())->toBeTrue();
     });
 
+    it('does not start an update with the password given for the key of the backups', function () {
+        $this->post('/admin/updates/key')->assertRedirect(route('password.confirm'));
+        confirmAsPerson();
+        $this->post('/admin/updates/start', ['to' => '99.0.0'])->assertRedirect(route('password.confirm'));
+    });
+
     it('gives the ticket for five minutes only', function () {
         $this->post('/admin/users', inviteInput())->assertRedirect(route('password.confirm'));
         confirmAsPerson();
@@ -430,7 +436,7 @@ it('marks exactly these routes as sensitive, and no route of the API', function 
         'admin.integrations.webhooks.destroy', 'admin.integrations.webhooks.store', 'admin.integrations.webhooks.update', 'admin.outside_people.remove',
         'admin.project_roles.update', 'admin.roles.destroy', 'admin.roles.store', 'admin.roles.update',
         'admin.settings.update',
-        'admin.sign_in_networks.update', 'admin.updates.key', 'admin.updates.start',
+        'admin.sign_in_networks.update', 'admin.updates.confirm', 'admin.updates.key', 'admin.updates.look', 'admin.updates.start',
         'admin.users.anonymize', 'admin.users.days', 'admin.users.deactivate', 'admin.users.destroy', 'admin.users.invite', 'admin.users.list', 'admin.users.password_link', 'admin.users.reactivate',
         'admin.users.set_password', 'admin.users.store', 'admin.users.unlock', 'admin.users.update',
         'ai.providers.destroy', 'ai.providers.store', 'ai.providers.update', 'ai.update', 'ai.uses.update',
@@ -444,7 +450,7 @@ it('marks exactly these routes as sensitive, and no route of the API', function 
         'timesheets.privacy.update', 'timesheets.utilization.aim',
         'users.two-factor.reset',
         // The source of the Community edition has none of these.
-        ...(is_dir(base_path('ee/modules')) ? ['automation_pro.accounts.destroy', 'automation_pro.accounts.store', 'automation_pro.accounts.update', 'automation_pro.connections.destroy', 'automation_pro.connections.store', 'einvoice_inbound.mailbox.remove', 'einvoice_inbound.mailbox.save'] : []),
+        ...(is_dir(base_path('ee/modules')) ? ['automation_pro.accounts.destroy', 'automation_pro.accounts.store', 'automation_pro.accounts.update', 'automation_pro.connections.destroy', 'automation_pro.connections.store', 'einvoice_inbound.mailbox.remove', 'einvoice_inbound.mailbox.save', 'service_desk.mailboxes.destroy', 'service_desk.mailboxes.store', 'service_desk.mailboxes.test', 'service_desk.mailboxes.update'] : []),
     ];
     sort($expected);
 
@@ -482,7 +488,8 @@ it('lets no page change a setting of the company without the password, only thes
         'dashboard.steps.skip', 'dashboard.steps.undo',
         // Only shows how an invoice would look.
         'invoices.live_sample',
-        'projects.categories.update', 'projects.fields.update',
+        // The rules for the light of projects change no figure (S-1921).
+        'projects.categories.update', 'projects.fields.update', 'projects.health_rules.update',
         'setup.samples.destroy', 'setup.samples.store',
     ]);
 });
@@ -501,7 +508,7 @@ it('lets apps use only these routes of the administration and of data protection
         'api.v1.getting_started.skip', 'api.v1.getting_started.undo',
         'api.v1.languages.export', 'api.v1.languages.import', 'api.v1.languages.index', 'api.v1.languages.store', 'api.v1.languages.update',
         // The list of service categories (S-1829): the page asks no confirmation either.
-        'api.v1.projects.categories.update', 'api.v1.projects.fields.update',
+        'api.v1.projects.categories.update', 'api.v1.projects.fields.update', 'api.v1.projects.health_rules.update',
         // Removes only what the program made itself and nothing of the company hangs on (S-1798); the page asks no confirmation either.
         'api.v1.samples.destroy', 'api.v1.samples.show', 'api.v1.samples.store', 'api.v1.settings.show',
         'api.v1.strings.destroy', 'api.v1.strings.index', 'api.v1.strings.update',

@@ -191,12 +191,12 @@ Service desk, and time booked on requests (S-1899 to S-1905, S-1982), 30.12.2026
 
 | No. | Question | What Projektrack does until then | Where |
 |---|---|---|---|
-| 29 | An invoice line made from booked time names the work package and the rate; which requests were worked on stands in the service report. Is that enough as the extent and kind of the service (Germany: § 14 (4) no. 5 UStG, § 31 UStDV; Bosnia and Herzegovina: article 55 of the VAT Act, article 107 of the regulation), and must the invoice then name the report? To be answered before the first invoice of time on requests. | The line names package and rate; the report can go along as an annex. | S-1905, extends question 27 |
-| 30 | Accountant and lawyer: may the subject of a request stay in booked time, reports and invoices when the person behind it asks for erasure, and for how long? Is a signed service report a voucher with the same time to keep it? | It stays in time that was handed in and in what was made of it. | S-1982 |
+| 29 | An invoice line made from booked time names the work package and the rate; which requests were worked on stands in the service report. Is that enough as the extent and kind of the service (Germany: § 14 (4) no. 5 UStG, § 31 UStDV; Bosnia and Herzegovina: article 55 of the VAT Act, article 107 of the regulation; what does it ask for?), and must the invoice then name the report? To be answered before the first invoice of time on requests. | The line names package and rate; the report can go along as an annex. | S-1905, extends question 27 |
+| 30 | Accountant and lawyer: may the subject of a request stay in booked time, reports and invoices when the person behind it asks for erasure (Art. 17 (3) (b) GDPR), and for how long? Germany: 8 years for invoices since 2025 (§ 14b UStG, § 147 AO). Is a signed service report a voucher with the same time to keep it? Bosnia and Herzegovina: which time, and which article? | It stays in time that was handed in and in what was made of it. | S-1982 |
 | 31 | Time booked after the last day of a contract: may it be billed on that contract at the old rate? | It goes to the contract of the work package, also after its end. | S-1905 |
 | 32 | Rounding and the minimum: for each day, work package and role, or for each request? What does the contract with the customer have to say? | For each person, work package, role, day and contract. | S-1836, S-1905 |
 | 33 | Lawyer: when a contract has a penalty for a missed target, does the record of the program count as evidence, and does an answer on the telephone count as the first reply? | Only a written message counts as the first reply. The program works out no penalty. | S-1899, S-1900 |
-| 34 | A project changes its customer: must it be closed and a new one opened, so that finished invoices and reports keep their customer? | It can change; that time on old requests then goes to the new customer is an open finding (R35-50). | `docs/qa/0.35.md` |
+| 34 | Must a project be closed and a new one opened when its customer changes, also for work without requests, so that finished invoices and reports keep their customer? | A project that holds requests of its customer cannot change it; any other can. | S-1905 |
 | 35 | Lawyer: do the replies of staff to a person belong into the answer to a request for access? | They are not in the file, and neither are internal notes. | S-1982 |
 
 Second look before a quote or an invoice goes out (S-1890, S-1891), 30.12.2026. It is a rule of the company and no check of the law. For the accountant:
@@ -229,5 +229,11 @@ Numbers of documents (S-1870), 30.12.2026. For the accountant:
 | No. | Question | What Projektrack does until then | Where |
 |---|---|---|---|
 | 51 | Bosnia and Herzegovina: may an invoice and a credit note carry the same number when each has a series of its own? | No: the program refuses two formats that could give the same number. | `CheckNumbering` |
+
+An update that is taken back (S-1878), 30.12.2026. The documents issued since the update no longer exist in the data, and their numbers are given again. For the accountant:
+
+| No. | Question | What Projektrack does until then | Where |
+|---|---|---|---|
+| 52 | Is it right to enter such an invoice again with the same number, day and content, or must the numbers used since stay unused and the gap be explained by the list in the audit log (Germany: § 14 (4) no. 4 UStG and the rules on keeping books electronically; Bosnia and Herzegovina: the books of issued invoices, and invoices already reported to a fiscal device)? | Each company gets the list of these numbers, enters what its clients already have again first, in the same order, and so gets the same numbers. | S-1878 |
 
 Still to answer before they are built: exempt services with their reasons (S-1839), and sellers in other countries of the EU (S-1858).

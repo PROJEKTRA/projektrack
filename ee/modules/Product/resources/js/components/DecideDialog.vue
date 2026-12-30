@@ -34,6 +34,11 @@ type Audience = {
         name: string;
         company: string;
         reachable: boolean;
+        /** Voted in the portal and did not ask. */
+        voted: boolean;
+        ended: boolean;
+        /** Of another customer, and without a title for outside. */
+        untitled: boolean;
     }[];
 };
 
@@ -83,7 +88,9 @@ const news = computed(
 // Contacts are chosen when there is news for them: a changed note alone mails nobody.
 watch([news, audience], ([is, who]) => {
     form.contacts = is
-        ? (who?.contacts ?? []).filter((c) => c.reachable).map((c) => c.id)
+        ? (who?.contacts ?? [])
+              .filter((c) => c.reachable && !c.voted)
+              .map((c) => c.id)
         : [];
 });
 
@@ -146,6 +153,9 @@ function save(): void {
         />
         <p class="-mt-2 text-sm text-muted-foreground sm:col-span-2">
             {{ $t('product:idea.answer_hint') }}
+            <template v-if="idea.outside || idea.from_customer">{{
+                $t('product:idea.read_outside')
+            }}</template>
         </p>
         <div
             v-if="form.state === 'done' && notes.length"
@@ -206,11 +216,19 @@ function save(): void {
                         />
                         <label :for="`contact-${c.id}`"
                             ><bdi>{{ c.name }}</bdi
-                            >, <bdi>{{ c.company }}</bdi>
+                            >, <bdi>{{ c.company }}</bdi><template
+                                v-if="c.voted"
+                                >,
+                                {{ $t('product:idea.voted_portal') }}</template
+                            >
                             <span class="block text-muted-foreground">{{
-                                c.reachable
-                                    ? $t('product:idea.by_mail')
-                                    : $t('product:idea.no_address')
+                                c.ended
+                                    ? $t('product:idea.ended')
+                                    : c.untitled
+                                      ? $t('product:idea.untitled')
+                                      : c.reachable
+                                        ? $t('product:idea.by_mail')
+                                        : $t('product:idea.no_address')
                             }}</span></label
                         >
                     </li>

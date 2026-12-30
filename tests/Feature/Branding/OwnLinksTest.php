@@ -91,7 +91,8 @@ it('S-1884 refuses any other address', function (string $field, string $address)
 ]);
 
 it('S-1884 gives the addresses to the sign-in and to everybody signed in, help only after it', function () {
-    $this->get('/login')->assertInertia(fn (AssertableInertia $page) => $page->where('brand.links', ['help' => null, 'legalNotice' => null, 'privacy' => null, 'terms' => null]));
+    // Nor does anybody outside learn which license the company has.
+    $this->get('/login')->assertInertia(fn (AssertableInertia $page) => $page->where('brand.links', ['help' => null, 'legalNotice' => null, 'privacy' => null, 'terms' => null])->missing('brand.poweredBy'));
     BrandProfile::query()->create(OWN_LINKS);
     app()->forgetScopedInstances();
     $this->get('/login')->assertHeader('Referrer-Policy', 'no-referrer')->assertInertia(fn (AssertableInertia $page) => $page
@@ -110,7 +111,7 @@ it('S-1884 switches the line of the maker off with the right license', function 
     $this->actingAs($this->lena)->get('/admin/brand')->assertInertia(fn (AssertableInertia $page) => $page->where('showPoweredBy', true));
     $this->post('/admin/brand', ['show_powered_by' => false])->assertSessionHasNoErrors();
     expect(makerLine())->toBeFalse();
-    $this->get('/about')->assertInertia(fn (AssertableInertia $page) => $page->where('poweredBy', null)->where('brand.poweredBy', false)
+    $this->get('/about')->assertInertia(fn (AssertableInertia $page) => $page->where('poweredBy', null)
         // What stays in every edition.
         ->where('licenses.program', 'AGPL-3.0-only')->where('licenses.parts', fn ($parts): bool => collect($parts)->firstWhere('license', 'MIT') !== null)->has('licensor.name'));
     expect(AuditEntry::query()->where('action', 'branding.changed')->latest('seq')->firstOrFail()->contextData()['fields'])->toBe(['show_powered_by']);

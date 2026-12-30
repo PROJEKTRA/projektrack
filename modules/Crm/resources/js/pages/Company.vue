@@ -211,6 +211,13 @@ const facts = computed(() => {
                 <div>
                     <Heading
                         :title="company.name"
+                        :about="
+                            company.kind === 'supplier'
+                                ? undefined
+                                : company.kind === 'prospect'
+                                  ? 'prospect'
+                                  : 'client'
+                        "
                         :description="company.number"
                     />
                     <div class="flex gap-2">
@@ -223,6 +230,16 @@ const facts = computed(() => {
                             >{{ $t('crm:status.archived') }}</Badge
                         >
                     </div>
+                    <p
+                        v-if="company.account_owner_id"
+                        class="mt-2 text-sm"
+                        data-test="account-owner"
+                    >
+                        {{ $t('crm:field.account_owner') }}:
+                        <bdi>{{
+                            company.account_owner ?? $t('crm:owner.nobody')
+                        }}</bdi>
+                    </p>
                 </div>
             </div>
             <div class="flex flex-wrap gap-2">

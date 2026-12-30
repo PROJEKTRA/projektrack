@@ -44,6 +44,7 @@ class TargetsApiController extends Controller
         'for' => ['type' => 'string', 'enum' => Targets::SCOPES], 'for_id' => ['type' => ['string', 'null'], 'description' => 'The customer or the contract.'], 'service_hours_id' => self::TEXT,
         'targets' => ['type' => 'object', 'description' => 'By priority.', 'additionalProperties' => ['type' => 'object', 'properties' => ['reply' => self::MINUTES, 'solve' => self::MINUTES]]],
         'warn_percent' => ['type' => 'integer', 'minimum' => 10, 'maximum' => 99, 'description' => 'Share of the time after which the assignee is warned.'],
+        'nobody_minutes' => ['type' => ['integer', 'null'], 'minimum' => 1, 'description' => 'Minutes of service after which rules hear that nobody has the request.'],
     ];
 
     private const array SET_IN = ['type' => 'object', 'required' => ['service_hours_id', 'targets', 'warn_percent'], 'properties' => self::SET];
@@ -85,17 +86,17 @@ class TargetsApiController extends Controller
     }
 
     #[ApiOperation(summary: 'Set targets for all, a customer ("for": company) or a contract. There is one set for each.', scope: 'servicedesk:write', permission: TargetsController::MANAGE, response: self::SET_OUT, status: 201, request: self::SET_IN, tag: 'servicedesk')]
-    public function store(Request $request, Targets $targets, CompanyDirectory $companies, ProjectDirectory $projects): JsonResponse
+    public function store(Request $request, Targets $targets, Hours $hours, CompanyDirectory $companies, ProjectDirectory $projects): JsonResponse
     {
-        $set = TargetsController::saved($request, null, $targets, $companies, $projects, $this->currentUser($request));
+        $set = TargetsController::saved($request, null, $targets, $hours, $companies, $projects, $this->currentUser($request));
 
         return response()->json($this->one($set, $companies, $projects), 201);
     }
 
     #[ApiOperation(summary: 'Change targets. Open requests keep those they arrived with; whom the set is for stays.', scope: 'servicedesk:write', permission: TargetsController::MANAGE, response: self::SET_OUT, request: self::SET_IN, tag: 'servicedesk')]
-    public function update(Request $request, string $set, Targets $targets, CompanyDirectory $companies, ProjectDirectory $projects): JsonResponse
+    public function update(Request $request, string $set, Targets $targets, Hours $hours, CompanyDirectory $companies, ProjectDirectory $projects): JsonResponse
     {
-        return response()->json($this->one(TargetsController::saved($request, $set, $targets, $companies, $projects, $this->currentUser($request)), $companies, $projects));
+        return response()->json($this->one(TargetsController::saved($request, $set, $targets, $hours, $companies, $projects, $this->currentUser($request)), $companies, $projects));
     }
 
     #[ApiOperation(summary: 'Remove targets. Open requests keep those they arrived with.', scope: 'servicedesk:write', permission: TargetsController::MANAGE, response: self::DONE, tag: 'servicedesk')]

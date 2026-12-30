@@ -25,6 +25,7 @@ const PARTS = [
     'request_type_id',
     'priority',
     'status',
+    'channel',
     'project_id',
     'assignee',
 ];
@@ -32,6 +33,9 @@ const form = useForm({
     name: '',
     sort: 'oldest',
     filter: {} as Record<string, string>,
+    head_id: '',
+    handed_only: false,
+    people: [] as string[],
 });
 const errors = computed(() =>
     Object.fromEntries(
@@ -47,6 +51,9 @@ watch(open, (now) => {
         form.clearErrors();
         form.name = props.queue?.name ?? '';
         form.sort = props.queue?.sort ?? 'oldest';
+        form.head_id = props.queue?.head_id ?? '';
+        form.handed_only = props.queue?.handed_only ?? false;
+        form.people = [...(props.queue?.people ?? [])];
         form.filter = {
             ...Object.fromEntries(PARTS.map((p) => [p, ''])),
             ...(props.queue?.filter ?? { status: OPEN }),
@@ -117,6 +124,47 @@ function remove(): void {
                 }))
             "
         />
+        <SelectField
+            v-model="form.head_id"
+            name="head_id"
+            :label="$t('servicedesk:queues.head')"
+            :errors="errors"
+            :options="[
+                { value: '', text: $t('servicedesk:queues.no_head') },
+                ...choices.people.map((p) => ({ value: p.id, text: p.name })),
+            ]"
+        />
+        <label class="flex min-h-10 items-center gap-2 text-sm sm:col-span-2"
+            ><input
+                v-model="form.handed_only"
+                type="checkbox"
+                name="handed_only"
+            />{{ $t('servicedesk:queues.handed_only') }}</label
+        >
+        <fieldset class="sm:col-span-2" data-test="queue-people">
+            <legend class="mb-1 text-sm font-medium">
+                {{ $t('servicedesk:queues.people') }}
+            </legend>
+            <div class="grid max-h-48 gap-x-4 overflow-y-auto sm:grid-cols-2">
+                <label
+                    v-for="p in choices.people"
+                    :key="p.id"
+                    class="flex min-h-10 items-center gap-2 text-sm"
+                    ><input
+                        v-model="form.people"
+                        type="checkbox"
+                        name="people"
+                        :value="p.id"
+                    />{{ p.name }}</label
+                >
+            </div>
+            <p class="mt-1 text-sm text-muted-foreground">
+                {{ $t('servicedesk:queues.people_hint') }}
+            </p>
+        </fieldset>
+        <p class="text-sm text-muted-foreground sm:col-span-2">
+            {{ $t('servicedesk:queues.rules_hint') }}
+        </p>
         <div v-if="queue" class="sm:col-span-2">
             <Button
                 type="button"

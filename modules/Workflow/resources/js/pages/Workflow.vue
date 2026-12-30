@@ -500,6 +500,12 @@ const removal = useForm({});
                                 @change="toggle(x.require, n.value)"
                             /><bdi>{{ n.text }}</bdi></label
                         >
+                        <p
+                            v-if="x.require.includes('approval')"
+                            class="w-full text-muted-foreground"
+                        >
+                            {{ $t('workflow:require.approval_help') }}
+                        </p>
                     </fieldset>
                     <fieldset class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
                         <legend class="text-muted-foreground">

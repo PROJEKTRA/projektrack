@@ -12,6 +12,7 @@ import TextareaField from '@/components/TextareaField.vue';
 import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import { t } from '@/i18n/strings';
+import ClosedNote from '../../components/ClosedNote.vue';
 import FilesField from '../../components/FilesField.vue';
 import KindForm from '../../components/KindForm.vue';
 import KindIcon from '../../components/KindIcon.vue';
@@ -19,6 +20,8 @@ import type { FormKind } from '../../types';
 
 /** A new request (S-1894, S-1895): first the kind, then its questions. */
 const props = defineProps<{
+    /** Nothing new can be sent (S-1998). */
+    closed: boolean;
     kinds: FormKind[];
     companies: { id: string; name: string }[];
     filesLimit: number;
@@ -67,15 +70,16 @@ function send(): void {
     <h1 class="text-xl font-semibold">
         {{ $t('servicedesk:portal.nav.new') }}
     </h1>
+    <ClosedNote v-if="closed" />
     <p v-if="about" class="text-sm" data-test="about">
         {{ $t('servicedesk:portal.about', { number: about.label }) }}
         <bdi>{{ about.subject }}</bdi>
     </p>
     <InputError :message="errors.about" />
-    <p v-if="companies.length === 0">
+    <p v-if="!closed && companies.length === 0">
         {{ $t('servicedesk:portal.no_company') }}
     </p>
-    <template v-else>
+    <template v-else-if="!closed">
         <section v-if="kinds.length > 1" class="space-y-3">
             <h2 class="font-medium">
                 {{ $t('servicedesk:portal.what') }}
