@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * A question a rule asks people before it goes on, in one step or in several (S-1909).
  * Of a step that asks a customer, "to" holds their contacts and "text" what they are asked (S-2000).
  *
- * @phpstan-type Step array{name: string, ask: 'team'|'customer', who: list<string>, everybody: bool, days: int, to: list<string>, text: string}
+ * @phpstan-type Step array{name: string, ask: 'team'|'customer', who: list<string>, everybody: bool, days: int, to: list<string>, text: string, out?: list<string>}
  *
  * @property string $id
  * @property string $subject

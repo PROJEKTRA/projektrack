@@ -365,10 +365,10 @@ final class Approvals
         return [$before, null];
     }
 
-    /** @return list<string> everybody a step asks, also one to come */
+    /** @return list<string> everybody a step asks, also one to come, and who spoke in an approval before this one (A4) */
     private static function named(Approval $approval): array
     {
-        return array_merge(...array_column($approval->plan ?? [], 'who'));
+        return array_merge(...array_column($approval->plan ?? [], 'who'), ...array_column($approval->plan ?? [], 'out'));
     }
 
     /** Whether the approval is about what the person asked for, or a rule of theirs. */

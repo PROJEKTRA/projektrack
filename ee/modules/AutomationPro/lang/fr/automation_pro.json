@@ -262,5 +262,7 @@
     "errors.way_waits": "Une validation a déjà été demandée pour cette tâche.",
     "errors.way_nobody": "Aucune règle n’indique qui valide cette étape. L’administrateur l’ajoute dans Automatisation, à partir du modèle « Demander la validation d’un changement ».",
     "errors.way_several": "Plusieurs règles demanderaient cette validation. L’administrateur n’en laisse qu’une activée.",
-    "errors.way_own": "Personne ne valide l’étape qu’il a lui-même demandée. La tâche reste où elle est."
+    "errors.way_own": "Personne ne valide l’étape qu’il a lui-même demandée. La tâche reste où elle est.",
+    "errors.way_refused": "L’étape reste fermée : quelqu’un a refusé auparavant ou n’a pas répondu à temps. Demandez une nouvelle validation.",
+    "errors.way_twice": "L’étape {step} n’interroge que des personnes ayant déjà répondu dans une validation précédente. Chacun compte une fois."
 }

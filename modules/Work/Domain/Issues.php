@@ -246,13 +246,16 @@ final class Issues
         }
     }
 
-    /** The way that was asked for, after the yes: only from where the task stood then, and to where the way led. */
-    public function approved(string $id, string $key, string $from, string $to, User $actor): Issue
+    /**
+     * The way that was asked for, after the yes: only in the workflow and from where the task stood then, and to where
+     * the way led.
+     */
+    public function approved(string $id, string $workflow, string $key, string $from, string $to, User $actor): Issue
     {
-        return $this->take($id, $key, false, null, $actor, ['from' => $from, 'to' => $to]);
+        return $this->take($id, $key, false, null, $actor, ['workflow' => $workflow, 'from' => $from, 'to' => $to]);
     }
 
-    /** @param array{from: string, to: string}|null $approved */
+    /** @param array{workflow: string, from: string, to: string}|null $approved */
     private function take(string $id, string $how, bool $byStatus, ?string $comment, User $actor, ?array $approved): Issue
     {
         $assigned = null;
@@ -269,8 +272,8 @@ final class Issues
             $this->needs($way, [...$this->present($issue, $comment), ...($approved === null ? [] : [Workflow::APPROVAL => true, 'comment' => true])]);
             $status = $workflow->status($way['to']) ?? throw new \LogicException('A transition leads to a status.');
             $assignee = match ($way['assign']) {
-                // An account that only writes for others is nobody to give a task to.
-                'actor' => $actor->user_type === UserType::Service ? $issue->assignee_id : $actor->id,
+                // An account that only writes for others is nobody to give a task to, nor is who approved it from outside of the project.
+                'actor' => $actor->user_type === UserType::Service || ($approved !== null && ! isset($this->access->people($issue->project_id)[$actor->id])) ? $issue->assignee_id : $actor->id,
                 'reporter' => User::query()->whereKey($issue->reporter_id)->where('user_type', UserType::Service)->exists() ? $issue->assignee_id : $issue->reporter_id,
                 'none' => null,
                 default => $issue->assignee_id,
@@ -574,12 +577,12 @@ final class Issues
     }
 
     /**
-     * @param  array{from: string, to: string}  $approved
+     * @param  array{workflow: string, from: string, to: string}  $approved
      * @return Transition
      */
     private function way(Workflow $workflow, Issue $issue, string $key, array $approved): array
     {
-        return ($issue->status !== $approved['from'] ? null : array_find($workflow->from($issue->status), fn (array $t): bool => $t['key'] === $key && $t['to'] === $approved['to'] && in_array(Workflow::APPROVAL, $t['require'], true)))
+        return ($workflow->id !== $approved['workflow'] || $issue->status !== $approved['from'] ? null : array_find($workflow->from($issue->status), fn (array $t): bool => $t['key'] === $key && $t['to'] === $approved['to'] && in_array(Workflow::APPROVAL, $t['require'], true)))
             ?? throw ValidationException::withMessages(['transition' => __('work:errors.approval_late')]);
     }
 
@@ -751,8 +754,9 @@ final class Issues
             return;
         }
         $status = $workflow->status($issue->status) ?? IssuesOnWorkflows::like($workflow, $issue->status_category);
-        // Where a second person has to look, a task from a workflow without that check starts anew.
-        if ($workflow->checked($status['key']) && $this->workflows->find($issue->workflow_id)?->checked($issue->status) !== true) {
+        // Where a second person has to look, a task from a workflow without that check starts anew. Behind an approval it
+        // always does: those who approve here never saw it (S-1915).
+        if ($workflow->approved($status['key']) || ($workflow->checked($status['key']) && $this->workflows->find($issue->workflow_id)?->checked($issue->status) !== true)) {
             $status = $workflow->initial();
         }
         $issue->fill(['workflow_id' => $workflow->id, 'status' => $status['key'], 'status_category' => $status['category'], 'resolved_at' => $status['category'] === 'done' ? ($issue->resolved_at ?? now()) : null]);

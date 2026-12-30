@@ -262,5 +262,7 @@
     "errors.way_waits": "Für diesen Vorgang wurde schon eine Genehmigung angefragt.",
     "errors.way_nobody": "Keine Regel sagt, wer diesen Schritt genehmigt. Der Administrator legt sie unter Automatisierung an, aus der Vorlage „Genehmigung einer Änderung einholen“.",
     "errors.way_several": "Mehrere Regeln würden diese Genehmigung einholen. Der Administrator lässt eine davon eingeschaltet.",
-    "errors.way_own": "Niemand genehmigt den Schritt, um den er selbst gebeten hat. Der Vorgang bleibt, wo er ist."
+    "errors.way_own": "Niemand genehmigt den Schritt, um den er selbst gebeten hat. Der Vorgang bleibt, wo er ist.",
+    "errors.way_refused": "Der Schritt bleibt geschlossen: Jemand hat vorher abgelehnt oder nicht rechtzeitig geantwortet. Bitten Sie um eine neue Genehmigung.",
+    "errors.way_twice": "Stufe {step} fragt nur Personen, die schon in einer Genehmigung davor geantwortet haben. Jede Person zählt einmal."
 }
