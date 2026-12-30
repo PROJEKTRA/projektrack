@@ -28,6 +28,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Crm\Contracts\ClientArchived;
+use Modules\Crm\Contracts\ClientEvents;
 use Modules\Crm\Contracts\ClientPanel;
 use Modules\Crm\Contracts\ProspectErased;
 use Modules\EinvoiceInbound\Contracts\ReadsMailbox;
@@ -46,6 +47,7 @@ use Modules\ServiceDesk\Domain\NoQuestions;
 use Modules\ServiceDesk\Domain\PersonalRequests;
 use Modules\ServiceDesk\Domain\PortalAccounts;
 use Modules\ServiceDesk\Domain\QueuedCustomerMails;
+use Modules\ServiceDesk\Domain\RequestEvents;
 use Modules\ServiceDesk\Domain\RequestGuard;
 use Modules\ServiceDesk\Domain\RequestLabels;
 use Modules\ServiceDesk\Domain\RequestMailboxes;
@@ -76,6 +78,7 @@ class ServiceDeskServiceProvider extends ServiceProvider
         $this->app->tag([ContactRequests::class], ContactRecords::TAG);
         $this->app->tag([QueuedCustomerMails::class], QueuedMails::TAG);
         $this->app->tag([RequestGuard::class], NoticeGuard::TAG);
+        $this->app->tag([RequestEvents::class], ClientEvents::TAG);
         $this->app->tag([RequestsOfProject::class], CustomerHold::TAG);
         $this->app->tag([RequestMailboxes::class], ReadsMailbox::TAG);
     }

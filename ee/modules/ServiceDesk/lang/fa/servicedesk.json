@@ -679,5 +679,9 @@
     "portal.questions.comment": "توضیح (برای پاسخ نه لازم است)",
     "portal.questions.yes": "بله",
     "portal.questions.no": "نه",
-    "portal.questions.answered": "پاسخ شما ذخیره شد."
+    "portal.questions.answered": "پاسخ شما ذخیره شد.",
+    "title": "درخواست‌ها",
+    "client_event.opened": "درخواست {number} باز شد{named, select, yes {: {title}} other {}}",
+    "client_event.closed": "درخواست {number} بسته شد{named, select, yes {: {title}} other {}}",
+    "client_event.reopened": "درخواست {number} دوباره باز شد{named, select, yes {: {title}} other {}}"
 }

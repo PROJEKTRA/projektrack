@@ -679,5 +679,9 @@
     "portal.questions.comment": "Komentar (potreban kod odgovora ne)",
     "portal.questions.yes": "Da",
     "portal.questions.no": "Ne",
-    "portal.questions.answered": "Vaš odgovor je sačuvan."
+    "portal.questions.answered": "Vaš odgovor je sačuvan.",
+    "title": "Zahtjevi",
+    "client_event.opened": "Zahtjev {number} otvoren{named, select, yes {: {title}} other {}}",
+    "client_event.closed": "Zahtjev {number} zatvoren{named, select, yes {: {title}} other {}}",
+    "client_event.reopened": "Zahtjev {number} ponovo otvoren{named, select, yes {: {title}} other {}}"
 }

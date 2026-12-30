@@ -679,5 +679,9 @@
     "portal.questions.comment": "Kommentar (bei einem Nein nötig)",
     "portal.questions.yes": "Ja",
     "portal.questions.no": "Nein",
-    "portal.questions.answered": "Ihre Antwort wurde gespeichert."
+    "portal.questions.answered": "Ihre Antwort wurde gespeichert.",
+    "title": "Anfragen",
+    "client_event.opened": "Anfrage {number} eröffnet{named, select, yes {: {title}} other {}}",
+    "client_event.closed": "Anfrage {number} geschlossen{named, select, yes {: {title}} other {}}",
+    "client_event.reopened": "Anfrage {number} wieder eröffnet{named, select, yes {: {title}} other {}}"
 }

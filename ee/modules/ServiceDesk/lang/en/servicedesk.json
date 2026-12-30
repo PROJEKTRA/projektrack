@@ -679,5 +679,9 @@
     "portal.questions.comment": "Comment (needed for a no)",
     "portal.questions.yes": "Yes",
     "portal.questions.no": "No",
-    "portal.questions.answered": "Your answer was saved."
+    "portal.questions.answered": "Your answer was saved.",
+    "title": "Requests",
+    "client_event.opened": "Request {number} opened{named, select, yes {: {title}} other {}}",
+    "client_event.closed": "Request {number} closed{named, select, yes {: {title}} other {}}",
+    "client_event.reopened": "Request {number} opened again{named, select, yes {: {title}} other {}}"
 }

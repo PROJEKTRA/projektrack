@@ -44,7 +44,7 @@ A question mark beside a field says what the field is for, with an example.
 
 **How invoices get there** says how this customer wants invoices: **By email**, **In a portal of the customer** or **On paper**. Without a choice it is email.
 
-**History** on the page of a customer shows in one list what happened with them: quotes sent and accepted or declined, projects started and closed, approved service reports, invoices issued, sent, paid and cancelled, and reminders, the newest first. Choose a kind or a year; the address of the page keeps the choice. You see only what your rights allow. For projects closed before this version the planned end stands as the day, when it is over.
+**History** on the page of a customer shows in one list what happened with them: quotes sent and accepted or declined, projects started and closed, approved service reports, invoices issued, sent, paid and cancelled, reminders, and requests opened, closed and opened again, the newest first. Choose a kind or a year; the address of the page keeps the choice. You see only what your rights allow. A request stands there with its number and title, never with messages or notes; one that only the person who asked may see has just its number. Read the requests before you call about an invoice. They are part of the Business edition. For projects closed before this version the planned end stands as the day, when it is over.
 
 <!-- help: Rates::Rates Rates::Surcharges Rates::WorkRoles -->
 ## Rates

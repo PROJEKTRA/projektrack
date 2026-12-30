@@ -15780,7 +15780,7 @@
                 "tags": [
                     "crm"
                 ],
-                "summary": "What happened with a customer, from all modules in one list, the newest first, 50 per page (\"page\"): quotes sent and answered, projects started and closed, service reports approved, invoices issued, sent, paid and cancelled, reminders. \"kind\" takes only one of \"kinds\", \"year\" one year (YYYY). A module that is off, that the user has no right for or whose scope (such as invoices:read) the token lacks is left out. \"text\" is the id of a sentence and \"args\" its values; \"href\" leads to the page, or with \"file\" to the document.",
+                "summary": "What happened with a customer, from all modules in one list, the newest first, 50 per page (\"page\"): quotes sent and answered, projects started and closed, service reports approved, invoices issued, sent, paid and cancelled, reminders, requests opened, closed and opened again. \"kind\" takes only one of \"kinds\", \"year\" one year (YYYY). A module that is off, that the user has no right for or whose scope (such as invoices:read) the token lacks is left out. \"text\" is the id of a sentence and \"args\" its values; \"href\" leads to the page, or with \"file\" to the document.",
                 "x-scope": "crm:read",
                 "responses": {
                     "200": {
