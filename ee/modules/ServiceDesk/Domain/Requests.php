@@ -31,7 +31,7 @@ final readonly class Requests
     /** Steps of a task that show in the history of the request. */
     private const array STEPS = ['work.moved', 'work.changed', 'work.commented'];
 
-    public function __construct(private Desk $desk, private Placing $placing, private Tasks $tasks, private History $history, private MessageFiles $files, private Notices $notices, private AuditLog $audit, private ContactDirectory $contacts, private Clocks $clocks, private Steps $steps, private Limits $limits, private Handover $handover) {}
+    public function __construct(private Desk $desk, private Placing $placing, private Tasks $tasks, private History $history, private MessageFiles $files, private Notices $notices, private AuditLog $audit, private ContactDirectory $contacts, private Clocks $clocks, private Steps $steps, private Limits $limits, private Handover $handover, private RequestHooks $hooks) {}
 
     /**
      * A request a contact wrote in the portal or by mail. By mail nobody signed in: the requester is who the address
@@ -77,9 +77,9 @@ final readonly class Requests
 
     /**
      * A request staff enter for a customer after a call or a talk (S-1972). It counts from the time of the call and
-     * reads in the portal as if the contact had written it.
+     * reads in the portal as if the contact had written it. A program does the same through the API (S-1991).
      *
-     * @param  array{company_id: string, contact_id: string|null, requester_name: string|null, type: RequestType|null, subject: string, body: string, channel: string, called_at: CarbonInterface, receipt: bool, sent_key: string|null}  $given
+     * @param  array{company_id: string, contact_id: string|null, requester_name: string|null, type: RequestType|null, subject: string, body: string, channel: string, called_at: CarbonInterface, receipt: bool, sent_key: string|null, answers?: list<array{label: string, value: string, field_id: string|null, raw: mixed}>, files?: list<UploadedFile>}  $given
      *
      * @throws ValidationException
      */
@@ -88,18 +88,19 @@ final readonly class Requests
         $by = $given['contact_id'] === null ? ['contact_id' => null, 'requester_id' => null, 'requester_name' => $given['requester_name']] : $this->asker($given['company_id'], $given['contact_id']);
         $key = self::key($given['sent_key'], $actor);
         try {
-            $request = $this->sent($key) ?? DB::transaction(function () use ($given, $by, $actor, $key): ServiceRequest {
+            $request = $this->sent($key) ?? $this->files->saving($actor, function () use ($given, $by, $actor, $key): ServiceRequest {
                 $request = ServiceRequest::query()->create([
                     ...$by, 'number' => $this->desk->nextNumber(), 'company_id' => $given['company_id'], 'entered_by' => $actor->id,
-                    'request_type_id' => $given['type']?->id, 'only_requester' => $given['type']->only_requester ?? false, 'subject' => $given['subject'],
+                    'request_type_id' => $given['type']?->id, 'only_requester' => $given['type']->only_requester ?? false, 'subject' => $given['subject'], 'answers' => ($given['answers'] ?? []) === [] ? null : $given['answers'],
                     'channel' => $given['channel'], 'public_status' => 'received', 'arrived_at' => $given['called_at'], 'sent_key' => $key,
                 ]);
-                ServiceMessage::query()->create(['service_request_id' => $request->id, 'side' => 'customer', 'author_id' => $by['requester_id'], 'author_name' => $by['requester_name'], 'body' => $given['body'], 'written_at' => $given['called_at']]);
+                $message = ServiceMessage::query()->create(['service_request_id' => $request->id, 'side' => 'customer', 'author_id' => $by['requester_id'], 'author_name' => $by['requester_name'], 'body' => $given['body'], 'written_at' => $given['called_at']]);
+                $this->files->keep($message, $given['files'] ?? [], $actor);
                 $this->history->add($request, 'arrived', $actor, ['channel' => $given['channel']]);
                 $this->audit->record('servicedesk.request_arrived', $request, ['channel' => $given['channel']], $actor);
 
                 return $request;
-            }, 3);
+            });
         } catch (UniqueConstraintViolationException $e) {
             return $this->sent($key) ?? throw $e;
         }
@@ -247,6 +248,7 @@ final readonly class Requests
             }
             $message = $this->write($locked, 'staff', $actor, $body, $files, null);
             $this->history->add($locked, 'replied', $actor);
+            $this->hooks->replied($locked, $message, $actor);
             // A closed request is open again only with its task.
             if ($wait && ! in_array($locked->public_status, ['waiting', 'solved'], true)) {
                 $locked->update(['public_status' => 'waiting']);
@@ -271,6 +273,7 @@ final readonly class Requests
                 return;
             }
             $this->files->remove($locked, $actor);
+            $this->hooks->forget($locked);
             $locked->update(['body' => null, 'quoted' => null, 'held_back' => null, 'removed_at' => now(), 'removed_by' => $actor->id]);
             $request = ServiceRequest::query()->findOrFail($locked->service_request_id);
             $this->history->add($request, 'text_removed', $actor);

@@ -4,10 +4,10 @@
 |---|---|
 | Module key | `servicedesk` (the gate of the portal is in the core) |
 | Edition | Business |
-| Version of this model | 7 |
+| Version of this model | 8 |
 | Last updated | 30.12.2026 |
 | Authors | backend-engineer |
-| Independent reviewer | security-engineer (29.12.2026, ground and portal; the repairs a second time on 30.12.2026; the mails of version 4 on 30.12.2026; versions 5 to 7 are not reviewed yet) |
+| Independent reviewer | security-engineer (29.12.2026, ground and portal; the repairs a second time on 30.12.2026; the mails of version 4 on 30.12.2026; versions 5 to 8 are not reviewed yet) |
 | Status | Draft: ground, portal and mails (S-1976, S-1901, S-1977, S-1902, S-1999) are built |
 | Related ADRs and stories | ADR-0012, ADR-0002, ADR-0003, `docs/stories/next/E16-service-desk-0.32.md` |
 
@@ -142,6 +142,8 @@ Trust boundaries:
 | I-09 | Information disclosure | An answer to an unknown sender tells who is a customer, or that a person has an account. | 3 | 2 | 6 | Nobody unknown gets an answer. Staff decide, and a receipt goes only to the contact who wrote. | MailWaitTest | backend-engineer | Mitigated with version 4 |
 | I-10 | Information disclosure | Words of a customer, a password or a key stand in the log of the program. | 2 | 3 | 6 | Errors while reading name the kind of error and the number of the mail only. Mails that wait and passwords are encrypted. Keys and links that stop mails are cut from texts that are quoted, also when a mail program put the link into one of its own. | MailRequestTest, MailboxTest, MailWaitTest, MailSafetyTest | backend-engineer | Mitigated with version 7 |
 | I-11 | Information disclosure | The server name of a mailbox leads into the inner network. | 2 | 3 | 6 | The rules of the mailboxes for invoices: the address is resolved, checked, and connected to as checked; TLS on port 993 only. | MailboxTest | backend-engineer | Mitigated |
+| I-14 | Information disclosure | A webhook tells another system of an internal note, of a private request, or more than its administrator expects (S-1991). | 2 | 3 | 6 | One place says what webhooks tell of requests (`RequestHooks`): four events, asked for each request whether it is private. What rules start on is not sent. Only the public answer carries text, its name says so where it is chosen, and only administrators add webhooks. When the text is removed, the kept calls with it go; what the other system has stays there. | ReachTest | backend-engineer | Mitigated with version 6 |
+| E-04 | Elevation of privilege | A token opens or reads requests its owner could not (S-1991). | 2 | 3 | 6 | The same checks as on the pages, and the scope beside them. The key against repeats belongs to the person, so nobody finds the request of somebody else with it. | ReachTest, ApiTest | backend-engineer | Mitigated with version 6 |
 | I-12 | Information disclosure | The first page of the portal shows a question of a rule to the wrong contact (S-2000). | 2 | 3 | 6 | The portal hands over only the open ties of the visitor and the address of the account; the module answers only with questions that went to exactly these contacts of these customers and to this address, and everything else is 404. Answering is closed to who looks as a contact. | `ee/modules/AutomationPro/tests/CustomerApprovalTest.php` "shows the question in the portal, and an answer there closes the link", "shows and takes a question only from the account whose address was asked" | backend-engineer | Mitigated |
 | I-13 | Information disclosure | A draft by AI takes words to a provider that the customer never read, or that belong to another request (S-2004). | 2 | 3 | 6 | Off until an administrator allows it. Only the subject and the messages of this one request go; notes, removed texts, quoted mails, answers of the form, hours, prices and targets do not. Needs the right to reply, `ai.use` and that the person sees the request. The agent can read what was sent. | `ee/modules/ServiceDesk/tests/DraftTest.php` | Mitigated |
 | D-01 | Denial of service | A contact floods the company with requests or files. | 2 | 2 | 4 | Limits by the minute, 10 files for each message, 100 MB a day for each account, 10 requests and 60 messages an hour, which the company sets, and one share of the storage for all customers. Who tries numbers of requests is slowed down and stands in the audit log. | PortalTest, FloodTest | backend-engineer | Mitigated with version 7 |
@@ -189,3 +191,4 @@ Trust boundaries:
 | 5 | 30.12.2026 | Repairs of the review of S-2000: a question belongs to the address that was asked (I-12), a private request is asked about only with the account that sent it | Open |
 | 6 | 30.12.2026 | Drafts of replies by AI (I-13; T-04 in the AI model) | Open |
 | 7 | 30.12.2026 | Repairs of the review of the mails: questions 3, 6 and 10, S-02, I-08, I-10, D-01, D-03, D-05, D-06, SD-9, SD-11, SD-12 | Open |
+| 8 | 30.12.2026 | Requests from programs and webhooks of requests (I-14, E-04) | Open |

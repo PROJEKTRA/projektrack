@@ -324,6 +324,16 @@ Ein Text, der nicht in einer Nachricht stehen darf, zum Beispiel ein Passwort, w
 
 **Wenn die Lizenz endet**, können Mitarbeitende und Kunden weiter alle Anfragen lesen. Neues lässt sich nicht senden: **Antworten** und **Neue Anfrage** fehlen, und Kunden lesen, dass sie sich direkt an Sie wenden sollen, mit der Hilfe-Adresse aus **Marke**. An Kunden geht keine Mail. Mails bleiben im Postfach und werden zu Anfragen mit der Zeit ihres Eintreffens, sobald wieder eine Lizenz da ist. Ziele, die inzwischen abliefen, stehen als verpasst da; über alte bekommt niemand Mitteilungen. **Wenn Sie das Modul ausschalten**, sagt das Programm zuerst, wie viele offene Anfragen und Konten des Portals es betrifft. Kunden kommen dann nicht hinein; Vorgänge und ihre Zeit bleiben. Nach dem Einschalten ist alles wie zuvor.
 
+### Anfragen aus Programmen, und Nachrichten an andere Systeme
+
+**Wofür es da ist:** Ihre Überwachung bemerkt eine Störung vor dem Kunden. Sie meldet sie selbst, und die Anfrage geht denselben Weg wie jede andere: in das Projekt des Kunden, mit ihrer Zielzeit für die Antwort. Umgekehrt kann ein anderes System sofort erfahren, dass sich eine Anfrage geändert hat.
+
+- **Ein Programm meldet eine Störung:** Erstellen Sie in Ihrem Konto ein API-Token mit dem Zugriff **Anfragen von Kunden beantworten und den Service-Desk einrichten**. Das Programm sendet Kunde, Art, Betreff und Text. An der Anfrage steht, dass sie **durch ein Programm (API)** kam, und kein Kontakt bekommt eine E-Mail, außer das Programm nennt einen und verlangt eine Bestätigung. Kontakte, die alle Anfragen des Kunden sehen, lesen sie im Portal. Fragt die Art etwas ab, muss auch das Programm antworten. Sendet das Programm dieselbe Meldung noch einmal mit demselben Schlüssel, bleibt es bei einer Anfrage. Das Token darf, was seine Person darf, nicht mehr.
+- **Ein anderes System erfährt davon:** Fügen Sie einen Webhook hinzu (siehe "Anmeldung, Apps und Webhooks") mit den Ereignissen **Anfrage eines Kunden: angelegt**, **öffentliche Antwort**, **gelöst** oder **Zielzeit verfehlt**. Die öffentliche Antwort enthält ihren Text, denn der Kunde hat ihn schon. Wählen Sie nur eine Adresse, der Sie ihn anvertrauen. Entfernen Sie den Text später, geht er auch aus den Aufrufen, die das Programm aufbewahrt, aber nicht aus dem anderen System.
+- **Bleibt im Haus:** interne Notizen und Anfragen, die nur der Anfragende sehen darf. Kein Webhook berichtet von ihnen, nicht einmal ihre Nummer.
+
+**Was ist der Unterschied?** Die **öffentliche Antwort** geht an den Kunden; eine **interne Notiz** ist ein Kommentar des Vorgangs für Ihr Team. Programme nutzen dafür je eine eigene Adresse, damit nichts durch eine falsche Einstellung hinausgeht. So geht es: `docs/api/developer-guide.md`.
+
 <!-- help: ServiceDesk::Mailboxes -->
 ## Anfragen per E-Mail
 
@@ -408,7 +418,7 @@ Der Assistent kann von sich aus nichts tun. Was eine Person bestätigt, durchlä
 
 1. **Anmeldung mit anderen Konten**: Geben Sie Adresse, Client-ID und Geheimnis Ihres OpenID-Connect-Anbieters ein und tragen Sie dort die hier gezeigte Adresse ein. Niemand bekommt so ein Konto: Sie laden weiterhin ein, und jede Person verbindet ihr Konto einmal unter **Einstellungen** > **Verbundene Konten**.
 2. **Apps (OAuth 2.0)**: Registrieren Sie ein Programm, das Personen um Zugriff bittet. Es arbeitet mit den Rechten der Person, in dem Rahmen, den Sie hier erlauben, und tut nie, was ein frisches Passwort verlangt, etwa Rechnungen ausstellen.
-3. **Webhooks**: eine https-Adresse, die aufgerufen wird, wenn etwas geschieht. Der Aufruf sagt, was womit geschah, nie den Inhalt. Prüfen Sie den Header `X-Signature` mit dem Geheimnis. Die Adresse wird verschlüsselt gespeichert, nur ihr Host wird wieder angezeigt. Antworten Sie mit höchstens 1 MB; bei einer längeren Antwort gilt der Aufruf als nicht zugestellt.
+3. **Webhooks**: eine https-Adresse, die aufgerufen wird, wenn etwas geschieht. Der Aufruf sagt, was womit geschah, nicht den Inhalt; nur die öffentliche Antwort auf eine Anfrage enthält ihren Text. Prüfen Sie den Header `X-Signature` mit dem Geheimnis. Die Adresse wird verschlüsselt gespeichert, nur ihr Host wird wieder angezeigt. Antworten Sie mit höchstens 1 MB; bei einer längeren Antwort gilt der Aufruf als nicht zugestellt.
 4. **Chat**: die Adresse des eingehenden Webhooks eines Raums Ihres Chat-Werkzeugs. Dann können Regeln den Schritt **In den Chat senden** nutzen. Die Adresse wird verschlüsselt gespeichert, nur ihr Host wird wieder angezeigt; **Testnachricht senden** zeigt, ob sie ankommt. Ohne Adresse wird nichts gesendet. Den Schritt können nur Personen nutzen, die Einstellungen verwalten dürfen, und in zehn Minuten gehen höchstens 30 Nachrichten hinaus; weitere werden zurückgehalten. Es funktionieren nur öffentliche https-Adressen, und der Text geht als einfacher Text: Auszeichnungen, Links und Erwähnungen werden unschädlich gemacht.
 
 Geheimnisse werden einmal angezeigt. Die REST-API beschreibt `docs/api/openapi.json`.

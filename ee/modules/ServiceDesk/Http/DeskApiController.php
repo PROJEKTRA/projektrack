@@ -23,6 +23,7 @@ use Modules\ServiceDesk\Domain\ReplyDraft;
 use Modules\ServiceDesk\Domain\RequestFilter;
 use Modules\ServiceDesk\Domain\RequestReader;
 use Modules\ServiceDesk\Domain\Requests;
+use Modules\ServiceDesk\Domain\RequestTypes;
 use Modules\ServiceDesk\Domain\ServiceClock;
 use Modules\ServiceDesk\Domain\ServiceQueue;
 use Modules\ServiceDesk\Domain\ServiceRequest;
@@ -109,6 +110,12 @@ class DeskApiController extends Controller
         return response()->json(['done' => true]);
     }
 
+    #[ApiOperation(summary: 'The kinds of requests in use, with the questions each of them asks. Without any kind there is one entry whose "id" is null.', scope: 'servicedesk:read', permission: 'servicedesk.view_queues', response: ['type' => 'object', 'required' => ['data'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::NONE, 'name' => self::TEXT, 'description' => self::TEXT, 'icon' => self::TEXT, 'questions' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'kind' => ['type' => 'string', 'enum' => RequestTypes::KINDS], 'label' => self::TEXT, 'required' => ['type' => 'boolean'], 'options' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => self::TEXT, 'label' => self::TEXT]]]]]]]]]]], tag: 'servicedesk')]
+    public function kinds(RequestTypes $types): JsonResponse
+    {
+        return response()->json(['data' => $types->offered()]);
+    }
+
     #[ApiOperation(summary: 'Take a request that nobody has: you become the assignee of its task. When somebody has it already, the answer is 422 and says who.', scope: 'servicedesk:write', permission: 'servicedesk.agent', response: self::DONE, tag: 'servicedesk')]
     public function take(Request $request, string $item, RequestReader $reader, Tasks $tasks): JsonResponse
     {
@@ -131,10 +138,10 @@ class DeskApiController extends Controller
         return response()->json(['taken' => $handover->settle($this->currentUser($request), $request->boolean('take'))]);
     }
 
-    #[ApiOperation(summary: 'Enter a request for a customer after a call. It counts from "called_at", local time of the person as 2027-02-15T09:10, never in the future; without it, from now. "contact_id" is a contact of the customer; without one, "requester_name" says who called. "receipt" tells the contact by mail that it has arrived. The same "key" sent twice is one request.', scope: 'servicedesk:write', permission: 'servicedesk.agent', response: ['type' => 'object', 'required' => ['id', 'number'], 'properties' => ['id' => self::TEXT, 'number' => self::TEXT]], status: 201, request: ['type' => 'object', 'required' => ['company_id', 'subject', 'body', 'channel'], 'properties' => ['company_id' => self::TEXT, 'contact_id' => self::NONE, 'requester_name' => self::NONE, 'request_type_id' => self::NONE, 'subject' => self::TEXT, 'body' => self::TEXT, 'channel' => ['type' => 'string', 'enum' => ServiceRequest::CHANNELS], 'called_at' => self::NONE, 'receipt' => ['type' => 'boolean'], 'key' => self::NONE]], tag: 'servicedesk')]
-    public function store(Request $request, Requests $requests, CompanyDirectory $companies, TenantContext $tenant): JsonResponse
+    #[ApiOperation(summary: 'Enter a request for a customer. Without "channel" it came by a program (api), without a name when "contact_id" and "requester_name" are missing, and "answers" holds what the kind asks for, by the id of the question (GET kinds): text, for a choice the id of the option, for several a list; files as multipart/form-data in "answer_files". A missing one is a 422 on answers.<id>. After a call "channel" says how you heard of it. It counts from "called_at", local time of the person as 2027-02-15T09:10, never in the future; without it, from now. "contact_id" is a contact of the customer; after a call without one, "requester_name" says who called. "receipt" tells the contact by mail that it has arrived. The same "key" sent again by the same person is one request: the answer names the first one.', scope: 'servicedesk:write', permission: 'servicedesk.agent', response: ['type' => 'object', 'required' => ['id', 'number'], 'properties' => ['id' => self::TEXT, 'number' => self::TEXT]], status: 201, request: ['type' => 'object', 'required' => ['company_id', 'subject', 'body'], 'properties' => ['company_id' => self::TEXT, 'contact_id' => self::NONE, 'requester_name' => self::NONE, 'request_type_id' => self::NONE, 'subject' => self::TEXT, 'body' => self::TEXT, 'channel' => ['type' => 'string', 'enum' => [ServiceRequest::API, ...ServiceRequest::ENTERED]], 'answers' => ['type' => 'object', 'additionalProperties' => ['type' => ['string', 'number', 'array'], 'items' => self::TEXT]], 'called_at' => self::NONE, 'receipt' => ['type' => 'boolean'], 'key' => self::NONE]], tag: 'servicedesk')]
+    public function store(Request $request, Requests $requests, CompanyDirectory $companies, TenantContext $tenant, RequestTypes $types): JsonResponse
     {
-        $made = DeskController::entered($request, $requests, $companies, $tenant, $this->currentUser($request));
+        $made = DeskController::entered($request, $requests, $companies, $tenant, $this->currentUser($request), $types);
 
         return response()->json(['id' => $made->id, 'number' => $made->label()], 201);
     }
@@ -169,7 +176,7 @@ class DeskApiController extends Controller
         return response()->json(DeskController::drafted($request, $item, $reader, $draft, $this->currentUser($request)));
     }
 
-    #[ApiOperation(summary: 'Answer the customer. It cannot be changed or taken back. "seen" is the id of the last message you read: when somebody wrote meanwhile the answer is refused. "wait" shows "Waiting for you" to the customer; on a solved request it does nothing. With files as multipart/form-data.', scope: 'servicedesk:write', permission: 'servicedesk.reply_public', response: ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => self::TEXT]], status: 201, request: ['type' => 'object', 'required' => ['body'], 'properties' => ['body' => self::TEXT, 'wait' => ['type' => 'boolean'], 'seen' => self::NONE, 'files' => ['type' => 'array', 'items' => ['type' => 'string', 'contentMediaType' => 'application/octet-stream']]]], tag: 'servicedesk')]
+    #[ApiOperation(summary: 'Answer the customer: public, never for a note. A note inside is a comment on the task (POST tasks/{issue}/comments). It cannot be changed or taken back. "seen" is the id of the last message you read: when somebody wrote meanwhile the answer is refused. "wait" shows "Waiting for you" to the customer; on a solved request it does nothing. With files as multipart/form-data.', scope: 'servicedesk:write', permission: 'servicedesk.reply_public', response: ['type' => 'object', 'required' => ['id'], 'properties' => ['id' => self::TEXT]], status: 201, request: ['type' => 'object', 'required' => ['body'], 'properties' => ['body' => self::TEXT, 'wait' => ['type' => 'boolean'], 'seen' => self::NONE, 'files' => ['type' => 'array', 'items' => ['type' => 'string', 'contentMediaType' => 'application/octet-stream']]]], tag: 'servicedesk')]
     public function reply(Request $request, string $item, RequestReader $reader, Requests $requests): JsonResponse
     {
         return response()->json(['id' => DeskController::answered($request, $item, $reader, $requests, $this->currentUser($request))->id], 201);

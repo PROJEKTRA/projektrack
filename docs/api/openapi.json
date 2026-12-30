@@ -86139,6 +86139,130 @@
                 }
             }
         },
+        "/api/v1/service-desk/kinds": {
+            "get": {
+                "operationId": "api.v1.service_desk.kinds",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "The kinds of requests in use, with the questions each of them asks. Without any kind there is one entry whose \"id\" is null.",
+                "x-scope": "servicedesk:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "data"
+                                    ],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "description": {
+                                                        "type": "string"
+                                                    },
+                                                    "icon": {
+                                                        "type": "string"
+                                                    },
+                                                    "questions": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "string"
+                                                                },
+                                                                "kind": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "text",
+                                                                        "long",
+                                                                        "number",
+                                                                        "date",
+                                                                        "choice",
+                                                                        "choices",
+                                                                        "file"
+                                                                    ]
+                                                                },
+                                                                "label": {
+                                                                    "type": "string"
+                                                                },
+                                                                "required": {
+                                                                    "type": "boolean"
+                                                                },
+                                                                "options": {
+                                                                    "type": "array",
+                                                                    "items": {
+                                                                        "type": "object",
+                                                                        "properties": {
+                                                                            "id": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "label": {
+                                                                                "type": "string"
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.view_queues"
+            }
+        },
         "/api/v1/service-desk/mailboxes": {
             "get": {
                 "operationId": "api.v1.service_desk.mailboxes",
@@ -87445,6 +87569,7 @@
                                                                 "enum": [
                                                                     "portal",
                                                                     "mail",
+                                                                    "api",
                                                                     "phone",
                                                                     "on_site",
                                                                     "other"
@@ -87637,6 +87762,7 @@
                                                 "enum": [
                                                     "portal",
                                                     "mail",
+                                                    "api",
                                                     "phone",
                                                     "on_site",
                                                     "other"
@@ -87809,6 +87935,7 @@
                                                 "enum": [
                                                     "portal",
                                                     "mail",
+                                                    "api",
                                                     "phone",
                                                     "on_site",
                                                     "other"
@@ -87993,6 +88120,7 @@
                                                         "enum": [
                                                             "portal",
                                                             "mail",
+                                                            "api",
                                                             "phone",
                                                             "on_site",
                                                             "other"
@@ -88148,7 +88276,7 @@
                 "tags": [
                     "servicedesk"
                 ],
-                "summary": "Enter a request for a customer after a call. It counts from \"called_at\", local time of the person as 2027-02-15T09:10, never in the future; without it, from now. \"contact_id\" is a contact of the customer; without one, \"requester_name\" says who called. \"receipt\" tells the contact by mail that it has arrived. The same \"key\" sent twice is one request.",
+                "summary": "Enter a request for a customer. Without \"channel\" it came by a program (api), without a name when \"contact_id\" and \"requester_name\" are missing, and \"answers\" holds what the kind asks for, by the id of the question (GET kinds): text, for a choice the id of the option, for several a list; files as multipart/form-data in \"answer_files\". A missing one is a 422 on answers.<id>. After a call \"channel\" says how you heard of it. It counts from \"called_at\", local time of the person as 2027-02-15T09:10, never in the future; without it, from now. \"contact_id\" is a contact of the customer; after a call without one, \"requester_name\" says who called. \"receipt\" tells the contact by mail that it has arrived. The same \"key\" sent again by the same person is one request: the answer names the first one.",
                 "x-scope": "servicedesk:write",
                 "responses": {
                     "201": {
@@ -88224,8 +88352,7 @@
                                 "required": [
                                     "company_id",
                                     "subject",
-                                    "body",
-                                    "channel"
+                                    "body"
                                 ],
                                 "properties": {
                                     "company_id": {
@@ -88258,12 +88385,24 @@
                                     "channel": {
                                         "type": "string",
                                         "enum": [
-                                            "portal",
-                                            "mail",
+                                            "api",
                                             "phone",
                                             "on_site",
                                             "other"
                                         ]
+                                    },
+                                    "answers": {
+                                        "type": "object",
+                                        "additionalProperties": {
+                                            "type": [
+                                                "string",
+                                                "number",
+                                                "array"
+                                            ],
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        }
                                     },
                                     "called_at": {
                                         "type": [
@@ -88399,6 +88538,7 @@
                                             "enum": [
                                                 "portal",
                                                 "mail",
+                                                "api",
                                                 "phone",
                                                 "on_site",
                                                 "other"
@@ -89457,7 +89597,7 @@
                 "tags": [
                     "servicedesk"
                 ],
-                "summary": "Answer the customer. It cannot be changed or taken back. \"seen\" is the id of the last message you read: when somebody wrote meanwhile the answer is refused. \"wait\" shows \"Waiting for you\" to the customer; on a solved request it does nothing. With files as multipart/form-data.",
+                "summary": "Answer the customer: public, never for a note. A note inside is a comment on the task (POST tasks/{issue}/comments). It cannot be changed or taken back. \"seen\" is the id of the last message you read: when somebody wrote meanwhile the answer is refused. \"wait\" shows \"Waiting for you\" to the customer; on a solved request it does nothing. With files as multipart/form-data.",
                 "x-scope": "servicedesk:write",
                 "responses": {
                     "201": {

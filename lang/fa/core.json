@@ -657,7 +657,7 @@
     "integrations.webhooks.signature": "هر فراخوانی امضا می‌شود: سرآیند X-Signature شامل t (زمان) و v1 است، یعنی HMAC-SHA256 زمان، یک نقطه و بدنه که با کلید محرمانه ساخته شده است.",
     "integrations.webhooks.events": "رویدادها",
     "integrations.webhooks.url": "نشانی",
-    "integrations.webhooks.description": "هنگام وقوع یک رویداد، نشانی شما را فراخوانی می‌کند. فراخوانی می‌گوید برای کدام مورد چه اتفاقی افتاده است، ولی هرگز محتوای آن را نمی‌گوید.",
+    "integrations.webhooks.description": "هنگام وقوع یک رویداد، نشانی شما را فراخوانی می‌کند. فراخوانی می‌گوید برای کدام مورد چه اتفاقی افتاده است، ولی محتوای آن را نمی‌گوید، مگر آنکه نام رویداد چنین بگوید.",
     "integrations.webhooks.title": "وب‌هوک‌ها",
     "integrations.apps.confidential": "برنامه روی سرور اجرا می‌شود و می‌تواند کلید محرمانه را حفظ کند",
     "integrations.apps.scopes": "آنچه برنامه می‌تواند درخواست کند",

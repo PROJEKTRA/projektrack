@@ -48,6 +48,7 @@ use Modules\ServiceDesk\Domain\RequestFilter;
 use Modules\ServiceDesk\Domain\RequestReader;
 use Modules\ServiceDesk\Domain\Requests;
 use Modules\ServiceDesk\Domain\RequestType;
+use Modules\ServiceDesk\Domain\RequestTypes;
 use Modules\ServiceDesk\Domain\ServiceMessage;
 use Modules\ServiceDesk\Domain\ServiceQueue;
 use Modules\ServiceDesk\Domain\ServiceRequest;
@@ -323,20 +324,29 @@ class DeskController extends Controller
         return $user->timezone ?? $tenant->current()->timezone;
     }
 
-    /** "called_at" is the local time of who enters it; without it the call is now. */
-    public static function entered(Request $request, Requests $requests, CompanyDirectory $companies, TenantContext $tenant, User $user): ServiceRequest
+    /**
+     * "called_at" is the local time of who enters it; without it the call is now. A program needs no name, and answers
+     * the questions of the kind as a customer does (S-1991).
+     */
+    public static function entered(Request $request, Requests $requests, CompanyDirectory $companies, TenantContext $tenant, User $user, ?RequestTypes $types = null): ServiceRequest
     {
+        $channel = $types === null ? $request->input('channel') : $request->input('channel') ?? ServiceRequest::API;
+        $program = $channel === ServiceRequest::API && $types !== null;
         $kinds = RequestType::query()->where('active', true)->get();
         $request->validate([
-            'company_id' => ['required', 'string', Rule::in(array_column($companies->choices(), 'id'))], 'contact_id' => ['nullable', 'string', 'max:26'], 'requester_name' => ['nullable', 'required_without:contact_id', 'string', 'max:150'],
+            'company_id' => ['required', 'string', Rule::in(array_column($companies->choices(), 'id'))], 'contact_id' => ['nullable', 'string', 'max:26'], 'requester_name' => ['nullable', ...($program ? [] : ['required_without:contact_id']), 'string', 'max:150'],
             'request_type_id' => ['nullable', 'string', Rule::in($kinds->pluck('id')->all())], 'subject' => ['required', 'string', 'max:200'], 'body' => ['required', 'string', 'max:10000'],
-            'channel' => ['required', Rule::in(ServiceRequest::ENTERED)], 'called_at' => ['nullable', 'string', 'date_format:Y-m-d\TH:i'], 'receipt' => ['sometimes', 'boolean'], 'key' => ['nullable', 'string', 'max:64'],
+            'channel' => $program ? ['nullable'] : ['required', Rule::in(ServiceRequest::ENTERED)], 'called_at' => ['nullable', 'string', 'date_format:Y-m-d\TH:i'], 'receipt' => ['sometimes', 'boolean'], 'key' => ['nullable', 'string', 'max:64'],
+            'answers' => ['sometimes', 'array'], 'answer_files' => ['sometimes', 'array'], 'answer_files.*' => ['list'], 'answer_files.*.*' => ['file'],
         ]);
+        $type = $kinds->firstWhere('id', $request->string('request_type_id')->toString());
+        [$answers, $files] = $types === null || $type === null || (! $program && ! $request->hasAny(['answers', 'answer_files'])) ? [[], []]
+            : $types->answers($type, $request->array('answers'), is_array($request->file('answer_files')) ? $request->file('answer_files') : []);
 
         return $requests->enter([
-            'company_id' => $request->string('company_id')->toString(), 'contact_id' => $request->string('contact_id')->toString() ?: null, 'requester_name' => $request->string('requester_name')->trim()->toString() ?: null,
-            'type' => $kinds->firstWhere('id', $request->string('request_type_id')->toString()), 'subject' => $request->string('subject')->trim()->toString(), 'body' => $request->string('body')->trim()->toString(),
-            'channel' => $request->string('channel')->toString(), 'called_at' => self::calledAt($request->string('called_at')->toString(), self::zone($user, $tenant)), 'receipt' => $request->boolean('receipt'), 'sent_key' => $request->string('key')->toString() ?: null,
+            'company_id' => $request->string('company_id')->toString(), 'contact_id' => $request->string('contact_id')->toString() ?: null, 'requester_name' => $request->string('requester_name')->trim()->toString() ?: ($program ? (string) __('servicedesk:by_program', [], $tenant->current()->default_locale) : null),
+            'type' => $type, 'subject' => $request->string('subject')->trim()->toString(), 'body' => $request->string('body')->trim()->toString(),
+            'channel' => $program ? ServiceRequest::API : $request->string('channel')->toString(), 'answers' => $answers, 'files' => $files, 'called_at' => self::calledAt($request->string('called_at')->toString(), self::zone($user, $tenant)), 'receipt' => $request->boolean('receipt'), 'sent_key' => $request->string('key')->toString() ?: null,
         ], $user);
     }
 
