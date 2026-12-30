@@ -35,6 +35,13 @@ interface Figures
     public function releases(array $releaseIds): array;
 
     /**
+     * What of the work of a release was finished since then, wherever it was at that time.
+     *
+     * @return array<string, Figure> by project
+     */
+    public function finished(string $releaseId, CarbonImmutable $since): array;
+
+    /**
      * A release day by day, rebuilt backwards from the history of the tasks: who was in it at the end of each day, with
      * the estimate and the state of that moment. A day ends as in the time zone of $until. At most 400 days.
      *

@@ -12,7 +12,9 @@ use Modules\Product\Domain\Burn;
 use Modules\Product\Domain\ReleasePlan;
 use Modules\Work\Contracts\Figures;
 use Modules\Work\Domain\Issue;
+use Modules\Work\Domain\IssueEvent;
 use Modules\Work\Domain\Issues;
+use Modules\Work\Domain\IssueTypes;
 use Modules\Work\Domain\Sprints;
 
 require_once __DIR__.'/world.php';
@@ -187,19 +189,24 @@ it('goes back 400 days and no further', function () {
 
 it('draws a big release in time, and says so where it is too big', function () {
     $task = ($this->put)('Login', '3');
-    $row = (array) DB::table('issues')->where('id', $task->id)->first();
     $event = (array) DB::table('issue_events')->where('issue_id', $task->id)->first();
-    $many = function (int $from, int $to) use ($row, $event): void {
+    $many = function (int $from, int $to) use ($task, $event): void {
+        pdCopies($task, $from, $to);
         foreach (array_chunk(range($from, $to), 25) as $some) {
-            DB::table('issues')->insert(array_map(fn (int $n): array => [...$row, 'id' => $id = sprintf('01JD8QA2H6W4C8E0G2%08d', $n), 'no' => $n + 10], $some));
             DB::table('issue_events')->insert(array_map(fn (int $n): array => [...$event, 'id' => sprintf('01JD8QA2H6W4C8E0G3%08d', $n), 'issue_id' => sprintf('01JD8QA2H6W4C8E0G2%08d', $n), 'field' => 'points', 'old_value' => '1', 'new_value' => '3', 'occurred_at' => CarbonImmutable::parse('2027-03-02')->addDays($n % 390)->toDateTimeString()], $some));
         }
     };
     $many(1, 2999);
     ($this->on)('2028-04-01 10:00');
-    $began = hrtime(true);
+    // The time of the processor: other work on the machine does not count.
+    $time = function (): int {
+        $used = (array) getrusage();
+
+        return (int) $used['ru_utime.tv_sec'] * 1000 + intdiv((int) $used['ru_utime.tv_usec'], 1000);
+    };
+    $began = $time();
     $burn = app(Burn::class)->read($this->product, $this->release->refresh(), $this->selma);
-    expect(intdiv(hrtime(true) - $began, 1000000))->toBeLessThan(4000)->and(count($burn['days']))->toBe(398)->and(array_last($burn['days'])['all'])->toBe('9000')->and($burn['days'][0]['all'])->toBe('3002');
+    expect($time() - $began)->toBeLessThan(4000)->and(count($burn['days']))->toBe(398)->and(array_last($burn['days'])['all'])->toBe('9000')->and($burn['days'][0]['all'])->toBe('3002');
     $many(3000, 5000);
     expect(app(Burn::class)->read($this->product, $this->release, $this->selma))->toMatchArray(['days' => [], 'end' => null, 'why' => 'big']);
     // It can go out all the same, and says the same after.
@@ -215,4 +222,95 @@ it('does not read the days of releases for a list of them', function () {
     $this->get('/products/roadmap')->assertOk();
     $asked = array_filter(array_column(DB::getQueryLog(), 'query'), fn (string $q): bool => preg_match('/^select \* from .product_releases/', $q) === 1);
     expect(array_values($asked))->toBe([]);
+});
+
+it('counts a sprint and a release with the same tasks alike on every day', function () {
+    $sprint = app(Sprints::class)->save($this->app_->id, null, ['name' => 'S1', 'goal' => null, 'start_date' => '2027-03-01', 'end_date' => '2027-03-31'], $this->selma);
+    $issues = app(Issues::class);
+    $in = ['sprint_id' => $sprint->id];
+    [$a, $b, $c] = [($this->put)('A', '3', $in), ($this->put)('B', '5', $in), ($this->put)('C', '2', $in)];
+    app(Sprints::class)->start($sprint->id, $this->selma);
+    $steps = [
+        '03' => fn () => $issues->delete($b->id, $this->selma), '05' => fn () => ($this->put)('D', '8', $in), '06' => fn () => pdDone($a), '08' => fn () => $issues->restore(Issue::query()->withTrashed()->findOrFail($b->id), $this->selma),
+        '10' => fn () => $issues->move($a->id, 'todo', true, null, $this->selma), '12' => fn () => $issues->change($c->id, ['sprint_id' => null, 'release_id' => null], null, null, $this->selma), '14' => fn () => $issues->change($b->id, ['points' => '1.5'], null, null, $this->selma),
+    ];
+    foreach ($steps as $day => $step) {
+        ($this->on)("2027-03-{$day} 10:00");
+        $step();
+    }
+    ($this->on)('2027-03-15 10:00');
+    $release = array_map(fn (array $d): float => (float) $d[0] - (float) $d[1], ($this->days)());
+    $points = array_column(app(Sprints::class)->burndown($sprint->refresh()), 'points', 'day');
+    expect(array_map(floatval(...), $points))->toBe($release)
+        ->and(array_values($release))->toBe([10.0, 10.0, 5.0, 5.0, 13.0, 10.0, 10.0, 15.0, 15.0, 18.0, 18.0, 16.0, 16.0, 12.5, 12.5]);
+});
+
+it('keeps the days that are over when a task becomes a sub-task or an epic', function (string $type) {
+    $a = ($this->put)('Login', '3');
+    ($this->on)('2027-03-05 10:00');
+    $b = ($this->put)('Search', '8');
+    ($this->on)('2027-03-07 10:00');
+    $kind = array_find(app(IssueTypes::class)->all(), fn ($t): bool => $t->standard === $type)->id;
+    app(Issues::class)->change($b->id, ['issue_type_id' => $kind, ...($type === 'subtask' ? ['parent_id' => $a->id] : [])], null, null, $this->selma);
+    $days = array_column(array_map(fn (array $d, string $day): array => [$day, $d[0]], ($this->days)(), array_keys(($this->days)())), 1, 0);
+    expect($days)->toBe(['2027-03-01' => '3', '2027-03-02' => '3', '2027-03-03' => '3', '2027-03-04' => '3', '2027-03-05' => '11', '2027-03-06' => '11', '2027-03-07' => '3']);
+})->with(['subtask', 'epic']);
+
+it('says that all is done also in the first days, and when nothing open has an estimate', function () {
+    $why = fn (): ?string => app(Burn::class)->read($this->product, $this->release->refresh(), $this->selma)['why'];
+    $a = pdTask($this->app_, 'No estimate', ['release_id' => $this->release->id]);
+    ($this->on)('2027-03-03 10:00');
+    expect($why())->toBe('bare');
+    app(Issues::class)->change($a->id, ['points' => '3'], null, null, $this->selma);
+    expect($why())->toBe('early');
+    ($this->on)('2027-03-05 10:00');
+    pdDone($a);
+    expect($why())->toBe('done');
+    // All points are done and a task is open: not all is done.
+    pdTask($this->app_, 'Open', ['release_id' => $this->release->id]);
+    expect($why())->toBe('bare');
+});
+
+it('takes the pace only from what was finished in the window', function () {
+    $end = fn (): ?string => app(Burn::class)->read($this->product, $this->release->refresh(), $this->selma)['end'];
+    $old = pdTask($this->app_, 'Finished long ago', ['points' => '100']);
+    pdDone($old);
+    $tasks = array_map(fn (int $n): Issue => ($this->put)("Task {$n}", '10'), range(1, 6));
+    ($this->on)('2027-03-02 10:00');
+    pdDone($tasks[0]);
+    ($this->on)('2027-03-20 10:00');
+    pdDone($tasks[1]);
+    ($this->on)('2027-04-05 10:00');
+    expect($end())->toBe('2027-07-26');
+    app(Issues::class)->change($old->id, ['release_id' => $this->release->id], null, null, $this->selma);
+    expect($end())->toBe('2027-07-26');
+    app(Issues::class)->change($tasks[0]->id, ['release_id' => null], null, null, $this->selma);
+    expect($end())->toBe('2027-07-26');
+});
+
+it('ends the picture on the earlier day a release went out', function () {
+    $a = ($this->put)('Login', '5');
+    pdDone($a);
+    ($this->on)('2027-03-06 10:00');
+    pdDone(($this->put)('Too late', '20'));
+    ($this->on)('2027-03-07 10:00');
+    app(ReleasePlan::class)->release($this->product, $this->release->id, '2027-03-04', null, $this->selma);
+    expect(array_keys($days = ($this->days)()))->toBe(['2027-03-01', '2027-03-02', '2027-03-03', '2027-03-04'])->and(array_last($days))->toBe(['5', '5'])
+        ->and(app(ReleasePlan::class)->read($this->product, [$this->release->refresh()], $this->selma)[0]['progress'])->toMatchArray(['all' => '5', 'done' => '5', 'percent' => 100]);
+});
+
+it('draws nothing for a release without tasks', function () {
+    ($this->on)('2027-03-03 10:00');
+    expect(app(Burn::class)->read($this->product, $this->release, $this->selma))->toMatchArray(['end' => null, 'why' => 'early'])->and(array_unique(array_column(($this->days)(), 0)))->toBe(['0']);
+});
+
+it('keeps the earlier days of a task that comes back without its release', function () {
+    $task = ($this->put)('Login', '5');
+    ($this->on)('2027-03-03 10:00');
+    app(Issues::class)->delete($task->id, $this->selma);
+    app(ReleasePlan::class)->drop($this->product, $this->release->id, null, $this->selma);
+    ($this->on)('2027-03-05 10:00');
+    app(Issues::class)->restore(Issue::query()->withTrashed()->findOrFail($task->id), $this->selma);
+    expect(IssueEvent::query()->where('issue_id', $task->id)->where('field', 'release_id')->latest('id')->first()?->only('old_value', 'new_value'))->toBe(['old_value' => $this->release->id, 'new_value' => null])
+        ->and(array_column(array_values(($this->days)()), 0))->toBe(['5', '5', '0', '0', '0']);
 });

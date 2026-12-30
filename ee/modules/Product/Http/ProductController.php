@@ -63,9 +63,9 @@ class ProductController extends Screen
         return $this->show('Product::Product', ['product' => self::rows([$model], $access, $user)[0]], [
             'may' => ['manage' => $access->may($user, 'product.manage'), 'share' => $access->mayShare($user)],
             // Where the product stands; each list has its own page and its own endpoint.
-            'goals' => fn (): array => array_slice(array_values(array_filter($goals->rows($model, $user), fn (array $g): bool => $g['state'] === 'open')), 0, 5),
-            'initiatives' => fn (): array => array_slice(array_values(array_filter($initiatives->rows($model, $user), fn (array $i): bool => $i['horizon'] === 'now' && ! in_array($i['state'], ['done', 'dropped'], true))), 0, 5),
-            'releases' => fn (): array => array_slice(array_values(array_filter($plan->rows($model, $user), fn (array $r): bool => in_array($r['state'], ['planned', 'in_progress'], true))), 0, 3),
+            'goals' => fn (): array => $goals->rows($model, $user, 5),
+            'initiatives' => fn (): array => $initiatives->rows($model, $user, 5),
+            'releases' => fn (): array => $plan->rows($model, $user, 3),
             ...self::choices($access, $user),
         ]);
     }

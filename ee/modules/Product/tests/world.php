@@ -138,3 +138,12 @@ function pdRelease(string $version = '1.4', array $more = []): Release
 {
     return app(ReleasePlan::class)->save(test()->product, null, ['name' => 'Order App', 'version' => $version, 'description' => null, 'state' => 'planned', 'starts_on' => '2027-03-01', 'planned_on' => '2027-04-30', ...$more], test()->selma);
 }
+
+/** Many tasks like this one, written at once; the values may depend on the number. */
+function pdCopies(Issue $task, int $from, int $to, ?callable $more = null): void
+{
+    $row = (array) DB::table('issues')->where('id', $task->id)->first();
+    foreach (array_chunk(range($from, $to), 25) as $some) {
+        DB::table('issues')->insert(array_map(fn (int $n): array => [...$row, 'id' => sprintf('01JD8QA2H6W4C8E0G2%08d', $n), 'no' => $n + 100, ...($more === null ? [] : $more($n))], $some));
+    }
+}

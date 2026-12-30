@@ -17,6 +17,7 @@ use Modules\Work\Contracts\Figures;
  * measure of the product and an end is estimated from the pace of the last four weeks.
  *
  * @phpstan-import-type Kept from Progress
+ * @phpstan-import-type Weighed from Progress
  *
  * @phpstan-type Day array{day: string, all: string, done: string}
  * @phpstan-type Shown array{unit: string, days: list<Day>, end: string|null, why: string|null}
@@ -49,7 +50,7 @@ final class Burn
         return $days === null ? null : array_map(fn (array $by): array => $this->progress->keep($product, $by), $days);
     }
 
-    /** @return Shown "why" says why there is no estimated end: early, still, done or out; or big, where there are no days either */
+    /** @return Shown "why" says why there is no estimated end: early, still, done, bare or out; or big, where there are no days either */
     public function read(Product $product, Release $release, User $user): array
     {
         $out = $release->closed_at !== null && $release->result !== null;
@@ -63,30 +64,37 @@ final class Burn
         foreach ($sums as $day => $s) {
             $days[] = ['day' => $day, 'all' => Progress::text($unit, $s['all']), 'done' => Progress::text($unit, $s['done'])];
         }
-        [$end, $why] = $out ? [null, 'out'] : self::end($sums);
+        [$end, $why] = $out ? [null, 'out'] : $this->end($product, $release, $sums, $user);
 
         return ['unit' => $unit, 'days' => $days, 'end' => $end, 'why' => $why];
     }
 
     /**
-     * @param  array<string, array{all: int, done: int}>  $sums
+     * @param  array<string, Weighed>  $sums
      * @return array{string|null, string|null}
      */
-    private static function end(array $sums): array
+    private function end(Product $product, Release $release, array $sums, User $user): array
     {
         $days = array_keys($sums);
         $sums = array_values($sums);
         $last = count($sums) - 1;
+        $now = $sums[$last];
+        if ($now['count'] > 0 && $now['count'] === $now['done_count']) {
+            return [null, 'done'];
+        }
+        $left = $now['all'] - $now['done'];
+        // What is still open has no estimate.
+        if ($now['count'] > 0 && $left <= 0) {
+            return [null, 'bare'];
+        }
         $first = array_find_key($sums, fn (array $s): bool => $s['done'] > 0);
         if ($first === null || $last - $first < self::LEAST) {
             return [null, 'early'];
         }
-        $left = $sums[$last]['all'] - $sums[$last]['done'];
-        if ($left <= 0) {
-            return [null, 'done'];
-        }
+        // Only what was finished in these days: a task that comes in finished is no pace, and one that leaves is none lost.
         $window = min(self::WINDOW, $last);
-        $pace = $sums[$last]['done'] - $sums[$last - $window]['done'];
+        $since = CarbonImmutable::parse($days[$last - $window], $this->context->current()->timezone)->addDay()->startOfDay();
+        $pace = $this->progress->sums($this->progress->keep($product, $this->figures->finished($release->id, $since)), $user)['done'];
         // Whole days, rounded up; no float.
         $more = $pace <= 0 ? self::FAR + 1 : intdiv($left * $window + $pace - 1, $pace);
 

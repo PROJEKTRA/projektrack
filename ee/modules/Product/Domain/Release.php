@@ -51,7 +51,8 @@ class Release extends Model
     /** Name and version, once where the name has the version in it. */
     public function label(): string
     {
-        return $this->version === null || str_contains($this->name, $this->version) ? $this->name : "{$this->name} {$this->version}";
+        // As a word of its own: "Release 11.4" does not say version 1.4.
+        return $this->version === null || preg_match('/(?<![\p{L}\p{N}])(?<![\p{L}\p{N}][.])'.preg_quote($this->version, '/').'(?![.]?[\p{L}\p{N}])/u', $this->name) === 1 ? $this->name : "{$this->name} {$this->version}";
     }
 
     public function open(): bool

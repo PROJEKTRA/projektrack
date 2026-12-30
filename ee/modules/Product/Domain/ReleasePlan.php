@@ -37,13 +37,10 @@ final class ReleasePlan
     /** @param Values $values */
     public function save(Product $product, ?Release $release, array $values, User $actor): Release
     {
-        if ($release !== null && ! $release->open()) {
-            throw ValidationException::withMessages(['release' => __('product:errors.release_closed')]);
-        }
-
         return DB::transaction(function () use ($product, $release, $values, $actor): Release {
             $made = $release === null;
-            $release ??= new Release(['product_id' => $product->id]);
+            // Asked again with the row held: it may have gone out while somebody wrote.
+            $release = $release === null ? new Release(['product_id' => $product->id]) : $this->locked($product, $release->id);
             $release->fill($values);
             $this->history->save('release', $release, self::NOTED, $actor);
             $this->audit->record($made ? 'product.release_created' : 'product.release_changed', $release, ['name' => $release->label(), 'product' => $product->key], $actor);
@@ -56,8 +53,8 @@ final class ReleasePlan
     public function drop(Product $product, string $id, ?string $to, User $actor): void
     {
         DB::transaction(function () use ($product, $id, $to, $actor): void {
-            $release = $this->locked($product, $id);
-            $this->moveOpen($product, $release, $to, $actor);
+            $release = $this->locked($product, $id, $to);
+            $this->tasks->moveOpen($release->id, $to, $actor);
             $release->state = 'dropped';
             $this->history->save('release', $release, ['state'], $actor);
             $this->audit->record('product.release_dropped', $release, ['name' => $release->label(), 'product' => $product->key], $actor);
@@ -73,15 +70,18 @@ final class ReleasePlan
         // Rebuilt before anything is locked: that can take a moment. The last day is counted again below.
         $days = $this->burn->days($product, $this->find($product, $id));
         DB::transaction(function () use ($product, $id, $day, $to, $actor, $days): void {
-            $release = $this->locked($product, $id);
+            $release = $this->locked($product, $id, $to);
             if ($day > Access::today()) {
                 throw ValidationException::withMessages(['released_on' => __('product:errors.released_future')]);
             }
             $result = $this->progress->keep($product, $this->figures->releases([$release->id])[$release->id] ?? []);
             if ($days !== null) {
                 $days[Access::today()] = $result;
+                // Entered later: the picture ends on the day it went out.
+                $days = array_filter($days, fn (string $d): bool => $d <= $day, ARRAY_FILTER_USE_KEY) ?: [$day => $result];
+                $result = $days[array_key_last($days)];
             }
-            $moved = $this->moveOpen($product, $release, $to, $actor);
+            $moved = $this->tasks->moveOpen($release->id, $to, $actor);
             $release->fill(['state' => 'released', 'released_on' => $day, 'closed_at' => now(), 'result' => $result, 'days' => $days, 'moved' => ['to' => $to, 'ids' => $moved]]);
             $this->history->save('release', $release, ['state', 'released_on'], $actor);
             $this->audit->record('product.released', $release, ['name' => $release->label(), 'product' => $product->key, 'day' => $day], $actor);
@@ -131,24 +131,19 @@ final class ReleasePlan
         }, 3);
     }
 
-    private function locked(Product $product, string $id): Release
+    /** An open release and, held in one order so that two people never wait for each other, the one its tasks go to. */
+    private function locked(Product $product, string $id, ?string $to = null): Release
     {
-        $release = Release::query()->where('product_id', $product->id)->lockForUpdate()->findOrFail($id);
+        $found = Release::query()->where('product_id', $product->id)->whereIn('id', array_filter([$id, $to]))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+        $release = $found->get($id) ?? abort(404);
         if (! $release->open()) {
             throw ValidationException::withMessages(['release' => __('product:errors.release_closed')]);
         }
-
-        return $release;
-    }
-
-    /** @return list<string> */
-    private function moveOpen(Product $product, Release $release, ?string $to, User $actor): array
-    {
-        if ($to !== null && ($to === $release->id || Release::query()->where('product_id', $product->id)->whereIn('state', Release::OPEN)->whereKey($to)->doesntExist())) {
+        if ($to !== null && ($to === $id || $found->get($to)?->open() !== true)) {
             throw ValidationException::withMessages(['to' => __('product:errors.release_to')]);
         }
 
-        return $this->tasks->moveOpen($release->id, $to, $actor);
+        return $release;
     }
 
     /**
@@ -159,10 +154,10 @@ final class ReleasePlan
      */
     public function put(Release $release, array $add, array $remove, User $actor): void
     {
-        if (! $release->open()) {
-            throw ValidationException::withMessages(['tasks' => __('product:errors.release_closed')]);
-        }
         DB::transaction(function () use ($release, $add, $remove, $actor): void {
+            if (! Release::query()->lockForUpdate()->findOrFail($release->id)->open()) {
+                throw ValidationException::withMessages(['tasks' => __('product:errors.release_closed')]);
+            }
             $this->tasks->release($add, $release->id, $actor);
             // Who was moved to another release meanwhile stays there.
             $in = array_column(array_filter($this->tasks->rows($remove, $actor), fn (array $t): bool => $t['release_id'] === $release->id), 'id');
@@ -177,13 +172,18 @@ final class ReleasePlan
             ->sortBy(fn (Release $r): string => ($r->planned_on?->toDateString() ?? '9999').$r->id)->map(fn (Release $r): array => ['id' => $r->id, 'name' => $r->label()])->all());
     }
 
-    /** @return list<Row> those that are still to come first, by their day; then the last ones that went out */
-    public function rows(Product $product, User $user): array
+    /**
+     * @param  int|null  $next  only so many that are still to come
+     * @return list<Row> those that are still to come first, by their day; then the last ones that went out
+     */
+    public function rows(Product $product, User $user, ?int $next = null): array
     {
-        return $this->read($product, array_values(Release::query()->where('product_id', $product->id)->get(Release::LISTED)->sortBy(fn (Release $r): string => match (true) {
+        $found = array_values(Release::query()->where('product_id', $product->id)->get(Release::LISTED)->sortBy(fn (Release $r): string => match (true) {
             $r->open() => '1'.($r->planned_on?->toDateString() ?? '9999').$r->id,
             default => '2'.(99999999 - (int) ($r->released_on?->format('Ymd') ?? '0')).$r->id,
-        })->all()), $user);
+        })->all());
+
+        return $this->read($product, $next === null ? $found : array_slice(array_values(array_filter($found, fn (Release $r): bool => $r->open())), 0, $next), $user);
     }
 
     /**
@@ -192,8 +192,8 @@ final class ReleasePlan
      */
     public function read(Product $product, array $releases, User $user): array
     {
-        $figures = $this->figures->releases(array_map(fn (Release $r): string => $r->id, $releases));
-
+        // One that is out shows how it stood that day and is not counted again.
+        $figures = $this->figures->releases(array_values(array_map(fn (Release $r): string => $r->id, array_filter($releases, fn (Release $r): bool => $r->result === null))));
         $today = Access::today();
 
         return array_map(fn (Release $r): array => [

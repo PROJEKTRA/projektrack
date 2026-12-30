@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Modules\TenantModules;
 use App\Settings\Settings;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Sanctum\Sanctum;
 use Modules\Product\Domain\Release;
@@ -201,4 +202,26 @@ it('tells who may not see products nothing about a release or its product', func
     expect($say($release->id))->toBe($answer);
     Sanctum::actingAs($this->selma, ['work:read', 'work:write', 'product:read']);
     expect($say($release->id))->toContain('Order App');
+});
+
+it('does not open a release again that went out while somebody wrote', function () {
+    $release = pdRelease();
+    app(ReleasePlan::class)->release($this->product, $release->id, now()->toDateString(), null, $this->selma);
+    // The form was open since before.
+    expect(fn () => app(ReleasePlan::class)->save($this->product, $release, ['name' => 'Order App', 'version' => '1.4', 'description' => null, 'state' => 'in_progress', 'starts_on' => null, 'planned_on' => null], $this->selma))->toThrow(ValidationException::class)
+        ->and(fn () => app(ReleasePlan::class)->put($release, [pdTask($this->app_, 'Late')->id], [], $this->selma))->toThrow(ValidationException::class)
+        ->and($release->fresh()?->state)->toBe('released');
+});
+
+it('sends no open task to a release that is out', function () {
+    [$from, $to] = [pdRelease('1.4'), pdRelease('1.5')];
+    pdTask($this->app_, 'Open', ['release_id' => $from->id]);
+    app(ReleasePlan::class)->release($this->product, $to->id, now()->toDateString(), null, $this->selma);
+    expect(fn () => app(ReleasePlan::class)->release($this->product, $from->id, now()->toDateString(), $to->id, $this->selma))->toThrow(ValidationException::class)->and($from->fresh()?->state)->toBe('planned');
+});
+
+it('lists 500 tasks and says how many there are', function () {
+    $release = pdRelease();
+    pdCopies(pdTask($this->app_, 'Task', ['release_id' => $release->id]), 1, 509);
+    $this->actingAs($this->selma)->get("/products/{$this->product->id}/releases/{$release->id}")->assertInertia(fn (AssertableInertia $p) => $p->has('tasks', 500)->where('total', 510)->where('release.progress.count', 510));
 });

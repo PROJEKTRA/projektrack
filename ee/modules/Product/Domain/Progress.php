@@ -72,7 +72,7 @@ final class Progress
 
         return [
             'unit' => $kept['unit'], 'all' => self::text($kept['unit'], $sum['all']), 'done' => self::text($kept['unit'], $sum['done']),
-            // Rounded down: 100 only when nothing is left.
+            // Rounded down: 100 only when nothing that has an estimate is left; "missing" says how many have none.
             'percent' => $sum['all'] === 0 ? null : intdiv($sum['done'] * 100, $sum['all']),
             'count' => $sum['count'], 'done_count' => $sum['done_count'], 'missing' => $sum['count'] - $sum['with'], 'first' => $sum['first'], 'last' => $sum['last'],
             'beyond' => $seen !== null && array_diff(array_keys($by), $seen) !== [],

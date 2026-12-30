@@ -54,6 +54,11 @@ final class TasksOfProducts implements ProductTasks
         return $under;
     }
 
+    public function parent(string $id): ?string
+    {
+        return Issue::query()->find($id)?->parent_id;
+    }
+
     public function search(array $projectIds, string $text, User $user, int $most = 20): array
     {
         $query = $this->types->ofLevels($this->access->visible(Issue::query(), $user)->whereIn('project_id', $projectIds), 0, 1);
@@ -120,8 +125,11 @@ final class TasksOfProducts implements ProductTasks
     private static function ranked(Builder $query): array
     {
         $rows = [];
-        foreach ($query->orderBy('rank')->orderBy('id')->get(['id', 'project_id', 'rank']) as $issue) {
-            $rows[$issue->id] = ['project_id' => $issue->project_id, 'rank' => $issue->rank];
+        foreach ($query->orderBy('rank')->orderBy('id')->toBase()->get(['id', 'project_id', 'rank']) as $row) {
+            $line = (array) $row;
+            if (is_string($line['id']) && is_string($line['project_id']) && is_string($line['rank'])) {
+                $rows[$line['id']] = ['project_id' => $line['project_id'], 'rank' => $line['rank']];
+            }
         }
 
         return $rows;
@@ -129,7 +137,10 @@ final class TasksOfProducts implements ProductTasks
 
     public function inRelease(string $releaseId, User $user): array
     {
-        return array_values($this->read($this->access->visible(self::effective($this->types->ofLevels(Issue::query(), 0, 1), $releaseId), $user)->orderBy('project_id')->orderBy('rank')->limit(self::MOST)));
+        $found = $this->access->visible(self::effective($this->types->ofLevels(Issue::query(), 0, 1), $releaseId), $user);
+        $total = (clone $found)->count();
+
+        return ['rows' => array_values($this->read($found->orderBy('project_id')->orderBy('rank')->orderBy('id')->limit(self::MOST))), 'total' => $total];
     }
 
     public function types(string $projectId): array

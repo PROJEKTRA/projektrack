@@ -76,7 +76,8 @@ final class Goals
             if ($goal->state === $state) {
                 return;
             }
-            $goal->fill(['state' => $state, 'outcome' => $state === 'open' ? null : $outcome, 'result' => $state === 'open' ? null : $this->count($product, [$goal])[$goal->id]]);
+            // Corrected later, it keeps the progress of the day it was closed.
+            $goal->fill(['state' => $state, 'outcome' => $state === 'open' ? null : $outcome, 'result' => $state === 'open' ? null : $goal->result ?? $this->count($product, [$goal])[$goal->id]]);
             $this->history->save('goal', $goal, ['state', 'outcome'], $actor);
             $this->audit->record('product.goal_changed', $goal, ['title' => $goal->title, 'state' => $state, 'product' => $product->key], $actor);
         }, 3);
@@ -94,8 +95,11 @@ final class Goals
         });
     }
 
-    /** @return list<Row> open ones first, by their end; those below another one follow it */
-    public function rows(Product $product, User $user): array
+    /**
+     * @param  int|null  $open  only so many that are open
+     * @return list<Row> open ones first, by their end; those below another one follow it
+     */
+    public function rows(Product $product, User $user, ?int $open = null): array
     {
         $all = Goal::query()->where('product_id', $product->id)->get()->sortBy(fn (Goal $g): string => ($g->state === 'open' ? '1' : '2').($g->ends_on?->toDateString() ?? '9999').$g->id)->values()->all();
         $goals = [];
@@ -105,7 +109,7 @@ final class Goals
             }
         }
 
-        return $this->read($product, $goals, $user);
+        return $this->read($product, $open === null ? $goals : array_slice(array_values(array_filter($goals, fn (Goal $g): bool => $g->state === 'open')), 0, $open), $user);
     }
 
     /**
@@ -117,7 +121,7 @@ final class Goals
         $counted = $this->count($product, array_values(array_filter($goals, fn (Goal $g): bool => $g->result === null)));
         $people = $this->access->names(array_map(fn (Goal $g): ?string => $g->responsible_id, $goals));
         $initiatives = $outside = [];
-        foreach (Initiative::query()->whereIn('goal_id', array_map(fn (Goal $g): string => $g->id, $goals))->orderBy('starts_on')->orderBy('id')->get() as $i) {
+        foreach (Initiative::query()->whereIn('goal_id', array_map(fn (Goal $g): string => $g->id, $goals))->orderByRaw('case when starts_on is null then 1 else 0 end')->orderBy('starts_on')->orderBy('id')->get() as $i) {
             $initiatives[(string) $i->goal_id][] = ['id' => $i->id, 'title' => $i->title, 'state' => $i->state];
             $outside[(string) $i->goal_id] = ($outside[(string) $i->goal_id] ?? false) || $i->outside;
         }
@@ -138,7 +142,8 @@ final class Goals
     {
         $ids = array_map(fn (Goal $g): string => $g->id, $goals);
         $above = [];
-        foreach (Goal::query()->whereIn('parent_id', $ids)->get(['id', 'parent_id']) as $below) {
+        // A goal that was dropped counts nowhere but at itself, as dropped work.
+        foreach (Goal::query()->whereIn('parent_id', $ids)->where('state', '!=', 'dropped')->get(['id', 'parent_id']) as $below) {
             $above[$below->id] = (string) $below->parent_id;
         }
         $sets = array_fill_keys($ids, []);

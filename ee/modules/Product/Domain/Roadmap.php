@@ -50,7 +50,7 @@ final class Roadmap
         $releases = [];
         // A release has no goal and nobody responsible: with such a filter it says nothing.
         if (! isset($filters['goal']) && ! isset($filters['person'])) {
-            $marks = Release::query()->select(Release::LISTED)->whereIn('product_id', array_keys($products))->whereIn('state', array_map(fn (string $s): string => $s === 'done' ? 'released' : $s, $states))->orderBy('planned_on')->orderBy('id')->get()->groupBy('product_id');
+            $marks = Release::query()->select(Release::LISTED)->whereIn('product_id', array_keys($products))->whereIn('state', array_map(fn (string $s): string => $s === 'done' ? 'released' : $s, $states))->orderByRaw('case when planned_on is null then 1 else 0 end')->orderBy('planned_on')->orderBy('id')->get()->groupBy('product_id');
             foreach ($marks as $id => $some) {
                 $releases = [...$releases, ...$this->releases->read($products[$id], array_values($some->all()), $user)];
             }
