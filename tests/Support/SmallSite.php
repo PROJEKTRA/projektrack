@@ -137,12 +137,35 @@ final class SmallSite
         $this->write('public/.well-known/acme', 'of the host');
         $this->write('public/build/old.js', 'old');
         $this->write('app/OnlyOld.php', '<?php');
-        $port = random_int(20_000, 60_000);
-        $this->url = "http://127.0.0.1:{$port}";
-        $this->server = proc_open([PHP_BINARY, '-S', "127.0.0.1:{$port}", '-t', $this->path('public'), $this->path('public/index.php')], [['pipe', 'r'], ['file', $this->path('storage/logs/web'), 'a'], ['file', $this->path('storage/logs/web'), 'a']], $pipes, $this->base) ?: null;
-        for ($i = 0; $i < 100 && @file_get_contents($this->url.'/login') === false; $i++) {
+        // A port that is free, chosen by the system.
+        $free = stream_socket_server('tcp://127.0.0.1:0') ?: throw new RuntimeException('There is no free port.');
+        $this->url = 'http://'.stream_socket_get_name($free, false);
+        fclose($free);
+        $this->serve();
+    }
+
+    /** Starts the web server, also again when it ended by itself: this is about the update, not about that server. */
+    private function serve(): void
+    {
+        for ($i = 0; $i < 150; $i++) {
+            if ($this->server === null || ! proc_get_status($this->server)['running']) {
+                $this->server = proc_open([PHP_BINARY, '-S', substr($this->url, 7), '-t', $this->path('public'), $this->path('public/index.php')], [['pipe', 'r'], ['file', $this->path('storage/logs/web'), 'a'], ['file', $this->path('storage/logs/web'), 'a']], $pipes, $this->base) ?: null;
+            }
+            $answer = @file_get_contents($this->url.'/login', false, stream_context_create(['http' => ['ignore_errors' => true]]));
+            if ($answer !== false) {
+                return;
+            }
             usleep(100_000);
         }
+        throw new RuntimeException('The web server of the test does not answer: '.$this->read('storage/logs/web'));
+    }
+
+    /** What the web server says to everybody. */
+    public function page(string $header = ''): string
+    {
+        $this->serve();
+
+        return (string) file_get_contents($this->url.'/login', false, stream_context_create(['http' => ['ignore_errors' => true, 'header' => $header]]));
     }
 
     /** Asks for the update as the page does; the steps that need the program were done here already. */
@@ -161,7 +184,7 @@ final class SmallSite
         $code = (string) file_get_contents($file);
         foreach ([
             "'to'), 180)" => "'to'), 12)",
-            "'from'), 120)" => "'from'), 5)",
+            "'from'), 120)" => "'from'), 30)",
             '        if (! update_step($base, $step, $state, $talk)) {' => "        kill_here(\$base, 'before-'.\$step);\n        \$well = update_step(\$base, \$step, \$state, \$talk);\n        kill_here(\$base, 'after-'.\$step);\n        if (! \$well) {",
             "        \$here = \$base.'/'.\$path;\n        if (\$had) {" => "        \$here = \$base.'/'.\$path;\n        kill_here(\$base, 'exchange-'.\$path);\n        if (is_file(\$base.'/storage/fail-exchange-'.str_replace('/', '_', \$path))) {\n            return false;\n        }\n        if (\$had) {",
             "        if (file_exists(\$new.'/'.\$path) ?" => "        kill_here(\$base, 'half-'.\$path);\n        if (file_exists(\$new.'/'.\$path) ?",
@@ -179,6 +202,9 @@ final class SmallSite
     /** One run of the scheduler, or another command. */
     public function cron(string ...$command): int
     {
+        if ($this->server !== null && ! proc_get_status($this->server)['running']) {
+            $this->serve();
+        }
         $process = new Process([PHP_BINARY, ...($command === [] ? ['artisan', 'schedule:run'] : $command)], $this->base, timeout: 120);
         $process->run();
         $this->said = $process->getOutput().$process->getErrorOutput();

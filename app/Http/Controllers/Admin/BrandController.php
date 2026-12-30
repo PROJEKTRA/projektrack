@@ -10,12 +10,16 @@ namespace App\Http\Controllers\Admin;
 use App\Branding\Brand;
 use App\Files\FileStore;
 use App\Http\Controllers\Controller;
+use App\Licensing\EditionGate;
 use App\Models\StoredFile;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Fluent;
+use Illuminate\Validation\ConditionalRules;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -26,7 +30,12 @@ use Inertia\Response;
  */
 class BrandController extends Controller
 {
-    public function edit(Brand $brand): Response
+    /** Own addresses (S-1884). */
+    private const array LINKS = ['help_address' => [], 'legal_notice_url' => self::LINK, 'privacy_url' => self::LINK, 'terms_url' => self::LINK];
+
+    private const array LINK = ['nullable', 'string', 'max:500', 'url:https'];
+
+    public function edit(Brand $brand, EditionGate $gate): Response
     {
         $profile = $brand->profile();
 
@@ -36,7 +45,13 @@ class BrandController extends Controller
                 'primary_color' => $profile?->primary_color,
                 'email_sender_name' => $profile?->email_sender_name,
                 'logo_light' => $profile !== null && $profile->logo_light,
+                'help_address' => $profile?->help_address,
+                'legal_notice_url' => $profile?->legal_notice_url,
+                'privacy_url' => $profile?->privacy_url,
+                'terms_url' => $profile?->terms_url,
             ],
+            // The switch for the line of the maker, only with the license for it (S-1884).
+            'showPoweredBy' => $gate->whiteLabel() ? $brand->current()['poweredBy'] : null,
             'instanceName' => config()->string('brand.name'),
             'logoUrl' => $brand->logoUrl(),
             'faviconUrl' => $brand->faviconUrl(),
@@ -45,7 +60,7 @@ class BrandController extends Controller
 
     public function update(Request $request, Brand $brand, FileStore $files): RedirectResponse
     {
-        /** @var array{product_name?: string|null, primary_color?: string|null, email_sender_name?: string|null} $valid */
+        /** @var array{product_name?: string|null, primary_color?: string|null, email_sender_name?: string|null, help_address?: string|null, legal_notice_url?: string|null, privacy_url?: string|null, terms_url?: string|null} $valid */
         $valid = $request->validate([
             ...self::rules(),
             'logo' => ['nullable', 'file'],
@@ -55,12 +70,14 @@ class BrandController extends Controller
         ]);
 
         $user = $this->currentUser($request);
-        /** @var array{product_name?: string|null, primary_color?: string|null, email_sender_name?: string|null, logo_file_id?: string|null, favicon_file_id?: string|null, logo_light?: bool} $values */
+        /** @var array{product_name?: string|null, primary_color?: string|null, email_sender_name?: string|null, logo_file_id?: string|null, favicon_file_id?: string|null, logo_light?: bool, help_address?: string|null, legal_notice_url?: string|null, privacy_url?: string|null, terms_url?: string|null, show_powered_by?: bool} $values */
         $values = [
             'product_name' => is_string($valid['product_name'] ?? null) ? trim($valid['product_name']) : null,
             'primary_color' => isset($valid['primary_color']) ? strtolower($valid['primary_color']) : null,
             'email_sender_name' => is_string($valid['email_sender_name'] ?? null) ? trim($valid['email_sender_name']) : null,
+            ...array_intersect_key($valid, self::LINKS),
             ...($request->has('logo_light') ? ['logo_light' => $request->boolean('logo_light')] : []),
+            ...($request->has('show_powered_by') ? ['show_powered_by' => $request->boolean('show_powered_by')] : []),
         ];
 
         $pictures = [];
@@ -77,7 +94,7 @@ class BrandController extends Controller
     }
 
     /**
-     * @param  array{product_name?: string|null, primary_color?: string|null, email_sender_name?: string|null, logo_file_id?: string|null, favicon_file_id?: string|null, logo_light?: bool}  $values  what is left out stays
+     * @param  array{product_name?: string|null, primary_color?: string|null, email_sender_name?: string|null, logo_file_id?: string|null, favicon_file_id?: string|null, logo_light?: bool, help_address?: string|null, legal_notice_url?: string|null, privacy_url?: string|null, terms_url?: string|null, show_powered_by?: bool}  $values  what is left out stays
      * @param  array{logo?: UploadedFile|null, favicon?: UploadedFile|null}  $pictures  null takes one away
      * @param  string|null  $field  where a refused picture is told, by default at its own name
      */
@@ -115,7 +132,7 @@ class BrandController extends Controller
         }
     }
 
-    /** @return array<string, list<string>> */
+    /** @return array<string, list<string|ConditionalRules>> */
     public static function rules(): array
     {
         return [
@@ -124,6 +141,9 @@ class BrandController extends Controller
             'primary_color' => ['nullable', 'string', 'regex:/^#[0-9a-fA-F]{6}\z/'],
             'email_sender_name' => ['nullable', 'string', 'max:80', 'not_regex:/[<>{}\[\]()*_`\\\\#|~!"@]|\p{C}/u'],
             'logo_light' => ['sometimes', 'boolean'],
+            ...self::LINKS,
+            'help_address' => ['nullable', 'string', 'max:500', Rule::when(fn (Fluent $input): bool => str_contains($input->string('help_address')->value(), '://'), ['url:https'], ['email'])],
+            'show_powered_by' => ['sometimes', 'boolean'],
         ];
     }
 }

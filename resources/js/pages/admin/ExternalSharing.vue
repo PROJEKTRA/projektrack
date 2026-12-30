@@ -40,7 +40,7 @@ defineOptions({
     }),
 });
 
-const KINDS = ['quote', 'report_signoff'];
+const KINDS = ['quote', 'report_signoff', 'product_roadmap'];
 
 function kind(type: string): string {
     return KINDS.includes(type)

@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Sanctum\Sanctum;
 use Modules\Product\Domain\ReleasePlan;
+use Modules\Work\Domain\Issue;
 use Modules\Work\Domain\Issues;
 
 require_once __DIR__.'/world.php';
@@ -86,4 +87,18 @@ it('lets a person read the estimate who may not change the task', function () {
     $this->getJson("/api/v1/tasks/{$task->id}")->assertOk()->assertJsonPath('size', 'L');
     $this->patchJson("/api/v1/tasks/{$task->id}", ['size' => 'S'])->assertForbidden();
     expect(app(Issues::class)->change($task->id, ['size' => 'M'], null, null, $this->selma)->size)->toBe('M');
+});
+
+it('rounds the percent down', function (string $done, string $open, ?int $percent) {
+    $progress = pdMeasured('points', []);
+    $row = fn (string $points): Issue => pdTask($this->app_, "Work of {$points}", ['points' => $points, 'release_id' => $this->release->id]);
+    pdDone($row($done));
+    $row($open);
+    expect(app(ReleasePlan::class)->read($this->product, [$this->release], $this->selma)[0]['progress']['percent'])->toBe($percent);
+})->with([['0.5', '99.5', 0], ['99.9', '0.1', 99], ['100', '0', 100]]);
+
+it('says 100 percent with the number of open tasks without an estimate beside it', function () {
+    pdMeasured('points', [[]]);
+    pdDone(pdTask($this->app_, 'Done', ['points' => '100', 'release_id' => $this->release->id]));
+    expect(app(ReleasePlan::class)->read($this->product, [$this->release], $this->selma)[0]['progress'])->toMatchArray(['percent' => 100, 'missing' => 1, 'count' => 2, 'done_count' => 1]);
 });

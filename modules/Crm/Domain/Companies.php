@@ -15,6 +15,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Crm\Contracts\ClientArchived;
+use Modules\Crm\Contracts\ContactsChanged;
 
 /**
  * Saves a customer with everything that belongs to it, together or not at all
@@ -97,6 +98,7 @@ final class Companies
         }
         if (isset($data['contacts'])) {
             $this->saveContacts($company, $data['contacts']);
+            event(new ContactsChanged($company->id));
             $parts[] = 'contacts';
         }
         if (isset($data['sites'])) {

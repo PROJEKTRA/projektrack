@@ -35,11 +35,26 @@ interface Figures
     public function releases(array $releaseIds): array;
 
     /**
+     * What of the work of a release was finished since then, wherever it was at that time.
+     *
+     * @return array<string, Figure> by project
+     */
+    public function finished(string $releaseId, CarbonImmutable $since): array;
+
+    /**
      * A release day by day, rebuilt backwards from the history of the tasks: who was in it at the end of each day, with
      * the estimate and the state of that moment. A day ends as in the time zone of $until. At most 400 days.
      *
      * @param  string  $from  first day (Y-m-d)
-     * @return array<string, array<string, Figure>> day => project => figure, the oldest first
+     * @return array<string, array<string, Figure>>|null day => project => figure, the oldest first; null when so much was in it that it is not rebuilt
      */
-    public function days(string $releaseId, CarbonImmutable $until, string $from): array;
+    public function days(string $releaseId, CarbonImmutable $until, string $from): ?array;
+
+    /**
+     * What the last three closed sprints of each project reached, as it was kept when they were closed.
+     *
+     * @param  list<string>  $projectIds
+     * @return array<string, list<array{days: int, tenths: int, count: int}>> project => length in days and what was done; a project without a closed sprint is missing
+     */
+    public function sprints(array $projectIds): array;
 }

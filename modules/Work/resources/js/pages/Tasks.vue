@@ -495,6 +495,7 @@ const named = (list: Named[]) =>
         <div class="flex flex-wrap items-start justify-between gap-4">
             <Heading
                 :title="$t('work:title')"
+                about="task"
                 :description="$t('work:description')"
             />
             <div class="flex flex-wrap gap-2 print:hidden">
@@ -903,9 +904,20 @@ const named = (list: Named[]) =>
         <EmptyState
             v-else-if="issues.length === 0"
             :title="$t('work:empty')"
-            :description="$t('work:empty_hint')"
+            :description="
+                Object.keys(props.filters).length
+                    ? $t('work:empty_hint')
+                    : $t('core:what.task.is')
+            "
             :icon="ListTodo"
-        />
+        >
+            <Button
+                v-if="canCreate && !Object.keys(props.filters).length"
+                data-test="new-task-empty"
+                @click="creating = true"
+                >{{ $t('work:new') }}</Button
+            >
+        </EmptyState>
         <TaskBoard
             v-else-if="props.view === 'board'"
             :rows="issues"

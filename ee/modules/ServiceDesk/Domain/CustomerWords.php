@@ -8,10 +8,14 @@
 namespace Modules\ServiceDesk\Domain;
 
 use App\Authorization\UserType;
+use App\Models\StoredFile;
 use App\Models\User;
 use App\Privacy\Mentions;
 use App\Privacy\OneAddress;
+use App\Privacy\PeopleData;
+use Illuminate\Database\Eloquent\Builder;
 use Modules\Crm\Contracts\CompanyDirectory;
+use Modules\Crm\Contracts\ContactDirectory;
 use Modules\Work\Contracts\Tasks;
 
 /**
@@ -20,7 +24,7 @@ use Modules\Work\Contracts\Tasks;
  */
 final readonly class CustomerWords
 {
-    public function __construct(private CompanyDirectory $companies, private MessageFiles $files, private Tasks $tasks, private Robot $robot, private History $history, private PortalAccounts $accounts) {}
+    public function __construct(private CompanyDirectory $companies, private MessageFiles $files, private Tasks $tasks, private Robot $robot, private History $history, private PortalAccounts $accounts, private ContactDirectory $contacts, private IncomingMails $mails) {}
 
     /**
      * Everything the person asked, wrote, sent and chose.
@@ -56,7 +60,7 @@ final readonly class CustomerWords
     }
 
     /**
-     * Mails to an address, and those it does not want.
+     * Mails to an address and those it does not want, and what came from it by mail without an account (S-1901).
      *
      * @return array<string, list<array<string, mixed>>>
      */
@@ -69,6 +73,27 @@ final readonly class CustomerWords
         return [
             'mails' => array_values($mails->map(fn (ServiceMail $m): array => ['request' => $labels[$m->service_request_id] ?? null, 'kind' => $m->kind, 'at' => $m->created_at?->toIso8601ZuluString(), 'status' => $m->status])->all()),
             'unwanted_mails' => array_values($stops->map(fn (MailStop $s): array => ['kind' => $s->kind ?: null, 'request' => $labels[$s->service_request_id] ?? null])->all()),
+            ...$this->byMail(mb_strtolower($email)),
+        ];
+    }
+
+    /**
+     * Named apart from what an account wrote, so that neither hides the other in the file.
+     *
+     * @return array<string, list<array<string, mixed>>>
+     */
+    private function byMail(string $email): array
+    {
+        $requests = OneAddress::rows(ServiceRequest::query()->whereNull('requester_id'), 'requester_email', $email);
+        $messages = OneAddress::rows(ServiceMessage::query()->whereNull('author_id')->with('files'), 'author_email', $email);
+        $labels = ServiceRequest::query()->whereIn('id', $messages->pluck('service_request_id')->unique()->values())->get()->mapWithKeys(fn (ServiceRequest $r): array => [$r->id => $r->label()])->all();
+        $files = fn (ServiceMessage|InboundMail $of): array => array_values($of->files->map(fn (StoredFile $f): array => ['name' => $f->original_name, 'bytes' => $f->size_bytes])->all());
+
+        return [
+            'requests_by_mail' => array_values($requests->map(fn (ServiceRequest $r): array => ['number' => $r->label(), 'name' => $r->requester_name, 'at' => $r->arrived_at->toIso8601ZuluString(), 'solved_at' => $r->solved_at?->toIso8601ZuluString(), 'subject' => $r->subject])->all()),
+            'messages_by_mail' => array_values($messages->map(fn (ServiceMessage $m): array => ['request' => $labels[$m->service_request_id] ?? null, 'at' => $m->written_at->toIso8601ZuluString(), 'text' => $m->body, 'earlier_text' => $m->quoted, 'files' => $files($m)])->all()),
+            'incoming_mails' => array_values(OneAddress::rows(InboundMail::query()->with('files'), 'email', $email)->map(fn (InboundMail $m): array => ['at' => $m->arrived_at->toIso8601ZuluString(), 'status' => $m->status, 'name' => $m->sender, 'subject' => $m->subject, 'text' => $m->body, 'files' => $files($m)])->all()),
+            'blocked' => array_values(OneAddress::rows(BlockedSender::query(), 'email', $email)->map(fn (BlockedSender $b): array => ['email' => $b->email, 'at' => $b->created_at?->toIso8601ZuluString()])->all()),
         ];
     }
 
@@ -81,15 +106,67 @@ final readonly class CustomerWords
             return;
         }
         $this->accounts->personLeft($person, null);
+        $this->wipe(ServiceMessage::query()->where('author_id', $person->id), ServiceRequest::query()->where('requester_id', $person->id));
+    }
+
+    /**
+     * Everything of a customer that is erased as a whole: a prospect whose time is over. Its contacts are gone already.
+     * Who also works for another customer keeps the account, and what is there.
+     *
+     * @param  list<string>  $emails  addresses of those contacts
+     */
+    public function forgetCompany(string $companyId, ?User $by, array $emails): void
+    {
+        $people = PortalAccount::query()->where('company_id', $companyId)->pluck('user_id')->unique();
+        $this->accounts->closeAll($companyId, $by);
+        $requests = ServiceRequest::query()->where('company_id', $companyId);
+        $mails = ServiceMail::query()->whereIn('service_request_id', (clone $requests)->select('id'));
+        $words = ServiceMessage::query()->where('side', 'customer')->whereIn('service_request_id', (clone $requests)->select('id'));
+        $addresses = array_unique(array_map(mb_strtolower(...), array_filter([...$emails, ...(clone $mails)->pluck('recipient'), ...(clone $requests)->get()->pluck('requester_email'), ...(clone $words)->get()->pluck('author_email')], fn (mixed $e): bool => is_string($e) && $e !== '')));
+        $this->wipe($words, clone $requests);
+
+        (clone $mails)->where('status', 'queued')->update(['status' => 'failed']);
+        $mails->update(['recipient' => '']);
+        MailStop::query()->whereIn('service_request_id', (clone $requests)->select('id'))->delete();
+        // Mails that became a request or name one: their words and the address in the log.
+        InboundMail::query()->whereIn('service_request_id', $requests->select('id'))->get()->each($this->mails->empty(...));
+
+        foreach (User::query()->whereIn('id', $people)->get() as $person) {
+            if (! $this->knownBesides($person, $companyId)) {
+                app(PeopleData::class)->removeContact($person, $by);
+            }
+        }
+        foreach ($addresses as $address) {
+            // An account or a contact that goes on elsewhere keeps its wishes, and its mails that wait.
+            if ($this->contacts->withAddress($address) === [] && OneAddress::rows(User::query()->where('user_type', UserType::Portal)->whereNull('deactivated_at'), 'email', $address)->isEmpty()) {
+                $this->forgetStops($address);
+                OneAddress::rows(InboundMail::query()->whereIn('status', ['waiting', 'spam', 'unreadable']), 'email', $address)->each($this->mails->empty(...));
+            }
+        }
+    }
+
+    /** Whether another customer still has something of the person: access, the contact, or a request that was not erased. */
+    private function knownBesides(User $person, string $companyId): bool
+    {
+        $ties = PortalAccount::query()->where('user_id', $person->id)->where('company_id', '!=', $companyId)->get();
+
+        return $ties->contains(fn (PortalAccount $t): bool => $t->closed_at === null || $this->contacts->find($t->contact_id) !== null)
+            || ServiceRequest::query()->where('requester_id', $person->id)->where('company_id', '!=', $companyId)->get()->contains(fn (ServiceRequest $r): bool => $r->subject !== $r->neutral());
+    }
+
+    /**
+     * @param  Builder<ServiceMessage>  $messages
+     * @param  Builder<ServiceRequest>  $requests
+     */
+    private function wipe(Builder $messages, Builder $requests): void
+    {
         $touched = [];
-        foreach (ServiceMessage::query()->where('author_id', $person->id)->get() as $message) {
-            $this->files->remove($message, null);
-            $message->update(['body' => null, 'removed_at' => $message->removed_at ?? now()]);
+        foreach ($messages->get() as $message) {
+            $this->empty($message);
             $touched[$message->service_request_id] = true;
         }
-        foreach (ServiceRequest::query()->where('requester_id', $person->id)->get() as $request) {
-            $request->issue_id === null || $this->tasks->forget($request->issue_id, $request->subject, $request->neutral(), $this->robot->account());
-            $request->update(['subject' => $request->neutral(), 'answers' => null]);
+        foreach ($requests->get() as $request) {
+            $this->neutral($request);
             $touched[$request->id] = true;
         }
         foreach (ServiceRequest::query()->whereIn('id', array_keys($touched))->get() as $request) {
@@ -102,8 +179,65 @@ final readonly class CustomerWords
         $mails = OneAddress::rows(ServiceMail::query(), 'recipient', mb_strtolower($email))->modelKeys();
         ServiceMail::query()->whereKey($mails)->where('status', 'queued')->update(['status' => 'failed']);
         ServiceMail::query()->whereKey($mails)->update(['recipient' => '']);
-        // Without its address nobody writes to the person: a wish not to get mails has nothing left to stop.
-        MailStop::query()->whereKey(OneAddress::rows(MailStop::query(), 'recipient', mb_strtolower($email))->modelKeys())->delete();
+        $this->forgetStops($email);
+        $this->forgetByMail(mb_strtolower($email));
+    }
+
+    /** What came from the address by mail, in requests and among those that wait. That a mail was there stays, so that it is not read again. */
+    private function forgetByMail(string $email): void
+    {
+        $messages = OneAddress::rows(ServiceMessage::query()->whereNull('author_id'), 'author_email', $email)->modelKeys();
+        $requests = OneAddress::rows(ServiceRequest::query()->whereNull('requester_id'), 'requester_email', $email)->modelKeys();
+        $this->wipe(ServiceMessage::query()->whereKey($messages), ServiceRequest::query()->whereKey($requests));
+        foreach (OneAddress::rows(InboundMail::query(), 'email', $email) as $mail) {
+            $this->mails->empty($mail);
+        }
+    }
+
+    /** The name goes too: where there is none, the page says that it was a contact. */
+    private function empty(ServiceMessage $message): void
+    {
+        $this->files->remove($message, null);
+        $message->update(['body' => null, 'quoted' => null, 'held_back' => null, 'mail_id' => null, 'author_email' => null, 'author_name' => null, 'removed_at' => $message->removed_at ?? now()]);
+    }
+
+    private function neutral(ServiceRequest $request): void
+    {
+        // Also a task that was deleted and replaced by another one.
+        $placed = ServiceEvent::query()->where('service_request_id', $request->id)->where('kind', 'placed')->get()->map(fn (ServiceEvent $e): mixed => $e->data['issue_id'] ?? null)->all();
+        foreach (array_unique(array_filter([$request->issue_id, ...$placed], is_string(...))) as $task) {
+            $this->tasks->forget($task, $request->subject, $request->neutral(), $this->robot->account(), $request->label());
+        }
+        $request->update(['subject' => $request->neutral(), 'answers' => null, 'requester_email' => null, 'requester_name' => null]);
+    }
+
+    /** @return list<string> requests by mail of an address without an account that are not solved yet */
+    public function openByMail(string $email): array
+    {
+        $open = $this->labels(OneAddress::rows(ServiceRequest::query()->whereNull('requester_id'), 'requester_email', mb_strtolower($email))->where('public_status', '!=', 'solved')->sortBy('number'));
+
+        return $open === '' ? [] : [__('servicedesk:privacy.open', ['numbers' => $open])];
+    }
+
+    /** @return list<string> what else goes of such an address, and how many of its mails wait */
+    public function goesByMail(string $email): array
+    {
+        $email = mb_strtolower($email);
+        $asked = OneAddress::rows(ServiceRequest::query()->whereNull('requester_id'), 'requester_email', $email)->modelKeys();
+        $written = OneAddress::rows(ServiceMessage::query()->whereNull('author_id'), 'author_email', $email)->pluck('service_request_id');
+        $goes = $this->labels(ServiceRequest::query()->whereIn('id', [...$asked, ...$written])->orderBy('number')->get());
+        $waiting = OneAddress::rows(InboundMail::query()->whereIn('status', ['waiting', 'spam']), 'email', $email)->count();
+
+        return [...($goes === '' ? [] : [__('servicedesk:privacy.goes', ['numbers' => $goes])]), ...($waiting === 0 ? [] : [__('servicedesk:privacy.mails_waiting', ['count' => $waiting])])];
+    }
+
+    /** A wish not to get mails, and a block of the address, go only when nobody can write to the address any more: while a contact has it, it counts. */
+    private function forgetStops(string $email): void
+    {
+        if ($this->contacts->withAddress($email) === []) {
+            MailStop::query()->whereKey(OneAddress::rows(MailStop::query(), 'recipient', mb_strtolower($email))->modelKeys())->delete();
+            BlockedSender::query()->whereKey(OneAddress::rows(BlockedSender::query(), 'email', mb_strtolower($email))->modelKeys())->delete();
+        }
     }
 
     /** @return list<string> sentences about what goes and what is not solved yet, for who decides */
@@ -135,7 +269,7 @@ final readonly class CustomerWords
         $messages = ServiceMessage::query()->whereNotNull('body')->where(fn ($q) => $q->whereNull('author_id')->orWhere('author_id', '!=', $person->id))
             ->whereIn('service_request_id', ServiceRequest::query()->whereIn('company_id', $companyIds)->select('id'));
         foreach ($messages->lazyById(500) as $message) {
-            if (Mentions::hinted((string) $message->body, $person)) {
+            if (Mentions::hinted("{$message->body}\n{$message->quoted}", $person)) {
                 $found[$message->service_request_id] = true;
             }
         }

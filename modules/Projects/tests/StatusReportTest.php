@@ -164,7 +164,7 @@ function psrApproved(int $minutes, int $period = 0, int $open = 0): void
     {
         public function __construct(private int $minutes, private int $period, private int $open) {}
 
-        public function byWorkPackage(string $projectId): array
+        public function byWorkPackage(string|array $projectIds, ?string $from = null, ?string $to = null): array
         {
             return ['a' => ['minutes' => $this->minutes, 'billable_minutes' => $this->minutes, 'contracts' => []]];
         }
@@ -289,7 +289,7 @@ it('shows live figures on a draft: time, plan and the milestones of the period o
     psrBooked(4200);
     app()->bind(ApprovedMinutes::class, fn () => new class implements ApprovedMinutes
     {
-        public function byWorkPackage(string $projectId): array
+        public function byWorkPackage(string|array $projectIds, ?string $from = null, ?string $to = null): array
         {
             return ['a' => ['minutes' => 3000, 'billable_minutes' => 2900, 'contracts' => []], 'b' => ['minutes' => 600, 'billable_minutes' => 600, 'contracts' => []]];
         }

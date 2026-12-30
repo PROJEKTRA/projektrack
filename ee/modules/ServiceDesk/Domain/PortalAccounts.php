@@ -17,6 +17,7 @@ use App\I18n\TenantLanguages;
 use App\Models\Role;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Privacy\OneAddress;
 use App\SharedLinks\ExternalSharing;
 use App\Tenancy\PlanLimit;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +26,8 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Crm\Contracts\ContactDirectory;
+use Modules\ServiceDesk\Contracts\PortalAccessEnded;
+use Throwable;
 
 /**
  * Accounts of the portal for contacts of customers (S-1893, S-1971, S-1981). An account is tied to each customer it
@@ -90,6 +93,9 @@ final readonly class PortalAccounts
             if ($tie !== null && $this->opens($tie)) {
                 $refuse('already_active');
             }
+            // The last account of this contact was deactivated under Users: a new address does not go around that.
+            $last = PortalAccount::query()->where('company_id', $contact['company_id'])->where('contact_id', $contact['id'])->orderByDesc('invited_at')->orderByDesc('id')->first();
+            $last?->barred !== true || $this->permissions->allows($actor, 'core.users.manage') || $refuse('deactivated');
             // Whoever works in the portal of another customer keeps the password and only confirms.
             $works = $user !== null && $user->deactivated_at === null && PortalAccount::query()->where('user_id', $user->id)->whereNull('closed_at')->whereNotNull('confirmed_at')->exists();
             $user ??= $this->account($contact['name'], $email, $contact['company_id']);
@@ -130,7 +136,14 @@ final readonly class PortalAccounts
             $this->audit->record('servicedesk.portal_confirmed', $tie, ['company_id' => $tie->company_id, 'invited_by' => $tie->invited_by], $user);
             // Who invited hears of it: an invitation somebody else took is noticed.
             $inviter = $tie->invited_by === null ? null : User::query()->whereNull('deactivated_at')->find($tie->invited_by);
-            $inviter?->notify(new AcceptedNotice($user->name, $tie->company_id, $this->companies->names([$tie->company_id])[$tie->company_id] ?? ''));
+            try {
+                if ($inviter !== null && $this->permissions->allows($inviter, 'crm.view')) {
+                    $inviter->notify(new AcceptedNotice($user->name, $tie->company_id, $this->companies->names([$tie->company_id])[$tie->company_id] ?? ''));
+                }
+            } catch (Throwable $e) {
+                // The person is in, whether the mail about it leaves or not.
+                report($e);
+            }
         }
     }
 
@@ -169,7 +182,7 @@ final readonly class PortalAccounts
     }
 
     /** All accounts of a customer the company no longer works with. */
-    public function closeAll(string $companyId, User $actor): void
+    public function closeAll(string $companyId, ?User $actor): void
     {
         foreach (PortalAccount::query()->where('company_id', $companyId)->whereNull('closed_at')->get() as $tie) {
             $this->end($tie, $actor);
@@ -185,6 +198,14 @@ final readonly class PortalAccounts
         PortalAccount::query()->where('user_id', $person->id)->update(['barred' => true]);
     }
 
+    /** Whoever was in the portal is deactivated, not deleted: with the account would go what says that access ended. */
+    public function refuseDeletion(User $person): void
+    {
+        if (PortalAccount::query()->where('user_id', $person->id)->whereNotNull('confirmed_at')->exists()) {
+            throw ValidationException::withMessages(['user' => __('servicedesk:errors.person_used')]);
+        }
+    }
+
     public function personReturned(User $person): void
     {
         PortalAccount::query()->where('user_id', $person->id)->update(['barred' => false]);
@@ -198,6 +219,15 @@ final readonly class PortalAccounts
     {
         return $tie->closed_at === null && $tie->confirmed_at !== null && $tie->user !== null && $tie->user->deactivated_at === null
             && $this->belongs($tie->contact_id, $tie->company_id);
+    }
+
+    /** Whether the company ended the access of a contact and has not given it back, or deactivated the account with this address. */
+    public function ended(string $companyId, string $contactId, string $address): bool
+    {
+        $ties = PortalAccount::query()->where('company_id', $companyId)->where('contact_id', $contactId)->get();
+
+        return ($ties->isNotEmpty() && $ties->every(fn (PortalAccount $t): bool => $t->closed_at !== null))
+            || OneAddress::rows(User::query()->where('user_type', UserType::Portal)->whereNotNull('deactivated_at'), 'email', mb_strtolower($address))->isNotEmpty();
     }
 
     /** The account that reads a request in the portal, if its person has access now. */
@@ -216,18 +246,46 @@ final readonly class PortalAccounts
             return [$reader->email, $reader->preferredLocale(), true];
         }
         $tie = $this->tie($request);
-        // Only who never had an account, or was invited and has not come yet, is written to as a contact.
-        if ($request->contact_id === null || ! $this->modules->isEnabled('servicedesk') || $tie?->confirmed_at !== null || $tie?->closed_at !== null || $tie?->user?->deactivated_at !== null || ! $this->belongs($request->contact_id, $request->company_id)) {
+        // Only who never had an account, or was invited and has not come yet, is written to as a contact. A private request
+        // never: the contact can be somebody else by now.
+        if ($request->contact_id === null || self::ofAccount($request) || ! $this->modules->isEnabled('servicedesk') || $tie?->confirmed_at !== null || $tie?->closed_at !== null || $tie?->user?->deactivated_at !== null || ! $this->belongs($request->contact_id, $request->company_id)) {
+            return [null, null, false];
+        }
+        $email = $this->contacts->find($request->contact_id)['email'] ?? null;
+        // The same person at another customer: an account that was ended stays ended for mails as well.
+        if ($email === null || OneAddress::rows(User::query()->where('user_type', UserType::Portal)->whereNotNull('deactivated_at'), 'email', mb_strtolower($email))->isNotEmpty()) {
             return [null, null, false];
         }
 
-        return [$this->contacts->find($request->contact_id)['email'] ?? null, $this->language($request->company_id), false];
+        return [$email, $this->language($request->company_id), false];
+    }
+
+    /** Whether a reply would reach nobody: no account, no mail, and no colleague who sees all requests of the customer. */
+    public function nobodyReads(ServiceRequest $request): bool
+    {
+        [$address, , $account] = $this->recipient($request);
+        if ($account || ($address !== null && ! MailStops::silent($address, $request->id))) {
+            return false;
+        }
+
+        $colleagues = PortalAccount::query()->where('company_id', $request->company_id)->where('sees_all', true)->whereNull('closed_at')->with('user')->get()->all();
+
+        return $request->only_requester || ! array_any($colleagues, $this->opens(...));
+    }
+
+    /** A private request an account asked: it belongs to this account alone. */
+    private static function ofAccount(ServiceRequest $request): bool
+    {
+        return $request->only_requester && $request->requester_id !== null;
     }
 
     private function tie(ServiceRequest $request): ?PortalAccount
     {
+        // A contact that was removed, and perhaps added again, is found by the account that asked.
+        $asked = $request->contact_id === null || self::ofAccount($request) || ($request->requester_id !== null && ! $this->belongs($request->contact_id, $request->company_id));
+
         return PortalAccount::query()->where('company_id', $request->company_id)
-            ->where(fn ($q) => $request->contact_id === null ? $q->where('user_id', $request->requester_id) : $q->where('contact_id', $request->contact_id))
+            ->where(fn ($q) => $asked ? $q->where('user_id', $request->requester_id) : $q->where('contact_id', $request->contact_id))
             ->with('user')->orderByRaw('case when closed_at is null then 0 else 1 end')->orderByDesc('id')->first();
     }
 
@@ -266,6 +324,7 @@ final readonly class PortalAccounts
             $this->tokens->forget($user);
         }
         $this->audit->record('servicedesk.portal_closed', $tie, ['company_id' => $tie->company_id, 'contact_id' => $tie->contact_id, 'user_id' => $user->id, 'account_closed' => $user->deactivated_at !== null], $actor);
+        event(new PortalAccessEnded($tie->company_id));
     }
 
     private function account(string $name, string $email, string $companyId): User

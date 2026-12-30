@@ -196,4 +196,8 @@ Time on requests of the service desk (S-1905, S-1899), 30.12.2026. Built: a line
 - Contract penalties: is a missed target as the program counts it evidence? Does an answer on the phone count as the first reply? Today only a written message does.
 - The customer of a project can no longer change while it holds requests of theirs. Must such a project be closed and a new one opened also for other work, so that finished invoices and reports keep their customer?
 
+An update that is taken back (S-1878), 30.12.2026. Built: the documents issued since the update no longer exist in the data, and their numbers are given again. Each company gets the list of these numbers, enters what its clients already have again first, in the same order, and so gets the same numbers.
+
+- Is it right to enter such an invoice again with the same number, day and content, or must the numbers used since stay unused and the gap be explained by the list in the audit log (Germany: § 14 (4) no. 4 UStG and the rules on keeping books electronically; Bosnia and Herzegovina: the books of issued invoices, and invoices already reported to a fiscal device)?
+
 Still to answer before they are built: exempt services with their reasons (S-1839), and sellers in other countries of the EU (S-1858).

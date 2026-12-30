@@ -85,7 +85,7 @@ class RuleController extends Controller
 
         return Inertia::render('Automation::Rule', [
             'rule' => self::details($model, $rules, $user), 'runs' => self::log($model, $user), 'projects' => self::projects($rules, $user, $model), 'everywhere' => $rules->projects($user, 'automation.manage') === null,
-            'choices' => self::offered($definition, $user, $model->project_id), 'canManage' => self::manages($rules, $user, $model), 'canWrite' => $rules->lends($model, $user), 'canTakeBack' => $rules->stands($model),
+            'choices' => self::withLocked(self::offered($definition, $user, $model->project_id), $definition, $model, $rules), 'canManage' => self::manages($rules, $user, $model), 'canWrite' => $rules->lends($model, $user), 'canTakeBack' => $rules->stands($model),
             'accounts' => $model->project_id === null && self::manages($rules, $user, $model) ? app(Automations::class)->accounts()?->for($user) ?? [] : [],
         ]);
     }
@@ -259,6 +259,44 @@ class RuleController extends Controller
         return ['triggers' => array_map(fn (array $t): array => [...$t, 'fields' => $conditions->own($t, $user, $project), 'words' => array_map(fn (string $w): array => ['value' => $w, 'text' => (string) __("automation:word.{$w}")], $definition->words($t))], $definition->triggers($user, $project)), 'common' => $conditions->common($user, $project), 'actions' => $definition->actions($user, $project)];
     }
 
+    /**
+     * With the steps of a rule the person may not use, so that what they say can be read. Of their choices only the
+     * names are left out: what a customer is called is for who may choose one.
+     *
+     * @param  array{triggers: list<array<string, mixed>>, common: list<Field>, actions: list<Action>}  $offered
+     * @return array{triggers: list<array<string, mixed>>, common: list<Field>, actions: list<array<string, mixed>>}
+     */
+    private static function withLocked(array $offered, Definition $definition, Rule $rule, Rules $rules): array
+    {
+        $missing = array_diff(Rules::kinds($rules->version($rule)->content['steps']), array_column($offered['actions'], 'key'));
+        if ($missing === []) {
+            return $offered;
+        }
+        $runner = User::query()->find($rule->runs_as_id ?? $rule->owner_id);
+        $known = $runner === null ? [] : array_column($definition->actions($runner, $rule->project_id), null, 'key');
+        foreach ($missing as $key) {
+            // Nobody left who may: then the settings stay without names.
+            $action = $known[$key] ?? ['label' => 'automation:locked', 'items' => null, 'settings' => []];
+            $offered['actions'][] = ['key' => $key, 'label' => $action['label'], 'items' => $action['items'], 'settings' => self::unnamed($action['settings']), 'locked' => true];
+        }
+
+        return $offered;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $settings
+     * @return list<array<string, mixed>> the same without the names of the choices, also inside of a list
+     */
+    private static function unnamed(array $settings): array
+    {
+        return array_map(function (array $s): array {
+            /** @var list<array<string, mixed>> $each */
+            $each = $s['each'] ?? [];
+
+            return [...$s, ...(isset($s['options']) ? ['options' => []] : []), ...($each === [] ? [] : ['each' => self::unnamed($each)])];
+        }, $settings);
+    }
+
     /** @return list<array<string, mixed>> */
     public static function rows(Rules $rules, Definition $definition, User $user): array
     {
@@ -268,7 +306,10 @@ class RuleController extends Controller
 
         return array_values($found->map(function (Rule $r) use ($definition, $rules, $user, $projects, $names): array {
             $content = $rules->version($r)->content;
-            $last = $definition->knows($content, $user, $r->project_id) ? Run::query()->where('automation_rule_id', $r->id)->where('status', '!=', 'skipped')->latest('id')->first() : null;
+            $runs = app(Runs::class);
+            $last = Run::query()->where('automation_rule_id', $r->id)->where('status', '!=', 'skipped')->latest('id')->first();
+            // "Done" would answer a condition of then or now that this person may not know.
+            $last = $last !== null && $runs->ended($r, $last, $user) ? $last : null;
 
             return [
                 'id' => $r->id, 'name' => $r->name, 'project' => $r->project_id === null ? null : $projects[$r->project_id]['name'] ?? '', 'owner' => $names[$r->owner_id] ?? '', 'enabled' => $r->enabled, 'paused' => $r->paused,
@@ -311,7 +352,7 @@ class RuleController extends Controller
     {
         $rule = Rule::query()->findOrFail($run->automation_rule_id);
 
-        return app(Runs::class)->reads($rule, $user) ? app(Runs::class)->told($rule, $run, $user) : [];
+        return app(Runs::class)->readsRun($rule, $run, $user) ? app(Runs::class)->told($run, $user) : [];
     }
 
     /** @return list<array<string, mixed>>|null the last runs; null for who may not see them */

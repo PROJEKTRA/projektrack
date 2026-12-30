@@ -10,11 +10,14 @@ import { confirmWithCode, signIn } from '../e2e/support';
 /*
  * Performance budget with 100,000 time entries and 50,000 tasks, 10,000 of
  * them in one project (S-1768), in one tenant: the server
- * answers a page within 300 ms (p95), and ten people working at once (far
+ * answers a page within 300 ms (p95), those of a product (S-1933) within a
+ * second, and ten people working at once (far
  * more than 50 users cause) wait at most a second and see no error.
  */
 
 const PAGE_BUDGET = 300;
+// The figures of a product are counted from all its tasks, 10,000 here.
+const PRODUCT_BUDGET = 1000;
 const LOAD_BUDGET = 1000;
 const ROUNDS = 20;
 // Samples per page, taken in turns over all pages: a short stall of the shared
@@ -27,7 +30,10 @@ const PAGES = [
     '/crm/companies',
     '/crm/companies?search=Customer%201',
     '/projects',
+    '/projects/portfolio',
     '/timesheets',
+    '/timesheets/utilization',
+    '/timesheets/utilization/teams',
     '/timesheets/approvals',
     '/timesheets/periods',
     '/rates',
@@ -92,6 +98,29 @@ test('stays within the performance budget', async ({ page }) => {
         .getAttribute('value');
     expect(large).toMatch(/^[0-9a-z]{26}$/);
     const request = page.request;
+    // The product with this project, and its release with the longest way.
+    await page.goto('/products');
+    const product = await page
+        .locator('a[href*="/products/"]', { hasText: 'Product 1' })
+        .first()
+        .getAttribute('href');
+    expect(product).toMatch(/^\/products\/[0-9a-z]{26}$/);
+    await page.goto(`${product}/releases`);
+    const release = await page
+        .locator('a[href*="/releases/"]', { hasText: 'Release 0' })
+        .first()
+        .getAttribute('href');
+    const products = [
+        '/products',
+        '/products/roadmap',
+        `${product}`,
+        `${product}/goals`,
+        `${product}/initiatives`,
+        `${product}/backlog`,
+        `${product}/releases`,
+        new URL(release ?? '', page.url()).pathname,
+        `${new URL(release ?? '', page.url()).pathname}/progress`,
+    ];
     const paths = [
         ...PAGES,
         new URL(project ?? '', page.url()).pathname,
@@ -100,6 +129,7 @@ test('stays within the performance budget', async ({ page }) => {
         `/tasks/projects/${large}/board`,
         `/tasks/projects/${large}/backlog`,
         `/tasks/projects/${large}/reports`,
+        ...products,
     ];
 
     // The first request warms the caches, as any running installation has.
@@ -116,12 +146,14 @@ test('stays within the performance budget', async ({ page }) => {
     }
     const single = paths.map((path) => summary(path, samples.get(path)!));
 
+    // Ten at once open the pages of daily work, as before; those of a product are measured one by one.
+    const daily = paths.filter((path) => !products.includes(path));
     const failures: string[] = [];
     const times: number[] = [];
     await Promise.all(
         Array.from({ length: CLIENTS }, async (_, client) => {
             for (let i = 0; i < ROUNDS; i++) {
-                const path = paths[(client * 3 + i) % paths.length];
+                const path = daily[(client * 3 + i) % daily.length];
                 const { ms, status } = await timed(request, path);
                 times.push(ms);
                 if (status !== 200) {
@@ -140,6 +172,12 @@ test('stays within the performance budget', async ({ page }) => {
     );
 
     expect(failures).toEqual([]);
-    expect(single.filter((r) => r.p95 > PAGE_BUDGET)).toEqual([]);
+    expect(
+        single.filter(
+            (r) =>
+                r.p95 >
+                (products.includes(r.path) ? PRODUCT_BUDGET : PAGE_BUDGET),
+        ),
+    ).toEqual([]);
     expect(load.p95).toBeLessThanOrEqual(LOAD_BUDGET);
 });

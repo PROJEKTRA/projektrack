@@ -30,7 +30,11 @@ class SendCustomerMail implements ShouldBeEncrypted, ShouldQueue
 {
     use Dispatchable, Queueable;
 
-    public int $tries = 3;
+    /** About half a day: a mail server that is down for a night loses nothing. */
+    public int $tries = 9;
+
+    /** @var list<int> seconds */
+    public array $backoff = [60, 300, 900, 1800, 3600, 7200, 14400, 14400];
 
     public function __construct(private readonly string $tenantId, private readonly string $mailId)
     {
@@ -74,7 +78,7 @@ class SendCustomerMail implements ShouldBeEncrypted, ShouldQueue
         $words = ['number' => $request->label(), 'subject' => $request->subject, 'brand' => $brand];
         $safe = AppNotice::escapeMarkdown($words);
         $built = (new MailMessage)
-            ->subject($strings->get("servicedesk:portal.mail.{$mail->kind}.subject", $words, $locale))
+            ->subject(MailThread::subject($request))
             ->greeting($strings->get('servicedesk:portal.mail.hello', [], $locale))
             ->line($strings->get("servicedesk:portal.mail.{$mail->kind}.body", $safe, $locale));
         if ($message !== null && $message->body !== null) {
@@ -86,6 +90,11 @@ class SendCustomerMail implements ShouldBeEncrypted, ShouldQueue
         }
         if ($account) {
             $built->action($strings->get('servicedesk:portal.mail.open', [], $locale), route('portal.requests.show', $request->number));
+        }
+
+        app(MailThread::class)->address($built, $mail, $request, $locale, $brand);
+        if (MailThread::mailbox($request) !== null) {
+            $built->line($strings->get('servicedesk:portal.mail.answer_here', [], $locale));
         }
 
         return $built->line($strings->get('servicedesk:portal.mail.stop', ['url' => route('service_desk.stop.show', ['mail' => $mail->id, 'key' => MailStops::key($mail)])], $locale))

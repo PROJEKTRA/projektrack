@@ -281,6 +281,9 @@ it('reads what was queued before the update', function () {
     $old = 'O:23:"App\\Automation\\Happened":6:{s:7:"trigger";s:18:"invoices.finalized";s:6:"itemId";N;s:9:"projectId";N;s:7:"actorId";N;s:5:"facts";a:0:{}s:6:"values";a:0:{}}';
     $happened = unserialize($old, ['allowed_classes' => [Happened::class]]);
     expect($happened->data)->toBe([])->and($happened->parts)->toBe([])->and(unserialize(serialize(new Happened('x', data: ['days' => 3])))->data)->toBe(['days' => 3]);
+    // Also what came with 0.33, all the way through a rule.
+    $rule = conditionRule('invoices.finalized', []);
+    expect($happened->about)->toBeNull()->and(app(Engine::class)->run($rule->id, $happened, [])?->status)->toBe('done');
 });
 
 it('tells neither conditions nor runs to who may not know what they ask (S-1760, review)', function () {

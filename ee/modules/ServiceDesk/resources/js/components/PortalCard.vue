@@ -175,6 +175,11 @@ const others = computed(() =>
                             new: c.email ?? '',
                         })
                     }}
+                    <template v-if="c.private_requests > 0">{{
+                        $t('servicedesk:card.private_lost', {
+                            count: c.private_requests,
+                        })
+                    }}</template>
                 </p>
                 <div v-if="panel.may.invite" class="flex flex-wrap gap-2">
                     <Button

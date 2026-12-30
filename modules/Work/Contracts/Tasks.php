@@ -101,12 +101,13 @@ interface Tasks
     /**
      * Takes back what the module once wrote for somebody whose words must go (S-1982): the title and own fields that
      * still stand as $author made them, their copies in the history, and notices that name the title. What a person changed since stays, and so do
-     * comments, files, time and the texts of booked time.
+     * comments, files, time and the texts of time that was handed in.
      *
      * @param  string  $written  the title as it was made
      * @param  string  $title  stands there from now on
+     * @param  string|null  $label  the name its booked time stands under (TimeLabels); in time that can still change it stays alone
      */
-    public function forget(string $id, string $written, string $title, User $author): void;
+    public function forget(string $id, string $written, string $title, User $author, ?string $label = null): void;
 
     /** @return list<array{id: string, name: string}> types a request can become: no epics and nothing that needs a task above it */
     public function types(): array;

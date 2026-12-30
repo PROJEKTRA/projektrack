@@ -7,6 +7,7 @@ import { useForm } from '@inertiajs/vue3';
 import { computed, watch } from 'vue';
 import ProductController from '@/actions/Modules/Product/Http/ProductController';
 import FormDialog from '@/components/FormDialog.vue';
+import InputError from '@/components/InputError.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextareaField from '@/components/TextareaField.vue';
 import TextField from '@/components/TextField.vue';
@@ -24,6 +25,8 @@ const props = defineProps<{
     needs: string[];
     /** Who is proposed as responsible for a new one. */
     self: string;
+    /** Whether the person may change what people outside read. */
+    share: boolean;
 }>();
 const open = defineModel<boolean>('open', { required: true });
 
@@ -38,6 +41,7 @@ const form = useForm({
     projects: [] as string[],
 });
 const errors = computed(() => form.errors as Errors);
+const locked = computed(() => props.product?.outside === true && !props.share);
 
 watch(open, (now) => {
     if (!now) {
@@ -103,14 +107,24 @@ const people = computed(() => [
         :processing="form.processing"
         @submit="save"
     >
-        <TextField
-            v-model="form.name"
-            name="name"
-            :label="$t('product:field.name')"
-            :errors="errors"
-            :maxlength="120"
-            required
-        />
+        <InputError class="sm:col-span-2" :message="errors.product" />
+        <p
+            v-if="product?.outside"
+            class="text-sm text-muted-foreground sm:col-span-2"
+            data-test="outside"
+        >
+            {{ $t(share ? 'product:outside.live' : 'product:outside.locked') }}
+        </p>
+        <fieldset :disabled="locked" class="contents">
+            <TextField
+                v-model="form.name"
+                name="name"
+                :label="$t('product:field.name')"
+                :errors="errors"
+                :maxlength="120"
+                required
+            />
+        </fieldset>
         <TextField
             v-model="form.key"
             name="key"

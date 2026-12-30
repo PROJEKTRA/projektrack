@@ -101,6 +101,30 @@ test('a request goes from the portal to the task and its answer back', async ({
     await staff.getByTestId('add-question').click();
     await fits(staff, 'desk-kind');
 
+    // A mail of somebody nobody knows waits, and becomes a request by the keyboard (S-1977).
+    await staff.goto('/service-desk/mails');
+    await fits(staff, 'desk-mails');
+    await staff
+        .getByRole('link', { name: 'A question about the scanner' })
+        .click();
+    await expect(staff.getByTestId('mail-text')).toContainText(
+        'the scanner is slow since Monday.',
+    );
+    await fits(staff, 'desk-mail');
+    await staff
+        .locator('[name="company_id"]')
+        .selectOption({ label: 'E2E Customer GmbH' });
+    await staff
+        .getByTestId('make-request')
+        .locator('button[type="submit"]')
+        .focus();
+    await staff.keyboard.press('Enter');
+    await staff.waitForURL('**/service-desk/requests/*');
+    await expect(
+        staff.getByText('the scanner is slow since Monday.'),
+    ).toBeVisible();
+    await fits(staff, 'desk-by-mail');
+
     await staff.goto('/crm/companies');
     await staff.getByRole('link', { name: 'E2E Customer GmbH' }).click();
     await expect(staff.getByTestId('portal-card')).toBeVisible();
@@ -113,6 +137,13 @@ test('a request goes from the portal to the task and its answer back', async ({
     await expect(
         staff.getByRole('row').filter({ hasText: CONTACT }),
     ).toContainText('Klijent');
+
+    // Mailboxes, right after the confirmation; without one yet, the form is open (S-1976).
+    await staff.goto('/service-desk/settings/mailboxes');
+    await expect(
+        staff.getByTestId('mailbox').locator('[name="host"]'),
+    ).toBeVisible();
+    await fits(staff, 'desk-mailbox');
 
     // Hours of service and targets, a request entered during a call, and the way through the queue by keyboard
     // (S-1897, S-1899, S-1900, S-1972).
@@ -142,7 +173,7 @@ test('a request goes from the portal to the task and its answer back', async ({
     await fits(staff, 'desk-clock');
 
     await staff.goto('/service-desk?queue=open');
-    await expect(staff.getByTestId('request-row')).toHaveCount(2);
+    await expect(staff.getByTestId('request-row')).toHaveCount(3);
     await fits(staff, 'desk-queue');
     await staff.keyboard.press('j');
     await staff.keyboard.press('Enter');
@@ -201,4 +232,18 @@ test('a request goes from the portal to the task and its answer back', async ({
     await portal.reload();
     await expect(portal.locator('h1').first()).toBeVisible();
     await expect(portal.getByTestId('second-step')).toHaveCount(0);
+
+    // The access ends: before the next reply, staff read that nobody at the customer reads it.
+    await staff.goto('/crm/companies');
+    await staff.getByRole('link', { name: 'E2E Customer GmbH' }).click();
+    await staff.getByTestId('close-account').first().click();
+    await staff.getByRole('dialog').locator('button[type="submit"]').click();
+    await expect(staff.getByRole('dialog')).toHaveCount(0);
+    await staff.goto('/service-desk');
+    await staff
+        .getByRole('link', { name: 'Printer does not print' })
+        .first()
+        .click();
+    await expect(staff.getByTestId('nobody-reads')).toBeVisible();
+    await fits(staff, 'desk-nobody-reads');
 });

@@ -76,6 +76,8 @@ it('gives one to who has the fewest open requests, and the history says how', fu
     foreach ([[$this->anna, 4], [$this->emir, 2], [$this->selma, 3]] as [$who, $count]) {
         ($this->busy)($who, $count);
     }
+    // An account of the portal sends ten in an hour.
+    $this->travel(61)->minutes();
     ($this->give)('least');
     $request = ($this->ask)();
     expect(($this->has)($request))->toBe('Emir Service')

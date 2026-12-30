@@ -243,6 +243,7 @@
     "field.unit": "Jedinica",
     "field.unit_price": "Cijena",
     "field.why": "Razlog",
+    "field.credited_before": "Već stornirano: {amount}",
     "finalize": "Izdaj fakturu",
     "finalize_confirm": "Faktura dobija broj i više se ne može mijenjati.",
     "fiscal": "Broj fiskalnog računa",
@@ -924,7 +925,7 @@
     "auto.template.drafts_hint": "Za svaki novi nacrt dobijate poruku, da nijedan ne bude zaboravljen.",
     "auto.template.drafts_text": "Nacrt za '{{invoice.customer}}' na '{{invoice.amount}}' čeka provjeru i izdavanje.",
     "rights.approve": "Odobravanje faktura drugih",
-    "rights.approve_help": "Dati ili odbiti odobrenje koje faktura, storno ili djelimični storno treba od iznosa u postavkama. Niko ne odobrava fakturu koju je sam napisao ili zadnji promijenio. Potrebno je i pravo \"Pregled faktura\".",
+    "rights.approve_help": "Dati ili odbiti odobrenje koje faktura, storno ili djelimični storno treba od iznosa u postavkama. Niko ne odobrava fakturu koju je sam napisao ili mijenjao. Potrebno je i pravo \"Pregled faktura\".",
     "settings.approval_from": "Fakture od ovog iznosa treba odobriti druga osoba",
-    "settings.approval_from_help": "S porezom, u valuti firme, prije odbitka avansa. Prazno: bez odobrenja. Važi i za storno i djelimični storno. Faktura u valuti bez današnjeg kursa ga uvijek treba. Najmanje dvije osobe moraju imati pravo odobravanja faktura."
+    "settings.approval_from_help": "S porezom, u valuti firme, prije odbitka avansa. Prazno: bez odobrenja. Važi i za storno i djelimični storno; djelimična storna jedne fakture se sabiraju. Faktura u valuti bez kursa iz zadnjih 31 dan ga uvijek treba. Najmanje dvije osobe moraju imati pravo odobravanja faktura. Odobrenje znači da je druga osoba pogledala dokument. To nije pravna ni porezna provjera."
 }

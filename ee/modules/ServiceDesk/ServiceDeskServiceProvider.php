@@ -20,6 +20,7 @@ use App\Privacy\PersonalRecords;
 use App\SavedViews\ListSource;
 use App\Search\SearchSource;
 use App\Tenancy\TenantContext;
+use App\Users\PersonDeleting;
 use App\Users\PersonLeft;
 use App\Users\PersonReturned;
 use Illuminate\Auth\Events\PasswordReset;
@@ -29,19 +30,28 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Crm\Contracts\ClientArchived;
 use Modules\Crm\Contracts\ClientPanel;
+use Modules\Crm\Contracts\ProspectErased;
+use Modules\EinvoiceInbound\Contracts\ReadsMailbox;
 use Modules\Projects\Contracts\CustomerHold;
+use Modules\ServiceDesk\Console\FetchMails;
+use Modules\ServiceDesk\Contracts\PortalQuestions;
+use Modules\ServiceDesk\Contracts\RequestCustomers;
 use Modules\ServiceDesk\Domain\Clocks;
 use Modules\ServiceDesk\Domain\ContactRequests;
 use Modules\ServiceDesk\Domain\CustomerCard;
 use Modules\ServiceDesk\Domain\CustomerPart;
+use Modules\ServiceDesk\Domain\CustomersOfTasks;
+use Modules\ServiceDesk\Domain\CustomerWords;
 use Modules\ServiceDesk\Domain\Desk;
 use Modules\ServiceDesk\Domain\DeskAutomation;
 use Modules\ServiceDesk\Domain\Handover;
+use Modules\ServiceDesk\Domain\NoQuestions;
 use Modules\ServiceDesk\Domain\PersonalRequests;
 use Modules\ServiceDesk\Domain\PortalAccounts;
 use Modules\ServiceDesk\Domain\QueuedCustomerMails;
 use Modules\ServiceDesk\Domain\RequestGuard;
 use Modules\ServiceDesk\Domain\RequestLabels;
+use Modules\ServiceDesk\Domain\RequestMailboxes;
 use Modules\ServiceDesk\Domain\Requests;
 use Modules\ServiceDesk\Domain\RequestsOfProject;
 use Modules\ServiceDesk\Domain\Visitor;
@@ -63,21 +73,27 @@ class ServiceDeskServiceProvider extends ServiceProvider
         $this->app->tag([RequestSearchSource::class], SearchSource::TAG);
         $this->app->tag([RequestViews::class], ListSource::TAG);
         $this->app->bind(ClientPanel::class, CustomerCard::class);
+        $this->app->bind(RequestCustomers::class, CustomersOfTasks::class);
+        $this->app->bindIf(PortalQuestions::class, NoQuestions::class);
         $this->app->tag([PersonalRequests::class], PersonalRecords::TAG);
         $this->app->tag([ContactRequests::class], ContactRecords::TAG);
         $this->app->tag([QueuedCustomerMails::class], QueuedMails::TAG);
         $this->app->tag([RequestGuard::class], NoticeGuard::TAG);
         $this->app->tag([RequestsOfProject::class], CustomerHold::TAG);
+        $this->app->tag([RequestMailboxes::class], ReadsMailbox::TAG);
     }
 
     public function boot(): void
     {
         // What a data reset counts and keeps of this module (S-1743).
-        $this->app->make(DataAreas::class)->add('projects', ['service_requests', 'service_messages', 'service_message_files', 'service_events', 'service_mails', 'service_mail_stops', 'service_places', 'service_public_statuses', 'service_queues', 'service_queue_people', 'service_hours', 'service_target_sets', 'service_clocks', 'service_covers', 'service_handovers', 'request_types']);
+        $this->app->make(DataAreas::class)->add('projects', ['service_requests', 'service_messages', 'service_message_files', 'service_events', 'service_mails', 'service_mail_stops', 'service_places', 'service_public_statuses', 'service_queues', 'service_queue_people', 'service_hours', 'service_target_sets', 'service_clocks', 'service_covers', 'service_handovers', 'request_types', 'service_mailboxes', 'service_inbound_mails', 'service_inbound_files', 'service_blocked_senders']);
         $this->app->make(DataAreas::class)->add('customers', ['portal_accounts']);
         $this->app->make(Automations::class)->add('servicedesk', DeskAutomation::class);
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
+        $this->loadRoutesFrom(__DIR__.'/Http/mail-routes.php');
+        $this->commands([FetchMails::class]);
+        $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command(FetchMails::class)->everyFiveMinutes()->withoutOverlapping(30));
         Event::listen(Happened::class, fn (Happened $event) => $this->app->make(Requests::class)->onWork($event));
         Event::listen(TaskGone::class, fn (TaskGone $event) => $this->app->make(Requests::class)->onGone($event));
         // Targets are counted, not ticked: once a minute somebody looks which have run out (ADR-0007, 13).
@@ -107,6 +123,8 @@ class ServiceDeskServiceProvider extends ServiceProvider
         Event::listen(ClientArchived::class, fn (ClientArchived $event) => $this->app->make(PortalAccounts::class)->closeAll($event->companyId, $event->actor));
         // Also while the module is off: an access that ended stays ended.
         Event::listen(PersonLeft::class, fn (PersonLeft $event) => $this->app->make(PortalAccounts::class)->personLeft($event->person, $event->by));
+        Event::listen(PersonDeleting::class, fn (PersonDeleting $event) => $this->app->make(PortalAccounts::class)->refuseDeletion($event->person));
+        Event::listen(ProspectErased::class, fn (ProspectErased $event) => $this->app->make(CustomerWords::class)->forgetCompany($event->companyId, $event->actor, $event->emails));
         Event::listen(PersonReturned::class, fn (PersonReturned $event) => $this->app->make(PortalAccounts::class)->personReturned($event->person));
         Event::listen(PasswordReset::class, function (PasswordReset $event): void {
             // Only the link of an invitation: a reset of the password confirms no customer.

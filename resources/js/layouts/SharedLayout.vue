@@ -4,6 +4,7 @@
 -->
 <script setup lang="ts">
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
+import LegalLinks from '@/components/LegalLinks.vue';
 
 // Pages of shared links (S-0987): no navigation into the rest of the instance.
 const {
@@ -40,6 +41,7 @@ const {
                     </div>
                 </div>
                 <slot />
+                <LegalLinks />
             </div>
         </div>
     </main>

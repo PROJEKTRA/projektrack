@@ -131,9 +131,9 @@ If the module **Absences** is on, the menu shows **Absences**.
 
 Only you and authorized people see the type. Others see "Absent" in the team calendar. A whole approved day off takes no time booking; public holidays are shown, but block nothing.
 
-If you are the deputy of somebody who approves, and your company lets deputies approve time and expenses, the page **Absences** says for whom and until when. **Approve time** and **Expenses** > **Approve** then also list what waits for that person, marked with their name. If you are back early yourself, choose **End deputy** beside your absence.
+If you are the deputy of somebody who approves, and your company lets deputies approve time and expenses, the page **Absences** says for whom and until when. **Approve time** and **Expenses** > **Approve** then also list what waits for that person, marked with their name. If you are back early yourself, choose **End deputy** beside your absence. **Approvals** then also shows what rules ask that person, with their name above it, and your answer is kept as given by you for them. You cannot answer about your own request, for a rule you wrote, or where you answered yourself already.
 
-**Team** shows the team calendar. Choose **One month**, **Three months** or **Year**, and under **People of** a project to see only its members, or a **Department** where the company has some. The row **At work** says for each day how many of the people shown work; half a day counts half. In the view of a year each person has one row with the days absent of each month, and **Fewest on a day** names the day on which the most people are missing; remote work, journeys and training are no days absent; click a month to open it.
+**Team** shows the team calendar. Choose **One month**, **Three months** or **Year**, and under **People of** a project to see only its members, or a **Department** where the company has some. The row **At work** says for each day how many of the people shown work; half a day counts half. In the view of a year each person has one row with the days absent of each month, and **Fewest on a day** names the day on which the most people are missing; remote work, journeys and training are no days absent; click a month to open it. Under your own name, and under those whose reasons you may see, stand the hours that are left to work; an asterisk means that no working time is set and 8 hours from Monday to Friday are assumed. With a project chosen, everybody counts on their days in it, also who has left it since.
 
 **Working hours (plan)** shows your agreed hours, what you booked and your overtime up to yesterday. To use overtime, ask for an absence of the type **Time off for overtime**.
 
@@ -195,7 +195,7 @@ If the module **Service desk** is on and you may see it, **Service desk** shows 
 
 If somebody else has answered while you were writing, you see that answer first and then send yours again. A file of the customer goes to the files of the task with **Add to the task**; files of the task never go to the customer by themselves.
 
-**Search** finds a request by its number, the customer, who asked, or a word in the subject, the messages and the internal notes; so does the search of the program, where R-1042 leads straight to it. **More filters** narrows the list down, for example to one customer and **Older than** 7 days. Keep such a list under a name and put it on your start page. **Export** writes what is shown into a file.
+**Search** finds a request by its number, the customer, who asked, or a word in the subject, the messages and the internal notes; so does the search of the program, where R-1042 leads straight to it. **More filters** narrows the list down, for example to one customer and **Older than** 7 days, or by **How it came**: portal, by mail, phone, on site or other. Keep such a list under a name and put it on your start page. **Export** writes what is shown into a file.
 
 **Time left**: if your company has set service times, a request shows how much time is left for the first reply and for the solution, and the list has the column **Next target**. What is due first stands at the top. Only the hours of service count. The first message to the customer ends the time for the first reply; an internal note does not. Solving the request ends it too; then you read **Solved without a reply**. An answer in the last minute still meets the target. While the request waits for the customer, the time stands still, and it goes on when they answer; it also stands still in a status your company marked for it. You get one notice before the time runs out and one when it has run out. While nobody has the request, those who lead the project get them. A target that was missed stays missed, also when you solve the request later; the page shows by how much. The **History** says when other targets began to count, when a target was missed and how many minutes were used. If the priority changes, the new target counts, less the minutes used so far. Customers never see any of this.
 
@@ -204,6 +204,23 @@ If somebody else has answered while you were writing, you see that answer first 
 **To be placed** lists requests of customers without a project. Open one, choose project and work package, and **Put into a project**. **History** shows who did what and when.
 
 Keys: **/** goes to the search. **j** and **k** go to the next request and the one before, in the list and on a request. **t** takes it, **r** replies to the customer, **m** writes an internal note, **b** books time, **o** opens the task. **?** shows all keys.
+
+<!-- help: ServiceDesk::Mails ServiceDesk::Mail -->
+## Mails that wait for you
+
+**Service desk** > **Unknown senders** holds the mails that did not become a request by themselves: nobody knows the address, it belongs to contacts of several customers, the mail server doubts the sender, or the mail answers a request from another address. Whoever wrote them has got no answer. You need the right to work on requests.
+
+1. Open a mail and read why it waits. The address is what the mail says; it does not prove who wrote it.
+2. **Make a request**: choose the customer. With **Add the sender as a contact** the person gets a receipt and the answers by mail. This box needs the right to change contacts. If the mail names an earlier request of this customer, the new one shows which.
+3. **Add to a request**: enter the number. The customer then reads the text in this request.
+4. **Spam** puts it aside. **Block** sends all further mails of the address, or of all unknown senders of its domain, straight to spam. Contacts of customers are never blocked by a domain. Under **Blocked** you take a block back.
+5. Five or more mails of one sender stand together, for example when a machine of a customer sends alarms all night: the first ones became requests, the rest waits. **Look at them** shows each; **Remove all of this group** removes them with one yes. Mails that came meanwhile stay, and in your mailbox all of them stay.
+
+What nobody decides on is removed after 30 days with its files. The **Log** says for 90 days which mails came and what became of them.
+
+Mails to customers can be answered. The answer comes to the request, marked "by mail". Text of earlier mails is folded below it. A request by mail counts its time from when the mail arrived, and an answer by mail lets the time go on that stood still while you waited for the customer; an absence notice changes nothing. Write in the program, not from your own mail program: what staff write to the mailbox does not go to the customer. A mail with "Approved" is only a message; it approves nothing.
+
+If a customer sends 10 mails in 10 minutes, for example because two programs answer each other, automatic mails about this request stop for an hour and the person who works on it is told. Your own answers still go out. If a mail comes back undelivered, the request says so, and nothing more goes to this address until somebody chooses **The address is right**.
 
 <!-- help: Work::Tasks -->
 ## Find tasks
@@ -228,6 +245,20 @@ Keys: **/** goes to the search, **c** creates a task, **j** and **k** move throu
 ## See your month
 
 Open **Timesheet** > **Calendar**. Every day shows its hours and entries, every row the total of the week. Click a day to change it. **Submit month** sends all entries of that month for approval at once.
+
+<!-- help: Timesheets::Utilization -->
+## See how busy you were
+
+Open **Timesheet** > **Utilization** and choose a month, a quarter or days of your own. **Available hours** are your hours to work without public holidays, company days and approved absences. **Booked share** is what you booked of them, **Utilization** what of them went to customers. Hours count as you worked them, not as an invoice rounds them, and a correction counts in the week of the work.
+
+Where no hours were available, the page says **not known** and not 0 percent. More than 100 percent means that you worked longer than your working time. If the page says that 8 hours from Monday to Friday were taken, no working time is entered for you: ask the person who looks after absences. Of a month that still runs only the days up to today count. Whether anybody else can open this page about you is said under **Who sees figures of people**; at the start nobody can.
+
+<!-- help: Timesheets::Privacy -->
+## See who sees figures about you
+
+Open **Timesheet** > **Utilization** > **Who sees figures of people**. The page says in plain words what your company shows about the work of people. At the start everybody sees only their own utilization. Your company can switch on the utilization of teams: whole percent for months that are over, without names, and only where at least 3 people other than the one who looks have hours in it. It can also switch on single people. When this is changed, or fewer people are enough, everybody gets a notice.
+
+If your company shows single people, your own page of utilization lists who looked at yours in the last year, on how many days and when last. The page also says what stays possible: where you are the only one who works in a project, the hours of the project are yours.
 
 <!-- help: Timesheets::Offline -->
 ## Book without a network

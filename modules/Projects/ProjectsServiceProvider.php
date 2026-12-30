@@ -16,6 +16,7 @@ use App\Backup\QueuedMails;
 use App\Dashboard\Dashboard;
 use App\DataReset\DataAreas;
 use App\Doctor\FindingSource;
+use App\Figures\FigureList;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
@@ -46,6 +47,7 @@ use Modules\Projects\Contracts\ContractRates;
 use Modules\Projects\Contracts\JobRoleCatalog;
 use Modules\Projects\Contracts\LateBookings;
 use Modules\Projects\Contracts\PackageUse;
+use Modules\Projects\Contracts\PeopleMinutes;
 use Modules\Projects\Contracts\PlanSources;
 use Modules\Projects\Contracts\ProjectDates;
 use Modules\Projects\Contracts\ProjectDirectory;
@@ -80,6 +82,7 @@ use Modules\Projects\Domain\PersonalProjects;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectAutomation;
 use Modules\Projects\Domain\ProjectEvents;
+use Modules\Projects\Domain\ProjectFigures;
 use Modules\Projects\Domain\ProjectSearchSource;
 use Modules\Projects\Domain\ProspectProjects;
 use Modules\Projects\Domain\QueuedStatusReports;
@@ -138,6 +141,7 @@ class ProjectsServiceProvider extends ServiceProvider
         // The time tracking module rebinds this.
         $this->app->bindIf(BookedTime::class, NoBookedTime::class);
         $this->app->bindIf(LateBookings::class, NoBookedTime::class);
+        $this->app->bindIf(PeopleMinutes::class, NoBookedTime::class);
         $this->app->bindIf(PackageUse::class, NoPackageUse::class);
         // Time tracking, rates and invoicing rebind these (S-0942, S-0944, S-0945).
         $this->app->bindIf(ApprovedMinutes::class, NoFigures::class);
@@ -177,6 +181,7 @@ class ProjectsServiceProvider extends ServiceProvider
         // A suggestion of text for a draft status report; what goes to a customer waits for a person (ADR-0009).
         $this->app->make(UseCases::class)->add(new UseCase(StatusReportDraft::USE, 'customer', ['hours'], ['texts'], fields: true));
         $this->app->make(Automations::class)->add('projects', ProjectAutomation::class);
+        ProjectFigures::addTo($this->app->make(FigureList::class));
         $this->app->make(ProjectDates::class)->add('projects', fn (User $viewer, array $ids, string $from, string $to): array => array_values(Milestone::query()->whereIn('project_id', $ids)->where('status', 'open')->whereDate('due_date', '>=', $from)->whereDate('due_date', '<=', $to)->orderBy('due_date')->limit(50)->get()
             ->map(fn (Milestone $m): array => ['kind' => 'milestone', 'name' => $m->name, 'project_id' => $m->project_id, 'from' => $m->due_date->toDateString(), 'to' => $m->due_date->toDateString()])->all()));
         // S-1789: an invitation can bring the projects of the new person along.

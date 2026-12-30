@@ -12,6 +12,7 @@ use Inertia\Testing\AssertableInertia;
 use Modules\ServiceDesk\Domain\CustomerMail;
 use Modules\ServiceDesk\Domain\MailStop;
 use Modules\ServiceDesk\Domain\MailStops;
+use Modules\ServiceDesk\Domain\PortalAccounts;
 use Modules\ServiceDesk\Domain\ServiceMail;
 
 require_once __DIR__.'/desk.php';
@@ -119,4 +120,27 @@ it('keeps the key of the link that stops mails out of the session', function () 
     session()->flush();
     $this->get($path)->assertOk();
     expect((string) json_encode(session()->all()))->not->toContain('service-desk');
+});
+
+it('says before the reply when nobody at the customer reads it', function () {
+    $reads = fn (bool $nobody) => $this->actingAs($this->amra)->get("/service-desk/requests/{$this->item->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('request.nobody_reads', $nobody));
+    $reads(false);
+    // Mails were stopped, but the person has the portal.
+    MailStops::stop('lena@example.com');
+    $reads(false);
+    app(PortalAccounts::class)->close(deskTie($this->lena), null, $this->amra);
+    $reads(true);
+    // A colleague who sees all requests of the customer reads it.
+    $mia = deskPerson(deskContact($this->demo, 'Mia'), seesAll: true);
+    $reads(false);
+    $this->item->update(['only_requester' => true]);
+    $reads(true);
+    $this->item->update(['only_requester' => false]);
+    app(PortalAccounts::class)->close(deskTie($mia), null, $this->amra);
+
+    // Without an account there are only mails, until the contact stops them.
+    $this->item->update(['contact_id' => deskContact($this->demo, 'Tarik')->id]);
+    $reads(false);
+    MailStops::stop('tarik@example.com');
+    $reads(true);
 });

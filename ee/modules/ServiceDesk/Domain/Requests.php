@@ -16,6 +16,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use LogicException;
 use Modules\Crm\Contracts\ContactDirectory;
 use Modules\Work\Contracts\TaskGone;
 use Modules\Work\Contracts\Tasks;
@@ -30,29 +31,35 @@ final readonly class Requests
     /** Steps of a task that show in the history of the request. */
     private const array STEPS = ['work.moved', 'work.changed', 'work.commented'];
 
-    public function __construct(private Desk $desk, private Placing $placing, private Tasks $tasks, private History $history, private MessageFiles $files, private Notices $notices, private AuditLog $audit, private ContactDirectory $contacts, private Clocks $clocks, private Steps $steps, private Handover $handover) {}
+    public function __construct(private Desk $desk, private Placing $placing, private Tasks $tasks, private History $history, private MessageFiles $files, private Notices $notices, private AuditLog $audit, private ContactDirectory $contacts, private Clocks $clocks, private Steps $steps, private Limits $limits, private Handover $handover) {}
 
     /**
-     * A request a contact wrote in the portal.
+     * A request a contact wrote in the portal or by mail. By mail nobody signed in: the requester is who the address
+     * belongs to, if there is an account, and not who did it.
      *
      * @param  Given  $given
      */
-    public function arrive(array $given, User $requester): ServiceRequest
+    public function arrive(array $given, ?User $requester, ?MailOrigin $mail = null): ServiceRequest
     {
         // The key of a form belongs to who sent it: nobody reaches the request of somebody else with it.
-        $key = self::key($given['sent_key'], $requester);
+        $key = $mail?->key() ?? self::key($given['sent_key'], $requester);
+        $actor = $mail === null ? $requester : $mail->by;
+        $channel = $mail === null ? 'portal' : 'mail';
+        // Counted under the lock of the account, so that two at once are two.
+        $count = fn () => $mail !== null || $requester === null ? null : $this->limits->request($requester);
         try {
-            $request = $this->sent($key) ?? $this->files->saving($requester, function () use ($given, $requester, $key): ServiceRequest {
+            $request = $this->sent($key) ?? $this->files->saving($mail->keeper ?? $requester ?? throw new LogicException('Somebody asks.'), function () use ($given, $requester, $key, $mail, $actor, $channel, $count): ServiceRequest {
+                $count();
                 $request = ServiceRequest::query()->create([
-                    'number' => $this->desk->nextNumber(), 'company_id' => $given['company_id'], 'contact_id' => $given['contact_id'], 'requester_id' => $requester->id,
+                    'number' => $this->desk->nextNumber(), 'company_id' => $given['company_id'], 'contact_id' => $given['contact_id'], 'requester_id' => $requester?->id,
+                    'requester_name' => $requester === null ? $mail->name : null, 'requester_email' => $mail?->email, 'mailbox_id' => $mail?->mail->mailbox_id,
                     'request_type_id' => $given['type']?->id, 'only_requester' => $given['type']->only_requester ?? false, 'subject' => $given['subject'], 'answers' => $given['answers'] === [] ? null : $given['answers'],
-                    'channel' => 'portal', 'public_status' => 'received', 'arrived_at' => now(), 'sent_key' => $key, 'follows_id' => $given['follows_id'],
+                    'channel' => $channel, 'public_status' => 'received', 'arrived_at' => $mail->mail->arrived_at ?? now(), 'sent_key' => $key, 'follows_id' => $given['follows_id'],
                 ]);
-                if ($given['body'] !== null || $given['files'] !== []) {
-                    $this->write($request, 'customer', $requester, $given['body'], $given['files'], null);
-                }
-                $this->history->add($request, 'arrived', $requester, ['channel' => 'portal']);
-                $this->audit->record('servicedesk.request_arrived', $request, ['channel' => 'portal'], $requester);
+                $message = $given['body'] === null && $given['files'] === [] && $mail?->isEmpty() !== false ? null : $this->write($request, 'customer', $requester, $given['body'], $given['files'], null, $mail);
+                $mail?->done($request, 'request', $message);
+                $this->history->add($request, 'arrived', $actor, ['channel' => $channel]);
+                $this->audit->record('servicedesk.request_arrived', $request, ['channel' => $channel], $actor);
 
                 return $request;
             });
@@ -62,7 +69,7 @@ final readonly class Requests
         }
         if ($request->wasRecentlyCreated) {
             $this->put($request);
-            $this->notices->received($request);
+            $mail?->receipt === false || $this->notices->received($request);
         }
 
         return $request;
@@ -122,32 +129,34 @@ final readonly class Requests
     }
 
     /** @param list<UploadedFile> $files */
-    public function answer(ServiceRequest $request, User $customer, ?string $body, array $files, ?string $sentKey): void
+    public function answer(ServiceRequest $request, ?User $customer, ?string $body, array $files, ?string $sentKey, ?MailOrigin $mail = null): void
     {
-        $key = self::key($sentKey, $customer);
+        $key = $mail?->key() ?? self::key($sentKey, $customer);
+        $actor = $mail === null ? $customer : $mail->by;
         $again = $key !== null && ServiceMessage::query()->where('sent_key', $key)->exists();
         if ($again) {
             return;
         }
         $waited = false;
         try {
-            $this->files->saving($customer, function () use ($request, $customer, $body, $files, $key, &$waited): void {
+            $this->files->saving($mail->keeper ?? $customer ?? throw new LogicException('Somebody answers.'), function () use ($request, $customer, $body, $files, $key, $mail, $actor, &$waited): void {
                 $locked = ServiceRequest::query()->lockForUpdate()->findOrFail($request->id);
-                $this->write($locked, 'customer', $customer, $body, $files, $key);
-                $this->history->add($locked, 'answered', $customer);
+                $message = $this->write($locked, 'customer', $customer, $body, $files, $key, $mail);
+                $mail?->done($locked, 'message', $message);
+                $this->history->add($locked, 'answered', $actor);
                 $waited = $locked->public_status === 'waiting';
                 if ($waited) {
                     $locked->update(['public_status' => 'in_work']);
-                    $this->history->add($locked, 'public_status', $customer, ['to' => 'in_work']);
+                    $this->history->add($locked, 'public_status', $actor, ['to' => 'in_work']);
                 }
                 $this->clocks->follow($locked);
-                $this->audit->record('servicedesk.message_arrived', $locked, [], $customer);
+                $this->audit->record('servicedesk.message_arrived', $locked, $mail === null ? [] : ['channel' => 'mail'], $actor);
             });
         } catch (UniqueConstraintViolationException) {
             return;
         }
-        $this->handover->pass($request->refresh(), $customer);
-        $this->notices->answered($request->refresh(), $customer);
+        $this->handover->pass($request->refresh(), $actor);
+        $this->notices->answered($request->refresh(), $customer->name ?? $mail->name ?? '');
     }
 
     /**
@@ -191,7 +200,7 @@ final readonly class Requests
             return;
         }
         try {
-            DB::transaction(function () use ($request, $customer, $body, $key): void {
+            $this->files->saving($customer, function () use ($request, $customer, $body, $key): void {
                 $locked = ServiceRequest::query()->lockForUpdate()->findOrFail($request->id);
                 if (! $this->canOpen($locked)) {
                     throw ValidationException::withMessages(['body' => __('servicedesk:portal.too_late')]);
@@ -205,7 +214,7 @@ final readonly class Requests
                 }
                 $this->audit->record('servicedesk.said_again', $locked, [], $customer);
                 $this->clocks->follow($locked);
-            }, 3);
+            });
         } catch (UniqueConstraintViolationException) {
             return;
         }
@@ -262,7 +271,7 @@ final readonly class Requests
                 return;
             }
             $this->files->remove($locked, $actor);
-            $locked->update(['body' => null, 'removed_at' => now(), 'removed_by' => $actor->id]);
+            $locked->update(['body' => null, 'quoted' => null, 'held_back' => null, 'removed_at' => now(), 'removed_by' => $actor->id]);
             $request = ServiceRequest::query()->findOrFail($locked->service_request_id);
             $this->history->add($request, 'text_removed', $actor);
             $this->audit->record('servicedesk.text_removed', $locked, ['service_request_id' => $request->id], $actor);
@@ -371,10 +380,11 @@ final readonly class Requests
     }
 
     /** @param list<UploadedFile> $files */
-    private function write(ServiceRequest $request, string $side, User $author, ?string $body, array $files, ?string $key): ServiceMessage
+    private function write(ServiceRequest $request, string $side, ?User $author, ?string $body, array $files, ?string $key, ?MailOrigin $mail = null): ServiceMessage
     {
-        $message = ServiceMessage::query()->create(['service_request_id' => $request->id, 'side' => $side, 'author_id' => $author->id, 'body' => $body, 'sent_key' => $key, 'written_at' => now()]);
-        $this->files->keep($message, $files, $author);
+        $side !== 'customer' || $author === null || $mail !== null || $this->limits->message($author);
+        $message = ServiceMessage::query()->create(['service_request_id' => $request->id, 'side' => $side, 'author_id' => $author?->id, 'body' => $body, 'sent_key' => $key, 'written_at' => now(), ...$mail?->message() ?? []]);
+        $author === null || $this->files->keep($message, $files, $author);
 
         return $message;
     }
@@ -387,8 +397,8 @@ final readonly class Requests
         return $found;
     }
 
-    private static function key(?string $sent, User $by): ?string
+    private static function key(?string $sent, ?User $by): ?string
     {
-        return $sent === null ? null : sha1("{$by->id}|{$sent}");
+        return $sent === null ? null : sha1("{$by?->id}|{$sent}");
     }
 }

@@ -105,6 +105,11 @@ async function departments(page: Page, name: string, shot: string) {
     await both.nth(1).tap();
     await fits(page, `department-${shot}`);
     await page.getByTestId('dialog-save').tap();
+    // The head may see the utilization of the people, so a change asks once more.
+    await page.locator('#confirm-again').fill(RECOVERY_CODES[2]);
+    await page.getByTestId('confirm-again-submit').tap();
+    await expect(page.getByTestId('confirm-again')).toHaveCount(0);
+    await page.getByTestId('dialog-save').tap();
     await expect(
         page.getByTestId('department-row').filter({ hasText: name }),
     ).toBeVisible();

@@ -236,7 +236,7 @@ Naknada i kamata traže se u dopisu, ali se ne dodaju na fakturu, pa **Otvorene 
 
 1. Otvorite izdatu fakturu i izaberite **Storniraj fakturu**. Potvrdite kodom iz aplikacije za autentifikaciju.
 2. Izdaje se storno s vlastitim brojem. Vrijeme se može ponovo fakturisati.
-3. Evidentirana je uplata? Prvo je poništite negativnom uplatom. **Evidentiraj uplatu** se vidi samo dok postoji otvoren iznos.
+3. Evidentirana je uplata? Prvo je poništite negativnom uplatom: **Evidentiraj uplatu** se vidi i na plaćenoj fakturi.
 
 <!-- help: Invoices::Invoice -->
 ## Ispravka, kopija i valuta
@@ -252,7 +252,8 @@ Naknada i kamata traže se u dopisu, ali se ne dodaju na fakturu, pa **Otvorene 
 2. Radna uloga završava na određeni dan: vrijeme poslije toga uzima cijene bez uloge.
 3. Uz pravo postavljanja cijene unosa, jedan unos vremena dobija vlastitu cijenu prije odobrenja. Nakon odobrenja njegova vrijednost je zamrznuta. Cijena važi za minute koje ste vidjeli. Ako se unosu kasnije dodaju minute, ona prestaje i ponovo važi uobičajena cijena; manje minuta ili drugi tekst je ne mijenjaju. Provjerite unos prije odobrenja i ponovo postavite cijenu ako treba važiti za sve minute. Ko je cijenu postavio, dobija obavijest, a revizijski zapisnik čuva staru. Odobreno vrijeme je drugačije: ako se kasnije ispravi, sve njegove minute zadržavaju cijenu s kojom je odobreno, i ručno postavljenu.
 4. **Marža** prikazuje vrijednost, trošak i maržu svakog unosa pod **Po unosu**.
-5. Stranica projekta prikazuje **Maržu** svakog ugovora i radnog paketa, u iznosu i procentu, onima koji smiju vidjeti satnice i troškove: prodajna vrijednost manje trošak i ono što su dobavljači fakturisali. Kod fiksne cijene, mjesečnog paušala, održavanja i paketa sati uzima se ono što je do sada fakturisano. Faktura koju pišete slobodno, bez projekta, računa se kada na njoj stoji broj ugovora. Dok neko vrijeme nema vrijednost ili trošak, marža se ne prikazuje.
+5. Stranica projekta prikazuje **Maržu** svakog ugovora i radnog paketa, u iznosu i procentu, onima koji smiju vidjeti satnice i troškove: prodajna vrijednost manje trošak i ono što su dobavljači fakturisali. Kod fiksne cijene, mjesečnog paušala, održavanja i paketa sati uzima se ono što je do sada fakturisano. Faktura koju pišete slobodno, bez projekta, računa se kada na njoj stoji broj ugovora. Dok neko vrijeme nema vrijednost ili trošak, marža je „nije poznato“, a stranica kaže koliko unosa nedostaje. **Plan i ostvarenje** na vrhu stranice sabira sve to za projekat.
+6. Troškovi zaposlenih koje klijent ne plaća stoje pored troška projekta, a ne u njemu. Ako treba da se računaju, unesite prvi dan pod **Administracija** > **Postavke** > **Projekti**, na primjer 2027-01-01: raniji ostaju pored, pa se marže prije tog dana ne mijenjaju.
 
 <!-- help: Rates::Rates -->
 ## Više radnih uloga jedne osobe u projektu
@@ -270,14 +271,27 @@ Zaokruživanje i minimalno vrijeme računaju se jednom za svaku osobu, radni pak
 Kad vaša firma postavi iznos, ponuda ili faktura od tog iznosa ide klijentu tek kad je odobri druga osoba. Ispod tog iznosa ništa se ne mijenja.
 
 1. Na nacrtu pod **Drugi pogled** odaberite **Zatraži odobrenje**. Svi koji smiju odobriti dobiju obavijest, a stoji im i na početnoj stranici.
-2. Druga osoba otvori nacrt i odabere **Odobri**, ili **Odbij** s razlogom. Niko ne može odobriti ono što je sam napisao, posljednji mijenjao ili za šta je tražio odobrenje.
+2. Druga osoba otvori nacrt i odabere **Odobri**, ili **Odbij** s razlogom. Niko ne može odobriti ono što je sam napisao, mijenjao ili za šta je tražio odobrenje; kod ponude to važi za sve njene verzije. Ako su svi s tim pravom radili na nacrtu, administrator daje pravo još jednoj osobi.
 3. Nakon odobrenja pošaljite ponudu ili izdajte fakturu kao i uvijek. Faktura tek tada dobija broj.
 
-Odobrenje važi tačno za ono što je bilo prikazano. Kad se promijeni cijena, tekst, porezni slučaj ili dan dospijeća, zatražite ga ponovo. Naknadno se smije dodati samo broj fiskalnog računa. Svako odobrenje važi jednom.
+Odobrenje važi tačno za ono što je bilo prikazano. Kad se promijeni cijena, tekst, porezni slučaj ili dan dospijeća, zatražite ga ponovo. Naknadno se smije dodati samo broj fiskalnog računa. Svako odobrenje važi jednom. Ono ne ističe i ne može se povući: ako se predomislite, javite osobi koja šalje dokument ili promijenite nacrt. Nakon odbijanja se za isti nacrt odobrenje može tražiti ponovo, i od nekog drugog; historija pokazuje oba odgovora.
 
-Kod ponude se računa sve što klijent može odabrati, bez poreza. Kod fakture se računa iznos s porezom, prije odbitka avansa. Ponuda ili faktura u valuti bez današnjeg kursa uvijek treba odobrenje.
+Odobrenje znači da je druga osoba pogledala dokument. To nije pravna ni porezna provjera.
 
-Od tog iznosa odobrenje trebaju i storno, ispravka i djelimični storno: prozor to kaže i nudi **Zatraži odobrenje**. Nakon odobrenja ponovite isto, s istim razlogom i istim iznosima.
+Kod ponude se računa sve što klijent može odabrati, bez poreza. Kod fakture se računa iznos s porezom, prije odbitka avansa. Ponuda ili faktura u valuti bez kursa iz zadnjih 31 dan uvijek treba odobrenje. Iznos se prije poređenja zaokružuje kao na dokumentu.
+
+**Popusti se prema iznosu ne vide.** Računa se iznos nakon svih popusta. Faktura od 10.000,00 s popustom od 100 % iznosi 0,00 i ne treba odobrenje, a isto važi za fakturu sa stavkom od 10.000,00 i stavkom od -9.500,00. Ako vaša firma želi drugi pogled na velike popuste, dogovorite to: program ga ne traži.
+
+Iznosi u pravilu i u drugom pogledu nisu uvijek isti:
+
+| Dokument | U uslovu pravila | U drugom pogledu |
+|---|---|---|
+| Završna faktura od 2.340,00 s odbijenim avansom od 1.170,00 | 1.170,00 | 2.340,00 |
+| Poslana ponuda od 3.000,00 s opcijom od 2.000,00 | 3.000,00 | 5.000,00 |
+
+Ponuda se mjeri bez poreza, a faktura s porezom. Ako je za obje postavljen iznos 1.000,00, ponuda od 900,00 ne treba odobrenje, a njena faktura od 1.053,00 treba.
+
+Od tog iznosa odobrenje trebaju i storno, ispravka i djelimični storno: prozor to kaže i nudi **Zatraži odobrenje**. Nakon odobrenja ponovite isto, s istim razlogom i istim iznosima. Djelimična storna jedne fakture se sabiraju: od onog koji zajedno s ranijim dostigne iznos, svako treba odobrenje.
 
 Ponavljajuća faktura čeka kao nacrt, a odobrenje se odmah traži od onih koji ga smiju dati. Ono što je izdato prije uključivanja ostaje kako jeste.
 
@@ -372,3 +386,10 @@ Na stranici kataloga **Izvezi CSV** daje sve stavke kao datoteku (UTF-8, tačka-
 Zaliha: u prozoru stavke označite **Vodi zalihu ove stavke**. Zaliha se vidi na popisu; izaberite broj da vidite kretanja i da zabilježite **Prijem robe** ili **Ispravku** (smije biti negativna i traži razlog). Kretanje se nikad ne mijenja i ne briše: grešku poništite ispravkom.
 
 Otpremnica umanjuje zalihu za svoje linije koje su uzete iz takve stavke, a poništavanje otpremnice vraća robu. Otpremnica ili ispravka koja bi zalihu spustila ispod nule se odbija, osim ako je kod stavke označeno **Zaliha smije biti ispod nule** (po pravilu isključeno). Količina linije se knjiži onako kako stoji, zato na toj liniji zadržite jedinicu stavke. Stavka s kretanjima se ne može ukloniti; isključite joj zalihu ako je više ne brojite.
+
+<!-- help: Timesheets::TeamUtilization -->
+## Pogledajte iskorištenost timova
+
+Otvorite **Radno vrijeme** > **Iskorištenost** > **Iskorištenost timova**. Svaki red je odjel ili cijela firma, a svaka kolona jedan od posljednjih dvanaest završenih mjeseci. Udio je zbir sati za klijente podijeljen zbirom raspoloživih sati, u cijelim procentima, a ne prosjek osoba. Osobe se računaju u odjelu u kojem su bile posljednjeg dana mjeseca. Sati koji još nisu odobreni prikazani su odvojeno gdje ih ima dovoljno osoba.
+
+Na početku svako vidi samo svoju iskorištenost, pa firma ovo prvo mora uključiti pod **Ko vidi podatke o osobama**. Potrebno je i pravo **Vidjeti iskorištenost drugih**, koje na početku nema nijedna uloga. Ko vodi odjel, taj odjel vidi i bez njega. Gdje osim vas manje od 3 osobe imaju sate za klijente, piše **premalo osoba**, a isto piše i kod drugog odjela ako bi se iz njega mogao izračunati skriveni. Ko upravlja postavkama ovdje unosi **cilj u postocima** za firmu ili odjel, a na stranici **Ko vidi podatke o osobama** mijenja da li se prikazuju pojedinačne osobe.

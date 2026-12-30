@@ -6,6 +6,14 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+### Fixed
+
+- Sprints: the burndown of a running sprint counts a deleted task on the days it was still there, and a task that was created in the middle of the sprint only from its day on. Until now both changed days that were over. The burndown of closed sprints stays as it was kept (S-1943).
+- Sprints and releases: a task that becomes a sub-task or an epic leaves from that day on, and no longer from the days before.
+- Tasks: when a deleted task comes back without its epic, sprint or release, its history says so.
+- Tasks on PostgreSQL: the order in lists and on boards no longer depends on the language of the database.
+- Report signatures: a link to a customer can be withdrawn also when the license has ended.
+
 ## [0.30.0] „Đurđevak“ - 2026-12-28
 
 ### Added

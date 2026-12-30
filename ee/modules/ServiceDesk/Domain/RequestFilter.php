@@ -22,7 +22,7 @@ use Modules\Work\Contracts\Tasks;
  * What a list of requests is narrowed down by, and its order: the same for queues and lists (S-1897). It narrows what
  * RequestReader::seen() gives and never opens more.
  *
- * company_id, request_type_id and project_id: an id. priority and status: one or several with commas between.
+ * company_id, request_type_id and project_id: an id. priority, status and channel: one or several with commas between.
  * assignee: me, none or an id. placed: "no" for what waits for a project.
  */
 final readonly class RequestFilter
@@ -52,6 +52,7 @@ final readonly class RequestFilter
             'project_id' => [$known(fn (string $id): bool => $this->projects->projects([$id]) !== [])],
             'priority' => [$some(Tasks::PRIORITIES)],
             'status' => [$some(ServiceRequest::STATUSES)],
+            'channel' => [$some(ServiceRequest::CHANNELS)],
             'assignee' => [$known(fn (string $id): bool => in_array($id, ['me', 'none'], true) || User::query()->whereKey($id)->exists())],
         ];
     }
@@ -112,6 +113,9 @@ final readonly class RequestFilter
         if (isset($by['status'])) {
             $query->whereIn('public_status', explode(',', $by['status']));
         }
+        if (isset($by['channel'])) {
+            $query->whereIn('channel', explode(',', $by['channel']));
+        }
         if (($by['placed'] ?? '') === 'no') {
             $query->where(self::unplaced(...));
         }
@@ -159,7 +163,7 @@ final readonly class RequestFilter
      * customers only from what they see.
      *
      * @param  Builder<ServiceRequest>  $requests  those the person sees
-     * @return array{companies: list<array{id: string, name: string}>, kinds: list<array{id: string, name: string}>, projects: list<array{id: string, name: string}>, people: list<array{id: string, name: string}>, priorities: list<string>}
+     * @return array{companies: list<array{id: string, name: string}>, kinds: list<array{id: string, name: string}>, projects: list<array{id: string, name: string}>, people: list<array{id: string, name: string}>, priorities: list<string>, channels: list<string>}
      */
     public function choices(User $user, Builder $requests): array
     {
@@ -172,7 +176,7 @@ final readonly class RequestFilter
             'kinds' => array_values(RequestType::query()->orderBy('sort_order')->orderBy('id')->get()->map(fn (RequestType $t): array => ['id' => $t->id, 'name' => $this->desk->text($t->name)])->all()),
             'projects' => array_map(fn (array $p): array => ['id' => $p['id'], 'name' => "{$p['number']} {$p['name']}"], $projects),
             'people' => $this->people($user),
-            'priorities' => Tasks::PRIORITIES,
+            'priorities' => Tasks::PRIORITIES, 'channels' => ServiceRequest::CHANNELS,
         ];
     }
 

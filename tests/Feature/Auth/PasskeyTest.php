@@ -147,6 +147,11 @@ it('refuses with the same words whatever is wrong', function (Closure $break) {
 
         return $d->get($q);
     }],
+    'an account that belongs to nobody' => [function (SoftPasskey $d, User $u, array $q) {
+        $u->forceFill(['user_type' => 'service'])->save();
+
+        return $d->get($q);
+    }],
     'no answer at all' => [fn (SoftPasskey $d, User $u, array $q) => ['id' => 'x']],
 ]);
 

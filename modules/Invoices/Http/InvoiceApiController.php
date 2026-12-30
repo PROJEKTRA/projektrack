@@ -686,7 +686,7 @@ class InvoiceApiController extends Controller
     }
 
     #[ApiOperation(
-        summary: 'Approve or refuse what somebody else asked for. A changed draft has to be asked for again, and nobody approves what they wrote, changed last or asked for. Not for tokens of an app: a person decides.',
+        summary: 'Approve or refuse what somebody else asked for. A changed draft has to be asked for again, and nobody approves what they wrote, changed or asked for. Not for tokens of an app: a person decides.',
         scope: 'invoices:issue',
         permission: 'invoices.approve',
         response: self::INVOICE,

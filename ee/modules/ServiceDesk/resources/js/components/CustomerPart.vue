@@ -6,6 +6,7 @@
 import { Link, router, useForm } from '@inertiajs/vue3';
 import { computed, nextTick, ref, watch } from 'vue';
 import DeskController from '@/actions/Modules/ServiceDesk/Http/DeskController';
+import MailsController from '@/actions/Modules/ServiceDesk/Http/MailsController';
 import InputError from '@/components/InputError.vue';
 import TextareaField from '@/components/TextareaField.vue';
 import { Badge } from '@/components/ui/badge';
@@ -15,7 +16,9 @@ import { t } from '@/i18n/strings';
 import { useShortcuts } from '@/lib/shortcuts';
 import type { RequestDetails } from '../types';
 import FilesField from './FilesField.vue';
+import HeldBack from './HeldBack.vue';
 import PublicBadge from './PublicBadge.vue';
+import QuotedText from './QuotedText.vue';
 
 /**
  * What the customer sees of a task (S-1896): who asked, the answers of the form and the messages. Notes of staff are
@@ -138,9 +141,48 @@ function remove(id: string): void {
                     })
                 }}
             </p>
-            <p v-if="request.mails_stopped" class="text-sm" role="note">
+            <p
+                v-if="request.nobody_reads"
+                class="text-sm font-medium text-destructive"
+                role="note"
+                data-test="nobody-reads"
+            >
+                {{ $t('servicedesk:nobody_reads') }}
+            </p>
+            <p v-else-if="request.mails_stopped" class="text-sm" role="note">
                 {{ $t('servicedesk:mails_stopped') }}
             </p>
+            <div
+                v-if="request.delivery"
+                class="flex flex-wrap items-center gap-2 text-sm"
+                role="status"
+                data-test="delivery"
+            >
+                <p>
+                    {{
+                        $t(`servicedesk:delivery.${request.delivery.state}`, {
+                            email: request.delivery.email,
+                        })
+                    }}
+                </p>
+                <Button
+                    v-if="
+                        request.delivery.state === 'bounced' &&
+                        request.may.reply
+                    "
+                    size="sm"
+                    variant="outline"
+                    data-test="confirm-address"
+                    @click="
+                        router.post(
+                            MailsController.confirm.url(request.id),
+                            {},
+                            { preserveScroll: true },
+                        )
+                    "
+                    >{{ $t('servicedesk:delivery.confirm') }}</Button
+                >
+            </div>
         </div>
 
         <dl v-if="request.answers.length > 0" class="space-y-2 text-sm">
@@ -166,6 +208,9 @@ function remove(id: string): void {
             >
                 <bdi class="font-medium text-foreground">{{ m.author }}</bdi>
                 <bdi>{{ formatDateTime(m.at) }}</bdi>
+                <Badge v-if="m.by_mail" variant="outline">{{
+                    $t('servicedesk:portal.by_mail')
+                }}</Badge>
                 <Badge v-if="m.side === 'staff'" variant="outline">{{
                     $t('servicedesk:public')
                 }}</Badge>
@@ -194,6 +239,7 @@ function remove(id: string): void {
             >
                 {{ m.body }}
             </p>
+            <QuotedText :text="m.quoted" />
             <ul v-if="m.files.length > 0" class="space-y-1">
                 <li
                     v-for="f in m.files"
@@ -237,6 +283,7 @@ function remove(id: string): void {
                     >
                 </li>
             </ul>
+            <HeldBack :files="m.held_back" mailbox />
         </article>
 
         <template v-if="request.may.reply">

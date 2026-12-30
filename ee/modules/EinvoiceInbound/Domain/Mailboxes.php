@@ -17,6 +17,10 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Validation\ValidationException;
+use Modules\EinvoiceInbound\Contracts\ImapServer;
+use Modules\EinvoiceInbound\Contracts\MailboxUnreachable;
+use Modules\EinvoiceInbound\Contracts\MailMessage;
+use Modules\EinvoiceInbound\Contracts\ReadsMailbox;
 use Throwable;
 
 /**
@@ -24,7 +28,7 @@ use Throwable;
  * the mailbox as it is. Whatever it claims, its invoices wait for a person
  * like uploaded ones.
  */
-final class Mailboxes
+final class Mailboxes implements ReadsMailbox
 {
     /** Mails per check; the rest follow at the next one. */
     private const int PER_RUN = 20;
@@ -57,6 +61,13 @@ final class Mailboxes
         return Mailbox::query()->first();
     }
 
+    public function reads(string $host, string $username): bool
+    {
+        $mailbox = $this->current();
+
+        return $mailbox !== null && ImapServer::same($mailbox->host, $mailbox->username, $host, $username);
+    }
+
     /** Signs in before anything is saved. Only mails that arrive from now on are read. */
     public function save(string $host, string $username, #[\SensitiveParameter] string $password, User $actor): void
     {
@@ -67,6 +78,9 @@ final class Mailboxes
                 throw ValidationException::withMessages(['password' => __('einvoice_inbound:errors.mail_password')]);
             }
             $password = $mailbox->password;
+        }
+        if (ImapServer::taken($host, $username, self::class)) {
+            throw ValidationException::withMessages(['username' => __('einvoice_inbound:errors.mail_taken')]);
         }
         try {
             $imap = $this->server->open($host);

@@ -93,7 +93,7 @@ class CompanyApiController extends Controller
         return response()->json($companies->describe($company), 201);
     }
 
-    #[ApiOperation(summary: 'Change a customer. Parts that are left out (tax, address, contacts, sites) stay as they are; a list that is sent replaces the stored one.', scope: 'crm:write', permission: 'crm.manage', response: self::SCHEMA, request: self::INPUT, tag: 'crm')]
+    #[ApiOperation(summary: 'Change a customer. Parts that are left out (tax, address, contacts, sites) stay as they are; a list that is sent replaces the stored one. Send contacts with their "id": one without it is a new contact, and an account of the portal of the old one ends.', scope: 'crm:write', permission: 'crm.manage', response: self::SCHEMA, request: self::INPUT, tag: 'crm')]
     public function update(Request $request, string $company, CompanyInput $input, Companies $companies): JsonResponse
     {
         $user = $this->currentUser($request);

@@ -7,6 +7,7 @@
 
 namespace Modules\Product\Domain;
 
+use App\Audit\AuditLog;
 use App\I18n\Formats;
 use App\I18n\RegionalFormat;
 use App\I18n\Strings;
@@ -27,7 +28,7 @@ use Illuminate\Validation\ValidationException;
  */
 final class RoadmapShares
 {
-    public function __construct(private readonly SharedLinks $links, private readonly Strings $strings, private readonly TenantContext $context, private readonly Access $access, private readonly History $history) {}
+    public function __construct(private readonly SharedLinks $links, private readonly Strings $strings, private readonly TenantContext $context, private readonly Access $access, private readonly History $history, private readonly AuditLog $audit) {}
 
     /** @return Shown */
     public function page(RoadmapShare $share): array
@@ -85,8 +86,13 @@ final class RoadmapShares
     /** Says that an entry may be shown outside, or takes that back; every link follows at once. */
     public function mark(Initiative $initiative, bool $outside, User $actor): void
     {
-        $initiative->outside = $outside;
-        $this->history->save('initiative', $initiative, ['outside'], $actor);
+        DB::transaction(function () use ($initiative, $outside, $actor): void {
+            $initiative->outside = $outside;
+            if ($initiative->isDirty('outside')) {
+                $this->history->save('initiative', $initiative, ['outside'], $actor);
+                $this->audit->record('product.outside_changed', $initiative, ['title' => $initiative->title, 'product' => Product::query()->findOrFail($initiative->product_id)->key, 'outside' => $outside ? 'yes' : 'no'], $actor);
+            }
+        });
     }
 
     /** @return list<array{id: string, product_id: string, title: string, horizon: string, outside: bool}> what can be marked, in the order of the roadmap */
@@ -122,7 +128,8 @@ final class RoadmapShares
     /** @return Builder<Initiative> */
     private function marked(?string $productId): Builder
     {
-        return $this->open($productId)->where('outside', true);
+        // A closed product is not shown any more, on its own link either.
+        return $this->open($productId)->where('outside', true)->whereIn('product_id', Product::query()->where('state', 'active')->select('id'));
     }
 
     /** @return Builder<Initiative> what is still to come, of one product or of all active ones */

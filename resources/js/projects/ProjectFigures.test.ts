@@ -9,6 +9,7 @@ import Project from '../../../modules/Projects/resources/js/pages/Project.vue';
 import type {
     PackageData,
     ProjectDetails,
+    WholeProject,
 } from '../../../modules/Projects/resources/js/types';
 
 /*
@@ -23,6 +24,12 @@ vi.mock('@inertiajs/vue3', async () => {
     return {
         Head: defineComponent({ render: () => null }),
         Link: 'a',
+        usePage: () => ({
+            props: {
+                modules: ['projects'],
+                auth: { permissions: ['timesheets.view'] },
+            },
+        }),
         router: { post: vi.fn(), delete: vi.fn() },
         useForm: (data: Record<string, unknown>) =>
             reactive({
@@ -76,7 +83,10 @@ function workPackage(
     };
 }
 
-function page(packages: PackageData[]): VueWrapper {
+function page(
+    packages: PackageData[],
+    totals: Partial<WholeProject> = {},
+): VueWrapper {
     const project: ProjectDetails = {
         id: 'p',
         number: 'P-00001',
@@ -97,6 +107,13 @@ function page(packages: PackageData[]): VueWrapper {
         contracts: [],
         work_packages: packages,
         wbs_seen: '',
+        totals: {
+            planned_minutes: null,
+            booked_minutes: 0,
+            approved_minutes: 0,
+            percent_complete: 0,
+            ...totals,
+        },
     };
 
     return mount(Project, {
@@ -224,5 +241,55 @@ describe('a parent work package', () => {
         );
         expect(all.find('[data-test="including-cost"]').exists()).toBe(false);
         expect(all.find('[data-test="including-value"]').exists()).toBe(false);
+    });
+});
+
+describe('the line of the project (S-1917)', () => {
+    const text = (key: string) =>
+        wrapper?.find(`[data-test="total-${key}"]`).text() ?? '';
+
+    it('shows plan, cost with what was bought, income and margin', () => {
+        wrapper = page([workPackage('Build', null, {})], {
+            planned_minutes: 9600,
+            approved_minutes: 6240,
+            percent_complete: 56,
+            planned_cost_minor: 640000,
+            cost_minor: 416000,
+            purchased_minor: 30000,
+            cost_total_minor: 446000,
+            income_minor: 1000000,
+            margin_minor: 554000,
+            margin_percent: 55,
+            left_minor: 1000000,
+        });
+        expect(text('approved')).toContain('104:00 160:00');
+        expect(text('percent')).toContain('56%');
+        expect(text('cost_total')).toContain('446000 EUR 640000 EUR');
+        expect(text('margin')).toContain('554000 EUR 55');
+        expect(text('money_left')).toContain('1000000 EUR');
+    });
+
+    it('says that a margin is not known, and how many entries are missing', () => {
+        wrapper = page([workPackage('Build', null, {})], {
+            approved_minutes: 60,
+            cost_total_minor: 0,
+            without_cost: 1,
+            income_minor: 10000,
+            margin_minor: null,
+        });
+        expect(text('margin')).toContain('projects:figures.unknown');
+        expect(text('without_cost')).toContain('1');
+    });
+
+    it('shows hours only to who sees no more, and leads a new project to its first figure', () => {
+        wrapper = page([workPackage('Build', null, {})], {
+            approved_minutes: 60,
+        });
+        expect(wrapper.find('[data-test="project-totals"]').text()).not.toMatch(
+            /cost|income|margin|money/,
+        );
+        wrapper.unmount();
+        wrapper = page([]);
+        expect(wrapper.find('[data-test="no-figures"]').exists()).toBe(true);
     });
 });

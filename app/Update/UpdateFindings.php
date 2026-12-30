@@ -26,7 +26,11 @@ final class UpdateFindings implements FindingSource
         if ((Updates::state($this->place)['phase'] ?? null) === 'stuck') {
             $findings[] = new Finding('update_stuck', Finding::CRITICAL, false);
         }
-        $list = $this->versions->read()['list'];
+        ['list' => $list, 'problem' => $problem] = $this->versions->read();
+        // Somebody who holds the list back, or serves the old one, would hide a notice from who relies on it.
+        if ($this->versions->on() && ($problem !== null || ($list === null ? $this->versions->state()['problem'] !== null : VersionList::silent($this->versions->knownAt($list))))) {
+            $findings[] = new Finding('version_list', Finding::WARNING, false);
+        }
         $open = $list === null ? [] : $this->versions->open($list);
         foreach ($open as $notice) {
             $findings[] = new Finding('security_notice', VersionList::critical($notice) ? Finding::CRITICAL : Finding::WARNING, false, $notice['number']);

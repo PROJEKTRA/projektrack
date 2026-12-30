@@ -105,6 +105,7 @@ const errors = computed(
         >
             <Heading
                 :title="$t('quotes:title')"
+                about="quote"
                 :description="$t('quotes:description')"
             />
             <Button
@@ -141,7 +142,19 @@ const errors = computed(
                     ? $t('core:list.no_match')
                     : $t('quotes:empty')
             "
-        />
+            :description="
+                Object.keys(filters).length
+                    ? undefined
+                    : $t('core:what.quote.is')
+            "
+        >
+            <Button
+                v-if="canCreate && !Object.keys(filters).length"
+                data-test="new-quote-empty"
+                @click="open = true"
+                >{{ $t('quotes:new') }}</Button
+            >
+        </EmptyState>
         <div v-else class="relative overflow-x-auto rounded-lg border">
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">
@@ -242,6 +255,7 @@ const errors = computed(
             v-model="form.company_id"
             name="company_id"
             :label="$t('quotes:field.company')"
+            :hint="prospect ? $t('core:what.hint.client') : undefined"
             :errors="errors"
             :options="[
                 { value: '', text: $t('quotes:prospect.choose') },
@@ -254,6 +268,7 @@ const errors = computed(
                 name="prospect.name"
                 :maxlength="191"
                 :label="$t('quotes:prospect.name')"
+                :hint="$t('core:what.hint.client')"
                 :errors="errors"
                 required
             />

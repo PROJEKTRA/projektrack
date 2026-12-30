@@ -39,6 +39,11 @@ final class NoProjectMemberships implements ProjectMemberships
         return [];
     }
 
+    public function membersBetween(array $projectIds, string $from, string $to): array
+    {
+        return [];
+    }
+
     public function holding(?string $projectId, array $projectRoleIds): array
     {
         return [];

@@ -207,6 +207,36 @@ export type PackageTotals = {
     /** Only for who sees what it is made of; null where a part of it is not known (S-1828). */
     margin_minor?: number | null;
     margin_percent?: number | null;
+    /** Against the plan (S-1917): null until the work is done or above its plan. */
+    deviation_minutes?: number | null;
+    deviation_percent?: number | null;
+    /** Left of the plan while it is not left. */
+    left_minutes?: number | null;
+    /** Of the time and of what was bought. */
+    cost_total_minor?: number;
+    deviation_cost_minor?: number | null;
+    deviation_cost_percent?: number | null;
+};
+
+/** The project as a whole (S-1917). */
+export type WholeProject = PackageTotals & {
+    percent_complete: number;
+    /** Expenses nobody passes on, and the part of them that counts as cost. */
+    own_expenses_minor?: number;
+    own_expenses_counted_minor?: number;
+    own_expenses_other?: number;
+    own_expenses_missing?: number;
+    /** 1: an agreed price without a contract, so the income is not known. */
+    without_contract?: number;
+    /** Value of time by the hour and what was invoiced of agreed prices; null where a part is not known. */
+    income_minor?: number | null;
+    unpriced_minutes?: number;
+    invoices_left_out?: number;
+    budget_minor?: number;
+    used_minor?: number;
+    left_minor?: number;
+    expenses_minor?: number;
+    expenses_not_counted?: number;
 };
 
 export type ProjectDetails = ProjectRow & {
@@ -229,6 +259,7 @@ export type ProjectDetails = ProjectRow & {
     }[];
     contracts: ContractData[];
     work_packages: PackageData[];
+    totals: WholeProject;
     /** What the order was, so a move over that of somebody else is refused. */
     wbs_seen: string;
 };

@@ -20,13 +20,14 @@ use Modules\Timesheets\Contracts\BookingRoles;
  * about people: who knows the ids of a company can work out whose "cell" it is. It goes with the project.
  *
  * @property string|null $project_id null: since when changes are noted
- * @property string $cell
+ * @property string $cell with the job role, as the notes from before S-2041 have it
+ * @property string|null $place without it: what is added up; null in the notes from before
  * @property CarbonInterface $work_date
  * @property int $minutes
  * @property CarbonInterface $entered_at when the entry was first made
  * @property CarbonInterface $changed_at
  */
-#[Fillable(['project_id', 'cell', 'work_date', 'minutes', 'entered_at', 'changed_at'])]
+#[Fillable(['project_id', 'cell', 'place', 'work_date', 'minutes', 'entered_at', 'changed_at'])]
 class TimeEntryChange extends Model
 {
     use BelongsToTenant, HasUlids;
@@ -46,12 +47,18 @@ class TimeEntryChange extends Model
         $today = now(app(TenantContext::class)->current()->timezone)->toDateString();
         foreach ($changes as [$of, $minutes]) {
             if ($minutes !== 0 && $of->work_date->toDateString() < $today) {
-                self::query()->create(['project_id' => $of->project_id, 'cell' => self::cell($of), 'work_date' => $of->work_date->toDateString(), 'minutes' => $minutes, 'entered_at' => $entry->created_at ?? now(), 'changed_at' => now()]);
+                self::query()->create(['project_id' => $of->project_id, 'cell' => self::cell($of), 'place' => self::place($of), 'work_date' => $of->work_date->toDateString(), 'minutes' => $minutes, 'entered_at' => $entry->created_at ?? now(), 'changed_at' => now()]);
             }
         }
     }
 
-    private static function cell(TimeEntry $e): string
+    /** Person, day and work package: changes of one place are added up, whatever the job role. */
+    public static function place(TimeEntry $e): string
+    {
+        return hash('sha256', implode('|', [$e->user_id, $e->work_date->toDateString(), $e->project_id, $e->work_package_id]));
+    }
+
+    public static function cell(TimeEntry $e): string
     {
         // As the week shows it: time without a job stands with the main job.
         $job = $e->job_role_id ?? app(BookingRoles::class)->first($e->user_id, $e->project_id) ?? '';

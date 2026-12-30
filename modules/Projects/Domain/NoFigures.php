@@ -28,7 +28,7 @@ final class NoFigures implements ApprovedMinutes, BilledWork, WorkValues
     }
 
     /** @return array{} */
-    public function byWorkPackage(string $projectId, string $currency = ''): array
+    public function byWorkPackage(string|array $projectIds, ?string $currency = null, ?string $from = null, ?string $to = null): array
     {
         return [];
     }
@@ -53,9 +53,9 @@ final class NoFigures implements ApprovedMinutes, BilledWork, WorkValues
         return 0;
     }
 
-    public function invoiced(string $projectId, string $currency, array $contracts, string $companyId): array
+    public function invoiced(array $projects, string $currency, ?string $from = null, ?string $to = null): array
     {
-        return ['contracts' => [], 'left_out' => 0];
+        return [];
     }
 
     public function hasInvoices(string $projectId): bool

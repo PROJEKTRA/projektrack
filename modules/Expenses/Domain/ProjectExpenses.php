@@ -15,6 +15,7 @@ use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Modules\Expenses\Contracts\BilledExpenses;
+use Modules\Expenses\Contracts\ReplacedExpenses;
 use Modules\Invoices\Contracts\BillableExpenses;
 use Modules\Invoices\Contracts\DocumentBasis;
 use Modules\Projects\Contracts\RebilledExpenses;
@@ -27,7 +28,7 @@ final class ProjectExpenses implements BillableExpenses, RebilledExpenses
 {
     private const int LIMIT = 500;
 
-    public function __construct(private readonly TenantModules $modules, private readonly Strings $strings, private readonly Pdf $pdf, private readonly BilledExpenses $billed, private readonly DocumentBasis $basis) {}
+    public function __construct(private readonly TenantModules $modules, private readonly Strings $strings, private readonly Pdf $pdf, private readonly BilledExpenses $billed, private readonly DocumentBasis $basis, private readonly ReplacedExpenses $replaced) {}
 
     public function open(array $projectIds, string $locale): array
     {
@@ -55,10 +56,49 @@ final class ProjectExpenses implements BillableExpenses, RebilledExpenses
 
     public function approved(string $projectId, string $currency): array
     {
-        $all = $this->modules->isEnabled('expenses') ? $this->billable([$projectId])->limit(null)->get() : new Collection;
-        $own = $all->where('currency', $currency);
+        return $this->approvedOf([$projectId], $currency)[$projectId] ?? ['count' => 0, 'minor' => 0, 'other' => 0];
+    }
 
-        return ['count' => $own->count(), 'minor' => (int) $own->sum($this->net(...)), 'other' => $all->count() - $own->count()];
+    public function approvedOf(array $projectIds, string $currency): array
+    {
+        $sums = [];
+        foreach ($this->modules->isEnabled('expenses') ? $this->billable($projectIds)->limit(null)->get() : [] as $expense) {
+            $sum = $sums[$expense->project_id] ?? ['count' => 0, 'minor' => 0, 'other' => 0];
+            $sums[$expense->project_id] = $expense->currency === $currency
+                ? [...$sum, 'count' => $sum['count'] + 1, 'minor' => $sum['minor'] + $this->net($expense)]
+                : [...$sum, 'other' => $sum['other'] + 1];
+        }
+
+        return $sums;
+    }
+
+    public function own(array $projectIds, string $currency, ?string $countedFrom, ?string $from = null, ?string $to = null): array
+    {
+        if (! $this->modules->isEnabled('expenses')) {
+            return [];
+        }
+        $sums = [];
+        // One a person marked as the same cost as an invoice of a supplier counts with that invoice, once it is on a project.
+        $replaced = $this->replaced->amounts(assigned: true);
+        foreach (Expense::query()->where('status', 'approved')->where('rebillable', false)->whereIn('project_id', $projectIds)
+            ->when($from !== null, fn (Builder $q) => $q->whereDate('spent_on', '>=', $from))->when($to !== null, fn (Builder $q) => $q->whereDate('spent_on', '<=', $to))->get() as $expense) {
+            if (isset($replaced[$expense->id])) {
+                continue;
+            }
+            $sum = $sums[$expense->project_id] ?? ['minor' => 0, 'counted' => 0, 'other' => 0, 'missing' => 0];
+            $counts = $countedFrom !== null && $expense->spent_on->toDateString() >= $countedFrom;
+            if ($expense->currency !== $currency) {
+                $sum['other']++;
+                $sum['missing'] += (int) $counts;
+            } else {
+                $minor = $this->net($expense);
+                $sum['minor'] += $minor;
+                $sum['counted'] += $counts ? $minor : 0;
+            }
+            $sums[$expense->project_id] = $sum;
+        }
+
+        return $sums;
     }
 
     /** What the invoice takes from the receipt, before its own tax. */

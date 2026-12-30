@@ -12,7 +12,8 @@
         "timesheets.book",
         "timesheets.approve",
         "timesheets.lock_period",
-        "timesheets.correct"
+        "timesheets.correct",
+        "timesheets.view_utilization"
     ],
     "permission_info": {
         "timesheets.book": {
@@ -31,6 +32,12 @@
             "risk": "people",
             "needs": [
                 "timesheets.lock_period"
+            ]
+        },
+        "timesheets.view_utilization": {
+            "risk": "people",
+            "needs": [
+                "timesheets.view"
             ]
         }
     },
@@ -69,6 +76,10 @@
         {
             "type": "timesheets.rejected",
             "label_string": "timesheets:notice.rejected_label"
+        },
+        {
+            "type": "timesheets.privacy_changed",
+            "label_string": "timesheets:notice.privacy_label"
         }
     ],
     "api_scopes": [

@@ -28,7 +28,7 @@ Format and Definition of Done as in `E02-owner-requests-21-12-2026.md`; what hol
 | S-2035 | Open calendar and load of a large team without waiting | BL-218, BL-248 (part)     | Should   | S    | Community | yes      | no      | S-2034                 |
 | S-2036 | See the utilization of a team over time                | PRD-CTL-03                | Must     | M    | Community | yes      | yes     | S-1919                 |
 | S-2037 | Decide who sees figures of single people               | proposal                  | Should   | M    | Community | yes      | yes     | S-1919                 |
-| S-2038 | See cost without learning what one person earns        | proposal                  | Should   | M    | Community | yes      | yes     | S-1917                 |
+| S-2038 | See cost without learning what one person earns        | proposal                  | Later    | M    | Community | yes      | yes     | S-1917                 |
 | S-2039 | Close a month so that its figures stay                 | proposal                  | Should   | M    | Business  | yes      | yes     | S-2044                 |
 | S-2040 | Say how many hours are still needed                    | proposal                  | Should   | M    | Business  | yes      | yes     | S-1918                 |
 | S-2041 | Trust the note about late changes                      | BL-221, BL-223            | Should   | M    | Community | no       | yes     | -                      |
@@ -1145,6 +1145,8 @@ Priority Should, size M, Community. Security review: decisive. Finance review: t
 
 ## S-2038 See cost without learning what one person earns
 
+**Postponed on 30.12.2026, not in 0.34 (BL-260).** It was built and taken out again before a release. Sums cannot keep the pay of one person secret from somebody who sees hours by person, and a project lead does: each approval moves cost and hours of the project together, and after as many locked months as there are people the sums can be solved for each of them. Fewer packages, locked months or a least number of people make that slower, not impossible. Cost stays with those who hold `rates.view_cost`.
+
 Persona: Selma, who leads a project with two people.
 
 User story: As a project lead, I want to see whether my project earns money without seeing what a colleague costs, so that salaries stay private.
@@ -2013,7 +2015,7 @@ Two notes first: S-1919 no longer shows other people, as the plan had it; that n
 
 1. **One release or two?** 45 stories do not fit into one. Recommended: 0.34 is controlling (31 stories), resources and plan (14) follow as a release of their own before S-1942 is built, which needs the capacity. If the numbers up to 0.35 must stay, only the 20 stories named above with S-1925 and S-1926 go into 0.34, and the moving plan waits.
 2. **Who sees figures of single people?** Recommended: teams of at least 3 people from the start, single people only when the owner switches it on. In many countries a works council has to agree first; the wording should be read by a lawyer.
-3. **Cost for project leads (S-2038).** Recommended: the new right "cost in sums" with at least 3 people, instead of the full right to see cost. The full right stays with owner and controller.
+3. **Cost for project leads (S-2038).** Postponed on 30.12.2026, see the story. It was recommended: the new right "cost in sums" with at least 3 people, instead of the full right to see cost. The full right stays with owner and controller.
 4. **Expenses of employees that are not passed on to the customer.** Today they are in no cost and no margin of a project, so a margin can look too good. Recommended: count them in the cost of S-1917 from a day that is named, with a line of their own; margins from before then change, so finance has to agree.
 5. **Hours for people without a working time.** Two places say 0 and 8 hours. Recommended: 8 hours from Monday to Friday, marked as assumed, for load and utilization; overtime keeps 0 (S-2034).
 6. **Amounts for AI (S-1931).** A new kind of data has to be allowed. Recommended: build S-2058 first, which sends no figure at all, and S-1931 only when somebody asks for it.

@@ -104,7 +104,8 @@ final readonly class Placing
             }
             $type = $locked->request_type_id === null ? null : RequestType::query()->find($locked->request_type_id);
             $fields = [];
-            foreach ($locked->answers ?? [] as $answer) {
+            // Everybody in the project reads the task: answers only the requester may see stay in the request.
+            foreach ($locked->only_requester ? [] : $locked->answers ?? [] as $answer) {
                 if ($answer['field_id'] !== null && $answer['raw'] !== null) {
                     $fields[$answer['field_id']] = $answer['raw'];
                 }
@@ -118,7 +119,7 @@ final readonly class Placing
             $public = $locked->public_status === 'received' ? $this->desk->publicOf($facts['workflow_id'], $facts['status'], $facts['category']) : $locked->public_status;
             $again = $locked->issue_id !== null;
             $locked->update(['issue_id' => $task, 'project_id' => $projectId, 'task_gone' => false, 'public_status' => $public, 'solved_at' => $public === 'solved' ? $locked->solved_at ?? now() : null]);
-            $this->history->add($locked, 'placed', $actor, ['project' => $this->projects->projects([$projectId])[$projectId]['name'] ?? '', 'task' => $facts['key'], 'pauses' => $this->desk->pauses($facts['workflow_id'], $facts['status'])]);
+            $this->history->add($locked, 'placed', $actor, ['project' => $this->projects->projects([$projectId])[$projectId]['name'] ?? '', 'task' => $facts['key'], 'issue_id' => $task, 'pauses' => $this->desk->pauses($facts['workflow_id'], $facts['status'])]);
             // On its arrival the time starts here; a person places what runs already.
             $actor === null ? $this->clocks->start($locked) : $this->clocks->changed($locked, $again);
         }, 3);

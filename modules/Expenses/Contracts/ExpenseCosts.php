@@ -22,4 +22,12 @@ interface ExpenseCosts
      * @return list<array{id: string, spent_on: string, person: string, description: string, amount_minor: int, currency: string}> nothing for who may not read them
      */
     public function alike(User $by, int $minor, string $currency, string $from, string $to, array $also = []): array;
+
+    /**
+     * Those of these expenses that are approved and that the customer pays.
+     *
+     * @param  list<string>  $ids
+     * @return list<string>
+     */
+    public function passedOn(array $ids): array;
 }

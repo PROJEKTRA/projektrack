@@ -10,10 +10,14 @@ import TextField from '@/components/TextField.vue';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/i18n/formats';
 import { edit as security } from '@/routes/security';
+import PortalQuestion from '../../components/PortalQuestion.vue';
 import PublicBadge from '../../components/PublicBadge.vue';
+import type { PortalQuestion as Question } from '../../types';
 
 /** What a customer asked, the open requests first (S-1895). */
 const props = defineProps<{
+    /** What the company asks this person, from another module (S-2000). */
+    questions: Question[];
     welcome: string;
     /** Until the person has set one up or said no. */
     offerSecondStep: boolean;
@@ -72,6 +76,22 @@ const later = () =>
             >)</template
         >
     </p>
+
+    <section
+        v-if="questions.length > 0"
+        class="space-y-3 rounded-lg border border-primary/40 p-4"
+        :aria-label="$t('servicedesk:portal.questions.title')"
+        data-test="questions"
+    >
+        <h2 class="font-medium">
+            {{ $t('servicedesk:portal.questions.title') }}
+        </h2>
+        <ul class="divide-y">
+            <li v-for="q in questions" :key="q.seen + q.id" class="py-3">
+                <PortalQuestion :question="q" />
+            </li>
+        </ul>
+    </section>
 
     <section
         v-if="offerSecondStep"

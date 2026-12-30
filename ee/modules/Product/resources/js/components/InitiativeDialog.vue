@@ -20,6 +20,8 @@ const props = defineProps<{
     initiative: Initiative | null;
     people: Named[];
     goals: Named[];
+    /** Whether the person may change what people outside read. */
+    share: boolean;
 }>();
 const open = defineModel<boolean>('open', { required: true });
 
@@ -34,6 +36,9 @@ const form = useForm({
     horizon: 'later',
 });
 const errors = computed(() => form.errors as Errors);
+const locked = computed(
+    () => props.initiative?.outside === true && !props.share,
+);
 
 watch(
     open,
@@ -100,29 +105,38 @@ const people = computed(() => {
         @submit="save"
     >
         <InputError class="sm:col-span-2" :message="errors.product" />
-        <TextField
-            v-model="form.title"
-            class="sm:col-span-2"
-            name="title"
-            :label="$t('product:field.title')"
-            :errors="errors"
-            :maxlength="255"
-            required
-        />
-        <TextField
-            v-model="form.starts_on"
-            name="starts_on"
-            type="date"
-            :label="$t('product:field.starts_on')"
-            :errors="errors"
-        />
-        <TextField
-            v-model="form.ends_on"
-            name="ends_on"
-            type="date"
-            :label="$t('product:field.ends_on')"
-            :errors="errors"
-        />
+        <p
+            v-if="initiative?.outside"
+            class="text-sm text-muted-foreground sm:col-span-2"
+            data-test="outside"
+        >
+            {{ $t(share ? 'product:outside.live' : 'product:outside.locked') }}
+        </p>
+        <fieldset :disabled="locked" class="contents">
+            <TextField
+                v-model="form.title"
+                class="sm:col-span-2"
+                name="title"
+                :label="$t('product:field.title')"
+                :errors="errors"
+                :maxlength="255"
+                required
+            />
+            <TextField
+                v-model="form.starts_on"
+                name="starts_on"
+                type="date"
+                :label="$t('product:field.starts_on')"
+                :errors="errors"
+            />
+            <TextField
+                v-model="form.ends_on"
+                name="ends_on"
+                type="date"
+                :label="$t('product:field.ends_on')"
+                :errors="errors"
+            />
+        </fieldset>
         <SelectField
             v-model="form.responsible_id"
             name="responsible_id"
@@ -130,40 +144,42 @@ const people = computed(() => {
             :errors="errors"
             :options="people"
         />
-        <SelectField
-            v-model="form.horizon"
-            name="horizon"
-            :label="$t('product:field.horizon')"
-            :errors="errors"
-            :options="
-                HORIZONS.map((h) => ({
-                    value: h,
-                    text: $t(`product:horizon.${h}`),
-                }))
-            "
-        />
-        <SelectField
-            v-model="form.goal_id"
-            name="goal_id"
-            :label="$t('product:field.goal_id')"
-            :errors="errors"
-            :options="[
-                { value: '', text: $t('product:goal.without') },
-                ...goals.map((g) => ({ value: g.id, text: g.name })),
-            ]"
-        />
-        <SelectField
-            v-model="form.state"
-            name="state"
-            :label="$t('product:field.state')"
-            :errors="errors"
-            :options="
-                ['planned', 'in_progress', 'done', 'dropped'].map((s) => ({
-                    value: s,
-                    text: $t(`product:initiative.state.${s}`),
-                }))
-            "
-        />
+        <fieldset :disabled="locked" class="contents">
+            <SelectField
+                v-model="form.horizon"
+                name="horizon"
+                :label="$t('product:field.horizon')"
+                :errors="errors"
+                :options="
+                    HORIZONS.map((h) => ({
+                        value: h,
+                        text: $t(`product:horizon.${h}`),
+                    }))
+                "
+            />
+            <SelectField
+                v-model="form.goal_id"
+                name="goal_id"
+                :label="$t('product:field.goal_id')"
+                :errors="errors"
+                :options="[
+                    { value: '', text: $t('product:goal.without') },
+                    ...goals.map((g) => ({ value: g.id, text: g.name })),
+                ]"
+            />
+            <SelectField
+                v-model="form.state"
+                name="state"
+                :label="$t('product:field.state')"
+                :errors="errors"
+                :options="
+                    ['planned', 'in_progress', 'done', 'dropped'].map((s) => ({
+                        value: s,
+                        text: $t(`product:initiative.state.${s}`),
+                    }))
+                "
+            />
+        </fieldset>
         <TextareaField
             v-model="form.description"
             class="sm:col-span-2"
@@ -171,7 +187,7 @@ const people = computed(() => {
             :label="$t('product:field.description')"
             :errors="errors"
             :rows="4"
-            :maxlength="20000"
+            :maxlength="16000"
         />
     </FormDialog>
 </template>

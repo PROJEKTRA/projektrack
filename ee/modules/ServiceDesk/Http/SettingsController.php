@@ -22,6 +22,7 @@ use Inertia\Response;
 use Modules\ServiceDesk\Domain\Clocks;
 use Modules\ServiceDesk\Domain\Desk;
 use Modules\ServiceDesk\Domain\DeskSettings;
+use Modules\ServiceDesk\Domain\Limits;
 use Modules\ServiceDesk\Domain\RequestType;
 use Modules\ServiceDesk\Domain\RequestTypes;
 use Modules\ServiceDesk\Domain\ServiceRequest;
@@ -71,13 +72,14 @@ class SettingsController extends Controller
         return $this->done('service_desk.settings.types.index');
     }
 
-    /** @return array{staff_names: string, shows_owner: bool, deputies_take: bool, welcome: array<string, string>, reopen_days: int, two_factor: bool, workflows: list<array{id: string, name: string, statuses: list<array{key: string, name: string, public_status: string, pauses: bool}>}>, public_statuses: list<string>} */
+    /** @return array<string, mixed> */
     public static function values(Desk $desk, Tasks $tasks): array
     {
         $settings = $desk->settings();
 
         return [
             'staff_names' => $settings->staff_names, 'shows_owner' => $settings->shows_owner, 'deputies_take' => $settings->deputies_take, 'welcome' => $settings->welcome ?? [], 'reopen_days' => $settings->reopen_days, 'two_factor' => self::customers()->requires_two_factor,
+            ...$settings->only(DeskSettings::LIMITS), 'storage' => app(Limits::class)->storage(),
             'workflows' => array_map(fn (array $w): array => ['id' => $w['id'], 'name' => $w['name'], 'statuses' => array_map(fn (array $s): array => ['key' => $s['key'], 'name' => $s['name'], 'public_status' => $desk->publicOf($w['id'], $s['key'], $s['category']), 'pauses' => $desk->pauses($w['id'], $s['key'])], $w['statuses'])], $tasks->workflows()),
             'public_statuses' => ServiceRequest::STATUSES,
         ];
@@ -85,9 +87,11 @@ class SettingsController extends Controller
 
     public static function saved(Request $request, Desk $desk, RoleManager $roles, TenantLanguages $languages, User $user): void
     {
-        $request->validate(['staff_names' => ['required', Rule::in(DeskSettings::STAFF_NAMES)], 'shows_owner' => ['sometimes', 'boolean'], 'deputies_take' => ['sometimes', 'boolean'], 'welcome' => ['present', 'array'], 'welcome.*' => ['nullable', 'string', 'max:1000'], 'two_factor' => ['required', 'boolean'], 'reopen_days' => ['sometimes', 'integer', 'between:0,365']]);
+        $request->validate(['staff_names' => ['required', Rule::in(DeskSettings::STAFF_NAMES)], 'shows_owner' => ['sometimes', 'boolean'], 'deputies_take' => ['sometimes', 'boolean'], 'welcome' => ['present', 'array'], 'welcome.*' => ['nullable', 'string', 'max:1000'], 'two_factor' => ['required', 'boolean'], 'reopen_days' => ['sometimes', 'integer', 'between:0,365'],
+            ...array_map(fn (int $most): array => ['sometimes', 'integer', "between:1,{$most}"], DeskSettings::MOST)]);
         $welcome = self::texts($request->input('welcome'), $languages);
-        $desk->save(['staff_names' => $request->string('staff_names')->toString(), 'shows_owner' => $request->has('shows_owner') ? $request->boolean('shows_owner') : $desk->settings()->shows_owner, 'deputies_take' => $request->has('deputies_take') ? $request->boolean('deputies_take') : $desk->settings()->deputies_take, 'welcome' => $welcome === [] ? null : $welcome, 'reopen_days' => $request->has('reopen_days') ? $request->integer('reopen_days') : $desk->settings()->reopen_days], $user);
+        $desk->save(['staff_names' => $request->string('staff_names')->toString(), 'shows_owner' => $request->has('shows_owner') ? $request->boolean('shows_owner') : $desk->settings()->shows_owner, 'deputies_take' => $request->has('deputies_take') ? $request->boolean('deputies_take') : $desk->settings()->deputies_take, 'welcome' => $welcome === [] ? null : $welcome, 'reopen_days' => $request->has('reopen_days') ? $request->integer('reopen_days') : $desk->settings()->reopen_days,
+            ...array_map(fn (string $limit): int => $request->integer($limit), array_filter(array_combine(DeskSettings::LIMITS, DeskSettings::LIMITS), $request->has(...)))], $user);
         $roles->setTwoFactorRequired(self::customers(), $request->boolean('two_factor'), $user);
     }
 

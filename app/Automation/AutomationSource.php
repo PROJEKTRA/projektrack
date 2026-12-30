@@ -20,8 +20,12 @@ use Illuminate\Validation\ValidationException;
  * Keys are kept in the rules of companies, so they never change. An "amount" is kept with a point, or holds words
  * that are filled in later; what can be read is up to wrong().
  *
- * @phpstan-type Option array{value: string, text: string, projects?: list<string>}
- * @phpstan-type Setting array{key: string, label: string, name?: string, kind: 'text'|'long'|'number'|'decimal'|'amount'|'choice'|'choices'|'query'|'steps', required: bool, options?: list<Option>, words?: false, keeps?: true, range?: array{min: string, max: string, digits: int, error: string}}
+ * An amount with "currency_of" is in the currency of the option chosen in that setting. "none" names what an empty
+ * choice means; a setting with "when" counts only while another one has one of these values. A "list" holds up to "max"
+ * entries, each with the settings of "each".
+ *
+ * @phpstan-type Option array{value: string, text: string, projects?: list<string>, currency?: string}
+ * @phpstan-type Setting array{key: string, label: string, name?: string, kind: 'text'|'long'|'number'|'decimal'|'amount'|'choice'|'choices'|'query'|'steps'|'list', required: bool, options?: list<Option>, words?: false, keeps?: true, currency_of?: string, range?: array{min: string, max: string, digits: int, error: string}, none?: string, when?: array{0: string, 1: list<string>}, max?: int, each?: list<array<string, mixed>>}
  * @phpstan-type Trigger array{key: string, label: string, items: string|null, permission: string, also?: list<string>, settings: list<Setting>, values: list<string>, manual?: bool}
  * @phpstan-type Action array{key: string, label: string, items: string|null, settings: list<Setting>}
  * @phpstan-type Field array{key: string, label: string, kind: 'money'|'number'|'choices'|'window', unit?: int, options?: list<Option>}
@@ -81,6 +85,17 @@ abstract class AutomationSource
 
     /** @return list<string> steps that ask a person: they get as "sends" what the steps in their part for yes would send */
     public function asks(): array
+    {
+        return [];
+    }
+
+    /**
+     * Texts of a step that asks people which leave the company by themselves, such as a question to a customer (S-2000).
+     *
+     * @param  array<string, mixed>  $settings
+     * @return list<string>
+     */
+    public function leaves(string $action, array $settings): array
     {
         return [];
     }

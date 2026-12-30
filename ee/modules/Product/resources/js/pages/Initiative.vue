@@ -34,7 +34,7 @@ const props = defineProps<{
     initiative: Initiative;
     items: Task[];
     history: Change[];
-    may: { manage: boolean };
+    may: { manage: boolean; share: boolean };
     people?: Named[];
     goals?: Named[];
 }>();
@@ -304,6 +304,7 @@ function destroy(): void {
             :initiative="initiative"
             :people="people ?? []"
             :goals="goals ?? []"
+            :share="may.share"
         />
     </template>
 </template>

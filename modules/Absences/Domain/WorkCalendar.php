@@ -145,7 +145,8 @@ final class WorkCalendar
     /** The region of the company as it is set now. */
     public function region(): string
     {
-        $company = $this->settings->get('absences.region');
+        // As it is kept, so it is also known while the module is switched off (S-1942).
+        $company = $this->settings->kept('absences.region');
 
         return is_string($company) ? $company : 'none';
     }
@@ -182,6 +183,22 @@ final class WorkCalendar
         };
 
         return array_values(array_filter(self::dates($from, $to), fn (string $date): bool => $works($date) && ! isset($off[$date])));
+    }
+
+    /** @return list<string> the days the company works: by its holidays, its own days off and its usual week */
+    public function companyDays(string $from, string $to): array
+    {
+        $off = [];
+        foreach (self::spans($this->changes([])[''] ?? [], $this->region(), $from, $to) as [$region, $first, $last]) {
+            $off += $this->daysOff($region ?? 'none', $first, $last);
+        }
+        $weeks = array_values(UsualWeek::query()->orderBy('valid_from')->get()->map(fn (UsualWeek $week): WorkingTime => new WorkingTime(['valid_from' => $week->valid_from, 'minutes' => $week->minutes]))->all());
+
+        return array_values(array_filter(self::dates($from, $to), function (string $date) use ($weeks, $off): bool {
+            $minutes = WorkingTime::minutesOn($weeks, $date);
+
+            return ! isset($off[$date]) && ($minutes === null ? ! self::isWeekend($date) : $minutes > 0);
+        }));
     }
 
     /** @return list<string> */

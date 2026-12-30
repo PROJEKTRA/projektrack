@@ -24,6 +24,7 @@
     "errors.mail_protocol": "El servidor de correo dio una respuesta que no se puede usar.",
     "errors.mail_quota": "No hay espacio para más archivos: llegaron demasiados en 24 horas o el almacenamiento está lleno. Los mensajes nuevos esperan en el buzón y no se pierde nada.",
     "errors.mail_scan": "El antivirus no respondió. El mensaje espera en el buzón y se intentará de nuevo en la próxima comprobación; no se pierde nada.",
+    "errors.mail_taken": "El centro de servicio ya lee este buzón. Use otro para las facturas.",
     "errors.no_rate": "No hay tipo de cambio de {from} a {to} para el día de la factura. Añada primero uno en Tarifas por hora.",
     "errors.no_xml": "Este PDF no es una factura electrónica: no contiene datos de factura. Introduzca la factura a mano o pida al proveedor ZUGFeRD o XRechnung.",
     "errors.not_einvoice": "Este archivo no es una factura electrónica (XRechnung, ZUGFeRD o Factur-X).",

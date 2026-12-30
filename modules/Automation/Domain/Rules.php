@@ -10,6 +10,7 @@ namespace Modules\Automation\Domain;
 use App\Audit\AuditLog;
 use App\Authorization\Permissions;
 use App\Automation\Automations;
+use App\Models\ApiToken;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -100,7 +101,7 @@ final class Rules
             }
             $from = $old === null ? null : $rule->owner_id;
             $rule->fill(['name' => $name, 'project_id' => $projectId, 'owner_id' => $actor->id, 'trigger' => $content['trigger'], 'paused' => null, 'next_run_at' => $this->next($content['trigger'], $content['on'])])->save();
-            $version = RuleVersion::query()->create(['automation_rule_id' => $rule->id, 'version_no' => $no, 'content' => $content, 'created_by' => $actor->id]);
+            $version = RuleVersion::query()->create(['automation_rule_id' => $rule->id, 'version_no' => $no, 'content' => $content, 'scope' => $projectId ?? RuleVersion::COMPANY, 'created_by' => $actor->id]);
             $rule->update(['current_version_id' => $version->id]);
             $this->audit->record('automation.rule_saved', $rule, ['name' => $name, 'version' => $no, 'owner_before' => $from, 'steps' => self::kinds($content['steps'])], $actor);
 
@@ -111,13 +112,18 @@ final class Rules
     /** Switch a rule on or off. On makes the person its owner, like saving does. */
     public function switch(Rule $rule, bool $on, User $actor): void
     {
-        if ($on) {
-            abort_unless($this->lends($rule, $actor), 403);
-            // The rights or choices may have changed since it was saved.
-            $this->definition->check($this->version($rule)->content, $actor, $rule->project_id);
-        }
-        $rule->update(['enabled' => $on, 'paused' => null, ...($on ? ['owner_id' => $actor->id, 'next_run_at' => $this->next($rule->trigger, $this->version($rule)->content['on'])] : [])]);
-        $this->audit->record($on ? 'automation.rule_enabled' : 'automation.rule_disabled', $rule, ['name' => $rule->name], $actor);
+        DB::transaction(function () use ($rule, $on, $actor): void {
+            // Asked while the rule is held: meanwhile somebody may let it run as an account (S-2006).
+            $locked = Rule::query()->lockForUpdate()->findOrFail($rule->id);
+            if ($on) {
+                abort_unless($this->lends($locked, $actor), 403);
+                // The rights or choices may have changed since it was saved.
+                $this->definition->check($this->version($locked)->content, $actor, $locked->project_id);
+            }
+            $locked->update(['enabled' => $on, 'paused' => null, ...($on ? ['owner_id' => $actor->id, 'next_run_at' => $this->next($locked->trigger, $this->version($locked)->content['on'])] : [])]);
+            $this->audit->record($on ? 'automation.rule_enabled' : 'automation.rule_disabled', $locked, ['name' => $locked->name], $actor);
+        }, 3);
+        $rule->refresh();
     }
 
     /**
@@ -153,11 +159,18 @@ final class Rules
         }, 3);
     }
 
-    /** Whether the person may write steps for who the rule runs as: their own, or those of an account they may use. */
+    /**
+     * Whether the person may write steps for who the rule runs as: their own, or those of an account they may use. A
+     * connected app never writes for an account: the rule would go on after the app and the person are gone.
+     */
     public function lends(Rule $rule, User $actor): bool
     {
         if ($rule->runs_as_id === null) {
             return true;
+        }
+        $token = $actor->currentAccessToken();
+        if ($token instanceof ApiToken && $token->app_id !== null) {
+            return false;
         }
         $accounts = $this->automations->accounts();
         $account = $accounts?->usable($rule->runs_as_id);
@@ -173,16 +186,19 @@ final class Rules
 
     public function delete(Rule $rule, User $actor): void
     {
-        abort_unless($this->lends($rule, $actor) || $this->stands($rule), 403);
-        $this->audit->record('automation.rule_deleted', $rule, ['name' => $rule->name, 'steps' => self::kinds($this->version($rule)->content['steps'])], $actor);
-        $rule->delete();
+        DB::transaction(function () use ($rule, $actor): void {
+            $locked = Rule::query()->lockForUpdate()->findOrFail($rule->id);
+            abort_unless($this->lends($locked, $actor) || $this->stands($locked), 403);
+            $this->audit->record('automation.rule_deleted', $locked, ['name' => $locked->name, 'steps' => self::kinds($this->version($locked)->content['steps'])], $actor);
+            $locked->delete();
+        }, 3);
     }
 
     /**
      * @param  array<mixed>  $steps
      * @return list<string> the kinds of steps, also of those inside others
      */
-    private static function kinds(array $steps): array
+    public static function kinds(array $steps): array
     {
         $kinds = [];
         array_walk_recursive($steps, function (mixed $value, int|string $key) use (&$kinds): void {

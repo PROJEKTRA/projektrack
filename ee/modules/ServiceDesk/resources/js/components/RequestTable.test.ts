@@ -22,6 +22,7 @@ const row = (id: string, assignee: string | null): RequestRow => ({
     requester: 'Lena',
     public_status: 'received',
     arrived_at: '2027-02-15T09:00:00+00:00',
+    channel: 'mail',
     type: null,
     priority: 'high',
     clock: null,

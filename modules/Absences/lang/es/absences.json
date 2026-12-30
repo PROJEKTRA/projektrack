@@ -312,7 +312,7 @@
     "team.days_away": "Días de ausencia",
     "manage.lead": "Los responsables de los proyectos",
     "settings.deputies_decide": "Los sustitutos aprueban horas y gastos",
-    "settings.deputies_decide_help": "Mientras dura la ausencia aprobada de quien aprueba, el sustituto indicado puede aprobar lo que esa persona puede, nunca lo propio. Desactivado, un sustituto solo decide sobre ausencias.",
+    "settings.deputies_decide_help": "Mientras dura la ausencia aprobada de quien aprueba, el sustituto indicado puede aprobar lo que esa persona puede, nunca lo propio. Desactivado, un sustituto solo decide sobre ausencias. Vale también para las aprobaciones que piden las reglas.",
     "stands_for": "Sustituye a {name} hasta el {date} y aprueba horas y gastos en su lugar.",
     "stands_for_factor": "Sustituye a {name} hasta el {date}. Para aprobar horas y gastos en su lugar, configure primero la autenticación de dos factores en sus ajustes de seguridad.",
     "carry.waiting_title": "Días de {year} en solicitudes pendientes",
@@ -391,5 +391,7 @@
     "auto.cancelled": "Se cancela una ausencia",
     "auto.template.rejected": "Avisar a alguien cuando se rechaza una ausencia",
     "auto.template.rejected_hint": "Usted elige a quién se avisa. El mensaje indica la persona y los días, nunca el tipo ni el motivo.",
-    "auto.template.rejected_text": "La ausencia de '{{absence.person}}' del '{{absence.from}}' al '{{absence.to}}' fue rechazada."
+    "auto.template.rejected_text": "La ausencia de '{{absence.person}}' del '{{absence.from}}' al '{{absence.to}}' fue rechazada.",
+    "team.hours_of": "{free} de {full} de trabajo",
+    "team.hours_assumed": "No hay jornada definida para esta persona: se suponen 8 horas de lunes a viernes"
 }

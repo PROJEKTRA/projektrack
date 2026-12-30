@@ -9,6 +9,7 @@ namespace Modules\Product\Domain;
 
 use App\Models\SharedLink;
 use App\Models\User;
+use App\SharedLinks\SharedLinkRecipients;
 use App\SharedLinks\SharedLinkTarget;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -16,7 +17,7 @@ use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
 /** The roadmap behind a link (S-1937). It is only read; tokens, end, password and log are those of every link. */
-final class RoadmapLink implements SharedLinkTarget
+final class RoadmapLink implements SharedLinkRecipients, SharedLinkTarget
 {
     public const string TYPE = 'product_roadmap';
 
@@ -45,6 +46,12 @@ final class RoadmapLink implements SharedLinkTarget
     public function canShare(User $user, Model $object): bool
     {
         return $object instanceof RoadmapShare && $this->access->may($user, 'product.view') && $this->access->may($user, 'product.roadmaps.share');
+    }
+
+    /** Whom a link was made for stands at the link itself; the policy for addresses outside reads it there. */
+    public function recipients(array $linkIds): array
+    {
+        return [];
     }
 
     public function respond(SharedLink $link, Model $object, string $action, Request $request): Response

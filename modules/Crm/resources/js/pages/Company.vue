@@ -211,6 +211,13 @@ const facts = computed(() => {
                 <div>
                     <Heading
                         :title="company.name"
+                        :about="
+                            company.kind === 'supplier'
+                                ? undefined
+                                : company.kind === 'prospect'
+                                  ? 'prospect'
+                                  : 'client'
+                        "
                         :description="company.number"
                     />
                     <div class="flex gap-2">

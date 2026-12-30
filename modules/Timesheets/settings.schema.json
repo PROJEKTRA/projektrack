@@ -16,6 +16,26 @@
             "maximum": 1440,
             "x-label": "timesheets:settings.day_warning_minutes",
             "x-help": "timesheets:settings.day_warning_minutes_help"
+        },
+        "people_figures": {
+            "type": "string",
+            "default": "own",
+            "enum": ["own", "teams", "people"],
+            "x-enum-labels": [
+                "timesheets:privacy.step.own",
+                "timesheets:privacy.step.teams",
+                "timesheets:privacy.step.people"
+            ],
+            "x-label": "timesheets:settings.people_figures",
+            "x-help": "timesheets:settings.people_figures_help"
+        },
+        "people_least": {
+            "type": "integer",
+            "default": 3,
+            "minimum": 3,
+            "maximum": 100,
+            "x-label": "timesheets:settings.people_least",
+            "x-help": "timesheets:settings.people_least_help"
         }
     }
 }

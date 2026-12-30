@@ -20,6 +20,7 @@ import ChangeList from '../components/ChangeList.vue';
 import ProductHead from '../components/ProductHead.vue';
 import ProgressBar from '../components/ProgressBar.vue';
 import ReleaseDialog from '../components/ReleaseDialog.vue';
+import ReleaseTime from '../components/ReleaseTime.vue';
 import StateBadge from '../components/StateBadge.vue';
 import TaskPicker from '../components/TaskPicker.vue';
 import TaskRows from '../components/TaskRows.vue';
@@ -37,6 +38,8 @@ const props = defineProps<{
     /** Its notes are published. */
     noted: boolean;
     may: { manage: boolean; tasks: boolean };
+    /** How many tasks and epics there are; at most 500 are listed. */
+    total: number;
 }>();
 
 defineOptions({
@@ -84,6 +87,10 @@ const back = ref(false);
 const undoing = useForm({ tasks: '1' });
 const open = computed(() =>
     props.tasks.filter((x) => x.level !== 1 && x.category !== 'done'),
+);
+/** From the figures: they count also what is not listed. */
+const stillOpen = computed(
+    () => props.release.progress.count - props.release.progress.done_count,
 );
 const targets = computed(() => [
     { value: '', text: t('product:release.backlog') },
@@ -265,6 +272,14 @@ const now = (task: Task) =>
             >
         </div>
 
+        <ReleaseTime
+            v-if="running"
+            :key="`${release.planned_on} ${release.starts_on} ${release.progress.all} ${release.progress.done} ${release.progress.count}`"
+            :product-id="product.id"
+            :release-id="release.id"
+            :editable="may.manage"
+        />
+
         <section class="space-y-3" :aria-label="$t('product:tasks.title')">
             <div
                 v-if="chosen.length"
@@ -298,6 +313,17 @@ const now = (task: Task) =>
                 class="rounded-card border border-dashed p-6 text-sm text-muted-foreground"
             >
                 {{ $t('product:release.no_tasks') }}
+            </p>
+            <p
+                v-if="total > tasks.length"
+                class="text-sm text-muted-foreground"
+            >
+                {{
+                    $t('product:release.first', {
+                        n: tasks.length,
+                        total,
+                    })
+                }}
             </p>
         </section>
 
@@ -368,9 +394,9 @@ const now = (task: Task) =>
                 :errors="out.errors as Errors"
                 :options="targets"
             />
-            <div v-if="open.length" class="text-sm sm:col-span-2">
+            <div v-if="stillOpen" class="text-sm sm:col-span-2">
                 <p class="font-medium">
-                    {{ $t('product:release.still_open', { n: open.length }) }}
+                    {{ $t('product:release.still_open', { n: stillOpen }) }}
                 </p>
                 <ul class="mt-1 max-h-48 space-y-1 overflow-y-auto">
                     <li v-for="x in open" :key="x.id">

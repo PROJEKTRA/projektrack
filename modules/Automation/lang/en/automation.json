@@ -129,6 +129,7 @@
     "word.week.hours": "Hours",
     "word.week.to": "Week to",
     "words": "Fill in:",
+    "words_customer": "The title of a task can hold words of a customer. Think of who reads what this rule writes.",
     "validation.attributes.query": "query",
     "validation.attributes.steps": "steps",
     "validation.attributes.trigger": "trigger",
@@ -172,6 +173,8 @@
     "rights.logs_view": "View runs of rules",
     "rights.logs_view_help": "See when a rule ran, what it did and what failed. Also needs \"View rules\".",
     "unknown": "not known",
+    "role_has": "one of these",
+    "role_not": "none of these",
     "skip.right": "Did not run: the owner of the rule may not see what happened.",
     "skip.query": "Did not run: the task does not fit \"{query}\".",
     "skip.condition": "Did not run: {field} {asked} does not hold, it was {value}.",
@@ -256,5 +259,12 @@
     "to_step": "Go to the step",
     "word.release.day": "Day of the release",
     "word.release.name": "Release",
-    "word.release.product": "Product"
+    "word.release.product": "Product",
+    "locked": "A step you may not use",
+    "locked_hint": "You may read this step but not use it. It stays as it is. To save the rule, somebody who may use the step has to do it, or the step has to be removed.",
+    "locked_choice": "Chosen; the name is for who may use this step",
+    "errors.many_entries": "At most {limit} are possible here.",
+    "add_entry": "Add another",
+    "entry": "No. {n}",
+    "remove_entry": "Remove no. {n}"
 }

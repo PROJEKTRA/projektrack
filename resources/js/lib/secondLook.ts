@@ -16,7 +16,12 @@ export type LookAnswer = {
     amount_minor: number;
     currency: string;
     /** What a cancellation or a credit note would say. */
-    details: { reason?: string | null; lines?: Record<string, string> };
+    details: {
+        reason?: string | null;
+        lines?: Record<string, string>;
+        /** What earlier credit notes gave back. */
+        before?: string;
+    };
     used: boolean;
     /** Nothing was changed since, and it was not used yet. */
     current: boolean;

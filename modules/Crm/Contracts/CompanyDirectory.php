@@ -74,8 +74,8 @@ interface CompanyDirectory
     /** Restarts the time after which an unused prospect is erased. */
     public function touchProspect(string $id): void;
 
-    /** Keeps the address as a contact of the company, unless it is one already. */
-    public function rememberContact(string $companyId, string $email, User $actor): void;
+    /** Keeps the address as a contact of the company, unless it is one already; without a name the address stands for it. */
+    public function rememberContact(string $companyId, string $email, User $actor, string $name = ''): void;
 
     /** Whether the data of this prospect was erased; nothing is agreed with it any more. */
     public function erased(string $id): bool;
