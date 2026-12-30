@@ -1142,6 +1142,8 @@ Scenario: Who may not
 
 Security review: public answer and internal note are two fields with two names, never one text with a switch.
 
+Open: the scenario "By a rule" is not built. There is no rule for ideas before S-2078, and it is built with that story.
+
 ## S-2073 Turn an idea into an epic, a task or an initiative
 
 Persona: Selma, after the decision.
