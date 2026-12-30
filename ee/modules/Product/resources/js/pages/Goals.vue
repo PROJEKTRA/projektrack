@@ -134,6 +134,12 @@ function destroy(goal: Goal): void {
                         <StateBadge kind="goal" :state="g.state" />
                     </div>
                     <p
+                        v-if="g.state === 'dropped' && g.parent_id"
+                        class="text-sm text-muted-foreground"
+                    >
+                        {{ $t('product:goal.not_above') }}
+                    </p>
+                    <p
                         v-if="g.reason"
                         class="text-sm whitespace-pre-line"
                         dir="auto"

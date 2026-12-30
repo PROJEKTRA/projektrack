@@ -145,7 +145,7 @@ class InitiativeController extends Screen
     private static function values(Request $request, ?Initiative $now = null): array
     {
         $request->validate([
-            'title' => ['required', 'string', 'max:255'], 'description' => ['nullable', 'string', 'max:20000'], 'goal_id' => ['nullable', 'string', 'ulid'], 'responsible_id' => ['nullable', 'string', 'ulid'], 'state' => ['required', Rule::in(Initiative::STATES)],
+            'title' => ['required', 'string', 'max:255'], 'description' => ['nullable', 'string', 'max:16000'], 'goal_id' => ['nullable', 'string', 'ulid'], 'responsible_id' => ['nullable', 'string', 'ulid'], 'state' => ['required', Rule::in(Initiative::STATES)],
             'starts_on' => ['nullable', 'date_format:Y-m-d'], 'ends_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:starts_on'], 'horizon' => ['sometimes', Rule::in(Initiative::HORIZONS)],
         ], ['ends_on.after_or_equal' => __('product:errors.end_before_start')], ['title' => __('product:field.title'), 'starts_on' => __('product:field.starts_on'), 'ends_on' => __('product:field.ends_on')]);
 

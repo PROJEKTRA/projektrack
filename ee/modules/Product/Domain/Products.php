@@ -70,24 +70,39 @@ final class Products
         if (array_diff($wanted, $known) !== []) {
             throw ValidationException::withMessages(['projects' => __('product:errors.project')]);
         }
-        DB::transaction(function () use ($product, $wanted, $actor, $new): void {
-            Product::query()->lockForUpdate()->findOrFail($product->id);
-            $has = Lists::strings(ProductProject::query()->where('product_id', $product->id)->pluck('project_id'));
-            foreach (ProductProject::query()->whereIn('project_id', $wanted)->where('product_id', '!=', $product->id)->get() as $other) {
-                throw ValidationException::withMessages(['projects' => __('product:errors.project_taken', [
-                    'project' => $this->access->projects([$other->project_id], $actor)[0]['name'] ?? '', 'product' => Product::query()->find($other->product_id)->name ?? '',
-                ])]);
-            }
-            $gone = array_diff(array_column($this->access->projects($has, $actor), 'id'), $wanted);
-            $this->free($product, array_values($gone), $actor);
-            ProductProject::query()->where('product_id', $product->id)->whereIn('project_id', $gone)->delete();
-            foreach (array_diff($wanted, $has) as $id) {
-                ProductProject::query()->create(['product_id' => $product->id, 'project_id' => $id]);
-            }
-            if (! $new && ($gone !== [] || array_diff($wanted, $has) !== [])) {
-                $this->audit->record('product.projects_changed', $product, ['key' => $product->key, 'added' => count(array_diff($wanted, $has)), 'removed' => count($gone)], $actor);
-            }
-        }, 3);
+        try {
+            DB::transaction(function () use ($product, $wanted, $actor, $new): void {
+                Product::query()->lockForUpdate()->findOrFail($product->id);
+                $has = Lists::strings(ProductProject::query()->where('product_id', $product->id)->pluck('project_id'));
+                $this->notElsewhere($product, $wanted, $actor);
+                $gone = array_diff(array_column($this->access->projects($has, $actor), 'id'), $wanted);
+                $this->free($product, array_values($gone), $actor);
+                ProductProject::query()->where('product_id', $product->id)->whereIn('project_id', $gone)->delete();
+                foreach (array_diff($wanted, $has) as $id) {
+                    ProductProject::query()->create(['product_id' => $product->id, 'project_id' => $id]);
+                }
+                if (! $new && ($gone !== [] || array_diff($wanted, $has) !== [])) {
+                    $this->audit->record('product.projects_changed', $product, ['key' => $product->key, 'added' => count(array_diff($wanted, $has)), 'removed' => count($gone)], $actor);
+                }
+            }, 3);
+        } catch (UniqueConstraintViolationException $e) {
+            // Somebody gave the project to another product at the same moment.
+            $this->notElsewhere($product, $wanted, $actor, true);
+            throw $e;
+        }
+    }
+
+    /**
+     * @param  list<string>  $wanted
+     * @param  bool  $latest  also what others kept since this transaction began
+     */
+    private function notElsewhere(Product $product, array $wanted, User $actor, bool $latest = false): void
+    {
+        foreach (ProductProject::query()->whereIn('project_id', $wanted)->where('product_id', '!=', $product->id)->when($latest, fn ($q) => $q->lockForUpdate())->get() as $other) {
+            throw ValidationException::withMessages(['projects' => __('product:errors.project_taken', [
+                'project' => $this->access->projects([$other->project_id], $actor)[0]['name'] ?? '', 'product' => Product::query()->find($other->product_id)->name ?? '',
+            ])]);
+        }
     }
 
     /**

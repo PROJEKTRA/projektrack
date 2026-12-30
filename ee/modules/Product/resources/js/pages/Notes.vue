@@ -75,7 +75,13 @@ const start = (): Texts => ({
     ...(props.draft?.texts ?? props.versions[0]?.texts ?? {}),
 });
 const language = ref(props.languages[0]);
-const form = useForm({ texts: start(), tasks: [] as string[] });
+/** Which draft the text here comes from: another one that was saved since is not overwritten. */
+let known = props.draft?.saved_at ?? null;
+const form = useForm({
+    texts: start(),
+    tasks: [] as string[],
+    saved_at: null as string | null,
+});
 const publishing = useForm({ partly: false });
 const empty = computed(() =>
     Object.values(form.texts).every((x) => !x?.trim()),
@@ -116,10 +122,12 @@ function takeOffer(): void {
 }
 
 function save(then?: () => void): void {
+    form.saved_at = known;
     form.put(NotesController.save.url(at.value), {
         preserveScroll: true,
         onSuccess: () => {
             form.tasks = [];
+            known = props.draft?.saved_at ?? null;
             then?.();
         },
     });
@@ -130,6 +138,7 @@ function publish(partly: boolean): void {
         publishing.partly = partly;
         publishing.post(NotesController.publish.url(at.value), {
             preserveScroll: true,
+            onSuccess: () => (known = props.draft?.saved_at ?? null),
         });
     });
 }

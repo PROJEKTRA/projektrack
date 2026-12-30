@@ -474,5 +474,9 @@
     "burn.why.big": "In diesem Release sind zu viele Vorgänge, um es Tag für Tag zu zeichnen. Die Zahlen darüber sind vollständig.",
     "outside.live": "Außen sichtbar: Wer den Link hat, sieht eine Änderung sofort.",
     "outside.locked": "Außen sichtbar: Was dort zu lesen ist, ändert nur, wer Roadmaps teilen darf.",
-    "notes.check": "Ein Entwurf entsteht aus den Titeln der Vorgänge. Lesen Sie ihn vor dem Veröffentlichen: In einem Titel kann etwas stehen, das nicht für Kunden ist."
+    "notes.check": "Ein Entwurf entsteht aus den Titeln der Vorgänge. Lesen Sie ihn vor dem Veröffentlichen: In einem Titel kann etwas stehen, das nicht für Kunden ist.",
+    "errors.notes_meanwhile": "Jemand hat diesen Entwurf inzwischen gespeichert. Kopieren Sie Ihren Text, laden Sie die Seite neu und fügen Sie ihn dort ein.",
+    "burn.why.bare": "Was noch offen ist, hat keine Schätzung. Darum lässt sich kein Ende schätzen.",
+    "goal.not_above": "Ein verworfenes Ziel zählt nicht im Ziel darüber.",
+    "release.first": "Gezeigt sind die ersten {n} von {total}. Die Zahlen zählen alle."
 }

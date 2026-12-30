@@ -474,5 +474,9 @@
     "burn.why.big": "Esta versión tiene demasiadas tareas para dibujarla día a día. Las cifras de arriba están completas.",
     "outside.live": "Se muestra fuera: quien tiene el enlace ve un cambio al instante.",
     "outside.locked": "Se muestra fuera: lo que allí se lee solo lo cambia quien puede compartir hojas de ruta.",
-    "notes.check": "Un borrador se hace con los títulos de las tareas. Léalo antes de publicarlo: un título puede decir algo que no es para los clientes."
+    "notes.check": "Un borrador se hace con los títulos de las tareas. Léalo antes de publicarlo: un título puede decir algo que no es para los clientes.",
+    "errors.notes_meanwhile": "Alguien ha guardado este borrador entretanto. Copie su texto, vuelva a cargar la página e insértelo allí.",
+    "burn.why.bare": "Lo que sigue abierto no tiene estimación, así que no se puede estimar un final.",
+    "goal.not_above": "Un objetivo descartado no cuenta en el objetivo superior.",
+    "release.first": "Se muestran las primeras {n} de {total}. Las cifras cuentan todas."
 }

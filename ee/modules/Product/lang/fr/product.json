@@ -474,5 +474,9 @@
     "burn.why.big": "Cette version contient trop de tâches pour être dessinée jour par jour. Les chiffres ci-dessus sont complets.",
     "outside.live": "Montré à l’extérieur : quiconque a le lien voit aussitôt une modification.",
     "outside.locked": "Montré à l’extérieur : ce qu’on y lit n’est modifié que par quelqu’un qui peut partager des feuilles de route.",
-    "notes.check": "Un brouillon est fait des titres des tâches. Lisez-le avant de le publier : un titre peut dire quelque chose qui n’est pas destiné aux clients."
+    "notes.check": "Un brouillon est fait des titres des tâches. Lisez-le avant de le publier : un titre peut dire quelque chose qui n’est pas destiné aux clients.",
+    "errors.notes_meanwhile": "Quelqu’un a enregistré ce brouillon entre-temps. Copiez votre texte, rechargez la page et insérez-le.",
+    "burn.why.bare": "Ce qui est encore ouvert n’a pas d’estimation : aucune fin ne peut être estimée.",
+    "goal.not_above": "Un objectif abandonné ne compte pas dans l’objectif au-dessus.",
+    "release.first": "Les {n} premières sur {total} sont affichées. Les chiffres comptent tout."
 }

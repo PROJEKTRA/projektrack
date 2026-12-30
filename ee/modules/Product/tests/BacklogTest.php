@@ -131,3 +131,9 @@ it('leaves out tasks of a project whose name one may know but whose tasks one ma
     $why = $this->put("/products/{$this->product->id}/projects", ['projects' => [$this->app_->id]])->assertSessionHasErrors('projects');
     expect(session('errors')->first('projects'))->toContain('Backend')->not->toMatch('/\d/');
 });
+
+it('has nothing yet, and offers to make a task only to who may', function (array $rights, bool $may) {
+    $empty = pdProduct('Shop', 'SHO', []);
+    $lena = pdUser('Lena', ['product.view', ...$rights]);
+    $this->actingAs($lena)->get("/products/{$empty->id}/backlog")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('all', 0)->where('rows', [])->where('may.create', $may));
+})->with([[[], false], [['work.view', 'work.create'], true]]);

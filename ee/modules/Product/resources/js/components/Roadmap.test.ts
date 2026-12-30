@@ -12,9 +12,11 @@ import { useBundle } from '@/i18n/strings';
 import type { PlanItem } from '@/lib/gantt';
 import type { Initiative } from '../types';
 import HorizonBoard from './HorizonBoard.vue';
+import RoadmapTime from './RoadmapTime.vue';
 
 vi.mock('@inertiajs/vue3', () => ({
     router: {},
+    useForm: (values: object) => ({ ...values, errors: {} }),
     usePage: () => ({ props: {} }),
     Link: { props: ['href'], template: '<a><slot /></a>' },
 }));
@@ -190,5 +192,58 @@ describe('now, next and later', () => {
             [{ id: 'Idea' }, 'now', null],
         ]);
         expect(board('', false).findComponent(MoveMenu).exists()).toBe(false);
+    });
+
+    it('moves a card down inside its lane to right after the next one of the lane', () => {
+        const w = mount(HorizonBoard, {
+            props: {
+                initiatives: [
+                    card('One', { projects: [app] }),
+                    card('Other', { projects: [back] }),
+                    card('Two', { projects: [app] }),
+                    card('Three', { projects: [back] }),
+                ],
+                lanes: 'team',
+                several: false,
+                editable: () => true,
+            },
+            global,
+        });
+        w.get('[data-test="card-One"]')
+            .getComponent(MoveMenu)
+            .vm.$emit('choose', 'down');
+        // After "Two", so before "Three": not at the end of the column.
+        expect(w.emitted('place')).toMatchObject([
+            [{ id: 'One' }, 'later', 'Three'],
+        ]);
+    });
+});
+
+describe('what has no day', () => {
+    it('lists a release without a day beside the picture', () => {
+        const w = mount(RoadmapTime, {
+            props: {
+                initiatives: [],
+                releases: [
+                    {
+                        id: 'r',
+                        label: 'Orders 1.4',
+                        state: 'planned',
+                        product: { id: 'p', name: 'Order App', color: 'blue' },
+                        planned_on: null,
+                        released_on: null,
+                    },
+                ],
+                today: '2027-01-04',
+                zoom: 'month',
+                several: false,
+                products: [{ id: 'p', name: 'Order App', color: 'blue' }],
+                editable: () => true,
+            } as never,
+            global,
+        });
+        expect(w.get('[data-test="without-days"]').text()).toContain(
+            'Orders 1.4',
+        );
     });
 });
