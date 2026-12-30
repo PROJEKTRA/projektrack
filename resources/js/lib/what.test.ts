@@ -11,6 +11,7 @@ const ALL = [
     'projects',
     'work',
     'timesheets',
+    'planning',
     'rates',
     'quotes',
     'invoices',

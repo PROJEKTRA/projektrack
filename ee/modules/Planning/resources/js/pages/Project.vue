@@ -106,6 +106,7 @@ const hours = (a: Allocation) =>
         <Heading
             :title="$t('planning:plan.title')"
             :description="$t('planning:plan.description')"
+            about="planned"
         />
         <div class="flex flex-wrap gap-2">
             <Button

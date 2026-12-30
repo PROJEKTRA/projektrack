@@ -114,6 +114,7 @@ const percent = (value: number | null | undefined) =>
         <Heading
             :title="$t('planning:capacity.title')"
             :description="$t('planning:capacity.description')"
+            about="capacity"
         />
 
         <div class="flex flex-wrap items-end gap-3">

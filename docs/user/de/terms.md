@@ -200,6 +200,32 @@ Jeder Auftrag geht denselben Weg. Sie brauchen nicht immer alles: Nehmen Sie, wa
 
 **Beispiel:** Emir bucht an drei Tagen 8, 8 und 4 Stunden, zusammen 20 Stunden, und reicht die Woche ein. Amra gibt sie frei.
 
+<!-- help: #planned Planning::Project -->
+## Was sind geplante Stunden?
+
+**Was es ist:** Geplante Stunden sagen, wer an einem Arbeitspaket arbeiten soll, von wann bis wann und wie viele Stunden. Sie gehören zur Edition Business.
+
+**Wann Sie es brauchen:** Vor Beginn der Arbeit, damit niemand zwei Aufträge für dieselbe Woche bekommt. Öffnen Sie das Projekt und wählen Sie **Geplante Stunden**.
+
+**Was ist der Unterschied:** Geplante Stunden sagen, was jemand tun soll, der Stundenzettel, was getan wurde. Ein Plan bucht keine Zeit und kostet nichts.
+
+**Wie es weitergeht:** Die Person wird benachrichtigt. Unter **Kapazität** sehen Sie, ob die Woche zu voll ist.
+
+**Beispiel:** Amra plant für Emir 20 Stunden von Montag bis Freitag: 4:00 am Tag.
+
+<!-- help: #capacity Planning::Capacity -->
+## Was ist die Kapazität?
+
+**Was es ist:** Die Kapazität zeigt, wie viele Stunden Ihre Leute in einer Woche haben und wie viele davon verplant sind. Sie gehört zur Edition Business.
+
+**Wann Sie es brauchen:** Bevor Sie einem Kunden einen Termin zusagen. Öffnen Sie **Kapazität**.
+
+**Was ist der Unterschied:** Die Kapazität schaut voraus auf geplante Stunden, die Auslastung zurück auf gebuchte.
+
+**Wie es weitergeht:** Ist eine Woche zu voll, verschieben Sie Stunden oder geben Sie sie jemand anderem.
+
+**Beispiel:** Emir hat in der Woche 40:00 Stunden, 20:00 sind für Uzorak d.o.o. geplant. 20:00 sind frei, also kann Amra das Netzwerk für Freitag zusagen.
+
 <!-- help: #expense Expenses::Expenses -->
 ## Was ist eine Auslage?
 
