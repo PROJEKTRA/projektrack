@@ -37,6 +37,7 @@ type Kind = {
     issue_type_id: string | null;
     priority: string;
     questions: Question[];
+    skills: string[];
     only_requester: boolean;
     active: boolean;
     missing: string[];
@@ -52,6 +53,8 @@ const props = defineProps<{
     icons: string[];
     questionKinds: string[];
     questionsLimit: number;
+    /** Of the people of queues. */
+    skills: string[];
     settings: boolean;
     targets: boolean;
 }>();
@@ -85,6 +88,7 @@ const form = useForm({
     issue_type_id: '',
     priority: 'normal',
     questions: [] as Question[],
+    skills: [] as string[],
     only_requester: false,
     active: true,
 });
@@ -101,6 +105,7 @@ function start(kind: Kind | null): void {
     form.issue_type_id = kind?.issue_type_id ?? '';
     form.priority = kind?.priority ?? 'normal';
     form.questions = JSON.parse(JSON.stringify(kind?.questions ?? []));
+    form.skills = [...(kind?.skills ?? [])];
     form.only_requester = kind?.only_requester ?? false;
     form.active = kind?.active ?? true;
     open.value = true;
@@ -307,6 +312,30 @@ const triedFiles = ref<Record<string, File[]>>({});
                 ...taskTypes.map((x) => ({ value: x.id, text: x.name })),
             ]"
         />
+        <fieldset class="text-sm sm:col-span-2" data-test="kind-skills">
+            <legend class="font-medium">
+                {{ $t('servicedesk:kinds.skills') }}
+            </legend>
+            <div class="flex max-h-48 flex-wrap gap-x-4 overflow-y-auto">
+                <label
+                    v-for="s in skills"
+                    :key="s"
+                    class="flex min-h-10 items-center gap-2"
+                    ><input
+                        v-model="form.skills"
+                        type="checkbox"
+                        name="skills"
+                        :value="s"
+                    /><bdi>{{ s }}</bdi></label
+                >
+            </div>
+            <p class="text-muted-foreground">
+                {{ $t('servicedesk:kinds.skills_hint') }}
+            </p>
+            <p v-if="errors.skills" class="text-destructive" role="alert">
+                {{ errors.skills }}
+            </p>
+        </fieldset>
         <label class="flex items-center gap-2 text-sm sm:col-span-2"
             ><input v-model="form.only_requester" type="checkbox" />{{
                 $t('servicedesk:kinds.only_requester')

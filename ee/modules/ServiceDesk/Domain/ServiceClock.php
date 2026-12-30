@@ -36,7 +36,11 @@ class ServiceClock extends Model
 {
     use BelongsToTenant, HasUlids;
 
+    /** What is agreed with a customer. */
     public const array KINDS = ['reply', 'solve'];
+
+    /** How long nobody has it: only rules hear of this one (S-1911). */
+    public const string NOBODY = 'nobody';
 
     /** running, paused or ended */
     public function state(): string

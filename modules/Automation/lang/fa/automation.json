@@ -266,5 +266,6 @@
     "errors.many_entries": "اینجا حداکثر {limit} مورد ممکن است.",
     "add_entry": "افزودن یکی دیگر",
     "entry": "شمارهٔ {n}",
-    "remove_entry": "حذف شمارهٔ {n}"
+    "remove_entry": "حذف شمارهٔ {n}",
+    "word.way.name": "گام گردش کار"
 }

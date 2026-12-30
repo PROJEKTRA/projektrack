@@ -431,6 +431,7 @@
     "scopes.read": "Leer facturas y descargar las emitidas",
     "docx": "Word",
     "dashboard.chart": "Facturado por mes (neto)",
+    "dashboard.chart_note": "Las notas de crédito y anulaciones se descuentan en el mes en que se emitieron.",
     "dashboard.net": "Neto",
     "copy": "Copiar",
     "correct": "Corregir",

@@ -29,6 +29,14 @@ class ServicePlace extends Model
 {
     use BelongsToTenant, HasUlids;
 
+    /** Where the requests of a customer go, by the kind before the place for all of them. */
+    public static function of(ServiceRequest $request): ?self
+    {
+        $places = self::query()->where('company_id', $request->company_id)->whereIn('request_type_id', ['', (string) $request->request_type_id])->get()->keyBy('request_type_id');
+
+        return $places->get((string) $request->request_type_id) ?? $places->get('');
+    }
+
     protected function casts(): array
     {
         return ['told_at' => 'datetime'];

@@ -6,6 +6,7 @@
  */
 
 use App\Http\Middleware\GuardApiRequest;
+use App\Http\Middleware\KeepFlash;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
 use Modules\ServiceDesk\Http\ConfirmController;
@@ -18,6 +19,7 @@ use Modules\ServiceDesk\Http\PortalController;
 use Modules\ServiceDesk\Http\QuestionController;
 use Modules\ServiceDesk\Http\SettingsApiController;
 use Modules\ServiceDesk\Http\SettingsController;
+use Modules\ServiceDesk\Http\StartController;
 use Modules\ServiceDesk\Http\StopController;
 use Modules\ServiceDesk\Http\TargetsApiController;
 use Modules\ServiceDesk\Http\TargetsController;
@@ -35,11 +37,14 @@ Route::middleware(['web', 'auth', 'verified', 'module:servicedesk'])->prefix('se
         Route::middleware('permission:servicedesk.agent')->group(function () {
             Route::get('requests/new', 'create')->name('create');
             Route::post('requests', 'store')->middleware('throttle:60,1')->name('store');
+            Route::post('handovers', 'settle')->name('handovers.settle');
         });
         Route::prefix('requests/{item}')->whereUlid('item')->group(function () {
             Route::get('/', 'show')->name('show');
             Route::put('contact', 'contact')->middleware('permission:servicedesk.agent')->name('contact');
             Route::post('messages', 'reply')->middleware(['permission:servicedesk.reply_public', 'throttle:60,1'])->name('reply');
+            // A page waits for it while the person goes on; nothing of the request changes.
+            Route::post('draft', 'draft')->middleware(['permission:servicedesk.reply_public', 'throttle:20,1', KeepFlash::class])->name('draft');
             Route::delete('messages/{message}', 'removeText')->whereUlid('message')->middleware('permission:servicedesk.portal.manage')->name('messages.remove');
             Route::post('place', 'place')->middleware('permission:servicedesk.agent')->name('place');
             Route::post('take', 'take')->middleware('permission:servicedesk.agent')->name('take');
@@ -47,6 +52,13 @@ Route::middleware(['web', 'auth', 'verified', 'module:servicedesk'])->prefix('se
             Route::get('files/{file}', 'file')->whereUlid('file')->name('files.show');
             Route::post('files/{file}/task', 'attach')->whereUlid('file')->middleware('throttle:60,1')->name('files.attach');
         });
+    });
+
+    // The first day (S-1988).
+    Route::controller(StartController::class)->prefix('start')->name('start.')->middleware('permission:servicedesk.portal.manage')->group(function () {
+        Route::put('steps/{step}', 'skip')->name('skip');
+        Route::post('sample', 'add')->middleware('throttle:10,1')->name('sample.add');
+        Route::delete('sample', 'remove')->middleware('throttle:10,1')->name('sample.remove');
     });
 
     Route::controller(SettingsController::class)->prefix('settings')->name('settings.')->group(function () {
@@ -97,6 +109,7 @@ Route::middleware(['web', 'auth', 'module:servicedesk', LeadStaffToDesk::class, 
             Route::get('files/{file}', 'file')->whereUlid('file')->name('file');
             Route::get('files/{file}/download', 'download')->whereUlid('file')->name('download');
         });
+        Route::get('help', 'help')->name('help');
         Route::get('settings', 'settings')->name('settings.edit');
         Route::put('settings', 'saveSettings')->name('settings.update');
         Route::post('second-step/later', 'declineSecondStep')->name('second_step.decline');
@@ -120,7 +133,10 @@ Route::prefix('api/v1/service-desk')->name('api.v1.service_desk.')
         Route::controller(DeskApiController::class)->middleware('permission:servicedesk.view_queues')->group(function () {
             Route::get('requests', 'index')->middleware('scope:servicedesk:read')->name('index');
             Route::get('requests/export', 'export')->middleware(['scope:servicedesk:read', 'throttle:20,1'])->name('export');
+            Route::get('kinds', 'kinds')->middleware('scope:servicedesk:read')->name('kinds');
             Route::post('requests', 'store')->middleware(['scope:servicedesk:write', 'permission:servicedesk.agent', 'throttle:60,1'])->name('store');
+            Route::get('handovers', 'handovers')->middleware(['scope:servicedesk:read', 'permission:servicedesk.agent'])->name('handovers.index');
+            Route::post('handovers', 'settle')->middleware(['scope:servicedesk:write', 'permission:servicedesk.agent'])->name('handovers.settle');
             Route::prefix('queues')->name('queues.')->group(function () {
                 Route::get('/', 'queues')->middleware('scope:servicedesk:read')->name('index');
                 Route::middleware(['scope:servicedesk:write', 'permission:servicedesk.portal.manage'])->group(function () {
@@ -132,6 +148,7 @@ Route::prefix('api/v1/service-desk')->name('api.v1.service_desk.')
             Route::prefix('requests/{item}')->whereUlid('item')->group(function () {
                 Route::get('/', 'show')->middleware('scope:servicedesk:read')->name('show');
                 Route::post('messages', 'reply')->middleware(['scope:servicedesk:write', 'permission:servicedesk.reply_public', 'throttle:60,1'])->name('reply');
+                Route::post('draft', 'draft')->middleware(['scope:ai:write', 'scope:servicedesk:read', 'permission:servicedesk.reply_public', 'throttle:20,1'])->name('draft');
                 Route::delete('messages/{message}', 'removeText')->whereUlid('message')->middleware(['scope:servicedesk:write', 'permission:servicedesk.portal.manage'])->name('messages.remove');
                 Route::post('place', 'place')->middleware(['scope:servicedesk:write', 'permission:servicedesk.agent'])->name('place');
                 Route::put('contact', 'contact')->middleware(['scope:servicedesk:write', 'permission:servicedesk.agent'])->name('contact');
@@ -140,6 +157,12 @@ Route::prefix('api/v1/service-desk')->name('api.v1.service_desk.')
                 Route::get('files/{file}', 'file')->whereUlid('file')->middleware('scope:servicedesk:read')->name('files.show');
                 Route::post('files/{file}/task', 'attach')->whereUlid('file')->middleware(['scope:servicedesk:write', 'throttle:60,1'])->name('files.attach');
             });
+        });
+        Route::controller(StartController::class)->prefix('start')->name('start.')->middleware('permission:servicedesk.portal.manage')->group(function () {
+            Route::get('/', 'apiShow')->middleware('scope:servicedesk:read')->name('show');
+            Route::put('steps/{step}', 'apiSkip')->middleware('scope:servicedesk:write')->name('skip');
+            Route::post('sample', 'apiAdd')->middleware(['scope:servicedesk:write', 'throttle:10,1'])->name('sample.add');
+            Route::delete('sample', 'apiRemove')->middleware(['scope:servicedesk:write', 'throttle:10,1'])->name('sample.remove');
         });
         Route::controller(SettingsApiController::class)->prefix('settings')->name('settings.')->group(function () {
             Route::get('/', 'edit')->middleware(['scope:servicedesk:read', 'permission:servicedesk.portal.manage'])->name('edit');

@@ -175,6 +175,11 @@ function psrApproved(int $minutes, int $period = 0, int $open = 0): void
             return [];
         }
 
+        public function openByContract(array $contractIds, string $from, string $to): array
+        {
+            return [];
+        }
+
         public function approvedInPeriod(string $projectId, string $from, string $to): int
         {
             return $this->period;
@@ -291,6 +296,11 @@ it('shows live figures on a draft: time, plan and the milestones of the period o
         }
 
         public function byRole(array $contractIds, ?string $from, ?string $to): array
+        {
+            return [];
+        }
+
+        public function openByContract(array $contractIds, string $from, string $to): array
         {
             return [];
         }
@@ -1809,7 +1819,7 @@ it('reads the hours, the open entries and the late entries of the period with fo
     });
 
     $rows = psrPage($project->id)->assertOk()->json('props.reports');
-    $entries = count(array_filter($sql, fn (string $s): bool => str_starts_with($s, 'select') && (str_contains($s, '"time_entries"') || str_contains($s, '`time_entries`'))));
+    $entries = count(array_filter($sql, fn (string $s): bool => str_starts_with(ltrim($s, '('), 'select') && (str_contains($s, '"time_entries"') || str_contains($s, '`time_entries`'))));
 
     // The totals of the project once (booked, approved), then two sums, one count and one sum up to the end (with the late entries) per draft.
     expect($rows)->toHaveCount(4)->and($entries)->toBe(2 + 4 * 4)

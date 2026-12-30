@@ -190,7 +190,7 @@ it('counts as missed when the time runs out, tells it once, and solving it later
         ->and(clockTold($this->selma, 'target_reply_missed'))->toBe(1);
     // Rules hear of the warning and of the miss, each once.
     foreach (['servicedesk.target_warning', 'servicedesk.target_missed'] as $trigger) {
-        expect(Event::dispatched(Happened::class, fn (Happened $e): bool => $e->trigger === $trigger && $e->itemId === $request->id && $e->projectId === $this->project->id && $e->facts['target'] === 'reply'))->toHaveCount(1);
+        expect(Event::dispatched(Happened::class, fn (Happened $e): bool => $e->trigger === $trigger && $e->itemId === $request->issue_id && $e->projectId === $this->project->id && $e->facts['target'] === 'reply'))->toHaveCount(1);
     }
 
     deskReply($this->selma, $request, 'Sorry for the wait.');
@@ -339,7 +339,7 @@ it('tells no miss of a call entered later when the contract of its project gives
     $this->actingAs($this->selma)->post('/service-desk/requests', ['company_id' => $this->demo, 'requester_name' => 'Emir', 'request_type_id' => $this->kind->id, 'subject' => 'No network', 'body' => 'On the phone.', 'channel' => 'phone', 'called_at' => '2027-01-11T08:00'])->assertSessionHasNoErrors();
     $request = ServiceRequest::query()->sole();
     expect(deskDue($request, 'reply'))->toBe('2027-01-11 12:00')->and(clockSeen($request, 'reply'))->toMatchArray(['used_minutes' => 120, 'missed_at' => null]);
-    Event::assertNotDispatched(Happened::class, fn (Happened $e): bool => str_starts_with($e->trigger, 'servicedesk.'));
+    Event::assertNotDispatched(Happened::class, fn (Happened $e): bool => str_starts_with($e->trigger, 'servicedesk.target_'));
 });
 
 it('counts running requests by changed hours from now on, and by the old ones until now', function () {

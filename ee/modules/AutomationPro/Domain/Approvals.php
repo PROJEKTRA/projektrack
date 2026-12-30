@@ -468,7 +468,7 @@ final class Approvals
         if ($approval->attempt >= self::MAX_ATTEMPTS) {
             return $this->end($approval, 'stopped', 'often');
         }
-        $people = Lists::strings($approval->votes()->where('attempt', $approval->attempt)->distinct()->pluck('user_id'));
+        $people = Lists::strings($approval->votes()->where('attempt', $approval->attempt)->pluck('user_id')->unique());
         $approval->fill(['attempt' => $approval->attempt + 1, 'detail' => self::detail([...$now['sends'], ...self::forCustomer($now['leaves'])], $now['answer']), 'sends_hash' => $now['seal']]);
         $texts = $now['leaves'];
         $approval->plan = array_map(function (array $s) use (&$texts): array {

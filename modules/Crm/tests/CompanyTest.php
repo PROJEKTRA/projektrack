@@ -539,3 +539,26 @@ it('gives the logo and the tax certificate of a customer over the API (S-1872)',
     expect($api('crm:read')->get("{$of}/{$with}/file")->assertOk()->streamedContent())->toStartWith("\x89PNG");
     $api('crm:read')->getJson("{$of}/{$none}/file")->assertNotFound();
 });
+
+it('names a person in charge of a customer, and a list of those whose person has left (S-2002)', function () {
+    $this->actingAs($by = crmUser('controller'))->post('/crm/companies', companyInput());
+    $company = Company::query()->sole();
+    $selma = crmUser('employee');
+    $save = fn (?string $id) => $this->put("/crm/companies/{$company->id}", companyInput(['contacts' => [], 'account_owner_id' => $id]));
+    $portal = User::factory()->create(['user_type' => 'portal']);
+    $save($portal->id)->assertSessionHasErrors('account_owner_id');
+    $save($selma->id)->assertSessionHasNoErrors();
+    $this->get("/crm/companies/{$company->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('company.account_owner', $selma->name));
+    $this->get('/crm/companies')->assertInertia(fn (AssertableInertia $p) => $p->where('left', 0));
+    expect(app(CompanyDirectory::class)->owner($company->id)?->id)->toBe($selma->id);
+
+    $selma->forceFill(['deactivated_at' => now()])->save();
+    expect(app(CompanyDirectory::class)->owner($company->id))->toBeNull();
+    $this->get("/crm/companies/{$company->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('company.account_owner', null)->where('company.account_owner_id', $selma->id));
+    $this->get('/crm/companies?owner=left')->assertInertia(fn (AssertableInertia $p) => $p->where('left', 1)->where('orphans', true)->has('companies.data', 1));
+    // Another change does not take the customer off that list, a new person does.
+    $save($selma->id)->assertSessionHasNoErrors();
+    $save($by->id)->assertSessionHasNoErrors();
+    $this->get('/crm/companies')->assertInertia(fn (AssertableInertia $p) => $p->where('left', 0));
+    $this->actingAs(crmUser('project_lead'))->put("/crm/companies/{$company->id}", companyInput())->assertForbidden();
+});

@@ -150,6 +150,31 @@ This is part of the Business edition; the module **Controlling** has to be switc
 
 Work packages without a plan stand apart and are named, and so is what is missing when a figure is not known. Only approved time counts, so with many hours still open the cost looks better than it is. A work package closed below 100 percent keeps its percent: enter 100 percent when it is done.
 
+<!-- help: Planning::Project -->
+## Plan who works how many hours, and when
+
+This is part of the Business edition; the module **Planning** has to be switched on, and you need the right **Plan hours of people** in the project.
+
+1. Open the project and choose **Planned hours** > **Plan hours**.
+2. Choose the work package and the person, the first and the last day, and the hours: in all, or for each week.
+3. Below the fields you see before you save how much is planned for the person already and what is too much, and whether it is more than the work package has. You can save it all the same.
+4. **Tentative** is for work that is not certain yet. The person is told when you confirm it.
+
+Hours in all stand on the days the person works in the period, the same on each day: 80:00 on ten days are 8:00 a day. When the person has approved leave on two of them, they are 10:00 on eight days. An absence approved later moves nothing; open the hours and save them again to spread them anew. A plan books no time, costs nothing and does not change the planned hours of the work package.
+
+When somebody leaves, the hours after the last day stay as open work with the name crossed out, and you get a notice. They are counted evenly over the working days of the company. Choose **Give to somebody else**; what was planned until the last day stays with the person who left. Delete hours that will not be worked, also of a closed project, or they still count as planned for the person.
+
+<!-- help: Planning::Capacity -->
+## See how much time people have
+
+1. Open **Capacity**. Each row is a person, each column a week: hours available, hours planned, and what is free or too much. Choose 12 months, a department, a project or a work role above.
+2. The row **All people below** adds them up and says how many people have too much, so a good sum hides nobody. By month a person also counts when a single week has too much; the month says how many weeks have.
+3. Tentative hours are drawn in another colour. Without the tick at **Count tentative hours** they are left out.
+
+Available are the hours to work without public holidays, company days and approved absences. A request nobody decided on yet lowers nothing; who decides on it sees a mark. Why somebody is not there is never shown.
+
+What you see of another person depends on the company: only when it shows figures of single people, and you have the right or lead the department, do you see available hours, too much and **in other projects**. Each such look is written down, and the person can see it. Otherwise you see only the hours planned in your projects, spread evenly over the working days of the company. Departments then stand as a load in steps of ten percent, measured by the hours to work as if nobody had leave.
+
 <!-- help: Projects::Portfolio -->
 ## See all projects in the portfolio
 
@@ -402,5 +427,15 @@ Whoever may decide about ideas sets the state: new, considered, planned, done or
 **Answer an idea**: open it and press **Decide**. Choose the state and write the answer; an idea that is declined needs one. The window shows who hears of it: people of the company get a notice, and contacts who asked get a mail in the language of their customer. Untick a contact who should not get one. The mail holds the title, the state and the answer, nothing else.
 
 The **internal note** is a second field. Only those who decide about ideas read it, and it is in no mail. When an idea is done, the published notes of a release can be taken as the answer.
+
+**Ideas from customers**: with the **Service desk** module, contacts of your customers can send ideas for a product in the portal. Press **Ideas from customers** on the page of the ideas and switch it on for the product. This takes the right to decide on ideas.
+
+- What is what: an **idea** is a wish for the product. Something that does not work, or a question, is a **request** and belongs to the service desk. The portal says this to customers too.
+- An idea from the portal shows its customer beside it, to everybody who may see customers. Everybody of this customer with access to the portal reads its text, state and answer. Nobody changes the words of a customer.
+- Naming a customer on an idea of your team shows them nothing.
+- **Show to all customers** on the page of an idea: write a title for outside. All customers in the portal then read this title, the state and the answer, and can support the idea. They never read the text, the files, the internal note or who asked. The window shows what they read; look for names that are not for others.
+- Whether customers see the number of votes is set for each product. Without it, they see only their own.
+- Customers read a new state and answer in the portal as soon as you save. A contact who only voted is offered for the mail and not ticked. When you end the access of a contact, their ideas and votes stay, and no mail goes to them any more.
+- One account can send 10 ideas within an hour.
 
 **Make it work**: turns an idea into an epic, a task or an initiative. Title and text are taken over, and you can change them first. **Link work** points to a task that is there already. The idea and the work then show each other: the task says from which idea it is and how many votes that has, never which customer asked. The state of the idea changes only when you tick the box.

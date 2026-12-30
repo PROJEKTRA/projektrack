@@ -22,7 +22,7 @@ A contract can also have a **Budget (amount)**, without tax and in the currency 
 
 **Warnings (percent)** say at which share of a budget the project leads and those who manage contracts are told, for hours and for the amount separately: up to five numbers, for example 50, 80. Without a number nobody is told. A budget never stops work.
 
-**Hours of job roles** under a contract plan how many hours a job role has: each month, each quarter, or for the whole contract. The page of the project then shows used and left hours of this month, this quarter or the contract. What counts is approved working time before rounding; time without a job role counts for the first one the person was given in the project, and a person without a role counts for none. Hours left are not carried over, and a contract that starts in the middle of a month has the full hours of that month. The warnings of the contract hold for these hours too, once for each period. This is planning inside your company: it stands on no document, and nobody is stopped from entering time. A job role with hours in a contract cannot be deleted.
+**Planned hours** under a contract say how many hours it has: the **Whole contract** each month or each quarter, for example ten hours of support a month, or one job role each month, each quarter, or for its whole term (that of the whole contract is its budget of hours). For the whole contract the page also shows what is booked and not approved yet, and so does each request of the service desk whose task is on this contract. Approved time counts for the month of its day, also when it is corrected later; a new month begins at midnight in the time zone of the company. Who may not see budgets reads no hours on a request, only whom to ask once they are used up. A rule can start when they run low, for example to ask for an approval. The page of the project then shows used and left hours of this month, this quarter or the contract. What counts is approved working time before rounding; time without a job role counts for the first one the person was given in the project, and a person without a role counts for none. Hours left are not carried over, and a contract that starts in the middle of a month has the full hours of that month. The warnings of the contract hold for these hours too, once for each period. This is planning inside your company: it stands on no document, and nobody is stopped from entering time. A job role with hours in a contract cannot be deleted.
 
 While you enter the tax data, a sentence under **Tax** says how an invoice to this customer would be taxed today, and why. If something is missing, such as the VAT ID, it says so; you can still save. If another tax status fits the country better, **Use it** takes it over. This is a preview: the invoice decides again on its own day. You see it with the right to change tax data, when quotes or invoices are switched on. A service without tax from Bosnia and Herzegovina to a business in the EU needs the VAT ID of the customer.
 
@@ -44,7 +44,7 @@ A question mark beside a field says what the field is for, with an example.
 
 **How invoices get there** says how this customer wants invoices: **By email**, **In a portal of the customer** or **On paper**. Without a choice it is email.
 
-**History** on the page of a customer shows in one list what happened with them: quotes sent and accepted or declined, projects started and closed, approved service reports, invoices issued, sent, paid and cancelled, and reminders, the newest first. Choose a kind or a year; the address of the page keeps the choice. You see only what your rights allow. For projects closed before this version the planned end stands as the day, when it is over.
+**History** on the page of a customer shows in one list what happened with them: quotes sent and accepted or declined, projects started and closed, approved service reports, invoices issued, sent, paid and cancelled, reminders, and requests opened, closed and opened again, the newest first. Choose a kind or a year; the address of the page keeps the choice. You see only what your rights allow. A request stands there with its number and title, never with messages or notes; one that only the person who asked may see has just its number. Read the requests before you call about an invoice. They are part of the Business edition. For projects closed before this version the planned end stands as the day, when it is over.
 
 <!-- help: Rates::Rates Rates::Surcharges Rates::WorkRoles -->
 ## Rates
@@ -393,6 +393,66 @@ A delivery note lowers the stock of its lines that were taken from such an item,
 Open **Timesheet** > **Utilization** > **Utilization of teams**. Each row is a department or the whole company, each column one of the last twelve months that are over. The share is the sum of the hours for customers divided by the sum of the available hours, in whole percent, not the average of the people. People count in the department they were in on the last day of the month. Hours not approved yet are drawn apart where enough people have some.
 
 At the start everybody sees only their own utilization, so your company first has to switch this on under **Who sees figures of people**. You also need the right **See the utilization of others**, which no role has at the start. Who leads a department sees this one without it. Where fewer than 3 people other than you have hours for customers the cell says **too few people**, and so does another department when the hidden one could be worked out from it. Who manages the settings enters a **target in percent** for the company or a department here, and changes on **Who sees figures of people** whether single people are shown.
+
+<!-- help: Controlling::Dashboard Controlling::Arrange -->
+## Put your own dashboard together
+
+The **start page** is the same for everybody and shows what waits for you today. A **dashboard** is a page of your own beside it, with the figures you look at most: what a project earned, how many hours were booked, how busy the team was. It only shows figures that are in Projektrack already and changes none of them. It is not the bookkeeping: for figures of invoices see **Result of the period**, for one project see its own page.
+
+1. On the start page select **Put a dashboard together** (needs the module Controlling).
+2. Give it a name and add cards. Only figures you may see are offered. The question mark on a card says what the figure counts.
+3. Choose for each card how it is shown (number, chart by month or small table), for which period, for everything or for one project or customer, and how wide it is. **This month** moves on by itself.
+4. Move a card with the arrows, or with the arrow keys once the card is selected. A dashboard has at most 12 cards, and you can have 10 dashboards.
+5. **Open it in place of the start page** makes it the first page you see. The start page stays one tab away. **As at the beginning** removes all your dashboards again.
+
+Every card is counted again for whoever looks, with the rights of that moment. If you lose a right, the card is simply gone; it comes back with the right. **Not known** means something is missing, for example an entry without a rate, and never means zero. Amounts in two currencies are never added up. Looking at figures of single people is written down, as on every other page.
+
+<!-- help: Controlling::Share Controlling::Offered -->
+## Share a dashboard
+
+Share a dashboard when several people should look at the same page, for example the leads on Monday. You need the right **Share dashboards and reports**.
+
+1. Open your dashboard and select **Share**.
+2. Choose **Everybody in the company**, departments or people, and save. Below you read how many get it, and which cards some of them will not see because of their rights. They are not told, and you are not told who.
+3. **End sharing** takes it away from all others at once.
+
+**What is shared, and what is not:** only which cards stand where. Never a number. Each card is counted for whoever looks, so Amra may see the margin of all projects and Selma only the booked hours of hers. Nobody outside the company, no customer and no link can open it.
+
+Who gets a dashboard finds it under **Shared with you** on the start page, can put it **beside the start page**, open it first, or **copy it**. What you change later changes for all; a copy stays as it was. When the owner has left the company, who manages the settings finds the dashboard in the same place under **Owner has left** and takes it over or removes it.
+
+<!-- help: Controlling::Reports -->
+## Take a report along as spreadsheet or PDF
+
+Open **Reports** in the menu. A dashboard is for looking, a report is for taking along: to the tax adviser, into a meeting or into a folder. There are four:
+
+| Report | What it says | What it does not say |
+|---|---|---|
+| **Hours by project** | booked, approved and billable hours | whether they were invoiced |
+| **Margin by customer** | what the work brought less what it cost | the profit: rent and other costs of the company are not in it |
+| **Utilization by month** | your hours for customers of your available hours; for departments with the right to see them | anything about a single other person |
+| **Value of the work by month** | what approved work is worth in the month it was done | the invoices of that month or the money received |
+
+1. Choose the report, the period and, where it is offered, one customer or project, and select **Show**.
+2. Select **Spreadsheet (XLSX)** or **PDF**. The file holds what the page shows, for everything you may see.
+
+In the spreadsheet amounts, hours and percentages are numbers you can go on counting with. An amount has its currency in the column beside it, hours are written twice: as a number (1.50) and as hours and minutes (1:30). Each currency has its own total. A cell that is not known is **empty**, never 0, and a line below the table says how many there are. Columns you may not see are not in the file. Every file is written to the audit log with your name, the report and the period.
+
+Example: Demo d.o.o. brought 10,000.00 BAM in the first quarter and cost 4,460.00 BAM, so the margin says 5,540.00 and beside it BAM.
+
+<!-- help: Controlling::Schedules -->
+## Reports by mail
+
+A report can come by itself, for example the hours of last week every Monday at 7:00.
+
+1. Open **Reports** and select **Send by mail**, then **New schedule**.
+2. Choose the report, its period, when it goes out and who gets it. **On the third working day of the month** counts Monday to Friday without public holidays, so late entries are in. Times are those of the company.
+3. Save. The list shows the next time, the last one, and how many people get nothing now because the right is missing.
+
+**Who gets what:** each person gets an own report, made at that moment with their own rights. The same schedule can therefore bring Amra 40 projects and Selma three. Who has lost the right gets nothing and is not told. Only accounts of the company can be chosen; a report for a customer you send yourself.
+
+**What is in the mail:** hours by project and value of the work by month come as a file. **Margin by customer** and **Utilization by month** come only as a link, as they are about cost and people. The text of the mail never holds an amount.
+
+If the server was off at that time, one mail follows, for the day it was meant for. If the owner of a schedule leaves the company, nothing more is sent: who manages the settings is told and takes it over or removes it. You need **Share dashboards and reports** to send to others; to yourself you may send without it.
 
 <!-- help: Controlling::Revenue -->
 ## See what was invoiced and what can be

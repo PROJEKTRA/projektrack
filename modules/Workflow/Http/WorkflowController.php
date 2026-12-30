@@ -58,6 +58,10 @@ class WorkflowController extends Controller
         $used = json_encode([$details['transitions'], $older['transitions'] ?? []], JSON_THROW_ON_ERROR);
         $shown = fn (string $value): bool => $design || str_contains($used, $value);
         $needs = array_filter($items->needs(), $shown, ARRAY_FILTER_USE_KEY);
+        if (! isset($needs[Workflow::APPROVAL]) && str_contains($used, '"'.Workflow::APPROVAL.'"')) {
+            // Nobody can be asked any more: the way is closed, and the page says so.
+            $needs[Workflow::APPROVAL] = (string) __('workflow:require.approval_off');
+        }
 
         return Inertia::render('Workflow::Workflow', [
             'workflow' => $details,
@@ -115,7 +119,7 @@ class WorkflowController extends Controller
             'statuses' => ['required', 'list', 'max:30'], 'statuses.*.key' => ['required', 'string', self::KEY], 'statuses.*.name' => ['required', 'string', 'max:60'], 'statuses.*.category' => ['required', Rule::in(Workflow::CATEGORIES)],
             'statuses.*.x' => ['nullable', 'required_with:statuses.*.y', 'integer', 'between:0,'.self::DRAWING], 'statuses.*.y' => ['nullable', 'required_with:statuses.*.x', 'integer', 'between:0,'.self::DRAWING],
             'transitions' => ['present', 'list', 'max:100'], 'transitions.*.key' => ['required', 'string', self::KEY], 'transitions.*.name' => ['required', 'string', 'max:60'], 'transitions.*.from' => ['present', 'list', 'max:30'], 'transitions.*.from.*' => ['string', self::KEY],
-            'transitions.*.to' => ['required', 'string', self::KEY], 'transitions.*.who' => ['required', Rule::in(Workflow::WHO)], 'transitions.*.require' => ['present', 'list'], 'transitions.*.require.*' => [Rule::in([...Workflow::REQUIRE, ...array_keys(app(WorkflowItems::class)->needs())])], 'transitions.*.assign' => ['required', Rule::in(Workflow::ASSIGN)],
+            'transitions.*.to' => ['required', 'string', self::KEY], 'transitions.*.who' => ['required', Rule::in(Workflow::WHO)], 'transitions.*.require' => ['present', 'list'], 'transitions.*.require.*' => [Rule::in([...Workflow::REQUIRE, ...array_keys(app(WorkflowItems::class)->needs()), ...array_merge(...array_column($current['transitions'], 'require'))])], 'transitions.*.assign' => ['required', Rule::in(Workflow::ASSIGN)],
             'transitions.*.roles' => ['required_if:transitions.*.who,role', 'list', 'max:30'], 'transitions.*.roles.*' => [Rule::in($roles)], 'transitions.*.other' => ['sometimes', 'boolean'],
             'transitions.*.tell' => ['sometimes', 'list', 'max:30'], 'transitions.*.tell.*' => [Rule::in([...Workflow::TELL, ...array_map(fn (string $id): string => "role:{$id}", $roles)])],
             'replace' => ['sometimes', 'array', 'max:30'], 'replace.*' => ['nullable', 'string', self::KEY],

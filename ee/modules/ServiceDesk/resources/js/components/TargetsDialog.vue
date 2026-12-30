@@ -31,6 +31,7 @@ const form = useForm({
     for_id: '',
     service_hours_id: '',
     warn_percent: '75',
+    nobody_minutes: '',
     targets: {} as Record<string, { reply: string; solve: string }>,
 });
 const errors = computed(
@@ -47,6 +48,7 @@ watch(open, (now) => {
         form.for_id = s?.for_id ?? '';
         form.service_hours_id = s?.service_hours_id ?? props.hours[0]?.id ?? '';
         form.warn_percent = String(s?.warn_percent ?? 75);
+        form.nobody_minutes = text(s?.nobody_minutes);
         form.targets = Object.fromEntries(
             props.priorities.map((p) => [
                 p,
@@ -59,6 +61,9 @@ watch(open, (now) => {
     }
 });
 
+const minutes = (typed: string): number | string | null =>
+    typed.trim() === '' ? null : (parseMinutes(typed) ?? typed);
+
 const whom = computed(() =>
     form.for === 'company' ? props.companies : props.contracts,
 );
@@ -69,17 +74,11 @@ function save(): void {
         ...data,
         for_id: data.for === 'all' ? null : data.for_id,
         // What is no time goes as it is typed: the server says so at its field.
+        nobody_minutes: minutes(data.nobody_minutes),
         targets: Object.fromEntries(
             Object.entries(data.targets).map(([p, v]) => [
                 p,
-                Object.fromEntries(
-                    KINDS.map((k) => [
-                        k,
-                        v[k].trim() === ''
-                            ? null
-                            : (parseMinutes(v[k]) ?? v[k]),
-                    ]),
-                ),
+                Object.fromEntries(KINDS.map((k) => [k, minutes(v[k])])),
             ]),
         ),
     }));
@@ -179,6 +178,16 @@ function remove(): void {
                 />
             </template>
         </fieldset>
+        <TextField
+            v-model="form.nobody_minutes"
+            name="nobody_minutes"
+            :maxlength="9"
+            :label="$t('servicedesk:targets.nobody')"
+            :errors="errors"
+        />
+        <p class="text-sm text-muted-foreground sm:col-span-2">
+            {{ $t('servicedesk:targets.nobody_hint') }}
+        </p>
         <div v-if="set" class="sm:col-span-2">
             <Button
                 type="button"

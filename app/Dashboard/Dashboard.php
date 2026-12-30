@@ -26,7 +26,7 @@ final class Dashboard
     /** @var list<array{module: string, cards: Closure(User): list<array{label: string, name?: string, value: string, detail?: string, href: string, alert?: bool}>}> */
     private array $sources = [];
 
-    /** @var list<array{module: string, label: string, href: Closure(): string, done: Closure(): bool}> */
+    /** @var list<array{module: string, label: string, href: Closure(): string, done: Closure(): bool, page: string|null}> */
     private array $steps = [];
 
     /**
@@ -34,19 +34,20 @@ final class Dashboard
      *
      * @param  Closure(): string  $href
      * @param  Closure(): bool  $done
+     * @param  string|null  $page  a module with a list of its own (S-1988); null for the start page
      */
-    public function step(string $module, string $label, Closure $href, Closure $done): void
+    public function step(string $module, string $label, Closure $href, Closure $done, ?string $page = null): void
     {
-        $this->steps[] = ['module' => $module, 'label' => $label, 'href' => $href, 'done' => $done];
+        $this->steps[] = ['module' => $module, 'label' => $label, 'href' => $href, 'done' => $done, 'page' => $page];
     }
 
     /** @return list<array{label: string, href: string, done: bool, skipped: bool}> */
-    public function steps(): array
+    public function steps(?string $page = null): array
     {
         $modules = app(TenantModules::class);
         $skipped = SkippedStep::query()->pluck('step')->all();
 
-        return array_values(array_map(fn (array $s): array => ['label' => $s['label'], 'href' => ($s['href'])(), 'done' => ($s['done'])(), 'skipped' => in_array($s['label'], $skipped, true)], array_filter($this->steps, fn (array $s): bool => $modules->isEnabled($s['module']))));
+        return array_values(array_map(fn (array $s): array => ['label' => $s['label'], 'href' => ($s['href'])(), 'done' => ($s['done'])(), 'skipped' => in_array($s['label'], $skipped, true)], array_filter($this->steps, fn (array $s): bool => $s['page'] === $page && $modules->isEnabled($s['module']))));
     }
 
     /**
@@ -55,10 +56,10 @@ final class Dashboard
      *
      * @throws NotFoundHttpException for a step that is not offered
      */
-    public function skip(string $label, bool $skipped, User $actor): void
+    public function skip(string $label, bool $skipped, User $actor, ?string $page = null): void
     {
         $modules = app(TenantModules::class);
-        $known = array_filter($this->steps, fn (array $s): bool => $s['label'] === $label && $modules->isEnabled($s['module']));
+        $known = array_filter($this->steps, fn (array $s): bool => $s['label'] === $label && $s['page'] === $page && $modules->isEnabled($s['module']));
         if ($known === []) {
             throw new NotFoundHttpException;
         }
@@ -89,7 +90,7 @@ final class Dashboard
     /**
      * A chart of a module: null for users who may not see it. Shape:
      * key, title (string id), unit (minutes or money), currency (money only),
-     * labels (one per column), series (label string id and one integer per column).
+     * labels (one per column), series (label string id and one integer per column), notes (string ids, optional).
      *
      * @param  Closure(User): ?array<string, mixed>  $chart
      */
@@ -272,6 +273,34 @@ final class Dashboard
         }
 
         return $actions;
+    }
+
+    /** @var list<array{module: string, boards: Closure(User): ?array{first: string|null, boards: list<array{name: string, href: string}>, shared: string|null, arrange: string|null}}> */
+    private array $boards = [];
+
+    /**
+     * Pages of a person beside the start page, or in its place (S-2048): "first" is the address that opens instead of
+     * it, "shared" the page of those other people share with the person, "arrange" the page to put a new one together; null
+     * where there is nothing.
+     *
+     * @param  Closure(User): ?array{first: string|null, boards: list<array{name: string, href: string}>, shared: string|null, arrange: string|null}  $boards
+     */
+    public function boards(string $module, Closure $boards): void
+    {
+        $this->boards[] = ['module' => $module, 'boards' => $boards];
+    }
+
+    /** @return ?array{first: string|null, boards: list<array{name: string, href: string}>, shared: string|null, arrange: string|null} */
+    public function boardsFor(User $user): ?array
+    {
+        $modules = app(TenantModules::class);
+        foreach ($this->boards as $source) {
+            if ($modules->isEnabled($source['module'])) {
+                return ($source['boards'])($user);
+            }
+        }
+
+        return null;
     }
 
     /** @param Closure(User): list<array{label: string, name?: string, value: string, detail?: string, href: string, alert?: bool}> $cards "label" is a string id, "name" words of a person shown in its place */

@@ -241,5 +241,10 @@
     "assistant.several": "Mehrere Kunden haben diese USt-IdNr. oder diesen Namen und Ort. Sehen Sie sie an, bevor Sie einen neuen anlegen.",
     "assistant.other_town": "Ort oder Postleitzahl ist anders. Ist der Kunde in ein anderes Land gezogen, ändern Sie Adresse und Steuerstatus auf der Seite des Kunden.",
     "assistant.contact": "Ansprechpartner",
-    "assistant.not_here": "Auch genannt, aber hier nicht geändert: {fields}. Prüfen Sie das auf der Seite des Kunden."
+    "assistant.not_here": "Auch genannt, aber hier nicht geändert: {fields}. Prüfen Sie das auf der Seite des Kunden.",
+    "field.account_owner": "Ansprechperson",
+    "hint.account_owner": "Wer von Ihnen diesen Kunden am besten kennt. Regeln des Service-Desks können Anfragen zuerst an diese Person geben. Es gibt keine Rechte und öffnet kein Projekt.",
+    "owner.nobody": "Niemand zuständig",
+    "owner.left": "{count, plural, one {# Kunde hat} other {# Kunden haben}} keine Ansprechperson mehr: Die Person ist ausgeschieden.",
+    "validation.attributes.account_owner_id": "Ansprechperson"
 }

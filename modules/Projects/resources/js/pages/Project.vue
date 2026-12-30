@@ -705,6 +705,22 @@ const contractValues = computed(() =>
                             >{{ $t('controlling:earned.title') }}</Link
                         ></Button
                     >
+                    <!-- Of the Business edition (S-1926): there only with its module. -->
+                    <Button
+                        v-if="
+                            page.props.auth.permissionsAnywhere?.includes(
+                                'planning.view',
+                            )
+                        "
+                        as-child
+                        size="sm"
+                        variant="outline"
+                        ><Link
+                            :href="`/planning/projects/${project.id}`"
+                            data-test="planned-hours"
+                            >{{ $t('planning:plan.title') }}</Link
+                        ></Button
+                    >
                     <Button
                         v-if="form.can.edit"
                         as-child
@@ -1280,10 +1296,15 @@ const contractValues = computed(() =>
                         >
                             <template
                                 v-for="q in c.quotas"
-                                :key="q.job_role_id + q.period"
+                                :key="`${q.job_role_id}${q.period}`"
                             >
                                 <dt>
-                                    <bdi>{{ q.role }}</bdi> ·
+                                    <bdi>{{
+                                        q.job_role_id === null
+                                            ? $t('projects:quota.whole')
+                                            : q.role
+                                    }}</bdi>
+                                    ·
                                     {{ $t(`projects:quota.now_${q.period}`) }}
                                 </dt>
                                 <dd
@@ -1306,6 +1327,17 @@ const contractValues = computed(() =>
                                             },
                                         )
                                     }}
+                                    <span
+                                        v-if="q.waiting_minutes"
+                                        class="block"
+                                        >{{
+                                            $t('projects:quota.waiting', {
+                                                waiting: hours(
+                                                    q.waiting_minutes,
+                                                ),
+                                            })
+                                        }}</span
+                                    >
                                     <span v-if="q.part" class="block">{{
                                         $t('projects:quota.part')
                                     }}</span>
@@ -1313,11 +1345,7 @@ const contractValues = computed(() =>
                             </template>
                         </dl>
                         <Button
-                            v-if="
-                                form.can.contracts &&
-                                c.quotas &&
-                                jobRoles.length
-                            "
+                            v-if="form.can.contracts && c.quotas"
                             variant="link"
                             size="sm"
                             class="h-auto px-0"

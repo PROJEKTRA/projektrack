@@ -266,5 +266,6 @@
     "errors.many_entries": "الحد الأقصى هنا هو {limit}.",
     "add_entry": "إضافة أخرى",
     "entry": "رقم {n}",
-    "remove_entry": "إزالة رقم {n}"
+    "remove_entry": "إزالة رقم {n}",
+    "word.way.name": "خطوة سير العمل"
 }

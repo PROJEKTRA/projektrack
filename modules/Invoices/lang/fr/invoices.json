@@ -431,6 +431,7 @@
     "scopes.read": "Lire les factures et télécharger celles qui sont émises",
     "docx": "Word",
     "dashboard.chart": "Facturé par mois (HT)",
+    "dashboard.chart_note": "Les avoirs et annulations sont déduits du mois où ils ont été émis.",
     "dashboard.net": "HT",
     "copy": "Copier",
     "correct": "Corriger",

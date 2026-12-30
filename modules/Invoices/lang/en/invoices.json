@@ -439,6 +439,7 @@
     "scopes.read": "Read invoices and download issued ones",
     "docx": "Word",
     "dashboard.chart": "Invoiced per month (net)",
+    "dashboard.chart_note": "Credit notes and cancellations take off in the month they were issued.",
     "dashboard.net": "Net",
     "copy": "Copy",
     "correct": "Correct",

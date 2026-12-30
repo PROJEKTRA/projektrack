@@ -12,7 +12,8 @@
     "work"
   ],
   "optional": [
-    "crm"
+    "crm",
+    "servicedesk"
   ],
   "permissions": [
     "product.view",

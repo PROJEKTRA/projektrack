@@ -40,6 +40,9 @@ const props = defineProps<{
     misfits: number;
     /** Only those are listed. */
     check: boolean;
+    /** Customers whose person in charge has left, and whether only those are listed (S-2002). */
+    left: number;
+    orphans: boolean;
     form: CompanyFormMeta;
 }>();
 
@@ -54,7 +57,11 @@ defineOptions({
 const { locale } = useStrings();
 // Nothing was looked for: there are no clients yet.
 const none = computed(
-    () => !props.search && !props.check && props.status === 'active',
+    () =>
+        !props.search &&
+        !props.check &&
+        !props.orphans &&
+        props.status === 'active',
 );
 const open = ref(false);
 const importing = ref(false);
@@ -144,6 +151,26 @@ function find(status: string): void {
                     "
                     >{{
                         $t(check ? 'crm:tax_check.all' : 'crm:tax_check.show')
+                    }}</Link
+                >
+            </Button>
+        </div>
+
+        <div
+            v-if="left > 0"
+            class="flex flex-wrap items-center gap-2 rounded-input border border-warning px-3 py-2 text-sm"
+            data-test="owner-left"
+        >
+            <span>{{ $t('crm:owner.left', { count: left }) }}</span>
+            <Button as-child variant="secondary" size="sm">
+                <Link
+                    :href="
+                        CompanyController.index(
+                            orphans ? {} : { query: { owner: 'left' } },
+                        )
+                    "
+                    >{{
+                        $t(orphans ? 'crm:tax_check.all' : 'crm:tax_check.show')
                     }}</Link
                 >
             </Button>

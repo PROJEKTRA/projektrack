@@ -7,10 +7,10 @@
 
 namespace Modules\ServiceDesk\Domain;
 
+use App\Privacy\OneAddress;
 use App\Tenancy\BelongsToTenant;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 
@@ -44,6 +44,8 @@ class BlockedSender extends Model
             $domains[] = $domain;
         }
 
-        return self::query()->where(fn (Builder $q) => $q->where('email', $email)->orWhereIn('domain', $domains))->exists();
+        // An address or a domain that only looks alike is somebody else, also for a database that takes é for e.
+        return OneAddress::rows(self::query(), 'email', $email)->isNotEmpty()
+            || self::query()->whereIn('domain', $domains)->pluck('domain')->contains(fn (mixed $d): bool => in_array($d, $domains, true));
     }
 }

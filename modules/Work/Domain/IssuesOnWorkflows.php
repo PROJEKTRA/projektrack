@@ -8,6 +8,7 @@
 namespace Modules\Work\Domain;
 
 use Illuminate\Database\Eloquent\Builder;
+use Modules\Work\Contracts\WayApprovals;
 use Modules\Workflow\Contracts\Workflow;
 use Modules\Workflow\Contracts\WorkflowItems;
 
@@ -35,7 +36,7 @@ final class IssuesOnWorkflows implements WorkflowItems
 
     public function needs(): array
     {
-        $needs = [];
+        $needs = app(WayApprovals::class)->offered() ? [Workflow::APPROVAL => (string) __('workflow:require.approval')] : [];
         foreach (app(Fields::class)->all() as $field) {
             $needs["field:{$field->id}"] = $field->name;
         }

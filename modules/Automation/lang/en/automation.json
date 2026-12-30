@@ -266,5 +266,6 @@
     "errors.many_entries": "At most {limit} are possible here.",
     "add_entry": "Add another",
     "entry": "No. {n}",
-    "remove_entry": "Remove no. {n}"
+    "remove_entry": "Remove no. {n}",
+    "word.way.name": "Step of the workflow"
 }

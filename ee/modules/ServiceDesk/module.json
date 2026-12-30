@@ -15,6 +15,7 @@
     ],
     "optional": [
         "absences",
+        "automation",
         "timesheets"
     ],
     "permissions": [
@@ -101,6 +102,14 @@
         {
             "type": "servicedesk.target",
             "label_string": "servicedesk:notice.target_label"
+        },
+        {
+            "type": "servicedesk.nobody_free",
+            "label_string": "servicedesk:notice.nobody_free_label"
+        },
+        {
+            "type": "servicedesk.cover",
+            "label_string": "servicedesk:notice.cover_label"
         },
         {
             "type": "servicedesk.mailbox",

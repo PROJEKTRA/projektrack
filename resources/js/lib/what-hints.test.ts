@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // @vitest-environment jsdom
 import { mount } from '@vue/test-utils';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import FileDrop from '@/components/FileDrop.vue';
 
@@ -38,7 +38,10 @@ it('stands at the places where a person decides between two things, and only wit
         readFileSync('lang/bs/core.json', 'utf8'),
     ) as Record<string, string>;
 
-    for (const [file, key, module] of HINTS) {
+    // The source of the Community edition has no commercial modules.
+    for (const [file, key, module] of HINTS.filter(
+        ([file]) => !file.startsWith('ee/') || existsSync('ee/modules'),
+    )) {
         const source = readFileSync(file, 'utf8');
         expect(source, file).toContain(`core:what.${key}`);
         expect(texts[`what.${key}`]).toBeTruthy();

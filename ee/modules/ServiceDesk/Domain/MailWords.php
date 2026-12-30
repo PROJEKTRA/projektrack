@@ -29,10 +29,10 @@ final class MailWords
         return [trim($own), $rest];
     }
 
-    /** The links and ids of our mails work for whoever has them: they are not for all who read a request. */
+    /** The links and ids of our mails work for whoever has them: they are not for all who read a request. Some mail programs put them into a link of their own. */
     private static function withoutKeys(string $text): string
     {
-        return (string) preg_replace(['~<?https?://\S*/service-desk/mails/[^\s>)]*>?~i', '/\br[qk]-[a-f0-9]{64}\b\S*/'], '', $text);
+        return (string) preg_replace(['~<?https?://\S*(?:/|%2F)service-desk(?:/|%2F)mails(?:/|%2F)[^\s>)]*>?~i', '/\br[qk]-[a-f0-9]{64}\b\S*/'], '', $text);
     }
 
     /** @return array{0: string, 1: string} */

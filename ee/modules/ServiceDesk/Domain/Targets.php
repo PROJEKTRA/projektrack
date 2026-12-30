@@ -18,7 +18,7 @@ use Modules\Projects\Contracts\ProjectDirectory;
  * Within what time a company answers and solves (S-1899). A set is for a contract, for a customer or for all; of those
  * that fit a request the most exact one counts, whole: a priority without a target in it has none.
  *
- * @phpstan-type Agreement array{scope: string, number: string|null, hours_id: string, targets: array<string, array{reply: int|null, solve: int|null}>, warn_percent: int}
+ * @phpstan-type Agreement array{scope: string, number: string|null, hours_id: string, targets: array<string, array{reply: int|null, solve: int|null}>, warn_percent: int, nobody_minutes?: int|null}
  */
 final readonly class Targets
 {
@@ -46,7 +46,7 @@ final readonly class Targets
         foreach ($scopes as $scope) {
             $set = $sets->get($scope);
             if ($set !== null) {
-                return ['scope' => $scope, 'number' => str_starts_with($scope, 'contract:') ? $contract['number'] ?? null : null, 'hours_id' => $set->service_hours_id, 'targets' => $set->targets, 'warn_percent' => $set->warn_percent];
+                return ['scope' => $scope, 'number' => str_starts_with($scope, 'contract:') ? $contract['number'] ?? null : null, 'hours_id' => $set->service_hours_id, 'targets' => $set->targets, 'warn_percent' => $set->warn_percent, 'nobody_minutes' => $set->nobody_minutes];
             }
         }
 
@@ -54,7 +54,7 @@ final readonly class Targets
     }
 
     /**
-     * @param  array{scope: string, service_hours_id: string, targets: array<string, array{reply: int|null, solve: int|null}>, warn_percent: int}  $values
+     * @param  array{scope: string, service_hours_id: string, targets: array<string, array{reply: int|null, solve: int|null}>, warn_percent: int, nobody_minutes: int|null}  $values
      *
      * @throws ValidationException when somebody has set targets for the same already
      */

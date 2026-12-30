@@ -84,6 +84,14 @@ it('reads HTML that is made to take minutes in no time, with all its words', fun
     'attributes without spaces' => ['<p>First &amp; last</p><div '.implode('/', array_map(fn (int $i): string => "a{$i}", range(1, 120_000))).'>Second</div>'],
 ]);
 
+it('reads a small mail that is made to take minutes in under two seconds', function (string $raw, string $words) {
+    $start = hrtime(true);
+    expect(WholeMail::read($raw)->text)->toBe($words)->and((hrtime(true) - $start) / 1e9)->toBeLessThan(2.0);
+})->with([
+    'scripts that never end' => fn (): array => [wmMail('<p>First</p>'.str_repeat('<script>', 124_000), ['Content-Type' => 'text/html']), 'First'],
+    'results that never end' => fn (): array => ['Authentication-Results: mx.example.net'.str_repeat(';', 130_000)."\r\n".str_repeat("Authentication-Results: x;\r\n", 5_000).wmMail(), 'Hello'],
+]);
+
 it('takes the plain words where a mail says the same twice, and every file beside them', function () {
     $alternative = wmParts('multipart/alternative', ["Content-Type: text/plain\r\n\r\nPlain words", "Content-Type: text/html\r\n\r\n<p>Other words</p>", "Content-Type: text/calendar; method=REQUEST\r\n\r\nBEGIN:VCALENDAR"], 'b2');
     $mail = WholeMail::read(wmMail('', ['Content-Type' => 'multipart/mixed; boundary="b1"']).implode('', array_map(fn (string $p): string => "--b1\r\n{$p}\r\n", [
@@ -136,11 +144,15 @@ it('knows a person from a machine, a machine that answers, a list and a mail tha
     'a receipt of reading' => ['reply', ['Content-Type' => 'multipart/report; report-type=disposition-notification; boundary=x']],
     'a newsletter' => ['list', ['List-Unsubscribe' => '<https://example.net/u>']],
     'bulk' => ['machine', ['Precedence' => 'bulk']],
+    'a person at the address of a server' => ['person', ['From' => 'postmaster@demo.example']],
+    'a server at that address' => ['returned', ['From' => 'postmaster@mx.example.net', 'Content-Type' => 'multipart/report; report-type="delivery-status"; boundary=x']],
     'a mail that came back' => ['returned', ['From' => 'MAILER-DAEMON@mx.example.net', 'Content-Type' => 'multipart/report; report-type="delivery-status"; boundary=x']],
 ]);
 
 it('counts a bad check of the sender and never a good one', function (bool $failed, string $line, array $more) {
-    expect(WholeMail::read(($line === '' ? '' : "Authentication-Results: {$line}\r\n").wmMail(headers: $more))->checkFailed)->toBe($failed);
+    $mail = WholeMail::read(($line === '' ? '' : "Authentication-Results: {$line}\r\n").wmMail(headers: $more));
+    // A good one is not shown either: whoever sends a mail can write one.
+    expect($mail->checkFailed)->toBe($failed)->and($mail->check === '')->toBe(! $failed);
 })->with([
     'nothing said' => [false, '', []],
     'all well' => [false, 'mx.example.net; dmarc=pass header.from=example.com; spf=pass; dkim=pass', []],
@@ -149,6 +161,9 @@ it('counts a bad check of the sender and never a good one', function (bool $fail
     'neither' => [true, 'mx.example.net; spf=fail; dkim=none', []],
     'only the old header' => [true, '', ['Received-SPF' => 'Fail (mx: domain does not designate)']],
     'the sender wrote a good one below' => [true, 'mx.example.net; dmarc=fail', ['Authentication-Results' => 'own.example; dmarc=pass']],
+    'the sender wrote a good one in the name of the server below' => [true, 'mx.example.net; spf=fail; dkim=none', ['Authentication-Results' => 'mx.example.net; dmarc=pass; dkim=pass']],
+    'the old header, and a good one of the sender' => [true, 'any.example; spf=pass; dkim=pass; dmarc=pass', ['Received-SPF' => 'Fail (mx: domain does not designate)']],
+    'a bad one below a good one of the same server' => [true, 'mx.example.net; dkim=pass', ['Authentication-Results' => 'mx.example.net; dmarc=fail']],
     'a comment that lies' => [true, 'mx.example.net; dmarc=fail (dmarc=pass)', []],
 ]);
 

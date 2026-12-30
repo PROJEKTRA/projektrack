@@ -21,8 +21,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $scope "all", "company:ID" or "contract:ID"
  * @property array<string, array{reply: int|null, solve: int|null}> $targets minutes by priority; null for none
  * @property int $warn_percent
+ * @property int|null $nobody_minutes after which rules hear that nobody has a request (S-1911)
  */
-#[Fillable(['service_hours_id', 'scope', 'targets', 'warn_percent'])]
+#[Fillable(['service_hours_id', 'scope', 'targets', 'warn_percent', 'nobody_minutes'])]
 class TargetSet extends Model
 {
     use BelongsToTenant, HasUlids;
@@ -31,6 +32,6 @@ class TargetSet extends Model
 
     protected function casts(): array
     {
-        return ['targets' => 'array', 'warn_percent' => 'integer'];
+        return ['targets' => 'array', 'warn_percent' => 'integer', 'nobody_minutes' => 'integer'];
     }
 }

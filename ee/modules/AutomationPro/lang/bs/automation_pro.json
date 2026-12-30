@@ -108,7 +108,7 @@
     "set.text": "Tekst",
     "set.language": "Jezik odgovora (prazno: jezik vlasnika pravila)",
     "set.about": "Tačnije: mogući odgovori odvojeni zarezima, šta izdvojiti ili šta napisati",
-    "set.way": "Šta treba uraditi",
+    "set.way": "Korak toka rada",
     "set.then": "Onda",
     "set.time": "Vrijeme",
     "set.to": "Adrese e-pošte, odvojene zarezom",
@@ -254,6 +254,13 @@
     "stopped.often": "Odobrenje \"{subject}\" je zaustavljeno: ono što bi se poslalo promijenjeno je deset puta. Pokrenite pravilo ponovo kada tekstovi budu konačni.",
     "stopped.address": "Odobrenje \"{subject}\" je zaustavljeno: pitanje klijentu sada sadrži web adresu koja je došla s umetnutom riječju, a niko iz firme je nije pročitao.",
     "errors.address_customer": "Umetnuta riječ donosi web adresu u pitanje klijentu. Ispred njega stavite korak u kojem ga osobe iz firme pročitaju i odobre.",
-    "notice.unsent": "Pitanje za osobu {name} nije moglo biti poslano e-poštom: {subject}",
-    "approvals.other_address": "Pitanja iz odobrenja slana su ovom kontaktu i na drugu adresu. Pronalaze se samo po toj adresi, uklonite i nju: {addresses}"
+    "notice.unsent": "Pitanje klijentu nije moglo biti poslano e-poštom: {subject}",
+    "approvals.other_address": "Pitanja iz odobrenja slana su ovom kontaktu i na drugu adresu. Pronalaze se samo po toj adresi, uklonite i nju: {addresses}",
+    "on.way": "Neko traži odobrenje za korak u toku rada",
+    "template.change": "Zatraži odobrenje promjene",
+    "template.change_hint": "Za tok rada s korakom koji treba odobrenje. Vi birate ko odobrava; nakon posljednjeg odobrenja zadatak sam prelazi dalje.",
+    "errors.way_waits": "Odobrenje za ovaj zadatak je već zatraženo.",
+    "errors.way_nobody": "Nijedno pravilo ne kaže ko odobrava ovaj korak. Administrator ga dodaje pod Automatizacija, iz predloška „Zatraži odobrenje promjene“.",
+    "errors.way_several": "Postoji više pravila koja bi tražila ovo odobrenje. Administrator ostavlja jedno uključeno.",
+    "errors.way_own": "Niko ne odobrava korak koji je sam zatražio. Zadatak ostaje gdje jeste."
 }

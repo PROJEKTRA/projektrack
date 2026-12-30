@@ -122,6 +122,13 @@ useShortcuts({
                             "
                             ><bdi>{{ r.subject }}</bdi></Link
                         >
+                        <Badge
+                            v-if="r.sample"
+                            class="ms-2"
+                            variant="outline"
+                            data-test="sample"
+                            >{{ $t('servicedesk:sample.mark') }}</Badge
+                        >
                         <span v-if="r.type" class="block text-muted-foreground"
                             ><bdi>{{ r.type }}</bdi></span
                         >

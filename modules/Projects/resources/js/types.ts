@@ -69,13 +69,15 @@ export type PortfolioGroup = {
     };
 };
 
-/** Hours of a job role in a contract in the month, the quarter or the contract of today. */
+/** Hours of a job role, or of the whole contract without one, in the month, the quarter or the contract of today. */
 export type RoleQuota = {
-    job_role_id: string;
+    job_role_id: string | null;
     role: string;
     period: string;
     minutes: number;
     used_minutes: number;
+    /** Booked and not approved yet; of a whole contract only. */
+    waiting_minutes: number | null;
     left_minutes: number;
     /** The contract starts within this period. */
     part: boolean;

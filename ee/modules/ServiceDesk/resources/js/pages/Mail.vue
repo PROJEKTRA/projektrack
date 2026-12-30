@@ -28,6 +28,8 @@ const props = defineProps<{
         removed_on: string | null;
         held_back: HeldFile[];
         files: { id: string; name: string; bytes: number; scanned: boolean }[];
+        /** Names of contacts with this address. */
+        known: string[];
         candidates: {
             company_id: string;
             company: string;
@@ -36,7 +38,7 @@ const props = defineProps<{
         }[];
     };
     companies: { id: string; name: string }[];
-    contacts?: { id: string; name: string; email: string | null }[];
+    contacts?: { id: string; name: string }[];
     mayAddContact: boolean;
 }>();
 
@@ -92,7 +94,15 @@ watch(
 );
 
 function block(domain: boolean, who: string): void {
-    if (window.confirm(t('servicedesk:mail.block_confirm', { who }))) {
+    const ask =
+        domain || props.mail.known.length === 0
+            ? t('servicedesk:mail.block_confirm', { who })
+            : t('servicedesk:mail.block_known', {
+                  who,
+                  name: props.mail.known.join(', '),
+              });
+
+    if (window.confirm(ask)) {
         deciding
             .transform(() => ({ domain }))
             .post(MailsController.block.url(props.mail.id));
@@ -142,13 +152,11 @@ function block(domain: boolean, who: string): void {
             <template v-if="waits">
                 <p class="text-muted-foreground">
                     {{ $t('servicedesk:mail.claims') }}
-                    {{
+                    <template v-if="mail.sender_check">{{
                         $t('servicedesk:mail.check', {
-                            result:
-                                mail.sender_check ??
-                                $t('servicedesk:mail.check_none'),
+                            result: mail.sender_check,
                         })
-                    }}
+                    }}</template>
                 </p>
                 <p v-if="mail.removed_on" class="text-muted-foreground">
                     {{

@@ -26,6 +26,7 @@ const row = (id: string, assignee: string | null): RequestRow => ({
     type: null,
     priority: 'high',
     clock: null,
+    sample: false,
     task: {
         id: `t${id}`,
         key: 'SUP-1',

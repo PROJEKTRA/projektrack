@@ -13,6 +13,7 @@ use App\I18n\TenantLanguages;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Support\Lists;
 use App\Tenancy\TenantContext;
 use Illuminate\Container\Attributes\Tag;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
@@ -31,7 +32,10 @@ use Illuminate\Validation\ValidationException;
 final class Samples
 {
     /** Columns that name a record of another module without a foreign key. */
-    private const array LOOSE = ['company_id' => 'companies', 'project_id' => 'projects', 'issue_id' => 'issues', 'work_package_id' => 'work_packages'];
+    private const array LOOSE = ['company_id' => 'companies', 'project_id' => 'projects', 'issue_id' => 'issues', 'work_package_id' => 'work_packages', 'request_type_id' => 'request_types'];
+
+    /** The samples of an empty company; a module names its own by its key. */
+    private const string COMPANY = 'company';
 
     /** Tables that may point to a sample and keep nothing of the company: they stay or go by their own rules. */
     private const array PASSED = ['notifications'];
@@ -79,9 +83,7 @@ final class Samples
             foreach ($this->sources() as $source) {
                 foreach ($source->make($ids, $actor, $this->languages->official()) as $table => $records) {
                     $ids[$table] = array_map(strval(...), array_keys($records));
-                    DB::table('sample_records')->insert(array_map(fn (string $id): array => [
-                        'id' => strtolower((string) Str::ulid()), 'tenant_id' => $this->tenant->id(), 'kind' => $table, 'record_id' => $id, 'name' => $records[$id], 'created_at' => now(),
-                    ], $ids[$table]));
+                    $this->keep($table, $records);
                 }
             }
             $this->audit->record('samples.made', null, ['counts' => array_map(count(...), $ids)], $actor);
@@ -110,7 +112,7 @@ final class Samples
                 $source->remove($ids, $actor);
             }
             DB::table('notifications')->where('tenant_id', $this->tenant->id())->whereIn('subject_id', array_merge(...array_values($ids)))->delete();
-            DB::table('sample_records')->where('tenant_id', $this->tenant->id())->delete();
+            $this->forget();
             $this->audit->record('samples.removed', null, ['counts' => array_map(count(...), $ids)], $actor);
         }, 3);
     }
@@ -136,8 +138,52 @@ final class Samples
         return $query->whereNotIn("{$table}.id", DB::table('sample_records')->where('tenant_id', app(TenantContext::class)->id())->where('kind', $table)->select('record_id'));
     }
 
+    /**
+     * Writes down which records are samples.
+     *
+     * @param  array<string, string|null>  $records  by id, with a name where another one makes it the company's own
+     */
+    public function keep(string $table, array $records, string $set = self::COMPANY): void
+    {
+        DB::table('sample_records')->insert(array_map(fn (int|string $id): array => [
+            'id' => strtolower((string) Str::ulid()), 'tenant_id' => $this->tenant->id(), 'sample_set' => $set, 'kind' => $table, 'record_id' => (string) $id, 'name' => $records[$id], 'created_at' => now(),
+        ], array_keys($records)));
+    }
+
+    /** What is left of these belongs to the company from now on. */
+    public function forget(string $set = self::COMPANY): void
+    {
+        DB::table('sample_records')->where('tenant_id', $this->tenant->id())->where('sample_set', $set)->delete();
+    }
+
+    /** @return array<string, string|null> the names these samples were given, by id */
+    public function given(string $table, string $set): array
+    {
+        /** @var array<string, string|null> */
+        return DB::table('sample_records')->where('tenant_id', $this->tenant->id())->where('sample_set', $set)->where('kind', $table)->orderBy('id')->pluck('name', 'record_id')->all();
+    }
+
+    /**
+     * Whether a record of the company hangs on one of these.
+     *
+     * @param  array<string, list<string>>  $ids  by table
+     */
+    public function used(array $ids): bool
+    {
+        return $this->hanging($ids) !== [];
+    }
+
+    /**
+     * @param  list<string>  $ids
+     * @return list<string> those that are samples
+     */
+    public static function among(string $table, array $ids): array
+    {
+        return Lists::strings(DB::table('sample_records')->where('tenant_id', app(TenantContext::class)->id())->where('kind', $table)->whereIn('record_id', $ids)->pluck('record_id'));
+    }
+
     /** One company at a time, as for the numbers of clients and projects. */
-    private function lock(): void
+    public function lock(): void
     {
         Tenant::query()->whereKey($this->tenant->id())->lockForUpdate()->first();
     }
@@ -147,7 +193,7 @@ final class Samples
     {
         $sources = [];
         foreach ($this->sources as $source) {
-            if ($this->modules->isEnabled($source->module()) || DB::table('sample_records')->where('tenant_id', $this->tenant->id())->whereIn('kind', $source->tables())->exists()) {
+            if ($this->modules->isEnabled($source->module()) || DB::table('sample_records')->where('tenant_id', $this->tenant->id())->where('sample_set', self::COMPANY)->whereIn('kind', $source->tables())->exists()) {
                 $sources[] = $source;
             }
         }
@@ -160,7 +206,7 @@ final class Samples
     private function ids(): array
     {
         $ids = [];
-        foreach (DB::table('sample_records')->where('tenant_id', $this->tenant->id())->orderBy('id')->get(['kind', 'record_id']) as $row) {
+        foreach (DB::table('sample_records')->where('tenant_id', $this->tenant->id())->where('sample_set', self::COMPANY)->orderBy('id')->get(['kind', 'record_id']) as $row) {
             /** @var object{kind: string, record_id: string} $row */
             $ids[$row->kind][] = $row->record_id;
         }
