@@ -13294,6 +13294,326 @@
                 ]
             }
         },
+        "/api/v1/controlling/revenue": {
+            "get": {
+                "operationId": "api.v1.controlling.revenue",
+                "tags": [
+                    "controlling"
+                ],
+                "summary": "What was invoiced, what is approved and on no issued invoice, and about how much is handed in and not approved yet, by customer, project or month (query: \"by\", without it customer; \"from\" and \"to\" as YYYY-MM, at most 24 months, without them the last twelve; \"customer_id\", \"project_id\"). Only projects in which the token user may see invoices and the value of time count, also in the sums; invoices for no project only for who may see all of them. Needs the scopes invoices:read and rates:read as well.",
+                "x-scope": "controlling:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "from",
+                                        "to",
+                                        "by",
+                                        "rows",
+                                        "sums",
+                                        "total"
+                                    ],
+                                    "properties": {
+                                        "from": {
+                                            "type": "string",
+                                            "description": "YYYY-MM"
+                                        },
+                                        "to": {
+                                            "type": "string",
+                                            "description": "YYYY-MM"
+                                        },
+                                        "by": {
+                                            "type": "string",
+                                            "enum": [
+                                                "customer",
+                                                "project",
+                                                "month"
+                                            ]
+                                        },
+                                        "rows": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "currency"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Of the customer or the project, or the month; null for what belongs to no project."
+                                                    },
+                                                    "name": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "currency": {
+                                                        "type": "string"
+                                                    },
+                                                    "invoiced_minor": {
+                                                        "type": "integer",
+                                                        "description": "Net of the documents issued, credit notes and cancellations with their sign in the month they were issued, without expenses passed on."
+                                                    },
+                                                    "expenses_minor": {
+                                                        "type": "integer",
+                                                        "description": "Expenses passed on in these documents."
+                                                    },
+                                                    "open_minor": {
+                                                        "type": "integer",
+                                                        "description": "Value of approved time on no issued invoice, only of contracts by the hour; hours without a rate are not in it."
+                                                    },
+                                                    "open_minutes": {
+                                                        "type": "integer"
+                                                    },
+                                                    "draft_minutes": {
+                                                        "type": "integer",
+                                                        "description": "Of these the ones on a draft."
+                                                    },
+                                                    "without_rate_minutes": {
+                                                        "type": "integer",
+                                                        "description": "Of these the ones without a rate."
+                                                    },
+                                                    "agreed_minutes": {
+                                                        "type": "integer",
+                                                        "description": "Hours on contracts with an agreed price and on no invoice; they have no value of their own."
+                                                    },
+                                                    "submitted_minor": {
+                                                        "type": "integer",
+                                                        "description": "About what time that is handed in and not approved yet will bring, at the rates of today."
+                                                    },
+                                                    "submitted_minutes": {
+                                                        "type": "integer"
+                                                    },
+                                                    "submitted_without_rate_minutes": {
+                                                        "type": "integer"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "sums": {
+                                            "type": "array",
+                                            "description": "One for each currency.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "currency"
+                                                ],
+                                                "properties": {
+                                                    "currency": {
+                                                        "type": "string"
+                                                    },
+                                                    "invoiced_minor": {
+                                                        "type": "integer",
+                                                        "description": "Net of the documents issued, credit notes and cancellations with their sign in the month they were issued, without expenses passed on."
+                                                    },
+                                                    "expenses_minor": {
+                                                        "type": "integer",
+                                                        "description": "Expenses passed on in these documents."
+                                                    },
+                                                    "open_minor": {
+                                                        "type": "integer",
+                                                        "description": "Value of approved time on no issued invoice, only of contracts by the hour; hours without a rate are not in it."
+                                                    },
+                                                    "open_minutes": {
+                                                        "type": "integer"
+                                                    },
+                                                    "draft_minutes": {
+                                                        "type": "integer",
+                                                        "description": "Of these the ones on a draft."
+                                                    },
+                                                    "without_rate_minutes": {
+                                                        "type": "integer",
+                                                        "description": "Of these the ones without a rate."
+                                                    },
+                                                    "agreed_minutes": {
+                                                        "type": "integer",
+                                                        "description": "Hours on contracts with an agreed price and on no invoice; they have no value of their own."
+                                                    },
+                                                    "submitted_minor": {
+                                                        "type": "integer",
+                                                        "description": "About what time that is handed in and not approved yet will bring, at the rates of today."
+                                                    },
+                                                    "submitted_minutes": {
+                                                        "type": "integer"
+                                                    },
+                                                    "submitted_without_rate_minutes": {
+                                                        "type": "integer"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "total": {
+                                            "type": "object",
+                                            "description": "All currencies in that of the company.",
+                                            "required": [
+                                                "currency",
+                                                "invoiced_minor",
+                                                "expenses_minor",
+                                                "open_minor",
+                                                "submitted_minor",
+                                                "converted",
+                                                "missing"
+                                            ],
+                                            "properties": {
+                                                "currency": {
+                                                    "type": "string"
+                                                },
+                                                "invoiced_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "Null without an exchange rate for one of the currencies."
+                                                },
+                                                "expenses_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "Null without an exchange rate for one of the currencies."
+                                                },
+                                                "open_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "Null without an exchange rate for one of the currencies."
+                                                },
+                                                "submitted_minor": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "Null without an exchange rate for one of the currencies."
+                                                },
+                                                "converted": {
+                                                    "type": "boolean"
+                                                },
+                                                "missing": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "packages": {
+                                            "type": "array",
+                                            "description": "Only with \"project_id\": the hours behind it.",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "id",
+                                                    "name"
+                                                ],
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "open_minor": {
+                                                        "type": "integer",
+                                                        "description": "Value of approved time on no issued invoice, only of contracts by the hour; hours without a rate are not in it."
+                                                    },
+                                                    "open_minutes": {
+                                                        "type": "integer"
+                                                    },
+                                                    "draft_minutes": {
+                                                        "type": "integer",
+                                                        "description": "Of these the ones on a draft."
+                                                    },
+                                                    "without_rate_minutes": {
+                                                        "type": "integer",
+                                                        "description": "Of these the ones without a rate."
+                                                    },
+                                                    "agreed_minutes": {
+                                                        "type": "integer",
+                                                        "description": "Hours on contracts with an agreed price and on no invoice; they have no value of their own."
+                                                    },
+                                                    "submitted_minor": {
+                                                        "type": "integer",
+                                                        "description": "About what time that is handed in and not approved yet will bring, at the rates of today."
+                                                    },
+                                                    "submitted_minutes": {
+                                                        "type": "integer"
+                                                    },
+                                                    "submitted_without_rate_minutes": {
+                                                        "type": "integer"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "controlling.view"
+            }
+        },
         "/api/v1/crm/companies": {
             "get": {
                 "operationId": "api.v1.crm.companies.index",

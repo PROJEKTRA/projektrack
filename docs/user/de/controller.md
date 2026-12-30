@@ -395,3 +395,18 @@ Ein Lieferschein senkt den Bestand seiner Positionen, die aus einem solchen Eint
 Öffnen Sie **Stundenzettel** > **Auslastung** > **Auslastung der Teams**. Jede Zeile ist eine Abteilung oder die ganze Firma, jede Spalte einer der letzten zwölf abgeschlossenen Monate. Der Anteil ist die Summe der Stunden für Kunden geteilt durch die Summe der verfügbaren Stunden, in ganzen Prozent, nicht der Durchschnitt der Personen. Personen zählen in der Abteilung, in der sie am letzten Tag des Monats waren. Noch nicht freigegebene Stunden sind getrennt gezeichnet, wo genug Personen welche haben.
 
 Am Anfang sieht jeder nur die eigene Auslastung; die Firma muss dies also erst unter **Wer Zahlen von Personen sieht** einschalten. Sie brauchen außerdem das Recht **Auslastung anderer sehen**, das am Anfang keine Rolle hat. Wer eine Abteilung leitet, sieht diese auch ohne es. Wo außer Ihnen weniger als 3 Personen Stunden für Kunden haben, steht **zu wenige Personen**, ebenso bei einer anderen Abteilung, wenn sich die verborgene daraus berechnen ließe. Wer die Einstellungen verwaltet, trägt hier ein **Ziel in Prozent** für die Firma oder eine Abteilung ein und legt unter **Wer Zahlen von Personen sieht** fest, ob einzelne Personen gezeigt werden.
+
+<!-- help: Controlling::Revenue -->
+## Sehen, was abgerechnet ist und was abgerechnet werden kann
+
+Dies gehört zur Business-Edition; das Modul **Controlling** muss eingeschaltet sein. Sie brauchen außerdem die Rechte, Rechnungen und den Wert der Zeit zu sehen.
+
+Öffnen Sie **Umsatz** und wählen Sie die Monate und ob die Zeilen Kunden, Projekte oder Monate sind. Alle Beträge sind netto.
+
+- **Abgerechnet** zählt jedes ausgestellte Dokument im Monat seines Datums. Eine Gutschrift oder ein Storno mindert den Monat, in dem es ausgestellt wurde; ein alter Monat ändert sich also nie. Eine Anzahlung und ihre Schlussrechnung zählen zusammen einmal. Weiterberechnete Auslagen stehen darunter in einer eigenen Zeile.
+- **Genehmigt, nicht abgerechnet** ist Arbeit, die Sie heute abrechnen können, zum Satz bei der Genehmigung. Stunden auf einem Entwurf sind noch enthalten und gekennzeichnet. Ein Vertrag mit vereinbartem Preis hat hier nur seine Stunden, ohne Wert: Er bringt, was Sie abrechnen, nicht was gearbeitet wurde.
+- **Noch nicht genehmigt, ungefähr** ist eine Schätzung zu den heutigen Sätzen.
+
+Wählen Sie einen Kunden, um seine Projekte zu sehen, und ein Projekt, um seine Arbeitspakete zu sehen. **Rechnung schreiben** beginnt einen Entwurf. Beispiel: Von 100:00 genehmigten Stunden zu 100,00 sind 70:00 abgerechnet, 5:00 warten auf die Genehmigung. Die Zeile sagt 7.000,00, 3.000,00 und 500,00.
+
+Ob eine Rechnung **bezahlt** ist, ist eine andere Frage: siehe den Status unter **Rechnungen**. Dürfen Sie Rechnungen nur in einem Projekt sehen, enthalten die Seite und ihre Summen nur dieses Projekt.

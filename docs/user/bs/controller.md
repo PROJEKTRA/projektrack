@@ -393,3 +393,18 @@ Otpremnica umanjuje zalihu za svoje linije koje su uzete iz takve stavke, a poni
 Otvorite **Radno vrijeme** > **Iskorištenost** > **Iskorištenost timova**. Svaki red je odjel ili cijela firma, a svaka kolona jedan od posljednjih dvanaest završenih mjeseci. Udio je zbir sati za klijente podijeljen zbirom raspoloživih sati, u cijelim procentima, a ne prosjek osoba. Osobe se računaju u odjelu u kojem su bile posljednjeg dana mjeseca. Sati koji još nisu odobreni prikazani su odvojeno gdje ih ima dovoljno osoba.
 
 Na početku svako vidi samo svoju iskorištenost, pa firma ovo prvo mora uključiti pod **Ko vidi podatke o osobama**. Potrebno je i pravo **Vidjeti iskorištenost drugih**, koje na početku nema nijedna uloga. Ko vodi odjel, taj odjel vidi i bez njega. Gdje osim vas manje od 3 osobe imaju sate za klijente, piše **premalo osoba**, a isto piše i kod drugog odjela ako bi se iz njega mogao izračunati skriveni. Ko upravlja postavkama ovdje unosi **cilj u postocima** za firmu ili odjel, a na stranici **Ko vidi podatke o osobama** mijenja da li se prikazuju pojedinačne osobe.
+
+<!-- help: Controlling::Revenue -->
+## Vidjeti šta je fakturisano i šta se može fakturisati
+
+Ovo je dio izdanja Business; modul **Controlling** mora biti uključen. Potrebna su i prava da vidite fakture i vrijednost vremena.
+
+Otvorite **Prihodi** i izaberite mjesece te da li su redovi klijenti, projekti ili mjeseci. Svi iznosi su neto.
+
+- **Fakturisano** obuhvata svaki izdati dokument u mjesecu njegovog datuma. Knjižno odobrenje ili storno umanjuje mjesec u kojem je izdato, pa se stari mjesec nikad ne mijenja. Avans i njegova konačna faktura zajedno se broje jednom. Prefakturisani troškovi stoje ispod, u svom redu.
+- **Odobreno, nije fakturisano** je rad koji danas možete fakturisati, po cijeni utvrđenoj pri odobrenju. Sati na nacrtu su i dalje tu i označeni su. Ugovor s dogovorenom cijenom ovdje ima samo sate, bez vrijednosti: on donosi ono što fakturišete, a ne ono što je odrađeno.
+- **Još nije odobreno, otprilike** je procjena po današnjim cijenama.
+
+Izaberite klijenta da vidite njegove projekte, a projekat da vidite njegove radne pakete. **Napravi fakturu** započinje nacrt. Primjer: od 100:00 odobrenih sati po 100,00 fakturisano je 70:00, a 5:00 čeka odobrenje. Red kaže 7.000,00, 3.000,00 i 500,00.
+
+Da li je faktura **plaćena** drugo je pitanje: pogledajte status u **Fakture**. Ako fakture smijete vidjeti samo u jednom projektu, stranica i njeni zbirovi sadrže samo taj projekat.

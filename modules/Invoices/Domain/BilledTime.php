@@ -10,7 +10,10 @@ namespace Modules\Invoices\Domain;
 use App\Authorization\Permissions;
 use App\Domain\Money\Amount;
 use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
+use Illuminate\Support\Facades\DB;
 use Modules\Projects\Contracts\BilledWork;
 use Modules\Rates\Contracts\TimeValues;
 use Modules\Timesheets\Contracts\ApprovedTime;
@@ -230,6 +233,47 @@ final class BilledTime implements BilledWork
         }
 
         return $sum;
+    }
+
+    public function notInvoiced(array $projectIds, string $currency, array $months): array
+    {
+        $starts = array_map(fn (string $month): CarbonImmutable => CarbonImmutable::parse("{$month}-01", 'UTC'), $months);
+        // One question for all months: the place of the month in the list, by the first day after it.
+        $place = 'case '.implode(' ', array_map(fn (int $i): string => "when t.work_date < ? then {$i}", array_keys($starts))).' end';
+        $ends = array_map(fn (CarbonImmutable $start): string => $start->addMonth()->toDateString(), $starts);
+        $held = InvoiceTime::query()->join('invoices', fn (JoinClause $join) => $join->on('invoices.id', '=', 'invoice_times.invoice_id')->on('invoices.tenant_id', '=', 'invoice_times.tenant_id'))
+            ->whereNotNull('invoice_times.active_key')->select(['invoice_times.active_key', 'invoices.status'])->toBase();
+        $rows = DB::query()->fromSub($this->time->approvedQuery($projectIds, $starts[0]->toDateString(), $starts[count($starts) - 1]->endOfMonth()->toDateString()), 't')
+            ->leftJoinSub($held, 'h', 'h.active_key', '=', 't.id')
+            ->leftJoinSub($this->values->amounts('sales', $currency), 's', 's.time_entry_id', '=', 't.id')
+            ->where(fn (Builder $q) => $q->whereNull('h.status')->orWhere('h.status', 'draft'))->where('t.billable_minutes', '!=', 0)
+            ->select(['t.work_package_id', 't.contract_id', 's.rate'])
+            ->selectRaw("{$place} as month_place", $ends)
+            ->selectRaw('sum(t.billable_minutes) as minutes, sum(s.minutes_valued) as valued')
+            ->selectRaw('sum(case when h.active_key is null then 0 else t.billable_minutes end) as drafted')
+            ->selectRaw('sum(case when s.time_entry_id is null then t.billable_minutes else 0 end) as without_rate')
+            ->groupBy('month_place', 't.work_package_id', 't.contract_id', 's.rate')->orderBy('month_place')->orderBy('t.work_package_id')->get();
+        // Some databases hand sums and decimals back as strings, SQLite decimals as numbers.
+        $int = fn (mixed $value): int => is_numeric($value) ? (int) $value : 0;
+        $sums = [];
+        foreach ($rows as $row) {
+            if (! is_string($row->work_package_id ?? null)) {
+                continue;
+            }
+            $contract = is_string($row->contract_id ?? null) ? $row->contract_id : null;
+            $rate = $row->rate ?? null;
+            $rate = is_string($rate) ? $rate : (is_int($rate) || is_float($rate) ? number_format($rate, 4, '.', '') : null);
+            $month = $months[$int($row->month_place ?? null)] ?? '';
+            $key = "{$month}|{$row->work_package_id}|{$contract}";
+            $sum = $sums[$key] ?? ['month' => $month, 'work_package_id' => $row->work_package_id, 'contract_id' => $contract, 'minutes' => 0, 'draft_minutes' => 0, 'sales_minor' => 0, 'without_rate_minutes' => 0];
+            $sum['minutes'] += $int($row->minutes ?? null);
+            $sum['draft_minutes'] += $int($row->drafted ?? null);
+            $sum['without_rate_minutes'] += $int($row->without_rate ?? null);
+            $sum['sales_minor'] += $rate === null ? 0 : Amount::time($int($row->valued ?? null), $rate, $currency);
+            $sums[$key] = $sum;
+        }
+
+        return array_values($sums);
     }
 
     public function hasInvoices(string $projectId): bool

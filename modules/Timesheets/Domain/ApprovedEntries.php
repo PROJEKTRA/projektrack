@@ -12,10 +12,11 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
 use Modules\Timesheets\Contracts\ApprovedTime;
+use Modules\Timesheets\Contracts\SubmittedTime;
 use Modules\Timesheets\Contracts\TimeEntryState;
 
 /** @phpstan-import-type ApprovedRow from ApprovedTime */
-final class ApprovedEntries implements ApprovedTime, TimeEntryState
+final class ApprovedEntries implements ApprovedTime, SubmittedTime, TimeEntryState
 {
     /**
      * Earlier than any work date. As a lower bound it keeps the index on project
@@ -160,6 +161,13 @@ final class ApprovedEntries implements ApprovedTime, TimeEntryState
     {
         // The tenant scope comes with the query; no models, the database sums.
         return self::within(TimeEntry::query()->whereIn('project_id', (array) $projectIds)->where('status', 'approved'), $from, $to)
-            ->select(['id', 'work_package_id', 'contract_id', 'job_role_id', 'duration_minutes as minutes', 'billable_minutes'])->toBase();
+            ->select(['id', 'work_package_id', 'contract_id', 'job_role_id', 'work_date', 'duration_minutes as minutes', 'billable_minutes'])->toBase();
+    }
+
+    public function billable(array $projectIds, string $from, string $to): array
+    {
+        return array_values(self::within(TimeEntry::query()->whereIn('project_id', $projectIds)->where('status', 'submitted'), $from, $to)->where('billable_minutes', '!=', 0)->orderBy('work_date')->orderBy('id')
+            ->get(['id', 'user_id', 'project_id', 'work_package_id', 'contract_id', 'job_role_id', 'work_date', 'billable_minutes'])
+            ->map(fn (TimeEntry $e): array => ['id' => $e->id, 'user_id' => $e->user_id, 'project_id' => $e->project_id, 'work_package_id' => $e->work_package_id, 'contract_id' => $e->contract_id, 'job_role_id' => $e->job_role_id, 'date' => $e->work_date->toDateString(), 'billable_minutes' => $e->billable_minutes])->all());
     }
 }

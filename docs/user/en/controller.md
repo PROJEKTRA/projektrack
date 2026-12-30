@@ -393,3 +393,18 @@ A delivery note lowers the stock of its lines that were taken from such an item,
 Open **Timesheet** > **Utilization** > **Utilization of teams**. Each row is a department or the whole company, each column one of the last twelve months that are over. The share is the sum of the hours for customers divided by the sum of the available hours, in whole percent, not the average of the people. People count in the department they were in on the last day of the month. Hours not approved yet are drawn apart where enough people have some.
 
 At the start everybody sees only their own utilization, so your company first has to switch this on under **Who sees figures of people**. You also need the right **See the utilization of others**, which no role has at the start. Who leads a department sees this one without it. Where fewer than 3 people other than you have hours for customers the cell says **too few people**, and so does another department when the hidden one could be worked out from it. Who manages the settings enters a **target in percent** for the company or a department here, and changes on **Who sees figures of people** whether single people are shown.
+
+<!-- help: Controlling::Revenue -->
+## See what was invoiced and what can be
+
+This is part of the Business edition; the module **Controlling** has to be switched on. You also need the rights to see invoices and the value of time.
+
+Open **Revenue** and choose the months and whether the rows are customers, projects or months. All amounts are net.
+
+- **Invoiced** counts every issued document in the month of its date. A credit note or a cancellation takes off in the month it was issued, so an old month never changes. A down payment and its final invoice together count once. Expenses passed on stand below, on a line of their own.
+- **Approved, not invoiced** is work you can invoice today, at the rate fixed with the approval. Hours on a draft are still in it and marked. A contract with an agreed price has only its hours here, without a value: it brings what you invoice, not what was worked.
+- **Not approved yet, about** is an estimate at the rates of today.
+
+Choose a customer to see its projects, and a project to see its work packages. **Write an invoice** starts a draft. Example: 70:00 of 100:00 approved hours at 100.00 are invoiced, and 5:00 wait for approval. The row says 7,000.00, 3,000.00 and 500.00.
+
+Whether an invoice is **paid** is another question: see the status in **Invoices**. If you may see invoices in one project only, the page and its sums hold that project alone.

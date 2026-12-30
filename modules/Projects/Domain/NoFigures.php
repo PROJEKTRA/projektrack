@@ -53,6 +53,11 @@ final class NoFigures implements ApprovedMinutes, BilledWork, WorkValues
         return [];
     }
 
+    public function notInvoiced(array $projectIds, string $currency, array $months): array
+    {
+        return [];
+    }
+
     public function hasInvoices(string $projectId): bool
     {
         return false;

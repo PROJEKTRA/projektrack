@@ -180,6 +180,8 @@ The glossary fixes product terms in English (string source language), Bosnian (d
 | Load histogram | Histogram opterećenja | Auslastungshistogramm | Chart of planned load vs. capacity per person and period. | `planning` |
 | Plan vs. actual | Plan i ostvarenje | Soll-Ist-Vergleich | Comparison of planned and booked hours, cost and revenue. | `controlling` |
 | Earned value | Ostvarena vrijednost | Fertigstellungswert | Budgeted value of the work actually completed. | `controlling` |
+| Revenue | Prihodi | Umsatz | Net sum of the documents issued in a period, credit notes and cancellations with their sign in the month they were issued. Not the money received: that is a payment. | `controlling` |
+| Approved, not invoiced | Odobreno, nije fakturisano | Genehmigt, nicht abgerechnet | Approved time by the hour on no issued invoice, at the rate fixed with the approval. Time on an agreed price has hours here and no value. | `controlling` |
 | Estimate at completion (EAC) | Procjena troškova po završetku (EAC) | Prognostizierte Gesamtkosten (EAC) | Forecast of total cost when the work is finished. | `controlling` |
 | Roadmap | Plan razvoja proizvoda | Roadmap | Time-based or Now / Next / Later view of goals, initiatives and releases. | `roadmap` |
 | Release | Izdanje verzije | Release | A dated version with scope and release notes. | `roadmap` |

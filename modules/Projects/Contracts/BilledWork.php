@@ -48,6 +48,16 @@ interface BilledWork
      */
     public function invoiced(array $projects, string $currency, ?string $from = null, ?string $to = null): array;
 
+    /**
+     * Approved billable time that no issued invoice holds, by month of work, work package and the contract it was booked on (S-1920).
+     * The value is rounded once for each month, work package, contract and rate, as an invoice does.
+     *
+     * @param  list<string>  $projectIds
+     * @param  non-empty-list<string>  $months  one after the other (Y-m)
+     * @return list<array{month: string, work_package_id: string, contract_id: string|null, minutes: int, draft_minutes: int, sales_minor: int, without_rate_minutes: int}> "draft_minutes" are the ones on a draft, "without_rate_minutes" those without a value in this currency; both are in "minutes"
+     */
+    public function notInvoiced(array $projectIds, string $currency, array $months): array;
+
     /** Whether any invoice of the project exists, a draft or a cancelled one included. */
     public function hasInvoices(string $projectId): bool;
 }
