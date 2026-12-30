@@ -127,13 +127,17 @@ Na početku svaki projekat ima jedno pravilo: žuto od udjela koji postavite s *
 |---|---|---|
 | Utrošeni sati | Knjiženi sati od budžeta sati | Žuto od 80%, crveno iznad 100% |
 | Utrošen novčani budžet | Odobreni sati i prefakturisani troškovi od novčanog budžeta | Žuto od 80%, crveno iznad 100% |
-| Marža | Šta ostaje od prihoda nakon troška | Žuto ispod 20%, crveno ispod 10% |
+| Marža | Šta ostaje od prihoda nakon troška. Kod dogovorene cijene kao prihod se računa samo ono što je fakturisano | Žuto ispod 20%, crveno ispod 10% |
 | Prekretnice koje kasne | Otvorena prekretnica koja najduže kasni | Žuto od 3 dana, crveno od 10 |
 | Radni paketi koji kasne | Otvoren radni paket čiji je kraj najdavnije prošao | Žuto od 5 dana, crveno od 15 |
-| Trošak na kraju | Koliko je očekivani trošak iznad plana (Business, modul **Kontroling**) | Žuto iznad 5%, crveno iznad 15% |
+| Trošak na kraju | Koliko je očekivani trošak radnih paketa s planiranim troškom iznad tog plana. Ono što je potrošeno na druge nije uračunato (Business, modul **Kontroling**) | Žuto iznad 5%, crveno iznad 15% |
 
 - Računa se najgore pravilo, a ispod svjetla piše zašto, na primjer „Prekretnica Go-live kasni 4 dana“.
-- Kada za neko pravilo nešto nedostaje, na primjer trošak jednog unosa, ono se ne računa i stranica to kaže.
+- Kada za maržu ili trošak na kraju nešto nedostaje, na primjer trošak jednog unosa, pravilo se ne računa, a projekat, lista i portfolio to kažu. Dok nema prihoda, nema ni marže.
+- Kod novčanog budžeta računa se ono što je poznato: ako je već to previše, svjetlo se mijenja, na primjer „Utrošeno je najmanje 105 % novčanog budžeta“.
+- Pored razloga stoji granica, jer 100 % može biti tačno budžet ili malo više.
+- Izvještaj o stanju uzima svjetlo svih pravila. Autor to pročita dok ga piše: klijent vidi „Potrebna pažnja“ ili „Kritično“.
+- Dok neko pravilo računa novčani budžet, može ga mijenjati samo onaj ko smije vidjeti prodajne vrijednosti.
 - **Upozorenje od (%)** u projektu važi samo dok ni firma ni projekat nemaju pravilo za sate.
 - Svi koji smiju vidjeti budžet vide isto svjetlo. Razlog o brojkama koje ne smijete vidjeti zove se „Pravilo koje ne smijete vidjeti“, a takvo pravilo može postaviti samo onaj ko te brojke smije vidjeti.
 - Zatvoren projekat nikad ne kasni.

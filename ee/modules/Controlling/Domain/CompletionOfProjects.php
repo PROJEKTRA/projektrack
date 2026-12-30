@@ -7,6 +7,8 @@
 
 namespace Modules\Controlling\Domain;
 
+use App\Models\ApiToken;
+use App\Models\User;
 use App\Modules\TenantModules;
 use Modules\Projects\Contracts\CompletionCost;
 use Modules\Projects\Domain\Figures;
@@ -22,6 +24,11 @@ final readonly class CompletionOfProjects implements CompletionCost
     public function available(): bool
     {
         return $this->modules->isEnabled('controlling');
+    }
+
+    public function seenBy(User $user, ?Project $project): bool
+    {
+        return $user->can('controlling.view', $project === null ? [] : [$project]) && (! $user->currentAccessToken() instanceof ApiToken || $user->tokenCan('controlling:read'));
     }
 
     public function of(array $projectIds): array

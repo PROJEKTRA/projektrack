@@ -128,13 +128,17 @@ Am Anfang hat jedes Projekt eine Regel: gelb ab dem Anteil, den Sie mit **Warnun
 |---|---|---|
 | Verbrauchte Stunden | Gebuchte Stunden vom Stundenbudget | Gelb ab 80 %, rot über 100 % |
 | Verbrauchtes Geldbudget | Genehmigte Stunden und weiterberechnete Auslagen vom Geldbudget | Gelb ab 80 %, rot über 100 % |
-| Marge | Was vom Ertrag nach den Kosten bleibt | Gelb unter 20 %, rot unter 10 % |
+| Marge | Was vom Ertrag nach den Kosten bleibt. Bei einem vereinbarten Preis zählt nur das Berechnete als Ertrag | Gelb unter 20 %, rot unter 10 % |
 | Verspätete Meilensteine | Der offene Meilenstein, der am längsten verspätet ist | Gelb ab 3 Tagen, rot ab 10 |
 | Verspätete Arbeitspakete | Das offene Arbeitspaket, dessen Ende am längsten zurückliegt | Gelb ab 5 Tagen, rot ab 15 |
-| Kosten am Ende | Wie weit die erwarteten Kosten über dem Plan liegen (Business, Modul **Controlling**) | Gelb über 5 %, rot über 15 % |
+| Kosten am Ende | Wie weit die erwarteten Kosten der Arbeitspakete mit geplanten Kosten über diesem Plan liegen. Was auf andere verbraucht wurde, ist nicht enthalten (Business, Modul **Controlling**) | Gelb über 5 %, rot über 15 % |
 
 - Die schlechteste Regel zählt, und unter der Ampel steht warum, zum Beispiel „Meilenstein Go-live ist 4 Tage verspätet“.
-- Fehlt etwas für eine Regel, zum Beispiel die Kosten eines Eintrags, zählt sie nicht, und die Seite sagt es.
+- Fehlt etwas für die Marge oder die Kosten am Ende, zum Beispiel die Kosten eines Eintrags, zählt die Regel nicht, und Projekt, Liste und Portfolio sagen es. Solange es keinen Ertrag gibt, gibt es auch keine Marge.
+- Beim Geldbudget zählt, was bekannt ist: Ist schon das zu viel, ändert sich die Ampel, zum Beispiel „Mindestens 105 % des Geldbudgets sind verbraucht“.
+- Neben dem Grund steht die Grenze, denn 100 % können genau das Budget sein oder etwas mehr.
+- Ein Statusbericht übernimmt die Ampel aller Regeln. Wer ihn schreibt, liest das dabei: Der Kunde sieht „Braucht Aufmerksamkeit“ oder „Kritisch“.
+- Solange eine Regel das Geldbudget zählt, ändert es nur, wer Verkaufswerte sehen darf.
 - **Warnung ab (%)** im Projekt zählt nur, solange weder die Firma noch das Projekt eine Regel für die Stunden hat.
 - Alle, die das Budget sehen dürfen, sehen dieselbe Ampel. Ein Grund zu Zahlen, die Sie nicht sehen dürfen, heißt „Eine Regel, die Sie nicht sehen dürfen“, und nur wer die Zahlen sehen darf, kann so eine Regel setzen.
 - Ein geschlossenes Projekt ist nie verspätet.

@@ -140,6 +140,8 @@ class ProjectController extends Controller
                 'money' => $user->can('projects.budget.view', $on),
                 // The budget of money of a contract (S-1826).
                 'sales' => $project !== null && app(Figures::class)->sees($user, $project->id)['sales'],
+                // A rule for the light counts the budget of money, and the person may not see what is held against it (S-1921).
+                'budget_locked' => $project !== null && app(ProjectInput::class)->budgetLocked($project, $user),
                 'members' => $project !== null && $user->can('projects.members.manage', $on),
                 'contracts' => $project !== null && $user->can('projects.contracts.manage', $on),
                 'wbs' => $project !== null && $user->can('projects.wbs.manage', $on),

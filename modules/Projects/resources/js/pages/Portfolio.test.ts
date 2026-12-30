@@ -83,6 +83,7 @@ describe('portfolio', () => {
                                 company: 'Example Ltd',
                                 lead: null,
                                 health: 'green',
+                                health_unknown: ['margin'],
                                 planned_minutes: null,
                                 booked_minutes: 0,
                                 milestone: null,
@@ -106,6 +107,8 @@ describe('portfolio', () => {
 
         expect(row).toContain('projects:portfolio.unassigned');
         expect(row).toContain('projects:portfolio.not_planned');
+        // A plain "Good" would hide that a rule could not be counted.
+        expect(row).toContain('projects:health_reason.unknown');
     });
 
     it('has no health column when no row carries a health (BL-124)', () => {

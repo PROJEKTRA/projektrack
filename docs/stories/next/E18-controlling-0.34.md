@@ -360,8 +360,13 @@ Scenario: The worst counts
   Then the light is amber and says "Milestone Go-live is 4 days late"
 
 Scenario: A rule that cannot be counted
-  Given the rule on the margin and an entry without cost
+  Given the rule on the margin or on the cost at completion and an entry without cost
   Then the rule does not count, and the page says so; it is neither green nor red because of it
+
+Scenario: Too much money already
+  Given the rule on the budget of money, red above 100 percent, and hours without a rate
+  When the hours with a rate are 21,000.00 of 20,000.00
+  Then the light is red and says "at least 105%", and the page says that something is missing
 
 Scenario: Another rule for one project
   Given Selma leads "Website" and may manage it

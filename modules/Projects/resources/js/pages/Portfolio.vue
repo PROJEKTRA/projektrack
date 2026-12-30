@@ -440,6 +440,7 @@ function ariaSort(key: string): 'ascending' | 'descending' | 'none' {
                                 <HealthReasons
                                     class="mt-1"
                                     :reasons="row.health_reasons ?? []"
+                                    :unknown="row.health_unknown"
                                 />
                             </td>
                             <td

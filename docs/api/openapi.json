@@ -67289,7 +67289,25 @@
                                                                                 ]
                                                                             },
                                                                             "percent": {
-                                                                                "type": "integer"
+                                                                                "type": "integer",
+                                                                                "description": "Rounded."
+                                                                            },
+                                                                            "at_least": {
+                                                                                "type": "boolean",
+                                                                                "description": "Something has no value yet: it is this much or more."
+                                                                            },
+                                                                            "limit": {
+                                                                                "type": "integer",
+                                                                                "description": "The limit that was passed, in percent."
+                                                                            },
+                                                                            "side": {
+                                                                                "type": "string",
+                                                                                "enum": [
+                                                                                    "from",
+                                                                                    "above",
+                                                                                    "below"
+                                                                                ],
+                                                                                "description": "On which side of the limit it is."
                                                                             },
                                                                             "name": {
                                                                                 "type": "string"
@@ -67298,6 +67316,22 @@
                                                                                 "type": "integer"
                                                                             }
                                                                         }
+                                                                    }
+                                                                },
+                                                                "health_unknown": {
+                                                                    "type": "array",
+                                                                    "description": "Rules that are on and could not be counted, or not in full, because something is missing. A budget of money that is already used too much is in the reasons as well. \"no_income\": the margin, because there is no income yet.",
+                                                                    "items": {
+                                                                        "type": "string",
+                                                                        "enum": [
+                                                                            "hours",
+                                                                            "budget",
+                                                                            "margin",
+                                                                            "milestones",
+                                                                            "packages",
+                                                                            "completion",
+                                                                            "no_income"
+                                                                        ]
                                                                     }
                                                                 },
                                                                 "planned_minutes": {
@@ -68525,7 +68559,25 @@
                                                         ]
                                                     },
                                                     "percent": {
-                                                        "type": "integer"
+                                                        "type": "integer",
+                                                        "description": "Rounded."
+                                                    },
+                                                    "at_least": {
+                                                        "type": "boolean",
+                                                        "description": "Something has no value yet: it is this much or more."
+                                                    },
+                                                    "limit": {
+                                                        "type": "integer",
+                                                        "description": "The limit that was passed, in percent."
+                                                    },
+                                                    "side": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "from",
+                                                            "above",
+                                                            "below"
+                                                        ],
+                                                        "description": "On which side of the limit it is."
                                                     },
                                                     "name": {
                                                         "type": "string"
@@ -68538,9 +68590,18 @@
                                         },
                                         "health_unknown": {
                                             "type": "array",
-                                            "description": "Rules that are on and could not be counted, because something is missing.",
+                                            "description": "Rules that are on and could not be counted, or not in full, because something is missing. A budget of money that is already used too much is in the reasons as well. \"no_income\": the margin, because there is no income yet.",
                                             "items": {
-                                                "type": "string"
+                                                "type": "string",
+                                                "enum": [
+                                                    "hours",
+                                                    "budget",
+                                                    "margin",
+                                                    "milestones",
+                                                    "packages",
+                                                    "completion",
+                                                    "no_income"
+                                                ]
                                             }
                                         },
                                         "work_packages": {

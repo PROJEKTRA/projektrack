@@ -121,7 +121,7 @@ class ProjectApiController extends Controller
     private const array DETAILS = [...self::SCHEMA, 'properties' => [
         ...self::SCHEMA['properties'],
         'health' => ['type' => 'string', 'enum' => ['green', 'amber', 'red']], 'health_reasons' => HealthRuleController::REASONS,
-        'health_unknown' => ['type' => 'array', 'description' => 'Rules that are on and could not be counted, because something is missing.', 'items' => ['type' => 'string']],
+        'health_unknown' => HealthRuleController::UNKNOWN,
         'work_packages' => ['type' => 'array', 'items' => [...self::PACKAGE, 'properties' => [...self::PACKAGE['properties'], ...self::FIGURES, ...self::INCLUDING_CHILDREN, ...self::OWN]]],
         'wbs_seen' => ['type' => 'string', 'description' => 'What the order of the work packages is told by, for "seen" when one is moved.'],
         'contracts' => ['type' => 'array', 'items' => self::CONTRACT],

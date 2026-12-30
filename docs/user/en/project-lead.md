@@ -127,13 +127,17 @@ At first each project has one rule: amber from the share you set with **Warning 
 |---|---|---|
 | Hours used | Booked hours of the hour budget | Amber from 80%, red above 100% |
 | Budget of money used | Approved hours and expenses passed on, of the budget of money | Amber from 80%, red above 100% |
-| Margin | What is left of the income after its cost | Amber below 20%, red below 10% |
+| Margin | What is left of the income after its cost. With an agreed price only what was invoiced counts as income | Amber below 20%, red below 10% |
 | Late milestones | The open milestone that is late the longest | Amber from 3 days, red from 10 |
 | Late work packages | The open work package whose end has passed the longest ago | Amber from 5 days, red from 15 |
-| Cost at completion | How far the expected cost is above the plan (Business, module **Controlling**) | Amber above 5%, red above 15% |
+| Cost at completion | How far the expected cost of the work packages with a planned cost is above that plan. What is spent on others is not in it (Business, module **Controlling**) | Amber above 5%, red above 15% |
 
 - The worst rule counts, and under the light you read why, for example "Milestone Go-live is 4 days late".
-- When something is missing for a rule, for example the cost of an entry, it does not count and the page says so.
+- When something is missing for the margin or the cost at completion, for example the cost of an entry, the rule does not count, and the project, the list and the portfolio say so. Before there is income there is no margin either.
+- The budget of money counts what is known: if that is already too much, the light turns, for example "At least 105% of the budget of money is used".
+- The limit stands beside the reason, because 100% can be exactly the budget or a little more.
+- A status report takes the light of all rules. Its author reads so when writing it: the customer sees "Needs attention" or "Critical".
+- While a rule counts the budget of money, only who may see sales values can change that budget.
 - **Warning from (%)** in the project counts only while neither the company nor the project has a rule for the hours.
 - Everybody who may see the budget sees the same light. A reason about figures you may not see is called "A rule you may not see", and only who may see the figures can set such a rule.
 - With the late rules a closed project is never late.
