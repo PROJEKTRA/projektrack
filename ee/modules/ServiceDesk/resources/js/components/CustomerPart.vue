@@ -110,7 +110,15 @@ function remove(id: string): void {
                 >
                 · <bdi>{{ formatDateTime(request.arrived_at) }}</bdi>
             </p>
-            <p v-if="request.mails_stopped" class="text-sm" role="note">
+            <p
+                v-if="request.nobody_reads"
+                class="text-sm font-medium text-destructive"
+                role="note"
+                data-test="nobody-reads"
+            >
+                {{ $t('servicedesk:nobody_reads') }}
+            </p>
+            <p v-else-if="request.mails_stopped" class="text-sm" role="note">
                 {{ $t('servicedesk:mails_stopped') }}
             </p>
         </div>

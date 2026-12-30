@@ -25,8 +25,8 @@ final readonly class LeadStaffToDesk
     {
         $user = $request->user();
         $visitor = $this->gate->visitor($request);
-        // Who looks at the portal as a contact reads requests: that takes the right to see them, of the own roles.
-        if ($user instanceof User && $visitor !== null && ! $visitor->is($user) && ! in_array(RequestReader::VIEW, $this->permissions->ofRoles($user), true)) {
+        // Who looks at the portal as a contact reads requests: that takes the rights to see and to place them, of the own roles.
+        if ($user instanceof User && $visitor !== null && ! $visitor->is($user) && array_diff([RequestReader::VIEW, RequestReader::AGENT], $this->permissions->ofRoles($user)) !== []) {
             // The look ends, or every page would answer 404 from now on.
             $this->preview->end($request->session(), $user);
             abort(404);

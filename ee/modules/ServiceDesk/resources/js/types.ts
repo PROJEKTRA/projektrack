@@ -27,6 +27,7 @@ export type RequestDetails = RequestRow & {
     answers: { label: string; value: string }[];
     only_requester: boolean;
     mails_stopped: boolean;
+    nobody_reads: boolean;
     staff_names: string;
     messages: {
         id: string;

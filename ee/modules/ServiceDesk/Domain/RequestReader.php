@@ -92,7 +92,7 @@ final readonly class RequestReader
             ...$this->rows([$request])[0],
             'company_id' => $request->company_id, 'answers' => array_map(fn (array $a): array => ['label' => $a['label'], 'value' => $a['value']], $request->answers ?? []),
             'only_requester' => $request->only_requester, 'solved_at' => $request->solved_at?->toIso8601String(),
-            'messages' => $this->messages($request), 'mails_stopped' => $address !== null && MailStops::silent($address, $request->id), 'history' => $this->history->of($request),
+            'messages' => $this->messages($request), 'mails_stopped' => $address !== null && MailStops::silent($address, $request->id), 'nobody_reads' => $this->accounts->nobodyReads($request), 'history' => $this->history->of($request),
             'staff_names' => $this->desk->settings()->staff_names,
             'may' => [
                 'reply' => $this->permissions->allows($user, self::REPLY), 'place' => $request->unplaced() && $this->permissions->allows($user, self::AGENT),

@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Notifications\NoticeGuard;
 use App\Privacy\ContactRecords;
 use App\Privacy\PersonalRecords;
+use App\Users\PersonDeleting;
 use App\Users\PersonLeft;
 use App\Users\PersonReturned;
 use Illuminate\Auth\Events\PasswordReset;
@@ -61,6 +62,7 @@ class ServiceDeskServiceProvider extends ServiceProvider
         Event::listen(ClientArchived::class, fn (ClientArchived $event) => $this->app->make(PortalAccounts::class)->closeAll($event->companyId, $event->actor));
         // Also while the module is off: an access that ended stays ended.
         Event::listen(PersonLeft::class, fn (PersonLeft $event) => $this->app->make(PortalAccounts::class)->personLeft($event->person, $event->by));
+        Event::listen(PersonDeleting::class, fn (PersonDeleting $event) => $this->app->make(PortalAccounts::class)->refuseDeletion($event->person));
         Event::listen(PersonReturned::class, fn (PersonReturned $event) => $this->app->make(PortalAccounts::class)->personReturned($event->person));
         Event::listen(PasswordReset::class, function (PasswordReset $event): void {
             // Only the link of an invitation: a reset of the password confirms no customer.
