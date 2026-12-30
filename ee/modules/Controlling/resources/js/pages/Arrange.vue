@@ -355,6 +355,7 @@ function answer(): void {
 
             <div class="flex flex-wrap items-center gap-2">
                 <Button
+                    v-if="mayChange"
                     type="submit"
                     :disabled="form.processing"
                     data-test="save"

@@ -414,7 +414,7 @@ Share a dashboard when several people should look at the same page, for example 
 
 1. Open your dashboard and select **Share**.
 2. Choose **Everybody in the company**, departments or people, and save. Below you read how many get it, and which cards some of them will not see because of their rights. They are not told, and you are not told who.
-3. **End sharing** takes it away from all others at once.
+3. **End sharing** takes it away from all others at once. Ending and removing also work when you no longer have the right to share, or without a valid license.
 
 **What is shared, and what is not:** only which cards stand where. Never a number. Each card is counted for whoever looks, so Amra may see the margin of all projects and Selma only the booked hours of hers. Nobody outside the company, no customer and no link can open it.
 
@@ -430,12 +430,14 @@ Open **Reports** in the menu. A dashboard is for looking, a report is for taking
 | **Hours by project** | booked, approved and billable hours | whether they were invoiced |
 | **Margin by customer** | what the work brought less what it cost | the profit: rent and other costs of the company are not in it |
 | **Utilization by month** | your hours for customers of your available hours; for departments with the right to see them | anything about a single other person |
-| **Value of the work by month** | what approved work is worth in the month it was done | the invoices of that month or the money received |
+| **Value of the work by month** | what approved work is worth in the month it was done | the invoices of that month or the money received; its two columns are never added |
 
 1. Choose the report, the period and, where it is offered, one customer or project, and select **Show**.
 2. Select **Spreadsheet (XLSX)** or **PDF**. The file holds what the page shows, for everything you may see.
 
 In the spreadsheet amounts, hours and percentages are numbers you can go on counting with. An amount has its currency in the column beside it, hours are written twice: as a number (1.50) and as hours and minutes (1:30). Each currency has its own total. A cell that is not known is **empty**, never 0, and a line below the table says how many there are. Columns you may not see are not in the file. Every file is written to the audit log with your name, the report and the period.
+
+**Three amounts that are easily mixed up:** **Income** on the start page is the sum of the issued invoices. **Value of the time** is what approved hours are worth, invoiced or not. **Income of the work, for the margin** is that value for contracts by the hour, and for an agreed price what was invoiced, in the month of the invoice. So in a month with cost and no invoice yet the margin of an agreed price is negative, and high in the month of the invoice. Every file begins its notes with what the report is not.
 
 Example: Demo d.o.o. brought 10,000.00 BAM in the first quarter and cost 4,460.00 BAM, so the margin says 5,540.00 and beside it BAM.
 
@@ -450,9 +452,9 @@ A report can come by itself, for example the hours of last week every Monday at 
 
 **Who gets what:** each person gets an own report, made at that moment with their own rights. The same schedule can therefore bring Amra 40 projects and Selma three. Who has lost the right gets nothing and is not told. Only accounts of the company can be chosen; a report for a customer you send yourself.
 
-**What is in the mail:** hours by project and value of the work by month come as a file. **Margin by customer** and **Utilization by month** come only as a link, as they are about cost and people. The text of the mail never holds an amount.
+**What is in the mail:** hours by project and value of the work by month come as a file. **Margin by customer** and **Utilization by month** come only as a link, as they are about cost and people. The text of the mail never holds an amount. Who has changed the e-mail address and not confirmed it yet gets the link, not the file.
 
-If the server was off at that time, one mail follows, for the day it was meant for. If the owner of a schedule leaves the company, nothing more is sent: who manages the settings is told and takes it over or removes it. You need **Share dashboards and reports** to send to others; to yourself you may send without it.
+If the server was off at that time, one mail follows, for the day it was meant for. If the owner of a schedule leaves the company, nothing more is sent: who manages the settings and may open these reports is told and takes it over or removes it. If the owner loses the right to look at these reports or to share, the others get nothing. You need **Share dashboards and reports** to send to others; to yourself you may send without it.
 
 <!-- help: Controlling::Revenue -->
 ## See what was invoiced and what can be

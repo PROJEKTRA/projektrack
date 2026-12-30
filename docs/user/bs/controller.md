@@ -414,7 +414,7 @@ Podijelite pregled kada više ljudi treba gledati istu stranu, na primjer vodite
 
 1. Otvorite svoj pregled i izaberite **Podijeli**.
 2. Izaberite **Svi u firmi**, odjele ili osobe, pa sačuvajte. Ispod piše koliko ih dobija pregled i koje kartice neki od njih zbog svojih prava neće vidjeti. Njima se to ne kaže, a vama se ne kaže ko je to.
-3. **Prekini dijeljenje** ga odmah uklanja kod svih drugih.
+3. **Prekini dijeljenje** ga odmah uklanja kod svih drugih. Prekid i uklanjanje rade i kada više nemate pravo dijeljenja ili važeću licencu.
 
 **Šta se dijeli, a šta ne:** samo to koje kartice gdje stoje. Nikada brojka. Svaka kartica se računa za onoga ko gleda, pa Amra može vidjeti maržu svih projekata, a Selma samo unesene sate svojih. Niko izvan firme, nijedan klijent i nijedan link ga ne može otvoriti.
 
@@ -430,12 +430,14 @@ Otvorite **Izvještaji kontrolinga** u meniju. Pregled služi za gledanje, a izv
 | **Sati po projektima** | unesene, odobrene i naplative sate | da li su fakturisani |
 | **Marža po klijentima** | koliko je rad donio, umanjeno za ono što je koštao | dobit: zakup i drugi troškovi firme nisu uračunati |
 | **Iskorištenost po mjesecima** | vaše sate za klijente od raspoloživih sati; za odjele uz pravo da ih vidite | bilo šta o drugoj pojedinačnoj osobi |
-| **Vrijednost rada po mjesecima** | koliko vrijedi odobreni rad u mjesecu u kojem je urađen | fakture tog mjeseca ili primljeni novac |
+| **Vrijednost rada po mjesecima** | koliko vrijedi odobreni rad u mjesecu u kojem je urađen | fakture tog mjeseca ili primljeni novac; njegove dvije kolone se nikad ne sabiraju |
 
 1. Izaberite izvještaj, period i, gdje je ponuđeno, jednog klijenta ili projekat, pa **Prikaži**.
 2. Izaberite **Tabela (XLSX)** ili **PDF**. Datoteka sadrži ono što prikazuje strana, za sve što smijete vidjeti.
 
 U tabeli su iznosi, sati i procenti brojevi s kojima možete dalje računati. Uz iznos je valuta u koloni pored, a sati su napisani dvaput: kao broj (1,50) i kao sati i minute (1:30). Svaka valuta ima svoj zbir. Polje koje nije poznato je **prazno**, nikada 0, a red ispod tabele kaže koliko ih ima. Kolona koje ne smijete vidjeti nema u datoteci. Svaka datoteka se bilježi u dnevnik s vašim imenom, izvještajem i periodom.
+
+**Tri iznosa koja se lako zamijene:** **Prihodi** na početnoj stranici su zbir izdatih faktura. **Vrijednost vremena** je koliko vrijede odobreni sati, fakturisani ili ne. **Prihod od rada, za maržu** je ta vrijednost za ugovore po satu, a za dogovorenu cijenu ono što je fakturisano, u mjesecu fakture. Zato je marža dogovorene cijene negativna u mjesecu s troškom i bez fakture, a visoka u mjesecu fakture. Svaka datoteka u napomenama prvo kaže šta izvještaj nije.
 
 Primjer: Demo d.o.o. je u prvom tromjesečju donio 10.000,00 BAM i koštao 4.460,00 BAM, pa u marži piše 5.540,00 i pored toga BAM.
 
@@ -450,9 +452,9 @@ Izvještaj može dolaziti sam, na primjer sati prošle sedmice svakog ponedjeljk
 
 **Ko šta dobija:** svako dobija svoj izvještaj, napravljen u tom trenutku s njegovim pravima. Isti raspored zato Amri može donijeti 40 projekata, a Selmi tri. Ko je izgubio pravo, ne dobija ništa i to mu se ne kaže. Mogu se izabrati samo računi firme; izvještaj za klijenta šaljete sami.
 
-**Šta je u e-pošti:** sati po projektima i vrijednost rada po mjesecima dolaze kao datoteka. **Marža po klijentima** i **Iskorištenost po mjesecima** dolaze samo kao link jer govore o troškovima i ljudima. U tekstu e-pošte nikada nema iznosa.
+**Šta je u e-pošti:** sati po projektima i vrijednost rada po mjesecima dolaze kao datoteka. **Marža po klijentima** i **Iskorištenost po mjesecima** dolaze samo kao link jer govore o troškovima i ljudima. U tekstu e-pošte nikada nema iznosa. Ko je promijenio adresu e-pošte i još je nije potvrdio, dobija link, a ne datoteku.
 
-Ako server u to vrijeme nije radio, stiže jedna poruka, za dan za koji je bila predviđena. Ako vlasnik rasporeda ode iz firme, više se ništa ne šalje: onaj ko upravlja postavkama dobija obavijest pa raspored preuzme ili ukloni. Za slanje drugima potrebno je pravo **Dijeliti preglede i izvještaje**; sebi smijete slati i bez njega.
+Ako server u to vrijeme nije radio, stiže jedna poruka, za dan za koji je bila predviđena. Ako vlasnik rasporeda ode iz firme, više se ništa ne šalje: onaj ko upravlja postavkama i smije otvoriti ove izvještaje dobija obavijest pa raspored preuzme ili ukloni. Ako vlasnik izgubi pravo da gleda ove izvještaje ili da dijeli, drugi ne dobijaju ništa. Za slanje drugima potrebno je pravo **Dijeliti preglede i izvještaje**; sebi smijete slati i bez njega.
 
 <!-- help: Controlling::Revenue -->
 ## Vidjeti šta je fakturisano i šta se može fakturisati

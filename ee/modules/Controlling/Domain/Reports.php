@@ -70,7 +70,13 @@ final readonly class Reports
     /** Whether the person may open this report now, for a mail that comes without being asked for (S-1924). */
     public function mayOpen(User $user, string $key, ?string $of): bool
     {
-        return in_array('controlling.view', $this->permissions->anywhere($user), true) && $this->find($key, $user, $of) !== null;
+        return $this->mayLook($user) && $this->find($key, $user, $of) !== null;
+    }
+
+    /** The right to the pages of this module, in the whole company or in one project at least. */
+    public function mayLook(User $user): bool
+    {
+        return in_array('controlling.view', $this->permissions->anywhere($user), true);
     }
 
     /** @return array{0: Report, 1: string|null}|null the report and the name of what it is narrowed to; null for anything the person may not see */
@@ -169,7 +175,10 @@ final readonly class Reports
         return [
             'columns' => [$this->column("controlling:cards.by.{$part}"), ...array_map(fn (string $figure): array => $this->column($choices[$figure]['name'], $choices[$figure]['unit']), $shown)],
             'rows' => $rows, 'totals' => $sums,
-            'notes' => [...($empty > 0 ? [$strings->get('controlling:reports.empty_cells', ['count' => $empty])] : []), ...($out > 0 ? [$strings->get('controlling:cards.left_out', ['count' => $out])] : [])],
+            'notes' => [
+                ...($key === 'income_by_month' && count($rows) > 1 ? [$strings->get('controlling:reports.months_rounded')] : []),
+                ...($empty > 0 ? [$strings->get('controlling:reports.empty_cells', ['count' => $empty])] : []), ...($out > 0 ? [$strings->get('controlling:cards.left_out', ['count' => $out])] : []),
+            ],
         ];
     }
 

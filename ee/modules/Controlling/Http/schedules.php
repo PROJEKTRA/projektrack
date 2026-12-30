@@ -16,9 +16,9 @@ Route::middleware(['web', 'auth', 'verified', 'module:controlling'])->prefix('co
         Route::get('', [ScheduleController::class, 'index'])->name('index');
         Route::post('', [ScheduleController::class, 'store'])->name('store');
         Route::put('{schedule}', [ScheduleController::class, 'update'])->whereUlid('schedule')->name('update');
-        Route::delete('{schedule}', [ScheduleController::class, 'destroy'])->whereUlid('schedule')->name('destroy');
+        Route::delete('{schedule}', [ScheduleController::class, 'destroy'])->whereUlid('schedule')->withoutMiddleware('module:controlling')->middleware('module:controlling,ending')->name('destroy');
     });
-    Route::post('{schedule}/take-over', [ScheduleController::class, 'takeOver'])->whereUlid('schedule')->middleware('permission:core.settings.manage')->name('take_over');
+    Route::post('{schedule}/take-over', [ScheduleController::class, 'takeOver'])->whereUlid('schedule')->middleware(['permission:core.settings.manage', 'permission:controlling.view,anywhere'])->name('take_over');
 });
 
 Route::prefix('api/v1/controlling/schedules')->name('api.v1.controlling.schedules.')
@@ -28,7 +28,7 @@ Route::prefix('api/v1/controlling/schedules')->name('api.v1.controlling.schedule
             Route::get('', [ScheduleController::class, 'apiIndex'])->middleware('scope:controlling:read')->name('index');
             Route::post('', [ScheduleController::class, 'apiStore'])->middleware('scope:controlling:write')->name('store');
             Route::put('{schedule}', [ScheduleController::class, 'apiUpdate'])->whereUlid('schedule')->middleware('scope:controlling:write')->name('update');
-            Route::delete('{schedule}', [ScheduleController::class, 'apiDestroy'])->whereUlid('schedule')->middleware('scope:controlling:write')->name('destroy');
+            Route::delete('{schedule}', [ScheduleController::class, 'apiDestroy'])->whereUlid('schedule')->withoutMiddleware('module:controlling')->middleware(['module:controlling,ending', 'scope:controlling:write'])->name('destroy');
         });
-        Route::post('{schedule}/take-over', [ScheduleController::class, 'apiTakeOver'])->whereUlid('schedule')->middleware(['scope:core:admin', 'permission:core.settings.manage'])->name('take_over');
+        Route::post('{schedule}/take-over', [ScheduleController::class, 'apiTakeOver'])->whereUlid('schedule')->middleware(['scope:core:admin', 'permission:core.settings.manage', 'permission:controlling.view,anywhere'])->name('take_over');
     });

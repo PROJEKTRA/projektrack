@@ -416,7 +416,7 @@ Teilen Sie eine Übersicht, wenn mehrere auf dieselbe Seite sehen sollen, zum Be
 
 1. Öffnen Sie Ihre Übersicht und wählen Sie **Teilen**.
 2. Wählen Sie **Alle in der Firma**, Abteilungen oder Personen und speichern Sie. Darunter steht, wie viele sie erhalten und welche Karten einige davon wegen ihrer Rechte nicht sehen. Ihnen wird das nicht gesagt, und Sie erfahren nicht, wer es ist.
-3. **Freigabe beenden** nimmt sie allen anderen sofort weg.
+3. **Freigabe beenden** nimmt sie allen anderen sofort weg. Beenden und Entfernen gehen auch, wenn Sie das Recht zum Teilen nicht mehr haben oder keine gültige Lizenz da ist.
 
 **Was geteilt wird und was nicht:** nur, welche Karten wo stehen. Nie eine Zahl. Jede Karte wird für den gerechnet, der hinsieht: Amra sieht vielleicht die Marge aller Projekte, Selma nur die erfassten Stunden ihrer eigenen. Niemand außerhalb der Firma, kein Kunde und kein Link kann sie öffnen.
 
@@ -432,12 +432,14 @@ Wer eine Übersicht erhält, findet sie unter **Mit Ihnen geteilt** auf der Star
 | **Stunden nach Projekten** | erfasste, genehmigte und abrechenbare Stunden | ob sie auf einer Rechnung stehen |
 | **Marge nach Kunden** | was die Arbeit gebracht hat, minus was sie gekostet hat | den Gewinn: Miete und andere Kosten der Firma fehlen darin |
 | **Auslastung nach Monaten** | Ihre Stunden für Kunden von Ihren verfügbaren Stunden; für Abteilungen mit dem Recht, sie zu sehen | etwas über eine einzelne andere Person |
-| **Wert der Arbeit nach Monaten** | was genehmigte Arbeit in dem Monat wert ist, in dem sie getan wurde | die Rechnungen dieses Monats oder das erhaltene Geld |
+| **Wert der Arbeit nach Monaten** | was genehmigte Arbeit in dem Monat wert ist, in dem sie getan wurde | die Rechnungen dieses Monats oder das erhaltene Geld; seine beiden Spalten werden nie addiert |
 
 1. Wählen Sie den Bericht, den Zeitraum und, wo es angeboten wird, einen Kunden oder ein Projekt, dann **Anzeigen**.
 2. Wählen Sie **Tabelle (XLSX)** oder **PDF**. Die Datei enthält, was die Seite zeigt, für alles, was Sie sehen dürfen.
 
 In der Tabelle sind Beträge, Stunden und Prozente Zahlen, mit denen Sie weiterrechnen können. Ein Betrag hat seine Währung in der Spalte daneben, Stunden stehen zweimal da: als Zahl (1,50) und als Stunden und Minuten (1:30). Jede Währung hat ihre eigene Summe. Ein Feld, das nicht bekannt ist, ist **leer**, nie 0, und eine Zeile unter der Tabelle sagt, wie viele es sind. Spalten, die Sie nicht sehen dürfen, fehlen in der Datei. Jede Datei wird mit Ihrem Namen, dem Bericht und dem Zeitraum im Protokoll festgehalten.
+
+**Drei Beträge, die man leicht verwechselt:** **Einnahmen** auf der Startseite sind die Summe der ausgestellten Rechnungen. **Wert der Zeit** ist, was genehmigte Stunden wert sind, abgerechnet oder nicht. **Ertrag der Arbeit, für die Marge** ist dieser Wert bei Verträgen nach Stunden und bei einem vereinbarten Preis das, was abgerechnet wurde, im Monat der Rechnung. Darum ist die Marge eines vereinbarten Preises in einem Monat mit Kosten und ohne Rechnung negativ und im Monat der Rechnung hoch. Jede Datei sagt in ihren Hinweisen zuerst, was der Bericht nicht ist.
 
 Beispiel: Demo d.o.o. hat im ersten Quartal 10.000,00 BAM gebracht und 4.460,00 BAM gekostet, also steht in der Marge 5.540,00 und daneben BAM.
 
@@ -452,9 +454,9 @@ Ein Bericht kann von selbst kommen, zum Beispiel die Stunden der letzten Woche j
 
 **Wer was erhält:** Jeder erhält einen eigenen Bericht, in diesem Moment mit den eigenen Rechten erstellt. Derselbe Zeitplan kann Amra also 40 Projekte bringen und Selma drei. Wer das Recht verloren hat, erhält nichts und erfährt es nicht. Wählbar sind nur Konten der Firma; einen Bericht für einen Kunden senden Sie selbst.
 
-**Was in der E-Mail ist:** Stunden nach Projekten und Wert der Arbeit nach Monaten kommen als Datei. **Marge nach Kunden** und **Auslastung nach Monaten** kommen nur als Link, weil es um Kosten und Personen geht. Im Text der E-Mail steht nie ein Betrag.
+**Was in der E-Mail ist:** Stunden nach Projekten und Wert der Arbeit nach Monaten kommen als Datei. **Marge nach Kunden** und **Auslastung nach Monaten** kommen nur als Link, weil es um Kosten und Personen geht. Im Text der E-Mail steht nie ein Betrag. Wer seine E-Mail-Adresse geändert und noch nicht bestätigt hat, erhält den Link, nicht die Datei.
 
-War der Server zu dieser Zeit aus, folgt eine E-Mail, für den Tag, für den sie gedacht war. Verlässt der Besitzer eines Zeitplans die Firma, wird nichts mehr gesendet: Wer die Einstellungen verwaltet, wird benachrichtigt und übernimmt oder entfernt ihn. Für andere brauchen Sie das Recht **Übersichten und Berichte teilen**; an sich selbst dürfen Sie ohne es senden.
+War der Server zu dieser Zeit aus, folgt eine E-Mail, für den Tag, für den sie gedacht war. Verlässt der Besitzer eines Zeitplans die Firma, wird nichts mehr gesendet: Wer die Einstellungen verwaltet und diese Berichte öffnen darf, wird benachrichtigt und übernimmt oder entfernt ihn. Verliert der Besitzer das Recht, diese Berichte zu sehen oder zu teilen, erhalten die anderen nichts. Für andere brauchen Sie das Recht **Übersichten und Berichte teilen**; an sich selbst dürfen Sie ohne es senden.
 
 <!-- help: Controlling::Revenue -->
 ## Sehen, was abgerechnet ist und was abgerechnet werden kann

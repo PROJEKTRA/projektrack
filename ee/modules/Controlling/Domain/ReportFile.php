@@ -48,7 +48,8 @@ final readonly class ReportFile
             [__('controlling:reports.made_on'), $regional->day($today)],
             [__('controlling:reports.made_for'), $reader->name],
         ];
-        $notes = $table['rows'] === [] ? [__('controlling:reports.nothing'), ...$table['notes']] : $table['notes'];
+        // First what the report is not: a file is read without the page around it.
+        $notes = [$table['about'], ...($table['rows'] === [] ? [__('controlling:reports.nothing')] : []), ...$table['notes']];
         $name = str_replace('_', '-', $table['key'])."-{$table['from']}-{$table['to']}.{$format}";
         if ($format === 'xlsx') {
             $bytes = NumberTable::xlsx($table['name'], $about, $table['columns'], $table['rows'], $table['totals'], $notes, $this->strings->direction(app()->getLocale()) === 'rtl');

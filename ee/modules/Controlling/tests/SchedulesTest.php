@@ -7,10 +7,12 @@
 
 use App\Authorization\RoleManager;
 use App\Backup\QueuedMails;
+use App\Models\AuditEntry;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Notifications\NotificationPreferences;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
@@ -177,11 +179,11 @@ it('stops when its owner has left, tells who manages the settings once, and goes
 });
 
 it('keeps schedules to their owner, also through the interface, and sends none without a license or after a restore', function () {
-    WebsiteExample::api($this->amra, ['controlling:read', 'controlling:write', 'core:admin']);
+    WebsiteExample::api($this->amra, ['controlling:read', 'controlling:write', 'projects:read', 'core:admin']);
     $input = ['report' => 'hours_by_project', 'period' => 'last_week', 'file_format' => 'pdf', 'every' => 'week', 'weekday' => 1, 'at_time' => '07:00', 'send_empty' => true, 'people' => [$this->amra->id]];
     $id = $this->postJson('/api/v1/controlling/schedules', $input)->assertCreated()->json('id');
     $this->getJson('/api/v1/controlling/schedules')->assertOk()->assertJsonPath('data.0.id', $id);
-    WebsiteExample::api($this->site->selma, ['controlling:read', 'controlling:write']);
+    WebsiteExample::api($this->site->selma, ['controlling:read', 'controlling:write', 'projects:read']);
     $this->getJson('/api/v1/controlling/schedules')->assertOk()->assertJsonPath('data', []);
     $this->putJson("/api/v1/controlling/schedules/{$id}", [...$input, 'people' => [$this->site->selma->id]])->assertNotFound();
     $this->deleteJson("/api/v1/controlling/schedules/{$id}")->assertNotFound();
@@ -194,4 +196,53 @@ it('keeps schedules to their owner, also through the interface, and sends none w
     BusinessLicense::gone();
     scAt('2027-04-12 07:00');
     Notification::assertNothingSent();
+});
+
+it('sends the way to a report and no file to an address nobody has confirmed', function () {
+    scSave($this->amra, ['report' => 'income_by_month', 'people' => [$this->site->lejla->id]])->assertRedirect();
+    $this->site->lejla->forceFill(['email_verified_at' => null])->save();
+    scAt('2027-04-05 07:00');
+    $mail = scMail($this->site->lejla);
+    expect($mail->rawAttachments)->toBe([])->and($mail->actionUrl)->toContain('/controlling/reports?report=income_by_month')
+        ->and(AuditEntry::query()->where('action', 'controlling.report_mailed')->sole()->contextData()['file'])->toBeNull();
+});
+
+it('writes no mail down for who has switched them off', function () {
+    scSave($this->amra, [])->assertRedirect();
+    app(NotificationPreferences::class)->save($this->amra, ['controlling.report' => false]);
+    scAt('2027-04-05 07:00');
+    Notification::assertSentToTimes($this->amra, ReportReady::class, 1);
+    expect(Notification::sent($this->amra, ReportReady::class)->last()->message())->toBe('controlling:schedule.mail_link')
+        ->and(AuditEntry::query()->where('action', 'controlling.report_mailed')->exists())->toBeFalse();
+});
+
+it('sends nothing to others for an owner who lost a right to it', function (string $right) {
+    scSave($this->site->lejla, ['people' => [$this->amra->id]])->assertRedirect();
+    app(RoleManager::class)->revokePermissions($this->site->lejla->roles()->firstOrFail(), [$right]);
+    scAt('2027-04-05 07:00');
+    Notification::assertNotSentTo($this->amra, ReportReady::class);
+})->with(['controlling.view', 'controlling.share']);
+
+it('leaves the schedule of who has left to those who can open the page, over the API with the scope of settings', function () {
+    scSave($this->site->lejla, ['people' => [$this->site->selma->id]])->assertRedirect();
+    $id = ReportSchedule::query()->sole()->id;
+    app(RoleManager::class)->grant($this->site->emir->roles()->firstOrFail(), ['core.settings.manage']);
+    $this->site->lejla->forceFill(['deactivated_at' => now()])->save();
+    scAt('2027-04-05 07:00');
+    Notification::assertSentToTimes($this->amra, ScheduleStopped::class, 1);
+    Notification::assertNotSentTo($this->site->emir, ScheduleStopped::class);
+    $this->actingAs($this->site->emir)->postJson("/controlling/schedules/{$id}/take-over")->assertForbidden();
+
+    WebsiteExample::api($this->amra, ['controlling:write']);
+    $this->deleteJson("/api/v1/controlling/schedules/{$id}")->assertNotFound();
+    WebsiteExample::api($this->amra, ['controlling:write', 'core:admin']);
+    $this->deleteJson("/api/v1/controlling/schedules/{$id}")->assertNoContent();
+});
+
+it('can be removed without a license', function () {
+    scSave($this->amra, [])->assertRedirect();
+    BusinessLicense::gone();
+    WebsiteExample::fresh();
+    $this->actingAs($this->amra)->deleteJson('/controlling/schedules/'.ReportSchedule::query()->sole()->id)->assertRedirect();
+    expect(ReportSchedule::query()->exists())->toBeFalse();
 });
