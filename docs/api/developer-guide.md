@@ -193,14 +193,14 @@ It says what happened to which item, not what is in it: ask the API for the rest
 
 ### Events of the service desk
 
-| Event                       | When                                                     | In `details`                  |
-| --------------------------- | -------------------------------------------------------- | ----------------------------- |
-| `servicedesk.arrived`       | A request came: portal, mail, by hand or through the API | `number`, `channel`           |
-| `servicedesk.replied`       | Your team answered the customer                          | `number`, `message`, `text`   |
-| `servicedesk.solved`        | The customer reads that it is solved                     | `number`                      |
-| `servicedesk.target_missed` | The time for the first reply or the solution is over     | `number`, `target`            |
+| Event                       | When                                                     | In `details`                |
+| --------------------------- | -------------------------------------------------------- | --------------------------- |
+| `servicedesk.arrived`       | A request came: portal, mail, by hand or through the API | `number`, `channel`         |
+| `servicedesk.replied`       | Your team answered the customer                          | `number`, `message`, `text` |
+| `servicedesk.solved`        | The customer reads that it is solved                     | `number`                    |
+| `servicedesk.target_missed` | The time for the first reply or the solution is over     | `number`, `target`          |
 
-- `item.id` is the request: `GET /api/v1/service-desk/requests/{item}` gives the rest.
+- `item.id` is the request: `GET /api/v1/service-desk/requests/{item}` gives the rest. `project` is empty in `servicedesk.arrived`, because the request gets its project a moment later.
 - `text` is the public answer as the customer got it. It is the text of the message `message`, without its files.
 - There is no event for an internal note and none for a request only the requester may see.
 
