@@ -16,4 +16,9 @@ final class NoStandIns implements StandIns
     {
         return [];
     }
+
+    public function behindSecondFactor(User $deputy): array
+    {
+        return [];
+    }
 }

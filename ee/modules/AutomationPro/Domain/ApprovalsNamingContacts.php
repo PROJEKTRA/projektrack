@@ -42,7 +42,16 @@ final readonly class ApprovalsNamingContacts implements MentionsContacts
     /** @param User|list<string> $person */
     public static function replace(User|array $person, string $former): void
     {
-        self::naming($person)->each(fn (Approval $a) => $a->update(['subject' => mb_substr(Mentions::replace($a->subject, $person, $former), 0, 255), 'detail' => $a->detail === null ? null : Mentions::replace($a->detail, $person, $former)]));
+        $say = fn (string $text): string => Mentions::replace($text, $person, $former);
+        self::naming($person)->each(fn (Approval $a) => $a->update([
+            'subject' => mb_substr($say($a->subject), 0, 255), 'detail' => $a->detail === null ? null : $say($a->detail),
+            'plan' => $a->plan === null ? null : array_map(fn (array $s): array => [...$s, 'name' => $say($s['name']), 'text' => $say($s['text'])], $a->plan),
+        ]));
+        // What a customer was asked. An answer keeps the hash of what was shown then; a question that waits gets a new one.
+        foreach (Question::query()->lazyById(200)->filter(fn (Question $q): bool => Mentions::in("{$q->shown['text']}\n{$q->comment}", $person)) as $question) {
+            $shown = [...$question->shown, 'text' => $say($question->shown['text'])];
+            $question->updateQuietly(['shown' => $shown, 'comment' => $question->comment === null ? null : $say($question->comment), ...($question->approved === null ? ['shown_hash' => Question::hash($shown)] : [])]);
+        }
     }
 
     /**
@@ -51,6 +60,6 @@ final readonly class ApprovalsNamingContacts implements MentionsContacts
      */
     private static function naming(User|array $person): LazyCollection
     {
-        return Approval::query()->lazyById(200)->filter(fn (Approval $a): bool => Mentions::in("{$a->subject}\n{$a->detail}", $person));
+        return Approval::query()->lazyById(200)->filter(fn (Approval $a): bool => Mentions::in(implode("\n", [$a->subject, $a->detail, ...array_map(fn (array $s): string => "{$s['name']}\n{$s['text']}", $a->plan ?? [])]), $person));
     }
 }

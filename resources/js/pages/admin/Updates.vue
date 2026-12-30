@@ -167,6 +167,10 @@ function start(): void {
     );
 }
 
+function withdraw(): void {
+    router.post(UpdateController.withdraw.url(), {}, { preserveScroll: true });
+}
+
 function confirm(): void {
     router.post(UpdateController.confirm.url(), {}, { preserveScroll: true });
 }
@@ -226,7 +230,16 @@ function switchLook(on: boolean): void {
                     to: heard.run.to,
                 })
             }}</AlertTitle>
-            <AlertDescription>{{ doing }}</AlertDescription>
+            <AlertDescription class="space-y-2">
+                <p>{{ doing }}</p>
+                <Button
+                    v-if="heard.run.phase === 'requested'"
+                    variant="outline"
+                    data-test="withdraw"
+                    @click="withdraw"
+                    >{{ $t('core:updates.run.withdraw') }}</Button
+                >
+            </AlertDescription>
         </Alert>
 
         <Alert v-if="madeKey" data-test="made-key">

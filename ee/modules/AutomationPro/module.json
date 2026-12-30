@@ -16,7 +16,8 @@
     "work",
     "invoices",
     "quotes",
-    "crm"
+    "crm",
+    "servicedesk"
   ],
   "permissions": [
     "automation_pro.connections.manage",

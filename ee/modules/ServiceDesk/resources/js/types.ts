@@ -12,6 +12,7 @@ export type RequestRow = {
     requester: string;
     public_status: string;
     arrived_at: string;
+    channel: string;
     type: string | null;
     task: {
         id: string;
@@ -73,6 +74,8 @@ export type NextClock = {
 export type RequestClocks = {
     from: 'all' | 'company' | 'contract';
     contract: string | null;
+    /** Somebody wrote to the customer. */
+    replied: boolean;
     clocks: (NextClock & {
         target_minutes: number | null;
         used_minutes: number;
@@ -109,6 +112,22 @@ export type Choices = {
     projects: { id: string; name: string }[];
     people: { id: string; name: string }[];
     priorities: string[];
+    channels: string[];
+};
+
+/** A file of a mail that did not come through, and why. */
+export type HeldFile = { name: string; why: string };
+
+/** A mail in the list of those that wait. */
+export type MailRow = {
+    id: string;
+    status: string;
+    reason: string | null;
+    email: string | null;
+    sender: string;
+    subject: string;
+    mailbox: string | null;
+    arrived_at: string;
 };
 
 /** A request with everything staff read of it. */
@@ -117,6 +136,8 @@ export type RequestDetails = RequestRow & {
     answers: { label: string; value: string }[];
     only_requester: boolean;
     mails_stopped: boolean;
+    /** Only when the last mail to the customer did not arrive. */
+    delivery: { state: 'queued' | 'failed' | 'bounced'; email: string } | null;
     /** The customer said so; staff have something to do before it closes (S-1996). */
     said_solved_at: string | null;
     /** The closed request this one is about. */
@@ -135,6 +156,9 @@ export type RequestDetails = RequestRow & {
         side: 'customer' | 'staff';
         author: string;
         body: string | null;
+        by_mail: boolean;
+        quoted: string | null;
+        held_back: HeldFile[];
         removed_at: string | null;
         removed_by: string | null;
         at: string;
@@ -177,4 +201,17 @@ export type FormKind = {
 export type Start = {
     steps: { key: string; href: string; done: boolean; skipped: boolean }[];
     sample: 'offered' | 'there' | 'no';
+};
+
+/** A question of the company to a contact, in the language of the customer (S-2000). */
+export type PortalQuestion = {
+    id: string;
+    /** Goes back with the answer, so that it counts for this text only. */
+    seen: string;
+    seller: string;
+    text: string;
+    until: string;
+    note: string;
+    locale: string;
+    dir: string;
 };

@@ -14,6 +14,7 @@ import TextareaField from '@/components/TextareaField.vue';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
+import { formatHours } from '@/lib/hours';
 import { useShortcuts } from '@/lib/shortcuts';
 import BookTime from '../components/BookTime.vue';
 import ClockPart from '../components/ClockPart.vue';
@@ -122,6 +123,18 @@ const step = (e: RequestDetails['history'][number]): string => {
         channel:
             typeof e.data.channel === 'string'
                 ? t(`servicedesk:channel.${e.data.channel}`)
+                : '',
+        target:
+            typeof e.data.target === 'string'
+                ? t(`servicedesk:clock.${e.data.target}`)
+                : '',
+        used: formatHours(Number(e.data.used ?? 0)),
+        of: formatHours(Number(e.data.of ?? 0)),
+        from:
+            typeof e.data.from === 'string'
+                ? t(`servicedesk:clock.from.${e.data.from}`, {
+                      number: String(e.data.contract ?? ''),
+                  })
                 : '',
     });
 };

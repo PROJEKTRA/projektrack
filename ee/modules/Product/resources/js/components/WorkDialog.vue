@@ -111,7 +111,7 @@ function save(): void {
             :label="$t('product:field.description')"
             :errors="errors"
             :rows="5"
-            :maxlength="20000"
+            :maxlength="16000"
         />
         <label
             v-if="['new', 'considered'].includes(idea.state)"

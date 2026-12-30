@@ -47,6 +47,12 @@ final class IssueTimes
         return $this->modules->isEnabled('timesheets') && $user->can('timesheets.book');
     }
 
+    /** Who else reads a note on this time, as the module says that knows. */
+    public function hint(Issue $issue): ?string
+    {
+        return $this->labels->hint($issue->id);
+    }
+
     /** @return list<array{id: string, name: string}> the job roles to choose from, the one taken where none is said first; empty without a choice (S-1750) */
     public function roles(?string $package, User $user): array
     {
@@ -184,15 +190,25 @@ final class IssueTimes
     /**
      * The title of a task has to go (S-1982). Time a person may still change gets the new one, so that nothing of the old
      * stays when it is taken back later. What was handed in is not changed.
+     *
+     * @param  string|null  $label  the name its time and that of its parts stands under, when a module gives it one; it stays alone
      */
-    public function retitle(Issue $issue, string $old, string $new): void
+    public function retitle(Issue $issue, string $old, string $new, ?string $label = null): void
     {
         $key = app(IssueReader::class)->key($issue);
-        foreach (IssueTime::query()->where('issue_id', $issue->id)->get() as $time) {
+        $parts = Issue::query()->withTrashed()->where('parent_id', $issue->id)->pluck('id');
+        $tasks = [$issue->id, ...$parts, ...Issue::query()->withTrashed()->whereIn('parent_id', $parts)->pluck('id')];
+        foreach (IssueTime::query()->whereIn('issue_id', $tasks)->get() as $time) {
             $user = User::query()->find($time->user_id);
+            if ($user === null) {
+                continue;
+            }
             $rest = $time->note === null ? '' : "; {$time->note}";
+            $words = [["{$key}: {$old}{$rest}", "{$key}: {$new}{$rest}"], ...($label === null ? [] : [["{$label}: {$old}{$rest}", "{$label}{$rest}"]])];
             try {
-                $user === null || app(TimeBooking::class)->reword($user, $time->time_entry_id, ["{$key}: {$old}{$rest}"], "{$key}: {$new}{$rest}", true);
+                foreach ($words as [$from, $to]) {
+                    app(TimeBooking::class)->reword($user, $time->time_entry_id, [$from], $to, true);
+                }
             } catch (ModelNotFoundException|ValidationException) {
                 // Handed in, approved or in a closed month.
             }

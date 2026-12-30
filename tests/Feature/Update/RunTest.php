@@ -33,7 +33,7 @@ function expectAsBefore(SmallSite $site, array $before): void
     expect($site->program())->toBe($before)
         ->and($site->read('storage/data'))->toBe('as before')
         ->and(is_file($site->path('storage/framework/maintenance.php')))->toBeFalse()
-        ->and(file_get_contents($site->url.'/login'))->toBe('0.31.0')
+        ->and($site->page())->toBe('0.31.0')
         ->and($site->read('.env'))->toBe('APP_KEY=synthetic')
         ->and(is_file($site->path('storage/update/due')))->toBeFalse();
 }
@@ -42,7 +42,7 @@ it('S-1879 exchanges the files, changes the database and opens the pages with th
     expect($this->site->cron())->toBe(0)->and($this->site->state()['phase'])->toBe('done')
         // The order of the steps; only the exchange lets the new version speak.
         ->and($this->site->calls())->toBe(['0.31.0 prepare', '0.31.0 projektrack:backup', '0.31.0 snapshot', '0.31.1 migrate', '0.31.1 finish'])
-        ->and(file_get_contents($this->site->url.'/login'))->toBe('0.31.1')->and($this->site->read('storage/data'))->toBe('changed');
+        ->and($this->site->page())->toBe('0.31.1')->and($this->site->read('storage/data'))->toBe('changed');
     $now = $this->site->program();
     expect($now)->toHaveKeys(['config/new.php', 'public/build/0.31.1.js', '.env'])->not->toHaveKeys(['public/build/old.js', 'public/build/0.31.0.js', 'app/OnlyOld.php', 'artisan.next'])
         // What the host put there stays.
@@ -71,7 +71,7 @@ it('S-1879 waits until the web server forgets the old files', function () {
 
 it('S-1879 opens nothing for a wrong code', function () {
     copy(app_path('Update/maintenance.php'), $this->site->path('storage/framework/maintenance.php'));
-    $ask = fn (string $code): string => (string) file_get_contents($this->site->url.'/login', false, stream_context_create(['http' => ['ignore_errors' => true, 'header' => 'X-Update-Code: '.$code]]));
+    $ask = fn (string $code): string => $this->site->page('X-Update-Code: '.$code);
     expect($ask('wrong'))->toContain('<html')->and($ask(''))->toContain('<html')->and($ask($this->site->state()['code']))->toBe('0.31.0');
 });
 
@@ -93,6 +93,31 @@ it('S-1879 runs one update at a time', function () {
     flock($lock, LOCK_EX);
     expect($this->site->cron())->toBe(0)->and($this->site->calls())->toBe([])->and($this->site->state()['phase'])->toBe('requested');
     fclose($lock);
+});
+
+it('S-1879 also runs where the host took functions away', function () {
+    expect($this->site->cron('-d', 'disable_functions=set_time_limit,ignore_user_abort,curl_exec', 'artisan', 'schedule:run'))->toBe(0)
+        ->and($this->site->said)->not->toContain('Fatal')->and($this->site->state()['phase'])->toBe('done');
+});
+
+it('S-1879 runs nothing from the storage in the Docker stack', function () {
+    $_ENV['PROJEKTRACK_STACK'] = 'docker';
+    try {
+        $this->site->cron();
+    } finally {
+        unset($_ENV['PROJEKTRACK_STACK']);
+    }
+    expect($this->site->state()['phase'])->toBe('requested')->and($this->site->calls())->toBe(['0.31.0 schedule:run']);
+});
+
+it('S-1879 says once an hour when somebody else takes the turn of the scheduler', function () {
+    unlink($this->site->path('storage/update/due'));
+    $lock = fopen($this->site->path('storage/framework/schedule.lock'), 'c');
+    flock($lock, LOCK_EX);
+    $this->site->cron();
+    $this->site->cron();
+    fclose($lock);
+    expect($this->site->calls())->toBe([])->and(substr_count((string) $this->site->read('storage/logs/schedule.log'), 'schedule.lock'))->toBe(1);
 });
 
 it('S-1880 takes itself back when a step fails', function (string $file, string $step, bool $changed) {
@@ -122,7 +147,7 @@ it('S-1880 goes back with the next run of the scheduler when the process was end
     // Without a class or a file of the new version, whatever is there now.
     $this->site->cron();
     if ($goesOn) {
-        expect($this->site->state()['phase'])->toBe('done')->and(file_get_contents($this->site->url.'/login'))->toBe('0.31.1');
+        expect($this->site->state()['phase'])->toBe('done')->and($this->site->page())->toBe('0.31.1');
 
         return;
     }

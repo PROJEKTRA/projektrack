@@ -172,6 +172,11 @@ useShortcuts({
                     </td>
                     <td class="px-3 py-2 whitespace-nowrap">
                         <bdi>{{ formatDateTime(r.arrived_at) }}</bdi>
+                        <span
+                            class="block text-muted-foreground"
+                            data-test="channel"
+                            >{{ $t(`servicedesk:channel.${r.channel}`) }}</span
+                        >
                     </td>
                 </tr>
             </tbody>

@@ -24,10 +24,10 @@ final readonly class QuoteStep
         return $this->modules->isEnabled('quotes') && $this->modules->isEnabled('crm') && $user->can('quotes.create');
     }
 
-    /** @return list<array{value: string, text: string}> */
+    /** @return list<array{value: string, text: string, currency: string}> */
     public function customers(User $user): array
     {
-        return $this->offered($user) ? array_map(fn (array $c): array => ['value' => $c['id'], 'text' => $c['name']], app(CompanyDirectory::class)->choices()) : [];
+        return $this->offered($user) ? StepPrice::customers() : [];
     }
 
     public function take(string $customer, string $title, string $line, string $quantity, string $price, User $as, bool $trial): Done
@@ -42,8 +42,11 @@ final readonly class QuoteStep
             throw ValidationException::withMessages(['customer' => __('automation:errors.choice')]);
         }
         $price = str_replace(',', '.', $price);
-        if (preg_match('/^[1-9]\d{0,3}\z/', $quantity) !== 1 || preg_match('/^\d{1,9}(?:\.\d{1,2})?\z/', $price) !== 1) {
+        if (preg_match('/^[1-9]\d{0,3}\z/', $quantity) !== 1) {
             throw ValidationException::withMessages(['price' => __('automation_pro:errors.price')]);
+        }
+        if (($problem = StepPrice::problem($customer, $price)) !== null) {
+            throw ValidationException::withMessages(['price' => $problem]);
         }
         if (! $trial) {
             // Words of others may be longer than a quote holds.

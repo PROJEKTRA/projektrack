@@ -8,6 +8,7 @@
 namespace Modules\Product\Domain;
 
 use App\Authorization\Permissions;
+use App\Models\ApiToken;
 use App\Models\User;
 use App\Support\Lists;
 use App\Tenancy\TenantContext;
@@ -48,6 +49,26 @@ final class Access
     public function may(User $user, string $permission): bool
     {
         return $this->permissions->allows($user, $permission);
+    }
+
+    /** An app does what its token names; a person has no scopes. */
+    public static function appMay(User $user, string $scope): bool
+    {
+        return ! $user->currentAccessToken() instanceof ApiToken || $user->tokenCan($scope);
+    }
+
+    /** Whether the person, and the app they use, may change what people outside read. */
+    public function mayShare(User $user): bool
+    {
+        return $this->may($user, 'product.roadmaps.share') && self::appMay($user, 'product:share');
+    }
+
+    /** What stands outside is changed only by who may share: for people and apps alike. */
+    public function keepOutside(User $user): void
+    {
+        if (! $this->mayShare($user)) {
+            throw ValidationException::withMessages(['product' => __('product:errors.outside')]);
+        }
     }
 
     /** The day it is in the company. */

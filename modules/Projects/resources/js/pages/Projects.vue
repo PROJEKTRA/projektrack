@@ -12,6 +12,7 @@ import CategoryController from '@/actions/Modules/Projects/Http/CategoryControll
 import ProjectController from '@/actions/Modules/Projects/Http/ProjectController';
 import ProjectFieldController from '@/actions/Modules/Projects/Http/ProjectFieldController';
 import TemplateController from '@/actions/Modules/Projects/Http/TemplateController';
+import EmptyState from '@/components/EmptyState.vue';
 import Heading from '@/components/Heading.vue';
 import SelectField from '@/components/SelectField.vue';
 import TextField from '@/components/TextField.vue';
@@ -91,6 +92,7 @@ function applyFilter(): void {
         <div class="flex flex-wrap items-start justify-between gap-4">
             <Heading
                 :title="$t('projects:title')"
+                about="project"
                 :description="$t('projects:description')"
             />
             <div v-if="form.can.edit" class="flex flex-wrap gap-2">
@@ -194,9 +196,18 @@ function applyFilter(): void {
             >
         </form>
 
-        <p v-if="projects.data.length === 0" class="text-muted-foreground">
-            {{ $t('projects:empty') }}
-        </p>
+        <EmptyState
+            v-if="projects.data.length === 0"
+            :title="$t('projects:empty')"
+            :description="filtered ? undefined : $t('core:what.project.is')"
+        >
+            <Button
+                v-if="form.can.edit && !filtered"
+                data-test="new-project-empty"
+                @click="open = true"
+                >{{ $t('projects:new') }}</Button
+            >
+        </EmptyState>
         <div v-else class="relative overflow-x-auto rounded-lg border">
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">

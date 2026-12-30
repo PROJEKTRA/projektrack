@@ -276,6 +276,7 @@ const timeErrors = computed(
         >
             <Heading
                 :title="$t('invoices:title')"
+                about="invoice"
                 :description="$t('invoices:description')"
             />
             <div
@@ -385,7 +386,19 @@ const timeErrors = computed(
                     ? $t('core:list.no_match')
                     : $t('invoices:empty')
             "
-        />
+            :description="
+                Object.keys(filters).length
+                    ? undefined
+                    : $t('core:what.invoice.is')
+            "
+        >
+            <Button
+                v-if="canCreate && !Object.keys(filters).length"
+                data-test="new-invoice-empty"
+                @click="openNew"
+                >{{ $t('invoices:new') }}</Button
+            >
+        </EmptyState>
         <div v-else class="relative overflow-x-auto rounded-lg border">
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">

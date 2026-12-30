@@ -188,6 +188,8 @@ async function walk(page: Page, as: string, newTask: string): Promise<void> {
     await save(page, {});
     await expect(page.getByText(`Pretraga ${as}`)).toBeVisible();
     await expect(page.getByTestId('burn-table')).toBeVisible();
+    await expect(page.getByTestId('release-time')).toBeVisible();
+    await expect(page.getByTestId('time-why')).toBeVisible();
     await fits(page, `release-${as}`);
     await page.goto(`${product}/releases`);
     await fits(page, `releases-${as}`);

@@ -46,7 +46,7 @@ final class ReleasesOfTasks implements Releases
     public function names(array $ids): array
     {
         $names = [];
-        foreach ($ids === [] ? [] : Release::query()->whereIn('id', $ids)->get() as $release) {
+        foreach ($ids === [] ? [] : Release::query()->whereIn('id', $ids)->get(Release::LISTED) as $release) {
             $names[$release->id] = $release->label();
         }
 
@@ -80,6 +80,11 @@ final class ReleasesOfTasks implements Releases
 
     public function problem(string $releaseId, string $projectId): ?string
     {
+        // Who may not see products is not told what release or product there is; a rule has nobody who asks.
+        $viewer = Auth::user();
+        if ($viewer instanceof User && ! ($this->access->may($viewer, 'product.view') && (Access::appMay($viewer, 'product:read') || Access::appMay($viewer, 'product:write')))) {
+            return (string) __('work:errors.release');
+        }
         $release = $this->modules->isEnabled('product') ? Release::query()->find($releaseId) : null;
         if ($release === null) {
             return (string) __('product:errors.release_unknown');

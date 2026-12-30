@@ -100,7 +100,7 @@ class DeskController extends Controller
         return Inertia::render('ServiceDesk::Enter', [
             'companies' => $choices, 'company' => $company, 'contacts' => $company === null ? [] : self::named($contacts->of($company)),
             'kinds' => array_values(RequestType::query()->where('active', true)->orderBy('sort_order')->orderBy('id')->get()->map(fn (RequestType $t): array => ['id' => $t->id, 'name' => $desk->text($t->name)])->all()),
-            'channels' => ServiceRequest::CHANNELS, 'now' => now(self::zone($this->currentUser($request), $tenant))->format('Y-m-d\TH:i'),
+            'channels' => ServiceRequest::ENTERED, 'now' => now(self::zone($this->currentUser($request), $tenant))->format('Y-m-d\TH:i'),
         ]);
     }
 
@@ -223,8 +223,9 @@ class DeskController extends Controller
             foreach ($reader->rows($some) as $r) {
                 $rows[] = [
                     $r['number'], $r['subject'], $r['type'] ?? '', $r['company'], $r['requester'], __("work:priority.{$r['priority']}"), __("servicedesk:portal.status.{$r['public_status']}"),
-                    $r['task'] === null ? __('servicedesk:unplaced') : $r['task']['assignee'] ?? __('servicedesk:unassigned'), CarbonImmutable::parse($r['arrived_at'])->setTimezone($zone)->format('Y-m-d H:i'),
+                    $r['task'] === null ? __('servicedesk:unplaced') : $r['task']['assignee'] ?? __('servicedesk:unassigned'), CarbonImmutable::parse($r['arrived_at'])->setTimezone($zone)->format('Y-m-d H:i'), __("servicedesk:channel.{$r['channel']}"),
                     ($due = $r['clock']['missed_at'] ?? $r['clock']['due_at'] ?? null) === null ? '' : CarbonImmutable::parse($due)->setTimezone($zone)->format('Y-m-d H:i'),
+                    $r['clock'] === null ? '' : __("servicedesk:clock.{$r['clock']['kind']}"), $r['clock'] === null ? '' : __('servicedesk:clock.state.'.($r['clock']['missed_at'] === null ? $r['clock']['state'] : 'missed')),
                 ];
             }
         }
@@ -232,7 +233,11 @@ class DeskController extends Controller
         $names = array_keys($filters);
         sort($names);
         $audit->record('servicedesk.exported', null, ['format' => $format, 'count' => count($rows), 'filters' => $names], $user);
-        $head = array_map(fn (string $c): string => __("servicedesk:field.{$c}"), ['number', 'subject', 'kind', 'company', 'requester', 'priority', 'status', 'assignee', 'arrived', 'due']);
+        $head = array_map(fn (string $c): string => __("servicedesk:field.{$c}"), ['number', 'subject', 'kind', 'company', 'requester', 'priority', 'status', 'assignee', 'arrived', 'channel', 'due', 'target', 'target_state']);
+        // A time in a file says by which clock it is read.
+        foreach ([8, 10] as $i) {
+            $head[$i] = __('servicedesk:export.zone', ['field' => $head[$i], 'zone' => $zone]);
+        }
 
         return TextTable::response('requests-'.now($zone)->toDateString(), $format, $head, $rows, app(Strings::class)->direction(app()->getLocale()) === 'rtl');
     }
@@ -285,7 +290,7 @@ class DeskController extends Controller
         $request->validate([
             'company_id' => ['required', 'string', Rule::in(array_column($companies->choices(), 'id'))], 'contact_id' => ['nullable', 'string', 'max:26'], 'requester_name' => ['nullable', 'required_without:contact_id', 'string', 'max:150'],
             'request_type_id' => ['nullable', 'string', Rule::in($kinds->pluck('id')->all())], 'subject' => ['required', 'string', 'max:200'], 'body' => ['required', 'string', 'max:10000'],
-            'channel' => ['required', Rule::in(ServiceRequest::CHANNELS)], 'called_at' => ['nullable', 'string', 'date_format:Y-m-d\TH:i'], 'receipt' => ['sometimes', 'boolean'], 'key' => ['nullable', 'string', 'max:64'],
+            'channel' => ['required', Rule::in(ServiceRequest::ENTERED)], 'called_at' => ['nullable', 'string', 'date_format:Y-m-d\TH:i'], 'receipt' => ['sometimes', 'boolean'], 'key' => ['nullable', 'string', 'max:64'],
         ]);
 
         return $requests->enter([

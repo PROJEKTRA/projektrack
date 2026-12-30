@@ -84,6 +84,7 @@ function edit(queue: Queue | null): void {
         <div class="flex flex-wrap items-start justify-between gap-3">
             <Heading
                 :title="$t('servicedesk:module_name')"
+                about="request"
                 :description="$t('servicedesk:description')"
             />
             <Button v-if="may.take" as-child
@@ -143,7 +144,7 @@ function edit(queue: Queue | null): void {
             v-if="first"
             :icon="Inbox"
             :title="$t('servicedesk:empty.first')"
-            :description="$t('servicedesk:empty.first_hint')"
+            :description="`${$t('core:what.request.is')} ${$t('servicedesk:empty.first_hint')}`"
             data-test="first-day"
         >
             <div v-if="may.settings" class="flex flex-wrap gap-2">

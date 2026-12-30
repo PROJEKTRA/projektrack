@@ -272,6 +272,7 @@ check 'the scanner becomes healthy' wait_healthy 'compose --profile scan' clamav
 wait_healthy compose app
 check 'a file of 25 MB is scanned' grep -q 'scan says clean' <<<"$(compose exec -T -e HOME=/tmp -e XDG_CONFIG_HOME=/tmp/config app php artisan tinker --execute="echo 'scan says '.app(App\Files\MalwareScan::class)->scan(random_bytes(25 * 1024 * 1024));" 2>&1)"
 scanner="$(compose --profile scan ps -q clamav)"
+check 'the updater of the signatures runs' bash -c '! docker logs "$1" 2>&1 | grep -qE "init failed|Initialization error"' _ "${scanner}"
 check 'the scanner was not stopped for its memory' test "$(docker inspect --format '{{.State.OOMKilled}} {{.RestartCount}}' "${scanner}")" = 'false 0'
 docker inspect --format 'Scanner: ended for memory {{.State.OOMKilled}}, restarts {{.RestartCount}}, {{json .State.Health}}' "${scanner}" | cut -c1-1500
 docker stats --no-stream --format 'Scanner: {{.MemUsage}}' "${scanner}"

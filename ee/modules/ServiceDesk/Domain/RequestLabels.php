@@ -16,6 +16,13 @@ final class RequestLabels implements TimeLabels
     {
         $request = ServiceRequest::query()->where('issue_id', $issueId)->first(['number', 'subject', 'only_requester']);
 
-        return $request === null ? null : ['label' => $request->label(), 'title' => $request->only_requester ? null : $request->subject];
+        return $request === null ? null : ['label' => $request->label(), 'title' => $request->only_requester || $request->subject === $request->neutral() ? null : $request->subject];
+    }
+
+    public function hint(string $issueId): ?string
+    {
+        $request = ServiceRequest::query()->where('issue_id', $issueId)->first(['only_requester']);
+
+        return $request === null ? null : (string) __($request->only_requester ? 'servicedesk:time.hint_only' : 'servicedesk:time.hint');
     }
 }

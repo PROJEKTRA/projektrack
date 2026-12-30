@@ -24,9 +24,7 @@ use Illuminate\Validation\ValidationException;
  */
 final class Sprints
 {
-    private const array FIELDS = ['sprint_id', 'points', 'status_category'];
-
-    public function __construct(private readonly Issues $issues, private readonly IssueTypes $types, private readonly AuditLog $audit, private readonly TenantContext $tenant) {}
+    public function __construct(private readonly Issues $issues, private readonly IssueTypes $types, private readonly AuditLog $audit, private readonly TenantContext $tenant, private readonly Counting $counting) {}
 
     /** @param array{name: string, goal: string|null, start_date: string|null, end_date: string|null} $data */
     public function save(string $projectId, ?Sprint $sprint, array $data, User $actor): Sprint
@@ -158,28 +156,18 @@ final class Sprints
         if ($sprint->started_at === null || $sprint->start_date === null) {
             return [];
         }
-        // Who left before the start was in no day of it.
-        $moved = IssueEvent::query()->where('field', 'sprint_id')->where('occurred_at', '>=', $sprint->started_at)->where(fn ($q) => $q->where('old_value', $sprint->id)->orWhere('new_value', $sprint->id))->distinct()->pluck('issue_id');
-        $state = [];
-        foreach ($this->counted(Issue::query()->where('project_id', $sprint->project_id)->where(fn ($q) => $q->where('sprint_id', $sprint->id)->orWhereIn('id', $moved))->get(['id', 'issue_type_id', 'sprint_id', 'points', 'status_category'])->all()) as $issue) {
-            $state[$issue->id] = ['sprint_id' => $issue->sprint_id, 'points' => $issue->points, 'status_category' => $issue->status_category];
-        }
-        $events = IssueEvent::query()->whereIn('issue_id', array_keys($state))->whereIn('field', self::FIELDS)->where('occurred_at', '>=', $sprint->started_at)->orderByDesc('occurred_at')->orderByDesc('id')->get(['issue_id', 'field', 'old_value', 'occurred_at'])->all();
-        $zone = $this->tenant->current()->timezone;
-        $first = $sprint->start_date->toDateString();
+        // The same walk as that of a release (ADR-0014). One that is too big has no picture.
         $days = [];
-        $next = 0;
-        // Backwards from now: undo what happened after the end of each day.
-        for ($day = $until->setTimezone($zone); $day->toDateString() >= $first; $day = $day->subDay()) {
-            $end = $day->endOfDay()->min($until);
-            for (; isset($events[$next]) && $events[$next]->occurred_at->gt($end); $next++) {
-                $state[$events[$next]->issue_id][$events[$next]->field] = $events[$next]->old_value;
+        foreach ($this->counting->sprint($sprint->id, $until->setTimezone($this->tenant->current()->timezone), $sprint->start_date->toDateString()) ?? [] as $day => $by) {
+            $tenths = $count = 0;
+            foreach ($by as $f) {
+                $tenths += $f['all']['tenths'] - $f['done']['tenths'];
+                $count += $f['all']['count'] - $f['done']['count'];
             }
-            $open = array_filter($state, fn (array $s): bool => $s['sprint_id'] === $sprint->id && $s['status_category'] !== 'done');
-            $days[] = ['day' => $day->toDateString(), 'points' => array_sum(array_map(floatval(...), array_column($open, 'points'))), 'count' => count($open)];
+            $days[] = ['day' => $day, 'points' => (float) ($tenths / 10), 'count' => $count];
         }
 
-        return array_reverse($days);
+        return $days;
     }
 
     /**

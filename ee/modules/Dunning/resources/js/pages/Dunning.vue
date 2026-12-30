@@ -156,6 +156,7 @@ const errorsOf = (f: { errors: unknown }) =>
         <div class="flex flex-wrap items-start justify-between gap-4">
             <Heading
                 :title="$t('dunning:title')"
+                about="reminder"
                 :description="$t('dunning:description')"
             />
         </div>
@@ -187,7 +188,7 @@ const errorsOf = (f: { errors: unknown }) =>
         <section class="space-y-4">
             <h2 class="font-medium">{{ $t('dunning:overdue') }}</h2>
             <p v-if="overdue.length === 0" class="text-muted-foreground">
-                {{ $t('dunning:empty') }}
+                {{ $t('dunning:empty') }} {{ $t('core:what.reminder.is') }}
             </p>
             <div v-else class="relative overflow-x-auto rounded-lg border">
                 <table class="w-full text-sm">

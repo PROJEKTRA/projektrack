@@ -259,5 +259,12 @@
     "to_step": "Ir al paso",
     "word.release.day": "Día de la salida",
     "word.release.name": "Versión",
-    "word.release.product": "Producto"
+    "word.release.product": "Producto",
+    "locked": "Un paso que no puede usar",
+    "locked_hint": "Puede leer este paso, pero no usarlo. Se queda como está. Para guardar la regla hace falta alguien que pueda usar el paso, o hay que quitarlo.",
+    "locked_choice": "Elegido; el nombre lo ve quien puede usar este paso",
+    "errors.many_entries": "Aquí caben {limit} como máximo.",
+    "add_entry": "Añadir otro",
+    "entry": "N.º {n}",
+    "remove_entry": "Quitar el n.º {n}"
 }

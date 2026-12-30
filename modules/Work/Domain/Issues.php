@@ -238,7 +238,7 @@ final class Issues
             $assignee = match ($way['assign']) {
                 // An account that only writes for others is nobody to give a task to.
                 'actor' => $actor->user_type === UserType::Service ? $issue->assignee_id : $actor->id,
-                'reporter' => $issue->reporter_id,
+                'reporter' => User::query()->whereKey($issue->reporter_id)->where('user_type', UserType::Service)->exists() ? $issue->assignee_id : $issue->reporter_id,
                 'none' => null,
                 default => $issue->assignee_id,
             };
@@ -375,10 +375,15 @@ final class Issues
             if ($issue->release_id !== null && $issue->status_category !== 'done' && $this->releases->shown() && $this->releases->problem($issue->release_id, $issue->project_id) !== null) {
                 $issue->release_id = null;
             }
+            $left = array_filter(['parent_id', 'sprint_id', 'release_id'], fn (string $f): bool => $issue->isDirty($f));
+            $this->note($issue, 'restored', null, null, $actor);
+            // What it is no longer part of was so until now: earlier days keep it.
+            foreach ($left as $field) {
+                $this->note($issue, $field, self::text($issue->getOriginal($field)), null, $actor);
+            }
             $issue->lock_version++;
             $issue->restore();
-            event(new TaskGone($issue->id, back: true));
-            $this->note($issue, 'restored', null, null, $actor);
+            event(new TaskGone($issue->id, back: true, actorId: $actor->id));
             $this->audit->record('work.issue_restored', $issue, ['no' => $issue->no, 'project' => $issue->project_id], $actor);
             DB::afterCommit(fn () => Cache::forget(IssueReader::labelsKey($issue->project_id)));
 

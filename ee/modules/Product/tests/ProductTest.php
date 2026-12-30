@@ -10,10 +10,16 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
 use App\Tenancy\TenantContext;
+use Illuminate\Database\Events\TransactionRolledBack;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Sanctum\Sanctum;
+use Modules\Product\Domain\Ideas;
 use Modules\Product\Domain\Product;
+use Modules\Product\Domain\ProductProject;
+use Modules\Product\Domain\Release;
 
 require_once __DIR__.'/world.php';
 
@@ -139,3 +145,41 @@ it('shows on the page of the product where it stands: open goals, what is in wor
 
     $this->get("/products/{$this->product->id}")->assertInertia(fn (AssertableInertia $p) => $p->has('goals', 1)->where('goals.0.title', 'Fewer calls')->has('initiatives', 1)->where('initiatives.0.title', 'Offline mode')->has('releases', 1));
 });
+
+it('is not there for an account of a customer', function () {
+    $product = pdProduct();
+    $idea = app(Ideas::class)->suggest($product, 'Export', null, null, null, $this->selma);
+    $customer = User::factory()->create(['user_type' => 'portal', 'locale' => 'en']);
+    foreach (['', '/goals', '/roadmap', '/ideas', "/ideas/{$idea->id}", '/backlog', '/releases', '/initiatives'] as $page) {
+        $at = $page === '/roadmap' ? '/products/roadmap' : "/products/{$product->id}{$page}";
+        $answer = $this->actingAs($customer)->get($at);
+        expect($answer->status())->toBeIn([302, 403, 404])->and((string) $answer->getContent())->not->toContain('Order App');
+        app('auth')->forgetGuards();
+        Sanctum::actingAs($customer, ['product:read', 'product:write', 'product:share']);
+        $this->getJson("/api/v1{$at}")->assertNotFound();
+        app('auth')->forgetGuards();
+    }
+});
+
+it('names the other product when two people give one project to two products at the same moment', function () {
+    $product = pdProduct();
+    $other = pdProduct('Shop', 'SHO', []);
+    $race = function () use ($product): void {
+        // The other person is a moment earlier, after the question whether the project is free.
+        ProductProject::creating(function (ProductProject $link) use ($product): void {
+            if ($link->product_id !== $product->id && ProductProject::query()->where('project_id', $this->website->id)->doesntExist()) {
+                $other = fn () => DB::table('product_projects')->insertOrIgnore(['id' => (string) Str::ulid(), 'tenant_id' => $product->tenant_id, 'product_id' => $product->id, 'project_id' => $this->website->id, 'created_at' => now(), 'updated_at' => now()]);
+                $other();
+                // One connection plays both: what the other person kept stays when this one is rolled back.
+                Event::listen(TransactionRolledBack::class, $other);
+            }
+        });
+    };
+    $race();
+    $this->actingAs($this->selma)->put("/products/{$other->id}/projects", ['projects' => [$this->website->id]])->assertSessionHasErrors('projects');
+    $this->post('/products', ['name' => 'Third', 'key' => 'THI', 'projects' => [$this->website->id]])->assertSessionHasErrors('projects')->assertSessionDoesntHaveErrors('key');
+});
+
+it('leaves out nothing of a name when it is told with its version', function (string $name, ?string $version, string $label) {
+    expect((new Release(['name' => $name, 'version' => $version]))->label())->toBe($label);
+})->with([['Release 11.4', '1.4', 'Release 11.4 1.4'], ['App 1.4', '1.4', 'App 1.4'], ['App 1.4.1', '1.4', 'App 1.4.1 1.4'], ['App (1.4)', '1.4', 'App (1.4)'], ['App', null, 'App']]);

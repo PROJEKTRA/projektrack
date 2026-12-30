@@ -11,6 +11,7 @@ use App\Update\Place;
 use App\Update\Updates;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
+use RuntimeException;
 
 /** Takes an update back that turned out bad afterwards (S-1878). */
 class UpdateBack extends Command
@@ -29,14 +30,20 @@ class UpdateBack extends Command
         }
         $since = CarbonImmutable::createFromTimestamp($last['since'], config()->string('app.timezone'))->format('d.m.Y H:i T');
         $this->warn("Version {$last['to']} runs since {$since}. Everything that was entered, changed, issued or paid since then in all companies is lost when you go back to version {$last['from']}.");
-        $this->warn('Rights, sign-in methods and access that were taken away since then are back: look at them afterwards. E-mails that were sent since then stay sent. The numbers of invoices issued since then are given again: take those invoices back with your clients.');
+        $this->warn('Accounts closed since then stay closed, and who changed the password since then sets a new one. Tokens, shared links, connected programs, passkeys and invitations of everybody end. Rights and other sign-in methods that were taken away since then are back: look at them afterwards. E-mails that were sent since then stay sent. The numbers of invoices issued since then are given again: each company gets the list, so that what its clients already have is entered again with the same number.');
         $typed = is_string($this->option('to')) ? $this->option('to') : $this->ask("Type the version to go back to ({$last['from']})");
         if ($typed !== $last['from']) {
             $this->error('Nothing was changed.');
 
             return self::FAILURE;
         }
-        $updates->takeBack();
+        try {
+            $updates->takeBack();
+        } catch (RuntimeException) {
+            $this->error('Another update runs now, or the way back was deleted a moment ago. Nothing was changed.');
+
+            return self::FAILURE;
+        }
         $code = $place->run();
         if ($code !== 0) {
             $this->error('It is not done yet. The next run of the scheduler goes on; storage/logs/update.log says why.');

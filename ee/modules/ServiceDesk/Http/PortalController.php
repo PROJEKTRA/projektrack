@@ -21,6 +21,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Laravel\Fortify\Features;
+use Modules\ServiceDesk\Contracts\PortalQuestions;
 use Modules\ServiceDesk\Domain\Desk;
 use Modules\ServiceDesk\Domain\MailStops;
 use Modules\ServiceDesk\Domain\MessageFiles;
@@ -58,12 +59,13 @@ class PortalController extends Controller
         $names = People::names($page->getCollection()->pluck('requester_id')->all());
 
         return Inertia::render('ServiceDesk::portal/Home', [
+            'questions' => app(PortalQuestions::class)->open(QuestionController::contacts($this->visitor), $this->visitor->user()->email),
             'welcome' => $this->desk->text($this->desk->settings()->welcome),
             'offerSecondStep' => Features::canManageTwoFactorAuthentication() && ! $this->visitor->user()->hasEnabledTwoFactorAuthentication() && ! array_any($this->visitor->ties(), fn (PortalAccount $tie): bool => $tie->second_step_declined),
             // Only somebody who sees requests of colleagues can choose the own ones.
             'show' => array_any($this->visitor->ties(), fn ($tie): bool => $tie->sees_all) ? ($mine ? 'mine' : 'all') : null,
             'severalCompanies' => count($companies) > 1, 'hasCompany' => $companies !== [],
-            'requests' => array_values($page->getCollection()->map(fn (ServiceRequest $r): array => [...$this->row($r), 'requester' => $names[(string) $r->requester_id] ?? $r->requester_name ?? ''])->all()),
+            'requests' => array_values($page->getCollection()->map(fn (ServiceRequest $r): array => [...$this->row($r), 'requester' => $names[(string) $r->requester_id] ?? $r->requester_name ?? __('servicedesk:privacy.former')])->all()),
             'find' => $find, 'page' => $page->currentPage(), 'pages' => $page->lastPage(),
             'news' => array_values(AppNotification::query()->where('user_id', $this->visitor->user()->id)->where('type', PortalNotice::TYPE)->whereNull('read_at')
                 ->whereIn('subject_id', $this->visitor->requests()->select('id')->toBase())->orderByDesc('id')->limit(10)->get()
@@ -127,14 +129,14 @@ class PortalController extends Controller
 
         return Inertia::render('ServiceDesk::portal/Request', [
             'request' => [
-                ...$this->row($model), 'requester' => $names[(string) $model->requester_id] ?? $model->requester_name ?? '',
+                ...$this->row($model), 'requester' => $names[(string) $model->requester_id] ?? $model->requester_name ?? __('servicedesk:privacy.former'),
                 'said_solved' => $model->said_solved_at !== null,
                 'can' => ['solved' => $model->public_status !== 'solved' && $model->said_solved_at === null, 'again' => $requests->canOpen($model), 'new' => $model->public_status === 'solved' && ! $requests->canOpen($model)],
                 'answers' => array_map(fn (array $a): array => ['label' => $a['label'], 'value' => $a['value']], $model->answers ?? []),
                 'messages' => array_values($messages->map(fn (ServiceMessage $m): array => [
                     'id' => $m->id, 'side' => $m->side,
-                    'author' => $m->side === 'staff' ? $this->desk->staffName($names[(string) $m->author_id] ?? null) : $names[(string) $m->author_id] ?? $m->author_name ?? '',
-                    'body' => $m->body, 'removed_at' => $m->removed_at?->toIso8601String(), 'at' => $m->written_at->toIso8601String(),
+                    'author' => $m->side === 'staff' ? $this->desk->staffName($names[(string) $m->author_id] ?? null) : $names[(string) $m->author_id] ?? $m->author_name ?? __('servicedesk:privacy.former'),
+                    'body' => $m->body, 'by_mail' => $m->by_mail, 'quoted' => $m->quoted, 'held_back' => $m->held_back ?? [], 'removed_at' => $m->removed_at?->toIso8601String(), 'at' => $m->written_at->toIso8601String(),
                     'files' => array_values($m->files->filter(fn (StoredFile $f): bool => ! $f->isInfected())->map(fn (StoredFile $f): array => ['id' => $f->id, 'name' => $f->original_name, 'bytes' => $f->size_bytes])->all()),
                 ])->all()),
             ],

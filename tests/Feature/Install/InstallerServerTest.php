@@ -248,7 +248,7 @@ describe('database and mail server', function () {
         expect(app(Installation::class)->writeEnvironment(['APP_URL' => self::AT]))->toBeFalse()
             ->and(file_get_contents($this->dir.'/.env'))->toBe("APP_KEY=kept\n");
         // A file somebody else wrote is not continued by the page either.
-        config(['database.default' => $this->usual['database.default'], 'session.driver' => 'array']);
+        config(['database.default' => $this->usual['database.default'], 'session.driver' => 'array', 'app.key' => $this->usual['app.key']]);
         $this->get(self::AT.'/install')->assertNotFound();
     });
 

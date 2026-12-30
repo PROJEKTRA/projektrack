@@ -219,7 +219,7 @@ final class BilledTime implements BilledWork
      *
      * @param  list<int>  $positions
      */
-    private static function onLines(Invoice $document, array $positions): int
+    public static function onLines(Invoice $document, array $positions): int
     {
         $sum = 0;
         $lines = $document->content()['lines'] ?? null;
