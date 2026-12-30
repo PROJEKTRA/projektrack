@@ -419,3 +419,17 @@ Die **interne Notiz** ist ein zweites Feld. Nur wer über Ideen entscheidet, lie
 - Von einem Konto kommen höchstens 10 Ideen in einer Stunde.
 
 **Arbeit daraus machen**: macht aus einer Idee ein Epic, einen Vorgang oder eine Initiative. Titel und Text werden übernommen, und Sie können sie vorher ändern. **Arbeit verknüpfen** zeigt auf einen Vorgang, den es schon gibt. Idee und Arbeit zeigen sich dann gegenseitig: Der Vorgang sagt, aus welcher Idee er kommt und wie viele Stimmen sie hat, nie welcher Kunde gefragt hat. Der Stand der Idee ändert sich nur, wenn Sie das Kästchen ankreuzen.
+
+<!-- help: ServiceDesk::TargetReport -->
+## Einem Kunden zeigen, wie viele Zielzeiten eingehalten wurden
+
+Öffnen Sie **Service-Desk** > **Eingehaltene Zielzeiten**. Die Seite gehört zur Business Edition. Sie beantwortet eine Frage: Wie oft haben Sie die zugesagte Zeit eingehalten? Festgelegt wird diese Zeit unter **Servicezeiten**; diese Seite zählt nur.
+
+1. Wählen Sie die Tage, zum Beispiel den letzten Monat. Jeder Kunde und jeder Vertrag hat eine Zeile, aus den Projekten, die Sie sehen.
+2. "38 von 40, 95,0 %" heißt: 40 erste Antworten wurden gezählt, 38 davon kamen rechtzeitig. Eine Anfrage, die noch offen ist und deren Zeit abgelaufen ist, zählt als verspätet. Eine, die noch Zeit hat, zählt noch nirgends.
+3. Eine Zielzeit zählt an dem Tag, an dem sie eingehalten wurde oder abgelaufen ist. Jede Anfrage wird an der Zielzeit gemessen, mit der sie begonnen hat, auch wenn die Zielzeiten seither geändert wurden.
+4. Bei weniger als 10 steht kein Prozentsatz: Er würde mehr sagen, als bekannt ist.
+5. **2 verspätet** listet diese Anfragen auf: um wie viel, und warum ihre Zeit stillstand. "0:00 Servicestunden" heißt, dass die Antwort nach Ende der Servicestunden kam.
+6. **Als Datei** liefert dieselben Zahlen für eine Tabelle, mit der Zeitzone und dem Tag der Erstellung.
+
+Zahlen nach Person gibt es nicht, und das ist Absicht.

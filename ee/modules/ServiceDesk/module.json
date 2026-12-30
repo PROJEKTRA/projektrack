@@ -24,6 +24,7 @@
         "servicedesk.reply_public",
         "servicedesk.request_types.manage",
         "servicedesk.sla.manage",
+        "servicedesk.reports.view",
         "servicedesk.mailboxes.manage",
         "servicedesk.portal.manage",
         "servicedesk.portal.invite",
@@ -40,6 +41,11 @@
         },
         "servicedesk.reply_public": {
             "risk": "outside",
+            "needs": [
+                "servicedesk.view_queues"
+            ]
+        },
+        "servicedesk.reports.view": {
             "needs": [
                 "servicedesk.view_queues"
             ]
@@ -67,6 +73,7 @@
             "servicedesk.reply_public",
             "servicedesk.request_types.manage",
             "servicedesk.sla.manage",
+            "servicedesk.reports.view",
             "servicedesk.mailboxes.manage",
             "servicedesk.portal.manage",
             "servicedesk.portal.invite"
@@ -75,6 +82,7 @@
             "servicedesk.view_queues",
             "servicedesk.agent",
             "servicedesk.reply_public",
+            "servicedesk.reports.view",
             "servicedesk.portal.invite"
         ],
         "service_agent": [

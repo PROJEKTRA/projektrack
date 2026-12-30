@@ -141,6 +141,11 @@ export type MailRow = {
 /** A request with everything staff read of it. */
 export type ContractUse = {
     contract: string;
+    /** It has ended, is closed, or has not started: no hours. */
+    not_running: {
+        why: 'ended' | 'closed' | 'not_started';
+        on: string | null;
+    } | null;
     periods:
         | {
               period: string;
@@ -148,6 +153,7 @@ export type ContractUse = {
               used_minutes: number;
               waiting_minutes: number;
               left_minutes: number;
+              part: boolean;
           }[]
         | null;
     ask: string | null;
