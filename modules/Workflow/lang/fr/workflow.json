@@ -125,5 +125,13 @@
     "rights.view_help": "Voir par quels statuts passent les tâches et dans quel ordre. La modification n’est pas comprise.",
     "rights.design": "Créer et modifier des workflows",
     "rights.design_help": "Définir quels statuts existent et qui peut faire avancer une tâche. Une modification touche tous les projets qui utilisent le workflow. Nécessite aussi « Voir les workflows ».",
-    "keys.move": "Déplacer la case choisie dans le schéma"
+    "keys.move": "Déplacer la case choisie dans le schéma",
+    "status.requested": "Demandé",
+    "status.assessed": "Évalué",
+    "status.declined": "Refusé",
+    "transition.assess": "Évaluer",
+    "transition.decline": "Refuser",
+    "template.change": "Changement avec validation",
+    "require.approval": "Une validation",
+    "require.approval_off": "Une validation (non activée, personne ne peut effectuer cette étape)"
 }

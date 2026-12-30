@@ -2678,5 +2678,6 @@
     "audit.action.automation_pro.question_refused": "Automatización: pregunta rechazada, la dirección no es un contacto",
     "audit.action.automation_pro.customer_approved": "Automatización: un cliente dijo que sí",
     "audit.action.automation_pro.customer_refused": "Automatización: un cliente dijo que no",
-    "audit.action.automation_pro.questions_failed_by_restore": "Automatización: preguntas a clientes no enviadas tras una restauración"
+    "audit.action.automation_pro.questions_failed_by_restore": "Automatización: preguntas a clientes no enviadas tras una restauración",
+    "audit.action.automation_pro.way_asked": "Automatización: aprobación de un paso del flujo solicitada"
 }

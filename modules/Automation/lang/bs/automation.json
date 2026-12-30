@@ -266,5 +266,6 @@
     "errors.many_entries": "Ovdje ih može biti najviše {limit}.",
     "add_entry": "Dodaj još",
     "entry": "Br. {n}",
-    "remove_entry": "Ukloni br. {n}"
+    "remove_entry": "Ukloni br. {n}",
+    "word.way.name": "Korak toka rada"
 }

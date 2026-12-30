@@ -12,6 +12,9 @@ use Carbon\CarbonImmutable;
 /** Runs that wait for something a module of its own decides, such as an approval in several steps (S-1909). */
 interface PausedRuns
 {
+    /** How many rules would ask people for an approval if this happened now (S-1915). */
+    public function listening(Happened $happened): int;
+
     /**
      * The run that waits for this key goes on by itself at another time.
      *

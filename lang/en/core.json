@@ -2678,5 +2678,6 @@
     "audit.action.automation_pro.question_refused": "Automation: question to an address that is no contact refused",
     "audit.action.automation_pro.customer_approved": "Automation: a customer said yes",
     "audit.action.automation_pro.customer_refused": "Automation: a customer said no",
-    "audit.action.automation_pro.questions_failed_by_restore": "Automation: questions to customers not sent after a restore"
+    "audit.action.automation_pro.questions_failed_by_restore": "Automation: questions to customers not sent after a restore",
+    "audit.action.automation_pro.way_asked": "Automation: approval of a workflow step asked for"
 }

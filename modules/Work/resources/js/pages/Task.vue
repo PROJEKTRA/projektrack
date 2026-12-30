@@ -113,10 +113,13 @@ function go(chosen: Details['transitions'][number]): void {
 }
 
 function send(): void {
-    step.post(IssueController.move.url(props.issue.id), {
-        ...stay,
-        onSuccess: () => (way.value = null),
-    });
+    const asks = props.issue.transitions.some(
+        (w) => w.key === step.transition && w.approval,
+    );
+    step.post(
+        (asks ? IssueController.ask : IssueController.move).url(props.issue.id),
+        { ...stay, onSuccess: () => (way.value = null) },
+    );
 }
 
 function assign(id: string | null): void {
@@ -425,11 +428,32 @@ function value(field: string, text: string | null): string {
                         <Button
                             class="w-full"
                             variant="outline"
-                            :disabled="w.missing.length > 0 || step.processing"
+                            :disabled="
+                                w.missing.length > 0 ||
+                                step.processing ||
+                                w.approval === 'off' ||
+                                (w.approval !== null && !!approval)
+                            "
                             :data-test="`go-${w.key}`"
                             @click="go(w)"
-                            ><bdi>{{ w.name }}</bdi></Button
+                            ><bdi>{{
+                                w.approval
+                                    ? $t('work:ask_approval', { name: w.name })
+                                    : w.name
+                            }}</bdi></Button
                         >
+                        <p
+                            v-if="w.approval"
+                            class="text-sm text-muted-foreground"
+                        >
+                            {{
+                                $t(
+                                    w.approval === 'off'
+                                        ? 'work:errors.approval_off'
+                                        : 'work:ask_approval_hint',
+                                )
+                            }}
+                        </p>
                         <p
                             v-if="w.missing.length > 0"
                             class="text-sm text-muted-foreground"

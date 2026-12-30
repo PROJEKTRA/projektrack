@@ -2678,5 +2678,6 @@
     "audit.action.automation_pro.question_refused": "Automatisierung: Frage an eine Adresse abgelehnt, die kein Kontakt ist",
     "audit.action.automation_pro.customer_approved": "Automatisierung: Ein Kunde hat Ja gesagt",
     "audit.action.automation_pro.customer_refused": "Automatisierung: Ein Kunde hat Nein gesagt",
-    "audit.action.automation_pro.questions_failed_by_restore": "Automatisierung: Fragen an Kunden nach einer Wiederherstellung nicht gesendet"
+    "audit.action.automation_pro.questions_failed_by_restore": "Automatisierung: Fragen an Kunden nach einer Wiederherstellung nicht gesendet",
+    "audit.action.automation_pro.way_asked": "Automatisierung: Genehmigung für einen Workflow-Schritt angefragt"
 }

@@ -659,5 +659,11 @@
     "auto.template.start_kickoff": "Startgespräch führen",
     "auto.template.start_contacts": "Kontakte und Zugänge sammeln",
     "auto.template.start_plan": "Plan und Termine abstimmen",
-    "waiting_approval": "Wartet auf Genehmigung"
+    "waiting_approval": "Wartet auf Genehmigung",
+    "errors.needs_approval": "Dieser Schritt braucht eine Genehmigung. Bitten Sie darum auf der Seite des Vorgangs.",
+    "errors.approval_off": "Dieser Schritt braucht eine Genehmigung, und Genehmigungen sind nicht eingeschaltet. Der Administrator schaltet die Erweiterte Automatisierung ein oder ändert den Workflow.",
+    "errors.approval_late": "Genehmigt, aber der Vorgang ist inzwischen weiter oder sein Workflow wurde geändert. Er bleibt, wo er ist.",
+    "toast.approval_asked": "Genehmigung angefragt. Nach dem letzten Ja geht der Vorgang von selbst weiter.",
+    "ask_approval": "Genehmigung einholen: {name}",
+    "ask_approval_hint": "Dieser Schritt braucht eine Genehmigung. Nach dem letzten Ja geht der Vorgang von selbst weiter."
 }

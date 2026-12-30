@@ -158,7 +158,7 @@ function focusPanel(event: Event): void {
 /** Steps that ask for nothing; one that wants a comment or a value is taken on the task's page. */
 const steps = computed(() =>
     (shown.value?.transitions ?? []).filter(
-        (w) => !w.comment && w.missing.length === 0,
+        (w) => !w.comment && !w.approval && w.missing.length === 0,
     ),
 );
 

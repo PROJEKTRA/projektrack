@@ -2678,5 +2678,6 @@
     "audit.action.automation_pro.question_refused": "الأتمتة: رُفض سؤال إلى عنوان ليس جهة اتصال",
     "audit.action.automation_pro.customer_approved": "الأتمتة: أجاب عميل بنعم",
     "audit.action.automation_pro.customer_refused": "الأتمتة: أجاب عميل بلا",
-    "audit.action.automation_pro.questions_failed_by_restore": "الأتمتة: لم تُرسل الأسئلة إلى العملاء بعد استعادة النسخة"
+    "audit.action.automation_pro.questions_failed_by_restore": "الأتمتة: لم تُرسل الأسئلة إلى العملاء بعد استعادة النسخة",
+    "audit.action.automation_pro.way_asked": "الأتمتة: طُلب اعتماد خطوة في سير العمل"
 }

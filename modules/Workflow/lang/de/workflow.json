@@ -125,5 +125,13 @@
     "rights.view_help": "Sehen, welche Status Vorgänge durchlaufen und in welcher Reihenfolge. Das Ändern gehört nicht dazu.",
     "rights.design": "Workflows erstellen und ändern",
     "rights.design_help": "Festlegen, welche Status es gibt und wer einen Vorgang weiterschieben darf. Eine Änderung wirkt in allen Projekten, die den Workflow verwenden. Braucht auch „Workflows ansehen“.",
-    "keys.move": "Das gewählte Feld in der Zeichnung verschieben"
+    "keys.move": "Das gewählte Feld in der Zeichnung verschieben",
+    "status.requested": "Beantragt",
+    "status.assessed": "Bewertet",
+    "status.declined": "Abgelehnt",
+    "transition.assess": "Bewerten",
+    "transition.decline": "Ablehnen",
+    "template.change": "Änderung mit Genehmigung",
+    "require.approval": "Eine Genehmigung",
+    "require.approval_off": "Eine Genehmigung (nicht eingeschaltet, niemand kann diesen Schritt machen)"
 }
