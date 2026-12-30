@@ -19,7 +19,7 @@ use Illuminate\Validation\ValidationException;
  * The queues requests are worked through in (S-1897): ready ones, and those the company adds. Each holds what its
  * filter finds among the requests the person sees, and its number counts the same.
  *
- * @phpstan-type Queue array{key: string, name: string, filter: array<string, string>, sort: string, own: bool, handed_only: bool, head_id: string|null}
+ * @phpstan-type Queue array{key: string, name: string, filter: array<string, string>, sort: string, own: bool, handed_only: bool, head_id: string|null, people: list<string>}
  */
 final readonly class Queues
 {
@@ -48,17 +48,17 @@ final readonly class Queues
         $queues = [];
         foreach (self::READY as $key => [$filter, $sort]) {
             if ($key !== 'unplaced' || $agent) {
-                $queues[] = ['key' => $key, 'name' => __("servicedesk:queue.{$key}"), 'filter' => $filter, 'sort' => $sort, 'own' => false, 'handed_only' => false, 'head_id' => null];
+                $queues[] = ['key' => $key, 'name' => __("servicedesk:queue.{$key}"), 'filter' => $filter, 'sort' => $sort, 'own' => false, 'handed_only' => false, 'head_id' => null, 'people' => []];
             }
         }
-        foreach (ServiceQueue::query()->orderBy('name')->get() as $queue) {
-            $queues[] = ['key' => $queue->id, 'name' => $queue->name, 'filter' => $queue->filter, 'sort' => $queue->sort, 'own' => true, 'handed_only' => $queue->handed_only, 'head_id' => $queue->head_id];
+        foreach (ServiceQueue::query()->with('people')->orderBy('name')->get() as $queue) {
+            $queues[] = ['key' => $queue->id, 'name' => $queue->name, 'filter' => $queue->filter, 'sort' => $queue->sort, 'own' => true, 'handed_only' => $queue->handed_only, 'head_id' => $queue->head_id, 'people' => Lists::strings($queue->people->pluck('user_id'))];
         }
 
         return $queues;
     }
 
-    /** @return list<array{key: string, name: string, filter: array<string, string>, sort: string, own: bool, handed_only: bool, head_id: string|null, count: int}> */
+    /** @return list<array{key: string, name: string, filter: array<string, string>, sort: string, own: bool, handed_only: bool, head_id: string|null, people: list<string>, count: int}> */
     public function counted(User $user): array
     {
         return array_map(fn (array $q): array => [...$q, 'count' => $this->contents->narrow($this->reader->seen($user), $q, $user)->count()], $this->all($user));
@@ -73,7 +73,7 @@ final readonly class Queues
     public function asked(array $filters, ?string $key, User $user): array
     {
         return $filters === [] ? $this->find($key ?? 'new', $user)
-            : ['key' => '', 'name' => __('servicedesk:find.found'), 'filter' => array_diff_key($filters, ['sort' => '']), 'sort' => $filters['sort'] ?? 'newest', 'own' => false, 'handed_only' => false, 'head_id' => null];
+            : ['key' => '', 'name' => __('servicedesk:find.found'), 'filter' => array_diff_key($filters, ['sort' => '']), 'sort' => $filters['sort'] ?? 'newest', 'own' => false, 'handed_only' => false, 'head_id' => null, 'people' => []];
     }
 
     /** @return Queue */
@@ -117,12 +117,13 @@ final readonly class Queues
      * @param  array<string, string>  $filter
      * @param  string|null  $head  who is told by rules when something is wrong in it
      * @param  bool  $handedOnly  holds only what was handed to it
+     * @param  list<string>  $people  among whom rules give its requests out, in this order
      *
      * @throws ValidationException
      */
-    public function save(?ServiceQueue $queue, string $name, array $filter, string $sort, User $actor, ?string $head = null, bool $handedOnly = false): ServiceQueue
+    public function save(?ServiceQueue $queue, string $name, array $filter, string $sort, User $actor, ?string $head = null, bool $handedOnly = false, array $people = []): ServiceQueue
     {
-        return DB::transaction(function () use ($queue, $name, $filter, $sort, $actor, $head, $handedOnly): ServiceQueue {
+        return DB::transaction(function () use ($queue, $name, $filter, $sort, $actor, $head, $handedOnly, $people): ServiceQueue {
             if (ServiceQueue::query()->where('name', $name)->when($queue !== null, fn (Builder $q) => $q->whereKeyNot($queue?->id))->exists()) {
                 throw ValidationException::withMessages(['name' => __('servicedesk:errors.queue_name')]);
             }
@@ -132,6 +133,11 @@ final readonly class Queues
             $new = $queue === null;
             $queue ??= new ServiceQueue;
             $queue->fill(['name' => $name, 'filter' => $filter, 'sort' => $sort, 'head_id' => $head, 'handed_only' => $handedOnly])->save();
+            // Who stays keeps the turn.
+            QueuePerson::query()->where('service_queue_id', $queue->id)->whereNotIn('user_id', $people)->delete();
+            foreach ($people as $position => $id) {
+                QueuePerson::query()->updateOrCreate(['service_queue_id' => $queue->id, 'user_id' => $id], ['position' => $position]);
+            }
             $this->audit->record($new ? 'servicedesk.queue_created' : 'servicedesk.queue_changed', $queue, ['name' => $name], $actor);
 
             return $queue;

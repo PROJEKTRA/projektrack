@@ -20,6 +20,7 @@ use Illuminate\Notifications\ChannelManager;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
+use Modules\Automation\Domain\Rule;
 use Modules\Crm\Domain\Companies;
 use Modules\Crm\Domain\Contact;
 use Modules\Projects\Domain\Contract;
@@ -243,4 +244,21 @@ function deskContract(Project $project, string $number, WorkPackage $package, ?s
 function deskDue(ServiceRequest $request, string $kind): ?string
 {
     return ServiceClock::query()->where('service_request_id', $request->id)->where('kind', $kind)->sole()->due_at?->setTimezone('Europe/Sarajevo')->format('Y-m-d H:i');
+}
+
+/**
+ * A rule of the whole company that is on.
+ *
+ * @param  list<array{do: string, settings: array<string, mixed>}>  $steps
+ * @param  array<string, string>  $on
+ */
+function deskRule(User $by, string $trigger, array $steps, array $on = []): Rule
+{
+    $name = 'Rule '.(Rule::query()->count() + 1);
+    test()->actingAs($by)->post('/automation', ['name' => $name, 'project_id' => null, 'trigger' => $trigger, 'on' => $on, 'query' => '', 'steps' => $steps])->assertSessionHasNoErrors()->assertRedirect();
+    $rule = Rule::query()->where('name', $name)->sole();
+    test()->put("/automation/{$rule->id}/switch", ['enabled' => true])->assertSessionHasNoErrors();
+    app()->forgetScopedInstances();
+
+    return $rule->refresh();
 }

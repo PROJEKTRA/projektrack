@@ -72,18 +72,6 @@ beforeEach(function () {
     $this->holds = fn (User $who, ServiceQueue $queue): array => array_column($this->actingAs($who)->get("/service-desk?queue={$queue->id}")->assertOk()->inertiaProps('requests.rows'), 'number');
 });
 
-/** @param list<array{do: string, settings: array<string, mixed>}> $steps */
-function deskRule(User $by, string $trigger, array $steps, array $on = []): Rule
-{
-    $name = 'Rule '.(Rule::query()->count() + 1);
-    test()->actingAs($by)->post('/automation', ['name' => $name, 'project_id' => null, 'trigger' => $trigger, 'on' => $on, 'query' => '', 'steps' => $steps])->assertSessionHasNoErrors()->assertRedirect();
-    $rule = Rule::query()->where('name', $name)->sole();
-    test()->put("/automation/{$rule->id}/switch", ['enabled' => true])->assertSessionHasNoErrors();
-    app()->forgetScopedInstances();
-
-    return $rule->refresh();
-}
-
 function ruleTold(User $person): int
 {
     return Notification::sent($person, RuleNotice::class)->count();

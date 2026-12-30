@@ -90,6 +90,15 @@ final class Notices
         }
     }
 
+    /** A rule found nobody of the queue for a request: its head hears of it (S-1910). */
+    public function nobodyFree(ServiceRequest $request, ServiceQueue $queue): void
+    {
+        $head = $queue->head_id === null ? null : User::query()->whereNull('deactivated_at')->find($queue->head_id);
+        if ($head !== null && $this->permissions->allows($head, RequestReader::VIEW) && $this->tasks->may($head, 'work.view', (string) $request->project_id)) {
+            $head->notify(new StaffNotice('nobody_free', $request->id, ['number' => $request->label(), 'queue' => $queue->name]));
+        }
+    }
+
     /** The project for the requests of a customer takes no more: who leads it hears of it, once. */
     public function placeClosed(ServiceRequest $request, string $projectId): void
     {

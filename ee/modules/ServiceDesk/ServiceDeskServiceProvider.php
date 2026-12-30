@@ -72,7 +72,7 @@ class ServiceDeskServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // What a data reset counts and keeps of this module (S-1743).
-        $this->app->make(DataAreas::class)->add('projects', ['service_requests', 'service_messages', 'service_message_files', 'service_events', 'service_mails', 'service_mail_stops', 'service_places', 'service_public_statuses', 'service_queues', 'service_hours', 'service_target_sets', 'service_clocks', 'request_types']);
+        $this->app->make(DataAreas::class)->add('projects', ['service_requests', 'service_messages', 'service_message_files', 'service_events', 'service_mails', 'service_mail_stops', 'service_places', 'service_public_statuses', 'service_queues', 'service_queue_people', 'service_hours', 'service_target_sets', 'service_clocks', 'request_types']);
         $this->app->make(DataAreas::class)->add('customers', ['portal_accounts']);
         $this->app->make(Automations::class)->add('servicedesk', DeskAutomation::class);
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');

@@ -2780,6 +2780,7 @@ Built in 0.32 (S-1893 to S-1896, S-1970 to S-1994, ADR-0012), smaller than the t
 | service_places | Project and work package for the requests of a customer, for all kinds or for one. |
 | service_public_statuses | What customers read for a status of a workflow, and whether the clocks stand still in it; no row for the usual. |
 | service_queues | A queue the company adds: name, filter as JSON, order and its head (`head_id`, whom rules tell). What it holds is asked for each person; with `handed_only` only what a rule handed to it. |
+| service_queue_people | Among whom a rule gives requests of a queue out: the place in the list and `turn`, the lowest is next. |
 | service_hours | When the service works: time zone, seven days with their spans in minutes of the day, region of public holidays, own days. |
 | service_target_sets | Minutes to the first reply and the solution by priority, for all, a customer or a contract (`scope`); `nobody_minutes` after which rules hear that nobody has a request. Unique `(tenant_id, scope)`. |
 | service_clocks | Three for each request with targets, `reply`, `solve` and `nobody` (how long nobody has it, only for rules): target, minutes used before it was started last, since when it runs, when it warns and is due, when it was missed and when it ended. Counted, never ticked (ADR-0007, 13). |

@@ -123,6 +123,10 @@ const step = (e: RequestDetails['history'][number]): string => {
                 ? t('servicedesk:auto.to_queue', { name: e.data.queue })
                 : String(e.data.who ?? ''),
         rule: String(e.data.rule ?? ''),
+        way:
+            typeof e.data.way === 'string'
+                ? t(`servicedesk:auto.way.${e.data.way}`)
+                : '',
         task: String(e.data.task ?? ''),
         to: typeof to === 'string' ? t(`servicedesk:portal.status.${to}`) : '',
         channel:

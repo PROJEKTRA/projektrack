@@ -64,9 +64,10 @@ interface Tasks
     /**
      * Gives the task to the person, unless somebody holds it already.
      *
+     * @param  User|null  $by  who gives it, when it is not the person
      * @return string|null who holds it instead; null when it is with the person now
      */
-    public function take(string $id, User $user): ?string;
+    public function take(string $id, User $user, ?User $by = null): ?string;
 
     /**
      * Gives the task to somebody of its project, or to nobody.

@@ -79794,6 +79794,13 @@
                                                         "type": "boolean",
                                                         "description": "Holds only what a rule handed to it."
                                                     },
+                                                    "people": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        },
+                                                        "description": "Among whom a rule gives its requests out, in this order."
+                                                    },
                                                     "own": {
                                                         "type": "boolean",
                                                         "description": "Added by the company."
@@ -79968,6 +79975,13 @@
                                     "handed_only": {
                                         "type": "boolean",
                                         "description": "Holds only what a rule handed to it."
+                                    },
+                                    "people": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "description": "Among whom a rule gives its requests out, in this order."
                                     }
                                 }
                             }
@@ -80123,6 +80137,13 @@
                                     "handed_only": {
                                         "type": "boolean",
                                         "description": "Holds only what a rule handed to it."
+                                    },
+                                    "people": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "description": "Among whom a rule gives its requests out, in this order."
                                     }
                                 }
                             }

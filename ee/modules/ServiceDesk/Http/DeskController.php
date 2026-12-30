@@ -15,6 +15,7 @@ use App\I18n\Strings;
 use App\Models\StoredFile;
 use App\Models\User;
 use App\SavedViews\SavedViews;
+use App\Support\Lists;
 use App\Support\TextTable;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
@@ -358,16 +359,17 @@ class DeskController extends Controller
     {
         $queue = $id === null ? null : ServiceQueue::query()->findOrFail($id);
         $rules = $filter->rules();
-        // Who heads it already stays, also after leaving.
-        $staff = fn (string $attribute, mixed $head, Closure $fail) => (is_string($head) && ($head === $queue?->head_id || User::query()->whereKey($head)->whereNotIn('user_type', [UserType::Portal, UserType::Service])->whereNull('deactivated_at')->exists())) || $fail(__('servicedesk:errors.filter'));
+        // Who is there already stays, also after leaving.
+        $known = $queue === null ? [] : [$queue->head_id, ...$queue->people->pluck('user_id')->all()];
+        $staff = fn (string $attribute, mixed $id, Closure $fail) => (is_string($id) && (in_array($id, $known, true) || User::query()->whereKey($id)->whereNotIn('user_type', [UserType::Portal, UserType::Service])->whereNull('deactivated_at')->exists())) || $fail(__('servicedesk:errors.filter'));
         $request->validate([
             'name' => ['required', 'string', 'max:80'], 'sort' => ['required', Rule::in(RequestFilter::SORTS)], 'filter' => ['present', 'array'],
-            'head_id' => ['nullable', $staff], 'handed_only' => ['sometimes', 'boolean'],
+            'head_id' => ['nullable', $staff], 'handed_only' => ['sometimes', 'boolean'], 'people' => ['sometimes', 'list', 'max:100'], 'people.*' => ['distinct', $staff],
             ...array_combine(array_map(fn (string $part): string => "filter.{$part}", array_keys($rules)), array_map(fn (array $rule): array => ['nullable', ...$rule], $rules)),
         ]);
         $given = array_filter(array_intersect_key($request->array('filter'), $rules), fn (mixed $value): bool => is_string($value) && $value !== '');
 
-        return $queues->save($queue, $request->string('name')->trim()->toString(), $given, $request->string('sort')->toString(), $user, $request->filled('head_id') ? $request->string('head_id')->toString() : null, $request->boolean('handed_only'));
+        return $queues->save($queue, $request->string('name')->trim()->toString(), $given, $request->string('sort')->toString(), $user, $request->filled('head_id') ? $request->string('head_id')->toString() : null, $request->boolean('handed_only'), Lists::strings($request->array('people')));
     }
 
     public static function answered(Request $request, string $item, RequestReader $reader, Requests $requests, User $user): ServiceMessage

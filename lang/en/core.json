@@ -2204,6 +2204,7 @@
     "audit.action.servicedesk.said_solved": "Service desk: customer says a request is solved",
     "audit.action.servicedesk.said_again": "Service desk: customer opened a request again",
     "audit.action.servicedesk.request_handed": "Service desk: request handed on by a rule",
+    "audit.action.servicedesk.request_given": "Service desk: request given out by a rule",
     "audit.action.signoff.commented": "Customer sign-off: sent back with a comment",
     "audit.action.licensing.plan.retired": "License plan: no longer offered",
     "audit.action.licensing.plan.offered": "License plan: offered",

@@ -7,15 +7,11 @@
 
 namespace Modules\ServiceDesk\Domain;
 
-use App\Automation\Happened;
 use App\Automation\Woken;
-use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
-use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
-use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Work\Contracts\Tasks;
 
 /**
@@ -32,13 +28,7 @@ use Modules\Work\Contracts\Tasks;
  */
 final readonly class Clocks
 {
-    public const string WARNING = 'servicedesk.target_warning';
-
-    public const string MISSED = 'servicedesk.target_missed';
-
-    public const string NOBODY = 'servicedesk.nobody';
-
-    public function __construct(private Targets $targets, private Hours $hours, private Tasks $tasks, private Desk $desk, private Notices $notices, private History $history, private QueueContents $queues, private CompanyDirectory $companies, private TenantContext $tenant) {}
+    public function __construct(private Targets $targets, private Hours $hours, private Tasks $tasks, private Desk $desk, private Notices $notices, private History $history, private RequestEvents $events) {}
 
     /** From its arrival, by what is agreed now; without an agreement there is no clock. */
     public function start(ServiceRequest $request): void
@@ -404,22 +394,10 @@ final readonly class Clocks
         $at = $what === 'missed' ? $clock->missed_at : $clock->warned_at;
         $nobody = $clock->kind === ServiceClock::NOBODY;
         $this->history->add($request, $nobody ? 'nobody' : "target_{$what}", null, [...($nobody ? [] : ['target' => $clock->kind]), 'of' => $clock->target_minutes], $at);
-        $this->raise($nobody ? self::NOBODY : ($what === 'missed' ? self::MISSED : self::WARNING), $request, $clock->kind, $at);
+        $this->events->raise($nobody ? RequestEvents::NOBODY : ($what === 'missed' ? RequestEvents::MISSED : RequestEvents::WARNING), $request, $at ?? now(), $clock->kind);
         if ($people && ! $nobody) {
             // Not before it is stored: a second try of the transaction would tell it twice.
             DB::afterCommit(fn () => $this->notices->target($request, "target_{$clock->kind}_{$what}"));
-        }
-    }
-
-    /** Rules hear of it with the time it happened. Their items are tasks: a request that waits for a project starts none. */
-    private function raise(string $trigger, ServiceRequest $request, string $kind, ?CarbonInterface $at): void
-    {
-        $task = $request->unplaced() ? null : $this->task($request);
-        if ($task !== null) {
-            event(new Happened($trigger, $task['id'], $task['project_id'], null, ['target' => $kind, 'priority' => $task['priority'], 'queue' => $this->queues->of($request)], [
-                'request.number' => $request->label(), 'request.customer' => $this->companies->names([$request->company_id])[$request->company_id] ?? '',
-                ...($kind === ServiceClock::NOBODY ? [] : ['request.target' => (string) __("servicedesk:clock.{$kind}", [], $this->tenant->current()->default_locale)]),
-            ], ['customer' => [$request->company_id]], at: $at?->toImmutable()->utc()->toIso8601String()));
         }
     }
 

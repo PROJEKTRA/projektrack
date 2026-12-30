@@ -2204,6 +2204,7 @@
     "audit.action.servicedesk.said_solved": "میز خدمت: مشتری می‌گوید درخواست حل شده است",
     "audit.action.servicedesk.said_again": "میز خدمت: مشتری درخواستی را دوباره باز کرد",
     "audit.action.servicedesk.request_handed": "میز خدمت: درخواست با یک قاعده سپرده شد",
+    "audit.action.servicedesk.request_given": "میز خدمت: درخواست با یک قاعده داده شد",
     "audit.action.signoff.commented": "تأیید مشتری: بازگرداندن همراه با نظر",
     "audit.action.licensing.plan.retired": "طرح مجوز: خروج از عرضه",
     "audit.action.licensing.plan.offered": "طرح مجوز: عرضه",

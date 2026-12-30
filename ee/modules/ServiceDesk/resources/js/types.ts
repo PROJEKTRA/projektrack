@@ -93,6 +93,8 @@ export type Queue = {
     handed_only: boolean;
     /** Whom rules tell when something is wrong in it. */
     head_id: string | null;
+    /** Among whom rules give its requests out, in this order (S-1910). */
+    people: string[];
     count: number;
 };
 

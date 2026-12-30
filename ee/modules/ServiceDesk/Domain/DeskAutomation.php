@@ -37,9 +37,11 @@ final class DeskAutomation extends AutomationSource
     public function __construct(
         private readonly Clocks $clocks,
         private readonly Handing $handing,
+        private readonly GivingOut $giving,
         private readonly QueueContents $queues,
         private readonly RequestReader $reader,
         private readonly RequestFilter $filter,
+        private readonly Desk $desk,
         private readonly Tasks $tasks,
         private readonly CompanyDirectory $companies,
         private readonly Permissions $permissions,
@@ -55,10 +57,13 @@ final class DeskAutomation extends AutomationSource
             self::setting('queue', array_map(fn (array $q): array => ['value' => $q['id'], 'text' => $q['name']], self::ownQueues())),
         ];
 
+        $kinds = array_values(RequestType::query()->orderBy('sort_order')->orderBy('id')->get()->map(fn (RequestType $t): array => ['value' => $t->id, 'text' => $this->desk->text($t->name)])->all());
+
         return [
-            self::trigger(Clocks::WARNING, [$target, ...$which], ['request.target']),
-            self::trigger(Clocks::MISSED, [$target, ...$which], ['request.target']),
-            self::trigger(Clocks::NOBODY, $which),
+            self::trigger(RequestEvents::ARRIVED, [self::setting('kind', $kinds), ...$which]),
+            self::trigger(RequestEvents::WARNING, [$target, ...$which], ['request.target']),
+            self::trigger(RequestEvents::MISSED, [$target, ...$which], ['request.target']),
+            self::trigger(RequestEvents::NOBODY, $which),
         ];
     }
 
@@ -79,7 +84,12 @@ final class DeskAutomation extends AutomationSource
             ...array_map(fn (array $p): array => ['value' => $p['id'], 'text' => $p['name']], $this->filter->people($user)),
         ];
 
-        return [['key' => 'servicedesk.hand', 'label' => 'servicedesk:auto.do.hand', 'items' => 'work', 'settings' => [
+        $ways = array_map(fn (string $w): array => ['value' => $w, 'text' => (string) __("servicedesk:auto.way.{$w}")], GivingOut::WAYS);
+
+        return [['key' => 'servicedesk.give', 'label' => 'servicedesk:auto.do.give', 'items' => 'work', 'settings' => [
+            [...self::setting('queue', array_map(fn (array $q): array => ['value' => $q['id'], 'text' => $q['name']], self::ownQueues())), 'required' => true],
+            [...self::setting('first', $ways), 'required' => true], self::setting('second', $ways), self::setting('third', $ways),
+        ]], ['key' => 'servicedesk.hand', 'label' => 'servicedesk:auto.do.hand', 'items' => 'work', 'settings' => [
             [...self::setting('to', $to), 'required' => true],
             ['key' => 'after', 'label' => 'servicedesk:auto.set.after', 'kind' => 'number', 'required' => false, 'range' => ['min' => '1', 'max' => '9999', 'digits' => 0, 'error' => 'servicedesk:errors.auto_after']],
         ]]];
@@ -107,7 +117,27 @@ final class DeskAutomation extends AutomationSource
 
     public function act(string $action, array $settings, Happened $happened, User $as, bool $trial): Done
     {
-        return $action === 'servicedesk.hand' ? $this->hand($settings, $happened, $as, $trial) : parent::act($action, $settings, $happened, $as, $trial);
+        return match ($action) {
+            'servicedesk.give' => $this->give($settings, $happened, $as, $trial),
+            'servicedesk.hand' => $this->hand($settings, $happened, $as, $trial),
+            default => parent::act($action, $settings, $happened, $as, $trial),
+        };
+    }
+
+    /** @param array<string, mixed> $settings */
+    private function give(array $settings, Happened $happened, User $as, bool $trial): Done
+    {
+        $request = $this->request($happened, $as);
+        $text = fn (string $key): string => is_string($settings[$key] ?? null) ? $settings[$key] : '';
+        $queue = ServiceQueue::query()->find($text('queue')) ?? throw ValidationException::withMessages(['queue' => __('servicedesk:errors.auto_to')]);
+        $ways = array_values(array_intersect(array_unique([$text('first'), $text('second'), $text('third')]), GivingOut::WAYS));
+        $given = $this->giving->give($request, $queue, $ways, (string) $this->causation->rule(), $as, $trial);
+
+        return new Done((string) match (true) {
+            $given['held'] => __('servicedesk:auto.did.held'),
+            $given['person'] === null => __('servicedesk:auto.did.nobody_free', ['name' => $queue->name]),
+            default => __('servicedesk:auto.did.given', ['name' => $given['person']->name, 'way' => __("servicedesk:auto.way.{$given['way']}")]),
+        });
     }
 
     /** @param array<string, mixed> $settings  "used" beside those of the rule: so many minutes the clock has used when the wait is over */

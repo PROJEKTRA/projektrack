@@ -11,6 +11,7 @@ use App\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A queue of the company beside the ready ones (S-1897). Everybody reads its name; what it holds is asked for each person.
@@ -27,6 +28,12 @@ use Illuminate\Database\Eloquent\Model;
 class ServiceQueue extends Model
 {
     use BelongsToTenant, HasUlids;
+
+    /** @return HasMany<QueuePerson, $this> among whom a rule gives its requests out (S-1910) */
+    public function people(): HasMany
+    {
+        return $this->hasMany(QueuePerson::class)->orderBy('position');
+    }
 
     protected function casts(): array
     {

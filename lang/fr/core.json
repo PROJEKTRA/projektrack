@@ -2204,6 +2204,7 @@
     "audit.action.servicedesk.said_solved": "Centre de services : le client dit qu'une demande est résolue",
     "audit.action.servicedesk.said_again": "Centre de services : le client a rouvert une demande",
     "audit.action.servicedesk.request_handed": "Centre de services : demande transmise par une règle",
+    "audit.action.servicedesk.request_given": "Centre de services : demande attribuée par une règle",
     "audit.action.signoff.commented": "Validation client : renvoi avec commentaire",
     "audit.action.licensing.plan.retired": "Formule de licence : retrait de l’offre",
     "audit.action.licensing.plan.offered": "Formule de licence : mise en vente",

@@ -20,7 +20,7 @@ use Modules\Work\Contracts\Tasks;
  */
 final readonly class Placing
 {
-    public function __construct(private ProjectDirectory $projects, private Tasks $tasks, private Robot $robot, private History $history, private Desk $desk, private Notices $notices, private AuditLog $audit, private Clocks $clocks, private Steps $steps) {}
+    public function __construct(private ProjectDirectory $projects, private Tasks $tasks, private Robot $robot, private History $history, private Desk $desk, private Notices $notices, private AuditLog $audit, private Clocks $clocks, private Steps $steps, private RequestEvents $events) {}
 
     /**
      * Projects of the customer in which the person may make tasks, with their packages.
@@ -122,8 +122,8 @@ final readonly class Placing
             // On its arrival the time starts here; a person places what runs already.
             $actor === null ? $this->clocks->start($locked) : $this->clocks->changed($locked, $again);
         }, 3);
-        // What is solved stays so, and so is its task.
-        $request->refresh()->public_status === 'solved' && $this->steps->take($request, true);
+        // What is solved stays so, and so is its task. For all others rules hear that there is work.
+        $request->refresh()->public_status === 'solved' ? $this->steps->take($request, true) : $this->events->raise(RequestEvents::ARRIVED, $request, now());
         $request->refresh();
     }
 }
