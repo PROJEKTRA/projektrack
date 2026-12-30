@@ -5,7 +5,7 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { business, lowControls, sideways, signIn } from './support';
+import { business, lowControls, PASSWORD, sideways, signIn } from './support';
 
 // Release 0.35: the way of a product owner from the product over goal, initiative, roadmap and release to the notes,
 // an idea, and the roadmap a customer sees by a link; upright, sideways and from right to left.
@@ -73,6 +73,69 @@ async function save(
 
 const day = (more: number): string =>
     new Date(Date.now() + more * 86_400_000).toISOString().slice(0, 10);
+
+/** The product takes ideas of customers: one is marked, a contact supports it and sends another one (S-2071). */
+async function customer(
+    page: Page,
+    product: string,
+    as: string,
+): Promise<void> {
+    await page.getByTestId('mark-outside').click();
+    await save(page, { title: 'Tamni izgled' }, `mark-${as}`);
+    await page.goto(`${product}/ideas`);
+    await page.getByTestId('portal-ideas').click();
+    await page.getByTestId('portal-open').click();
+    await save(page, {}, `portal-open-${as}`);
+    await fits(page, `ideas-open-${as}`);
+
+    const own = await page
+        .context()
+        .browser()!
+        .newContext({
+            viewport: { width: 768, height: 1024 },
+            hasTouch: true,
+        });
+    const portal = await own.newPage();
+    await portal.goto('/login');
+    await portal
+        .locator('[name="email"]')
+        .fill('e2e-contact@customer.example.test');
+    await portal.locator('[name="password"]').fill(PASSWORD);
+    await portal.locator('[name="password"]').press('Enter');
+    await portal.waitForURL('**/portal');
+    await portal.goto('/portal/settings');
+    await portal.locator('[name="locale"]').selectOption(as);
+    await portal.locator('form button[type="submit"]').first().click();
+    await expect(portal.locator('html')).toHaveAttribute('lang', as);
+    await portal.locator('nav a[href="/portal/ideas"]').click();
+    await expect(portal.getByTestId('ideas')).toContainText('Tamni izgled');
+    await expect(portal.locator('body')).not.toContainText('Tamni prikaz');
+    await portal.getByTestId('vote').first().click();
+    await expect(portal.getByTestId('unvote')).toBeVisible();
+    await fits(portal, `portal-ideas-${as}`);
+    await portal.getByTestId('write-idea').click();
+    const products = portal.locator('[name="product_id"]');
+
+    if ((await products.count()) > 0) {
+        await products.selectOption({ label: `Aplikacija ${as}` });
+    }
+
+    await portal.locator('[name="title"]').fill(`Izvoz narudžbi ${as}`);
+    await portal.locator('[name="description"]').fill('Prepisujemo ih.');
+    await fits(portal, `portal-write-${as}`);
+    await portal.getByTestId('send-idea').click();
+    await portal.waitForURL(/\/portal\/ideas\/[0-9a-z]{26}$/i);
+    await expect(portal.locator('h1')).toContainText('Izvoz narudžbi');
+    await fits(portal, `portal-idea-${as}`);
+    await own.close();
+
+    await page.goto(`${product}/ideas`);
+    await expect(page.getByTestId('from')).toContainText('E2E Customer GmbH');
+    // Closed again, so that the other walk finds only its own product.
+    await page.getByTestId('portal-ideas').click();
+    await page.getByTestId('portal-open').click();
+    await save(page, {});
+}
 
 async function walk(page: Page, as: string, newTask: string): Promise<void> {
     const name = `Aplikacija ${as}`;
@@ -227,6 +290,7 @@ async function walk(page: Page, as: string, newTask: string): Promise<void> {
     );
     await expect(page.getByTestId('answer')).toContainText('Dolazi u proljeće');
     await fits(page, `idea-${as}`);
+    await customer(page, product, as);
 
     // The roadmap for a customer: nothing at first, then what is marked, and gone when it is withdrawn.
     await page.goto(own);
@@ -256,21 +320,21 @@ async function walk(page: Page, as: string, newTask: string): Promise<void> {
 }
 
 test.beforeEach(() => {
-    business(true, ['product']);
+    business(true, ['product', 'servicedesk']);
     mkdirSync(SHOTS, { recursive: true });
 });
-test.afterEach(() => business(false, ['product']));
+test.afterEach(() => business(false, ['product', 'servicedesk']));
 
 test('a product from its goal to the roadmap of a customer', async ({
     page,
 }) => {
-    test.setTimeout(300_000);
+    test.setTimeout(480_000);
     await signIn(page, 'p35');
     await walk(page, 'bs', 'Novi zadatak');
 });
 
 test('the same way from right to left', async ({ page }) => {
-    test.setTimeout(300_000);
+    test.setTimeout(480_000);
     await signIn(page, 'p35ar');
     await walk(page, 'ar', 'مهمة جديدة');
 });

@@ -26,7 +26,7 @@ final class Notices
     /** @var array<string, list<array{0: User, 1: StaffNotice}>>|null by person, what waits to be told together */
     private ?array $held = null;
 
-    public function __construct(private readonly TenantContext $tenant, private readonly Permissions $permissions, private readonly ProjectDirectory $projects, private readonly Tasks $tasks, private readonly CompanyDirectory $companies, private readonly PortalAccounts $accounts) {}
+    public function __construct(private readonly TenantContext $tenant, private readonly Permissions $permissions, private readonly ProjectDirectory $projects, private readonly Tasks $tasks, private readonly CompanyDirectory $companies, private readonly PortalAccounts $accounts, private readonly Covers $covers, private readonly QueueContents $queues, private readonly DeskOpen $open) {}
 
     public function received(ServiceRequest $request): void
     {
@@ -62,7 +62,7 @@ final class Notices
 
     /**
      * The time for a reply or a solution runs out or has run out: whoever has the request hears of it, and while
-     * nobody has it those who lead the project. No customer does (S-1900).
+     * nobody has it those who lead the project, or the one it should go to. No customer does (S-1900).
      */
     public function target(ServiceRequest $request, string $kind): void
     {
@@ -74,25 +74,58 @@ final class Notices
     }
 
     /** Whoever would hear of many targets at once gets one summary: the server or the module was off for a while. */
-    public function together(callable $do): void
+    public function together(callable $do, bool $always = false): void
     {
         $this->held = [];
         try {
             $do();
         } finally {
-            $this->release();
+            $this->release($always ? 0 : self::FLOOD);
         }
     }
 
-    private function release(): void
+    private function release(int $most): void
     {
         $held = $this->held ?? [];
         $this->held = null;
         foreach ($held as $of) {
-            foreach (count($of) > self::FLOOD ? [[$of[0][0], new StaffNotice('target_many', null, ['count' => count($of)])]] : $of as [$person, $notice]) {
+            foreach (count($of) > $most ? [[$of[0][0], new StaffNotice('target_many', null, ['count' => count($of)])]] : $of as [$person, $notice]) {
                 $person->notify($notice);
             }
         }
+    }
+
+    /**
+     * A rule found nobody of the queue for a request: its head hears of it (S-1910).
+     *
+     * @param  list<string>  $missing  skills nobody there has (S-2002)
+     */
+    public function nobodyFree(ServiceRequest $request, ServiceQueue $queue, array $missing): void
+    {
+        foreach ($this->heads($request, [$queue->id]) as $head) {
+            $head->notify(new StaffNotice($missing === [] ? 'nobody_free' : 'nobody_free_skill', $request->id, ['number' => $request->label(), 'queue' => $queue->name, ...($missing === [] ? [] : ['skills' => implode(', ', $missing)])]));
+        }
+    }
+
+    /** Somebody is away and the deputy may not open the request: the heads of its queues hear of it, else who leads the project (S-1914). */
+    public function uncovered(ServiceRequest $request, string $userId): void
+    {
+        $heads = $this->heads($request, $this->queues->of($request));
+        foreach ($heads === [] ? $this->leaders((string) $request->project_id)->filter(fn (User $u): bool => $this->permissions->allows($u, RequestReader::VIEW)) : $heads as $person) {
+            $person->notify(new StaffNotice('uncovered', $request->id, ['number' => $request->label(), 'name' => People::names([$userId])[$userId] ?? '']));
+        }
+    }
+
+    /**
+     * @param  list<string>  $queueIds
+     * @return list<User> who head these queues, or their deputies, and may open the request
+     */
+    public function heads(ServiceRequest $request, array $queueIds): array
+    {
+        $may = fn (User $u): bool => $this->permissions->allows($u, RequestReader::VIEW) && $this->tasks->may($u, 'work.view', (string) $request->project_id);
+
+        return array_values(User::query()->whereIn('id', ServiceQueue::query()->whereIn('id', $queueIds)->whereNotNull('head_id')->select('head_id'))->whereNull('deactivated_at')->get()
+            ->map(fn (User $head): User => $this->covers->acting($head, $may))->filter($may)->unique('id')->all());
     }
 
     /** Two machines write to each other. */
@@ -114,7 +147,12 @@ final class Notices
     /** @return iterable<User> who leads the project of a request that nobody has, and may open it */
     private function leads(ServiceRequest $request): iterable
     {
-        $task = $request->unplaced() ? null : $this->tasks->facts([(string) $request->issue_id])[(string) $request->issue_id] ?? null;
+        if ($request->unplaced()) {
+            $project = ServicePlace::of($request)?->project_id;
+
+            return $project === null ? [] : $this->leaders($project)->filter(fn (User $person): bool => $this->permissions->allows($person, RequestReader::AGENT));
+        }
+        $task = $this->tasks->facts([(string) $request->issue_id])[(string) $request->issue_id] ?? null;
 
         return $task === null || $task['assignee_id'] !== null ? [] : $this->leaders($task['project_id'])->filter(fn (User $person): bool => $this->permissions->allows($person, RequestReader::VIEW));
     }
@@ -133,18 +171,22 @@ final class Notices
         $task = $request->issue_id === null ? null : $this->tasks->facts([$request->issue_id])[$request->issue_id] ?? null;
         $person = ($task['assignee_id'] ?? null) === null ? null : User::query()->whereNull('deactivated_at')->find($task['assignee_id']);
 
-        return $person !== null && $this->permissions->allows($person, 'servicedesk.view_queues') ? $person : null;
+        $may = fn (User $u): bool => $this->permissions->allows($u, RequestReader::VIEW);
+
+        // Who is away hears through the deputy (S-1914).
+        return $person !== null && $may($person) ? $this->covers->acting($person, fn (User $u): bool => $may($u) && $this->tasks->may($u, 'work.view', $task['project_id'] ?? '')) : null;
     }
 
     private function news(ServiceRequest $request, string $kind): void
     {
-        $this->accounts->reader($request)?->notify(new PortalNotice($kind, $request));
+        $this->open->writes() && $this->accounts->reader($request)?->notify(new PortalNotice($kind, $request));
     }
 
     private function mail(ServiceRequest $request, string $kind, ?ServiceMessage $message): void
     {
         [$address, $locale] = $this->accounts->recipient($request);
-        if ($address === null || MailStops::stopped($address, $request->id, $kind) || ($kind !== 'answer' && $request->mails_paused_until?->isFuture() === true)) {
+        // Without a license nobody could answer what comes back.
+        if ($address === null || ! $this->open->writes() || MailStops::stopped($address, $request->id, $kind) || ($kind !== 'answer' && $request->mails_paused_until?->isFuture() === true)) {
             return;
         }
         $mail = new ServiceMail(['service_request_id' => $request->id, 'service_message_id' => $message?->id, 'kind' => $kind, 'recipient' => mb_strtolower($address), 'locale' => $locale ?? $this->tenant->current()->default_locale, 'status' => 'queued']);

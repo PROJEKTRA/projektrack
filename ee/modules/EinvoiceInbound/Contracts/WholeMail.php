@@ -51,7 +51,7 @@ final class WholeMail
     /** person, machine, reply (a machine answers), list or returned. */
     public private(set) string $kind = 'person';
 
-    /** What the mail server that took it in says about the check of the sender, in its own words. */
+    /** What the mail server that took it in says about the check of the sender, only when it is bad: whoever sends a mail can write a good one. */
     public private(set) string $check = '';
 
     public private(set) bool $checkFailed = false;
@@ -144,7 +144,7 @@ final class WholeMail
         $auto = strtolower($this->header('auto-submitted'));
         $precedence = strtolower($this->header('precedence'));
         $report = str_starts_with($type, 'multipart/report');
-        $system = preg_match('/^(?:mailer-daemon|postmaster)@/', (string) $this->from) === 1;
+        $system = str_starts_with((string) $this->from, 'mailer-daemon@');
         if (($report && str_contains($type, 'delivery-status')) || $system || $this->header('return-path') === '<>' && $report) {
             return 'returned';
         }
@@ -161,8 +161,9 @@ final class WholeMail
     }
 
     /**
-     * The mail server writes its verdict above everything the sender wrote. A bad one counts, a good one changes
-     * nothing: whoever sends a mail can write one of those too.
+     * The mail server writes its verdict above everything the sender wrote. So a good word counts only in the first
+     * line, and only against a bad one of the same check; a bad one counts in every line of that server. The older
+     * header Received-SPF stands for itself: where only that one is written, the first line can be of the sender.
      *
      * @param  array<string, list<string>>  $headers
      * @return array{0: string, 1: bool}
@@ -170,22 +171,24 @@ final class WholeMail
     private static function check(array $headers): array
     {
         $all = $headers['authentication-results'] ?? [];
-        $by = fn (string $line): string => strtolower(trim(explode(';', $line)[0]));
-        $said = strtolower(implode(' ', array_filter($all, fn (string $line): bool => $by($line) === $by($all[0]))));
-        $said = (string) preg_replace('/\([^()]*\)/', ' ', $said);
-        $of = fn (string $method): array => preg_match_all("/(?:^|[;\\s]){$method}\\s*=\\s*([a-z]{1,20})/", $said, $m) > 0 ? $m[1] : [];
-        [$dmarc, $spf, $dkim] = [$of('dmarc'), $of('spf'), $of('dkim')];
-        if ($spf === [] && preg_match('/^\s*([a-z]{1,20})/i', $headers['received-spf'][0] ?? '', $m) === 1) {
-            $spf = [strtolower($m[1])];
-        }
-        $bad = fn (array $found): bool => in_array('fail', $found, true) || in_array('hardfail', $found, true);
-        $failed = $bad($dmarc) || (! in_array('pass', $dmarc, true) && (($bad($spf) && ! in_array('pass', $dkim, true)) || ($bad($dkim) && ! in_array('pass', [...$dkim, ...$spf], true))));
-        $words = [];
-        foreach (['dmarc' => $dmarc, 'spf' => $spf, 'dkim' => $dkim] as $method => $found) {
-            $found === [] || $words[] = "{$method}={$found[0]}";
+        $by = fn (string $line): string => strtolower(trim(explode(';', $line, 2)[0]));
+        $server = $by($all[0] ?? '');
+        $of = function (string $method, string $line): array {
+            $line = (string) preg_replace('/\([^()]*\)/', ' ', strtolower($line));
+
+            return preg_match_all("/(?:^|[;\\s]){$method}\\s*=\\s*([a-z]{1,20})/", $line, $m) > 0 ? $m[1] : [];
+        };
+        $said = implode(' ', array_filter($all, fn (string $line): bool => $by($line) === $server));
+        $bad = fn (string $method): bool => array_intersect(['fail', 'hardfail'], $of($method, $said)) !== [];
+        $good = fn (string $method): bool => in_array('pass', $of($method, $all[0] ?? ''), true);
+        $words = array_filter(['dmarc', 'spf', 'dkim'], $bad);
+        $failed = $bad('dmarc') || (! $good('dmarc') && (($bad('spf') && ! $good('dkim')) || ($bad('dkim') && ! $good('dkim') && ! $good('spf'))));
+        if (preg_match('/^\s*(?:hard)?fail\b/i', $headers['received-spf'][0] ?? '') === 1) {
+            $failed = true;
+            $words = array_unique([...$words, 'spf']);
         }
 
-        return [implode(', ', $words), $failed];
+        return [$failed ? implode(', ', array_map(fn (string $method): string => "{$method}=fail", $words)) : '', $failed];
     }
 
     /** @return array{0: 'plain'|'html'|'', 1: string} the words of a part; its files are kept on the way */

@@ -49,7 +49,7 @@ The glossary fixes product terms in English (string source language), Bosnian (d
 | Document language | Jezik dokumenata | Dokumentsprache | Language in which documents for a customer are generated, independent of the user's UI language. | `crm` |
 | Project | Projekat | Projekt | A piece of work for a customer with lead, period, billing model, budget and health indicator. | `projects` |
 | Project lead | Voditelj projekta | Projektleiter | Person responsible for planning, approvals and reporting of a project. | `projects` |
-| Health indicator | Pokazatelj stanja projekta | Projektampel | Traffic light showing project status from configurable rules. | `projects` |
+| Health indicator | Pokazatelj stanja projekta | Projektampel | Light of a project: green, amber or red. The worst of the rules of the company or of the project counts (S-1921): hours or money used, margin, late milestones or work packages, cost at completion. | `projects` |
 | Contract | Ugovor | Vertrag | Agreement under a project defining type, budget, term, rates and quotas. Several per project. | `contracts` |
 | Statement of work (SOW) | Opis obima radova (SOW) | Leistungsbeschreibung (SOW) | The contract document that defines scope, budget and rates of work. Modeled as a contract. | `contracts` |
 | Framework agreement | Okvirni ugovor | Rahmenvertrag | Contract type with call-offs drawn against agreed conditions. | `contracts` |
@@ -169,6 +169,9 @@ The glossary fixes product terms in English (string source language), Bosnian (d
 | Dry run | Probno izvršavanje | Probelauf (Testmodus) | Running a rule so it only logs what it would do. | `automation` |
 | Customer portal | Portal za klijente | Kundenportal | White-labeled portal where portal users raise and follow requests and view documents. | `portal` |
 | Request type | Vrsta zahtjeva | Anfragetyp | Portal form type with its own fields and workflow. | `servicedesk` |
+| Idea | Ideja | Idee | A wish for a product, before it is work. It is written by the team or by a customer in the portal, collects votes and gets an answer. Not a request: that asks for help with something that is there. | `product` |
+| Title for outside | Naslov za van | Titel für außen | What all customers in the portal read instead of the title of an idea that is marked for them. | `product` |
+| Time of the team | Vrijeme tima | Zeit des Teams | The hours the people of a product have for a release until its planned day, beside the work that is open. A sum of the whole team, never of one person. | `product` |
 | Queue | Red čekanja | Warteschlange | Filtered list of tickets that a team works through. | `servicedesk` |
 | SLA | Ugovor o nivou usluge (SLA) | Service-Level-Vereinbarung (SLA) | Agreed response and resolution times per priority and contract, measured in business hours. | `sla` |
 | Business-hour calendar | Kalendar radnih sati | Geschäftszeitenkalender | Working hours and holidays used to measure SLA time. | `sla` |
@@ -183,10 +186,22 @@ The glossary fixes product terms in English (string source language), Bosnian (d
 | Critical path | Kritični put | Kritischer Pfad | Chain of dependent items that determines the earliest project end. | `gantt` |
 | Slack | Vremenska rezerva | Puffer | Time an item can move without delaying the project end. | `gantt` |
 | Auto-scheduling | Automatsko planiranje | Automatische Terminplanung | Scheduling of items from dependencies, calendars and absences. | `gantt` |
+| Planned hours | Planirani sati | Geplante Stunden | Hours a person is to work on a work package between two days; a plan, not booked time and not the planned hours of the work package itself. | `planning` |
+| Tentative hours | Okvirni sati | Vorläufige Stunden | Planned hours that are not certain yet; the person is told when they are confirmed. | `planning` |
+| Capacity | Kapacitet | Kapazität | Hours people have in a week or month (hours to work without public holidays, company days and approved absences) against the hours planned for them. | `planning` |
+| Open work | Otvoren posao | Offene Arbeit | Planned hours nobody has any more, because the person left. | `planning` |
 | Load histogram | Histogram opterećenja | Auslastungshistogramm | Chart of planned load vs. capacity per person and period. | `planning` |
 | Plan vs. actual | Plan i ostvarenje | Soll-Ist-Vergleich | Comparison of planned and booked hours, cost and revenue. | `controlling` |
 | Earned value | Ostvarena vrijednost | Fertigstellungswert | Budgeted value of the work actually completed. | `controlling` |
+| Revenue | Prihodi | Umsatz | Net sum of the documents issued in a period, credit notes and cancellations with their sign in the month they were issued. Not the money received: that is a payment. | `controlling` |
+| Approved, not invoiced | Odobreno, nije fakturisano | Genehmigt, nicht abgerechnet | Approved time by the hour on no issued invoice, at the rate fixed with the approval. Time on an agreed price has hours here and no value. | `controlling` |
+| Expected revenue | Očekivani prihodi | Erwarteter Umsatz | What will probably be invoiced in the next months: approved hours on no invoice, recurring invoices, planned hours left and the rest of agreed prices. Quotes are never in it. | `controlling` |
 | Estimate at completion (EAC) | Procjena troškova po završetku (EAC) | Prognostizierte Gesamtkosten (EAC) | Forecast of total cost when the work is finished. | `controlling` |
+| Start page | Početna strana | Startseite | The page after sign-in, the same for everybody: what waits for a person today. | `core` |
+| Dashboard | Pregled | Übersicht | A page of a person beside the start page, put together from cards with figures; for looking. | `controlling` |
+| Shared dashboard | Podijeljen pregled | Geteilte Übersicht | The layout of a dashboard for colleagues; each one sees the figures of the own rights. Never a number, never outside the company. | `controlling` |
+| Schedule (report by mail) | Raspored (izvještaj e-poštom) | Zeitplan (Bericht per E-Mail) | When a report comes by mail and to whom; made for each receiver with the own rights of that moment. Not a rule of the automation. | `controlling` |
+| Report (controlling) | Izvještaj kontrolinga | Controlling-Bericht | A fixed table of figures to take along as spreadsheet or PDF. Not the service report, which goes to a customer. | `controlling` |
 | Roadmap | Plan razvoja proizvoda | Roadmap | Time-based or Now / Next / Later view of goals, initiatives and releases. | `roadmap` |
 | Release | Izdanje verzije | Release | A dated version with scope and release notes. | `roadmap` |
 | Space | Prostor | Bereich | Container of wiki pages with its own permissions. | `wiki` |

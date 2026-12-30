@@ -32,6 +32,7 @@ use Modules\Timesheets\Contracts\TaskTimeBooked;
 use Modules\Timesheets\Contracts\TaskTimes;
 use Modules\Timesheets\Contracts\TimeEntryDropped;
 use Modules\Work\Contracts\Availability;
+use Modules\Work\Contracts\Cover;
 use Modules\Work\Contracts\Figures;
 use Modules\Work\Contracts\ProductTasks;
 use Modules\Work\Contracts\Releases;
@@ -82,6 +83,7 @@ class WorkServiceProvider extends ServiceProvider
         $this->app->tag([PersonalTasks::class], PersonalRecords::TAG);
         $this->app->tag([SampleTasks::class], SampleSource::TAG);
         $this->app->bindIf(Availability::class, EverybodyHere::class);
+        $this->app->bindIf(Cover::class, EverybodyHere::class);
         // The module with products answers for releases and asks for figures and tasks (ADR-0014).
         $this->app->bindIf(Releases::class, NoReleases::class);
         $this->app->bind(Figures::class, Counting::class);

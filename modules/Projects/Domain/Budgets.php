@@ -40,35 +40,41 @@ final class Budgets implements BudgetWatch
     }
 
     /**
-     * The hours of job roles (S-1841), each warning once for each month, quarter or contract. Once everything
+     * The hours of job roles (S-1841) and of whole contracts for a month or quarter (S-1908), each warning once for each month, quarter or contract. Once everything
      * is stored, as for money.
      *
      * @param  list<string>  $days
      */
     public function roles(string $contractId, array $days): void
     {
-        if (! app(JobRoleCatalog::class)->enabled()) {
-            return;
-        }
         $days = $days === [] ? [now(app(TenantContext::class)->current()->timezone)->toDateString()] : $days;
         DB::afterCommit(fn () => rescue(fn () => DB::transaction(function () use ($contractId, $days): void {
             // Asked once everything is stored: hours planned meanwhile count as well.
-            if (! ContractRoleQuota::query()->where('contract_id', $contractId)->exists() || ($contract = Contract::query()->whereKey($contractId)->lockForUpdate()->first()) === null) {
+            $quotas = fn (): Builder => ContractRoleQuota::query()->where('contract_id', $contractId)->when(! app(JobRoleCatalog::class)->enabled(), fn (Builder $q) => $q->whereNull('job_role_id'));
+            if (! $quotas()->exists() || ($contract = Contract::query()->whereKey($contractId)->lockForUpdate()->first()) === null) {
                 return;
             }
             $used = [];
-            foreach (ContractRoleQuota::query()->where('contract_id', $contractId)->orderBy('id')->get() as $quota) {
+            foreach ($quotas()->orderBy('id')->get() as $quota) {
                 foreach ($days as $day) {
                     [$from, $to] = ContractRoleQuota::span($quota->period, $day);
                     $key = $from ?? 'term';
                     $used["{$key}|{$to}"] ??= app(ApprovedMinutes::class)->byRole([$contractId], $from, $to)[$contractId] ?? [];
                     $told = $quota->told ?? [];
-                    $minutes = $used["{$key}|{$to}"][$quota->job_role_id] ?? 0;
-                    $due = array_filter($contract->warnings(), fn (int $t): bool => $t > ($told[$key] ?? 0) && $minutes * 100 >= $quota->quota_minutes * $t);
+                    $minutes = $quota->used($used["{$key}|{$to}"]);
+                    $new = fn (int $t, string $as): bool => $t > ($told[$as] ?? 0) && $minutes * 100 >= $quota->quota_minutes * $t;
+                    $due = array_filter($contract->warnings(), fn (int $t): bool => $new($t, $key));
+                    // Rules choose from 70, 90 and 100 percent, whatever the contract warns at.
+                    $rules = $quota->job_role_id === null ? array_values(array_filter(array_unique([...self::THRESHOLDS, ...$contract->warnings()]), fn (int $t): bool => $new($t, "rules:{$key}"))) : [];
+                    if ([...$due, ...$rules] !== []) {
+                        $quota->update(['told' => [...$told, ...($due === [] ? [] : [$key => max($due)]), ...($rules === [] ? [] : ["rules:{$key}" => max($rules)])]]);
+                    }
                     if ($due !== []) {
-                        $quota->update(['told' => [...$told, $key => max($due)]]);
-                        $notice = new RoleHoursReached($contract->number, app(JobRoleCatalog::class)->names([$quota->job_role_id])[$quota->job_role_id] ?? '', max($due), $contract->project_id, $quota->period, $from, $to);
+                        $notice = new RoleHoursReached($contract->number, $quota->job_role_id === null ? null : app(JobRoleCatalog::class)->names([$quota->job_role_id])[$quota->job_role_id] ?? '', max($due), $contract->project_id, $quota->period, $from, $to);
                         DB::afterCommit(fn () => $this->recipients($contract, 'hours')->each(fn (User $u) => $u->notify($notice)));
+                    }
+                    if ($rules !== []) {
+                        DB::afterCommit(fn () => $this->raise('projects.quota', $contract, $rules));
                     }
                 }
             }
@@ -109,8 +115,14 @@ final class Budgets implements BudgetWatch
             DB::afterCommit(fn () => $this->recipients($contract, $budget)->each(fn (User $u) => $u->notify($notice)));
         }
         if ($rules !== []) {
-            event(new Happened($budget === 'money' ? 'projects.budget_money' : 'projects.budget', null, $contract->project_id, null, ['reached' => array_map(strval(...), $rules)], ['budget.contract' => $contract->number, 'budget.percent' => (string) max($rules), 'budget.project' => Project::query()->find($contract->project_id)->name ?? '']));
+            $this->raise($budget === 'money' ? 'projects.budget_money' : 'projects.budget', $contract, $rules);
         }
+    }
+
+    /** @param non-empty-list<int> $reached percentages rules hear of */
+    private function raise(string $trigger, Contract $contract, array $reached): void
+    {
+        event(new Happened($trigger, null, $contract->project_id, null, ['reached' => array_map(strval(...), $reached)], ['budget.contract' => $contract->number, 'budget.percent' => (string) max($reached), 'budget.project' => Project::query()->find($contract->project_id)->name ?? '']));
     }
 
     /**
@@ -137,15 +149,22 @@ final class Budgets implements BudgetWatch
     /** @return Collection<int, User> project leads of the project and everyone who manages contracts and may see the budget (BL-124); of them for money only who may see values */
     private function recipients(Contract $contract, string $budget): Collection
     {
-        $lead = ProjectRole::query()->where('key', 'project_lead')->first();
-        $today = now(app(TenantContext::class)->current()->timezone)->toDateString();
-        $leads = Lists::strings(ProjectMember::query()->where('project_id', $contract->project_id)->where('project_role_id', $lead?->id)
-            ->where(fn (Builder $q) => $q->whereNull('joined_on')->orWhereDate('joined_on', '<=', $today))
-            ->where(fn (Builder $q) => $q->whereNull('left_on')->orWhereDate('left_on', '>=', $today))
-            ->pluck('user_id'));
+        $leads = $this->leads($contract->project_id);
 
         return User::query()->whereNotIn('user_type', ['portal', 'service'])->get()
             ->filter(fn (User $u): bool => in_array($u->id, $leads, true) || ($this->permissions->allows($u, 'projects.contracts.manage') && $this->permissions->allows($u, 'projects.budget.view', $contract->project_id)))
             ->filter(fn (User $u): bool => $budget === 'hours' || ($this->permissions->allows($u, 'projects.budget.view', $contract->project_id) && $this->money->sees($u, $contract->project_id)))->values();
+    }
+
+    /** @return list<string> who leads the project today */
+    public function leads(string $projectId): array
+    {
+        $lead = ProjectRole::query()->where('key', 'project_lead')->first();
+        $today = now(app(TenantContext::class)->current()->timezone)->toDateString();
+
+        return Lists::strings(ProjectMember::query()->where('project_id', $projectId)->where('project_role_id', $lead?->id)
+            ->where(fn (Builder $q) => $q->whereNull('joined_on')->orWhereDate('joined_on', '<=', $today))
+            ->where(fn (Builder $q) => $q->whereNull('left_on')->orWhereDate('left_on', '>=', $today))
+            ->pluck('user_id'));
     }
 }

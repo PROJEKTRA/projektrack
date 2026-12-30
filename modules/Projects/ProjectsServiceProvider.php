@@ -41,7 +41,9 @@ use Modules\Projects\Contracts\ApprovedMinutes;
 use Modules\Projects\Contracts\BilledWork;
 use Modules\Projects\Contracts\BookedTime;
 use Modules\Projects\Contracts\BudgetWatch;
+use Modules\Projects\Contracts\CompletionCost;
 use Modules\Projects\Contracts\ContractBilling;
+use Modules\Projects\Contracts\ContractHours;
 use Modules\Projects\Contracts\ContractRates;
 use Modules\Projects\Contracts\JobRoleCatalog;
 use Modules\Projects\Contracts\LateBookings;
@@ -64,10 +66,12 @@ use Modules\Projects\Domain\ContactStatusReports;
 use Modules\Projects\Domain\Contract;
 use Modules\Projects\Domain\Directory;
 use Modules\Projects\Domain\History;
+use Modules\Projects\Domain\HoursOfContract;
 use Modules\Projects\Domain\Members;
 use Modules\Projects\Domain\Memberships;
 use Modules\Projects\Domain\Milestone;
 use Modules\Projects\Domain\NoBookedTime;
+use Modules\Projects\Domain\NoCompletionCost;
 use Modules\Projects\Domain\NoContractBilling;
 use Modules\Projects\Domain\NoContractRates;
 use Modules\Projects\Domain\NoFigures;
@@ -113,6 +117,7 @@ class ProjectsServiceProvider extends ServiceProvider
         $this->app->singleton(TemplateParts::class);
         $this->app->singleton(ProjectDates::class);
         $this->app->bind(BudgetWatch::class, Budgets::class);
+        $this->app->bind(ContractHours::class, HoursOfContract::class);
         $this->app->scoped(Categories::class);
         $this->app->scoped(ServiceCategories::class, fn (): ServiceCategories => $this->app->make(Categories::class));
         $this->app->bind(ProjectStarter::class, Starter::class);
@@ -147,12 +152,14 @@ class ProjectsServiceProvider extends ServiceProvider
         // Incoming invoices rebind this (PRD-INV-14).
         $this->app->bindIf(PurchasedCosts::class, NothingPurchased::class);
         $this->app->bindIf(RebilledExpenses::class, NothingRebilled::class);
+        // Earned value rebinds this (S-1921).
+        $this->app->bindIf(CompletionCost::class, NoCompletionCost::class);
     }
 
     public function boot(): void
     {
         // What a data reset counts and keeps of this module (S-1743).
-        $this->app->make(DataAreas::class)->add('projects', ['projects', 'project_members', 'contracts', 'contract_role_quotas', 'client_roundings', 'service_categories', 'work_packages', 'contract_budget_alerts', 'work_package_assignees', 'milestones', 'plan_dependencies', 'project_templates', 'project_fields', 'project_field_values', 'project_status_reports', 'project_status_report_deliveries', 'work_package_roles', 'project_checks'], ['customers'], fn (): int => StatusReport::query()->where('status', 'approved')->count());
+        $this->app->make(DataAreas::class)->add('projects', ['projects', 'project_members', 'contracts', 'contract_role_quotas', 'client_roundings', 'service_categories', 'work_packages', 'contract_budget_alerts', 'work_package_assignees', 'milestones', 'plan_dependencies', 'project_templates', 'project_fields', 'project_field_values', 'project_status_reports', 'project_status_report_deliveries', 'work_package_roles', 'project_checks', 'project_health_rules'], ['customers'], fn (): int => StatusReport::query()->where('status', 'approved')->count());
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         $this->app->make(Actions::class)->add(CreateProject::class);

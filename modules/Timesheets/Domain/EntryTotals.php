@@ -127,6 +127,21 @@ final class EntryTotals implements ApprovedMinutes, BookedTime, LateBookings, Pe
         return $totals;
     }
 
+    public function openByContract(array $contractIds, string $from, string $to): array
+    {
+        $open = [];
+        $rows = TimeEntry::query()->whereIn('contract_id', $contractIds)->where('status', '!=', 'approved')
+            ->where('work_date', '>=', max($from, ApprovedEntries::FIRST_DAY))->where('work_date', '<', CarbonImmutable::parse($to, 'UTC')->addDay()->toDateString())
+            ->select('contract_id')->selectRaw('sum(duration_minutes) as minutes')->groupBy('contract_id')->toBase()->get();
+        foreach ($rows as $row) {
+            if (is_string($row->contract_id ?? null) && is_numeric($row->minutes ?? null)) {
+                $open[$row->contract_id] = (int) $row->minutes;
+            }
+        }
+
+        return $open;
+    }
+
     public function approvedInPeriod(string $projectId, string $from, string $to): int
     {
         // The rules of byWorkPackage(): approved entries, corrections included; a correction has the work date of its entry.

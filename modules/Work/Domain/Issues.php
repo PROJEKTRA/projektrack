@@ -148,8 +148,9 @@ final class Issues
      * @param  list<string>|null  $labels  null leaves them
      * @param  int|null  $seen  version the author looked at; null writes over anything
      * @param  array<array-key, mixed>  $own  fields of the company that change
+     * @param  bool  $quiet  who gets it hears of it in another way
      */
-    public function change(string $id, array $values, ?array $labels, ?int $seen, User $actor, array $own = []): Issue
+    public function change(string $id, array $values, ?array $labels, ?int $seen, User $actor, array $own = [], bool $quiet = false): Issue
     {
         $before = '';
         $assigned = null;
@@ -204,7 +205,7 @@ final class Issues
 
             return $issue;
         }, 3);
-        if ($assigned !== null) {
+        if ($assigned !== null && ! $quiet) {
             $this->tell([$assigned], 'work.assigned', $issue, $actor);
         }
         $this->tell($this->mentioned($issue->description, $before, $issue->project_id), 'work.mentioned', $issue, $actor);

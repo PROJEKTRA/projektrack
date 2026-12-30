@@ -119,7 +119,7 @@ it('counts a request that waited for its project from its arrival, by the contra
 
     $this->travelTo(deskAt('2027-01-08 08:40'));
     $this->actingAs($this->amra)->post("/service-desk/requests/{$request->id}/place", ['project_id' => $this->project->id, 'work_package_id' => $this->package->id])->assertSessionHasNoErrors();
-    expect(deskDue($request, 'reply'))->toBe('2027-01-08 09:00')->and(ServiceClock::query()->where('service_request_id', $request->id)->count())->toBe(2);
+    expect(deskDue($request, 'reply'))->toBe('2027-01-08 09:00')->and(ServiceClock::query()->where('service_request_id', $request->id)->whereIn('kind', ServiceClock::KINDS)->count())->toBe(2);
 });
 
 it('keeps the target of open requests when it is changed, and gives the new one to new requests', function () {

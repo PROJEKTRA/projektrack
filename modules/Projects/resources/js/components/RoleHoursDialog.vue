@@ -32,7 +32,7 @@ const errors = computed(
 watch(open, (shown) => {
     if (shown) {
         form.quotas = (props.contract?.quotas ?? []).map((q) => ({
-            job_role_id: q.job_role_id,
+            job_role_id: q.job_role_id ?? '',
             period: q.period,
             minutes: formatHours(q.minutes),
         }));
@@ -50,19 +50,26 @@ function add(): void {
 
 // A role that is no longer offered keeps its hours.
 const roles = computed(() => [
+    { value: '', text: t('projects:quota.whole') },
     ...props.jobRoles.map((r) => ({ value: r.id, text: r.name })),
     ...(props.contract?.quotas ?? [])
         .filter(
             (q, i, all) =>
                 all.findIndex((o) => o.job_role_id === q.job_role_id) === i,
         )
-        .filter((q) => !props.jobRoles.some((r) => r.id === q.job_role_id))
-        .map((q) => ({ value: q.job_role_id, text: q.role })),
+        .flatMap((q) =>
+            q.job_role_id === null ||
+            props.jobRoles.some((r) => r.id === q.job_role_id)
+                ? []
+                : [{ value: q.job_role_id, text: q.role }],
+        ),
 ]);
-const periods = ['month', 'quarter', 'term'].map((value) => ({
-    value,
-    text: t(`projects:quota.each_${value}`),
-}));
+// The whole contract for its whole term is its budget of hours.
+const periods = (role: string) =>
+    ['month', 'quarter', ...(role === '' ? [] : ['term'])].map((value) => ({
+        value,
+        text: t(`projects:quota.each_${value}`),
+    }));
 
 function submit(): void {
     if (!props.contract) {
@@ -89,6 +96,7 @@ function submit(): void {
             .filter((q) => q.job_role_id !== '' || q.minutes !== '')
             .map((q) => ({
                 ...q,
+                job_role_id: q.job_role_id || null,
                 minutes: readHours(q.minutes),
             })),
     })).put(
@@ -122,6 +130,9 @@ function submit(): void {
                 :label="$t('projects:quota.role')"
                 :errors="errors"
                 :options="roles"
+                @update:model-value="
+                    row.period === 'term' && (row.period = 'month')
+                "
             />
             <TextField
                 v-model="row.minutes"
@@ -134,7 +145,7 @@ function submit(): void {
                 :name="`quotas.${i}.period`"
                 :label="$t('projects:quota.period')"
                 :errors="errors"
-                :options="periods"
+                :options="periods(row.job_role_id)"
             />
             <Button
                 type="button"

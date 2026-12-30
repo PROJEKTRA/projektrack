@@ -24,6 +24,8 @@ export type RequestRow = {
     priority: string;
     /** The target that is due next. */
     clock: NextClock | null;
+    /** Part of the sample (S-1988). */
+    sample: boolean;
 };
 
 /** Minutes on the task and its parts, and what the person can choose when booking some (S-1905). */
@@ -57,6 +59,8 @@ export type TargetSet = {
     service_hours_id: string;
     targets: Record<string, { reply: number | null; solve: number | null }>;
     warn_percent: number;
+    /** After so long rules hear that nobody has a request (S-1911). */
+    nobody_minutes: number | null;
 };
 
 /** How far a target is: what is left counts in minutes of service (S-1900). */
@@ -88,6 +92,12 @@ export type Queue = {
     filter: Record<string, string>;
     sort: string;
     own: boolean;
+    /** Holds only what a rule handed to it (S-1911). */
+    handed_only: boolean;
+    /** Whom rules tell when something is wrong in it. */
+    head_id: string | null;
+    /** Among whom rules give its requests out, in this order (S-1910). */
+    people: string[];
     count: number;
 };
 
@@ -129,6 +139,20 @@ export type MailRow = {
 };
 
 /** A request with everything staff read of it. */
+export type ContractUse = {
+    contract: string;
+    periods:
+        | {
+              period: string;
+              minutes: number;
+              used_minutes: number;
+              waiting_minutes: number;
+              left_minutes: number;
+          }[]
+        | null;
+    ask: string | null;
+};
+
 export type RequestDetails = RequestRow & {
     company_id: string;
     answers: { label: string; value: string }[];
@@ -136,14 +160,20 @@ export type RequestDetails = RequestRow & {
     mails_stopped: boolean;
     /** Only when the last mail to the customer did not arrive. */
     delivery: { state: 'queued' | 'failed' | 'bounced'; email: string } | null;
+    /** Nothing new can be sent (S-1998). */
+    closed: boolean;
     /** The customer said so; staff have something to do before it closes (S-1996). */
     said_solved_at: string | null;
     /** The closed request this one is about. */
     follows: { id: string | null; number: string } | null;
     nobody_reads: boolean;
     staff_names: string;
+    /** Who stands in for the person who has it; only until when, never why. */
+    cover: { until: string; deputy: string } | null;
     channel: string;
     time: RequestTime;
+    /** Hours planned for its contract (S-1908); without the right only whom to ask once they are used up. */
+    hours: ContractUse | null;
     clocks: RequestClocks | null;
     /** Who of the team entered it for the customer. */
     entered_by: string | null;
@@ -171,6 +201,8 @@ export type RequestDetails = RequestRow & {
     }[];
     may: {
         reply: boolean;
+        /** Ask AI for a draft of the reply (S-2004). */
+        draft: boolean;
         take: boolean;
         contact: boolean;
         place: boolean;
@@ -193,6 +225,12 @@ export type FormKind = {
         options: { id: string; label: string }[];
         required: boolean;
     }[];
+};
+
+/** The first day of the service desk (S-1988). */
+export type Start = {
+    steps: { key: string; href: string; done: boolean; skipped: boolean }[];
+    sample: 'offered' | 'there' | 'no';
 };
 
 /** A question of the company to a contact, in the language of the customer (S-2000). */

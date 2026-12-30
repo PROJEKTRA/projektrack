@@ -90,7 +90,7 @@ final readonly class RequestFilter
      * @param  array<string, string>  $by
      * @return Builder<ServiceRequest>
      */
-    public function apply(Builder $query, array $by, User $user): Builder
+    public function apply(Builder $query, array $by, ?User $user): Builder
     {
         foreach (['company_id', 'request_type_id', 'project_id'] as $part) {
             if (isset($by[$part])) {
@@ -121,7 +121,7 @@ final readonly class RequestFilter
         }
         if (isset($by['assignee'])) {
             // Without a task nobody can hold it.
-            $query->where('task_gone', false)->whereIn('issue_id', $this->tasks->matching(['assignee' => $by['assignee'] === 'me' ? $user->id : $by['assignee']]));
+            $query->where('task_gone', false)->whereIn('issue_id', $this->tasks->matching(['assignee' => $by['assignee'] === 'me' ? (string) $user?->id : $by['assignee']]));
         }
         if (isset($by['priority'])) {
             $priorities = explode(',', $by['priority']);
@@ -151,7 +151,7 @@ final readonly class RequestFilter
         }
         if ($sort === 'due') {
             // What runs out first; then what has no clock or stands still. Not every database puts "none" last.
-            $query->orderBy(ServiceClock::query()->selectRaw("coalesce(min(due_at), '9999-12-31 00:00:00')")->whereColumn('service_clocks.service_request_id', 'service_requests.id')->whereNull('ended_at'));
+            $query->orderBy(ServiceClock::query()->selectRaw("coalesce(min(due_at), '9999-12-31 00:00:00')")->whereColumn('service_clocks.service_request_id', 'service_requests.id')->whereIn('kind', ServiceClock::KINDS)->whereNull('ended_at'));
         }
         $way = $sort === 'newest' ? 'desc' : 'asc';
 
@@ -170,15 +170,24 @@ final readonly class RequestFilter
         $seen = $this->tasks->projectIds($user);
         $known = $user->can('crm.view') ? null : Lists::strings($requests->distinct()->pluck('company_id'));
         $projects = array_values(array_filter($this->projects->active(), fn (array $p): bool => $seen === null || in_array($p['id'], $seen, true)));
-        $members = array_merge(...array_values(array_map(fn (array $o): array => $o['members'], $this->projects->outline(array_column($projects, 'id')))));
 
         return [
             'companies' => array_values(array_map(fn (array $c): array => ['id' => $c['id'], 'name' => $c['name']], array_filter($this->companies->choices(), fn (array $c): bool => $known === null || in_array($c['id'], $known, true)))),
             'kinds' => array_values(RequestType::query()->orderBy('sort_order')->orderBy('id')->get()->map(fn (RequestType $t): array => ['id' => $t->id, 'name' => $this->desk->text($t->name)])->all()),
             'projects' => array_map(fn (array $p): array => ['id' => $p['id'], 'name' => "{$p['number']} {$p['name']}"], $projects),
-            'people' => array_values(User::query()->whereIn('id', array_values(array_unique([$user->id, ...$members])))->whereNull('deactivated_at')->whereNot('user_type', UserType::Portal)->orderBy('name')->get(['id', 'name'])->map(fn (User $u): array => ['id' => $u->id, 'name' => $u->name])->all()),
+            'people' => $this->people($user),
             'priorities' => Tasks::PRIORITIES, 'channels' => ServiceRequest::CHANNELS,
         ];
+    }
+
+    /** @return list<array{id: string, name: string}> the person and who else works in the projects they see */
+    public function people(User $user): array
+    {
+        $seen = $this->tasks->projectIds($user);
+        $projects = array_filter(array_column($this->projects->active(), 'id'), fn (string $id): bool => $seen === null || in_array($id, $seen, true));
+        $members = array_merge(...array_values(array_map(fn (array $o): array => $o['members'], $this->projects->outline(array_values($projects)))));
+
+        return array_values(User::query()->whereIn('id', array_values(array_unique([$user->id, ...$members])))->whereNull('deactivated_at')->whereNot('user_type', UserType::Portal)->orderBy('name')->get(['id', 'name'])->map(fn (User $u): array => ['id' => $u->id, 'name' => $u->name])->all());
     }
 
     /** @param Builder<ServiceRequest> $query */

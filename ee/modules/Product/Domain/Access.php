@@ -8,6 +8,7 @@
 namespace Modules\Product\Domain;
 
 use App\Authorization\Permissions;
+use App\Authorization\UserType;
 use App\Models\ApiToken;
 use App\Models\User;
 use App\Support\Lists;
@@ -142,12 +143,14 @@ final class Access
 
     /**
      * @param  iterable<mixed>  $ids
-     * @return array<string, string> id => name
+     * @return array<string, string> id => name; who has an account of a customer is not named: that takes the right to see customers
      */
     public function names(iterable $ids): array
     {
-        /** @var array<string, string> $names */
-        $names = User::query()->whereIn('id', array_unique(Lists::strings($ids)))->pluck('name', 'id')->all();
+        $names = [];
+        foreach (User::query()->whereIn('id', array_unique(Lists::strings($ids)))->get(['id', 'name', 'user_type']) as $user) {
+            $names[$user->id] = $user->user_type === UserType::Portal ? __('product:idea.a_customer') : $user->name;
+        }
 
         return $names;
     }

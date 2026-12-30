@@ -7,11 +7,14 @@
 
 namespace Modules\Crm\Domain;
 
+use App\Models\User;
 use App\Tenancy\BelongsToTenant;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -30,13 +33,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $einvoice_format
  * @property string $delivery_channel
  * @property string|null $leitweg_id
+ * @property string|null $account_owner_id who is in charge of it (S-2002); gives no rights
  * @property string|null $logo_file_id
  * @property CarbonInterface|null $prospect_activity_on
  * @property CarbonInterface|null $prospect_keep_until
  * @property CarbonInterface|null $prospect_notified_on
  * @property CarbonInterface|null $prospect_erased_on
  */
-#[Fillable(['number', 'name', 'legal_name', 'kind', 'status', 'document_locale', 'currency', 'payment_days', 'einvoice_format', 'leitweg_id', 'delivery_channel'])]
+#[Fillable(['number', 'name', 'legal_name', 'kind', 'status', 'document_locale', 'currency', 'payment_days', 'einvoice_format', 'leitweg_id', 'delivery_channel', 'account_owner_id'])]
 class Company extends Model
 {
     use BelongsToTenant, HasUlids;
@@ -52,6 +56,23 @@ class Company extends Model
 
     /** How invoices get to the client: by mail, in a portal of the client, on paper (S-1803). */
     public const array CHANNELS = ['email', 'portal', 'paper'];
+
+    /** @return BelongsTo<User, $this> */
+    public function accountOwner(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Customers whose person in charge has left: nobody is, until somebody else is named.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public static function left(Builder $query): Builder
+    {
+        return $query->whereNotNull('account_owner_id')->whereDoesntHave('accountOwner', fn (Builder $q) => $q->whereNull('deactivated_at'));
+    }
 
     /** @return HasMany<CompanyTaxProfile, $this> */
     public function taxProfiles(): HasMany

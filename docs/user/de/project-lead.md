@@ -89,10 +89,34 @@ Ein solcher Nachweis enthält nur Projekte, in denen Sie Nachweise erstellen dü
 <!-- help: Projects::Projects Projects::Project -->
 ## Budget beobachten
 
-1. Öffnen Sie **Projekte** und sehen Sie auf **Zustand**: **Gut**, **Budget fast verbraucht** oder **Über Budget**.
+1. Öffnen Sie **Projekte** und sehen Sie auf **Zustand**: **Gut**, **Budget fast verbraucht** oder **Budget überschritten**. Mit anderen Regeln (siehe unten) auch **Braucht Aufmerksamkeit** oder **Kritisch**, daneben steht der Grund.
 2. Öffnen Sie ein Projekt, um die gebuchten Stunden je Arbeitspaket zu sehen.
 
 Der Kasten **Plan und Ist** oben im Projekt zählt die Arbeitspakete zusammen: genehmigte Stunden von den geplanten, Fertigstellung in Prozent und, was Sie davon sehen dürfen, Kosten, Ertrag und Marge. Ein Arbeitspaket zeigt **Abweichung vom Plan**, sobald es fertig oder über dem Plan ist, zum Beispiel +4:00 h (+10%); vorher zeigt es, was übrig ist. Das Stundenbudget des Projekts zählt gebuchte Stunden, das eines Vertrags genehmigte.
+
+<!-- help: Projects::HealthRules -->
+## Festlegen, wann ein Projekt gelb oder rot wird
+
+Am Anfang hat jedes Projekt eine Regel: gelb ab dem Anteil, den Sie mit **Warnung ab (%)** angeben, rot über dem Stundenbudget. Ihre Firma kann Regeln hinzufügen, und jedes Projekt kann eigene haben.
+
+1. Für alle Projekte: Öffnen Sie **Projekte** > **Zustand der Projekte** (für alle, die Einstellungen verwalten). Für ein Projekt: Öffnen Sie es und wählen Sie **Zustandsregeln**.
+2. Stellen Sie eine Regel auf **Ein** und geben Sie beide Grenzen an. Gelb kommt zuerst.
+3. Speichern Sie. Die Ampel ändert sich sofort; genehmigte Statusberichte behalten ihre.
+
+| Regel | Was zählt | Beispiel |
+|---|---|---|
+| Verbrauchte Stunden | Gebuchte Stunden vom Stundenbudget | Gelb ab 80 %, rot über 100 % |
+| Verbrauchtes Geldbudget | Genehmigte Stunden und weiterberechnete Auslagen vom Geldbudget | Gelb ab 80 %, rot über 100 % |
+| Marge | Was vom Ertrag nach den Kosten bleibt | Gelb unter 20 %, rot unter 10 % |
+| Verspätete Meilensteine | Der offene Meilenstein, der am längsten verspätet ist | Gelb ab 3 Tagen, rot ab 10 |
+| Verspätete Arbeitspakete | Das offene Arbeitspaket, dessen Ende am längsten zurückliegt | Gelb ab 5 Tagen, rot ab 15 |
+| Kosten am Ende | Wie weit die erwarteten Kosten über dem Plan liegen (Business, Modul **Controlling**) | Gelb über 5 %, rot über 15 % |
+
+- Die schlechteste Regel zählt, und unter der Ampel steht warum, zum Beispiel „Meilenstein Go-live ist 4 Tage verspätet“.
+- Fehlt etwas für eine Regel, zum Beispiel die Kosten eines Eintrags, zählt sie nicht, und die Seite sagt es.
+- **Warnung ab (%)** im Projekt zählt nur, solange weder die Firma noch das Projekt eine Regel für die Stunden hat.
+- Alle, die das Budget sehen dürfen, sehen dieselbe Ampel. Ein Grund zu Zahlen, die Sie nicht sehen dürfen, heißt „Eine Regel, die Sie nicht sehen dürfen“, und nur wer die Zahlen sehen darf, kann so eine Regel setzen.
+- Ein geschlossenes Projekt ist nie verspätet.
 
 <!-- help: Controlling::EarnedValue -->
 ## Sehen, was ein Projekt am Ende kosten wird
@@ -105,6 +129,31 @@ Das gehört zur Business-Edition; das Modul **Controlling** muss eingeschaltet s
 4. **Kosten am Ende** sagt, was das Projekt kostet, wenn es so weitergeht. Ohne das Recht, Kosten zu sehen, sehen Sie dasselbe in Stunden.
 
 Arbeitspakete ohne Plan stehen für sich und sind genannt, ebenso, was fehlt, wenn eine Kennzahl nicht bekannt ist. Nur genehmigte Zeit zählt; sind noch viele Stunden offen, sehen die Kosten besser aus, als sie sind. Ein Arbeitspaket, das unter 100 Prozent geschlossen wird, behält seinen Wert: Tragen Sie 100 Prozent ein, wenn es fertig ist.
+
+<!-- help: Planning::Project -->
+## Planen, wer wann wie viele Stunden arbeitet
+
+Das gehört zur Business-Edition; das Modul **Planung** muss eingeschaltet sein, und Sie brauchen im Projekt das Recht **Stunden von Personen planen**.
+
+1. Öffnen Sie das Projekt und wählen Sie **Geplante Stunden** > **Stunden planen**.
+2. Wählen Sie Arbeitspaket und Person, den ersten und den letzten Tag und die Stunden: insgesamt oder pro Woche.
+3. Unter den Feldern sehen Sie vor dem Speichern, wie viel für die Person schon geplant ist und was zu viel ist, und ob es mehr ist, als das Arbeitspaket hat. Sie können trotzdem speichern.
+4. **Vorläufig** ist für Arbeit, die noch nicht sicher ist. Die Person erfährt es, wenn Sie sie bestätigen.
+
+Stunden insgesamt stehen auf den Tagen, an denen die Person im Zeitraum arbeitet, an jedem gleich viele: 80:00 auf zehn Tage sind 8:00 am Tag. Ist an zwei davon eine Abwesenheit genehmigt, sind es 10:00 an acht Tagen. Eine später genehmigte Abwesenheit verschiebt nichts; öffnen Sie die Stunden und speichern Sie sie erneut, um sie neu zu verteilen. Ein Plan bucht keine Zeit, kostet nichts und ändert die geplanten Stunden des Arbeitspakets nicht.
+
+Verlässt jemand die Firma, bleiben die Stunden nach dem letzten Tag als offene Arbeit mit durchgestrichenem Namen stehen, und Sie bekommen eine Benachrichtigung. Gezählt werden sie gleichmäßig über die Arbeitstage der Firma. Wählen Sie **Jemand anderem geben**; was bis zum letzten Tag geplant war, bleibt bei der Person, die gegangen ist. Löschen Sie Stunden, die niemand mehr arbeiten wird, auch bei einem geschlossenen Projekt, sonst zählen sie weiter als geplant.
+
+<!-- help: Planning::Capacity -->
+## Sehen, wie viel Zeit die Personen haben
+
+1. Öffnen Sie **Kapazität**. Jede Zeile ist eine Person, jede Spalte eine Woche: verfügbare Stunden, geplante Stunden und was frei oder zu viel ist. Wählen Sie oben 12 Monate, eine Abteilung, ein Projekt oder eine Arbeitsrolle.
+2. Die Zeile **Alle Personen darunter** zählt sie zusammen und sagt, wie viele Personen zu viel haben. So verdeckt eine gute Summe niemanden. Nach Monaten zählt eine Person auch, wenn nur eine einzelne Woche zu viel hat; der Monat sagt, wie viele Wochen das sind.
+3. Vorläufige Stunden sind in einer anderen Farbe gezeichnet. Ohne das Häkchen bei **Vorläufige Stunden mitzählen** bleiben sie weg.
+
+Verfügbar sind die Arbeitsstunden ohne Feiertage, freie Tage der Firma und genehmigte Abwesenheiten. Ein Antrag, über den noch niemand entschieden hat, senkt nichts; wer darüber entscheidet, sieht einen Hinweis. Warum jemand nicht da ist, steht hier nie.
+
+Was Sie von einer anderen Person sehen, hängt von der Firma ab: Verfügbare Stunden, zu viel und **in anderen Projekten** sehen Sie nur, wenn die Firma Zahlen einzelner Personen zeigt und Sie das Recht haben oder die Abteilung leiten. Jeder solche Blick wird festgehalten, und die Person kann ihn sehen. Sonst sehen Sie nur die Stunden aus Ihren Projekten, gleichmäßig auf die Arbeitstage der Firma verteilt. Abteilungen stehen dann als Auslastung in Schritten von zehn Prozent da, gemessen an den Arbeitsstunden, als hätte niemand Urlaub.
 
 <!-- help: Projects::Portfolio -->
 ## Alle Projekte im Portfolio sehen
@@ -358,5 +407,15 @@ Wer über Ideen entscheiden darf, setzt den Stand: neu, in Prüfung, geplant, er
 **Auf eine Idee antworten**: Öffnen Sie die Idee und drücken Sie **Entscheiden**. Wählen Sie den Stand und schreiben Sie die Antwort; eine abgelehnte Idee braucht eine. Das Fenster zeigt, wer davon erfährt: Personen der Firma bekommen eine Mitteilung, Kontakte, die gefragt haben, eine Mail in der Sprache ihres Kunden. Nehmen Sie den Haken bei einem Kontakt weg, der keine bekommen soll. Die Mail enthält Titel, Stand und Antwort, sonst nichts.
 
 Die **interne Notiz** ist ein zweites Feld. Nur wer über Ideen entscheidet, liest sie, und sie steht in keiner Mail. Ist eine Idee erledigt, lassen sich die veröffentlichten Notizen eines Releases als Antwort übernehmen.
+
+**Ideen von Kunden**: Mit dem Modul **Service-Desk** können Kontakte Ihrer Kunden im Portal Ideen für ein Produkt senden. Drücken Sie auf der Seite der Ideen **Ideen von Kunden** und schalten Sie es für das Produkt ein. Dafür braucht es das Recht, über Ideen zu entscheiden.
+
+- Was ist was: Eine **Idee** ist ein Wunsch für das Produkt. Was nicht funktioniert, oder eine Frage, ist eine **Anfrage** und gehört in den Service-Desk. Das sagt auch das Portal den Kunden.
+- Bei einer Idee aus dem Portal steht der Kunde, für alle, die Kunden sehen dürfen. Alle dieses Kunden mit Zugang zum Portal lesen Text, Stand und Antwort. Die Worte eines Kunden ändert niemand.
+- Nennen Sie bei einer Idee Ihres Teams einen Kunden, sieht dieser davon nichts.
+- **Allen Kunden zeigen** auf der Seite einer Idee: Schreiben Sie einen Titel für außen. Alle Kunden im Portal lesen dann diesen Titel, den Stand und die Antwort und können die Idee unterstützen. Sie lesen nie den Text, die Dateien, die interne Notiz oder wer gefragt hat. Das Fenster zeigt, was sie lesen; achten Sie auf Namen, die andere nichts angehen.
+- Ob Kunden die Zahl der Stimmen sehen, gilt je Produkt. Ohne das sehen sie nur ihre eigene.
+- Einen neuen Stand und eine Antwort lesen Kunden im Portal, sobald Sie speichern. Ein Kontakt, der nur abgestimmt hat, steht für die Mail zur Wahl und ist nicht angekreuzt. Beenden Sie den Zugang eines Kontakts, bleiben seine Ideen und Stimmen, und er bekommt keine Mail mehr.
+- Von einem Konto kommen höchstens 10 Ideen in einer Stunde.
 
 **Arbeit daraus machen**: macht aus einer Idee ein Epic, einen Vorgang oder eine Initiative. Titel und Text werden übernommen, und Sie können sie vorher ändern. **Arbeit verknüpfen** zeigt auf einen Vorgang, den es schon gibt. Idee und Arbeit zeigen sich dann gegenseitig: Der Vorgang sagt, aus welcher Idee er kommt und wie viele Stimmen sie hat, nie welcher Kunde gefragt hat. Der Stand der Idee ändert sich nur, wenn Sie das Kästchen ankreuzen.

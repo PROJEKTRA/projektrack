@@ -93,8 +93,8 @@ final readonly class EarnedValue
      */
     private function cost(Project $project, array $packages, array $outside, array $percent, array $figures, string $day): array
     {
-        $planned = 0;
-        $earned = $value = BigRational::zero();
+        ['planned' => $planned, 'earned' => $earned, 'outside' => $outsideCost, 'missing' => $missing, 'other' => $other, 'actual' => $actual, 'end' => $completion] = self::spent($packages, $percent, $figures);
+        $value = BigRational::zero();
         $withoutDays = [];
         $inside = array_values(array_filter($packages, fn (WorkPackage $p): bool => $p->planned_cost_minor !== null));
         $today = CarbonImmutable::parse($day, 'UTC');
@@ -109,8 +109,6 @@ final readonly class EarnedValue
         $working = $spans === [] ? [] : $this->days->workingDays(min(array_column($spans, 0)), max(array_column($spans, 1)));
         foreach ($inside as $package) {
             $cost = $package->planned_cost_minor ?? 0;
-            $planned += $cost;
-            $earned = $earned->plus(self::part($cost, $percent[$package->id] ?? 0));
             if (! isset($spans[$package->id])) {
                 $withoutDays[] = $package->name;
 
@@ -122,20 +120,7 @@ final readonly class EarnedValue
             // Without a working day in it, a weekend counts once it is over.
             $value = $value->plus($all === 0 ? ($end <= $day ? $cost : 0) : BigRational::of($cost)->multipliedBy($over)->dividedBy($all));
         }
-        $outsideCost = $missing = 0;
-        foreach ($packages as $package) {
-            $row = $figures['packages'][$package->id] ?? [];
-            if ($package->planned_cost_minor === null) {
-                $outsideCost += $row['cost_total_minor'] ?? 0;
-            } else {
-                $missing += $row['without_cost'] ?? 0;
-            }
-        }
-        $spent = ($figures['project']['cost_total_minor'] ?? 0) - $outsideCost;
-        $other = $figures['project']['own_expenses_missing'] ?? 0;
-        $actual = $missing > 0 || $other > 0 ? null : $spent;
         $plannedValue = $withoutDays === [] ? $value : null;
-        $end = $actual === null ? null : self::atCompletion($planned, $actual, $earned);
 
         return [
             'cost' => [
@@ -143,11 +128,40 @@ final readonly class EarnedValue
                 'actual_minor' => $actual, 'outside_minor' => $outsideCost, 'without_cost' => $missing, 'expenses_other' => $other,
                 'cost_index' => $actual === null || $actual <= 0 || $earned->isZero() ? null : self::whole($earned->multipliedBy(100)->dividedBy($actual)),
                 'time_index' => $plannedValue === null || $plannedValue->isZero() || $earned->isZero() ? null : self::whole($earned->multipliedBy(100)->dividedBy($plannedValue)),
-                'at_completion_minor' => $end, 'difference_minor' => $end === null ? null : $end - $planned,
+                'at_completion_minor' => $completion, 'difference_minor' => $completion === null ? null : $completion - $planned,
             ],
             'without_planned_cost' => array_map(fn (WorkPackage $p): string => $p->name, $outside),
             'without_days' => $withoutDays,
         ];
+    }
+
+    /**
+     * The planned cost, what the work done is worth of it, what was spent on it and what that makes in the end.
+     *
+     * @param  list<WorkPackage>  $packages
+     * @param  array<string, int>  $percent
+     * @param  array{packages: array<string, array<string, int|null>>, project: array<string, int|null>, ...}  $figures
+     * @return array{planned: int, earned: BigRational, outside: int, missing: int, other: int, actual: int|null, end: int|null}
+     */
+    public static function spent(array $packages, array $percent, array $figures): array
+    {
+        $planned = $outside = $missing = 0;
+        $earned = BigRational::zero();
+        foreach ($packages as $package) {
+            $row = $figures['packages'][$package->id] ?? [];
+            if ($package->planned_cost_minor === null) {
+                $outside += ($row['cost_minor'] ?? 0) + ($row['purchased_minor'] ?? 0);
+
+                continue;
+            }
+            $planned += $package->planned_cost_minor;
+            $earned = $earned->plus(self::part($package->planned_cost_minor, $percent[$package->id] ?? 0));
+            $missing += $row['without_cost'] ?? 0;
+        }
+        $other = $figures['project']['own_expenses_missing'] ?? 0;
+        $actual = $missing > 0 || $other > 0 ? null : ($figures['project']['cost_total_minor'] ?? 0) - $outside;
+
+        return ['planned' => $planned, 'earned' => $earned, 'outside' => $outside, 'missing' => $missing, 'other' => $other, 'actual' => $actual, 'end' => $actual === null ? null : self::atCompletion($planned, $actual, $earned)];
     }
 
     /** The plan times what was used, divided by what was earned with it; never from a rounded index. */

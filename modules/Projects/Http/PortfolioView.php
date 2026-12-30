@@ -17,6 +17,7 @@ use Illuminate\Support\Str;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Projects\Contracts\BookedTime;
 use Modules\Projects\Domain\BudgetAccess;
+use Modules\Projects\Domain\HealthRules;
 use Modules\Projects\Domain\Milestone;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectField;
@@ -37,7 +38,7 @@ use Modules\Projects\Domain\WorkPackage;
  * itself is never given out here; a group shows the share only when every project
  * with a budget in it is seen.
  *
- * @phpstan-type Row array{id: string, number: string, name: string, status: string, company: string, lead: array{id: string, name: string}|null, health?: string, planned_minutes: int|null, booked_minutes: int, budget_used?: int|null, milestone: array{name: string, due_date: string}|null, fields: array<string, string>}
+ * @phpstan-type Row array{id: string, number: string, name: string, status: string, company: string, lead: array{id: string, name: string}|null, health?: string, health_reasons?: list<array<string, mixed>>, planned_minutes: int|null, booked_minutes: int, budget_used?: int|null, milestone: array{name: string, due_date: string}|null, fields: array<string, string>}
  * @phpstan-type Entry array{row: Row, budget: int, key: string|null, label: string}
  */
 final class PortfolioView
@@ -60,6 +61,7 @@ final class PortfolioView
         private readonly ProjectFields $fields,
         private readonly BudgetAccess $budgets,
         private readonly TenantContext $tenant,
+        private readonly HealthRules $health,
     ) {}
 
     /**
@@ -115,6 +117,7 @@ final class PortfolioView
         $leads = $this->leads($ids);
         $next = $this->milestones($ids);
         $may = $this->budgets->of($user, $ids);
+        $lights = $this->health->lights(array_values(array_filter($models, fn (Project $p): bool => $may[$p->id])), $time, $user);
         $plan = $this->planned($ids);
         $custom = $this->fields->values($ids, $columns);
 
@@ -134,7 +137,7 @@ final class PortfolioView
                 'planned_minutes' => $plan[$p->id] ?? null,
                 'booked_minutes' => $booked,
                 // Left out, never blanked, for those who may not see the budget (BL-124).
-                ...($may[$p->id] ? ['health' => $p->health($booked), 'budget_used' => $budget > 0 ? self::percent($booked, $budget) : null] : []),
+                ...($may[$p->id] ? ['health' => $lights[$p->id]['health'], 'health_reasons' => $lights[$p->id]['reasons'], 'budget_used' => $budget > 0 ? self::percent($booked, $budget) : null] : []),
                 'milestone' => $next[$p->id] ?? null,
                 'fields' => $custom[$p->id] ?? [],
             ];

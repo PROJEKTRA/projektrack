@@ -10,6 +10,7 @@ namespace App\Http\Middleware;
 use App\Ai\Gateway;
 use App\Authorization\OnBehalf;
 use App\Authorization\Permissions;
+use App\Authorization\PortalEntry;
 use App\Authorization\PortalGate;
 use App\Authorization\Preview;
 use App\Branding\Brand;
@@ -127,8 +128,22 @@ class HandleInertiaRequests extends Middleware
             ],
             'preview' => $visitor->is($request->user()) ? null : app(Preview::class)->shown($request->session()),
             'strings' => $this->strings('strings.portal'),
+            // What modules add to its menu (S-2071).
+            'portalEntries' => fn (): array => $this->portalEntries(),
             'formats' => app(Formats::class)->current()->toArray(),
         ];
+    }
+
+    /** @return list<array{href: string, text: string}> */
+    private function portalEntries(): array
+    {
+        $entries = [];
+        /** @var PortalEntry $module */
+        foreach (app()->tagged(PortalEntry::TAG) as $module) {
+            $entries[] = $module->entry();
+        }
+
+        return array_values(array_filter($entries));
     }
 
     /**

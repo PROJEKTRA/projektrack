@@ -22,6 +22,9 @@ final readonly class MailThread
 {
     private const string KEY = '/\br[qk]-([a-f0-9]{64})@/';
 
+    /** Each is looked up by itself, and a mail can name thousands that were made up. */
+    private const int MAX_KEYS = 100;
+
     public function __construct(private Strings $strings) {}
 
     public static function key(string $mailId): string
@@ -42,19 +45,19 @@ final readonly class MailThread
      */
     public static function find(array $where): array
     {
-        $named = false;
+        $keys = [];
         foreach ($where as $text) {
             preg_match_all(self::KEY, $text, $m);
-            foreach (array_unique($m[1]) as $key) {
-                $named = true;
-                $mail = ServiceMail::query()->where('reply_hash', self::hash($key))->first();
-                if ($mail !== null) {
-                    return [true, $mail];
-                }
+            $keys = [...$keys, ...array_slice($m[1], 0, self::MAX_KEYS)];
+        }
+        foreach (array_slice(array_unique($keys), 0, self::MAX_KEYS) as $key) {
+            $mail = ServiceMail::query()->where('reply_hash', self::hash($key))->first();
+            if ($mail !== null) {
+                return [true, $mail];
             }
         }
 
-        return [$named, null];
+        return [$keys !== [], null];
     }
 
     /** One subject for all mails of a request, so that every mail program keeps them together. */

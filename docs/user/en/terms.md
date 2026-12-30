@@ -200,6 +200,32 @@ Every job goes the same way. You do not always need all of it: take what fits yo
 
 **Example:** Over three days Emir books 8, 8 and 4 hours, 20 hours in all, and submits the week. Amra approves it.
 
+<!-- help: #planned Planning::Project -->
+## What are planned hours?
+
+**What it is:** Planned hours say who is to work on a work package, from when to when and how many hours. They are part of the Business edition.
+
+**When you use it:** Before the work starts, so that nobody gets two jobs for the same week. Open the project and choose **Planned hours**.
+
+**What is the difference:** Planned hours say what somebody is to do; the timesheet says what they did. A plan books no time and costs nothing.
+
+**What comes next:** The person is told. Under **Capacity** you see whether the week is too full.
+
+**Example:** Amra plans 20 hours for Emir from Monday to Friday: 4:00 a day.
+
+<!-- help: #capacity Planning::Capacity -->
+## What is capacity?
+
+**What it is:** Capacity shows how many hours your people have in a week and how many of them are planned. It is part of the Business edition.
+
+**When you use it:** Before you promise a date to a customer. Open **Capacity**.
+
+**What is the difference:** Capacity looks ahead at planned hours; utilization looks back at booked ones.
+
+**What comes next:** If a week has too much, move the hours or give them to somebody else.
+
+**Example:** Emir has 40:00 hours in the week and 20:00 are planned for Uzorak d.o.o. 20:00 are free, so Amra can promise the network for Friday.
+
 <!-- help: #expense Expenses::Expenses -->
 ## What is an expense?
 

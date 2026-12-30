@@ -111,17 +111,22 @@ final readonly class TasksForModules implements Tasks
         $this->issues->approved($id, $way, $from, $to, $by);
     }
 
-    public function take(string $id, User $user): ?string
+    public function take(string $id, User $user, ?User $by = null): ?string
     {
-        return DB::transaction(function () use ($id, $user): ?string {
+        return DB::transaction(function () use ($id, $user, $by): ?string {
             // Two at the same moment: the second waits here and then sees who has it.
             $held = Issue::query()->lockForUpdate()->findOrFail($id)->assignee_id;
             if ($held === null) {
-                $this->issues->change($id, ['assignee_id' => $user->id], null, null, $user);
+                $this->issues->change($id, ['assignee_id' => $user->id], null, null, $by ?? $user);
             }
 
             return $held === $user->id ? null : $held;
         }, 3);
+    }
+
+    public function assign(string $id, ?string $userId, User $actor, bool $quiet = false): void
+    {
+        $this->issues->change($id, ['assignee_id' => $userId], null, null, $actor, quiet: $quiet);
     }
 
     public function steps(string $id, User $user): array

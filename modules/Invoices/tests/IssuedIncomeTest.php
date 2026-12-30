@@ -5,7 +5,9 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+use App\Dashboard\Dashboard;
 use App\Models\Tenant;
+use App\Models\User;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -82,4 +84,43 @@ it('counts nothing of another company', function () {
         expect(iiSums())->toBe([])->and(app(IssuedIncome::class)->inCurrency('2027-01-01', '2027-12-31', 'BAM')['amounts'])->toBe([]);
     });
     expect(Invoice::query()->count())->toBe(1);
+});
+
+/** @return array<string, mixed>|null the chart of the dashboard, as this person gets it */
+function iiChart(User $user): ?array
+{
+    return collect(app(Dashboard::class)->chartsFor($user))->firstWhere('key', 'invoices.months');
+}
+
+it('S-2047 takes a credit note and a cancellation off in the chart, in the month they were issued', function () {
+    $this->travelTo('2027-01-20 09:00:00');
+    // Before the first document there is nothing to draw.
+    expect(iiChart($this->site->lejla))->toBeNull();
+    $kept = $this->site->invoice('5000.00', null, '2027-01-20');
+    $gone = $this->site->invoice('800.00', null, '2027-01-21');
+    $this->travelTo('2027-02-10 09:00:00');
+    app(Invoices::class)->credit($kept->refresh(), [1 => 100_000], 'Less was delivered.', $this->site->lejla);
+    $this->travelTo('2027-03-02 09:00:00');
+    app(Invoices::class)->cancel($gone->refresh(), $this->site->lejla, 'By mistake.');
+
+    $chart = iiChart($this->site->lejla);
+    // 5,000.00 + 800.00 in January, -1,000.00 in February, -800.00 in March.
+    expect($chart['labels'])->toHaveCount(12)->and($chart['labels'][11])->toBe('2027-03')
+        ->and(array_slice($chart['series'][0]['values'], 9))->toBe([580_000, -100_000, -80_000])
+        ->and($chart['notes'])->toBe(['invoices:dashboard.chart_note'])
+        // The same figure as the result of the period.
+        ->and(array_sum($chart['series'][0]['values']))->toBe(app(Dashboard::class)->resultFor($this->site->lejla, '2027-03-02', 'BAM')['totals']['income']);
+
+    // Another currency is left out, and the chart says so.
+    $foreign = $this->site->invoice('100.00', null, '2027-03-02');
+    DB::table('invoices')->where('id', $foreign->id)->update(['currency' => 'USD', 'snapshot' => '{}']);
+    expect(iiChart($this->site->lejla)['series'])->toBe($chart['series'])
+        ->and(iiChart($this->site->lejla)['notes'])->toBe(['invoices:dashboard.chart_note', 'core:dashboard.result_other']);
+    // In euros with the value in marks on it, it counts: 195.58 more in March.
+    DB::table('invoices')->where('id', $foreign->id)->update(['currency' => 'EUR', 'snapshot' => '{"counter":{"currency":"BAM","rate":"1.95583"}}']);
+    expect(iiChart($this->site->lejla)['series'][0]['values'][11])->toBe(-60_442)
+        ->and(iiChart($this->site->lejla)['notes'])->toBe(['invoices:dashboard.chart_note', 'core:dashboard.result_converted']);
+
+    expect(iiChart(WebsiteExample::person('employee', 'Emir')))->toBeNull();
+    app(TenantContext::class)->run(Tenant::factory()->create(), fn () => expect(iiChart(WebsiteExample::person('controller', 'Selma')))->toBeNull());
 });

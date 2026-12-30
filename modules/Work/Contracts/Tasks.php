@@ -73,9 +73,19 @@ interface Tasks
     /**
      * Gives the task to the person, unless somebody holds it already.
      *
+     * @param  User|null  $by  who gives it, when it is not the person
      * @return string|null who holds it instead; null when it is with the person now
      */
-    public function take(string $id, User $user): ?string;
+    public function take(string $id, User $user, ?User $by = null): ?string;
+
+    /**
+     * Gives the task to somebody of its project, or to nobody.
+     *
+     * @param  bool  $quiet  the person hears of it in another way
+     *
+     * @throws ValidationException when the person is not in the project
+     */
+    public function assign(string $id, ?string $userId, User $actor, bool $quiet = false): void;
 
     /** @return list<array{to: string, name: string}> the steps the person can take now that ask for nothing more */
     public function steps(string $id, User $user): array;

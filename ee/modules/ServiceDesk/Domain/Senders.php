@@ -41,6 +41,12 @@ final readonly class Senders
         return $this->known($email) !== [];
     }
 
+    /** @return list<string> names of the people of customers with this address */
+    public function names(string $email): array
+    {
+        return array_values(array_unique(array_filter(array_column($this->known($email), 'name'))));
+    }
+
     /** The account of the portal of a contact, when it works. */
     public function account(string $companyId, ?string $contactId): ?User
     {

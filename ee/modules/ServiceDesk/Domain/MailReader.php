@@ -70,6 +70,8 @@ final readonly class MailReader
             'body' => (string) $mail->body, 'sender_check' => $mail->sender_check, 'domain' => $mail->email === null ? null : BlockedSender::domainOf($mail->email), 'held_back' => $mail->held_back ?? [],
             'removed_on' => $open ? $mail->created_at?->copy()->addDays(IncomingMails::KEEP_DAYS)->toIso8601String() : null,
             'files' => array_values($mail->files->filter(fn (StoredFile $f): bool => ! $f->isInfected())->map(MessageFiles::row(...))->all()),
+            // Asked before this address is blocked.
+            'known' => $mail->email === null ? [] : $this->senders->names($mail->email),
             'candidates' => array_map(fn (array $c): array => [...$c, 'company' => $names[$c['company_id']] ?? ''], $candidates),
         ];
     }

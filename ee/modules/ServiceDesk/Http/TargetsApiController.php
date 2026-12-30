@@ -44,6 +44,7 @@ class TargetsApiController extends Controller
         'for' => ['type' => 'string', 'enum' => Targets::SCOPES], 'for_id' => ['type' => ['string', 'null'], 'description' => 'The customer or the contract.'], 'service_hours_id' => self::TEXT,
         'targets' => ['type' => 'object', 'description' => 'By priority.', 'additionalProperties' => ['type' => 'object', 'properties' => ['reply' => self::MINUTES, 'solve' => self::MINUTES]]],
         'warn_percent' => ['type' => 'integer', 'minimum' => 10, 'maximum' => 99, 'description' => 'Share of the time after which the assignee is warned.'],
+        'nobody_minutes' => ['type' => ['integer', 'null'], 'minimum' => 1, 'description' => 'Minutes of service after which rules hear that nobody has the request.'],
     ];
 
     private const array SET_IN = ['type' => 'object', 'required' => ['service_hours_id', 'targets', 'warn_percent'], 'properties' => self::SET];

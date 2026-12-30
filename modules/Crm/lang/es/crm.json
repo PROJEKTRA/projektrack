@@ -241,5 +241,10 @@
     "assistant.several": "Varios clientes tienen este NIF-IVA o este nombre y población. Mírelos antes de añadir otro.",
     "assistant.other_town": "La ciudad o el código postal es distinto. Si el cliente se ha trasladado a otro país, cambie la dirección y la situación fiscal en la página del cliente.",
     "assistant.contact": "Contacto",
-    "assistant.not_here": "También se menciona, pero aquí no se cambia: {fields}. Compruébelo en la página del cliente."
+    "assistant.not_here": "También se menciona, pero aquí no se cambia: {fields}. Compruébelo en la página del cliente.",
+    "field.account_owner": "Persona a cargo",
+    "hint.account_owner": "Quién de ustedes conoce mejor a este cliente. Las reglas del centro de servicio pueden darle sus solicitudes primero. No da derechos ni abre ningún proyecto.",
+    "owner.nobody": "Nadie a cargo",
+    "owner.left": "{count, plural, one {# cliente ya no tiene} many {# clientes ya no tienen} other {# clientes ya no tienen}} persona a cargo: se ha ido.",
+    "validation.attributes.account_owner_id": "persona a cargo"
 }
