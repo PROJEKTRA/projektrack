@@ -23,6 +23,7 @@ use App\SavedViews\SavedView;
 use App\SavedViews\SavedViewTile;
 use App\SecondLook\SecondLook;
 use App\Users\Department;
+use App\Users\DepartmentStay;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -47,6 +48,7 @@ final readonly class AccountRecords implements PersonalRecords
                 'two_factor_since' => $person->two_factor_confirmed_at?->toIso8601ZuluString(), 'created' => $person->created_at?->toIso8601ZuluString(), 'deactivated' => $person->deactivated_at?->toIso8601ZuluString(),
                 'first_day' => $person->first_day?->toDateString(), 'last_day' => $person->last_day?->toDateString(),
             ]],
+            'departments' => array_values(DepartmentStay::query()->where('user_id', $person->id)->orderBy('valid_from')->get()->map(fn (DepartmentStay $s): array => ['department' => Department::query()->find($s->department_id)?->name, 'from' => $s->valid_from->toDateString()])->all()),
             'sessions' => array_values(DB::table('sessions')->where('user_id', $person->id)->get(['ip_address', 'user_agent', 'last_activity'])
                 ->map(fn (object $s): array => ['address' => $s->ip_address ?? null, 'browser' => $s->user_agent ?? null, 'last_used' => is_numeric($s->last_activity ?? null) ? gmdate('Y-m-d\TH:i:s\Z', (int) $s->last_activity) : null])->all()),
             'api_tokens' => array_values(ApiToken::query()->where('tokenable_id', $person->id)->get()

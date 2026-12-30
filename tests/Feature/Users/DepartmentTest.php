@@ -234,3 +234,26 @@ it('makes nobody the head of a department by their own hand without the right to
     app()->forgetScopedInstances();
     $this->actingAs($this->admin->fresh())->put("/admin/departments/{$design->id}", ['name' => 'Studio', 'lead_id' => $this->admin->id, 'people' => [$this->amra->id, $this->emir->id]])->assertSessionHasNoErrors();
 });
+
+it('keeps since when somebody is in a department, one entry a day, and begins with those of today', function () {
+    $this->travelTo('2027-03-31 23:30:00');
+    $design = dptNew('Design', [$this->amra, $this->emir]);
+    $stays = fn (): array => DB::table('department_stays')->where('user_id', $this->amra->id)->orderBy('valid_from')->get(['department_id', 'valid_from'])->map(fn (object $s): array => [$s->department_id, substr($s->valid_from, 0, 10)])->all();
+    $today = now($this->tenant->timezone)->toDateString();
+    expect($stays())->toBe([[$design->id, $today]]);
+    // A change on the same day is not a second one.
+    app(Departments::class)->save($this->admin, $design->id, ['name' => 'Design', 'lead_id' => null, 'people' => [$this->emir->id]]);
+    expect($stays())->toBe([[null, $today]]);
+    $this->travelTo('2027-05-05 09:00:00');
+    $sales = dptNew('Sales', [$this->amra]);
+    app(Departments::class)->delete($this->admin, $sales->id);
+    expect($stays())->toBe([[null, $today], [null, '2027-05-05']]);
+    expect(app(AccountRecords::class)->export($this->emir->fresh())['departments'])->toBe([['department' => 'Design', 'from' => $today]]);
+
+    // The update takes over who is where, for all the time before.
+    $migration = require database_path('migrations/2027_03_02_090000_create_department_stays_table.php');
+    $migration->down();
+    $migration->up();
+    expect(DB::table('department_stays')->get(['tenant_id', 'user_id', 'department_id', 'valid_from'])->map(fn (object $s): array => [...(array) $s, 'valid_from' => substr($s->valid_from, 0, 10)])->all())
+        ->toEqual([['tenant_id' => $this->tenant->id, 'user_id' => $this->emir->id, 'department_id' => $design->id, 'valid_from' => '1970-01-01']]);
+});

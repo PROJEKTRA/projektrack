@@ -55,19 +55,26 @@ final readonly class TeamUtilization
         $departments = array_column($this->departments->all(), null, 'id');
         $shown = $step === PeoplePrivacy::OWN ? [] : array_filter($departments, fn (array $department): bool => $all || $department['lead_id'] === $user->id);
         $names = Departments::people()->orderBy('name')->orderBy('id')->pluck('name', 'id')->all();
-        $groups = array_map(fn (array $department): array => array_values(array_filter($department['people'], fn (string $id): bool => isset($names[$id]))), $departments);
-        $groups[self::REST] = array_values(array_diff(array_map(strval(...), array_keys($names)), ...array_values($groups)));
+        $people = array_values(array_filter(Departments::people(ever: true)->pluck('id')->all(), is_string(...)));
+        // Past months keep the people they had: a change of today must not show in them, or it tells of who moved.
+        $then = $this->departments->on(array_column($periods, 1));
 
-        $cells = array_fill_keys(array_map(strval(...), array_keys($groups)), []);
+        $cells = array_fill_keys([...array_map(strval(...), array_keys($departments)), self::REST], []);
         $company = [];
         // Hidden or not is decided over the whole company, also for who sees one department only.
-        foreach ($shown === [] && ! ($all && $step !== PeoplePrivacy::OWN) ? [] : $this->utilization->over(array_map(strval(...), array_keys($names)), $periods) as $i => $shares) {
-            $there = array_map(fn (array $people): array => array_values(array_filter($people, fn (string $id): bool => ($shares[$id]['available_minutes'] ?? 0) > 0 || ($shares[$id]['booked_minutes'] ?? 0) !== 0)), $groups);
-            $there = array_filter($there, fn (array $people): bool => $people !== []);
+        foreach ($shown === [] && ! ($all && $step !== PeoplePrivacy::OWN) ? [] : $this->utilization->over($people, $periods) as $i => $shares) {
+            $there = [];
+            foreach ($people as $id) {
+                if (($shares[$id]['available_minutes'] ?? 0) > 0 || ($shares[$id]['booked_minutes'] ?? 0) !== 0) {
+                    $department = $then[$i][$id] ?? self::REST;
+                    // One that is gone has no row, but its people count for the company.
+                    $there[isset($departments[$department]) ? $department : self::REST][] = $id;
+                }
+            }
             // Each figure asks who has something in it, and who looks knows the own part.
             $with = fn (string $key): array => SmallGroups::hidden(array_map(fn (array $people): array => array_values(array_filter($people, fn (string $id): bool => $id !== $user->id && ($shares[$id][$key] ?? 0) !== 0)), $there), $this->privacy->least());
             [$customer, $open] = [$with('customer_minutes'), $with('customer_open_minutes')];
-            foreach (array_keys($groups) as $group) {
+            foreach (array_keys($cells) as $group) {
                 $cells[$group][] = $this->cell($months[$i], $there[$group] ?? [], $shares, in_array((string) $group, $customer['groups'], true), in_array((string) $group, $open['groups'], true));
             }
             $company[] = $this->cell($months[$i], array_merge(...array_values($there)), $shares, $customer['all'], $open['all']);
@@ -81,7 +88,7 @@ final readonly class TeamUtilization
             $rows[] = [
                 'department' => ['id' => $department['id'], 'name' => $department['name']], 'target_percent' => $own,
                 // Names lead to the page of a person, and only where that may be opened.
-                'people' => $step === PeoplePrivacy::PEOPLE ? array_map(fn (string $person): array => ['id' => $person, 'name' => is_string($names[$person] ?? null) ? $names[$person] : ''], $groups[$id] ?? []) : [],
+                'people' => $step === PeoplePrivacy::PEOPLE ? array_map(fn (string $person): array => ['id' => $person, 'name' => is_string($names[$person] ?? null) ? $names[$person] : ''], $department['people']) : [],
                 'months' => $this->against($cells[$id] ?? [], $own),
             ];
         }

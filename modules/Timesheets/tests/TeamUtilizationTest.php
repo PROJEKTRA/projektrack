@@ -12,6 +12,7 @@ use App\Models\AuditEntry;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Privacy\PeopleData;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
 use App\Users\Department;
@@ -63,6 +64,12 @@ function tuPeople(int $count, int $minutes = 60): array
 
         return $person;
     }, range(1, $count));
+}
+
+/** The departments are as they are for years, not since today. */
+function tuSince(): void
+{
+    DB::table('department_stays')->update(['valid_from' => '2020-01-01']);
 }
 
 /** The person has just confirmed the password. */
@@ -166,6 +173,7 @@ it('hides the hours of the one person who works for customers, whoever else is t
 
         return $person;
     }, range(1, 5)));
+    tuSince();
     expect([tuMarch('Consulting')['state'], tuMarch('Sales')['state'], tuMarch('Support')['state'], tuMarch(null)['state']])->toBe(['few', 'few', 'known', 'known']);
 });
 
@@ -191,6 +199,7 @@ it('keeps the past of a team when people without a first day come later', functi
         return $person;
     }, [1, 2, 3]);
     app(Departments::class)->save($this->amra, $this->team->id, ['name' => 'Consulting', 'lead_id' => null, 'people' => array_map(fn (User $p): string => $p->id, [$this->site->emir, $this->amra, $this->site->selma, ...$new])]);
+    tuSince();
     expect(tuMarch('Consulting', month: '2027-02')['utilization_percent'])->toBe(75)->and(tuMarch(null, month: '2027-02')['utilization_percent'])->toBe(75);
 });
 
@@ -295,4 +304,42 @@ it('asks for the password before the privacy of people or a target changes, as f
     expect(app(PeoplePrivacy::class)->step())->toBe('teams')->and(UtilizationTarget::query()->count())->toBe(0);
     $this->withSession(tuConfirmed())->put('/timesheets/utilization/targets', ['department_id' => null, 'percent' => 60])->assertSessionHasNoErrors();
     expect(UtilizationTarget::query()->sole()->percent)->toBe(60);
+});
+
+it('counts past months in the department people were in then, so a change tells nothing of the one who moved', function () {
+    tuExample();
+    $people = tuPeople(8);
+    $sales = tuDepartment('Sales', ...array_slice($people, 0, 4));
+    $first = tuDepartment('Consulting 2', ...array_slice($people, 4));
+    $rows = fn (): array => array_map(fn (?string $name): array => tuMarch($name), ['Consulting', 'Sales', 'Consulting 2', null]);
+    $before = $rows();
+    expect(array_column($before, 'state'))->toBe(['known', 'known', 'known', 'known']);
+    // In April one person moves, one leaves every department, and a department is taken apart.
+    $this->travelTo('2027-04-10 09:00:00');
+    $ids = fn (array $of): array => array_map(fn (User $person): string => $person->id, $of);
+    app(Departments::class)->save($this->amra, $sales->id, ['name' => 'Sales', 'lead_id' => null, 'people' => $ids([...array_slice($people, 0, 3), $this->site->emir])]);
+    expect($rows())->toBe($before);
+    app(Departments::class)->delete($this->amra, $first->id);
+    expect([tuMarch('Consulting'), tuMarch('Sales'), tuMarch(null)])->toBe([$before[0], $before[1], $before[3]]);
+    // April itself counts where people were on its last day.
+    foreach ([...array_slice($people, 0, 3), $this->site->emir] as $person) {
+        $person->forceFill(['last_day' => null])->save();
+        $this->site->time($this->site->build, '2027-04-05', 480, person: $person);
+    }
+    $this->travelTo('2027-05-01 09:00:00');
+    expect(tuMarch('Sales', month: '2027-04')['state'])->toBe('known')->and(tuMarch('Consulting', month: '2027-04')['state'])->not->toBe('known');
+});
+
+it('still counts somebody whose name was removed, in the months that are over', function () {
+    tuExample();
+    // His account was open just as long as he was here.
+    $this->site->emir->forceFill(['created_at' => '2027-03-08 07:00:00', 'deactivated_at' => '2027-03-12 17:00:00'])->save();
+    $before = [tuMarch('Consulting'), tuMarch(null)];
+    app(Settings::class)->save('core', ['person_name_years' => 0], $this->amra, only: true);
+    $this->travelTo('2027-05-10 09:00:00');
+    app(PeopleData::class)->anonymize($this->site->emir->fresh(), 'Emir', 'Asked for it', $this->amra);
+    expect($this->site->emir->fresh()->department_id)->toBeNull()->and([tuMarch('Consulting'), tuMarch(null)])->toBe($before);
+    app(Settings::class)->save('timesheets', ['people_figures' => 'people'], $this->amra, only: true);
+    WebsiteExample::fresh();
+    expect(json_encode(app(TeamUtilization::class)->of($this->site->lejla->fresh())['rows']))->toContain('Selma')->not->toContain('Emir')->not->toContain('Former');
 });

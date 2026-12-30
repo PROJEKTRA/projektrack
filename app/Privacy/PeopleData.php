@@ -13,6 +13,7 @@ use App\Models\AuditEntry;
 use App\Models\User;
 use App\Settings\Settings;
 use App\Tenancy\TenantContext;
+use App\Users\Departments;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Support\Facades\Cache;
@@ -25,7 +26,7 @@ use ZipArchive;
 /** The data of a person as a file (S-1765), and a person who left made anonymous (S-1766). */
 final readonly class PeopleData
 {
-    public function __construct(private AuditLog $audit, private TenantContext $tenant, private Settings $settings) {}
+    public function __construct(private AuditLog $audit, private TenantContext $tenant, private Settings $settings, private Departments $departments) {}
 
     /** A ZIP with one JSON file for each area. */
     public function export(User $person, User $by): string
@@ -175,6 +176,10 @@ final readonly class PeopleData
         $former = __($locked->user_type === UserType::Portal ? 'core:privacy.former_contact' : 'core:privacy.former', ['number' => $number], $this->tenant->current()->default_locale);
         foreach ($this->areas() as $records) {
             $records->forget($locked, $former);
+        }
+        if ($locked->department_id !== null) {
+            // Months that are over keep the person, without a name.
+            $this->departments->move([$locked->id], null);
         }
         $locked->forceFill([
             'name' => $former,

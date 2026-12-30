@@ -87,7 +87,7 @@ class UtilizationController extends Controller
         return back();
     }
 
-    #[ApiOperation(summary: 'The utilization of each department and of the company in the last twelve months that are over, in whole percent, for people with the right to see it; who leads a department sees this one. The share of a group is the sum of its hours divided by the sum of its available hours. Where too few people other than you have hours for customers it is "few", and so are as many others as it takes that it cannot be worked out. People count where they are today.', scope: 'timesheets:read', permission: 'timesheets.view', response: self::TEAMS, tag: 'timesheets')]
+    #[ApiOperation(summary: 'The utilization of each department and of the company in the last twelve months that are over, in whole percent, for people with the right to see it; who leads a department sees this one. The share of a group is the sum of its hours divided by the sum of its available hours. Where too few people other than you have hours for customers it is "few", and so are as many others as it takes that it cannot be worked out. People count in the department they were in on the last day of the month.', scope: 'timesheets:read', permission: 'timesheets.view', response: self::TEAMS, tag: 'timesheets')]
     public function showTeams(Request $request): JsonResponse
     {
         abort_unless($this->teams->may($this->currentUser($request)), 403);

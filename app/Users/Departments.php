@@ -11,6 +11,7 @@ use App\Audit\AuditLog;
 use App\Authorization\UserType;
 use App\Models\User;
 use App\Modules\TenantModules;
+use App\Tenancy\TenantContext;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -26,7 +27,7 @@ use Illuminate\Validation\ValidationException;
  */
 final readonly class Departments
 {
-    public function __construct(private AuditLog $audit, private TenantModules $modules) {}
+    public function __construct(private AuditLog $audit, private TenantModules $modules, private TenantContext $tenant) {}
 
     /** @return list<array{id: string, name: string, lead_id: string|null, people: list<string>}> */
     public function all(): array
@@ -132,10 +133,8 @@ final readonly class Departments
                 // A new one had nobody before, whatever is sent.
                 $seen = ($new ? null : $data['people_before']) ?? $before;
                 [$out, $in] = [array_values(array_intersect($before, array_diff($seen, $data['people']))), array_values(array_diff($data['people'], $seen, $before))];
-                User::query()->whereIn('id', $out)->where('department_id', $department->id)->toBase()->update(['department_id' => null]);
-                foreach (array_chunk($in, 500) as $some) {
-                    User::query()->whereIn('id', $some)->toBase()->update(['department_id' => $department->id]);
-                }
+                $this->move($out, null);
+                $this->move($in, $department->id);
                 $this->audit->record($new ? 'departments.created' : 'departments.updated', $department, ['name' => $department->name, 'lead_id' => $department->lead_id, 'in' => $in, 'out' => $out], $actor);
 
                 return $department;
@@ -146,10 +145,53 @@ final readonly class Departments
         }
     }
 
-    /** @return Builder<User> who can be in a department: the people of the company, not its customers */
-    public static function people(): Builder
+    /**
+     * @param  bool  $ever  also those whose name was removed, for figures of the past
+     * @return Builder<User> who can be in a department: the people of the company, not its customers
+     */
+    public static function people(bool $ever = false): Builder
     {
-        return User::query()->whereNotIn('user_type', [UserType::Portal->value, UserType::Service->value])->whereNull('anonymized_at');
+        return User::query()->whereNotIn('user_type', [UserType::Portal->value, UserType::Service->value])->when(! $ever, fn (Builder $q) => $q->whereNull('anonymized_at'));
+    }
+
+    /**
+     * The one place that puts people into a department or out of it, and keeps since when. Call it in a transaction.
+     *
+     * @param  list<string>  $userIds
+     */
+    public function move(array $userIds, ?string $department): void
+    {
+        $today = now($this->tenant->current()->timezone)->toDateString();
+        foreach (array_chunk($userIds, 500) as $some) {
+            User::query()->whereIn('id', $some)->toBase()->update(['department_id' => $department]);
+            // Moved twice on one day counts once.
+            DepartmentStay::query()->whereIn('user_id', $some)->whereDate('valid_from', $today)->delete();
+            foreach ($some as $id) {
+                DepartmentStay::query()->create(['user_id' => $id, 'department_id' => $department, 'valid_from' => $today]);
+            }
+        }
+    }
+
+    /**
+     * In which department people were on each of these days; who was in none is missing.
+     *
+     * @param  list<string>  $days  Y-m-d
+     * @return list<array<string, string>> for each day person => department, maybe one that is gone
+     */
+    public function on(array $days): array
+    {
+        $stays = DepartmentStay::query()->orderBy('valid_from')->get(['user_id', 'department_id', 'valid_from'])->map(fn (DepartmentStay $stay): array => [$stay->user_id, $stay->department_id, $stay->valid_from->toDateString()])->all();
+
+        return array_map(function (string $day) use ($stays): array {
+            $on = [];
+            foreach ($stays as [$person, $department, $from]) {
+                if ($from <= $day) {
+                    $on[$person] = $department;
+                }
+            }
+
+            return array_filter($on, is_string(...));
+        }, $days);
     }
 
     /** Its people stay without one, and nothing else changes. */
@@ -159,8 +201,8 @@ final readonly class Departments
         DB::transaction(function () use ($actor, $department): void {
             // Read again and held to the end, as a save does.
             $department = Department::query()->whereKey($department->id)->lockForUpdate()->firstOrFail();
-            $out = User::query()->where('department_id', $department->id)->pluck('id')->all();
-            User::query()->where('department_id', $department->id)->toBase()->update(['department_id' => null]);
+            $out = array_values(array_filter(User::query()->where('department_id', $department->id)->pluck('id')->all(), is_string(...)));
+            $this->move($out, null);
             $department->delete();
             $this->audit->record('departments.deleted', $department, ['name' => $department->name, 'out' => $out], $actor);
         });
