@@ -126,3 +126,17 @@ it('shows the own one only, on the page and by API', function () {
     $other = Tenant::factory()->create();
     app(TenantContext::class)->run($other, fn () => expect(app(Utilization::class)->of([$this->emir->id], '2027-03-08', '2027-03-14')[$this->emir->id])->toMatchArray(['booked_minutes' => 0]));
 });
+
+it('counts the available hours of a period that still runs up to today only', function () {
+    foreach (['01', '02', '05', '06', '07', '08', '09', '12', '13', '14'] as $day) {
+        $this->site->time($this->site->build, "2027-04-{$day}", 480);
+    }
+    $this->travelTo('2027-04-14 09:00:00');
+    // Ten working days of April are over with today, not the 22 of the month.
+    expect(utOf('2027-04-01', '2027-04-30'))->toMatchArray(['available_minutes' => 4_800, 'customer_minutes' => 4_800, 'utilization_percent' => 100, 'booked_percent' => 100]);
+    WebsiteExample::api($this->emir, ['projects:read', 'timesheets:read']);
+    WebsiteExample::fresh();
+    expect($this->getJson('/api/v1/figures/values?figures=utilization&by=month&from=2027-04-01&to=2027-04-30')->assertOk()->json('data.0.value'))->toBe(100);
+    // Days that are all to come are there as planned.
+    expect(utOf('2027-04-19', '2027-04-23')['available_minutes'])->toBe(2_400);
+});

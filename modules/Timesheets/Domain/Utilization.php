@@ -7,6 +7,7 @@
 
 namespace Modules\Timesheets\Domain;
 
+use App\Tenancy\TenantContext;
 use Brick\Math\BigRational;
 use Brick\Math\RoundingMode;
 use Modules\Timesheets\Contracts\TeamHours;
@@ -19,7 +20,7 @@ use Modules\Timesheets\Contracts\TeamHours;
  */
 final readonly class Utilization
 {
-    public function __construct(private TeamHours $hours) {}
+    public function __construct(private TeamHours $hours, private TenantContext $tenant) {}
 
     /**
      * @param  list<string>  $userIds
@@ -40,6 +41,9 @@ final readonly class Utilization
      */
     public function over(array $userIds, array $periods): array
     {
+        // Of a period that still runs only the days up to today: the hours to come would make every share small.
+        $today = now($this->tenant->current()->timezone)->toDateString();
+        $periods = array_map(fn (array $period): array => [$period[0], $period[0] <= $today ? min($period[1], $today) : $period[1]], $periods);
         $available = $this->hours->days($userIds, $periods[0][0], $periods[count($periods) - 1][1]);
 
         return array_map(function (array $period) use ($userIds, $available): array {
