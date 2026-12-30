@@ -28,8 +28,10 @@ class ControllingServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
+        $this->loadViewsFrom(__DIR__.'/resources/views', 'controlling');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         $this->loadRoutesFrom(__DIR__.'/Http/dashboards.php');
+        $this->loadRoutesFrom(__DIR__.'/Http/reports.php');
         $this->app->make(DataAreas::class)->add('people', ['controlling_dashboards', 'controlling_dashboard_uses']);
         $this->app->make(Dashboard::class)->boards('controlling', function (User $user): ?array {
             $beside = $this->app->make(Dashboards::class)->beside($user);

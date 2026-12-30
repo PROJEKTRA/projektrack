@@ -1,6 +1,6 @@
 {
     "module_name": "Kontroling",
-    "module_description": "Pokazuje koliko obavljeni rad vrijedi u planu i koliko će projekat na kraju koštati.",
+    "module_description": "Pokazuje koliko obavljeni rad vrijedi u planu i koliko će projekat na kraju koštati. Vlastiti pregledi i izvještaji za ponijeti.",
     "scopes.read": "Čitanje prognoza projekata",
     "scopes.write": "Slaganje pregleda",
     "cards.arrange": "Složi pregled",
@@ -95,7 +95,7 @@
     "reports.too_long_for_pdf": "Više od {rows} redova je predugo za PDF. Uzmite tabelu ili kraći period.",
     "reports.more": "{count, plural, one {Još # red} few {Još # reda} other {Još # redova}} u datoteci",
     "rights.view": "Vidjeti prognoze projekata",
-    "rights.view_help": "Otvara ostvarenu vrijednost i prognozu projekata koje osoba smije vidjeti, u satima. Za iznose je potrebno i pravo da se vidi trošak.",
+    "rights.view_help": "Otvara ostvarenu vrijednost i prognozu projekata koje osoba smije vidjeti, u satima, i izvještaje kontrolinga. Za iznose je potrebno i pravo da se vidi trošak ili vrijednost vremena.",
     "earned.title": "Ostvarena vrijednost i prognoza",
     "earned.description": "Koliko dosadašnji rad vrijedi u planu i koliko će projekat na kraju zahtijevati.",
     "earned.in_hours": "U satima",

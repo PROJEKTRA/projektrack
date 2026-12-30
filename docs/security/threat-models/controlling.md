@@ -9,7 +9,7 @@
 | Authors | backend-engineer |
 | Independent reviewer | security-engineer (pending) |
 | Status | Open: review |
-| Related ADRs and stories | ADR-0002, ADR-0003, S-1918, S-2048 |
+| Related ADRs and stories | ADR-0002, ADR-0003, S-1918, S-2048, S-2049 |
 
 Rules: synthetic examples only; every threat has an owner, a mitigation and a test or review gate that verifies it. Open high risks block the milestone.
 
@@ -35,6 +35,7 @@ Rules: synthetic examples only; every threat has an owner, a mitigation and a te
 | API client | Medium, scope bound | `/api/v1/controlling/projects/{project}/earned-value`, scope `controlling:read`, amounts also need `rates:read` |
 | who is signed in | Low | `/controlling/dashboards`, own ones only; every figure by the list of figures |
 | API client | Low, scope bound | `/api/v1/controlling/dashboards`, scope `controlling:read` or `controlling:write`, each figure also needs its own scope |
+| `controlling.view` in one project at least | Medium | `/controlling/reports` and its files, `/api/v1/controlling/reports`; every column by the list of figures |
 
 ## 3. Threats
 
@@ -44,5 +45,7 @@ Rules: synthetic examples only; every threat has an owner, a mitigation and a te
 | I-02 | Information disclosure | Cost reaches somebody without the right, or a token without the scope. | 2 | 3 | 6 | Amounts come from `Figures`, which leaves them out; the module asks for no cost itself. | "shows hours and no amount to who may not see cost, or whose token has no rates" | backend-engineer | Open: review |
 | I-05 | Information disclosure | A card made while a right was there shows its figure after the right is gone. | 2 | 3 | 6 | No value is kept. Each card is asked from the list of figures with the rights of who looks, at that moment; without the right the card is left out and nothing says that it was there. Saving keeps the hidden card and does not tell about it. | "takes a card away with the right, without a word, and brings it back with it" in DashboardsTest | backend-engineer | Open: review |
 | I-06 | Information disclosure | Figures of people reach somebody through a card, or unseen. | 2 | 3 | 6 | Cards of people go through the list of figures and so through `PeoplePrivacy`: few people are not shown, and the look is written down. | "shows people only as the company allows it and writes each look down" and "hides the utilization of a team of too few people" in DashboardsTest | backend-engineer | Open: review |
+| T-01 | Tampering | A name such as `=1+1` runs as a formula in the spreadsheet of who opens it. | 2 | 3 | 6 | Every text is written as text; the workbook has no formula at all. | "writes a name that looks like a formula as text" in ReportsTest | backend-engineer | Open: review |
+| I-07 | Information disclosure | A file holds more than the page, or can be fetched by somebody else with its address. | 2 | 3 | 6 | No file is kept. The address makes it anew for who asks, with their rights at that moment; a figure they may not see has no column, a report without its own figure is 404. Each file is in the audit log. | "has no column of what the person may not see, and is not there for who may see none of it or for another company" in ReportsTest | backend-engineer | Open: review |
 | D-03 | Denial of service | A dashboard with many large cards, opened again and again. | 2 | 2 | 4 | At most 12 cards; cards with the same rows and period are asked together; one request at a time for each person, the same lock as the list of figures; the limits of that list hold and a card that is too large says so. | "leaves the other cards when the module of one is switched off or its figure fails" and "refuses a thirteenth card" in DashboardsTest | backend-engineer | Open: review |
 | D-01 | Denial of service | A project over many years makes the count of working days slow. | 1 | 1 | 1 | Dates of a work package are between 1900 and 2100, and one more than 25 years away has no planned value and is named, so days are never counted over centuries. Days are counted once for the whole project; the API has its limits per token. | "counts no days over centuries because of one wrong year, and names the work package" | backend-engineer | Open: review |

@@ -1,6 +1,6 @@
 {
     "module_name": "Contrôle de gestion",
-    "module_description": "Montre ce que vaut le travail accompli dans le plan et ce que le projet coûtera à la fin.",
+    "module_description": "Montre ce que vaut le travail accompli dans le plan et ce que le projet coûtera à la fin. Tableaux de bord personnels et rapports à emporter.",
     "scopes.read": "Lire les prévisions des projets",
     "scopes.write": "Composer des tableaux de bord",
     "cards.arrange": "Disposer le tableau de bord",
@@ -95,7 +95,7 @@
     "reports.too_long_for_pdf": "Plus de {rows} lignes, c’est trop long pour un PDF. Prenez la feuille de calcul ou une période plus courte.",
     "reports.more": "{count, plural, one {# autre ligne} many {# autres lignes} other {# autres lignes}} dans le fichier",
     "rights.view": "Voir les prévisions des projets",
-    "rights.view_help": "Ouvre la valeur acquise et la prévision des projets que la personne peut voir, en heures. Les montants demandent aussi le droit de voir les coûts.",
+    "rights.view_help": "Ouvre la valeur acquise et la prévision des projets que la personne peut voir, en heures, ainsi que les rapports. Les montants demandent aussi le droit de voir les coûts ou la valeur du temps.",
     "earned.title": "Valeur acquise et prévision",
     "earned.description": "Ce que vaut dans le plan le travail accompli et ce que le projet demandera à la fin.",
     "earned.in_hours": "En heures",

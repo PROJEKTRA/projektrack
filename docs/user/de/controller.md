@@ -396,7 +396,7 @@ Ein Lieferschein senkt den Bestand seiner Positionen, die aus einem solchen Eint
 
 Am Anfang sieht jeder nur die eigene Auslastung; die Firma muss dies also erst unter **Wer Zahlen von Personen sieht** einschalten. Sie brauchen außerdem das Recht **Auslastung anderer sehen**, das am Anfang keine Rolle hat. Wer eine Abteilung leitet, sieht diese auch ohne es. Wo außer Ihnen weniger als 3 Personen Stunden für Kunden haben, steht **zu wenige Personen**, ebenso bei einer anderen Abteilung, wenn sich die verborgene daraus berechnen ließe. Wer die Einstellungen verwaltet, trägt hier ein **Ziel in Prozent** für die Firma oder eine Abteilung ein und legt unter **Wer Zahlen von Personen sieht** fest, ob einzelne Personen gezeigt werden.
 
-<!-- help: Controlling::Dashboard, Controlling::Arrange -->
+<!-- help: Controlling::Dashboard Controlling::Arrange -->
 ## Eigene Übersicht zusammenstellen
 
 Die **Startseite** ist für alle gleich und zeigt, was heute auf Sie wartet. Eine **Übersicht** ist eine eigene Seite daneben mit den Zahlen, die Sie am häufigsten ansehen: was ein Projekt eingebracht hat, wie viele Stunden erfasst wurden, wie ausgelastet das Team war. Sie zeigt nur Zahlen, die es in Projektrack schon gibt, und ändert keine davon. Sie ist keine Buchhaltung: Zahlen aus Rechnungen finden Sie unter **Ergebnis des Zeitraums**, ein einzelnes Projekt auf seiner Seite.
@@ -408,3 +408,22 @@ Die **Startseite** ist für alle gleich und zeigt, was heute auf Sie wartet. Ein
 5. **Anstelle der Startseite öffnen** macht sie zur ersten Seite. Die Startseite bleibt einen Reiter entfernt. **Wie am Anfang** entfernt alle eigenen Übersichten wieder.
 
 Jede Karte wird für den, der hinsieht, neu gerechnet, mit den Rechten in diesem Moment. Verlieren Sie ein Recht, ist die Karte einfach weg; mit dem Recht kommt sie zurück. **Nicht bekannt** heißt, dass etwas fehlt, zum Beispiel ein Eintrag ohne Satz, und nie null. Beträge in zwei Währungen werden nie addiert. Der Blick auf Zahlen einzelner Personen wird festgehalten, wie auf jeder anderen Seite.
+
+<!-- help: Controlling::Reports -->
+## Einen Bericht als Tabelle oder PDF mitnehmen
+
+Öffnen Sie **Controlling-Berichte** im Menü. Eine Übersicht ist zum Ansehen, ein Bericht zum Mitnehmen: zur Steuerberatung, in eine Besprechung oder in die Ablage. Es ist kein Servicebericht für einen Kunden. Es gibt vier:
+
+| Bericht | Was er sagt | Was er nicht sagt |
+|---|---|---|
+| **Stunden nach Projekten** | erfasste, genehmigte und abrechenbare Stunden | ob sie auf einer Rechnung stehen |
+| **Marge nach Kunden** | was die Arbeit gebracht hat, minus was sie gekostet hat | den Gewinn: Miete und andere Kosten der Firma fehlen darin |
+| **Auslastung nach Monaten** | Ihre Stunden für Kunden von Ihren verfügbaren Stunden; für Abteilungen mit dem Recht, sie zu sehen | etwas über eine einzelne andere Person |
+| **Wert der Arbeit nach Monaten** | was genehmigte Arbeit in dem Monat wert ist, in dem sie getan wurde | die Rechnungen dieses Monats oder das erhaltene Geld |
+
+1. Wählen Sie den Bericht, den Zeitraum und, wo es angeboten wird, einen Kunden oder ein Projekt, dann **Anzeigen**.
+2. Wählen Sie **Tabelle (XLSX)** oder **PDF**. Die Datei enthält, was die Seite zeigt, für alles, was Sie sehen dürfen.
+
+In der Tabelle sind Beträge, Stunden und Prozente Zahlen, mit denen Sie weiterrechnen können. Ein Betrag hat seine Währung in der Spalte daneben, Stunden stehen zweimal da: als Zahl (1,50) und als Stunden und Minuten (1:30). Jede Währung hat ihre eigene Summe. Ein Feld, das nicht bekannt ist, ist **leer**, nie 0, und eine Zeile unter der Tabelle sagt, wie viele es sind. Spalten, die Sie nicht sehen dürfen, fehlen in der Datei. Jede Datei wird mit Ihrem Namen, dem Bericht und dem Zeitraum im Protokoll festgehalten.
+
+Beispiel: Demo d.o.o. hat im ersten Quartal 10.000,00 BAM gebracht und 4.460,00 BAM gekostet, also steht in der Marge 5.540,00 und daneben BAM.

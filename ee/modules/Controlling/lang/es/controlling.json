@@ -1,6 +1,6 @@
 {
     "module_name": "Control de gestión",
-    "module_description": "Muestra cuánto vale el trabajo hecho en el plan y cuánto costará un proyecto al final.",
+    "module_description": "Muestra cuánto vale el trabajo hecho en el plan y cuánto costará un proyecto al final. Paneles propios e informes para llevar.",
     "scopes.read": "Leer previsiones de proyectos",
     "scopes.write": "Componer paneles",
     "cards.arrange": "Organizar el panel",
@@ -95,7 +95,7 @@
     "reports.too_long_for_pdf": "Más de {rows} filas son demasiadas para un PDF. Use la hoja de cálculo o un periodo más corto.",
     "reports.more": "{count, plural, one {# fila más} many {# filas más} other {# filas más}} en el archivo",
     "rights.view": "Ver previsiones de proyectos",
-    "rights.view_help": "Abre el valor ganado y la previsión de los proyectos que la persona puede ver, en horas. Los importes necesitan también el permiso de ver costes.",
+    "rights.view_help": "Abre el valor ganado y la previsión de los proyectos que la persona puede ver, en horas, y los informes. Los importes necesitan también el permiso de ver costes o el valor del tiempo.",
     "earned.title": "Valor ganado y previsión",
     "earned.description": "Cuánto vale en el plan el trabajo hecho hasta hoy y cuánto necesitará el proyecto al final.",
     "earned.in_hours": "En horas",

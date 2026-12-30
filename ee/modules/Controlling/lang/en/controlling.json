@@ -1,6 +1,6 @@
 {
     "module_name": "Controlling",
-    "module_description": "Shows what the work done is worth in the plan and what a project will cost in the end.",
+    "module_description": "Shows what the work done is worth in the plan and what a project will cost in the end. Dashboards of your own and reports to take along.",
     "scopes.read": "Read forecasts of projects",
     "scopes.write": "Put dashboards together",
     "cards.arrange": "Arrange the dashboard",
@@ -95,7 +95,7 @@
     "reports.too_long_for_pdf": "More than {rows} rows are too long for a PDF. Take the spreadsheet, or a shorter period.",
     "reports.more": "{count, plural, one {# more row} other {# more rows}} in the file",
     "rights.view": "See forecasts of projects",
-    "rights.view_help": "Opens earned value and the forecast of the projects the person may see, in hours. Amounts also need the right to see cost.",
+    "rights.view_help": "Opens earned value and the forecast of the projects the person may see, in hours, and the reports. Amounts also need the right to see cost or the value of time.",
     "earned.title": "Earned value and forecast",
     "earned.description": "What the work done so far is worth in the plan, and what the project will take in the end.",
     "earned.in_hours": "In hours",

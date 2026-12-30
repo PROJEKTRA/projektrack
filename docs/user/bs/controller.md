@@ -394,7 +394,7 @@ Otvorite **Radno vrijeme** > **Iskorištenost** > **Iskorištenost timova**. Sva
 
 Na početku svako vidi samo svoju iskorištenost, pa firma ovo prvo mora uključiti pod **Ko vidi podatke o osobama**. Potrebno je i pravo **Vidjeti iskorištenost drugih**, koje na početku nema nijedna uloga. Ko vodi odjel, taj odjel vidi i bez njega. Gdje osim vas manje od 3 osobe imaju sate za klijente, piše **premalo osoba**, a isto piše i kod drugog odjela ako bi se iz njega mogao izračunati skriveni. Ko upravlja postavkama ovdje unosi **cilj u postocima** za firmu ili odjel, a na stranici **Ko vidi podatke o osobama** mijenja da li se prikazuju pojedinačne osobe.
 
-<!-- help: Controlling::Dashboard, Controlling::Arrange -->
+<!-- help: Controlling::Dashboard Controlling::Arrange -->
 ## Složite vlastiti pregled
 
 **Početna strana** je ista za sve i pokazuje šta vas danas čeka. **Pregled** je vaša vlastita strana pored nje, s brojkama koje najčešće gledate: koliko je projekat donio, koliko je sati uneseno, koliko je tim bio zauzet. Pokazuje samo brojke koje su već u Projektracku i nijednu ne mijenja. To nije knjigovodstvo: za brojke iz faktura pogledajte **Rezultat perioda**, a za jedan projekat njegovu stranu.
@@ -406,3 +406,22 @@ Na početku svako vidi samo svoju iskorištenost, pa firma ovo prvo mora uključ
 5. **Otvaraj ga umjesto početne strane** ga čini prvom stranom koju vidite. Početna strana ostaje jednu karticu dalje. **Kao na početku** uklanja sve vaše preglede.
 
 Svaka kartica se računa iznova za onoga ko gleda, s pravima u tom trenutku. Ako izgubite pravo, kartice jednostavno nema, a vraća se s pravom. **Nije poznato** znači da nešto nedostaje, na primjer unos bez cijene, i nikada ne znači nulu. Iznosi u dvije valute se nikada ne sabiraju. Pogled na podatke pojedinačnih osoba se bilježi, kao i na svakoj drugoj strani.
+
+<!-- help: Controlling::Reports -->
+## Ponesite izvještaj kao tabelu ili PDF
+
+Otvorite **Izvještaji kontrolinga** u meniju. Pregled služi za gledanje, a izvještaj za nošenje dalje: poreznom savjetniku, na sastanak ili u arhivu. To nije servisni izvještaj za klijenta. Ima ih četiri:
+
+| Izvještaj | Šta kaže | Šta ne kaže |
+|---|---|---|
+| **Sati po projektima** | unesene, odobrene i naplative sate | da li su fakturisani |
+| **Marža po klijentima** | koliko je rad donio, umanjeno za ono što je koštao | dobit: zakup i drugi troškovi firme nisu uračunati |
+| **Iskorištenost po mjesecima** | vaše sate za klijente od raspoloživih sati; za odjele uz pravo da ih vidite | bilo šta o drugoj pojedinačnoj osobi |
+| **Vrijednost rada po mjesecima** | koliko vrijedi odobreni rad u mjesecu u kojem je urađen | fakture tog mjeseca ili primljeni novac |
+
+1. Izaberite izvještaj, period i, gdje je ponuđeno, jednog klijenta ili projekat, pa **Prikaži**.
+2. Izaberite **Tabela (XLSX)** ili **PDF**. Datoteka sadrži ono što prikazuje strana, za sve što smijete vidjeti.
+
+U tabeli su iznosi, sati i procenti brojevi s kojima možete dalje računati. Uz iznos je valuta u koloni pored, a sati su napisani dvaput: kao broj (1,50) i kao sati i minute (1:30). Svaka valuta ima svoj zbir. Polje koje nije poznato je **prazno**, nikada 0, a red ispod tabele kaže koliko ih ima. Kolona koje ne smijete vidjeti nema u datoteci. Svaka datoteka se bilježi u dnevnik s vašim imenom, izvještajem i periodom.
+
+Primjer: Demo d.o.o. je u prvom tromjesečju donio 10.000,00 BAM i koštao 4.460,00 BAM, pa u marži piše 5.540,00 i pored toga BAM.

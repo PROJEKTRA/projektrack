@@ -181,6 +181,9 @@ The glossary fixes product terms in English (string source language), Bosnian (d
 | Plan vs. actual | Plan i ostvarenje | Soll-Ist-Vergleich | Comparison of planned and booked hours, cost and revenue. | `controlling` |
 | Earned value | Ostvarena vrijednost | Fertigstellungswert | Budgeted value of the work actually completed. | `controlling` |
 | Estimate at completion (EAC) | Procjena troškova po završetku (EAC) | Prognostizierte Gesamtkosten (EAC) | Forecast of total cost when the work is finished. | `controlling` |
+| Start page | Početna strana | Startseite | The page after sign-in, the same for everybody: what waits for a person today. | `core` |
+| Dashboard | Pregled | Übersicht | A page of a person beside the start page, put together from cards with figures; for looking. | `controlling` |
+| Report (controlling) | Izvještaj kontrolinga | Controlling-Bericht | A fixed table of figures to take along as spreadsheet or PDF. Not the service report, which goes to a customer. | `controlling` |
 | Roadmap | Plan razvoja proizvoda | Roadmap | Time-based or Now / Next / Later view of goals, initiatives and releases. | `roadmap` |
 | Release | Izdanje verzije | Release | A dated version with scope and release notes. | `roadmap` |
 | Space | Prostor | Bereich | Container of wiki pages with its own permissions. | `wiki` |

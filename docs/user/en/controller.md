@@ -394,7 +394,7 @@ Open **Timesheet** > **Utilization** > **Utilization of teams**. Each row is a d
 
 At the start everybody sees only their own utilization, so your company first has to switch this on under **Who sees figures of people**. You also need the right **See the utilization of others**, which no role has at the start. Who leads a department sees this one without it. Where fewer than 3 people other than you have hours for customers the cell says **too few people**, and so does another department when the hidden one could be worked out from it. Who manages the settings enters a **target in percent** for the company or a department here, and changes on **Who sees figures of people** whether single people are shown.
 
-<!-- help: Controlling::Dashboard, Controlling::Arrange -->
+<!-- help: Controlling::Dashboard Controlling::Arrange -->
 ## Put your own dashboard together
 
 The **start page** is the same for everybody and shows what waits for you today. A **dashboard** is a page of your own beside it, with the figures you look at most: what a project earned, how many hours were booked, how busy the team was. It only shows figures that are in Projektrack already and changes none of them. It is not the bookkeeping: for figures of invoices see **Result of the period**, for one project see its own page.
@@ -406,3 +406,22 @@ The **start page** is the same for everybody and shows what waits for you today.
 5. **Open it in place of the start page** makes it the first page you see. The start page stays one tab away. **As at the beginning** removes all your dashboards again.
 
 Every card is counted again for whoever looks, with the rights of that moment. If you lose a right, the card is simply gone; it comes back with the right. **Not known** means something is missing, for example an entry without a rate, and never means zero. Amounts in two currencies are never added up. Looking at figures of single people is written down, as on every other page.
+
+<!-- help: Controlling::Reports -->
+## Take a report along as spreadsheet or PDF
+
+Open **Reports** in the menu. A dashboard is for looking, a report is for taking along: to the tax adviser, into a meeting or into a folder. There are four:
+
+| Report | What it says | What it does not say |
+|---|---|---|
+| **Hours by project** | booked, approved and billable hours | whether they were invoiced |
+| **Margin by customer** | what the work brought less what it cost | the profit: rent and other costs of the company are not in it |
+| **Utilization by month** | your hours for customers of your available hours; for departments with the right to see them | anything about a single other person |
+| **Value of the work by month** | what approved work is worth in the month it was done | the invoices of that month or the money received |
+
+1. Choose the report, the period and, where it is offered, one customer or project, and select **Show**.
+2. Select **Spreadsheet (XLSX)** or **PDF**. The file holds what the page shows, for everything you may see.
+
+In the spreadsheet amounts, hours and percentages are numbers you can go on counting with. An amount has its currency in the column beside it, hours are written twice: as a number (1.50) and as hours and minutes (1:30). Each currency has its own total. A cell that is not known is **empty**, never 0, and a line below the table says how many there are. Columns you may not see are not in the file. Every file is written to the audit log with your name, the report and the period.
+
+Example: Demo d.o.o. brought 10,000.00 BAM in the first quarter and cost 4,460.00 BAM, so the margin says 5,540.00 and beside it BAM.

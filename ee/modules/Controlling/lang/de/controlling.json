@@ -1,6 +1,6 @@
 {
     "module_name": "Controlling",
-    "module_description": "Zeigt, was die geleistete Arbeit im Plan wert ist und was ein Projekt am Ende kosten wird.",
+    "module_description": "Zeigt, was die geleistete Arbeit im Plan wert ist und was ein Projekt am Ende kosten wird. Eigene Übersichten und Berichte zum Mitnehmen.",
     "scopes.read": "Prognosen von Projekten lesen",
     "scopes.write": "Übersichten zusammenstellen",
     "cards.arrange": "Übersicht anordnen",
@@ -95,7 +95,7 @@
     "reports.too_long_for_pdf": "Mehr als {rows} Zeilen sind zu lang für ein PDF. Nehmen Sie die Tabelle oder einen kürzeren Zeitraum.",
     "reports.more": "{count, plural, one {# weitere Zeile} other {# weitere Zeilen}} in der Datei",
     "rights.view": "Prognosen von Projekten sehen",
-    "rights.view_help": "Öffnet Fertigstellungswert und Prognose der Projekte, die die Person sehen darf, in Stunden. Beträge brauchen auch das Recht, Kosten zu sehen.",
+    "rights.view_help": "Öffnet Fertigstellungswert und Prognose der Projekte, die die Person sehen darf, in Stunden, und die Controlling-Berichte. Beträge brauchen auch das Recht, Kosten oder den Wert der Zeit zu sehen.",
     "earned.title": "Fertigstellungswert und Prognose",
     "earned.description": "Was die bisherige Arbeit im Plan wert ist und was das Projekt am Ende brauchen wird.",
     "earned.in_hours": "In Stunden",

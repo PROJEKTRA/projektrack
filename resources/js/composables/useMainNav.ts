@@ -48,6 +48,7 @@ import {
     Webhook,
     Workflow,
     Zap,
+    Table2,
 } from '@lucide/vue';
 import { computed } from 'vue';
 import NotificationController from '@/actions/App/Http/Controllers/NotificationController';
@@ -249,6 +250,17 @@ export function useMainNav() {
                           group: 'money' as const,
                           href: InvoiceController.index(),
                           icon: ReceiptText,
+                      },
+                  ]
+                : []),
+            // Of the Business edition (S-2049); each report asks for the rights of its figures.
+            ...(anywhere.includes('controlling.view')
+                ? [
+                      {
+                          title: t('controlling:reports.title'),
+                          group: 'money' as const,
+                          href: '/controlling/reports',
+                          icon: Table2,
                       },
                   ]
                 : []),
