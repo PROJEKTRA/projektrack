@@ -9,6 +9,9 @@
 set -Eeuo pipefail
 
 cd "$(dirname "$0")/../../deploy/docker"
+# shellcheck source=tests/docker/ports.sh
+. ../../tests/docker/ports.sh
+ports ..
 
 DOMAIN=projektrack.localhost
 REPO=127.0.0.1:5000/projektrack
@@ -109,7 +112,7 @@ printf '%s\n' "${bad_health}" > "${work}/changed/projektrack-0.9.2.image.txt"
 say 'Start 0.9.1'
 ./projektrack install --domain "${DOMAIN}" --email ops@example.test --image "${v1}" >/dev/null
 printf 'CADDY_GLOBAL_OPTIONS=local_certs\nPROJEKTRACK_REPOSITORY=%s\n' "${REPO}" >> .env
-docker compose up -d || { echo 'Once more: port 443 of a rented machine is taken for a moment now and then.'; sleep 30; docker compose up -d; }
+docker compose up -d
 # Data to compare; the tenant host must answer for the sign-in page.
 docker compose exec -T -e HOME=/tmp -e XDG_CONFIG_HOME=/tmp/config app php artisan tinker --execute="app(App\Tenancy\TenantContext::class)->run(App\Models\Tenant::query()->create(['slug' => 'ci', 'name' => 'CI d.o.o.', 'status' => 'active', 'country_code' => 'BA', 'default_locale' => 'bs', 'base_currency' => 'BAM', 'timezone' => 'Europe/Sarajevo', 'region' => 'eu', 'edition' => 'community']), fn () => App\Models\TenantDomain::query()->create(['host' => '${DOMAIN}', 'kind' => 'custom', 'is_primary' => true, 'verified_at' => now()]));"
 docker compose exec -T app sh -c 'printf "keep me\n" > storage/app/private/update.txt'

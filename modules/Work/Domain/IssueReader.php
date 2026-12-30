@@ -170,20 +170,22 @@ final class IssueReader
             }
         }
         $releases = $this->releases->shown() ? $this->releases->names(array_values(array_unique(Lists::strings($list->pluck('release_id'))))) : null;
-        $rows = $names = $states = [];
+        $rows = $names = $states = $types = [];
         foreach ($list as $i) {
-            // Each read of a field of a model costs: a full backlog has two thousand rows.
-            [$id, $projectId, $typeId, $workflowId, $status, $assigneeId] = [$i->id, $i->project_id, $i->issue_type_id, $i->workflow_id, $i->status, $i->assignee_id];
-            $type = $this->types->find($typeId);
+            // As the database wrote them: reading all fields through the model took half the time of a full board.
+            /** @var array{id: string, project_id: string, issue_type_id: string, workflow_id: string, status: string, assignee_id?: string|null, title: string, parent_id?: string|null, status_category: string, priority: string, sprint_id?: string|null, points?: string|int|float|null, estimate_minutes?: int|string|null, size?: string|null, release_id?: string|null} $a */
+            $a = $i->getAttributes();
+            [$id, $projectId, $typeId, $workflowId, $status, $assigneeId] = [$a['id'], $a['project_id'], $a['issue_type_id'], $a['workflow_id'], $a['status'], $a['assignee_id'] ?? null];
+            $type = $types[$typeId] ??= $this->types->find($typeId);
             $column = "{$workflowId}.{$status}";
             $rows[] = [
-                'id' => $id, 'key' => ($this->keys[$projectId] ?? '')."-{$i->no}", 'title' => $i->title, 'project_id' => $projectId, 'project' => $projects[$projectId]['name'] ?? '',
-                'type_id' => $typeId, 'type' => $type === null ? '' : $names[$type->id] ??= $this->types->name($type), 'level' => $type->level ?? 0, 'parent_id' => $i->parent_id,
-                'status' => $status, 'status_name' => $states[$column] ??= $this->workflow($i)->status($status)['name'] ?? $status, 'category' => $i->status_category, 'column' => $column,
-                'priority' => $i->priority, 'assignee' => $assigneeId === null ? null : ['id' => $assigneeId, 'name' => $people[$assigneeId] ?? ''],
-                'sprint_id' => $i->sprint_id, 'points' => self::points($i->points), 'estimate_minutes' => $i->estimate_minutes, 'start_date' => $day($i, 'start_date'), 'due_date' => $day($i, 'due_date'),
+                'id' => $id, 'key' => ($this->keys[$projectId] ?? '')."-{$i->no}", 'title' => $a['title'], 'project_id' => $projectId, 'project' => $projects[$projectId]['name'] ?? '',
+                'type_id' => $typeId, 'type' => $type === null ? '' : $names[$type->id] ??= $this->types->name($type), 'level' => $type->level ?? 0, 'parent_id' => $a['parent_id'] ?? null,
+                'status' => $status, 'status_name' => $states[$column] ??= $this->workflow($i)->status($status)['name'] ?? $status, 'category' => $a['status_category'], 'column' => $column,
+                'priority' => $a['priority'], 'assignee' => $assigneeId === null ? null : ['id' => $assigneeId, 'name' => $people[$assigneeId] ?? ''],
+                'sprint_id' => $a['sprint_id'] ?? null, 'points' => isset($a['points']) ? self::points($i->points) : null, 'estimate_minutes' => isset($a['estimate_minutes']) ? (int) $a['estimate_minutes'] : null, 'start_date' => $day($i, 'start_date'), 'due_date' => $day($i, 'due_date'),
                 // Only where there are releases; one that is gone for good has no name and is as none.
-                ...($releases === null ? [] : ['size' => $i->size, 'release' => isset($releases[(string) $i->release_id]) ? ['id' => (string) $i->release_id, 'name' => $releases[(string) $i->release_id]] : null]),
+                ...($releases === null ? [] : ['size' => $a['size'] ?? null, 'release' => isset($releases[$a['release_id'] ?? '']) ? ['id' => $a['release_id'] ?? '', 'name' => $releases[$a['release_id'] ?? '']] : null]),
                 'labels' => $labels[$id] ?? [], 'checks' => $checks[$id] ?? null, 'updated_at' => $time($i), 'version' => $i->lock_version,
             ];
         }

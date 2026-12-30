@@ -19,6 +19,7 @@ use Modules\Absences\Domain\AbsenceDay;
 use Modules\Absences\Domain\AbsenceRequest;
 use Modules\Absences\Domain\AwayPeriod;
 use Modules\Absences\Domain\TeamCalendar;
+use Modules\Absences\Domain\WorkCalendar;
 use Modules\Absences\Domain\WorkingTimes;
 use Modules\Crm\Domain\Company;
 use Modules\Projects\Domain\Project;
@@ -26,6 +27,7 @@ use Modules\Projects\Domain\ProjectMember;
 use Modules\Projects\Domain\WorkPackage;
 use Modules\Timesheets\Contracts\TeamHours;
 use Modules\Timesheets\Domain\TimeEntry;
+use Modules\Timesheets\Domain\Utilization;
 use Modules\Work\Domain\IssueReader;
 use Modules\Work\Domain\Sprint;
 
@@ -198,4 +200,9 @@ it('does not tell colleagues that somebody leaves, not even by a number', functi
     // Once it is over everybody may know it.
     $this->travelTo('2027-07-01 09:00:00');
     expect($sees($this->selma))->toBe([2, 8 * 480]);
+});
+
+it('ends with the last day a date can hold instead of counting on for ever', function () {
+    expect(WorkCalendar::dates('9999-12-30', '9999-12-31'))->toBe(['9999-12-30', '9999-12-31'])
+        ->and(app(Utilization::class)->of([$this->emir->id], '9999-12-30', '9999-12-31'))->toHaveKey($this->emir->id);
 });

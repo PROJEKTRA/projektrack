@@ -219,3 +219,14 @@ it('says nothing is expected when nothing is', function () {
     Contract::query()->update(['status' => 'closed']);
     expect(fcAsk()->json())->toMatchArray(['sums' => [], 'beside' => ['without_rate_minutes' => 0, 'without_days_minutes' => 0, 'agreed' => [], 'agreed_hidden' => false]]);
 });
+
+it('looks up the invoice of each entry, and does not read all of them through for each one', function () {
+    fcWorked();
+    $asked = null;
+    DB::listen(function ($query) use (&$asked): void {
+        $asked = str_contains($query->sql, 'month_place') ? $query : $asked;
+    });
+    fcAsk()->assertOk();
+    $plan = collect(DB::select('explain query plan '.$asked->sql, $asked->bindings))->pluck('detail');
+    expect($plan->filter(fn (string $step): bool => str_starts_with($step, 'SCAN') || str_starts_with($step, 'MATERIALIZE'))->values()->all())->toBe([]);
+})->skip(fn (): bool => DB::getDriverName() !== 'sqlite', 'The plan of SQLite, which read them all.');

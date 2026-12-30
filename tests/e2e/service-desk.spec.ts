@@ -259,7 +259,8 @@ test('a request goes from the portal to the task and its answer back', async ({
     const link = ask(1001);
     await portal.goto('/portal/requests/1001');
     await fits(portal, 'portal-rate');
-    await portal.getByLabel('2 of 5: dissatisfied').check();
+    // By its value: the test of the products leaves this contact with another language.
+    await portal.locator('[name="score"][value="2"]').check();
     await portal.getByTestId('rate-form').locator('button').click();
     await expect(
         portal.getByTestId('rating').getByRole('status'),
@@ -268,7 +269,7 @@ test('a request goes from the portal to the task and its answer back', async ({
     const guest = await (await browser.newContext()).newPage();
     await guest.goto(link);
     await fits(guest, 'link-rate');
-    await guest.getByLabel('4 of 5: satisfied').check();
+    await guest.locator('[name="score"][value="4"]').check();
     await guest.locator('[name="comment"]').fill('Fast, once you came');
     await guest.getByTestId('rate-form').locator('button').focus();
     await guest.keyboard.press('Enter');

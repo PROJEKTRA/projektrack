@@ -10,6 +10,7 @@ namespace Modules\Timesheets\Domain;
 use App\Tenancy\TenantContext;
 use Brick\Math\BigRational;
 use Brick\Math\RoundingMode;
+use Carbon\CarbonImmutable;
 use Modules\Timesheets\Contracts\TeamHours;
 
 /**
@@ -47,7 +48,12 @@ final readonly class Utilization
         $available = $this->hours->days($userIds, $periods[0][0], $periods[count($periods) - 1][1]);
 
         return array_map(function (array $period) use ($userIds, $available): array {
-            $days = $available === null ? null : array_map(fn (array $days): array => array_filter($days, fn (string $day): bool => $day >= $period[0] && $day <= $period[1], ARRAY_FILTER_USE_KEY), $available);
+            // The days of the period once, not a look at every day of the year for each person.
+            $in = [];
+            for ($day = CarbonImmutable::parse($period[0], 'UTC'); $day->year < 10000 && $day->toDateString() <= $period[1]; $day = $day->addDay()) {
+                $in[$day->toDateString()] = true;
+            }
+            $days = $available === null ? null : array_map(fn (array $days): array => array_intersect_key($days, $in), $available);
 
             return $this->shares($userIds, $period[0], $period[1], $days);
         }, $periods);
@@ -62,19 +68,18 @@ final readonly class Utilization
     {
         $booked = [];
         // Whether time is for a customer is frozen with its approval; before that, and long ago, its billable minutes say it.
-        $rows = ApprovedEntries::within(TimeEntry::query()->whereIn('user_id', $userIds), $from, $to)->select(['user_id', 'status', 'billable'])
-            ->selectRaw('case when billable_minutes <> 0 then 1 else 0 end as billed, sum(duration_minutes) as minutes')
-            ->groupBy('user_id', 'status', 'billable')->groupByRaw('case when billable_minutes <> 0 then 1 else 0 end')->toBase()->get();
+        // One row for each person: so the index is read in its order, without a table for the groups.
+        $rows = ApprovedEntries::within(TimeEntry::query()->whereIn('user_id', $userIds), $from, $to)->select('user_id')
+            ->selectRaw("sum(duration_minutes) as booked, sum(case when status = 'approved' then 0 else duration_minutes end) as open")
+            ->selectRaw('sum(case when billable = ? or (billable is null and billable_minutes <> 0) then duration_minutes else 0 end) as customer', [true])
+            ->selectRaw("sum(case when status <> 'approved' and (billable = ? or (billable is null and billable_minutes <> 0)) then duration_minutes else 0 end) as customer_open", [true])
+            ->groupBy('user_id')->toBase()->get();
+        // Whole minutes; some databases hand sums back as strings.
+        $int = fn (mixed $value): int => is_numeric($value) ? (int) $value : 0;
         foreach ($rows as $row) {
-            if (! is_string($row->user_id ?? null) || ! is_numeric($row->minutes ?? null)) {
-                continue;
+            if (is_string($row->user_id ?? null)) {
+                $booked[$row->user_id] = ['booked' => $int($row->booked ?? null), 'customer' => $int($row->customer ?? null), 'open' => $int($row->open ?? null), 'customer_open' => $int($row->customer_open ?? null)];
             }
-            // Whole minutes; some databases hand sums and flags back as strings.
-            $minutes = (int) $row->minutes;
-            $customer = filter_var($row->billable ?? $row->billed ?? false, FILTER_VALIDATE_BOOLEAN);
-            $sum = $booked[$row->user_id] ?? ['booked' => 0, 'customer' => 0, 'open' => 0, 'customer_open' => 0];
-            $open = ($row->status ?? '') === 'approved' ? 0 : $minutes;
-            $booked[$row->user_id] = ['booked' => $sum['booked'] + $minutes, 'customer' => $sum['customer'] + ($customer ? $minutes : 0), 'open' => $sum['open'] + $open, 'customer_open' => $sum['customer_open'] + ($customer ? $open : 0)];
         }
         $result = [];
         foreach ($userIds as $id) {

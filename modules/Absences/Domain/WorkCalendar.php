@@ -205,7 +205,7 @@ final class WorkCalendar
     public static function dates(string $from, string $to): array
     {
         $dates = [];
-        for ($day = CarbonImmutable::parse($from, 'UTC'); $day->toDateString() <= $to; $day = $day->addDay()) {
+        for ($day = CarbonImmutable::parse($from, 'UTC'); $day->year < 10000 && $day->toDateString() <= $to; $day = $day->addDay()) {
             $dates[] = $day->toDateString();
         }
 

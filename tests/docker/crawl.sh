@@ -11,6 +11,9 @@ set -Eeuo pipefail
 
 cd "$(dirname "$0")/../.."
 root="$PWD"
+# shellcheck source=tests/docker/ports.sh
+. tests/docker/ports.sh
+ports deploy
 
 # A name that says nothing: the crawl looks for the name of the product in every answer.
 DOMAIN=crawl.localhost
@@ -35,7 +38,7 @@ cd deploy/docker
 # A mail server that does not exist: a company is made only with one. The certificate is from the own authority of the proxy.
 sed -i 's/^MAIL_HOST=.*/MAIL_HOST=mail.example.test/' .env
 echo 'CADDY_GLOBAL_OPTIONS=local_certs' >> .env
-docker compose up -d || { echo 'Once more: port 443 of a rented machine is taken for a moment now and then.'; sleep 30; docker compose up -d; }
+docker compose up -d
 
 # The browser knows names below .localhost, the requests of the test ask the system.
 grep -q " ${DOMAIN}\$" /etc/hosts || echo "127.0.0.1 ${DOMAIN}" | sudo -n tee -a /etc/hosts >/dev/null

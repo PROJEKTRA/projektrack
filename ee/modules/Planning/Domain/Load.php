@@ -56,7 +56,7 @@ final readonly class Load
     public function of(array $userIds, string $from, string $to, User $viewer, ?string $except = null): array
     {
         $weeks = [];
-        for ($week = Week::first(CarbonImmutable::parse($from, 'UTC')); $week->toDateString() <= $to; $week = $week->addWeek()) {
+        for ($week = Week::first(CarbonImmutable::parse($from, 'UTC')); $week->year < 10000 && $week->toDateString() <= $to; $week = $week->addWeek()) {
             $weeks[] = [$week->toDateString(), $week->addDays(6)->toDateString()];
         }
         if ($weeks === []) {

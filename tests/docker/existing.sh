@@ -13,6 +13,8 @@
 set -Eeuo pipefail
 
 cd "$(dirname "$0")/../.."
+# shellcheck source=tests/docker/ports.sh
+. tests/docker/ports.sh
 NEW="$PWD"
 
 DOMAIN=projektrack.localhost
@@ -30,6 +32,7 @@ fresh() {
     docker run --rm --user 0:0 --network none --entrypoint sh -v "${OLD}/deploy/docker:/old" projektrack:v1 -c 'rm -rf /old/backups /old/.env /old/.lock /old/.update-state /old/backup-identity.txt' || true
     git -C "${OLD}" checkout -q -f HEAD -- deploy
     git -C "${OLD}" clean -qfd deploy
+    ports "${OLD}/deploy"
 }
 
 cleanup() {
@@ -54,15 +57,14 @@ trap cleanup EXIT
 healthy() { for _ in $(seq 1 120); do [[ "$(docker compose ps -a --format '{{.Health}}' app 2>/dev/null)" == healthy ]] && return 0; sleep 2; done; return 1; }
 online() { for _ in $(seq 1 30); do [[ "$(curl -sk --resolve "${DOMAIN}:443:127.0.0.1" -o /dev/null -w '%{http_code}' "https://${DOMAIN}/login")" == 200 ]] && return 0; sleep 2; done; return 1; }
 networks() { docker network inspect --format '{{.Name}} {{.Id}}' projektrack_frontend projektrack_backend projektrack_scan; }
-new_files() { cp -r "${NEW}/deploy/docker/." .; }
+new_files() { cp -r "${NEW}/deploy/docker/." .; ports "${OLD}/deploy"; }
 publish() { docker tag "$1" "${REPO}:$2" && docker push -q "${REPO}:$2" >/dev/null && docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "${REPO}:$2" | grep "^${REPO}@"; }
 
 # install [options of setup.sh]: an instance with the files of the earlier release, a company and a file.
 install() {
     ./setup.sh --domain "${DOMAIN}" --email ops@example.test --image "${v1}" "$@" >/dev/null
     printf 'CADDY_GLOBAL_OPTIONS=local_certs\nPROJEKTRACK_REPOSITORY=%s\n' "${REPO}" >> .env
-    # On a rented machine port 443 is taken for a moment now and then: once more, and say by whom.
-    docker compose up -d || { sudo -n ss -tulpn | grep -E ':(80|443) ' || true; sleep 15; docker compose up -d; }
+    docker compose up -d
     healthy
     docker compose exec -T -e HOME=/tmp -e XDG_CONFIG_HOME=/tmp/config app php artisan tinker --execute="app(App\Tenancy\TenantContext::class)->run(App\Models\Tenant::query()->create(['slug' => 'ci', 'name' => 'CI d.o.o.', 'status' => 'active', 'country_code' => 'BA', 'default_locale' => 'bs', 'base_currency' => 'BAM', 'timezone' => 'Europe/Sarajevo', 'region' => 'eu', 'edition' => 'community']), fn () => App\Models\TenantDomain::query()->create(['host' => '${DOMAIN}', 'kind' => 'custom', 'is_primary' => true, 'verified_at' => now()]));"
     docker compose exec -T app sh -c 'printf "keep me\n" > storage/app/private/keep.txt'
@@ -93,6 +95,7 @@ git rev-parse -q --verify "refs/tags/${tag}" >/dev/null || tag=v0.29.0
 echo "From ${tag}"
 git worktree add -q --detach "${OLD}" "${tag}"
 cd "${OLD}/deploy/docker"
+ports "${OLD}/deploy"
 
 say 'Images: 0.9.1 and 0.9.2 of this commit, with a throwaway release key'
 docker build -q -f "${NEW}/deploy/docker/Dockerfile" --build-arg PROJEKTRACK_VERSION=0.9.1 -t projektrack:v0 "${NEW}" >/dev/null
@@ -132,6 +135,7 @@ edge up -d
 install --edge
 edge_before="$(docker network inspect --format '{{.Id}}' edge)"
 cp "${NEW}/deploy/edge/compose.yaml" "${NEW}/deploy/edge/Caddyfile" "${OLD}/deploy/edge/"
+ports "${OLD}/deploy"
 check 'the start succeeds' edge up -d
 check 'the network "edge" is the same' test "$(docker network inspect --format '{{.Id}}' edge)" = "${edge_before}"
 check 'the site answers' online

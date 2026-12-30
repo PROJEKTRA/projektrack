@@ -243,10 +243,8 @@ final class BilledTime implements BilledWork
         $ends = array_merge(...array_map(fn (int $i, CarbonImmutable $start): array => [$start->addMonth()->toDateString(), $i], array_keys($starts), $starts));
         // $place is made of literals and question marks only.
         // nosemgrep: semgrep.raw-sql-from-variables
-        $rows = DB::query()->fromSub($this->time->approvedQuery($projectIds, ($starts[0] ?? null)?->toDateString(), ($starts[count($starts) - 1] ?? null)?->endOfMonth()->toDateString()), 't')
-            ->leftJoinSub(self::held(), 'h', 'h.active_key', '=', 't.id')
+        $rows = self::notHeld($this->time->approvedQuery($projectIds, ($starts[0] ?? null)?->toDateString(), ($starts[count($starts) - 1] ?? null)?->endOfMonth()->toDateString()))
             ->leftJoinSub($this->values->amounts('sales', $currency), 's', 's.time_entry_id', '=', 't.id')
-            ->where(fn (Builder $q) => $q->whereNull('h.status')->orWhere('h.status', 'draft'))->where('t.billable_minutes', '!=', 0)
             ->select(['t.work_package_id', 't.contract_id', 's.rate'])
             ->selectRaw("{$place} as month_place", $ends)
             ->selectRaw('sum(t.billable_minutes) as minutes, sum(s.minutes_valued) as valued')
@@ -278,8 +276,7 @@ final class BilledTime implements BilledWork
 
     public function notInvoicedBefore(array $projectIds, string $day): array
     {
-        $rows = DB::query()->fromSub($this->time->approvedQuery($projectIds, null, CarbonImmutable::parse($day, 'UTC')->subDay()->toDateString()), 't')->leftJoinSub(self::held(), 'h', 'h.active_key', '=', 't.id')
-            ->where(fn (Builder $q) => $q->whereNull('h.status')->orWhere('h.status', 'draft'))->where('t.billable_minutes', '!=', 0)
+        $rows = self::notHeld($this->time->approvedQuery($projectIds, null, CarbonImmutable::parse($day, 'UTC')->subDay()->toDateString()))
             ->select(['t.work_package_id', 't.contract_id'])->selectRaw('sum(t.billable_minutes) as minutes')->groupBy('t.work_package_id', 't.contract_id')->get();
         $result = [];
         foreach ($rows as $row) {
@@ -291,11 +288,16 @@ final class BilledTime implements BilledWork
         return $result;
     }
 
-    /** Entries on an invoice or a draft, with its status. */
-    private static function held(): Builder
+    /**
+     * The time to be billed ("t") that is on no invoice, or only on a draft ("h"). Two joins of plain tables: SQLite reads
+     * a joined one of both through for each entry, which takes minutes with many.
+     */
+    private static function notHeld(Builder $time): Builder
     {
-        return InvoiceTime::query()->join('invoices', fn (JoinClause $join) => $join->on('invoices.id', '=', 'invoice_times.invoice_id')->on('invoices.tenant_id', '=', 'invoice_times.tenant_id'))
-            ->whereNotNull('invoice_times.active_key')->select(['invoice_times.active_key', 'invoices.status'])->toBase();
+        return DB::query()->fromSub($time, 't')
+            ->leftJoinSub(InvoiceTime::query()->select(['active_key', 'invoice_id'])->toBase(), 'h', 'h.active_key', '=', 't.id')
+            ->leftJoinSub(Invoice::query()->select(['id', 'status'])->toBase(), 'd', 'd.id', '=', 'h.invoice_id')
+            ->where(fn (Builder $q) => $q->whereNull('d.status')->orWhere('d.status', 'draft'))->where('t.billable_minutes', '!=', 0);
     }
 
     public function hasInvoices(string $projectId): bool

@@ -54,7 +54,7 @@ final readonly class Spread
     public function weeks(string $from, string $to): array
     {
         $weeks = $at = [];
-        for ($week = Week::first(CarbonImmutable::parse($from, 'UTC')); $week->toDateString() <= $to; $week = $week->addWeek()) {
+        for ($week = Week::first(CarbonImmutable::parse($from, 'UTC')); $week->year < 10000 && $week->toDateString() <= $to; $week = $week->addWeek()) {
             foreach (self::dates($week->toDateString(), $week->addDays(6)->toDateString()) as $day) {
                 $at[$day] = count($weeks);
             }
@@ -152,7 +152,7 @@ final readonly class Spread
     public static function dates(string $from, string $to): array
     {
         $dates = [];
-        for ($day = CarbonImmutable::parse($from, 'UTC'); $day->toDateString() <= $to; $day = $day->addDay()) {
+        for ($day = CarbonImmutable::parse($from, 'UTC'); $day->year < 10000 && $day->toDateString() <= $to; $day = $day->addDay()) {
             $dates[] = $day->toDateString();
         }
 

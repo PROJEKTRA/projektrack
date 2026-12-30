@@ -34,7 +34,7 @@ Follows 0.29.0 and carries 0.30.0 to 0.34.0.
 - Tasks on PostgreSQL: the order in lists and on boards no longer depends on the language of the database.
 - Report signatures: a link to a customer can be withdrawn also when the license has ended.
 - Dunning: the page with the levels stayed empty and opens again.
-- Users, reports of a project and the utilization of teams open faster with many people, tasks and hours. The update builds one new index on the time entries.
+- Users, reports of a project, boards and timelines of tasks and the utilization of teams open faster with many people, tasks and hours. The update builds one new index on the time entries.
 
 ### Upgrade notes
 
