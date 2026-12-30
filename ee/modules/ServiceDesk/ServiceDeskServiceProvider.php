@@ -16,6 +16,8 @@ use App\Dashboard\Dashboard;
 use App\DataReset\DataAreas;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Modules\LeavingNote;
+use App\Modules\ModuleEnabled;
 use App\Modules\TenantModules;
 use App\Notifications\NoticeGuard;
 use App\Privacy\ContactRecords;
@@ -48,6 +50,7 @@ use Modules\ServiceDesk\Domain\CustomersOfTasks;
 use Modules\ServiceDesk\Domain\CustomerWords;
 use Modules\ServiceDesk\Domain\Desk;
 use Modules\ServiceDesk\Domain\DeskAutomation;
+use Modules\ServiceDesk\Domain\DeskOpen;
 use Modules\ServiceDesk\Domain\DeskStart;
 use Modules\ServiceDesk\Domain\Handover;
 use Modules\ServiceDesk\Domain\NoQuestions;
@@ -79,6 +82,7 @@ class ServiceDeskServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(Desk::class);
+        $this->app->scoped(DeskOpen::class);
         $this->app->scoped(Visitor::class);
         $this->app->bind(TaskPanel::class, CustomerPart::class);
         $this->app->bind(TimeLabels::class, RequestLabels::class);
@@ -94,6 +98,7 @@ class ServiceDeskServiceProvider extends ServiceProvider
         $this->app->tag([RequestsInHistory::class], ClientEvents::TAG);
         $this->app->tag([RequestsOfProject::class], CustomerHold::TAG);
         $this->app->tag([RequestMailboxes::class], ReadsMailbox::TAG);
+        $this->app->tag([DeskOpen::class], LeavingNote::TAG);
     }
 
     public function boot(): void
@@ -110,6 +115,12 @@ class ServiceDeskServiceProvider extends ServiceProvider
         $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command(FetchMails::class)->everyFiveMinutes()->withoutOverlapping(30));
         Event::listen(Happened::class, fn (Happened $event) => $this->app->make(Requests::class)->onWork($event));
         Event::listen(TaskGone::class, fn (TaskGone $event) => $this->app->make(Requests::class)->onGone($event));
+        // What ran out while the module was off is stored as missed, and told in one summary (S-1998).
+        Event::listen(ModuleEnabled::class, function (ModuleEnabled $event): void {
+            if ($event->module === 'servicedesk') {
+                $this->app->make(Clocks::class)->scan(summary: true);
+            }
+        });
         // Targets are counted, not ticked: once a minute somebody looks which have run out (ADR-0007, 13).
         Artisan::command('projektrack:servicedesk:clocks {--all : Count every running clock anew, by the calendar of today}', function (): void {
             $all = $this->option('all') === true;

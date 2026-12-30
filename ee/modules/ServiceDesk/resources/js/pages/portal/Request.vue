@@ -9,6 +9,7 @@ import PortalController from '@/actions/Modules/ServiceDesk/Http/PortalControlle
 import TextareaField from '@/components/TextareaField.vue';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/i18n/formats';
+import ClosedNote from '../../components/ClosedNote.vue';
 import FilesField from '../../components/FilesField.vue';
 import HeldBack from '../../components/HeldBack.vue';
 import PublicBadge from '../../components/PublicBadge.vue';
@@ -17,6 +18,8 @@ import type { HeldFile } from '../../types';
 
 /** One request with everything both sides wrote (S-1895). */
 const props = defineProps<{
+    /** Nothing new can be sent (S-1998). */
+    closed: boolean;
     request: {
         number: number;
         label: string;
@@ -225,7 +228,13 @@ function open(): void {
         </form>
     </section>
 
-    <form class="space-y-3" data-test="answer-form" @submit.prevent="send">
+    <ClosedNote v-if="closed" />
+    <form
+        v-else
+        class="space-y-3"
+        data-test="answer-form"
+        @submit.prevent="send"
+    >
         <TextareaField
             v-model="form.body"
             name="body"

@@ -183,7 +183,7 @@ it('says that a mail came back, sends nothing more to the address, and goes on a
     ($this->reply)();
     $id = last(($this->toLena)())->getHeaders()->get('Message-ID')->getBodyAsString();
     $bounce = fn (string $action): string => mbMail("--b1\r\nContent-Type: text/plain\r\n\r\nSorry\r\n--b1\r\nContent-Type: message/delivery-status\r\n\r\nFinal-Recipient: rfc822; lena@example.com\r\nAction: {$action}\r\nStatus: 5.1.1\r\n--b1\r\nContent-Type: text/rfc822-headers\r\n\r\nMessage-ID: {$id}\r\n--b1--", ['Content-Type' => 'multipart/report; report-type=delivery-status; boundary=b1', 'Subject' => 'Undeliverable', 'Return-Path' => '<>'], 'MAILER-DAEMON@mx.example.net');
-    mbArrive($bounce('delayed'));
+    mbArrive($bounce('delayed'), $bounce('delivered'), $bounce('relayed'));
     expect(MailStop::query()->exists())->toBeFalse();
     mbArrive($bounce('failed'));
     $this->actingAs($this->amra)->get("/service-desk/requests/{$this->item->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('request.delivery', ['state' => 'bounced', 'email' => 'lena@example.com']));

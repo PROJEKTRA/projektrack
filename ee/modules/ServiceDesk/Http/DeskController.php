@@ -36,6 +36,7 @@ use Inertia\Response;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Crm\Contracts\ContactDirectory;
 use Modules\ServiceDesk\Domain\Desk;
+use Modules\ServiceDesk\Domain\DeskOpen;
 use Modules\ServiceDesk\Domain\DeskStart;
 use Modules\ServiceDesk\Domain\Handover;
 use Modules\ServiceDesk\Domain\MessageFiles;
@@ -63,7 +64,7 @@ class DeskController extends Controller
     /** Queues are for everybody: who sets up the service desk adds them. */
     public const string QUEUES = 'servicedesk.portal.manage';
 
-    public function index(Request $request, RequestReader $reader, Queues $queues, RequestFilter $filter, RequestViews $views, SavedViews $saved, DeskStart $start): Response
+    public function index(Request $request, RequestReader $reader, Queues $queues, RequestFilter $filter, RequestViews $views, SavedViews $saved, DeskStart $start, DeskOpen $open): Response
     {
         $user = $this->currentUser($request);
         $filters = $views->fit($request->query(), $user, '');
@@ -75,13 +76,13 @@ class DeskController extends Controller
             // Nobody has asked anything yet: the page says how to begin.
             'first' => ServiceRequest::query()->doesntExist(),
             // Back from an absence: what the deputy still has (S-1914).
-            'handedOver' => app(Handover::class)->offer($user),
-            'choices' => $filter->choices($user, $reader->seen($user)), 'start' => $start->for($user),
-            'may' => ['settings' => $user->can('servicedesk.portal.manage'), 'types' => $user->can('servicedesk.request_types.manage'), 'targets' => $user->can(TargetsController::MANAGE), 'queues' => $user->can(self::QUEUES), 'take' => $user->can(RequestReader::AGENT)],
+            'handedOver' => $open->writes() ? app(Handover::class)->offer($user) : null,
+            'choices' => $filter->choices($user, $reader->seen($user)), 'start' => $open->writes() ? $start->for($user) : null, 'closed' => ! $open->writes(),
+            'may' => ['settings' => $user->can('servicedesk.portal.manage'), 'types' => $user->can('servicedesk.request_types.manage'), 'targets' => $user->can(TargetsController::MANAGE), 'queues' => $user->can(self::QUEUES), 'take' => $open->writes() && $user->can(RequestReader::AGENT)],
         ]);
     }
 
-    public function show(Request $request, string $item, RequestReader $reader, Placing $placing, Queues $queues, ContactDirectory $contacts, RequestViews $views): Response
+    public function show(Request $request, string $item, RequestReader $reader, Placing $placing, Queues $queues, ContactDirectory $contacts, RequestViews $views, DeskOpen $open): Response
     {
         $user = $this->currentUser($request);
         $model = $reader->find($item, $user);
@@ -90,11 +91,11 @@ class DeskController extends Controller
 
         return Inertia::render('ServiceDesk::Request', [
             'request' => $reader->details($model, $user),
-            'projects' => $model->unplaced() && $user->can(RequestReader::AGENT) ? $placing->choices($model->company_id, $user) : null,
+            'projects' => $open->writes() && $model->unplaced() && $user->can(RequestReader::AGENT) ? $placing->choices($model->company_id, $user) : null,
             // Only for who came from a queue or a list: the way on through it.
             'queue' => $filters === [] && $list === null ? null : [...$queues->around($queues->asked($filters, $list, $user), $model, $user), 'address' => $filters ?: ['queue' => $list]],
             // Only while nobody knows who asked.
-            'contacts' => $model->contact_id === null && $user->can(RequestReader::AGENT) ? self::named($contacts->of($model->company_id)) : null,
+            'contacts' => $open->writes() && $model->contact_id === null && $user->can(RequestReader::AGENT) ? self::named($contacts->of($model->company_id)) : null,
         ]);
     }
 
@@ -109,8 +110,12 @@ class DeskController extends Controller
     }
 
     /** The form for a request after a call (S-1972). */
-    public function create(Request $request, CompanyDirectory $companies, ContactDirectory $contacts, Desk $desk, TenantContext $tenant): Response
+    public function create(Request $request, CompanyDirectory $companies, ContactDirectory $contacts, Desk $desk, TenantContext $tenant, DeskOpen $open): Response|RedirectResponse
     {
+        if (! $open->writes()) {
+            // The list says why.
+            return to_route('service_desk.index');
+        }
         $choices = self::named($companies->choices());
         $company = $request->query('company');
         $company = is_string($company) && in_array($company, array_column($choices, 'id'), true) ? $company : null;

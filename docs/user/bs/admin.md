@@ -320,6 +320,8 @@ Projekat u kojem su zahtjevi jednog klijenta ne može preći drugom klijentu: nj
 
 Tekst koji ne smije stajati u poruci, npr. lozinka, uklanja se na stranici zahtjeva s **Ukloni tekst**. Obje strane tada čitaju kada je uklonjen. Za to je potrebno pravo **Postavljanje portala i redova**.
 
+**Kad licenca istekne**, zaposleni i klijenti i dalje mogu čitati sve zahtjeve. Ništa novo se ne može poslati: **Odgovori** i **Novi zahtjev** nestaju, a klijenti čitaju da vam se obrate direktno, uz adresu za pomoć iz stranice **Brend**. Klijentima ne odlazi nijedan e-mail. E-mailovi ostaju u sandučetu i postaju zahtjevi s vremenom kada su stigli čim licenca opet važi. Rokovi koji su u međuvremenu istekli pokazuju se kao propušteni; o starima niko ne dobija obavijesti. **Kad isključite modul**, program prvo kaže koliko otvorenih zahtjeva i računa na portalu to pogađa. Klijenti tada ne mogu ući; zadaci i njihovo vrijeme ostaju. Nakon ponovnog uključenja sve je kao prije.
+
 <!-- help: ServiceDesk::Mailboxes -->
 ## Zahtjevi e-mailom
 
@@ -332,7 +334,7 @@ Klijenti mogu pisati i na vašu adresu, na primjer u sanduče samo za podršku. 
 
 Do 5 sandučadi čita se svakih 5 minuta. U sandučetu se ništa ne mijenja. Sanduče koje se čita za e-fakture ne može se koristiti ovdje. Ako se sanduče ne može čitati 30 minuta, svi s ovim pravom dobijaju obavijest, i još jednu kad ponovo radi. Stranica kaže koji server odbija i zašto.
 
-E-mail kontakta postaje zahtjev njegovog klijenta. Pošiljalac dobija potvrdu, najviše 5 na sat. E-mail veći od 15 MB ne preuzima se: stranica prikazuje pošiljaoca i naslov, a vi ga čitate u sandučetu. Programi, datoteke s dvostrukim nastavkom i druge datoteke koje nisu dozvoljene ostaju u sandučetu; zahtjev ih navodi s razlogom.
+E-mail kontakta postaje zahtjev njegovog klijenta. Pošiljalac dobija potvrdu, najviše 5 na sat. E-mail veći od 15 MB ne preuzima se: stranica prikazuje pošiljaoca i naslov, a vi ga čitate u sandučetu. Programi, datoteke s dvostrukim nastavkom i druge datoteke koje nisu dozvoljene ostaju u sandučetu; zahtjev ih navodi s razlogom. Isto važi za sliku s više od 25 megapiksela (20 za PNG i WebP) i kada slike u jednom e-mailu zajedno imaju više od 75.
 
 Ako e-mail klijentu ne može biti dostavljen, obavijest o tome stiže na adresu s koje vaši e-mailovi odlaze. Da je vidite uz zahtjev, dodajte tu adresu ovdje kao sanduče ili je proslijedite u neko od njih.
 

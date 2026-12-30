@@ -24,6 +24,8 @@ import RequestTable from '../components/RequestTable.vue';
 import type { Choices, Queue, RequestRow, Start } from '../types';
 
 const props = defineProps<{
+    /** Nothing new can be sent (S-1998). */
+    closed: boolean;
     queues: Queue[];
     /** The one that is open; null for a list by filters. */
     queue: string | null;
@@ -106,6 +108,9 @@ function edit(queue: Queue | null): void {
                 ></Button
             >
         </div>
+        <p v-if="closed" class="max-w-3xl text-sm" data-test="closed">
+            {{ $t('servicedesk:closed') }}
+        </p>
         <DeskTabs
             current="requests"
             requests

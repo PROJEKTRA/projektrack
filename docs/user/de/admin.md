@@ -322,6 +322,8 @@ Ein Projekt, in dem Anfragen eines Kunden liegen, kann nicht an einen anderen Ku
 
 Ein Text, der nicht in einer Nachricht stehen darf, zum Beispiel ein Passwort, wird auf der Seite der Anfrage mit **Text entfernen** gelöscht. Beide Seiten lesen dann, wann er entfernt wurde. Dafür braucht es das Recht **Portal und Warteschlangen einrichten**.
 
+**Wenn die Lizenz endet**, können Mitarbeitende und Kunden weiter alle Anfragen lesen. Neues lässt sich nicht senden: **Antworten** und **Neue Anfrage** fehlen, und Kunden lesen, dass sie sich direkt an Sie wenden sollen, mit der Hilfe-Adresse aus **Marke**. An Kunden geht keine Mail. Mails bleiben im Postfach und werden zu Anfragen mit der Zeit ihres Eintreffens, sobald wieder eine Lizenz da ist. Ziele, die inzwischen abliefen, stehen als verpasst da; über alte bekommt niemand Mitteilungen. **Wenn Sie das Modul ausschalten**, sagt das Programm zuerst, wie viele offene Anfragen und Konten des Portals es betrifft. Kunden kommen dann nicht hinein; Vorgänge und ihre Zeit bleiben. Nach dem Einschalten ist alles wie zuvor.
+
 <!-- help: ServiceDesk::Mailboxes -->
 ## Anfragen per E-Mail
 
@@ -334,7 +336,7 @@ Kunden können auch an eine Adresse von Ihnen schreiben, zum Beispiel an ein Pos
 
 Bis zu 5 Postfächer werden alle 5 Minuten gelesen. Im Postfach ändert sich nichts. Ein Postfach, das für E-Rechnungen gelesen wird, geht hier nicht. Lässt sich ein Postfach 30 Minuten lang nicht lesen, bekommen alle mit diesem Recht eine Mitteilung, und eine weitere, wenn es wieder geht. Die Seite sagt, welcher Server ablehnt und warum.
 
-Die Mail eines Kontakts wird eine Anfrage seines Kunden. Der Absender bekommt eine Bestätigung, höchstens 5 in einer Stunde. Eine Mail über 15 MB wird nicht übernommen: Die Seite zeigt Absender und Betreff, und Sie lesen sie im Postfach. Programme, Dateien mit doppelter Endung und andere nicht erlaubte Dateien bleiben im Postfach; die Anfrage nennt sie mit dem Grund.
+Die Mail eines Kontakts wird eine Anfrage seines Kunden. Der Absender bekommt eine Bestätigung, höchstens 5 in einer Stunde. Eine Mail über 15 MB wird nicht übernommen: Die Seite zeigt Absender und Betreff, und Sie lesen sie im Postfach. Programme, Dateien mit doppelter Endung und andere nicht erlaubte Dateien bleiben im Postfach; die Anfrage nennt sie mit dem Grund. Das gilt auch für ein Bild mit mehr als 25 Megapixeln (20 bei PNG und WebP) und wenn die Bilder einer Mail zusammen mehr als 75 haben.
 
 Kann eine Mail an einen Kunden nicht zugestellt werden, geht die Meldung an die Adresse, von der Ihre Mails ausgehen. Damit sie an der Anfrage steht, tragen Sie diese Adresse hier als Postfach ein oder leiten Sie sie in eines weiter.
 

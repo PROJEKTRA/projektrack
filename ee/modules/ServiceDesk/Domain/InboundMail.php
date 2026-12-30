@@ -35,12 +35,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * @property string|null $sender_check what the mail server says about the sender
  * @property string|null $mail_id
  * @property int $bytes of its files
+ * @property int $text_bytes of its text, while it stands here
  * @property string|null $service_request_id
  * @property string|null $decided_by
  * @property CarbonInterface $arrived_at
  * @property CarbonInterface|null $created_at
  */
-#[Fillable(['mailbox_id', 'uid', 'mail_key', 'status', 'reason', 'kind', 'email', 'sender', 'subject', 'body', 'held_back', 'sender_check', 'mail_id', 'bytes', 'service_request_id', 'decided_by', 'arrived_at'])]
+#[Fillable(['mailbox_id', 'uid', 'mail_key', 'status', 'reason', 'kind', 'email', 'sender', 'subject', 'body', 'held_back', 'sender_check', 'mail_id', 'bytes', 'text_bytes', 'service_request_id', 'decided_by', 'arrived_at'])]
 class InboundMail extends Model
 {
     use BelongsToTenant, HasUlids;

@@ -26,7 +26,7 @@ final class Notices
     /** @var array<string, list<array{0: User, 1: StaffNotice}>>|null by person, what waits to be told together */
     private ?array $held = null;
 
-    public function __construct(private readonly TenantContext $tenant, private readonly Permissions $permissions, private readonly ProjectDirectory $projects, private readonly Tasks $tasks, private readonly CompanyDirectory $companies, private readonly PortalAccounts $accounts, private readonly Covers $covers, private readonly QueueContents $queues) {}
+    public function __construct(private readonly TenantContext $tenant, private readonly Permissions $permissions, private readonly ProjectDirectory $projects, private readonly Tasks $tasks, private readonly CompanyDirectory $companies, private readonly PortalAccounts $accounts, private readonly Covers $covers, private readonly QueueContents $queues, private readonly DeskOpen $open) {}
 
     public function received(ServiceRequest $request): void
     {
@@ -74,22 +74,22 @@ final class Notices
     }
 
     /** Whoever would hear of many targets at once gets one summary: the server or the module was off for a while. */
-    public function together(callable $do): void
+    public function together(callable $do, bool $always = false): void
     {
         $this->held = [];
         try {
             $do();
         } finally {
-            $this->release();
+            $this->release($always ? 0 : self::FLOOD);
         }
     }
 
-    private function release(): void
+    private function release(int $most): void
     {
         $held = $this->held ?? [];
         $this->held = null;
         foreach ($held as $of) {
-            foreach (count($of) > self::FLOOD ? [[$of[0][0], new StaffNotice('target_many', null, ['count' => count($of)])]] : $of as [$person, $notice]) {
+            foreach (count($of) > $most ? [[$of[0][0], new StaffNotice('target_many', null, ['count' => count($of)])]] : $of as [$person, $notice]) {
                 $person->notify($notice);
             }
         }
@@ -179,13 +179,14 @@ final class Notices
 
     private function news(ServiceRequest $request, string $kind): void
     {
-        $this->accounts->reader($request)?->notify(new PortalNotice($kind, $request));
+        $this->open->writes() && $this->accounts->reader($request)?->notify(new PortalNotice($kind, $request));
     }
 
     private function mail(ServiceRequest $request, string $kind, ?ServiceMessage $message): void
     {
         [$address, $locale] = $this->accounts->recipient($request);
-        if ($address === null || MailStops::stopped($address, $request->id, $kind) || ($kind !== 'answer' && $request->mails_paused_until?->isFuture() === true)) {
+        // Without a license nobody could answer what comes back.
+        if ($address === null || ! $this->open->writes() || MailStops::stopped($address, $request->id, $kind) || ($kind !== 'answer' && $request->mails_paused_until?->isFuture() === true)) {
             return;
         }
         $mail = new ServiceMail(['service_request_id' => $request->id, 'service_message_id' => $message?->id, 'kind' => $kind, 'recipient' => mb_strtolower($address), 'locale' => $locale ?? $this->tenant->current()->default_locale, 'status' => 'queued']);

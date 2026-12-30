@@ -28,7 +28,7 @@ use Modules\Work\Contracts\Tasks;
  */
 final readonly class Clocks
 {
-    public function __construct(private Targets $targets, private Hours $hours, private Tasks $tasks, private Desk $desk, private Notices $notices, private History $history, private RequestEvents $events) {}
+    public function __construct(private Targets $targets, private Hours $hours, private Tasks $tasks, private Desk $desk, private Notices $notices, private History $history, private RequestEvents $events, private DeskOpen $open) {}
 
     /** From its arrival, by what is agreed now; without an agreement there is no clock. */
     public function start(ServiceRequest $request): void
@@ -97,8 +97,9 @@ final readonly class Clocks
      * What ran out or is about to, told once. It counts from when it was due, also when nobody looked for hours.
      *
      * @param  bool  $all  every clock that runs is counted anew: the calendar can have changed
+     * @param  bool  $summary  one notice for all of it, however few there are
      */
-    public function scan(bool $all = false): void
+    public function scan(bool $all = false, bool $summary = false): void
     {
         $now = ServiceTime::whole(now());
         $due = $all ? ServiceClock::query()->whereNotNull('started_at')->distinct()->pluck('service_request_id') : ServiceClock::query()->whereNull('missed_at')->where(fn (Builder $q) => $q->where('due_at', '<', $now)->orWhere(fn (Builder $w) => $w->whereNull('warned_at')->where('warn_at', '<=', $now)))
@@ -121,7 +122,7 @@ final readonly class Clocks
                     report($e);
                 }
             }
-        });
+        }, $summary);
     }
 
     /**
@@ -394,6 +395,9 @@ final readonly class Clocks
         $at = $what === 'missed' ? $clock->missed_at : $clock->warned_at;
         $nobody = $clock->kind === ServiceClock::NOBODY;
         $this->history->add($request, $nobody ? 'nobody' : "target_{$what}", null, [...($nobody ? [] : ['target' => $clock->kind]), 'of' => $clock->target_minutes], $at);
+        if (! $this->open->tells()) {
+            return;
+        }
         $this->events->raise($nobody ? RequestEvents::NOBODY : ($what === 'missed' ? RequestEvents::MISSED : RequestEvents::WARNING), $request, $at ?? now(), $clock->kind);
         if ($people && ! $nobody) {
             // Not before it is stored: a second try of the transaction would tell it twice.

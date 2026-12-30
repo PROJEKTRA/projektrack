@@ -215,7 +215,7 @@ Keys: **/** goes to the search. **j** and **k** go to the next request and the o
 1. Open a mail and read why it waits. The address is what the mail says; it does not prove who wrote it.
 2. **Make a request**: choose the customer. With **Add the sender as a contact** the person gets a receipt and the answers by mail. This box needs the right to change contacts. If the mail names an earlier request of this customer, the new one shows which.
 3. **Add to a request**: enter the number. The customer then reads the text in this request.
-4. **Spam** puts it aside. **Block** sends all further mails of the address, or of all unknown senders of its domain, straight to spam. Contacts of customers are never blocked by a domain. Under **Blocked** you take a block back.
+4. **Spam** puts it aside. **Block** sends all further mails of the address, or of all unknown senders of its domain, straight to spam. Contacts of customers are never blocked by a domain. Before you block the address of a contact, the page names the contact. Under **Blocked** you take a block back.
 5. Five or more mails of one sender stand together, for example when a machine of a customer sends alarms all night: the first ones became requests, the rest waits. **Look at them** shows each; **Remove all of this group** removes them with one yes. Mails that came meanwhile stay, and in your mailbox all of them stay.
 
 What nobody decides on is removed after 30 days with its files. The **Log** says for 90 days which mails came and what became of them.

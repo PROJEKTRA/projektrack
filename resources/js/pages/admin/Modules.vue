@@ -23,6 +23,8 @@ type Module = {
     plan: string[];
     /** Enabled modules that still need this one. */
     needed_by: string[];
+    /** What it concerns when it is switched off. */
+    leaving: string[];
 };
 
 const props = defineProps<{ modules: Module[] }>();
@@ -164,5 +166,13 @@ function disable(): void {
         @submit="disable"
     >
         <p class="text-sm">{{ $t('core:modules.disable_text') }}</p>
+        <p
+            v-for="note in leaving?.leaving ?? []"
+            :key="note"
+            class="text-sm font-medium"
+            data-test="leaving"
+        >
+            {{ note }}
+        </p>
     </FormDialog>
 </template>

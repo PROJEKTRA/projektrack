@@ -53507,7 +53507,8 @@
                                                     "enabled",
                                                     "licensed",
                                                     "plan",
-                                                    "needed_by"
+                                                    "needed_by",
+                                                    "leaving"
                                                 ],
                                                 "properties": {
                                                     "key": {
@@ -53543,6 +53544,13 @@
                                                             "type": "string"
                                                         },
                                                         "description": "Enabled modules that still need it"
+                                                    },
+                                                    "leaving": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        },
+                                                        "description": "What it concerns when it is switched off, for example open requests of customers"
                                                     }
                                                 }
                                             }
@@ -53614,7 +53622,8 @@
                                                 "enabled",
                                                 "licensed",
                                                 "plan",
-                                                "needed_by"
+                                                "needed_by",
+                                                "leaving"
                                             ],
                                             "properties": {
                                                 "key": {
@@ -53650,6 +53659,13 @@
                                                         "type": "string"
                                                     },
                                                     "description": "Enabled modules that still need it"
+                                                },
+                                                "leaving": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    },
+                                                    "description": "What it concerns when it is switched off, for example open requests of customers"
                                                 }
                                             }
                                         }
@@ -53740,7 +53756,8 @@
                                                 "enabled",
                                                 "licensed",
                                                 "plan",
-                                                "needed_by"
+                                                "needed_by",
+                                                "leaving"
                                             ],
                                             "properties": {
                                                 "key": {
@@ -53776,6 +53793,13 @@
                                                         "type": "string"
                                                     },
                                                     "description": "Enabled modules that still need it"
+                                                },
+                                                "leaving": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    },
+                                                    "description": "What it concerns when it is switched off, for example open requests of customers"
                                                 }
                                             }
                                         }
@@ -86718,7 +86742,8 @@
                                             "type": [
                                                 "string",
                                                 "null"
-                                            ]
+                                            ],
+                                            "description": "What the mail server says about the sender, only when it doubts: a good result can be written by who sends the mail."
                                         },
                                         "domain": {
                                             "type": [
@@ -86774,6 +86799,13 @@
                                                     }
                                                 }
                                             }
+                                        },
+                                        "known": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            },
+                                            "description": "Names of the contacts of customers with this address: a block of the address stops their mails too."
                                         },
                                         "candidates": {
                                             "type": "array",

@@ -31,7 +31,7 @@ final readonly class RequestReader
 
     public const string REPLY = 'servicedesk.reply_public';
 
-    public function __construct(private Tasks $tasks, private CompanyDirectory $companies, private Permissions $permissions, private Desk $desk, private History $history, private PortalAccounts $accounts, private Clocks $clocks, private Covers $covers, private Targets $targets, private ContractHours $hours, private Gateway $gateway) {}
+    public function __construct(private Tasks $tasks, private CompanyDirectory $companies, private Permissions $permissions, private Desk $desk, private History $history, private PortalAccounts $accounts, private Clocks $clocks, private Covers $covers, private Targets $targets, private ContractHours $hours, private Gateway $gateway, private DeskOpen $open) {}
 
     /** @return Builder<ServiceRequest> every request the person sees: all lists, numbers and ways from one to the next start here */
     public function seen(User $user): Builder
@@ -99,6 +99,8 @@ final readonly class RequestReader
     {
         [$address] = $this->accounts->recipient($request);
         $task = $request->unplaced() ? null : $this->tasks->facts([(string) $request->issue_id])[(string) $request->issue_id] ?? null;
+        $writes = $this->open->writes();
+        $time = $this->tasks->time($task['id'] ?? null, $user);
 
         return [
             ...$this->rows([$request])[0],
@@ -107,15 +109,15 @@ final readonly class RequestReader
             'messages' => $this->messages($request), 'mails_stopped' => $address !== null && MailStops::silent($address, $request->id), 'nobody_reads' => $this->accounts->nobodyReads($request), 'history' => $this->history->of($request),
             'delivery' => $this->delivery($request, $address),
             'hours' => $this->hours($task['work_package_id'] ?? null, $user),
-            'time' => $this->tasks->time($task['id'] ?? null, $user), 'clocks' => $this->clocks->of($request),
+            'closed' => ! $writes, 'time' => [...$time, 'book' => $writes && $time['book']], 'clocks' => $this->clocks->of($request),
             'steps' => $task === null ? [] : $this->tasks->steps($task['id'], $user),
             'staff_names' => $this->desk->settings()->staff_names, 'cover' => $this->cover($task['assignee_id'] ?? null),
             'may' => [
-                'reply' => $reply = $this->permissions->allows($user, self::REPLY), 'draft' => $reply && $this->gateway->available($user, ReplyDraft::USE), 'place' => $request->unplaced() && $this->permissions->allows($user, self::AGENT),
-                'contact' => $request->contact_id === null && $this->permissions->allows($user, self::AGENT),
-                'take' => $task !== null && $task['assignee_id'] === null && $this->mayTake($task['project_id'], $user),
-                'note' => $task !== null && $this->tasks->may($user, 'work.comment', $task['project_id']), 'remove' => $this->permissions->allows($user, 'servicedesk.portal.manage'),
-                'attach' => $task !== null && $this->tasks->may($user, 'work.edit', $task['project_id']),
+                'reply' => $reply = $writes && $this->permissions->allows($user, self::REPLY), 'draft' => $reply && $this->gateway->available($user, ReplyDraft::USE), 'place' => $writes && $request->unplaced() && $this->permissions->allows($user, self::AGENT),
+                'contact' => $writes && $request->contact_id === null && $this->permissions->allows($user, self::AGENT),
+                'take' => $writes && $task !== null && $task['assignee_id'] === null && $this->mayTake($task['project_id'], $user),
+                'note' => $task !== null && $this->tasks->may($user, 'work.comment', $task['project_id']), 'remove' => $writes && $this->permissions->allows($user, 'servicedesk.portal.manage'),
+                'attach' => $writes && $task !== null && $this->tasks->may($user, 'work.edit', $task['project_id']),
             ],
         ];
     }

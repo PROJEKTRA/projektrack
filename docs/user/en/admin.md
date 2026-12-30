@@ -320,6 +320,8 @@ A project that holds requests of a customer cannot change to another customer: t
 
 A text that must not stand in a message, such as a password, is removed on the page of the request with **Remove text**. Both sides then read when it was removed. This needs the right **Set up the portal and the queues**.
 
+**When the license ends**, staff and customers can still read all requests. Nothing new can be sent: **Reply** and **New request** are gone, and customers read that they should contact you directly, with the help address from **Brand**. Nothing goes to customers by mail. Mails stay in the mailbox and become requests with the time they arrived once a license is there again. Targets that ended meanwhile show as missed; nobody gets notices about old ones. **When you switch the module off**, the program first says how many open requests and accounts of the portal it concerns. Customers then cannot get in; tasks and their time stay. After switching on again everything is as before.
+
 <!-- help: ServiceDesk::Mailboxes -->
 ## Requests by mail
 
@@ -332,7 +334,7 @@ Customers can also write to an address of yours, for example a mailbox only for 
 
 Up to 5 mailboxes are read every 5 minutes. Nothing in the mailbox is changed. A mailbox that is read for e-invoices cannot be used here. If a mailbox cannot be read for 30 minutes, everybody with this right gets a notice, and another one when it works again. The page says which server refuses and why.
 
-The mail of a contact becomes a request of its customer. The sender gets a receipt, at most 5 in an hour. A mail over 15 MB is not taken in: the page shows sender and subject, and you read it in the mailbox. Programs, files with a double ending and other files that are not allowed stay in the mailbox; the request names them with the reason.
+The mail of a contact becomes a request of its customer. The sender gets a receipt, at most 5 in an hour. A mail over 15 MB is not taken in: the page shows sender and subject, and you read it in the mailbox. Programs, files with a double ending and other files that are not allowed stay in the mailbox; the request names them with the reason. The same happens to a picture of more than 25 megapixels (20 for PNG and WebP), or when the pictures of one mail have more than 75 together.
 
 If a mail to a customer cannot be delivered, the notice about it goes to the address your mails leave from. To see it on the request, add this address here as a mailbox, or forward it to one.
 
