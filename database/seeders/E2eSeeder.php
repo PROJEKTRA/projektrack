@@ -113,6 +113,9 @@ class E2eSeeder extends Seeder
         // Rules and service accounts of 0.33 (tests/e2e/rules.spec.ts), each user for one test.
         'p33' => ['email' => 'e2e-p33@example.test', 'secret' => 'RULESWITHOUTAMAN', 'locale' => 'bs'],
         'p33ar' => ['email' => 'e2e-p33ar@example.test', 'secret' => 'RULESFROMTHERIGH', 'locale' => 'ar'],
+        // Release 0.34: hours of people on a work package and the capacity by week (tests/e2e/planning.spec.ts).
+        'p34' => ['email' => 'e2e-p34@example.test', 'secret' => 'HOURSOFSOMEBODYA', 'locale' => 'bs'],
+        'p34ar' => ['email' => 'e2e-p34ar@example.test', 'secret' => 'HOURSFROMTHERIGH', 'locale' => 'ar'],
         // Release 0.35: a product from its goal to a shared roadmap, also from right to left.
         'p35' => ['email' => 'e2e-p35@example.test', 'secret' => 'PRODUCTWITHAGOAL', 'locale' => 'bs'],
         'p35ar' => ['email' => 'e2e-p35ar@example.test', 'secret' => 'PRODUCTFROMRIGHT', 'locale' => 'ar'],
@@ -267,7 +270,7 @@ class E2eSeeder extends Seeder
             TimeEntry::query()->create(['user_id' => $users['status']->id, 'project_id' => $status->id, 'work_package_id' => $statusPackage->id, 'work_date' => now()->startOfMonth()->subDays(9)->toDateString(), 'duration_minutes' => 45, 'billable_minutes' => 45, 'description' => 'Open entry', 'status' => 'draft']);
 
             // Somebody who can book on the project enters expenses (S-0999).
-            foreach (['flow', 'p30photo'] as $key) {
+            foreach (['flow', 'p30photo', 'p34', 'p34ar'] as $key) {
                 ProjectMember::query()->create(['project_id' => $project->id, 'user_id' => $users[$key]->id, 'project_role_id' => ProjectRole::query()->where('key', 'project_member')->firstOrFail()->id]);
             }
 
@@ -384,7 +387,7 @@ class E2eSeeder extends Seeder
         ], sodium_crypto_sign_secretkey($pair)));
         app()->forgetScopedInstances();
 
-        foreach (['ai', 'einvoice_inbound', 'command_window', 'automation', 'automation_pro', 'product'] as $module) {
+        foreach (['ai', 'einvoice_inbound', 'command_window', 'automation', 'automation_pro', 'product', 'planning'] as $module) {
             app(TenantModules::class)->enable($module);
         }
         // The model of the assistant is a small server inside its test (tests/e2e/assistant.spec.ts).
@@ -403,7 +406,7 @@ class E2eSeeder extends Seeder
         DB::table('portal_accounts')->insert($row(['user_id' => $anna->id, 'contact_id' => $contact->id, 'sees_all' => false, 'invited_by' => $desk->id, 'invited_at' => now(), 'confirmed_at' => now()]));
         DB::table('service_places')->insert($row(['project_id' => $project->id]));
 
-        foreach (['product', 'automation_pro', 'automation', 'command_window', 'einvoice_inbound', 'ai', 'servicedesk'] as $module) {
+        foreach (['planning', 'product', 'automation_pro', 'automation', 'command_window', 'einvoice_inbound', 'ai', 'servicedesk'] as $module) {
             app(TenantModules::class)->disable($module);
         }
         DB::table('instance_licenses')->update(['is_active' => false]);
