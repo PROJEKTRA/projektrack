@@ -35,14 +35,13 @@ class UtilizationController extends Controller
     private const array PERCENT = ['type' => ['integer', 'null'], 'description' => 'Whole percent, half up; null when nothing was available.'];
 
     private const array CELL = ['type' => 'object', 'required' => ['month', 'state'], 'properties' => [
-        'month' => ['type' => 'string', 'description' => 'YYYY-MM'], 'state' => ['type' => 'string', 'enum' => ['known', 'few', 'nothing'], 'description' => 'few: too few people, so nothing is said; nothing: nobody had hours.'],
-        'people' => self::MINUTES, 'available_minutes' => ['type' => ['integer', 'null']], 'booked_minutes' => self::MINUTES, 'customer_minutes' => self::MINUTES, 'customer_open_minutes' => ['type' => 'integer', 'description' => 'Of those for customers not approved yet.'], 'open_minutes' => self::MINUTES,
-        'booked_percent' => self::PERCENT, 'utilization_percent' => self::PERCENT, 'points' => ['type' => ['integer', 'null'], 'description' => 'Points above the target, below it with a minus.'],
+        'month' => ['type' => 'string', 'description' => 'YYYY-MM'], 'state' => ['type' => 'string', 'enum' => ['known', 'few', 'nothing'], 'description' => 'few: too few people other than you have hours for customers, so nothing is said; nothing: nobody had hours.'],
+        'utilization_percent' => self::PERCENT, 'open_percent' => ['type' => ['integer', 'null'], 'description' => 'The part of it not approved yet, in percent of the available hours; null also when too few people have such hours.'], 'points' => ['type' => ['integer', 'null'], 'description' => 'Points above the target, below it with a minus.'],
     ]];
 
     private const array TEAMS = ['type' => 'object', 'required' => ['step', 'least', 'months', 'rows'], 'properties' => [
         'step' => ['type' => 'string', 'enum' => ['own', 'teams', 'people']], 'least' => ['type' => 'integer'],
-        'months' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['month', 'open', 'locked'], 'properties' => ['month' => ['type' => 'string'], 'open' => ['type' => 'boolean', 'description' => 'The month is not over: it counts up to today.'], 'locked' => ['type' => 'boolean']]]],
+        'months' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['month', 'locked'], 'properties' => ['month' => ['type' => 'string'], 'locked' => ['type' => 'boolean', 'description' => 'All time in it is approved.']]]],
         'rows' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['department', 'target_percent', 'people', 'months'], 'properties' => [
             'department' => ['type' => ['object', 'null'], 'description' => 'Null for the whole company.', 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string']]],
             'target_percent' => ['type' => ['integer', 'null']], 'people' => ['type' => 'array', 'description' => 'Who is in it today, only when figures of single people are shown.', 'items' => ['type' => 'object', 'required' => ['id', 'name'], 'properties' => ['id' => ['type' => 'string'], 'name' => ['type' => 'string']]]],
@@ -88,7 +87,7 @@ class UtilizationController extends Controller
         return back();
     }
 
-    #[ApiOperation(summary: 'The utilization of each department and of the company in the last twelve months, for people with the right to see it; who leads a department sees this one. The share of a group is the sum of its hours divided by the sum of its available hours. A group of too few people is "few" for everybody, and so are as many others as it takes that it cannot be worked out. People count where they are today.', scope: 'timesheets:read', permission: 'timesheets.view', response: self::TEAMS, tag: 'timesheets')]
+    #[ApiOperation(summary: 'The utilization of each department and of the company in the last twelve months that are over, in whole percent, for people with the right to see it; who leads a department sees this one. The share of a group is the sum of its hours divided by the sum of its available hours. Where too few people other than you have hours for customers it is "few", and so are as many others as it takes that it cannot be worked out. People count where they are today.', scope: 'timesheets:read', permission: 'timesheets.view', response: self::TEAMS, tag: 'timesheets')]
     public function showTeams(Request $request): JsonResponse
     {
         abort_unless($this->teams->may($this->currentUser($request)), 403);

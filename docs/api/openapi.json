@@ -90382,7 +90382,7 @@
                 "tags": [
                     "timesheets"
                 ],
-                "summary": "The utilization of each department and of the company in the last twelve months, for people with the right to see it; who leads a department sees this one. The share of a group is the sum of its hours divided by the sum of its available hours. A group of too few people is \"few\" for everybody, and so are as many others as it takes that it cannot be worked out. People count where they are today.",
+                "summary": "The utilization of each department and of the company in the last twelve months that are over, in whole percent, for people with the right to see it; who leads a department sees this one. The share of a group is the sum of its hours divided by the sum of its available hours. Where too few people other than you have hours for customers it is \"few\", and so are as many others as it takes that it cannot be worked out. People count where they are today.",
                 "x-scope": "timesheets:read",
                 "responses": {
                     "200": {
@@ -90415,19 +90415,15 @@
                                                 "type": "object",
                                                 "required": [
                                                     "month",
-                                                    "open",
                                                     "locked"
                                                 ],
                                                 "properties": {
                                                     "month": {
                                                         "type": "string"
                                                     },
-                                                    "open": {
-                                                        "type": "boolean",
-                                                        "description": "The month is not over: it counts up to today."
-                                                    },
                                                     "locked": {
-                                                        "type": "boolean"
+                                                        "type": "boolean",
+                                                        "description": "All time in it is approved."
                                                     }
                                                 }
                                             }
@@ -90503,36 +90499,7 @@
                                                                         "few",
                                                                         "nothing"
                                                                     ],
-                                                                    "description": "few: too few people, so nothing is said; nothing: nobody had hours."
-                                                                },
-                                                                "people": {
-                                                                    "type": "integer"
-                                                                },
-                                                                "available_minutes": {
-                                                                    "type": [
-                                                                        "integer",
-                                                                        "null"
-                                                                    ]
-                                                                },
-                                                                "booked_minutes": {
-                                                                    "type": "integer"
-                                                                },
-                                                                "customer_minutes": {
-                                                                    "type": "integer"
-                                                                },
-                                                                "customer_open_minutes": {
-                                                                    "type": "integer",
-                                                                    "description": "Of those for customers not approved yet."
-                                                                },
-                                                                "open_minutes": {
-                                                                    "type": "integer"
-                                                                },
-                                                                "booked_percent": {
-                                                                    "type": [
-                                                                        "integer",
-                                                                        "null"
-                                                                    ],
-                                                                    "description": "Whole percent, half up; null when nothing was available."
+                                                                    "description": "few: too few people other than you have hours for customers, so nothing is said; nothing: nobody had hours."
                                                                 },
                                                                 "utilization_percent": {
                                                                     "type": [
@@ -90540,6 +90507,13 @@
                                                                         "null"
                                                                     ],
                                                                     "description": "Whole percent, half up; null when nothing was available."
+                                                                },
+                                                                "open_percent": {
+                                                                    "type": [
+                                                                        "integer",
+                                                                        "null"
+                                                                    ],
+                                                                    "description": "The part of it not approved yet, in percent of the available hours; null also when too few people have such hours."
                                                                 },
                                                                 "points": {
                                                                     "type": [

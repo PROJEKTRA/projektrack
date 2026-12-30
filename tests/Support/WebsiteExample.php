@@ -95,7 +95,8 @@ final class WebsiteExample
 
     public static function person(string $role, string $name): User
     {
-        $user = User::factory()->withTwoFactor()->create(['name' => $name, 'locale' => 'en']);
+        // The account is older than all time booked in the example.
+        $user = User::factory()->withTwoFactor()->create(['name' => $name, 'locale' => 'en', 'created_at' => '2026-01-01 08:00:00']);
         app(RoleManager::class)->assign($user, Role::query()->where('key', $role)->firstOrFail());
 
         // Which type of user it is comes with the role.

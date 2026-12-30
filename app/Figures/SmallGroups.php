@@ -10,7 +10,8 @@ namespace App\Figures;
 /**
  * Which sums must stay hidden so that nobody learns the figure of one person (S-2036, S-2037): a group of too
  * few people, and as many more as it takes that the hidden one cannot be found by taking the shown ones from the sum
- * of all.
+ * of all. Behind a figure stand only those who have something in it: who is there and has nothing hides nobody. Where
+ * nobody has anything the figure tells of each of them that it is nothing, so it is hidden as well.
  */
 final class SmallGroups
 {
@@ -18,14 +19,12 @@ final class SmallGroups
     public const int LEAST = 3;
 
     /**
-     * @param  array<string, list<string>>  $people  who stands behind each group, maybe in several; the groups make up the sum
+     * @param  array<string, list<string>>  $people  who stands behind the figure of each group, maybe in several; the groups make up the sum
      * @return array{groups: list<string>, all: bool} the hidden groups, and whether the sum of all is hidden too
      */
     public static function hidden(array $people, int $least = self::LEAST): array
     {
         $least = max(self::LEAST, $least);
-        // A group without anybody has nothing to hide.
-        $people = array_filter($people, fn (array $group): bool => $group !== []);
         uasort($people, fn (array $a, array $b): int => count($a) <=> count($b));
         $hidden = [];
         foreach ($people as $group => $list) {

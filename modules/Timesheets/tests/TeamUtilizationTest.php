@@ -18,9 +18,9 @@ use App\Users\Departments;
 use Illuminate\Support\Facades\DB;
 use Modules\Absences\Domain\AbsenceDay;
 use Modules\Absences\Domain\AbsenceRequest;
-use Modules\Absences\Domain\WorkingTimes;
 use Modules\Timesheets\Contracts\PeoplePrivacy;
 use Modules\Timesheets\Domain\TeamUtilization;
+use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Timesheets\Domain\UtilizationTarget;
 use Tests\Support\WebsiteExample;
 
@@ -37,7 +37,10 @@ beforeEach(function () {
     }
     $this->site->lejla->forceFill(['first_day' => '2020-01-01', 'last_day' => '2020-01-02'])->save();
     $this->team = tuDepartment('Consulting', $this->site->emir, $this->amra, $this->site->selma);
-    app(RoleManager::class)->grant(Role::query()->where('key', 'admin')->firstOrFail(), ['timesheets.view_utilization']);
+    // Lejla looks and is in no department; whoever looks does not count.
+    foreach (['admin', 'controller'] as $role) {
+        app(RoleManager::class)->grant(Role::query()->where('key', $role)->firstOrFail(), ['timesheets.view_utilization']);
+    }
     WebsiteExample::fresh();
 });
 
@@ -46,25 +49,31 @@ function tuDepartment(string $name, User ...$people): Department
     return app(Departments::class)->save(test()->amra, null, ['name' => $name, 'lead_id' => null, 'people' => array_map(fn (User $person): string => $person->id, $people)]);
 }
 
-/** @return list<User> who are there in that week and booked nothing */
-function tuPeople(int $count): array
+/** @return list<User> who are there in that week and booked an hour for customers */
+function tuPeople(int $count, int $minutes = 60): array
 {
-    return array_map(function (int $i): User {
+    return array_map(function (int $i) use ($minutes): User {
         $person = WebsiteExample::person('employee', "Person {$i}");
         $person->forceFill(['first_day' => '2027-03-08', 'last_day' => '2027-03-12'])->save();
+        if ($minutes > 0) {
+            test()->site->time(test()->site->build, '2027-03-08', $minutes, person: $person);
+        }
 
         return $person;
     }, range(1, $count));
 }
 
-/** @return array<string, mixed> March of the row of a department, or of the company */
-function tuMarch(?string $name, ?User $as = null): array
+/** @return array<string, mixed> a month of the row of a department, or of the company, once March is over */
+function tuMarch(?string $name, ?User $as = null, string $month = '2027-03'): array
 {
+    if (now()->toDateString() < '2027-04-01') {
+        test()->travelTo('2027-04-01 09:00:00');
+    }
     WebsiteExample::fresh();
-    $table = app(TeamUtilization::class)->of(($as ?? test()->amra)->fresh());
+    $table = app(TeamUtilization::class)->of(($as ?? test()->site->lejla)->fresh());
     $row = collect($table['rows'])->first(fn (array $row): bool => ($row['department']['name'] ?? null) === $name);
 
-    return $row === null ? [] : collect($row['months'])->firstWhere('month', '2027-03');
+    return $row === null ? [] : collect($row['months'])->firstWhere('month', $month);
 }
 
 function tuExample(): void
@@ -81,9 +90,8 @@ function tuExample(): void
 
 it('divides the sums and never takes the average of the shares', function () {
     tuExample();
-    expect(tuMarch('Consulting'))->toMatchArray(['state' => 'known', 'people' => 3, 'available_minutes' => 112 * 60, 'customer_minutes' => 54 * 60, 'utilization_percent' => 48])
-        ->and(tuMarch(null))->toMatchArray(['utilization_percent' => 48])
-        ->and(tuMarch('Consulting'))->not->toHaveKey('points');
+    expect(tuMarch('Consulting'))->toBe(['month' => '2027-03', 'state' => 'known', 'utilization_percent' => 48, 'open_percent' => null])
+        ->and(tuMarch(null))->toMatchArray(['utilization_percent' => 48]);
 });
 
 it('says how far the target is, of the department or else of the company', function () {
@@ -108,6 +116,7 @@ it('hides too few people, and one more so that they cannot be worked out', funct
     // The rest of the company has nobody left to hide behind: then a department goes.
     foreach (array_slice($people, 6) as $person) {
         $person->forceFill(['first_day' => '2020-01-01', 'last_day' => '2020-01-02'])->save();
+        TimeEntry::query()->where('user_id', $person->id)->toBase()->update(['duration_minutes' => 0, 'billable_minutes' => 0]);
     }
     expect([tuMarch('Support')['state'], tuMarch('Consulting')['state'], tuMarch('Sales')['state'], tuMarch(null)['state']])->toBe(['few', 'few', 'known', 'known']);
 });
@@ -122,45 +131,88 @@ it('knows which groups to hide', function (array $people, array $hidden, bool $a
     'two small ones protect each other when they are enough together' => [['a' => 2, 'b' => 2, 'c' => 9], ['a', 'b'], false],
     'two single people are still too few' => [['a' => 1, 'b' => 1, 'c' => 9, 'd' => 8], ['a', 'b', 'd'], false],
     'nobody left to hide behind' => [['a' => 2], ['a'], true],
-    'a group without anybody hides nothing' => [['a' => 0, 'b' => 3], [], false],
+    'a group in which nobody has anything tells it of each of them' => [['a' => 0, 'b' => 3, 'c' => 4], ['a', 'b'], false],
     'the same two people twice are two' => [['a' => ['x', 'y'], 'b' => ['x', 'y'], 'c' => ['x', 'y', 'z']], ['a', 'b', 'c'], false],
     'a higher number' => [['a' => 4, 'b' => 5, 'c' => 6], ['a', 'b'], false, 5],
     'never below three' => [['a' => 2, 'b' => 3], ['a', 'b'], false, 1],
 ]);
 
-it('counts the open month up to today and says that it is open', function () {
-    $this->travelTo('2027-04-14 09:00:00');
-    foreach (tuPeople(4) as $person) {
-        $person->forceFill(['first_day' => '2027-04-01', 'last_day' => null])->save();
-    }
-    app(WorkingTimes::class);
+it('shows whole months only, the last one that is over', function () {
+    tuExample();
     WebsiteExample::fresh();
-    $table = app(TeamUtilization::class)->of($this->amra->fresh());
-    expect($table['months'])->toHaveCount(12)->and($table['months'][11])->toBe(['month' => '2027-04', 'open' => true, 'locked' => false])->and($table['months'][10]['open'])->toBeFalse()
-        // Ten working days from 1.4. to 14.4., eight hours each, four people.
-        ->and($table['rows'][0]['months'][11])->toMatchArray(['state' => 'known', 'available_minutes' => 4 * 10 * 480]);
+    $table = fn (): array => app(TeamUtilization::class)->of($this->site->lejla->fresh());
+    // On 31 March in Sarajevo March is not over.
+    expect(array_column($table()['months'], 'month'))->toHaveCount(12)->toContain('2027-02')->not->toContain('2027-03');
+    $this->travelTo('2027-03-31 22:30:00');
+    expect($table()['months'][11])->toBe(['month' => '2027-03', 'locked' => false])->and($table()['rows'][0]['months'][11]['utilization_percent'])->toBe(48);
 });
 
-it('counts what is not approved yet and names it apart; a locked month has none', function () {
+it('hides the hours of the one person who works for customers, whoever else is there', function () {
+    $this->site->time($this->site->build, '2027-03-08', 480);
+    expect(tuMarch('Consulting')['state'])->toBe('few')->and(tuMarch(null)['state'])->toBe('few');
+    // The company may be said, but not so that Consulting is what is left of it.
+    tuDepartment('Sales', ...tuPeople(4));
+    tuDepartment('Support', ...array_map(function (int $i): User {
+        $person = WebsiteExample::person('employee', "Support {$i}");
+        $this->site->time($this->site->build, '2027-03-09', 60, person: $person);
+
+        return $person;
+    }, range(1, 5)));
+    expect([tuMarch('Consulting')['state'], tuMarch('Sales')['state'], tuMarch('Support')['state'], tuMarch(null)['state']])->toBe(['few', 'few', 'known', 'known']);
+});
+
+it('does not count who looks: three people with the head among them are two', function () {
+    tuExample();
+    $this->team->forceFill(['lead_id' => $this->site->selma->id])->save();
+    expect(tuMarch('Consulting', $this->site->selma)['state'])->toBe('few')->and(tuMarch('Consulting')['state'])->toBe('known');
+});
+
+it('keeps the past of a team when people without a first day come later', function () {
+    $this->travelTo('2027-06-02 09:00:00');
+    foreach ([$this->site->emir, $this->amra, $this->site->selma] as $person) {
+        $person->forceFill(['first_day' => '2026-01-01', 'last_day' => null])->save();
+        // February has 160:00 hours, 120:00 of them for customers.
+        foreach (range(1, 15) as $day) {
+            $this->site->time($this->site->build, '2027-02-'.sprintf('%02d', $day), 480, person: $person);
+        }
+    }
+    $new = array_map(function (int $i): User {
+        $person = WebsiteExample::person('employee', "Person {$i}");
+        $person->forceFill(['created_at' => '2027-06-01 08:00:00'])->save();
+
+        return $person;
+    }, [1, 2, 3]);
+    app(Departments::class)->save($this->amra, $this->team->id, ['name' => 'Consulting', 'lead_id' => null, 'people' => array_map(fn (User $p): string => $p->id, [$this->site->emir, $this->amra, $this->site->selma, ...$new])]);
+    expect(tuMarch('Consulting', month: '2027-02')['utilization_percent'])->toBe(75)->and(tuMarch(null, month: '2027-02')['utilization_percent'])->toBe(75);
+});
+
+it('counts what is not approved yet, and names it apart only when enough people have some', function () {
     tuExample();
     $this->site->open($this->site->build, '2027-03-12', 480);
-    expect(tuMarch('Consulting'))->toMatchArray(['customer_minutes' => 62 * 60, 'customer_open_minutes' => 480, 'open_minutes' => 480]);
+    // 62:00 of 112:00. Only Emir has hours that are not approved, so nothing is said of them.
+    expect(tuMarch('Consulting'))->toBe(['month' => '2027-03', 'state' => 'known', 'utilization_percent' => 55, 'open_percent' => null]);
+    foreach ([$this->amra, $this->site->selma] as $person) {
+        $this->site->open($this->site->build, '2027-03-12', 120, $person);
+    }
+    // 66:00 and 12:00 of 112:00.
+    expect(tuMarch('Consulting'))->toMatchArray(['utilization_percent' => 59, 'open_percent' => 11]);
 });
 
 it('is there for the right and for who leads a department, and for nobody else', function () {
     tuExample();
     $page = fn (User $user) => $this->actingAs($user->fresh())->get('/timesheets/utilization/teams');
+    $this->travelTo('2027-04-01 09:00:00');
     expect($page($this->amra)->assertOk()->inertiaProps('rows'))->toHaveCount(2);
     $page($this->site->selma)->assertForbidden();
     $this->team->forceFill(['lead_id' => $this->site->selma->id])->save();
     tuDepartment('Sales', ...tuPeople(4));
     expect(array_column(array_column($page($this->site->selma)->assertOk()->inertiaProps('rows'), 'department'), 'name'))->toBe(['Consulting']);
-    WebsiteExample::api($this->amra, ['timesheets:read']);
+    WebsiteExample::api($this->site->lejla, ['timesheets:read']);
     expect($this->getJson('/api/v1/timesheets/utilization/teams')->assertOk()->json('rows.1.months.11.utilization_percent'))->toBe(48);
     WebsiteExample::api($this->site->emir, ['timesheets:read']);
     $this->getJson('/api/v1/timesheets/utilization/teams')->assertForbidden();
     // No role has the right from the start.
-    expect(DB::table('role_permissions')->where('permission_key', 'timesheets.view_utilization')->count())->toBe(1);
+    expect(DB::table('role_permissions')->where('permission_key', 'timesheets.view_utilization')->count())->toBe(2);
 });
 
 it('starts with teams: nobody sees the utilization of another person, whatever the rights', function () {

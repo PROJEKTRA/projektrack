@@ -68,6 +68,18 @@ final class EntryTotals implements ApprovedMinutes, BookedTime, LateBookings, Pe
         return $totals;
     }
 
+    public function firstDays(array $userIds): array
+    {
+        $first = [];
+        foreach (TimeEntry::query()->whereIn('user_id', $userIds)->select('user_id')->selectRaw('min(work_date) as day')->groupBy('user_id')->toBase()->get() as $row) {
+            if (is_string($row->user_id ?? null) && is_string($row->day ?? null)) {
+                $first[$row->user_id] = substr($row->day, 0, 10);
+            }
+        }
+
+        return $first;
+    }
+
     public function byPerson(array $projectIds, string $from, string $to): array
     {
         $totals = [];

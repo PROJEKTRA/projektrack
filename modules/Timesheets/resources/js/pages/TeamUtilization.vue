@@ -7,20 +7,17 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import PrivacyController from '@/actions/Modules/Timesheets/Http/PrivacyController';
 import UtilizationController from '@/actions/Modules/Timesheets/Http/UtilizationController';
 import Heading from '@/components/Heading.vue';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatMonth, formatPlain } from '@/i18n/formats';
 import { t } from '@/i18n/strings';
-import { formatHours } from '@/lib/hours';
 
 /** S-2036: utilization of departments over twelve months; too few people are never shown. */
 type Cell = {
     month: string;
     state: 'known' | 'few' | 'nothing';
-    available_minutes?: number | null;
-    customer_minutes?: number;
-    customer_open_minutes?: number;
     utilization_percent?: number | null;
+    /** Null also when too few people have hours that are not approved. */
+    open_percent?: number | null;
     points?: number | null;
 };
 type Row = {
@@ -33,7 +30,7 @@ type Row = {
 const props = defineProps<{
     step: 'own' | 'teams' | 'people';
     least: number;
-    months: { month: string; open: boolean; locked: boolean }[];
+    months: { month: string; locked: boolean }[];
     rows: Row[];
     canAim: boolean;
 }>();
@@ -85,14 +82,9 @@ function distance(cell: Cell): string | null {
 
 /** The two parts of the bar in percent of the available hours, the open one apart; the bar ends at 100. */
 function bar(cell: Cell): { approved: number; open: number } {
-    const available = cell.available_minutes ?? 0;
-    if (cell.state !== 'known' || available <= 0) {
-        return { approved: 0, open: 0 };
-    }
-    const part = (minutes: number) =>
-        Math.min(100, Math.max(0, (minutes * 100) / available));
-    const open = cell.customer_open_minutes ?? 0;
-    const approved = part((cell.customer_minutes ?? 0) - open);
+    const part = (percent: number) => Math.min(100, Math.max(0, percent));
+    const open = cell.open_percent ?? 0;
+    const approved = part((cell.utilization_percent ?? 0) - open);
 
     return { approved, open: Math.min(100 - approved, part(open)) };
 }
@@ -164,13 +156,6 @@ function aim(row: Row, event: Event): void {
                                 class="min-w-28 p-3 text-start"
                             >
                                 <bdi>{{ formatMonth(m.month) }}</bdi>
-                                <Badge
-                                    v-if="m.open"
-                                    variant="outline"
-                                    class="ms-1"
-                                    data-test="open-month"
-                                    >{{ $t('timesheets:teams.open') }}</Badge
-                                >
                             </th>
                         </tr>
                     </thead>
@@ -265,19 +250,15 @@ function aim(row: Row, event: Event): void {
                                         >{{ distance(cell) }}</span
                                     >
                                     <span
-                                        v-if="
-                                            (cell.customer_open_minutes ?? 0) >
-                                            0
-                                        "
+                                        v-if="(cell.open_percent ?? 0) > 0"
                                         class="block text-xs text-muted-foreground"
                                         data-test="not-approved"
                                         >{{
                                             $t(
                                                 'timesheets:teams.not_approved',
                                                 {
-                                                    hours: formatHours(
-                                                        cell.customer_open_minutes ??
-                                                            0,
+                                                    percent: formatPlain(
+                                                        cell.open_percent ?? 0,
                                                     ),
                                                 },
                                             )

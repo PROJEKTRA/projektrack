@@ -31,10 +31,8 @@ const mocks = {
 const known = {
     month: '2027-03',
     state: 'known',
-    available_minutes: 7200,
-    customer_minutes: 3480,
-    customer_open_minutes: 0,
     utilization_percent: 48,
+    open_percent: null,
     points: -12,
 };
 const page = (cell: Record<string, unknown>, values = {}) =>
@@ -42,7 +40,7 @@ const page = (cell: Record<string, unknown>, values = {}) =>
         props: {
             step: 'teams',
             least: 3,
-            months: [{ month: '2027-03', open: false, locked: true }],
+            months: [{ month: '2027-03', locked: true }],
             rows: [
                 {
                     department: { id: 'a', name: 'Consulting' },
@@ -69,10 +67,8 @@ describe('utilization of teams', () => {
 
     it('names the hours not approved yet', () => {
         expect(
-            page({ customer_open_minutes: 480 })
-                .get('[data-test="not-approved"]')
-                .text(),
-        ).toContain('8:00');
+            page({ open_percent: 11 }).get('[data-test="not-approved"]').text(),
+        ).toContain('11');
     });
 
     it('says too few people instead of a number', () => {

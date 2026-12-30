@@ -18,9 +18,11 @@ use Modules\Timesheets\Contracts\PeoplePrivacy;
 
 /**
  * The utilization of departments and of the company over twelve months (S-2036): the sum of the hours divided by the
- * sum of the available hours, never the average of the shares. Groups of too few people are not shown, to nobody.
+ * sum of the available hours, never the average of the shares. Only whole percent of months that are over: with
+ * minutes, or a month that still grows, two looks would tell what one person did in between. A figure is hidden for
+ * who is asking when fewer than enough other people stand behind it.
  *
- * @phpstan-type Cell array{month: string, state: 'known'|'few'|'nothing', people?: int, available_minutes?: int|null, booked_minutes?: int, customer_minutes?: int, customer_open_minutes?: int, open_minutes?: int, booked_percent?: int|null, utilization_percent?: int|null, points?: int|null}
+ * @phpstan-type Cell array{month: string, state: 'known'|'few'|'nothing', utilization_percent?: int|null, open_percent?: int|null, points?: int|null}
  * @phpstan-type TeamRow array{department: array{id: string, name: string}|null, target_percent: int|null, people: list<array{id: string, name: string}>, months: list<Cell>}
  */
 final readonly class TeamUtilization
@@ -38,18 +40,15 @@ final readonly class TeamUtilization
         return $user->can('timesheets.view_utilization') || array_any($this->departments->all(), fn (array $department): bool => $department['lead_id'] === $user->id);
     }
 
-    /** @return array{step: string, least: int, months: list<array{month: string, open: bool, locked: bool}>, rows: list<TeamRow>} the company first, when the person has the right for all */
+    /** @return array{step: string, least: int, months: list<array{month: string, locked: bool}>, rows: list<TeamRow>} the company first, when the person has the right for all */
     public function of(User $user): array
     {
-        $today = now($user->timezone ?? $this->tenant->current()->timezone)->toDateString();
-        $first = CarbonImmutable::parse($today, 'UTC')->startOfMonth()->subMonths(self::MONTHS - 1);
+        $first = CarbonImmutable::parse(now($this->tenant->current()->timezone)->toDateString(), 'UTC')->startOfMonth()->subMonths(self::MONTHS);
         $months = $periods = [];
         for ($i = 0; $i < self::MONTHS; $i++) {
             $month = $first->addMonths($i);
-            $last = $month->endOfMonth()->toDateString();
-            // The open month counts up to today.
-            $periods[] = [$month->toDateString(), min($last, $today)];
-            $months[] = ['month' => $month->format('Y-m'), 'open' => $last >= $today, 'locked' => TimePeriod::isLocked($month->toDateString())];
+            $periods[] = [$month->toDateString(), $month->endOfMonth()->toDateString()];
+            $months[] = ['month' => $month->format('Y-m'), 'locked' => TimePeriod::isLocked($month->toDateString())];
         }
         $step = $this->privacy->step();
         $all = $user->can('timesheets.view_utilization');
@@ -64,11 +63,14 @@ final readonly class TeamUtilization
         // Hidden or not is decided over the whole company, also for who sees one department only.
         foreach ($shown === [] && ! ($all && $step !== PeoplePrivacy::OWN) ? [] : $this->utilization->over(array_map(strval(...), array_keys($names)), $periods) as $i => $shares) {
             $there = array_map(fn (array $people): array => array_values(array_filter($people, fn (string $id): bool => ($shares[$id]['available_minutes'] ?? 0) > 0 || ($shares[$id]['booked_minutes'] ?? 0) !== 0)), $groups);
-            $hidden = SmallGroups::hidden($there, $this->privacy->least());
-            foreach ($there as $group => $people) {
-                $cells[$group][] = $this->cell($months[$i]['month'], $people, $shares, in_array((string) $group, $hidden['groups'], true));
+            $there = array_filter($there, fn (array $people): bool => $people !== []);
+            // Each figure asks who has something in it, and who looks knows the own part.
+            $with = fn (string $key): array => SmallGroups::hidden(array_map(fn (array $people): array => array_values(array_filter($people, fn (string $id): bool => $id !== $user->id && ($shares[$id][$key] ?? 0) !== 0)), $there), $this->privacy->least());
+            [$customer, $open] = [$with('customer_minutes'), $with('customer_open_minutes')];
+            foreach (array_keys($groups) as $group) {
+                $cells[$group][] = $this->cell($months[$i], $there[$group] ?? [], $shares, in_array((string) $group, $customer['groups'], true), in_array((string) $group, $open['groups'], true));
             }
-            $company[] = $this->cell($months[$i]['month'], array_merge(...array_values($there)), $shares, $hidden['all']);
+            $company[] = $this->cell($months[$i], array_merge(...array_values($there)), $shares, $customer['all'], $open['all']);
         }
 
         $targets = UtilizationTarget::query()->pluck('percent', 'scope')->all();
@@ -107,23 +109,26 @@ final readonly class TeamUtilization
     }
 
     /**
+     * @param  array{month: string, locked: bool}  $month
      * @param  list<string>  $people
      * @param  array<string, array{available_minutes: int|null, assumed: bool, booked_minutes: int, customer_minutes: int, customer_open_minutes: int, open_minutes: int, booked_percent: int|null, utilization_percent: int|null}>  $shares
+     * @param  bool  $few  too few for the utilization
+     * @param  bool  $fewOpen  too few for what is not approved; then it is not known, and nothing of it is said
      * @return Cell
      */
-    private function cell(string $month, array $people, array $shares, bool $few): array
+    private function cell(array $month, array $people, array $shares, bool $few, bool $fewOpen): array
     {
         if ($people === [] || $few) {
-            return ['month' => $month, 'state' => $people === [] ? 'nothing' : 'few'];
+            return ['month' => $month['month'], 'state' => $people === [] ? 'nothing' : 'few'];
         }
         $own = array_values(array_intersect_key($shares, array_flip($people)));
         $sum = fn (string $key): int => (int) array_sum(array_column($own, $key));
         $available = in_array(null, array_column($own, 'available_minutes'), true) ? null : $sum('available_minutes');
 
         return [
-            'month' => $month, 'state' => 'known', 'people' => count($people), 'available_minutes' => $available,
-            'booked_minutes' => $sum('booked_minutes'), 'customer_minutes' => $sum('customer_minutes'), 'customer_open_minutes' => $sum('customer_open_minutes'), 'open_minutes' => $sum('open_minutes'),
-            'booked_percent' => Utilization::share($sum('booked_minutes'), $available), 'utilization_percent' => Utilization::share($sum('customer_minutes'), $available),
+            'month' => $month['month'], 'state' => 'known', 'utilization_percent' => Utilization::share($sum('customer_minutes'), $available),
+            // Everything in a locked month is approved.
+            'open_percent' => $month['locked'] ? 0 : ($fewOpen ? null : Utilization::share($sum('customer_open_minutes'), $available)),
         ];
     }
 

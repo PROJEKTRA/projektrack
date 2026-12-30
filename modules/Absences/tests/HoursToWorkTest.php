@@ -23,7 +23,9 @@ use Modules\Absences\Domain\WorkingTimes;
 use Modules\Crm\Domain\Company;
 use Modules\Projects\Domain\Project;
 use Modules\Projects\Domain\ProjectMember;
+use Modules\Projects\Domain\WorkPackage;
 use Modules\Timesheets\Contracts\TeamHours;
+use Modules\Timesheets\Domain\TimeEntry;
 use Modules\Work\Domain\IssueReader;
 use Modules\Work\Domain\Sprint;
 
@@ -37,7 +39,7 @@ beforeEach(function () {
     }
     $this->travelTo('2027-03-31 09:00:00');
     foreach (['emir' => 'employee', 'selma' => 'employee', 'amra' => 'admin'] as $name => $role) {
-        $this->{$name} = User::factory()->withTwoFactor()->create(['name' => ucfirst($name), 'locale' => 'en']);
+        $this->{$name} = User::factory()->withTwoFactor()->create(['name' => ucfirst($name), 'locale' => 'en', 'created_at' => '2026-01-01 08:00:00']);
         app(RoleManager::class)->assign($this->{$name}, Role::query()->where('key', $role)->firstOrFail());
     }
     app(Settings::class)->save('absences', ['region' => 'none', 'vacation_days' => 20, 'second_step' => false, 'deputies_decide' => false, 'hourly' => false], $this->amra);
@@ -159,4 +161,21 @@ it('does the same over the API', function () {
     $this->patchJson("/api/v1/users/{$this->emir->id}", ['first_day' => '2027-03-10'])->assertOk()->assertJsonPath('first_day', '2027-03-10')->assertJsonPath('last_day', null);
     $this->patchJson("/api/v1/users/{$this->emir->id}", ['last_day' => '2027-03-01'])->assertUnprocessable()->assertJsonValidationErrors('last_day');
     $this->getJson("/api/v1/users/{$this->emir->id}")->assertJsonPath('first_day', '2027-03-10');
+});
+
+it('begins without a first day at the account, a working time or the first time booked, whichever is earliest', function () {
+    $january = fn (User $of): ?array => ($this->week)('2027-01-04', '2027-01-10', $of);
+    $new = User::factory()->withTwoFactor()->create(['name' => 'Tarik']);
+    $new->forceFill(['created_at' => '2027-06-01 08:00:00'])->save();
+    expect($january($new))->toBe(['full' => 0, 'free' => 0])->and(($this->week)('2027-05-31', '2027-06-06', $new))->toBe(['full' => 4 * 480, 'free' => 4 * 480]);
+    // Time brought in from before the account.
+    $package = WorkPackage::query()->create(['project_id' => $this->website->id, 'name' => 'Design', 'wbs_code' => '1', 'path' => '1', 'sort_order' => 1, 'status' => 'open', 'billable' => true]);
+    TimeEntry::query()->create(['user_id' => $new->id, 'project_id' => $this->website->id, 'work_package_id' => $package->id, 'work_date' => '2027-01-06', 'duration_minutes' => 60, 'billable_minutes' => 60, 'status' => 'draft']);
+    expect($january($new))->toBe(['full' => 3 * 480, 'free' => 3 * 480]);
+    // A working time that began before that.
+    app(WorkingTimes::class)->set($new, '2027-01-05', [240, 240, 240, 240, 240, 0, 0], $this->amra);
+    expect($january($new))->toBe(['full' => 4 * 240, 'free' => 4 * 240]);
+    // A first day that is known counts alone.
+    $new->forceFill(['first_day' => '2027-01-07'])->save();
+    expect($january($new))->toBe(['full' => 2 * 240, 'free' => 2 * 240]);
 });
