@@ -63,9 +63,9 @@ state() { in_ php -r '$s = json_decode((string) @file_get_contents("storage/upda
 version() { in_ cat VERSION; }
 page() { in_ curl -s -o /dev/null -w '%{http_code}' http://test.localhost/login; }
 # Every file of the program, and every row of every table. Left out is what the update writes about itself, the
-# time the program was seen last, and "stay signed in", which ends when it is taken back by hand.
+# time the program was seen last, and "stay signed in" and shared links, which end when it is taken back by hand.
 files() { in_ sh -c 'find . -type f ! -path "./storage/*" ! -path "./bootstrap/cache/*" ! -path "./tests/*" -print0 | sort -z | xargs -0 sha256sum'; }
-rows() { in_ php -d memory_limit=2G tests/backup/checksum.php audit_log audit_chain_heads app_notifications notifications check_results instance_state.latest_time users.remember_token; }
+rows() { in_ php -d memory_limit=2G tests/backup/checksum.php audit_log audit_chain_heads app_notifications notifications check_results instance_state.latest_time users.remember_token shared_links.expires_at; }
 offer() { in_ sh -c 'rm -f storage/releases/*'; for file in "${work}/releases/$1"/*; do docker exec -i -u www-data upd-web sh -c "cat > /srv/site/storage/releases/$(basename "${file}")" < "${file}"; done; }
 ask() { offer "$1"; php_ projektrack:update:check >"${work}/check" 2>&1 || { cat "${work}/check"; return 1; }; rows > "${work}/rows"; in_ sh -c ': > storage/logs/update.log'; in_ php /tmp/update-ask.php; }
 # Waits inside the site until something is so.
