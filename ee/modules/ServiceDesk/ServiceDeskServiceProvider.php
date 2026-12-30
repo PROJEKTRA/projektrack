@@ -77,14 +77,15 @@ class ServiceDeskServiceProvider extends ServiceProvider
         Event::listen(Happened::class, fn (Happened $event) => $this->app->make(Requests::class)->onWork($event));
         Event::listen(TaskGone::class, fn (TaskGone $event) => $this->app->make(Requests::class)->onGone($event));
         // Targets are counted, not ticked: once a minute somebody looks which have run out (ADR-0007, 13).
-        Artisan::command('projektrack:servicedesk:clocks', function (): void {
+        Artisan::command('projektrack:servicedesk:clocks {--all : Count every running clock anew, by the calendar of today}', function (): void {
+            $all = $this->option('all') === true;
             foreach (Tenant::query()->orderBy('id')->get() as $tenant) {
                 try {
-                    app(TenantContext::class)->run($tenant, function (): void {
+                    app(TenantContext::class)->run($tenant, function () use ($all): void {
                         if (app(TenantModules::class)->isEnabled('servicedesk')) {
                             // What it keeps of one company must not count for the next.
                             app()->forgetInstance(Desk::class);
-                            app(Clocks::class)->scan();
+                            app(Clocks::class)->scan($all);
                         }
                     });
                 } catch (\Throwable $e) {
@@ -95,6 +96,8 @@ class ServiceDeskServiceProvider extends ServiceProvider
         })->purpose('Tell which requests are about to miss a target or have missed it');
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->command('projektrack:servicedesk:clocks')->everyMinute()->withoutOverlapping(10);
+            // A day off that was taken back brings a target forward.
+            $schedule->command('projektrack:servicedesk:clocks --all')->dailyAt('00:20')->withoutOverlapping(60);
         });
         Event::listen(ClientArchived::class, fn (ClientArchived $event) => $this->app->make(PortalAccounts::class)->closeAll($event->companyId, $event->actor));
         // Also while the module is off: an access that ended stays ended.

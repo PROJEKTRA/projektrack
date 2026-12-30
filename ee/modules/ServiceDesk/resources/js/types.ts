@@ -71,6 +71,8 @@ export type NextClock = {
 export type RequestClocks = {
     from: 'all' | 'company' | 'contract';
     contract: string | null;
+    /** Somebody wrote to the customer. */
+    replied: boolean;
     clocks: (NextClock & {
         target_minutes: number | null;
         used_minutes: number;

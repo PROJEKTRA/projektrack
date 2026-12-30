@@ -236,8 +236,9 @@ final readonly class Requests
             }
             $message = $this->write($locked, 'staff', $actor, $body, $files, null);
             $this->history->add($locked, 'replied', $actor);
-            if ($wait && $locked->public_status !== 'waiting') {
-                $locked->update(['public_status' => 'waiting', 'solved_at' => null]);
+            // A closed request is open again only with its task.
+            if ($wait && ! in_array($locked->public_status, ['waiting', 'solved'], true)) {
+                $locked->update(['public_status' => 'waiting']);
                 $this->history->add($locked, 'public_status', $actor, ['to' => 'waiting']);
             }
             $this->clocks->follow($locked);

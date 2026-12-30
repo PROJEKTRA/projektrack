@@ -240,3 +240,12 @@ it('is open again when another type takes its task out of done, and its time goe
     expect(Issue::query()->findOrFail($this->item->issue_id)->status)->toBe('todo')->and($this->item->refresh()->public_status)->toBe('received')->and($this->item->solved_at)->toBeNull()
         ->and(solvedClock($this->item))->toMatchArray(['state' => 'running', 'used_minutes' => 200]);
 });
+
+it('stays closed when staff write once more, also when they say that they wait for an answer', function () {
+    ($this->at)('2027-01-11 11:20');
+    $this->actingAs($this->selma)->post("/tasks/{$this->item->issue_id}/move", ['status' => 'done'])->assertSessionHasNoErrors();
+    ($this->at)('2027-01-13 08:00');
+    deskReply($this->selma, $this->item, 'All well now?', true)->assertSessionHasNoErrors();
+    $this->actingAs($this->lena)->post("/portal/requests/{$this->item->number}/messages", ['body' => 'Thank you'])->assertSessionHasNoErrors();
+    expect($this->item->refresh()->public_status)->toBe('solved')->and(solvedClock($this->item))->toMatchArray(['state' => 'ended', 'used_minutes' => 200]);
+});

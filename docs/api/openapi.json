@@ -80836,6 +80836,10 @@
                                                         "null"
                                                     ]
                                                 },
+                                                "replied": {
+                                                    "type": "boolean",
+                                                    "description": "Somebody wrote to the customer. The time for the first reply also ends when the request is solved without a word."
+                                                },
                                                 "clocks": {
                                                     "type": "array",
                                                     "items": {
@@ -81373,7 +81377,7 @@
                 "tags": [
                     "servicedesk"
                 ],
-                "summary": "Answer the customer. It cannot be changed or taken back. \"seen\" is the id of the last message you read: when somebody wrote meanwhile the answer is refused. \"wait\" shows \"Waiting for you\" to the customer. With files as multipart/form-data.",
+                "summary": "Answer the customer. It cannot be changed or taken back. \"seen\" is the id of the last message you read: when somebody wrote meanwhile the answer is refused. \"wait\" shows \"Waiting for you\" to the customer; on a solved request it does nothing. With files as multipart/form-data.",
                 "x-scope": "servicedesk:write",
                 "responses": {
                     "201": {
@@ -83967,7 +83971,7 @@
                 "tags": [
                     "servicedesk"
                 ],
-                "summary": "Set the word customers read for statuses of a workflow, and in which of them the clocks of a request stand still.",
+                "summary": "Set the word customers read for statuses of a workflow, and in which of them the clocks of a request stand still. A mark counts from now on, also for requests that are in the status already.",
                 "x-scope": "servicedesk:write",
                 "responses": {
                     "200": {
@@ -90027,10 +90031,6 @@
                                                 "today": {
                                                     "type": "string"
                                                 },
-                                                "timer": {
-                                                    "type": [
-                                                        "object",
-                                                        "null"
                                                 "hint": {
                                                     "type": [
                                                         "string",
@@ -90038,6 +90038,10 @@
                                                     ],
                                                     "description": "Who else reads a note on this time."
                                                 },
+                                                "timer": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
                                                     ],
                                                     "required": [
                                                         "here",
@@ -94016,10 +94020,6 @@
                                                 "today": {
                                                     "type": "string"
                                                 },
-                                                "timer": {
-                                                    "type": [
-                                                        "object",
-                                                        "null"
                                                 "hint": {
                                                     "type": [
                                                         "string",
@@ -94027,6 +94027,10 @@
                                                     ],
                                                     "description": "Who else reads a note on this time."
                                                 },
+                                                "timer": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
                                                     ],
                                                     "required": [
                                                         "here",
@@ -94983,10 +94987,6 @@
                                                 "today": {
                                                     "type": "string"
                                                 },
-                                                "timer": {
-                                                    "type": [
-                                                        "object",
-                                                        "null"
                                                 "hint": {
                                                     "type": [
                                                         "string",
@@ -94994,6 +94994,10 @@
                                                     ],
                                                     "description": "Who else reads a note on this time."
                                                 },
+                                                "timer": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
                                                     ],
                                                     "required": [
                                                         "here",
@@ -96787,10 +96791,6 @@
                                                 "today": {
                                                     "type": "string"
                                                 },
-                                                "timer": {
-                                                    "type": [
-                                                        "object",
-                                                        "null"
                                                 "hint": {
                                                     "type": [
                                                         "string",
@@ -96798,6 +96798,10 @@
                                                     ],
                                                     "description": "Who else reads a note on this time."
                                                 },
+                                                "timer": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
                                                     ],
                                                     "required": [
                                                         "here",
@@ -98397,10 +98401,6 @@
                                                 "today": {
                                                     "type": "string"
                                                 },
-                                                "timer": {
-                                                    "type": [
-                                                        "object",
-                                                        "null"
                                                 "hint": {
                                                     "type": [
                                                         "string",
@@ -98408,6 +98408,10 @@
                                                     ],
                                                     "description": "Who else reads a note on this time."
                                                 },
+                                                "timer": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
                                                     ],
                                                     "required": [
                                                         "here",
@@ -99400,10 +99404,6 @@
                                                 "today": {
                                                     "type": "string"
                                                 },
-                                                "timer": {
-                                                    "type": [
-                                                        "object",
-                                                        "null"
                                                 "hint": {
                                                     "type": [
                                                         "string",
@@ -99411,6 +99411,10 @@
                                                     ],
                                                     "description": "Who else reads a note on this time."
                                                 },
+                                                "timer": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
                                                     ],
                                                     "required": [
                                                         "here",

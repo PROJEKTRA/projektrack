@@ -10,14 +10,21 @@ namespace Modules\ServiceDesk\Domain;
 use App\Authorization\Permissions;
 use App\Models\User;
 use App\Tenancy\TenantContext;
+use Illuminate\Database\Eloquent\Collection;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Projects\Contracts\ProjectDirectory;
 use Modules\Work\Contracts\Tasks;
 
 /** Who hears of what happens to a request. Notes, assignees and time of the task tell nobody of the customer. */
-final readonly class Notices
+final class Notices
 {
-    public function __construct(private TenantContext $tenant, private Permissions $permissions, private ProjectDirectory $projects, private Tasks $tasks, private CompanyDirectory $companies, private PortalAccounts $accounts) {}
+    /** More at once about targets than this is one summary. */
+    private const int FLOOD = 5;
+
+    /** @var array<string, list<array{0: User, 1: StaffNotice}>>|null by person, what waits to be told together */
+    private ?array $held = null;
+
+    public function __construct(private readonly TenantContext $tenant, private readonly Permissions $permissions, private readonly ProjectDirectory $projects, private readonly Tasks $tasks, private readonly CompanyDirectory $companies, private readonly PortalAccounts $accounts) {}
 
     public function received(ServiceRequest $request): void
     {
@@ -48,22 +55,65 @@ final readonly class Notices
         $this->holder($request)?->notify(new StaffNotice($kind, $request->id, ['number' => $request->label(), 'name' => $customer->name]));
     }
 
-    /** The time for a reply or a solution runs out or has run out: whoever has the request hears of it, no customer (S-1900). */
+    /**
+     * The time for a reply or a solution runs out or has run out: whoever has the request hears of it, and while
+     * nobody has it those who lead the project. No customer does (S-1900).
+     */
     public function target(ServiceRequest $request, string $kind): void
     {
-        $this->holder($request)?->notify(new StaffNotice($kind, $request->id, ['number' => $request->label()]));
+        $holder = $this->holder($request);
+        foreach ($holder === null ? $this->leads($request) : [$holder] as $person) {
+            $notice = new StaffNotice($kind, $request->id, ['number' => $request->label()]);
+            $this->held === null ? $person->notify($notice) : $this->held[$person->id][] = [$person, $notice];
+        }
+    }
+
+    /** Whoever would hear of many targets at once gets one summary: the server or the module was off for a while. */
+    public function together(callable $do): void
+    {
+        $this->held = [];
+        try {
+            $do();
+        } finally {
+            $this->release();
+        }
+    }
+
+    private function release(): void
+    {
+        $held = $this->held ?? [];
+        $this->held = null;
+        foreach ($held as $of) {
+            foreach (count($of) > self::FLOOD ? [[$of[0][0], new StaffNotice('target_many', null, ['count' => count($of)])]] : $of as [$person, $notice]) {
+                $person->notify($notice);
+            }
+        }
     }
 
     /** The project for the requests of a customer takes no more: who leads it hears of it, once. */
     public function placeClosed(ServiceRequest $request, string $projectId): void
     {
-        $members = $this->projects->outline([$projectId])[$projectId]['members'] ?? [];
-        $people = User::query()->whereNull('deactivated_at')->whereIn('id', $this->permissions->holders('projects.manage', $projectId, $members))->get();
-        foreach ($people as $person) {
+        foreach ($this->leaders($projectId) as $person) {
             $person->notify(new StaffNotice('unplaced', $request->id, [
                 'number' => $request->label(), 'project' => $this->projects->projects([$projectId])[$projectId]['name'] ?? '', 'company' => $this->companies->names([$request->company_id])[$request->company_id] ?? '',
             ]));
         }
+    }
+
+    /** @return iterable<User> who leads the project of a request that nobody has, and may open it */
+    private function leads(ServiceRequest $request): iterable
+    {
+        $task = $request->unplaced() ? null : $this->tasks->facts([(string) $request->issue_id])[(string) $request->issue_id] ?? null;
+
+        return $task === null || $task['assignee_id'] !== null ? [] : $this->leaders($task['project_id'])->filter(fn (User $person): bool => $this->permissions->allows($person, RequestReader::VIEW));
+    }
+
+    /** @return Collection<int, User> */
+    private function leaders(string $projectId): Collection
+    {
+        $members = $this->projects->outline([$projectId])[$projectId]['members'] ?? [];
+
+        return User::query()->whereNull('deactivated_at')->whereIn('id', $this->permissions->holders('projects.manage', $projectId, $members))->get();
     }
 
     /** Who has the task, as long as the person may see requests. */
