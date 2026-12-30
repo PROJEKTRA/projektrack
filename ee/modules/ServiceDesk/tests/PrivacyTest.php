@@ -142,7 +142,7 @@ it('erases name, address, messages and files, and leaves the requests and their 
         ->and(Storage::disk('local')->allFiles())->toBe([])
         ->and(StoredFile::query()->exists())->toBeFalse()
         ->and((int) IssueTime::query()->sum('minutes'))->toBe(120)->and(TimeEntry::query()->sole()->duration_minutes)->toBe(120)
-        ->and(TimeEntry::query()->sole()->description)->toContain('Checked it')->toContain('Zahtjev R-1001');
+        ->and(TimeEntry::query()->sole()->description)->toBe('SUPP-1: Checked it; SUPP-1: Zahtjev R-1001');
     $this->actingAs($this->selma)->get("/service-desk/requests/{$request->id}")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
         ->where('request.requester', 'Bivši kontakt 1')->where('request.subject', 'Zahtjev R-1001')->where('request.messages.0.body', null)->where('request.messages.0.files', [])->where('request.messages.1.body', 'We come at 10:00'));
     expect(($this->find)()->json('found'))->toBe([]);
@@ -294,15 +294,19 @@ it('leaves the subject in time that was handed in, and none in time that is take
     foreach ([$one, $two] as $request) {
         $this->post("/tasks/{$request->issue_id}/time", ['date' => '2027-02-15', 'minutes' => 30])->assertSessionHasNoErrors();
     }
+    // The timer writes the title and the note as two texts.
+    $this->post("/tasks/{$one->issue_id}/time", ['date' => '2027-02-16', 'minutes' => 30, 'note' => 'Own note'])->assertSessionHasNoErrors();
+    TimeEntry::query()->whereDate('work_date', '2027-02-16')->sole()->update(['description' => 'SUPP-1: Subject 4711; Own note']);
     ($this->solve)();
     ($this->erase)();
     expect(deskStanding('/471[12]/'))->toBe(['time_entries.description'])
-        ->and(TimeEntry::query()->where('status', 'draft')->sole()->description)->not->toContain('471')
+        ->and(TimeEntry::query()->whereDate('work_date', '2027-02-16')->sole()->description)->toBe('SUPP-1: Zahtjev R-1001; Own note')
+        ->and(TimeEntry::query()->whereDate('work_date', '2027-02-15')->sole()->description)->not->toContain('471')
         ->and(TimeEntry::query()->where('status', '!=', 'draft')->sole()->description)->toContain('Subject 4711');
 
     $time = IssueTime::query()->where('issue_id', $one->issue_id)->whereDate('work_date', '2027-02-15')->sole();
     $this->actingAs($this->selma)->delete("/tasks/{$one->issue_id}/time/{$time->id}")->assertSessionHasNoErrors();
-    expect(TimeEntry::query()->where('status', 'draft')->sole()->description)->not->toContain('R-1001')->toContain('R-1002');
+    expect(TimeEntry::query()->whereDate('work_date', '2027-02-15')->sole()->description)->not->toContain('R-1001')->toContain('R-1002');
 });
 
 it('erases requests, words and accounts with a prospect whose time is over, also while the module is off', function () {
