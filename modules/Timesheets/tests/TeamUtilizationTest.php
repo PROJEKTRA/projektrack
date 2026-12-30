@@ -6,6 +6,7 @@
  */
 
 use App\Authorization\RoleManager;
+use App\Authorization\UserType;
 use App\Figures\SmallGroups;
 use App\Models\AppNotification;
 use App\Models\AuditEntry;
@@ -110,6 +111,17 @@ it('divides the sums and never takes the average of the shares', function () {
     tuExample();
     expect(tuMarch('Consulting'))->toBe(['month' => '2027-03', 'state' => 'known', 'utilization_percent' => 48, 'open_percent' => null])
         ->and(tuMarch(null))->toMatchArray(['utilization_percent' => 48]);
+});
+
+it('counts no hours and tells nothing to an account of a customer or of a program, also one that was a person before', function () {
+    tuExample();
+    [$program, $customer] = tuPeople(2, 2_000);
+    $program->forceFill(['user_type' => UserType::Service])->save();
+    $customer->forceFill(['user_type' => UserType::Portal])->save();
+    expect(tuMarch(null))->toMatchArray(['utilization_percent' => 48]);
+    $this->actingAs($this->amra->fresh())->withSession(tuConfirmed())->put('/timesheets/privacy', ['step' => 'people', 'least' => 4])->assertSessionHasNoErrors();
+    $told = AppNotification::query()->where('type', 'timesheets.privacy_changed')->pluck('user_id')->all();
+    expect($told)->toContain($this->site->emir->id)->not->toContain($program->id)->not->toContain($customer->id);
 });
 
 it('says how far the target is, of the department or else of the company', function () {
