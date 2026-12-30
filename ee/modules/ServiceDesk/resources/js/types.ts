@@ -57,6 +57,8 @@ export type TargetSet = {
     service_hours_id: string;
     targets: Record<string, { reply: number | null; solve: number | null }>;
     warn_percent: number;
+    /** After so long rules hear that nobody has a request (S-1911). */
+    nobody_minutes: number | null;
 };
 
 /** How far a target is: what is left counts in minutes of service (S-1900). */
@@ -88,6 +90,12 @@ export type Queue = {
     filter: Record<string, string>;
     sort: string;
     own: boolean;
+    /** Holds only what a rule handed to it (S-1911). */
+    handed_only: boolean;
+    /** Whom rules tell when something is wrong in it. */
+    head_id: string | null;
+    /** Among whom rules give its requests out, in this order (S-1910). */
+    people: string[];
     count: number;
 };
 
@@ -129,6 +137,20 @@ export type MailRow = {
 };
 
 /** A request with everything staff read of it. */
+export type ContractUse = {
+    contract: string;
+    periods:
+        | {
+              period: string;
+              minutes: number;
+              used_minutes: number;
+              waiting_minutes: number;
+              left_minutes: number;
+          }[]
+        | null;
+    ask: string | null;
+};
+
 export type RequestDetails = RequestRow & {
     company_id: string;
     answers: { label: string; value: string }[];
@@ -142,8 +164,12 @@ export type RequestDetails = RequestRow & {
     follows: { id: string | null; number: string } | null;
     nobody_reads: boolean;
     staff_names: string;
+    /** Who stands in for the person who has it; only until when, never why. */
+    cover: { until: string; deputy: string } | null;
     channel: string;
     time: RequestTime;
+    /** Hours planned for its contract (S-1908); without the right only whom to ask once they are used up. */
+    hours: ContractUse | null;
     clocks: RequestClocks | null;
     /** Who of the team entered it for the customer. */
     entered_by: string | null;

@@ -7,7 +7,7 @@
 
 namespace Modules\ServiceDesk\Domain;
 
-use App\Automation\Happened;
+use App\Automation\Woken;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -28,11 +28,7 @@ use Modules\Work\Contracts\Tasks;
  */
 final readonly class Clocks
 {
-    public const string WARNING = 'servicedesk.target_warning';
-
-    public const string MISSED = 'servicedesk.target_missed';
-
-    public function __construct(private Targets $targets, private Hours $hours, private Tasks $tasks, private Desk $desk, private Notices $notices, private History $history) {}
+    public function __construct(private Targets $targets, private Hours $hours, private Tasks $tasks, private Desk $desk, private Notices $notices, private History $history, private RequestEvents $events) {}
 
     /** From its arrival, by what is agreed now; without an agreement there is no clock. */
     public function start(ServiceRequest $request): void
@@ -115,8 +111,8 @@ final readonly class Clocks
                         [$request, $clocks] = $this->followed(is_string($id) ? $id : '');
                         foreach ($clocks as $clock) {
                             if ($clock->warned_at === null && $clock->warn_at !== null && $now >= $clock->warn_at) {
-                                $clock->update(['warned_at' => $clock->warn_at, 'warn_at' => null]);
-                                $this->tell($request, $clock, 'warning');
+                                $clock->fill(['warned_at' => $clock->warn_at, 'warn_at' => null]);
+                                $this->keep($request, $clock);
                             }
                         }
                     }, 3);
@@ -177,7 +173,7 @@ final readonly class Clocks
         if ($request->agreement === null) {
             return null;
         }
-        $clocks = ServiceClock::query()->where('service_request_id', $request->id)->orderBy('kind')->get();
+        $clocks = ServiceClock::query()->where('service_request_id', $request->id)->whereIn('kind', ServiceClock::KINDS)->orderBy('kind')->get();
         $time = $this->time($request->agreement['hours_id']);
 
         return [
@@ -200,7 +196,7 @@ final readonly class Clocks
     {
         $next = [];
         $times = [];
-        $clocks = ServiceClock::query()->whereIn('service_request_id', $ids)->whereNull('ended_at')->whereNotNull('target_minutes')->get()
+        $clocks = ServiceClock::query()->whereIn('service_request_id', $ids)->whereIn('kind', ServiceClock::KINDS)->whereNull('ended_at')->whereNotNull('target_minutes')->get()
             ->sortBy(fn (ServiceClock $c): array => [$c->due_at === null ? 1 : 0, $c->due_at?->getTimestamp(), $c->kind]);
         foreach ($clocks as $c) {
             if (! isset($next[$c->service_request_id])) {
@@ -211,6 +207,39 @@ final readonly class Clocks
         }
 
         return $next;
+    }
+
+    /** What wakes a rule that waits while the time of a request stands still. */
+    public static function goesOn(string $requestId): string
+    {
+        return "servicedesk:clock:{$requestId}";
+    }
+
+    /** How many minutes a clock had used at a moment not long ago. */
+    public function used(ServiceRequest $request, string $kind, string $at): int
+    {
+        $clock = ServiceClock::query()->where('service_request_id', $request->id)->where('kind', $kind)->first();
+        if ($clock === null) {
+            return 0;
+        }
+        $time = $this->time($clock->service_hours_id);
+        $at = CarbonImmutable::parse($at);
+
+        return max(0, $clock->used_minutes + ($clock->started_at === null ? 0 : $time->minutes($clock->started_at, now())) - $time->minutes($at, now()));
+    }
+
+    /** When a clock comes to so many used minutes, also when it has already; null while it stands still, false when it has ended. */
+    public function reaches(ServiceRequest $request, string $kind, int $used): CarbonImmutable|false|null
+    {
+        $clock = ServiceClock::query()->where('service_request_id', $request->id)->where('kind', $kind)->first();
+        if ($clock === null || $clock->ended_at !== null) {
+            return false;
+        }
+        if ($clock->used_minutes >= $used) {
+            return ServiceTime::whole(now());
+        }
+
+        return $clock->started_at === null ? null : $this->time($clock->service_hours_id)->due($clock->started_at, $used - $clock->used_minutes);
     }
 
     /**
@@ -224,12 +253,12 @@ final readonly class Clocks
         $time = $this->time($agreement['hours_id']);
         $reply = $this->firstReply($request);
         $turns = $this->turns($request);
-        foreach (ServiceClock::KINDS as $kind) {
+        foreach ([...ServiceClock::KINDS, ServiceClock::NOBODY] as $kind) {
             $clock = ServiceClock::query()->firstOrNew(['service_request_id' => $request->id, 'kind' => $kind]);
             $clock->fill(['service_hours_id' => $agreement['hours_id'], 'target_minutes' => $this->target($request, $kind), 'used_minutes' => 0, 'started_at' => ServiceTime::whole($request->arrived_at), 'warned_at' => null, 'missed_at' => null, 'ended_at' => null]);
-            foreach ($turns as [$at, $state]) {
-                if ($kind === 'solve' || $reply === null || $at < $reply) {
-                    $this->turn($clock, $time, $state, $agreement, $at);
+            foreach ($turns as [$at, $state, $held]) {
+                if ($kind !== 'reply' || $reply === null || $at < $reply) {
+                    $this->turn($clock, $time, $kind === ServiceClock::NOBODY && $held ? 'ended' : $state, $agreement, $at);
                 }
             }
             if ($kind === 'reply' && $reply !== null) {
@@ -255,8 +284,12 @@ final readonly class Clocks
             default => 'running',
         };
         foreach ($clocks as $clock) {
-            // The first reply is given once.
-            $ended = $clock->kind === 'reply' && ($clock->ended_at !== null || $this->firstReply($request) !== null);
+            // The first reply is given once; somebody can give a request back.
+            $ended = match ($clock->kind) {
+                'reply' => $clock->ended_at !== null || $this->firstReply($request) !== null,
+                ServiceClock::NOBODY => ($task['assignee_id'] ?? null) !== null,
+                default => false,
+            };
             $this->turn($clock, $this->time($clock->service_hours_id), $ended ? 'ended' : $state, $agreement, $now, $this->target($request, $clock->kind));
             $this->keep($request, $clock);
         }
@@ -275,6 +308,8 @@ final readonly class Clocks
         // By the calendar of today: a day off can have been added since.
         $this->plan($clock, $time, $agreement);
         if ($clock->due_at !== null && $at > $clock->due_at) {
+            // Nobody looked in between: the warning keeps its own time.
+            $clock->warned_at ??= $clock->warn_at;
             $clock->missed_at ??= $clock->due_at;
         }
         if ($clock->started_at !== null && $state !== 'running') {
@@ -320,7 +355,7 @@ final readonly class Clocks
             return;
         }
         $clock->due_at = $clock->missed_at ?? $time->due($clock->started_at, max(0, $clock->target_minutes - $clock->used_minutes));
-        if ($clock->missed_at === null && $clock->warned_at === null) {
+        if ($clock->missed_at === null && $clock->warned_at === null && $clock->kind !== ServiceClock::NOBODY) {
             // The share of the time in whole minutes, upwards.
             $warn = intdiv($clock->target_minutes * $agreement['warn_percent'] + 99, 100);
             $clock->warn_at = $time->due($clock->started_at, max(0, $warn - $clock->used_minutes));
@@ -331,10 +366,17 @@ final readonly class Clocks
     private function keep(ServiceRequest $request, ServiceClock $clock): void
     {
         $new = $clock->missed_at !== null && $clock->isDirty('missed_at');
-        $ended = $clock->ended_at !== null && $clock->isDirty(['ended_at', 'used_minutes']);
+        $warned = $clock->warned_at !== null && $clock->isDirty('warned_at');
+        $ended = $clock->ended_at !== null && $clock->isDirty(['ended_at', 'used_minutes']) && $clock->kind !== ServiceClock::NOBODY;
+        $on = $clock->exists && $clock->started_at !== null && $clock->getOriginal('started_at') === null;
         $clock->save();
+        $on && event(new Woken(self::goesOn($request->id)));
         if ($ended && $clock->target_minutes !== null) {
             $this->history->add($request, 'target_ended', null, ['target' => $clock->kind, 'used' => $clock->used_minutes, 'of' => $clock->target_minutes], $clock->ended_at);
+        }
+        if ($warned) {
+            // Of two that passed while nobody looked, people hear of the later one.
+            $this->tell($request, $clock, 'warning', ! $new);
         }
         if ($new) {
             $this->tell($request, $clock, 'missed');
@@ -347,13 +389,16 @@ final readonly class Clocks
         $this->history->add($request, 'agreed', null, ['from' => explode(':', $agreement['scope'])[0], 'contract' => $agreement['number']]);
     }
 
-    private function tell(ServiceRequest $request, ServiceClock $clock, string $what): void
+    private function tell(ServiceRequest $request, ServiceClock $clock, string $what, bool $people = true): void
     {
-        $this->history->add($request, "target_{$what}", null, ['target' => $clock->kind, 'of' => $clock->target_minutes], $what === 'missed' ? $clock->missed_at : $clock->warned_at);
-        $task = $this->task($request);
-        event(new Happened($what === 'missed' ? self::MISSED : self::WARNING, $request->id, $task['project_id'] ?? null, null, ['target' => $clock->kind, 'priority' => $this->priority($request)], ['number' => $request->label()]));
-        // Not before it is stored: a second try of the transaction would tell it twice.
-        DB::afterCommit(fn () => $this->notices->target($request, "target_{$clock->kind}_{$what}"));
+        $at = $what === 'missed' ? $clock->missed_at : $clock->warned_at;
+        $nobody = $clock->kind === ServiceClock::NOBODY;
+        $this->history->add($request, $nobody ? 'nobody' : "target_{$what}", null, [...($nobody ? [] : ['target' => $clock->kind]), 'of' => $clock->target_minutes], $at);
+        $this->events->raise($nobody ? RequestEvents::NOBODY : ($what === 'missed' ? RequestEvents::MISSED : RequestEvents::WARNING), $request, $at ?? now(), $clock->kind);
+        if ($people && ! $nobody) {
+            // Not before it is stored: a second try of the transaction would tell it twice.
+            DB::afterCommit(fn () => $this->notices->target($request, "target_{$clock->kind}_{$what}"));
+        }
     }
 
     /** @return array{0: ServiceRequest, 1: list<ServiceClock>} whoever comes second waits here and then reads what the first one stored */
@@ -362,11 +407,11 @@ final readonly class Clocks
         return [ServiceRequest::query()->lockForUpdate()->findOrFail($id), array_values(ServiceClock::query()->where('service_request_id', $id)->orderBy('kind')->lockForUpdate()->get()->all())];
     }
 
-    /** @return list<array{0: CarbonImmutable, 1: string}> when the time of the request stood still, went on and ended, from its history */
+    /** @return list<array{0: CarbonImmutable, 1: string, 2: bool}> when the time of the request stood still, went on and ended, and whether somebody had it, from its history */
     private function turns(ServiceRequest $request): array
     {
         $turns = [];
-        [$public, $said, $pauses, $gone] = ['received', false, false, false];
+        [$public, $said, $pauses, $gone, $held] = ['received', false, false, false, false];
         foreach (ServiceEvent::query()->where('service_request_id', $request->id)->orderBy('happened_at')->orderBy('id')->get() as $event) {
             $still = $event->data['pauses'] ?? null;
             $public = $event->kind === 'public_status' ? $event->data['to'] ?? $public : $public;
@@ -377,11 +422,16 @@ final readonly class Clocks
             };
             $pauses = is_bool($still) ? $still : $pauses;
             $gone = $event->kind === 'task_gone' || ($gone && ! in_array($event->kind, ['task_back', 'placed'], true));
+            $held = match ($event->kind) {
+                'taken' => ($event->data['who'] ?? null) !== null,
+                'task_gone', 'placed' => false,
+                default => $held,
+            };
             $turns[] = [CarbonImmutable::instance($event->happened_at), match (true) {
                 $public === 'solved' => 'ended',
                 $public === 'waiting', $said, $pauses && ! $gone => 'paused',
                 default => 'running',
-            }];
+            }, $held];
         }
 
         return $turns;
@@ -396,6 +446,10 @@ final readonly class Clocks
 
     private function target(ServiceRequest $request, string $kind): ?int
     {
+        if ($kind === ServiceClock::NOBODY) {
+            return $request->agreement['nobody_minutes'] ?? null;
+        }
+
         return $request->agreement['targets'][$this->priority($request)][$kind] ?? null;
     }
 

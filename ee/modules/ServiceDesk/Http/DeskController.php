@@ -8,15 +8,18 @@
 namespace Modules\ServiceDesk\Http;
 
 use App\Audit\AuditLog;
+use App\Authorization\UserType;
 use App\Files\FileStore;
 use App\Http\Controllers\Controller;
 use App\I18n\Strings;
 use App\Models\StoredFile;
 use App\Models\User;
 use App\SavedViews\SavedViews;
+use App\Support\Lists;
 use App\Support\TextTable;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,6 +35,7 @@ use Inertia\Response;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Crm\Contracts\ContactDirectory;
 use Modules\ServiceDesk\Domain\Desk;
+use Modules\ServiceDesk\Domain\Handover;
 use Modules\ServiceDesk\Domain\MessageFiles;
 use Modules\ServiceDesk\Domain\People;
 use Modules\ServiceDesk\Domain\Placing;
@@ -67,6 +71,8 @@ class DeskController extends Controller
             'requests' => ['rows' => $reader->rows($page->getCollection()), 'page' => $page->currentPage(), 'pages' => $page->lastPage(), 'total' => $page->total()],
             // Nobody has asked anything yet: the page says how to begin.
             'first' => ServiceRequest::query()->doesntExist(),
+            // Back from an absence: what the deputy still has (S-1914).
+            'handedOver' => app(Handover::class)->offer($user),
             'choices' => $filter->choices($user, $reader->seen($user)),
             'may' => ['settings' => $user->can('servicedesk.portal.manage'), 'types' => $user->can('servicedesk.request_types.manage'), 'targets' => $user->can(TargetsController::MANAGE), 'queues' => $user->can(self::QUEUES), 'take' => $user->can(RequestReader::AGENT)],
         ]);
@@ -87,6 +93,16 @@ class DeskController extends Controller
             // Only while nobody knows who asked.
             'contacts' => $model->contact_id === null && $user->can(RequestReader::AGENT) ? self::named($contacts->of($model->company_id)) : null,
         ]);
+    }
+
+    /** Who is back takes what went to the deputy again, or leaves it there (S-1914). */
+    public function settle(Request $request, Handover $handover): RedirectResponse
+    {
+        $request->validate(['take' => ['required', 'boolean']]);
+        $taken = $handover->settle($this->currentUser($request), $request->boolean('take'));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __($request->boolean('take') ? 'servicedesk:toast.taken_back' : 'servicedesk:toast.saved', ['count' => $taken])]);
+
+        return to_route('service_desk.index');
     }
 
     /** The form for a request after a call (S-1972). */
@@ -356,13 +372,17 @@ class DeskController extends Controller
     {
         $queue = $id === null ? null : ServiceQueue::query()->findOrFail($id);
         $rules = $filter->rules();
+        // Who is there already stays, also after leaving.
+        $known = $queue === null ? [] : [$queue->head_id, ...$queue->people->pluck('user_id')->all()];
+        $staff = fn (string $attribute, mixed $id, Closure $fail) => (is_string($id) && (in_array($id, $known, true) || User::query()->whereKey($id)->whereNotIn('user_type', [UserType::Portal, UserType::Service])->whereNull('deactivated_at')->exists())) || $fail(__('servicedesk:errors.filter'));
         $request->validate([
             'name' => ['required', 'string', 'max:80'], 'sort' => ['required', Rule::in(RequestFilter::SORTS)], 'filter' => ['present', 'array'],
+            'head_id' => ['nullable', $staff], 'handed_only' => ['sometimes', 'boolean'], 'people' => ['sometimes', 'list', 'max:100'], 'people.*' => ['distinct', $staff],
             ...array_combine(array_map(fn (string $part): string => "filter.{$part}", array_keys($rules)), array_map(fn (array $rule): array => ['nullable', ...$rule], $rules)),
         ]);
         $given = array_filter(array_intersect_key($request->array('filter'), $rules), fn (mixed $value): bool => is_string($value) && $value !== '');
 
-        return $queues->save($queue, $request->string('name')->trim()->toString(), $given, $request->string('sort')->toString(), $user);
+        return $queues->save($queue, $request->string('name')->trim()->toString(), $given, $request->string('sort')->toString(), $user, $request->filled('head_id') ? $request->string('head_id')->toString() : null, $request->boolean('handed_only'), Lists::strings($request->array('people')));
     }
 
     public static function answered(Request $request, string $item, RequestReader $reader, Requests $requests, User $user): ServiceMessage

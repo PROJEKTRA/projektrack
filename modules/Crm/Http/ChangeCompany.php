@@ -164,7 +164,7 @@ final class ChangeCompany implements Action
         foreach ($changed as $path => $value) {
             Arr::set($data, $path, $value);
         }
-        $this->companies->update($company, $this->input->validate($data, $user, false, $company->currency, $company->document_locale), $user);
+        $this->companies->update($company, $this->input->validate($data, $user, false, $company->currency, $company->document_locale, $company->account_owner_id), $user);
 
         return $done;
     }

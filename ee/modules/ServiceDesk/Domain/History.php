@@ -26,10 +26,10 @@ final readonly class History
     public function of(ServiceRequest $request): array
     {
         $events = ServiceEvent::query()->where('service_request_id', $request->id)->orderBy('happened_at')->orderBy('id')->get();
-        $names = People::names([...$events->pluck('actor_id'), ...$events->map(fn (ServiceEvent $e): mixed => $e->data['who'] ?? null)]);
+        $names = People::names([...$events->pluck('actor_id'), ...$events->map(fn (ServiceEvent $e): mixed => $e->data['who'] ?? null), ...$events->map(fn (ServiceEvent $e): mixed => $e->data['for'] ?? null)]);
 
         return array_values($events->map(fn (ServiceEvent $e): array => [
-            'id' => $e->id, 'kind' => $e->kind, 'at' => $e->happened_at->toIso8601String(), 'by' => $names[(string) $e->actor_id] ?? null, 'data' => array_key_exists('who', $e->data ?? []) ? ['who' => $names[(string) $e->data['who']] ?? null] : $e->data ?? [],
+            'id' => $e->id, 'kind' => $e->kind, 'at' => $e->happened_at->toIso8601String(), 'by' => $names[(string) $e->actor_id] ?? null, 'data' => [...$e->data ?? [], ...array_map(fn (mixed $id): ?string => $names[(string) $id] ?? null, array_intersect_key($e->data ?? [], ['who' => 1, 'for' => 1]))],
         ])->all());
     }
 }

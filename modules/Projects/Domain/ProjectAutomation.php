@@ -26,12 +26,12 @@ final class ProjectAutomation extends AutomationSource
             ['key' => 'reached', 'label' => 'projects:auto.reached', 'kind' => 'choice', 'required' => false, 'options' => array_map(fn (int $p): array => ['value' => (string) $p, 'text' => "{$p} %"], Budgets::THRESHOLDS)],
         ], 'values' => ['budget.contract', 'budget.percent', 'budget.project']];
 
-        return [...$life, $budget('projects.budget', 'projects:auto.budget'), ['also' => ['rates.view_sales']] + $budget('projects.budget_money', 'projects:auto.budget_money')];
+        return [...$life, $budget('projects.budget', 'projects:auto.budget'), $budget('projects.quota', 'projects:auto.quota'), ['also' => ['rates.view_sales']] + $budget('projects.budget_money', 'projects:auto.budget_money')];
     }
 
     public function fields(string $trigger, User $user, ?string $projectId): array
     {
-        if (str_starts_with($trigger, 'projects.budget')) {
+        if (str_starts_with($trigger, 'projects.budget') || $trigger === 'projects.quota') {
             return [];
         }
 

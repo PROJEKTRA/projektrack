@@ -65,6 +65,20 @@ final readonly class RequestTypes
         ];
     }
 
+    /** @return list<string> skills of the people of all queues, each once, and those a kind names already */
+    public function skills(): array
+    {
+        $words = [];
+        foreach ([...RequestType::query()->get()->map(fn (RequestType $t): array => $t->skills ?? [])->all(), ...User::query()->whereNull('deactivated_at')->whereIn('id', QueuePerson::query()->select('user_id'))->get()->map(fn (User $u): array => $u->skills)->all()] as $list) {
+            foreach ($list as $word) {
+                $words[GivingOut::plain($word)] ??= trim($word);
+            }
+        }
+        ksort($words);
+
+        return array_values($words);
+    }
+
     /** @return list<string> languages of the company in which a kind misses a text */
     public function missing(RequestType $type): array
     {
@@ -80,7 +94,7 @@ final readonly class RequestTypes
     }
 
     /**
-     * @param  array{name: array<string, string>, description: array<string, string>, icon: string, issue_type_id: string|null, priority: string, questions: list<array{id: string|null, kind: string, label: array<string, string>, options: list<array{id: string|null, label: array<string, string>}>, required: bool, field_id: string|null}>, only_requester: bool, active: bool}  $data
+     * @param  array{name: array<string, string>, description: array<string, string>, icon: string, issue_type_id: string|null, priority: string, questions: list<array{id: string|null, kind: string, label: array<string, string>, options: list<array{id: string|null, label: array<string, string>}>, required: bool, field_id: string|null}>, skills?: list<string>, only_requester: bool, active: bool}  $data
      *
      * @throws ValidationException
      */
@@ -88,6 +102,10 @@ final readonly class RequestTypes
     {
         if ($data['issue_type_id'] !== null && ! in_array($data['issue_type_id'], array_column($this->tasks->types(), 'id'), true)) {
             throw ValidationException::withMessages(['issue_type_id' => __('servicedesk:errors.task_type')]);
+        }
+        // Chosen, not typed: what nobody of a queue has finds nobody.
+        if (array_diff($data['skills'] ?? [], $this->skills()) !== []) {
+            throw ValidationException::withMessages(['skills' => __('servicedesk:errors.skill')]);
         }
         $fields = array_column($this->tasks->fields(), 'kind', 'id');
         $questions = [];

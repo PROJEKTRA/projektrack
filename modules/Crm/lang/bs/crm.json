@@ -241,5 +241,10 @@
     "assistant.several": "Više klijenata ima ovaj PDV broj ili ovaj naziv i mjesto. Pogledajte ih prije nego što dodate novog.",
     "assistant.other_town": "Grad ili poštanski broj je drugačiji. Ako se klijent preselio u drugu državu, adresu i porezni status promijenite na stranici klijenta.",
     "assistant.contact": "Kontakt",
-    "assistant.not_here": "Navedeno je i ovo, ali se ovdje ne mijenja: {fields}. Provjerite to na stranici klijenta."
+    "assistant.not_here": "Navedeno je i ovo, ali se ovdje ne mijenja: {fields}. Provjerite to na stranici klijenta.",
+    "field.account_owner": "Zadužena osoba",
+    "hint.account_owner": "Ko od vas najbolje poznaje ovog klijenta. Pravila servisnog centra mogu njegove zahtjeve prvo dati toj osobi. To ne daje nikakva prava i ne otvara nijedan projekat.",
+    "owner.nobody": "Niko nije zadužen",
+    "owner.left": "{count, plural, one {# klijent više nema} few {# klijenta više nemaju} other {# klijenata više nema}} zaduženu osobu: ta osoba je otišla.",
+    "validation.attributes.account_owner_id": "zadužena osoba"
 }

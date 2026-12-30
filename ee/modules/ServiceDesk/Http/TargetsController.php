@@ -135,13 +135,13 @@ class TargetsController extends Controller
 
     /**
      * @param  array<string, array<string, string>>  $names
-     * @return array{id: string, for: string, for_id: string|null, name: string|null, service_hours_id: string, targets: array<string, array{reply: int|null, solve: int|null}>, warn_percent: int}
+     * @return array{id: string, for: string, for_id: string|null, name: string|null, service_hours_id: string, targets: array<string, array{reply: int|null, solve: int|null}>, warn_percent: int, nobody_minutes: int|null}
      */
     private static function row(TargetSet $set, array $names): array
     {
         [$for, $id] = self::scope($set);
 
-        return ['id' => $set->id, 'for' => $for, 'for_id' => $id, 'name' => $id === null ? null : $names[$for][$id] ?? null, 'service_hours_id' => $set->service_hours_id, 'targets' => $set->targets, 'warn_percent' => $set->warn_percent];
+        return ['id' => $set->id, 'for' => $for, 'for_id' => $id, 'name' => $id === null ? null : $names[$for][$id] ?? null, 'service_hours_id' => $set->service_hours_id, 'targets' => $set->targets, 'warn_percent' => $set->warn_percent, 'nobody_minutes' => $set->nobody_minutes];
     }
 
     /** @return array{0: string, 1: string|null} whom a set is for */
@@ -214,7 +214,7 @@ class TargetsController extends Controller
             default => [],
         };
         $time = ['nullable', 'integer', 'between:1,'.self::LONGEST];
-        $rules = ['service_hours_id' => ['required', 'string', Rule::in(Lists::strings(ServiceHours::query()->pluck('id')))], 'targets' => ['required', 'array:'.implode(',', Tasks::PRIORITIES)], 'targets.*.reply' => $time, 'targets.*.solve' => $time, 'warn_percent' => ['required', 'integer', 'between:10,99']];
+        $rules = ['service_hours_id' => ['required', 'string', Rule::in(Lists::strings(ServiceHours::query()->pluck('id')))], 'targets' => ['required', 'array:'.implode(',', Tasks::PRIORITIES)], 'targets.*.reply' => $time, 'targets.*.solve' => $time, 'warn_percent' => ['required', 'integer', 'between:10,99'], 'nobody_minutes' => $time];
         // Whom a set is for is chosen once.
         $request->validate([...$rules, ...($set === null ? ['for' => ['required', Rule::in(Targets::SCOPES)], 'for_id' => $for === 'all' ? ['nullable'] : ['required', 'string', Rule::in($known)]] : [])]);
         $given = [];
@@ -232,9 +232,13 @@ class TargetsController extends Controller
             }
         }
 
+        if ($request->filled('nobody_minutes') && $time->due(now(), $request->integer('nobody_minutes')) === null) {
+            throw ValidationException::withMessages(['nobody_minutes' => __('servicedesk:errors.target_never')]);
+        }
+
         return $targets->save($set, [
             'scope' => $set->scope ?? ($for === 'all' ? 'all' : $request->string('for')->toString().':'.$request->string('for_id')->toString()),
-            'service_hours_id' => $request->string('service_hours_id')->toString(), 'targets' => $given, 'warn_percent' => $request->integer('warn_percent'),
+            'service_hours_id' => $request->string('service_hours_id')->toString(), 'targets' => $given, 'warn_percent' => $request->integer('warn_percent'), 'nobody_minutes' => $request->filled('nobody_minutes') ? $request->integer('nobody_minutes') : null,
         ], $user);
     }
 

@@ -130,6 +130,13 @@ final class Directory implements CompanyDirectory
         return $names;
     }
 
+    public function owner(string $id): ?User
+    {
+        $owner = Company::query()->find($id)?->accountOwner;
+
+        return $owner?->deactivated_at === null ? $owner : null;
+    }
+
     public function isProspect(string $id): bool
     {
         return Company::query()->whereKey($id)->where('kind', 'prospect')->exists();

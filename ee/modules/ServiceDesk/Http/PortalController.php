@@ -21,6 +21,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Laravel\Fortify\Features;
+use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\ServiceDesk\Contracts\PortalQuestions;
 use Modules\ServiceDesk\Domain\Desk;
 use Modules\ServiceDesk\Domain\MailStops;
@@ -45,7 +46,7 @@ class PortalController extends Controller
 {
     private const int PER_PAGE = 50;
 
-    public function __construct(private readonly Visitor $visitor, private readonly Desk $desk) {}
+    public function __construct(private readonly Visitor $visitor, private readonly Desk $desk, private readonly CompanyDirectory $directory) {}
 
     public function index(Request $request): Response
     {
@@ -60,6 +61,7 @@ class PortalController extends Controller
         return Inertia::render('ServiceDesk::portal/Home', [
             'questions' => app(PortalQuestions::class)->open(QuestionController::contacts($this->visitor), $this->visitor->user()->email),
             'welcome' => $this->desk->text($this->desk->settings()->welcome),
+            'owners' => $this->owners(),
             'offerSecondStep' => Features::canManageTwoFactorAuthentication() && ! $this->visitor->user()->hasEnabledTwoFactorAuthentication() && ! array_any($this->visitor->ties(), fn (PortalAccount $tie): bool => $tie->second_step_declined),
             // Only somebody who sees requests of colleagues can choose the own ones.
             'show' => array_any($this->visitor->ties(), fn ($tie): bool => $tie->sees_all) ? ($mine ? 'mine' : 'all') : null,
@@ -70,6 +72,19 @@ class PortalController extends Controller
                 ->whereIn('subject_id', $this->visitor->requests()->select('id')->toBase())->orderByDesc('id')->limit(10)->get()
                 ->map(fn (AppNotification $n): array => ['id' => $n->id, 'text' => __($n->data['message'], $n->data['args'] ?? []), 'url' => $n->data['url'] ?? null, 'at' => $n->created_at?->toIso8601String()])->all()),
         ]);
+    }
+
+    /** @return list<array{company: string, name: string}> who is in charge of the customer, when the company says so (S-2002) */
+    private function owners(): array
+    {
+        $settings = $this->desk->settings();
+        $owners = [];
+        foreach ($settings->shows_owner && $settings->staff_names !== 'team' ? $this->visitor->companies() : [] as $id => $company) {
+            $owner = $this->directory->owner($id);
+            $owner === null || $owners[] = ['company' => $company, 'name' => $this->desk->staffName($owner->name)];
+        }
+
+        return $owners;
     }
 
     public function create(Request $request, RequestTypes $types): Response

@@ -31,7 +31,7 @@ final readonly class Requests
     /** Steps of a task that show in the history of the request. */
     private const array STEPS = ['work.moved', 'work.changed', 'work.commented'];
 
-    public function __construct(private Desk $desk, private Placing $placing, private Tasks $tasks, private History $history, private MessageFiles $files, private Notices $notices, private AuditLog $audit, private ContactDirectory $contacts, private Clocks $clocks, private Steps $steps, private Limits $limits) {}
+    public function __construct(private Desk $desk, private Placing $placing, private Tasks $tasks, private History $history, private MessageFiles $files, private Notices $notices, private AuditLog $audit, private ContactDirectory $contacts, private Clocks $clocks, private Steps $steps, private Limits $limits, private Handover $handover) {}
 
     /**
      * A request a contact wrote in the portal or by mail. By mail nobody signed in: the requester is who the address
@@ -155,6 +155,7 @@ final readonly class Requests
         } catch (UniqueConstraintViolationException) {
             return;
         }
+        $this->handover->pass($request->refresh(), $actor);
         $this->notices->answered($request->refresh(), $customer->name ?? $mail->name ?? '');
     }
 
@@ -218,6 +219,7 @@ final readonly class Requests
             return;
         }
         $this->steps->take($request->refresh(), false);
+        $this->handover->pass($request->refresh(), $customer);
         $this->notices->said($request->refresh(), 'said_again', $customer);
     }
 
@@ -293,7 +295,8 @@ final readonly class Requests
 
             return;
         }
-        $this->taken($request, $facts['assignee_id'], $actor);
+        // Given to somebody who is away: the deputy gets it (S-1914).
+        $this->taken($request, $facts['assignee_id'], $actor) && $this->handover->pass($request, $actor);
         $fields = is_array($event->facts['field'] ?? null) ? $event->facts['field'] : [];
         // Another type can bring another workflow, and with it another status.
         if ($event->trigger === 'work.moved' || array_intersect(['status', 'issue_type_id'], $fields) !== []) {
@@ -324,13 +327,16 @@ final readonly class Requests
         }
     }
 
-    private function taken(ServiceRequest $request, ?string $assignee, ?User $actor): void
+    /** @return bool whether somebody else has it now */
+    private function taken(ServiceRequest $request, ?string $assignee, ?User $actor): bool
     {
         $last = ServiceEvent::query()->where('service_request_id', $request->id)->where('kind', 'taken')->orderByDesc('happened_at')->orderByDesc('id')->first()?->data['who'] ?? null;
         if ($last !== $assignee) {
             // An id, never the name: it is read when it is shown.
             $this->history->add($request, 'taken', $actor, ['who' => $assignee]);
         }
+
+        return $last !== $assignee;
     }
 
     private function moved(ServiceRequest $request, string $status, string $public, bool $pauses, ?User $actor): void

@@ -83,7 +83,7 @@ describe('hours of job roles in a contract (S-1841)', () => {
             field('0.job_role_id')
                 ?.props('options')
                 .map((o: { value: string }) => o.value),
-        ).toEqual(['r1', 'old']);
+        ).toEqual(['', 'r1', 'old']);
 
         await w.find('[data-test="add-quota"]').trigger('click');
         await w.find('[data-test="add-quota"]').trigger('click');

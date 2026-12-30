@@ -7,6 +7,7 @@
 
 namespace Modules\ServiceDesk;
 
+use App\Automation\Automations;
 use App\Automation\Happened;
 use App\Backup\QueuedMails;
 use App\DataReset\DataAreas;
@@ -43,6 +44,8 @@ use Modules\ServiceDesk\Domain\CustomerPart;
 use Modules\ServiceDesk\Domain\CustomersOfTasks;
 use Modules\ServiceDesk\Domain\CustomerWords;
 use Modules\ServiceDesk\Domain\Desk;
+use Modules\ServiceDesk\Domain\DeskAutomation;
+use Modules\ServiceDesk\Domain\Handover;
 use Modules\ServiceDesk\Domain\NoQuestions;
 use Modules\ServiceDesk\Domain\PersonalRequests;
 use Modules\ServiceDesk\Domain\PortalAccounts;
@@ -86,8 +89,9 @@ class ServiceDeskServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // What a data reset counts and keeps of this module (S-1743).
-        $this->app->make(DataAreas::class)->add('projects', ['service_requests', 'service_messages', 'service_message_files', 'service_events', 'service_mails', 'service_mail_stops', 'service_places', 'service_public_statuses', 'service_queues', 'service_hours', 'service_target_sets', 'service_clocks', 'request_types', 'service_mailboxes', 'service_inbound_mails', 'service_inbound_files', 'service_blocked_senders']);
+        $this->app->make(DataAreas::class)->add('projects', ['service_requests', 'service_messages', 'service_message_files', 'service_events', 'service_mails', 'service_mail_stops', 'service_places', 'service_public_statuses', 'service_queues', 'service_queue_people', 'service_hours', 'service_target_sets', 'service_clocks', 'service_covers', 'service_handovers', 'request_types', 'service_mailboxes', 'service_inbound_mails', 'service_inbound_files', 'service_blocked_senders']);
         $this->app->make(DataAreas::class)->add('customers', ['portal_accounts']);
+        $this->app->make(Automations::class)->add('servicedesk', DeskAutomation::class);
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/Http/routes.php');
         $this->loadRoutesFrom(__DIR__.'/Http/mail-routes.php');
@@ -105,6 +109,7 @@ class ServiceDeskServiceProvider extends ServiceProvider
                             // What it keeps of one company must not count for the next.
                             app()->forgetInstance(Desk::class);
                             app(Clocks::class)->scan($all);
+                            $all || app(Handover::class)->scan();
                         }
                     });
                 } catch (\Throwable $e) {
@@ -112,7 +117,7 @@ class ServiceDeskServiceProvider extends ServiceProvider
                     report($e);
                 }
             }
-        })->purpose('Tell which requests are about to miss a target or have missed it');
+        })->purpose('Tell which requests are about to miss a target or have missed it, and hand those of who is away to the deputy');
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->command('projektrack:servicedesk:clocks')->everyMinute()->withoutOverlapping(10);
             // A day off that was taken back brings a target forward.

@@ -16738,7 +16738,7 @@
                 "tags": [
                     "crm"
                 ],
-                "summary": "Customers by name, 50 per page (\"page\", \"search\", \"status\").",
+                "summary": "Customers by name, 50 per page (\"page\", \"search\", \"status\"; \"owner=left\": only those whose person in charge has left).",
                 "x-scope": "crm:read",
                 "responses": {
                     "200": {
@@ -16895,6 +16895,21 @@
                                                 "paper"
                                             ]
                                         },
+                                        "account_owner_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The person in charge; no sign of rights."
+                                        },
+                                        "account_owner": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "readOnly": true,
+                                            "description": "Name of the person in charge; null when nobody is, or the person has left."
+                                        },
                                         "tax": {
                                             "type": [
                                                 "object",
@@ -17043,6 +17058,21 @@
                                             "portal",
                                             "paper"
                                         ]
+                                    },
+                                    "account_owner_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "The person in charge; no sign of rights."
+                                    },
+                                    "account_owner": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "readOnly": true,
+                                        "description": "Name of the person in charge; null when nobody is, or the person has left."
                                     },
                                     "tax": {
                                         "type": [
@@ -17598,6 +17628,21 @@
                                                 "paper"
                                             ]
                                         },
+                                        "account_owner_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The person in charge; no sign of rights."
+                                        },
+                                        "account_owner": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "readOnly": true,
+                                            "description": "Name of the person in charge; null when nobody is, or the person has left."
+                                        },
                                         "tax": {
                                             "type": [
                                                 "object",
@@ -17764,6 +17809,21 @@
                                                 "portal",
                                                 "paper"
                                             ]
+                                        },
+                                        "account_owner_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "The person in charge; no sign of rights."
+                                        },
+                                        "account_owner": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "readOnly": true,
+                                            "description": "Name of the person in charge; null when nobody is, or the person has left."
                                         },
                                         "tax": {
                                             "type": [
@@ -17933,6 +17993,21 @@
                                             "portal",
                                             "paper"
                                         ]
+                                    },
+                                    "account_owner_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "The person in charge; no sign of rights."
+                                    },
+                                    "account_owner": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "readOnly": true,
+                                        "description": "Name of the person in charge; null when nobody is, or the person has left."
                                     },
                                     "tax": {
                                         "type": [
@@ -69045,7 +69120,7 @@
                 "tags": [
                     "projects"
                 ],
-                "summary": "Hours of job roles in a contract: planned, used and left in the month, the quarter or the contract of today. For planning inside the company. Not found while job roles are switched off.",
+                "summary": "Hours planned in a contract, of job roles or of everybody: used and left in the month, the quarter or the contract of today. For planning inside the company. Those of job roles only while these are switched on.",
                 "x-scope": "projects:read",
                 "responses": {
                     "200": {
@@ -69070,12 +69145,17 @@
                                                     "to",
                                                     "minutes",
                                                     "used_minutes",
+                                                    "waiting_minutes",
                                                     "left_minutes",
                                                     "part"
                                                 ],
                                                 "properties": {
                                                     "job_role_id": {
-                                                        "type": "string"
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Null: the whole contract, whoever works on it, for a month or a quarter"
                                                     },
                                                     "period": {
                                                         "type": "string",
@@ -69112,6 +69192,13 @@
                                                     "used_minutes": {
                                                         "type": "integer",
                                                         "description": "Approved working time before rounding"
+                                                    },
+                                                    "waiting_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Of a whole contract: booked in the period and not approved yet"
                                                     },
                                                     "left_minutes": {
                                                         "type": "integer",
@@ -69195,7 +69282,7 @@
                 "tags": [
                     "projects"
                 ],
-                "summary": "Set all hours of job roles in a contract; what is not named is removed. Needs projects.budget.view as well. Hours that changed warn again from the first percentage of the contract on.",
+                "summary": "Set all hours planned in a contract; what is not named is removed. Needs projects.budget.view as well. Hours that changed warn again from the first percentage of the contract on.",
                 "x-scope": "projects:write",
                 "responses": {
                     "200": {
@@ -69220,12 +69307,17 @@
                                                     "to",
                                                     "minutes",
                                                     "used_minutes",
+                                                    "waiting_minutes",
                                                     "left_minutes",
                                                     "part"
                                                 ],
                                                 "properties": {
                                                     "job_role_id": {
-                                                        "type": "string"
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Null: the whole contract, whoever works on it, for a month or a quarter"
                                                     },
                                                     "period": {
                                                         "type": "string",
@@ -69262,6 +69354,13 @@
                                                     "used_minutes": {
                                                         "type": "integer",
                                                         "description": "Approved working time before rounding"
+                                                    },
+                                                    "waiting_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Of a whole contract: booked in the period and not approved yet"
                                                     },
                                                     "left_minutes": {
                                                         "type": "integer",
@@ -69371,7 +69470,11 @@
                                             ],
                                             "properties": {
                                                 "job_role_id": {
-                                                    "type": "string"
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Null: the whole contract, whoever works on it, for a month or a quarter"
                                                 },
                                                 "period": {
                                                     "type": "string",
@@ -85857,6 +85960,161 @@
                 }
             }
         },
+        "/api/v1/service-desk/handovers": {
+            "get": {
+                "operationId": "api.v1.service_desk.handovers.index",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "After an absence: how many requests your deputy still has of yours, and who has them. Zero while you are away, and when there is nothing to take back.",
+                "x-scope": "servicedesk:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "count",
+                                        "names"
+                                    ],
+                                    "properties": {
+                                        "count": {
+                                            "type": "integer"
+                                        },
+                                        "names": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.agent"
+            },
+            "post": {
+                "operationId": "api.v1.service_desk.handovers.settle",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "Take these requests back (\"take\": true), or leave them with the deputy. What the deputy was given for himself is not among them.",
+                "x-scope": "servicedesk:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "taken"
+                                    ],
+                                    "properties": {
+                                        "taken": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.agent",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "take"
+                                ],
+                                "properties": {
+                                    "take": {
+                                        "type": "boolean"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/service-desk/mailboxes": {
             "get": {
                 "operationId": "api.v1.service_desk.mailboxes",
@@ -87174,6 +87432,24 @@
                                                             }
                                                         }
                                                     },
+                                                    "head_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Whom rules tell when something is wrong in it."
+                                                    },
+                                                    "handed_only": {
+                                                        "type": "boolean",
+                                                        "description": "Holds only what a rule handed to it."
+                                                    },
+                                                    "people": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        },
+                                                        "description": "Among whom a rule gives its requests out, in this order."
+                                                    },
                                                     "own": {
                                                         "type": "boolean",
                                                         "description": "Added by the company."
@@ -87347,6 +87623,24 @@
                                                 "type": "string"
                                             }
                                         }
+                                    },
+                                    "head_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "Whom rules tell when something is wrong in it."
+                                    },
+                                    "handed_only": {
+                                        "type": "boolean",
+                                        "description": "Holds only what a rule handed to it."
+                                    },
+                                    "people": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "description": "Among whom a rule gives its requests out, in this order."
                                     }
                                 }
                             }
@@ -87501,6 +87795,24 @@
                                                 "type": "string"
                                             }
                                         }
+                                    },
+                                    "head_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "description": "Whom rules tell when something is wrong in it."
+                                    },
+                                    "handed_only": {
+                                        "type": "boolean",
+                                        "description": "Holds only what a rule handed to it."
+                                    },
+                                    "people": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "description": "Among whom a rule gives its requests out, in this order."
                                     }
                                 }
                             }
@@ -88222,6 +88534,22 @@
                                                 }
                                             }
                                         },
+                                        "cover": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "Who stands in for the person who has it, and until which day; never why.",
+                                            "properties": {
+                                                "until": {
+                                                    "type": "string",
+                                                    "format": "date"
+                                                },
+                                                "deputy": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
                                         "contact_id": {
                                             "type": [
                                                 "string",
@@ -88234,6 +88562,65 @@
                                                 "null"
                                             ],
                                             "description": "Who of the company entered it for the customer."
+                                        },
+                                        "hours": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "description": "Hours planned for the contract of the request in the month or quarter of today; null without any. \"periods\" needs projects.budget.view and the scope projects:read. Without them only \"ask\" once the hours are used up: who leads the project. No customer reads them.",
+                                            "properties": {
+                                                "contract": {
+                                                    "type": "string"
+                                                },
+                                                "periods": {
+                                                    "type": [
+                                                        "array",
+                                                        "null"
+                                                    ],
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "period": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "month",
+                                                                    "quarter"
+                                                                ]
+                                                            },
+                                                            "from": {
+                                                                "type": "string",
+                                                                "format": "date"
+                                                            },
+                                                            "to": {
+                                                                "type": "string",
+                                                                "format": "date"
+                                                            },
+                                                            "minutes": {
+                                                                "type": "integer"
+                                                            },
+                                                            "used_minutes": {
+                                                                "type": "integer",
+                                                                "description": "Approved working time before rounding."
+                                                            },
+                                                            "waiting_minutes": {
+                                                                "type": "integer",
+                                                                "description": "Booked and not approved yet."
+                                                            },
+                                                            "left_minutes": {
+                                                                "type": "integer",
+                                                                "description": "Below 0 when more is used than planned."
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                                "ask": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            }
                                         },
                                         "time": {
                                             "type": "object",
@@ -89511,6 +89898,14 @@
                                             ],
                                             "description": "What customers read as the name of who answers."
                                         },
+                                        "shows_owner": {
+                                            "type": "boolean",
+                                            "description": "Customers read who is in charge of them, by the name \"staff_names\" allows; never while that is \"team\"."
+                                        },
+                                        "deputies_take": {
+                                            "type": "boolean",
+                                            "description": "The deputy of an approved absence takes over the requests of who is away."
+                                        },
                                         "welcome": {
                                             "type": "object",
                                             "additionalProperties": {
@@ -89684,6 +90079,14 @@
                                             ],
                                             "description": "What customers read as the name of who answers."
                                         },
+                                        "shows_owner": {
+                                            "type": "boolean",
+                                            "description": "Customers read who is in charge of them, by the name \"staff_names\" allows; never while that is \"team\"."
+                                        },
+                                        "deputies_take": {
+                                            "type": "boolean",
+                                            "description": "The deputy of an approved absence takes over the requests of who is away."
+                                        },
                                         "welcome": {
                                             "type": "object",
                                             "additionalProperties": {
@@ -89856,6 +90259,14 @@
                                             "first",
                                             "full"
                                         ]
+                                    },
+                                    "shows_owner": {
+                                        "type": "boolean",
+                                        "description": "Customers read who is in charge of them, by the name \"staff_names\" allows; never while that is \"team\"."
+                                    },
+                                    "deputies_take": {
+                                        "type": "boolean",
+                                        "description": "The deputy of an approved absence takes over the requests of who is away."
                                     },
                                     "welcome": {
                                         "type": "object",
@@ -90772,6 +91183,14 @@
                                                             "lowest"
                                                         ]
                                                     },
+                                                    "skills": {
+                                                        "type": "array",
+                                                        "maxItems": 20,
+                                                        "items": {
+                                                            "type": "string"
+                                                        },
+                                                        "description": "What somebody must know for it, out of the skills of the people of queues; for rules that give requests out."
+                                                    },
                                                     "only_requester": {
                                                         "type": "boolean",
                                                         "description": "Colleagues of the requester never see these."
@@ -90969,6 +91388,14 @@
                                                 "lowest"
                                             ]
                                         },
+                                        "skills": {
+                                            "type": "array",
+                                            "maxItems": 20,
+                                            "items": {
+                                                "type": "string"
+                                            },
+                                            "description": "What somebody must know for it, out of the skills of the people of queues; for rules that give requests out."
+                                        },
                                         "only_requester": {
                                             "type": "boolean",
                                             "description": "Colleagues of the requester never see these."
@@ -91163,6 +91590,14 @@
                                             "lowest"
                                         ]
                                     },
+                                    "skills": {
+                                        "type": "array",
+                                        "maxItems": 20,
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "description": "What somebody must know for it, out of the skills of the people of queues; for rules that give requests out."
+                                    },
                                     "only_requester": {
                                         "type": "boolean",
                                         "description": "Colleagues of the requester never see these."
@@ -91319,6 +91754,14 @@
                                                 "low",
                                                 "lowest"
                                             ]
+                                        },
+                                        "skills": {
+                                            "type": "array",
+                                            "maxItems": 20,
+                                            "items": {
+                                                "type": "string"
+                                            },
+                                            "description": "What somebody must know for it, out of the skills of the people of queues; for rules that give requests out."
                                         },
                                         "only_requester": {
                                             "type": "boolean",
@@ -91534,6 +91977,14 @@
                                             "lowest"
                                         ]
                                     },
+                                    "skills": {
+                                        "type": "array",
+                                        "maxItems": 20,
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "description": "What somebody must know for it, out of the skills of the people of queues; for rules that give requests out."
+                                    },
                                     "only_requester": {
                                         "type": "boolean",
                                         "description": "Colleagues of the requester never see these."
@@ -91647,6 +92098,14 @@
                                                 "full"
                                             ],
                                             "description": "What customers read as the name of who answers."
+                                        },
+                                        "shows_owner": {
+                                            "type": "boolean",
+                                            "description": "Customers read who is in charge of them, by the name \"staff_names\" allows; never while that is \"team\"."
+                                        },
+                                        "deputies_take": {
+                                            "type": "boolean",
+                                            "description": "The deputy of an approved absence takes over the requests of who is away."
                                         },
                                         "welcome": {
                                             "type": "object",
@@ -91933,6 +92392,14 @@
                                                         "maximum": 99,
                                                         "description": "Share of the time after which the assignee is warned."
                                                     },
+                                                    "nobody_minutes": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "minimum": 1,
+                                                        "description": "Minutes of service after which rules hear that nobody has the request."
+                                                    },
                                                     "name": {
                                                         "type": [
                                                             "string",
@@ -92054,6 +92521,14 @@
                                             "maximum": 99,
                                             "description": "Share of the time after which the assignee is warned."
                                         },
+                                        "nobody_minutes": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ],
+                                            "minimum": 1,
+                                            "description": "Minutes of service after which rules hear that nobody has the request."
+                                        },
                                         "name": {
                                             "type": [
                                                 "string",
@@ -92169,6 +92644,14 @@
                                         "minimum": 10,
                                         "maximum": 99,
                                         "description": "Share of the time after which the assignee is warned."
+                                    },
+                                    "nobody_minutes": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 1,
+                                        "description": "Minutes of service after which rules hear that nobody has the request."
                                     }
                                 }
                             }
@@ -92251,6 +92734,14 @@
                                             "minimum": 10,
                                             "maximum": 99,
                                             "description": "Share of the time after which the assignee is warned."
+                                        },
+                                        "nobody_minutes": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ],
+                                            "minimum": 1,
+                                            "description": "Minutes of service after which rules hear that nobody has the request."
                                         },
                                         "name": {
                                             "type": [
@@ -92387,6 +92878,14 @@
                                         "minimum": 10,
                                         "maximum": 99,
                                         "description": "Share of the time after which the assignee is warned."
+                                    },
+                                    "nobody_minutes": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 1,
+                                        "description": "Minutes of service after which rules hear that nobody has the request."
                                     }
                                 }
                             }

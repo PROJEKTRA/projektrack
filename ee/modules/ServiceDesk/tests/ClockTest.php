@@ -190,7 +190,7 @@ it('counts as missed when the time runs out, tells it once, and solving it later
         ->and(clockTold($this->selma, 'target_reply_missed'))->toBe(1);
     // Rules hear of the warning and of the miss, each once.
     foreach (['servicedesk.target_warning', 'servicedesk.target_missed'] as $trigger) {
-        expect(Event::dispatched(Happened::class, fn (Happened $e): bool => $e->trigger === $trigger && $e->itemId === $request->id && $e->projectId === $this->project->id && $e->facts['target'] === 'reply'))->toHaveCount(1);
+        expect(Event::dispatched(Happened::class, fn (Happened $e): bool => $e->trigger === $trigger && $e->itemId === $request->issue_id && $e->projectId === $this->project->id && $e->facts['target'] === 'reply'))->toHaveCount(1);
     }
 
     deskReply($this->selma, $request, 'Sorry for the wait.');
