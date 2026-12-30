@@ -16,6 +16,10 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * One report for one person at one time (S-1924).
  *
+ * @property string $id
+ * @property string $schedule_id
+ * @property string $user_id
+ * @property string $status
  * @property CarbonImmutable $due_at
  */
 #[Fillable(['schedule_id', 'user_id', 'due_at', 'status'])]

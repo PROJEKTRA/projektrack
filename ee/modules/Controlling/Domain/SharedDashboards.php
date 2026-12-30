@@ -9,6 +9,7 @@ namespace Modules\Controlling\Domain;
 
 use App\Audit\AuditLog;
 use App\Models\User;
+use App\Support\Lists;
 use App\Users\Departments;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -99,7 +100,7 @@ final readonly class SharedDashboards
         $dashboard = $this->own->find($id, $owner);
         $departments = array_column(app(Departments::class)->all(), 'id');
         // Only accounts of this company: no portal, no service account, nobody who left.
-        $people = self::people()->whereIn('id', $with['people'])->whereKeyNot($owner->id)->pluck('id')->all();
+        $people = Lists::strings(self::people()->whereIn('id', $with['people'])->whereKeyNot($owner->id)->pluck('id'));
         foreach (['departments' => array_diff($with['departments'], $departments), 'people' => array_diff($with['people'], $people)] as $field => $unknown) {
             if ($unknown !== []) {
                 throw ValidationException::withMessages([$field => __('controlling:share.unknown')]);

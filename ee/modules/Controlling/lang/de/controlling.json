@@ -128,6 +128,7 @@
     "schedule.help": "{brand} sendet einen Bericht zu festen Zeiten. Jeder erhält einen eigenen mit dem, was die eigenen Rechte in diesem Moment erlauben; zwei Personen können also verschiedene Zahlen erhalten. Nur Konten Ihrer Firma sind wählbar. Berichte über Marge und Personen gehen nie in eine E-Mail: Sie bringt den Link, und der Bericht öffnet sich nach der Anmeldung.",
     "schedule.new": "Neuer Zeitplan",
     "schedule.edit": "Zeitplan ändern",
+    "schedule.remove": "Zeitplan entfernen",
     "schedule.none": "Noch wird kein Bericht per E-Mail gesendet",
     "schedule.every": "Wann",
     "schedule.every.week": "Jede Woche",

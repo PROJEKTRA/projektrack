@@ -68,7 +68,7 @@ class DashboardController extends Controller
         return Inertia::render('Controlling::Dashboard', [
             'dashboard' => ['id' => $found->id, 'name' => $found->name],
             // Of somebody else: whose it is and where the person has it.
-            'shared' => $own ? null : ['owner' => (string) User::query()->whereKey($found->owner_id)->value('name'), 'beside' => isset($use[$found->id]), 'first' => $use[$found->id] ?? false],
+            'shared' => $own ? null : ['owner' => User::query()->find($found->owner_id)->name ?? '', 'beside' => isset($use[$found->id]), 'first' => $use[$found->id] ?? false],
             'cards' => $this->cards->show($found->cards, $user, $own), 'boards' => $start->boardsFor($user), 'mayChange' => $this->mayChange(), 'mayShare' => $own && $user->can('controlling.share'),
         ]);
     }

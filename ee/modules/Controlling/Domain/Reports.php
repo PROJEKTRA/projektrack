@@ -9,6 +9,7 @@ namespace Modules\Controlling\Domain;
 
 use App\Authorization\Permissions;
 use App\Figures\FigureList;
+use App\I18n\Strings;
 use App\Models\User;
 use App\Support\NumberTable;
 use App\Tenancy\TenantContext;
@@ -133,7 +134,9 @@ final readonly class Reports
         // A project or customer with nothing in the period has no row, and a year of nothing no months.
         $something = array_filter($lines, fn (array $line): bool => array_any($line['values'], fn (?int $value): bool => $value !== 0));
         $lines = $part === 'month' && $something !== [] ? $lines : $something;
-        $rows = $totals = [];
+        $rows = [];
+        /** @var array<string, array{cells: list<int|null>, currency: string|null}> $totals */
+        $totals = [];
         $empty = 0;
         foreach ($lines as $line) {
             $cells = [];
@@ -151,14 +154,22 @@ final readonly class Reports
             $totals[(string) $line['currency']] = ['cells' => $sum, 'currency' => $line['currency']];
         }
         ksort($totals);
-        // Shares are not added up.
-        $total = fn (array $row): array => ['cells' => [__('controlling:reports.total'), ...array_map(fn (string $figure, ?int $sum): string|int|null => $choices[$figure]['unit'] === 'percent' ? '' : $sum, $shown, $row['cells'])], 'currency' => $row['currency']];
+        $strings = app(Strings::class);
+        $sums = [];
+        foreach ($totals as $row) {
+            $cells = [];
+            foreach ($shown as $i => $figure) {
+                // Shares are not added up.
+                $cells[] = $choices[$figure]['unit'] === 'percent' ? '' : ($row['cells'][$i] ?? null);
+            }
+            $sums[] = ['cells' => [$strings->get('controlling:reports.total'), ...$cells], 'currency' => $row['currency']];
+        }
         $out = $leftOut === [] ? 0 : max(array_map(fn (array $counts): int => $part === 'month' ? max($counts) : array_sum($counts), $leftOut));
 
         return [
             'columns' => [$this->column("controlling:cards.by.{$part}"), ...array_map(fn (string $figure): array => $this->column($choices[$figure]['name'], $choices[$figure]['unit']), $shown)],
-            'rows' => $rows, 'totals' => array_map($total, array_values($totals)),
-            'notes' => [...($empty > 0 ? [__('controlling:reports.empty_cells', ['count' => $empty])] : []), ...($out > 0 ? [__('controlling:cards.left_out', ['count' => $out])] : [])],
+            'rows' => $rows, 'totals' => $sums,
+            'notes' => [...($empty > 0 ? [$strings->get('controlling:reports.empty_cells', ['count' => $empty])] : []), ...($out > 0 ? [$strings->get('controlling:cards.left_out', ['count' => $out])] : [])],
         ];
     }
 

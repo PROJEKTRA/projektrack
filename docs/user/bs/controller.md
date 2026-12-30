@@ -407,7 +407,7 @@ Na početku svako vidi samo svoju iskorištenost, pa firma ovo prvo mora uključ
 
 Svaka kartica se računa iznova za onoga ko gleda, s pravima u tom trenutku. Ako izgubite pravo, kartice jednostavno nema, a vraća se s pravom. **Nije poznato** znači da nešto nedostaje, na primjer unos bez cijene, i nikada ne znači nulu. Iznosi u dvije valute se nikada ne sabiraju. Pogled na podatke pojedinačnih osoba se bilježi, kao i na svakoj drugoj strani.
 
-<!-- help: Controlling::Share Controlling::Shared -->
+<!-- help: Controlling::Share Controlling::Offered -->
 ## Podijelite pregled
 
 Podijelite pregled kada više ljudi treba gledati istu stranu, na primjer voditelji ponedjeljkom. Potrebno je pravo **Dijeliti preglede i izvještaje**.

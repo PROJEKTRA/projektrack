@@ -141,5 +141,7 @@ it('is not offered to who may see no card of it', function () {
     shShare(['everybody' => true]);
     shOpen($this->site->emir, '/controlling/dashboards/shared')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('offers', [])->where('boards.shared', null));
     shOpen($this->site->emir, "/controlling/dashboards/{$this->monday->id}")->assertNotFound();
-    shOpen($this->site->lejla, '/controlling/dashboards/shared')->assertInertia(fn (AssertableInertia $p) => $p->where('offers.0.owner', 'Amra'));
+    shOpen($this->site->lejla, '/controlling/dashboards/shared')->assertInertia(fn (AssertableInertia $p) => $p
+        // A page named "Shared" is one of a public link and has another frame.
+        ->component('Controlling::Offered', false)->where('offers.0.owner', 'Amra'));
 });

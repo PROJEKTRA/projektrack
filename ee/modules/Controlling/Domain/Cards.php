@@ -160,18 +160,15 @@ final readonly class Cards
 
         $shown = [];
         foreach ($open as $i => ['card' => $card, 'choice' => $choice, 'of' => $of]) {
-            $rows = $card['figure'] === self::TEAMS ? $this->ofTeams($card, $user) : ($found[$i] ?? null);
+            $values = $card['figure'] === self::TEAMS ? [] : ($found[$i] ?? null);
+            if ($values === null || ($values !== false && $card['by'] === 'person' && ! $own && ! array_any($values, fn (array $row): bool => ($row['person']['id'] ?? $user->id) !== $user->id))) {
+                continue;
+            }
+            $tooLarge = $values === false;
+            $rows = $card['figure'] === self::TEAMS ? $this->ofTeams($card, $user) : $this->rows($card, $values ?: []);
             if ($rows === null) {
                 continue;
             }
-            $tooLarge = $rows === false;
-            if (is_array($rows) && $card['figure'] !== self::TEAMS) {
-                if ($card['by'] === 'person' && ! $own && ! array_any($rows, fn (array $row): bool => ($row['person']['id'] ?? $user->id) !== $user->id)) {
-                    continue;
-                }
-                $rows = $this->rows($card, $rows);
-            }
-            $rows = is_array($rows) ? $rows : [];
             [$from, $to] = $choice['period'] ? MovingPeriod::days($card['period'], $today) : [null, null];
             $some = $card['form'] === 'table' && $card['by'] !== 'month' ? array_slice($rows, 0, self::ROWS) : $rows;
             $shown[] = [

@@ -44,7 +44,7 @@ class ShareController extends Controller
     {
         $user = $this->currentUser($request);
 
-        return Inertia::render('Controlling::Shared', ['offers' => $this->offers($user), 'left' => $user->can('core.settings.manage') ? $this->named($this->shared->left()) : [], 'boards' => $start->boardsFor($user)]);
+        return Inertia::render('Controlling::Offered', ['offers' => $this->offers($user), 'left' => $user->can('core.settings.manage') ? $this->named($this->shared->left()) : [], 'boards' => $start->boardsFor($user)]);
     }
 
     public function edit(Request $request, string $dashboard): Response

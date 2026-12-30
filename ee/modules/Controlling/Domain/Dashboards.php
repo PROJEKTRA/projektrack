@@ -41,7 +41,12 @@ final readonly class Dashboards
     /** @return array<string, bool> those beside the start page, own and shared ones, and whether one opens in place of it */
     public function uses(User $user): array
     {
-        return array_map(fn (mixed $first): bool => (bool) $first, DashboardUse::query()->where('user_id', $user->id)->pluck('first', 'dashboard_id')->all());
+        $uses = [];
+        foreach (DashboardUse::query()->where('user_id', $user->id)->get() as $use) {
+            $uses[$use->dashboard_id] = $use->first;
+        }
+
+        return $uses;
     }
 
     public function find(string $id, User $user): OwnDashboard

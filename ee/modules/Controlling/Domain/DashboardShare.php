@@ -12,7 +12,12 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 
-/** Who may look at a dashboard besides its owner (S-1922): a person, a department, or with neither everybody of the company. */
+/**
+ * Who may look at a dashboard besides its owner (S-1922): a person, a department, or with neither everybody of the company.
+ *
+ * @property string|null $user_id
+ * @property string|null $department_id
+ */
 #[Fillable(['dashboard_id', 'user_id', 'department_id'])]
 class DashboardShare extends Model
 {

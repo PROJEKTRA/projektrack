@@ -128,6 +128,7 @@
     "schedule.help": "{brand} sends a report at fixed times. Everybody gets an own one with what their own rights allow at that moment, so two people can get different numbers. Only accounts of your company can be chosen. Reports about margin and people never go into a mail: it brings the link, and the report opens after signing in.",
     "schedule.new": "New schedule",
     "schedule.edit": "Change schedule",
+    "schedule.remove": "Remove schedule",
     "schedule.none": "No report is sent by mail yet",
     "schedule.every": "When",
     "schedule.every.week": "Every week",

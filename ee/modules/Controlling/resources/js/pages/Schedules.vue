@@ -244,7 +244,7 @@ const when = (one: Schedule) =>
                         variant="ghost"
                         data-test="remove"
                         @click="removing = one.id"
-                        >{{ $t('controlling:cards.remove') }}</Button
+                        >{{ $t('controlling:schedule.remove') }}</Button
                     >
                 </template>
             </li>
@@ -278,7 +278,7 @@ const when = (one: Schedule) =>
                         type="button"
                         variant="ghost"
                         @click="removing = one.id"
-                        >{{ $t('controlling:cards.remove') }}</Button
+                        >{{ $t('controlling:schedule.remove') }}</Button
                     >
                 </li>
             </ul>
@@ -399,7 +399,7 @@ const when = (one: Schedule) =>
                     class="size-4"
                 />{{ $t('controlling:schedule.send_empty') }}</label
             >
-            <div>
+            <div class="sm:col-span-2">
                 <PeoplePicker
                     v-model="form.people"
                     :legend="$t('controlling:schedule.to')"
@@ -416,7 +416,7 @@ const when = (one: Schedule) =>
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>{{
-                        $t('controlling:cards.remove')
+                        $t('controlling:schedule.remove')
                     }}</DialogTitle>
                     <DialogDescription>{{
                         $t('controlling:schedule.remove_ask')
@@ -430,7 +430,7 @@ const when = (one: Schedule) =>
                         variant="destructive"
                         data-test="yes"
                         @click="remove"
-                        >{{ $t('controlling:cards.remove') }}</Button
+                        >{{ $t('controlling:schedule.remove') }}</Button
                     >
                 </DialogFooter>
             </DialogContent>

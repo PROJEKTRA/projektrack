@@ -11,6 +11,7 @@ use App\Audit\AuditLog;
 use App\Licensing\EditionGate;
 use App\Models\User;
 use App\Modules\Edition;
+use App\Support\Lists;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -60,7 +61,7 @@ final readonly class Schedules
             throw ValidationException::withMessages(['report' => __('controlling:schedule.no_report')]);
         }
         $people = array_values(array_unique($input['people']));
-        if (array_diff($people, SharedDashboards::people()->whereIn('id', $people)->pluck('id')->all()) !== []) {
+        if (array_diff($people, Lists::strings(SharedDashboards::people()->whereIn('id', $people)->pluck('id'))) !== []) {
             throw ValidationException::withMessages(['people' => __('controlling:share.unknown')]);
         }
         if (array_diff($people, [$owner->id]) !== [] && ! $owner->can('controlling.share')) {
@@ -110,7 +111,7 @@ final readonly class Schedules
     /** @return list<string> */
     public function people(ReportSchedule $schedule): array
     {
-        return array_values(SchedulePerson::query()->where('schedule_id', $schedule->id)->orderBy('id')->pluck('user_id')->filter(fn (mixed $id): bool => is_string($id))->all());
+        return Lists::strings(SchedulePerson::query()->where('schedule_id', $schedule->id)->orderBy('id')->pluck('user_id'));
     }
 
     /** How many of its people get nothing now, as they may not open the report: a number for the owner, never who. */
@@ -147,9 +148,9 @@ final readonly class Schedules
     public function due(): void
     {
         $now = CarbonImmutable::now();
-        foreach (ReportSchedule::query()->where('next_at', '<=', $now)->orderBy('next_at')->pluck('id') as $id) {
+        foreach (Lists::strings(ReportSchedule::query()->where('next_at', '<=', $now)->orderBy('next_at')->pluck('id')) as $id) {
             try {
-                DB::transaction(fn () => $this->run((string) $id, $now));
+                DB::transaction(fn () => $this->run($id, $now));
             } catch (\Throwable $e) {
                 // One schedule does not hold up the others.
                 report($e);
@@ -181,7 +182,7 @@ final readonly class Schedules
         }
         ReportDelivery::query()->where('schedule_id', $schedule->id)->where('due_at', '<', $now->subDays(self::KEPT_DAYS))->delete();
         $others = $owner->can('controlling.share');
-        foreach (SharedDashboards::people()->whereIn('id', $this->people($schedule))->when(! $others, fn (Builder $q) => $q->whereKey($owner->id))->orderBy('id')->pluck('id') as $person) {
+        foreach (Lists::strings(SharedDashboards::people()->whereIn('id', $this->people($schedule))->when(! $others, fn (Builder $q) => $q->whereKey($owner->id))->orderBy('id')->pluck('id')) as $person) {
             $delivery = ReportDelivery::query()->firstOrCreate(['schedule_id' => $schedule->id, 'user_id' => $person, 'due_at' => $due], ['status' => 'queued']);
             if ($delivery->wasRecentlyCreated) {
                 SendReport::dispatch($this->tenant->id(), $delivery->id);

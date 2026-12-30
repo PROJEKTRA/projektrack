@@ -8,6 +8,7 @@ import Reports from './Reports.vue';
 
 vi.mock('@inertiajs/vue3', () => ({
     Head: { template: '<i />' },
+    Link: { template: '<a><slot /></a>' },
     router: {},
     usePage: () => ({ props: { errors: {} } }),
 }));

@@ -128,6 +128,7 @@
     "schedule.help": "{brand} šalje izvještaj u stalno vrijeme. Svako dobija svoj, s onim što njegova prava u tom trenutku dopuštaju, pa dvije osobe mogu dobiti različite brojke. Mogu se izabrati samo računi vaše firme. Izvještaji o marži i ljudima nikada ne idu u e-poštu: ona donosi link, a izvještaj se otvara nakon prijave.",
     "schedule.new": "Novi raspored",
     "schedule.edit": "Izmijeni raspored",
+    "schedule.remove": "Ukloni raspored",
     "schedule.none": "Još se nijedan izvještaj ne šalje e-poštom",
     "schedule.every": "Kada",
     "schedule.every.week": "Svake sedmice",

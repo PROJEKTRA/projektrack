@@ -128,6 +128,7 @@
     "schedule.help": "{brand} envía un informe a horas fijas. Cada persona recibe el suyo con lo que sus permisos permiten en ese momento, así que dos personas pueden recibir cifras distintas. Solo se pueden elegir cuentas de su empresa. Los informes sobre margen y personas nunca van en un correo: este trae el enlace y el informe se abre tras iniciar sesión.",
     "schedule.new": "Nueva programación",
     "schedule.edit": "Cambiar la programación",
+    "schedule.remove": "Eliminar la programación",
     "schedule.none": "Todavía no se envía ningún informe por correo",
     "schedule.every": "Cuándo",
     "schedule.every.week": "Cada semana",

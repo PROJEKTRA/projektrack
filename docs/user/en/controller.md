@@ -407,7 +407,7 @@ The **start page** is the same for everybody and shows what waits for you today.
 
 Every card is counted again for whoever looks, with the rights of that moment. If you lose a right, the card is simply gone; it comes back with the right. **Not known** means something is missing, for example an entry without a rate, and never means zero. Amounts in two currencies are never added up. Looking at figures of single people is written down, as on every other page.
 
-<!-- help: Controlling::Share Controlling::Shared -->
+<!-- help: Controlling::Share Controlling::Offered -->
 ## Share a dashboard
 
 Share a dashboard when several people should look at the same page, for example the leads on Monday. You need the right **Share dashboards and reports**.

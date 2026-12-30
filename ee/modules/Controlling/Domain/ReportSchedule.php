@@ -16,6 +16,17 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * A report that is sent by mail at fixed times (S-1924).
  *
+ * @property string $id
+ * @property string $owner_id
+ * @property string $report
+ * @property string|null $only_for
+ * @property string $period
+ * @property string $file_format
+ * @property string $every
+ * @property int|null $weekday
+ * @property int|null $monthday
+ * @property string $at_time
+ * @property bool $send_empty
  * @property CarbonImmutable|null $next_at
  */
 #[Fillable(['owner_id', 'report', 'only_for', 'period', 'file_format', 'every', 'weekday', 'monthday', 'at_time', 'send_empty', 'next_at'])]

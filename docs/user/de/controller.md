@@ -409,7 +409,7 @@ Die **Startseite** ist für alle gleich und zeigt, was heute auf Sie wartet. Ein
 
 Jede Karte wird für den, der hinsieht, neu gerechnet, mit den Rechten in diesem Moment. Verlieren Sie ein Recht, ist die Karte einfach weg; mit dem Recht kommt sie zurück. **Nicht bekannt** heißt, dass etwas fehlt, zum Beispiel ein Eintrag ohne Satz, und nie null. Beträge in zwei Währungen werden nie addiert. Der Blick auf Zahlen einzelner Personen wird festgehalten, wie auf jeder anderen Seite.
 
-<!-- help: Controlling::Share Controlling::Shared -->
+<!-- help: Controlling::Share Controlling::Offered -->
 ## Eine Übersicht teilen
 
 Teilen Sie eine Übersicht, wenn mehrere auf dieselbe Seite sehen sollen, zum Beispiel die Leitungen am Montag. Sie brauchen das Recht **Übersichten und Berichte teilen**.

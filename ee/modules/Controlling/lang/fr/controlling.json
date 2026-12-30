@@ -128,6 +128,7 @@
     "schedule.help": "{brand} envoie un rapport à heures fixes. Chacun reçoit le sien avec ce que ses propres droits permettent à ce moment ; deux personnes peuvent donc recevoir des chiffres différents. Seuls les comptes de votre entreprise peuvent être choisis. Les rapports sur la marge et les personnes ne vont jamais dans un e-mail : il apporte le lien, et le rapport s'ouvre après connexion.",
     "schedule.new": "Nouveau calendrier",
     "schedule.edit": "Modifier le calendrier",
+    "schedule.remove": "Supprimer le calendrier",
     "schedule.none": "Aucun rapport n'est encore envoyé par e-mail",
     "schedule.every": "Quand",
     "schedule.every.week": "Chaque semaine",

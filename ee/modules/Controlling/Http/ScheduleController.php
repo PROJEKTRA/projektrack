@@ -56,7 +56,7 @@ class ScheduleController extends Controller
         return Inertia::render('Controlling::Schedules', [
             'schedules' => $this->listed($this->schedules->own($user)),
             // Only what is needed to decide: whose it was, and which report.
-            'left' => $user->can('core.settings.manage') ? $this->schedules->left()->orderBy('created_at')->get()->map(fn (ReportSchedule $s): array => ['id' => $s->id, 'report' => $s->report, 'owner' => (string) User::query()->whereKey($s->owner_id)->value('name')])->values()->all() : [],
+            'left' => $user->can('core.settings.manage') ? $this->schedules->left()->orderBy('created_at')->get()->map(fn (ReportSchedule $s): array => ['id' => $s->id, 'report' => $s->report, 'owner' => User::query()->find($s->owner_id)->name ?? ''])->values()->all() : [],
             'reports' => $reports->for($user), 'targets' => $cards->targets($user), 'periods' => MovingPeriod::NAMES, 'attached' => Schedules::ATTACHED,
             // Everybody, or oneself without the right to send to others.
             'people' => SharedDashboards::people()->when(! $user->can('controlling.share'), fn (Builder $q) => $q->whereKey($user->id))->orderBy('name')->orderBy('id')->get(['id', 'name'])->map(fn (User $u): array => ['id' => $u->id, 'name' => $u->name])->values()->all(),
@@ -153,12 +153,12 @@ class ScheduleController extends Controller
     {
         return array_values($schedules->orderBy('created_at')->orderBy('id')->get()->map(function (ReportSchedule $s): array {
             $last = ReportDelivery::query()->where('schedule_id', $s->id)->orderByDesc('due_at')->first();
-            $then = $last === null ? null : ReportDelivery::query()->where('schedule_id', $s->id)->where('due_at', $last->due_at)->pluck('status');
+            $then = ReportDelivery::query()->where('schedule_id', $s->id)->where('due_at', $last?->due_at)->pluck('status');
 
             return [
                 ...$s->only(['id', 'report', 'only_for', 'period', 'file_format', 'every', 'weekday', 'monthday', 'at_time', 'send_empty']),
                 'people' => $this->schedules->people($s), 'next_at' => $s->next_at?->toIso8601ZuluString(), 'left_out' => $this->schedules->leftOut($s),
-                'last' => $last === null || $then === null ? null : ['due_at' => $last->due_at->toIso8601ZuluString(), 'sent' => $then->filter(fn (mixed $status): bool => $status === 'sent')->count(), 'failed' => $then->filter(fn (mixed $status): bool => $status === 'failed')->count()],
+                'last' => $last === null ? null : ['due_at' => $last->due_at->toIso8601ZuluString(), 'sent' => $then->filter(fn (mixed $status): bool => $status === 'sent')->count(), 'failed' => $then->filter(fn (mixed $status): bool => $status === 'failed')->count()],
             ];
         })->all());
     }
