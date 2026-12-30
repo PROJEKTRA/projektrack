@@ -9,7 +9,6 @@ use App\Ai\Answer;
 use App\Ai\Gateway;
 use App\Models\AuditEntry;
 use App\Tenancy\TenantContext;
-
 use Inertia\Testing\AssertableInertia;
 use Laravel\Sanctum\Sanctum;
 use Modules\Product\Domain\ReleaseNote;
