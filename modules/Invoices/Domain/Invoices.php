@@ -266,6 +266,14 @@ final class Invoices
             $rows = array_values(array_filter($all, fn (array $r): bool => $r['billable_minutes'] !== 0));
             $held = InvoiceTime::query()->whereIn('active_key', array_column($rows, 'id'))->pluck('active_key')->all();
             $rows = array_values(array_filter($rows, fn (array $r): bool => ! in_array($r['id'], $held, true)));
+            // An agreed price is billed as such, never by its hours (S-1920); the draft says how many were left out.
+            $agreed = $this->projects->agreedContracts($project['id']);
+            $left = array_sum(array_column(array_filter($rows, fn (array $r): bool => in_array($r['contract_id'], $agreed, true)), 'billable_minutes'));
+            $rows = array_values(array_filter($rows, fn (array $r): bool => ! in_array($r['contract_id'], $agreed, true)));
+            $all = array_values(array_filter($all, fn (array $r): bool => ! in_array($r['contract_id'], $agreed, true)));
+            if ($rows === [] && $left !== 0) {
+                throw ValidationException::withMessages(['period_from' => __('invoices:errors.agreed_time', ['hours' => self::clock($left)])]);
+            }
             if ($rows === []) {
                 throw ValidationException::withMessages(['period_from' => __('invoices:errors.no_time')]);
             }
@@ -1097,6 +1105,11 @@ final class Invoices
                     break;
                 }
             }
+        }
+        // Hours corrected after their invoice, which then got a credit note: the same may be given back twice.
+        $corrected = $held === [] || $invoice->project_id === null ? [] : array_filter(array_column(array_filter($this->time->between($invoice->project_id, $invoice->service_from->toDateString(), $invoice->service_to->toDateString()), fn (array $r): bool => $r['correction'] && in_array($r['id'], $held, true)), 'corrects'));
+        if ($corrected !== [] && InvoiceTime::query()->whereIn('active_key', $corrected)->whereIn('invoice_id', Invoice::query()->where('status', 'finalized')->where('credited_minor', '!=', 0)->select('id'))->exists()) {
+            $warnings[] = 'correction_credited';
         }
         // Time of several contracts, or partly of none: a person says which one the invoice names (S-1824).
         if ($invoice->contract_number === null && $held !== [] && count($contracts = $this->contractsOf($invoice)) > 1 && array_filter($contracts) !== []) {
@@ -1961,6 +1974,26 @@ final class Invoices
             ->select('contract_id')->distinct()->pluck('contract_id')->map(fn (mixed $id): ?string => is_string($id) ? $id : null)->all());
     }
 
+    /** Approved hours of the period of a draft from time that are on contracts with an agreed price, as "20:00", or null. */
+    public function agreedTime(Invoice $draft): ?string
+    {
+        if ($draft->project_id === null || ! $draft->isDraft() || ! InvoiceTime::query()->where('invoice_id', $draft->id)->exists()) {
+            return null;
+        }
+        $agreed = $this->projects->agreedContracts($draft->project_id);
+        $rows = $agreed === [] ? [] : array_filter($this->time->between($draft->project_id, $draft->service_from->toDateString(), $draft->service_to->toDateString()), fn (array $r): bool => in_array($r['contract_id'], $agreed, true));
+        $held = $rows === [] ? [] : InvoiceTime::query()->whereIn('active_key', array_column($rows, 'id'))->pluck('active_key')->all();
+        $minutes = array_sum(array_column(array_filter($rows, fn (array $r): bool => ! in_array($r['id'], $held, true)), 'billable_minutes'));
+
+        return $minutes === 0 ? null : self::clock($minutes);
+    }
+
+    /** Minutes in words of the page: 20:00. */
+    private static function clock(int $minutes): string
+    {
+        return ($minutes < 0 ? '-' : '').intdiv(abs($minutes), 60).':'.str_pad((string) (abs($minutes) % 60), 2, '0', STR_PAD_LEFT);
+    }
+
     /** The number of the one contract all of the held time is for. */
     private function contractOf(Invoice $invoice): ?string
     {
@@ -2311,7 +2344,7 @@ final class Invoices
     }
 
     /** Quantity times price less the discount of the line, rounded once, as on a quote. */
-    private static function lineNet(string $quantity, string $price, int $discountPpm, string $currency, ?int $minutes = null): int
+    public static function lineNet(string $quantity, string $price, int $discountPpm, string $currency, ?int $minutes = null): int
     {
         if ($minutes !== null) {
             return Amount::time($minutes, $price, $currency);

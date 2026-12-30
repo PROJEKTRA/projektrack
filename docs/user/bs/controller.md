@@ -156,7 +156,7 @@ Kartica **Rezultat perioda** na **Nadzornoj ploči** pokazuje prihode, rashode i
 
 1. Otvorite **Fakture**, kliknite **Nova faktura** i izaberite **Iz vremena**.
 2. Izaberite **Projekat**, **Usluga od** i **Usluga do**, zatim **Napravi nacrt**.
-3. Provjerite stavke. S **Uredi** dodajete vlastite.
+3. Provjerite stavke. S **Uredi** dodajete vlastite. Sati po ugovoru s dogovorenom cijenom (fiksna cijena, paušal, održavanje, paket sati) su izostavljeni, a nacrt kaže koliko ih je: dogovoreno se fakturiše po ugovoru.
 4. Riješite sve pod **Prije izdavanja fakture:**.
 5. Izaberite **Izdaj fakturu**. Potvrdite kodom iz aplikacije za autentifikaciju; vraćate se na nacrt.
 6. Ponovo izaberite **Izdaj fakturu** i potvrdite. Faktura dobija broj i više se ne mijenja.
@@ -393,3 +393,40 @@ Otpremnica umanjuje zalihu za svoje linije koje su uzete iz takve stavke, a poni
 Otvorite **Radno vrijeme** > **Iskorištenost** > **Iskorištenost timova**. Svaki red je odjel ili cijela firma, a svaka kolona jedan od posljednjih dvanaest završenih mjeseci. Udio je zbir sati za klijente podijeljen zbirom raspoloživih sati, u cijelim procentima, a ne prosjek osoba. Osobe se računaju u odjelu u kojem su bile posljednjeg dana mjeseca. Sati koji još nisu odobreni prikazani su odvojeno gdje ih ima dovoljno osoba.
 
 Na početku svako vidi samo svoju iskorištenost, pa firma ovo prvo mora uključiti pod **Ko vidi podatke o osobama**. Potrebno je i pravo **Vidjeti iskorištenost drugih**, koje na početku nema nijedna uloga. Ko vodi odjel, taj odjel vidi i bez njega. Gdje osim vas manje od 3 osobe imaju sate za klijente, piše **premalo osoba**, a isto piše i kod drugog odjela ako bi se iz njega mogao izračunati skriveni. Ko upravlja postavkama ovdje unosi **cilj u postocima** za firmu ili odjel, a na stranici **Ko vidi podatke o osobama** mijenja da li se prikazuju pojedinačne osobe.
+
+<!-- help: Controlling::Revenue -->
+## Vidjeti šta je fakturisano i šta se može fakturisati
+
+Ovo je dio izdanja Business; modul **Controlling** mora biti uključen. Potrebna su i prava da vidite fakture i vrijednost vremena.
+
+Otvorite **Prihodi** i izaberite mjesece te da li su redovi klijenti, projekti ili mjeseci. Svi iznosi su neto.
+
+- **Fakturisano** obuhvata svaki izdati dokument u mjesecu njegovog datuma. Knjižno odobrenje ili storno umanjuje mjesec u kojem je izdato, pa se stari mjesec nikad ne mijenja. Avans i njegova konačna faktura zajedno se broje jednom. Prefakturisani troškovi stoje ispod, u svom redu.
+- **Odobreno, nije fakturisano** je rad koji danas možete fakturisati, po cijeni utvrđenoj pri odobrenju. Sati na nacrtu su i dalje tu i označeni su. Ugovor s dogovorenom cijenom ovdje ima samo odobrene sate, bez vrijednosti: on donosi ono što fakturišete, a ne ono što je odrađeno.
+- **Poslano, još nije odobreno, otprilike** je procjena po cijeni dana rada, prema današnjim pravilima. Vrijeme koje nije poslano ili je vraćeno nije uračunato.
+
+Dobro je znati:
+
+- Dvije kolone sa satima pokazuju današnje stanje, a ne stanje na kraju perioda, i sadrže samo sate: troškovi koje tek treba prefakturisati nisu uračunati. Stariji odobreni sati koji nisu ni na jednoj fakturi navedeni su ispod tabele.
+- Ručno napisana faktura i avans ne skidaju sate, pa isti rad može stajati u dvije kolone. Avans se računa kada je izdat.
+- Faktura za koju je odobren cijeli iznos zadržava svoje sate: oni se ne nude ponovo. Ako rad treba ponovo fakturisati, umjesto toga stornirajte fakturu.
+- Sati slijede današnju vrstu ugovora, i u starim mjesecima. Sati internog projekta bez ugovora nisu prikazani. Ugovor po satu u projektu s fiksnom cijenom ovdje je prikazan, ali se za njega ne može napraviti nacrt iz vremena: napišite fakturu ručno.
+- Iznosi se zaokružuju za svaki mjesec, radni paket i cijenu, pa se od fakture ili kontrolne table mogu razlikovati za jedan fening.
+
+Izaberite klijenta da vidite njegove projekte, a projekat da vidite njegove radne pakete. **Napravi fakturu** započinje nacrt. Primjer: od 100:00 odobrenih sati po 100,00 fakturisano je 70:00, a 5:00 čeka odobrenje. Red kaže 7.000,00, 3.000,00 i 500,00.
+
+Da li je faktura **plaćena** drugo je pitanje: pogledajte status u **Fakture**. Ako fakture smijete vidjeti samo u jednom projektu, stranica i njeni zbirovi sadrže samo taj projekat.
+
+<!-- help: Controlling::RevenueForecast -->
+## Vidjeti šta će vjerovatno biti fakturisano
+
+Otvorite **Prihodi** > **Očekivani prihodi**. Prikazano je narednih šest mjeseci, svaki dio u svojoj koloni:
+
+- **Odobreno, nije fakturisano, manje avansi**: sati koje danas možete fakturisati, svi u prvom mjesecu. Avans koji još nijedna faktura nije odbila odbija se ovdje, pa iznos može biti ispod nule.
+- **Ponavljajuće fakture**: u mjesecu njihovog dana, do kraja ugovora. Nacrt koji čeka broji se dok se ne izda.
+- **Preostali planirani sati**: planirani manje odobreni sati otvorenih radnih paketa po satu, raspoređeni na preostale radne dane, po cijeni tog dana. Računa se cijena osobe odgovorne za radni paket, inače ona koja važi za sve.
+- **Ostatak dogovorenih cijena**: budžet ugovora manje fakturisano, u mjesecu kraja ugovora. Ugovor s ponavljajućom fakturom stoji samo u toj koloni.
+
+Ono što je trebalo doći ranije stoji u prvom mjesecu kao **zakašnjelo**. Primjer: 3.000,00 odobreno, ponavljajuća faktura od 500,00 i 60:00 planiranih sati po 100,00 čine 9.500,00 u aprilu.
+
+**Nije u zbiru** navodi ono što nema mjesec ili vrijednost: sate bez cijene, radne pakete bez kraja, ugovore bez kraja. Tu stoje i otvorene i prihvaćene ponude: otvorena ponuda nije narudžba. Očekivani prihodi nisu ni primljen novac: kažu šta ćete fakturisati, a ne kada će biti plaćeno.
