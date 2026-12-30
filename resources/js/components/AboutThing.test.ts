@@ -99,7 +99,9 @@ it('stands beside the title, which keeps its name, and tells the help what the p
     });
     expect(shown.get('h1').text()).toBe('Ponude');
     expect(shown.find('h1 [data-test="what"]').exists()).toBe(false);
-    expect(shown.find('header > [data-test="what"]').exists()).toBe(true);
+    expect(shown.get('header > [data-test="what"]').classes()).toContain(
+        'align-middle',
+    );
     expect(helpThing.value).toBe('quote');
 
     await shown.setProps({ about: 'client' });

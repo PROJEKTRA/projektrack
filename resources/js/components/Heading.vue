@@ -52,7 +52,11 @@ onBeforeUnmount(() => {
         >
             {{ title }}
         </component>
-        <AboutThing v-if="about" :thing="about" class="ms-1.5 align-middle" />
+        <AboutThing
+            v-if="about"
+            :thing="about"
+            class="relative -top-1.5 ms-1.5 align-middle"
+        />
         <p v-if="description" class="text-sm text-muted-foreground">
             {{ description }}
         </p>

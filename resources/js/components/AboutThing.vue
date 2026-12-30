@@ -19,6 +19,9 @@ import type { Thing } from '@/lib/what';
 /** What a thing is, what comes next and what it is not (S-2116): the same text for everybody. */
 const props = defineProps<{ thing: Thing }>();
 
+// The window has no element of its own; a class belongs to the question mark.
+defineOptions({ inheritAttrs: false });
+
 const open = ref(false);
 const about = computed(() =>
     whatIs(props.thing, usePage().props.modules ?? []),
@@ -34,6 +37,7 @@ function more(): void {
 <template>
     <PopoverRoot v-model:open="open">
         <PopoverTrigger
+            v-bind="$attrs"
             type="button"
             :aria-label="$t('core:hint.open', { field: $t(about.name) })"
             class="-my-2 inline-flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-hidden hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring print:hidden pointer-coarse:-my-4 pointer-coarse:size-10"

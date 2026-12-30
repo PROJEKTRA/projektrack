@@ -226,6 +226,16 @@ export const USERS = {
         secret: 'PRODUCTFROMRIGHT',
         locale: 'ar',
     },
+    what: {
+        email: 'e2e-what@example.test',
+        secret: 'WHATISTHISTHINGA',
+        locale: 'bs',
+    },
+    whatar: {
+        email: 'e2e-whatar@example.test',
+        secret: 'WHATFROMTHERIGHT',
+        locale: 'ar',
+    },
     p16fa: {
         email: 'e2e-p16fa@example.test',
         secret: 'PAGEFIELDSADMINA',
