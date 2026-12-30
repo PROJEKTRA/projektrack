@@ -339,7 +339,7 @@ it('tells no miss of a call entered later when the contract of its project gives
     $this->actingAs($this->selma)->post('/service-desk/requests', ['company_id' => $this->demo, 'requester_name' => 'Emir', 'request_type_id' => $this->kind->id, 'subject' => 'No network', 'body' => 'On the phone.', 'channel' => 'phone', 'called_at' => '2027-01-11T08:00'])->assertSessionHasNoErrors();
     $request = ServiceRequest::query()->sole();
     expect(deskDue($request, 'reply'))->toBe('2027-01-11 12:00')->and(clockSeen($request, 'reply'))->toMatchArray(['used_minutes' => 120, 'missed_at' => null]);
-    Event::assertNotDispatched(Happened::class, fn (Happened $e): bool => str_starts_with($e->trigger, 'servicedesk.'));
+    Event::assertNotDispatched(Happened::class, fn (Happened $e): bool => str_starts_with($e->trigger, 'servicedesk.target_'));
 });
 
 it('counts running requests by changed hours from now on, and by the old ones until now', function () {

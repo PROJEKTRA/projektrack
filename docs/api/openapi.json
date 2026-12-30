@@ -84504,7 +84504,7 @@
                                                 "object",
                                                 "null"
                                             ],
-                                            "description": "Hours planned for the contract of the request in the month or quarter of today; null without any. \"periods\" needs projects.budget.view and the scope projects:read. Without them only \"ask\" once the hours are used up: who leads the project. No customer reads them.",
+                                            "description": "Hours planned for the contract of the request in the month or quarter of today; null without any. \"periods\" needs projects.budget.view or the lead of the project, and the scope projects:read. Without them only \"ask\" once the hours are used up: who leads the project. No customer reads them.",
                                             "properties": {
                                                 "contract": {
                                                     "type": "string"

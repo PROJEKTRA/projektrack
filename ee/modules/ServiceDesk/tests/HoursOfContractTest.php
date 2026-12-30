@@ -49,6 +49,8 @@ it('says on the request what is used, waits and is left, and the page of the pro
     expect($hours)->toMatchArray(['contract' => 'Support 2027', 'ask' => null])
         ->and($hours['periods'])->toEqual([['period' => 'month', 'from' => '2027-03-01', 'to' => '2027-03-31', 'minutes' => 600, 'used_minutes' => 480, 'waiting_minutes' => 90, 'left_minutes' => 120]])
         ->and($this->get("/projects/{$this->project->id}")->inertiaProps('project.contracts.0.quotas.0'))->toMatchArray(['used_minutes' => 480, 'waiting_minutes' => 90, 'left_minutes' => 120]);
+    // Who leads the project gets the warnings of these hours, so the lead reads them too; the page of the project stays as it is.
+    expect(($this->reads)($this->mirza, $request))->toEqual($hours)->and($this->get("/projects/{$this->project->id}")->inertiaProps('project.contracts.0.quotas'))->toBeEmpty();
     // Who sees no budgets reads nothing until they are used up, then only whom to ask. The customer reads nothing at all.
     expect(($this->reads)($this->emir, $request))->toBeNull();
     ($this->work)('2027-03-10', 120);
