@@ -9,7 +9,9 @@ namespace Modules\Automation\Domain;
 
 use App\Authorization\Permissions;
 use App\Automation\Automations;
+use App\Automation\AutomationSource;
 use App\Models\User;
+use App\Support\Lists;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -29,15 +31,78 @@ final class Runs
 
     private const int PAGE = 50;
 
-    /** @var array<string, array{id: string, project_id: string}|null> items the reader asked for, once each */
-    private array $items = [];
+    /** @var array<string, bool> what the reader may see, asked once each */
+    private array $shown = [];
 
     public function __construct(private readonly Rules $rules, private readonly Definition $definition, private readonly Permissions $permissions, private readonly Automations $automations, private readonly ProjectDirectory $projects) {}
 
     /** Whether a person may read what a rule did: "done" would answer a condition they may not know. */
     public function reads(Rule $rule, User $user, ?RuleVersion $version = null): bool
     {
-        return $this->permissions->allows($user, 'automation.logs.view', $rule->project_id) && $this->definition->knows(($version ?? $this->rules->version($rule))->content, $user, $rule->project_id);
+        return $this->permissions->allows($user, 'automation.logs.view', $rule->project_id) && $this->readsVersion($version ?? $this->rules->version($rule), $user);
+    }
+
+    /** The same for a run: by the conditions and the project of the rule as it was then, not as it is now. */
+    public function readsRun(Rule $rule, Run $run, User $user): bool
+    {
+        return $this->reads($rule, $user) && $this->readsVersion($this->then($run), $user);
+    }
+
+    /** Whether the list of rules may say how the last run ended: only while it was a rule of the same project. */
+    public function ended(Rule $rule, Run $run, User $user): bool
+    {
+        $then = $this->then($run);
+
+        return $then->projectId() === $rule->project_id && $this->definition->knows($this->rules->version($rule)->content, $user, $rule->project_id) && $this->definition->knows($then->content, $user, $rule->project_id);
+    }
+
+    private function then(Run $run): RuleVersion
+    {
+        return RuleVersion::query()->where('automation_rule_id', $run->automation_rule_id)->where('version_no', $run->version_no)->firstOrFail();
+    }
+
+    private function readsVersion(RuleVersion $version, User $user): bool
+    {
+        return $this->permissions->allows($user, 'automation.logs.view', $version->projectId()) && $this->definition->knows($version->content, $user, $version->projectId());
+    }
+
+    /**
+     * The versions whose runs a person may read.
+     *
+     * @param  list<string>  $rules
+     * @return array<string, RuleVersion> by rule and number
+     */
+    private function versions(array $rules, User $user): array
+    {
+        $found = [];
+        $ran = Run::query()->selectRaw('1')->whereColumn('automation_runs.automation_rule_id', 'automation_rule_versions.automation_rule_id')->whereColumn('automation_runs.version_no', 'automation_rule_versions.version_no');
+        foreach (RuleVersion::query()->whereIn('automation_rule_id', $rules)->whereExists($ran)->get() as $version) {
+            if ($this->readsVersion($version, $user)) {
+                $found["{$version->automation_rule_id} {$version->version_no}"] = $version;
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * @param  array<string, RuleVersion>  $versions
+     * @return Builder<Run> their runs, the newest first
+     */
+    private static function of(array $versions): Builder
+    {
+        $numbers = [];
+        foreach ($versions as $version) {
+            $numbers[$version->automation_rule_id][] = $version->version_no;
+        }
+
+        return Run::query()->latest('id')->where(function (Builder $q) use ($numbers): void {
+            // Without any there is nothing to read.
+            $q->whereRaw('1 = 0');
+            foreach ($numbers as $rule => $of) {
+                $q->orWhere(fn (Builder $o) => $o->where('automation_rule_id', $rule)->whereIn('version_no', $of));
+            }
+        });
     }
 
     /** @return Collection<int, Rule> rules whose runs the person may read, by name */
@@ -60,8 +125,9 @@ final class Runs
         $from = $day('from');
         $to = $day('to')?->setTimezone($timezone)->addDay()->utc();
         $item = trim((string) ($filters['item'] ?? ''));
-        $runs = Run::query()->whereIn('automation_rule_id', $rules->modelKeys())->latest('id')
-            ->when($filters['rule'] ?? null, fn (Builder $q, string $id) => $q->where('automation_rule_id', $id))
+        $wanted = $filters['rule'] ?? '';
+        $versions = $this->versions(Lists::strings($rules->modelKeys()), $user);
+        $runs = self::of($wanted === '' ? $versions : array_filter($versions, fn (RuleVersion $v): bool => $v->automation_rule_id === $wanted))
             ->when($filters['run'] ?? null, fn (Builder $q, string $id) => $q->whereKey($id))
             ->when($filters['status'] ?? null, fn (Builder $q, string $status) => $q->where('status', $status))
             ->when($from, fn (Builder $q, CarbonImmutable $at) => $q->where('created_at', '>=', $at))
@@ -69,13 +135,16 @@ final class Runs
             ->when($item !== '', fn (Builder $q) => $q->whereIn('item_id', $this->found($item, $user)))
             ->paginate(self::PAGE)->withQueryString();
         $byId = $rules->keyBy('id');
-        $projects = $this->projects->projects(array_values(array_unique(array_filter($rules->map(fn (Rule $r): ?string => $r->project_id)->all()))));
+        $projects = $this->projects->projects(array_values(array_unique(array_filter(array_map(fn (RuleVersion $v): ?string => $v->projectId(), $versions)))));
         $names = self::names($runs->getCollection()->all());
 
-        $data = array_map(function (Run $run) use ($byId, $projects, $names, $user): array {
+        $data = array_map(function (Run $run) use ($byId, $versions, $projects, $names, $user): array {
             $rule = $byId[$run->automation_rule_id] ?? throw new \LogicException('The runs are those of these rules.');
 
-            return ['rule' => ['id' => $rule->id, 'name' => $rule->name], 'project' => $rule->project_id === null ? null : $projects[$rule->project_id]['name'] ?? '', 'trigger' => $this->definition->trigger($rule->trigger)['label'] ?? null, ...$this->line($rule, $run, $names, $user)];
+            $then = $versions["{$run->automation_rule_id} {$run->version_no}"];
+            $project = $then->projectId();
+
+            return ['rule' => ['id' => $rule->id, 'name' => $rule->name], 'project' => $project === null ? null : $projects[$project]['name'] ?? '', 'trigger' => $this->definition->trigger($then->content['trigger'])['label'] ?? null, ...$this->line($then, $run, $names, $user)];
         }, array_values($runs->items()));
 
         return ['data' => $data, 'current_page' => $runs->currentPage(), 'last_page' => $runs->lastPage(), 'prev_page_url' => $runs->previousPageUrl(), 'next_page_url' => $runs->nextPageUrl()];
@@ -84,10 +153,11 @@ final class Runs
     /** @return list<array<string, mixed>> the last runs of one rule, for who may read them */
     public function last(Rule $rule, User $user, int $limit): array
     {
-        $runs = Run::query()->where('automation_rule_id', $rule->id)->latest('id')->limit($limit)->get();
+        $versions = $this->versions([$rule->id], $user);
+        $runs = self::of($versions)->limit($limit)->get();
         $names = self::names($runs->all());
 
-        return array_values($runs->map(fn (Run $r): array => $this->line($rule, $r, $names, $user))->all());
+        return array_values($runs->map(fn (Run $r): array => $this->line($versions["{$rule->id} {$r->version_no}"], $r, $names, $user))->all());
     }
 
     /**
@@ -96,11 +166,12 @@ final class Runs
      */
     public function links(array $ids, User $user): array
     {
-        $runs = Run::query()->whereIn('id', $ids)->get(['id', 'automation_rule_id']);
+        $runs = Run::query()->whereIn('id', $ids)->get(['id', 'automation_rule_id', 'version_no']);
+        $versions = $this->versions(Lists::strings($runs->pluck('automation_rule_id')->unique()), $user);
         $may = Rule::query()->whereIn('id', $runs->pluck('automation_rule_id')->unique())->get()->filter(fn (Rule $r): bool => $this->reads($r, $user))->modelKeys();
         $links = [];
         foreach ($runs as $run) {
-            if (in_array($run->automation_rule_id, $may, true)) {
+            if (in_array($run->automation_rule_id, $may, true) && isset($versions["{$run->automation_rule_id} {$run->version_no}"])) {
                 $links[$run->id] = route('automation.log', ['run' => $run->id], false);
             }
         }
@@ -112,12 +183,12 @@ final class Runs
      * @param  array<string, string>  $names
      * @return array<string, mixed>
      */
-    private function line(Rule $rule, Run $run, array $names, User $user): array
+    private function line(RuleVersion $then, Run $run, array $names, User $user): array
     {
-        $hidden = $this->hidden($rule, $run, $user);
-        $link = $hidden || $run->item_id === null ? null : $this->automations->source((string) $this->automations->itemsOf($rule->trigger))?->link($run->item_id);
+        $hidden = $this->hidden($then, $run, $user);
+        $link = $hidden || $run->item_id === null ? null : $this->automations->source((string) $this->automations->itemsOf($then->content['trigger']))?->link($run->item_id);
 
-        return ['id' => $run->id, 'status' => $run->status, 'item' => $hidden ? null : $run->item, 'link' => $link, 'person' => $names[$run->actor_id] ?? null, 'version' => $run->version_no, 'at' => $run->created_at->toIso8601String(), 'resume_at' => $run->resume_at?->toIso8601String(), 'log' => $this->told($rule, $run, $user, $hidden)];
+        return ['id' => $run->id, 'status' => $run->status, 'item' => $hidden ? null : $run->item, 'link' => $link, 'person' => $names[$run->actor_id] ?? null, 'version' => $run->version_no, 'at' => $run->created_at->toIso8601String(), 'resume_at' => $run->resume_at?->toIso8601String(), 'log' => $this->lines($then, $run, $user, $hidden)];
     }
 
     /**
@@ -125,47 +196,43 @@ final class Runs
      *
      * @return list<Entry>
      */
-    public function told(Rule $rule, Run $run, User $user, ?bool $hidden = null): array
+    public function told(Run $run, User $user): array
     {
-        $hidden ??= $this->hidden($rule, $run, $user);
+        $then = $this->then($run);
 
-        return array_map(function (array $entry) use ($rule, $user, $hidden): array {
+        return $this->lines($then, $run, $user, $this->hidden($then, $run, $user));
+    }
+
+    /** @return list<Entry> */
+    private function lines(RuleVersion $then, Run $run, User $user, bool $hidden): array
+    {
+        return array_map(function (array $entry) use ($then, $user, $hidden): array {
             if ($hidden) {
                 return [...$entry, 'what' => (string) __('automation:log.hidden')];
             }
             $needs = $this->automations->source(explode('.', $entry['do'])[0])?->reads($entry['do']);
 
-            return $needs === null || $this->permissions->allows($user, $needs['right'], $rule->project_id) ? $entry : [...$entry, 'what' => (string) __('automation:log.hidden_step', ['step' => __($needs['label'])])];
+            return $needs === null || $this->permissions->allows($user, $needs['right'], $then->projectId()) ? $entry : [...$entry, 'what' => (string) __('automation:log.hidden_step', ['step' => __($needs['label'])])];
         }, $run->log);
     }
 
-    /** Whether what the rule started on is nothing for this person. */
-    private function hidden(Rule $rule, Run $run, User $user): bool
+    /** Whether what the rule started on, or what else its texts tell of, is nothing for this person. */
+    private function hidden(RuleVersion $then, Run $run, User $user): bool
     {
-        $trigger = $this->definition->trigger($rule->trigger);
-        // A clock or a hook tells nothing of a record; the right it asks for is the one to make rules.
-        if ($trigger === null || ($trigger['permission'] !== 'automation.manage' && ! $this->definition->sees($trigger, $user, $rule->project_id))) {
-            return true;
-        }
+        [$trigger, $item] = [...explode(' ', $run->about ?? '', 2), ''];
 
-        return $trigger['items'] !== null && $run->item_id !== null && $this->item($trigger['items'], $run->item_id, $user) === null;
+        return ! $this->shows($then->content['trigger'], $run->item_id, $user, $then->projectId()) || ($run->about !== null && ! $this->shows($trigger, $item === '' ? null : $item, $user, $then->projectId()));
     }
 
-    /** @return array{id: string, project_id: string}|null */
-    private function item(string $module, string $id, User $user): ?array
+    private function shows(string $trigger, ?string $item, User $user, ?string $projectId): bool
     {
-        $key = "{$user->id} {$module} {$id}";
-        if (! array_key_exists($key, $this->items)) {
-            $this->items[$key] = $this->automations->source($module)?->item($id, $user);
-        }
-
-        return $this->items[$key];
+        return $this->shown["{$user->id} {$trigger} {$item} {$projectId}"] ??= $this->definition->shows($trigger, $item, $user, $projectId);
     }
 
     /** @return list<string> the ids of what the person means by a text like "PRO-12" */
     private function found(string $text, User $user): array
     {
-        return array_values(array_filter(array_map(fn (string $module): ?string => $this->item($module, $text, $user)['id'] ?? null, array_keys($this->automations->sources()))));
+        return array_values(array_filter(array_map(fn (AutomationSource $source): ?string => $source->item($text, $user)['id'] ?? null, $this->automations->sources())));
     }
 
     /**

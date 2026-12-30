@@ -439,6 +439,17 @@ describe('lock review findings', function () {
         expect(session()->has('login.id'))->toBeFalse();
     });
 
+    it('drops the challenge of an account nobody signs in with (S-2006, review)', function () {
+        $user = User::factory()->create(['two_factor_secret' => encrypt(SIGN_IN_SECRET), 'two_factor_confirmed_at' => now()]);
+
+        signInAttempt($user->email, 'password');
+        $user->forceFill(['user_type' => 'service'])->save();
+        $this->post(route('two-factor.login.store'), ['code' => (new Google2FA)->getCurrentOtp(SIGN_IN_SECRET)]);
+
+        $this->assertGuest();
+        expect(session()->has('login.id'))->toBeFalse();
+    });
+
     it('keeps a lock inside its tenant', function () {
         $throttle = app(LoginThrottle::class);
         foreach (range(1, 5) as $attempt) {

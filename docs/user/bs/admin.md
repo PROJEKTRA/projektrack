@@ -81,7 +81,7 @@ Kontakt klijenta pita šta o njemu čuvate ili želi da ga uklonite? Tražite po
 2. Izaberite **Preuzmi datoteku** za ZIP s po jednom čitljivom datotekom za svako područje. Dajte ga samo toj osobi.
 3. Izaberite **Ukloni trajno** i potvrdite. Ovdje se kod traži svaki put.
 
-- Šta se uklanja: kontakt kod klijenata, te adresa na linkovima, izvještajima o statusu i ponudama iz kojih nije bilo ništa. Iz ponude nije bilo ništa kad nijedna verzija nije prihvaćena, a sve su odbijene ili istekle prije više od 90 dana. Otvoreni linkovi za tu adresu prestaju važiti.
+- Šta se uklanja: kontakt kod klijenata, te adresa na linkovima, izvještajima o statusu i ponudama iz kojih nije bilo ništa. Iz ponude nije bilo ništa kad nijedna verzija nije prihvaćena, a sve su odbijene ili istekle prije više od 90 dana. Otvoreni linkovi za tu adresu prestaju važiti. U automatizaciji se adresa i puno ime uklanjaju iz dnevnika pravila, iz pitanja za odobrenje i iz onoga što se čuva za isprobavanje pravila; pravilo koje još čeka s tim imenom stane.
 - Šta ostaje kao dokaz: kome su poslane fakture, opomene i otvorene ili prihvaćene ponude, s njihovim linkovima, od koga je traženo odobrenje i šta je potpisano.
 - Iz portala za klijente uklanjaju se i nalog, poruke, odgovori i datoteke te osobe, te adresa na e-mailovima. Zahtjevi ostaju pod svojim brojem, s oznakom "Bivši kontakt" i evidentiranim vremenom. Odgovori vašeg tima, bilješke i tekstovi uz evidentirano vrijeme ostaju, kao i datoteke koje je neko kopirao u zadatak.
 - Prije uklanjanja stranica vas upozori kad bi klijent ostao bez ikoga ko prima fakture, kad je privatna osoba i sama klijent i kad adresu koristi neko iz vaše firme. Korisnički račun osobe iz vaše firme se ne dira. Za portal navodi zahtjeve koji su još otvoreni i odgovore u kojima stoji ime: pročitajte ih i po potrebi uklonite tekst.
@@ -234,7 +234,7 @@ Firme u Sjedinjenim Američkim Državama imaju i **Odsustva > Prekovremeni za pl
 
 1. Uključite **Ponude** u **Admin > Moduli**. Podaci vaše firme dolaze iz postavki faktura.
 2. U **Admin > Postavke** podesite koliko dana važi nova ponuda i njen završni tekst, na primjer uslove plaćanja.
-3. Ako velike ponude treba odobriti druga osoba, unesite iznos u polje **Ponude od ovog iznosa treba odobriti druga osoba**, a isto za fakture u njihovim postavkama. Dok ne unesete iznos, isključeno je. Najmanje dvije osobe trebaju pravo **Odobravanje ponuda drugih** odnosno **Odobravanje faktura drugih**; administratori i kontroleri ga imaju. Kad kasnije promijenite ili uklonite iznos, morate potvrditi identitet, i to se upisuje u revizijski zapisnik. Svaki dokument se mjeri zasebno: više malih za isti posao se ne sabira.
+3. Ako velike ponude treba odobriti druga osoba, unesite iznos u polje **Ponude od ovog iznosa treba odobriti druga osoba**, a isto za fakture u njihovim postavkama. Dok ne unesete iznos, isključeno je. Najmanje dvije osobe trebaju pravo **Odobravanje ponuda drugih** odnosno **Odobravanje faktura drugih**; administratori i kontroleri ga imaju. Kad kasnije promijenite ili uklonite iznos, morate potvrditi identitet, i to se upisuje u revizijski zapisnik. Svaki dokument se mjeri zasebno: više malih za isti posao se ne sabira, ali djelimična storna jedne fakture se sabiraju. Iznos je u valuti firme, koja se nakon prve ponude, fakture ili kursa više ne može promijeniti. Velike popuste ne vidi: računa se samo ono što nakon njih ostane. Odobrenje znači da je druga osoba pogledala dokument; to nije pravna ni porezna provjera.
 
 Troškovi, marža i kalkulacija (XLSX) su samo za osobe s pravom `rates.view_cost`. Administratori, kontroleri i voditelji projekata podrazumijevano vide sve ponude.
 
@@ -332,7 +332,7 @@ Pravilo smije ono što smije njegov vlasnik. Kad ta osoba ode, pravilo stane. Uz
 
 Takvim računom se niko ne može prijaviti. Nema lozinku, adresu ni token, ne treba licencu i nema ga ni na jednom spisku ljudi. Nikad ga niko ne pita za odobrenje. Poruka za **Vlasnik pravila** tada ne stiže nikome i korak ne uspije: umjesto toga izaberite ljude. Historija zadatka navodi račun i pravilo.
 
-Ko takvo pravilo mijenja ili uključuje, treba pravo **Koristiti i uređivati servisne račune** i sva prava koja račun ima. Isključiti ga može svako ko uređuje pravila firme. Kad korak ne uspije ili se račun više ne može koristiti, obavijest dobijaju svi administratori, jer nema vlasnika. Pravilo bez upotrebljivog računa miruje dok ne postavite da radi kao osoba ili kao drugi račun.
+Ko takvo pravilo mijenja ili uključuje, treba pravo **Koristiti i uređivati servisne račune** i sva prava koja račun ima. Isključiti ga može svako ko uređuje pravila firme. Povezana aplikacija ga može samo isključiti. Kad korak ne uspije ili se račun više ne može koristiti, obavijest dobijaju svi administratori, jer nema vlasnika. Pravilo bez upotrebljivog računa miruje dok ne postavite da radi kao osoba ili kao drugi račun.
 
 Firma može imati pet računa. Pravljenje, izmjena i brisanje, kao i postavljanje pravila da radi kao račun, svaki put traže vašu lozinku i upisuju se u revizijski zapisnik. Povezane aplikacije to ne mogu. S nadogradnjom na 0.33 administratori jednom dobijaju novo pravo.
 

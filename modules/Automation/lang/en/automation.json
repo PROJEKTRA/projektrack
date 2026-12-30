@@ -172,6 +172,8 @@
     "rights.logs_view": "View runs of rules",
     "rights.logs_view_help": "See when a rule ran, what it did and what failed. Also needs \"View rules\".",
     "unknown": "not known",
+    "role_has": "one of these",
+    "role_not": "none of these",
     "skip.right": "Did not run: the owner of the rule may not see what happened.",
     "skip.query": "Did not run: the task does not fit \"{query}\".",
     "skip.condition": "Did not run: {field} {asked} does not hold, it was {value}.",

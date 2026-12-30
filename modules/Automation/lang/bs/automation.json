@@ -172,6 +172,8 @@
     "rights.logs_view": "Pregled izvršavanja pravila",
     "rights.logs_view_help": "Prikazuje kada se pravilo izvršilo, šta je uradilo i šta nije uspjelo. Potrebno je i pravo „Pregled pravila“.",
     "unknown": "nije poznato",
+    "role_has": "jedna od ovih",
+    "role_not": "nijedna od ovih",
     "skip.right": "Nije pokrenuto: vlasnik pravila ne smije vidjeti šta se dogodilo.",
     "skip.query": "Nije pokrenuto: zadatak ne odgovara uslovu „{query}“.",
     "skip.condition": "Nije pokrenuto: uslov „{field} {asked}“ nije ispunjen, vrijednost je bila: {value}.",

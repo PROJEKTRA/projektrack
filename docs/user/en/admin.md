@@ -81,7 +81,7 @@ A contact of a customer asks what you store about them, or wants to be removed? 
 2. Choose **Download the file** for a ZIP with one readable file for each area. Give it to that person only.
 3. Choose **Remove for good** and confirm. This asks for your code every time.
 
-- What goes: the contact at customers, and the address on links, status reports and quotes that led to nothing. A quote led to nothing when no version was accepted and all were declined or ended more than 90 days ago. Open links for the address end.
+- What goes: the contact at customers, and the address on links, status reports and quotes that led to nothing. A quote led to nothing when no version was accepted and all were declined or ended more than 90 days ago. Open links for the address end. In automation, the address and the full name go from the log of rules, from questions for an approval and from what is kept to try rules on; a rule that still waits with the name stops.
 - What stays as proof: to whom invoices, reminders and open or accepted quotes went, with their links, who was asked for an approval, and what was signed.
 - From the customer portal also go the account, the messages, answers and files of the person, and the address on mails. The requests stay under their number, with "Former contact" and the booked time. Replies of your team, notes and texts of booked time stay, and so do files somebody copied to the task.
 - Before you remove, the page warns you when a customer would be left without anybody who gets the invoices, when a private person is a customer themselves, and when somebody of your company uses the address. The account of a person of your company is not touched. For the portal it lists requests that are still open and replies in which the name stands: read those and remove the text if needed.
@@ -234,7 +234,7 @@ Companies in the United States also have **Absences > Overtime for payroll**: bo
 
 1. Switch **Quotes** on in **Admin > Modules**. The data of your company comes from the settings of the invoices.
 2. In **Admin > Settings** set how many days a new quote is valid and its closing text, for example the terms of payment.
-3. If a second person has to approve large quotes, set the amount under **Quotes need a second person from this amount on**, and the same for invoices in their settings. It is off until you enter an amount. At least two people need the right **Approve quotes of others** or **Approve invoices of others**; administrators and controllers have it. Changing the amount later or taking it away asks who you are and is written into the audit log. Each document is measured alone: several small ones for one job are not added up.
+3. If a second person has to approve large quotes, set the amount under **Quotes need a second person from this amount on**, and the same for invoices in their settings. It is off until you enter an amount. At least two people need the right **Approve quotes of others** or **Approve invoices of others**; administrators and controllers have it. Changing the amount later or taking it away asks who you are and is written into the audit log. Each document is measured alone: several small ones for one job are not added up, but the credit notes on one invoice are. The amount is in the currency of the company, which cannot be changed after the first quote, invoice or exchange rate. It does not see large discounts: only what is left after them counts. The approval says that a second person looked at the document; it is not a legal or tax check.
 
 Costs, margin and the costing (XLSX) are only for people with the permission `rates.view_cost`. By default administrators, controllers and project leads see all quotes.
 
@@ -332,7 +332,7 @@ A rule does what its owner may do. When that person leaves, the rule stops. With
 
 Nobody can sign in with such an account. It has no password, no address and no token, needs no license and appears in no list of people. It is never asked for an approval. A message to **The owner of the rule** reaches nobody then, and the step fails: choose people instead. The history of a task names the account and the rule.
 
-Whoever changes such a rule or switches it on needs the right **Use and manage service accounts** and every right the account has. Anybody who manages rules of the company can switch it off. When a step fails, or the account cannot be used any more, all administrators get a notice, because there is no owner to tell. A rule without a usable account stands still until you let it run as a person or another account.
+Whoever changes such a rule or switches it on needs the right **Use and manage service accounts** and every right the account has. Anybody who manages rules of the company can switch it off. A connected app can only switch it off. When a step fails, or the account cannot be used any more, all administrators get a notice, because there is no owner to tell. A rule without a usable account stands still until you let it run as a person or another account.
 
 A company can have five accounts. Making, changing and deleting one, and letting a rule run as one, asks for your password each time and is in the audit log. Connected apps cannot do it. With the update to 0.33 administrators get the new right once.
 

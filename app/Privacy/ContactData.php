@@ -95,13 +95,13 @@ final readonly class ContactData
         return $found;
     }
 
-    /** @return list<ContactRecords> links last: the others find answers by them */
+    /** @return list<ContactRecords> links last: the others find answers by them; texts that only name the person first, while the others know the name */
     private function areas(): array
     {
         /** @var iterable<ContactRecords> $tagged */
         $tagged = app()->tagged(ContactRecords::TAG);
         $areas = [...$tagged];
-        usort($areas, fn (ContactRecords $a, ContactRecords $b): int => $a instanceof ContactLinks <=> $b instanceof ContactLinks);
+        usort($areas, fn (ContactRecords $a, ContactRecords $b): int => [$a instanceof ContactLinks, ! $a instanceof MentionsContacts] <=> [$b instanceof ContactLinks, ! $b instanceof MentionsContacts]);
 
         return $areas;
     }

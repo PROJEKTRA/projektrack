@@ -281,7 +281,7 @@ final class ProSteps extends AutomationSource
         $ids = Lists::strings(User::query()->whereIn('id', array_unique($ids))->whereNull('deactivated_at')->whereNotIn('user_type', ['portal', 'service'])->pluck('id'));
         if (($happened->values['ai.answer'] ?? '') !== '' && count($ids) > 1) {
             // The author of the rule does not wave the words of AI through where others are asked (WFL-3).
-            $ids = array_values(array_diff($ids, [$as->id]));
+            $ids = array_values(array_diff($ids, [$as->id, is_string($settings['author'] ?? null) ? $settings['author'] : '']));
         }
         $did = (string) __('automation_pro:did.approve', ['subject' => $subject]);
         if ($trial) {
@@ -297,7 +297,9 @@ final class ProSteps extends AutomationSource
             // Nobody says yes to what the page cannot show.
             throw ValidationException::withMessages(['then' => __('automation_pro:errors.shown', ['limit' => self::MAX_SHOWN])]);
         }
-        $approval = $this->approvals->ask($subject, $happened->itemId === null ? null : $this->source($happened)->link($happened->itemId), $ids, $everybody, $due, $as, $detail, $happened->projectId, ($settings['by_ai'] ?? false) === true);
+        // An answer to an answer is still about what the first rule started on.
+        $about = $happened->about ?? ['trigger' => $happened->trigger, 'item' => $happened->itemId];
+        $approval = $this->approvals->ask($subject, $happened->itemId === null ? null : $this->source($happened)->link($happened->itemId), $ids, $everybody, $due, $as, $detail, $happened->projectId, ($settings['by_ai'] ?? false) === true, trim("{$about['trigger']} {$about['item']}"));
 
         return new Done($did, [['do' => 'automation_pro.decided', 'settings' => ['approval' => $approval->id, 'then' => self::steps($settings, 'then'), 'else' => self::steps($settings, 'else')]]], $due, "approval:{$approval->id}");
     }

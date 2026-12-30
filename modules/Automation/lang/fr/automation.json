@@ -172,6 +172,8 @@
     "rights.logs_view": "Voir les exécutions des règles",
     "rights.logs_view_help": "Voir quand une règle s’est exécutée, ce qu’elle a fait et ce qui a échoué. Nécessite aussi « Voir les règles ».",
     "unknown": "inconnu",
+    "role_has": "l’un de ceux-ci",
+    "role_not": "aucun de ceux-ci",
     "skip.right": "Non exécutée : le propriétaire de la règle n’a pas le droit de voir ce qui s’est passé.",
     "skip.query": "Non exécutée : la tâche ne correspond pas à « {query} ».",
     "skip.condition": "Non exécutée : « {field} {asked} » n’est pas rempli, la valeur était : {value}.",

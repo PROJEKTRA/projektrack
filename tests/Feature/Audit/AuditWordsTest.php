@@ -18,9 +18,7 @@ const AUDIT_PUT_TOGETHER = [
     'projects.status_report.{$what}' => ['projects.status_report.created', 'projects.status_report.updated', 'projects.status_report.deleted', 'projects.status_report.approved', 'projects.status_report.version_created'],
     'projects.{$this->object}.fields_changed' => ['projects.project.fields_changed', 'projects.work_package.fields_changed', 'projects.contract.fields_changed'],
     'automation_pro.hook_{$what}' => ['automation_pro.hook_called', 'automation_pro.hook_refused'],
-    '{$module}.second_look_given' => ['quotes.second_look_given', 'invoices.second_look_given'],
-    '{$module}.second_look_refused' => ['quotes.second_look_refused', 'invoices.second_look_refused'],
-    '{$subject->module}.second_look_asked' => ['quotes.second_look_asked', 'invoices.second_look_asked'],
+    '{$module}.second_look_{$what}' => ['quotes.second_look_asked', 'quotes.second_look_given', 'quotes.second_look_refused', 'quotes.second_look_used', 'invoices.second_look_asked', 'invoices.second_look_given', 'invoices.second_look_refused', 'invoices.second_look_used'],
     // Its events have texts in the module; the keys come from there.
     'licensing.order.{$event}' => [],
 ];

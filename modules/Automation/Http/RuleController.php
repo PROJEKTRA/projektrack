@@ -268,7 +268,10 @@ class RuleController extends Controller
 
         return array_values($found->map(function (Rule $r) use ($definition, $rules, $user, $projects, $names): array {
             $content = $rules->version($r)->content;
-            $last = $definition->knows($content, $user, $r->project_id) ? Run::query()->where('automation_rule_id', $r->id)->where('status', '!=', 'skipped')->latest('id')->first() : null;
+            $runs = app(Runs::class);
+            $last = Run::query()->where('automation_rule_id', $r->id)->where('status', '!=', 'skipped')->latest('id')->first();
+            // "Done" would answer a condition of then or now that this person may not know.
+            $last = $last !== null && $runs->ended($r, $last, $user) ? $last : null;
 
             return [
                 'id' => $r->id, 'name' => $r->name, 'project' => $r->project_id === null ? null : $projects[$r->project_id]['name'] ?? '', 'owner' => $names[$r->owner_id] ?? '', 'enabled' => $r->enabled, 'paused' => $r->paused,
@@ -311,7 +314,7 @@ class RuleController extends Controller
     {
         $rule = Rule::query()->findOrFail($run->automation_rule_id);
 
-        return app(Runs::class)->reads($rule, $user) ? app(Runs::class)->told($rule, $run, $user) : [];
+        return app(Runs::class)->readsRun($rule, $run, $user) ? app(Runs::class)->told($run, $user) : [];
     }
 
     /** @return list<array<string, mixed>>|null the last runs; null for who may not see them */
