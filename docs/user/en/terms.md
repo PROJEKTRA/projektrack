@@ -270,13 +270,13 @@ Every job goes the same way. You do not always need all of it: take what fits yo
 
 **What it is:** With a down payment invoice you ask for a part of the money before the work is done.
 
-**When you use it:** When you have to buy material first. For now the program offers down payments only to companies in Bosnia and Herzegovina that are not registered for VAT.
+**When you use it:** If you must buy material first. For now only for companies in Bosnia and Herzegovina that are not registered for VAT.
 
 **What is the difference:** A down payment invoice asks for money before the work, an ordinary invoice for what was done.
 
-**What comes next:** When the down payment is paid, take it off the final invoice. The customer then pays only the rest.
+**What comes next:** When the down payment is paid, record the payment and take it off the final invoice.
 
-**Example:** Demo d.o.o. is registered for VAT, so this job has no down payment.
+**Example:** Demo d.o.o. is registered for VAT, so the program does not offer this yet. If the customer pays in advance, Amra asks the accountant first.
 
 <!-- help: #invoice Invoices::Invoices Invoices::Invoice -->
 ## What is an invoice?
@@ -296,26 +296,26 @@ Every job goes the same way. You do not always need all of it: take what fits yo
 
 **What it is:** A cancellation takes back a whole issued invoice. It gets a number of its own, and the cancelled invoice is kept.
 
-**When you use it:** When the whole invoice is wrong. Choose **Cancel invoice**. Undo a recorded payment first.
+**When you use it:** When the invoice should not exist. Choose **Cancel invoice**. Undo payments first, with a minus amount.
 
-**What is the difference:** A cancellation takes back the whole invoice; a credit note gives back only a part of the amount, and the invoice still holds.
+**What is the difference:** A cancellation takes back the whole invoice; a credit note only lowers it, and the invoice still holds.
 
-**What comes next:** If the work still has to be paid, make a new invoice. **Correct** does both at once: it cancels and opens a new draft.
+**What comes next:** If the work still has to be paid, make a new invoice. For a mistake, **Correct** does both in one step. In Bosnia and Herzegovina the fiscal receipt is not cancelled: ask your accountant.
 
-**Example:** The invoice for 1,872.00 KM went to the wrong company? Amra cancels it and bills the 20 hours again.
+**Example:** Had the work been invoiced twice, Amra would cancel one, for 1,872.00 KM.
 
 <!-- help: #credit_note Invoices::Invoice -->
 ## What is a credit note?
 
-**What it is:** A credit note lowers an issued invoice by the amount you enter.
+**What it is:** A credit note lowers an issued invoice by a part of its amount.
 
 **When you use it:** When the invoice is correct but the customer should pay less. Enter the amount without VAT and the reason.
 
-**What is the difference:** A cancellation takes back the whole invoice; a credit note gives back only a part of the amount, and the invoice still holds.
+**What is the difference:** A cancellation takes back the whole invoice; a credit note only lowers it, and the invoice still holds.
 
-**What comes next:** The customer pays only the rest. If they have paid everything already, give the difference back.
+**What comes next:** The customer pays only the rest. If they have paid more already, give the difference back and record that. In Bosnia and Herzegovina the fiscal receipt stays unchanged: ask your accountant.
 
-**Example:** Had Demo d.o.o. been late and allowed 100.00 KM for it, the credit note with VAT of 17.00 KM would be 117.00 KM. Of 1,872.00 KM, 1,755.00 KM would be left.
+**Example:** Had Demo d.o.o. later given 100.00 KM off, the credit note with 17.00 KM VAT would be 117.00 KM. Of 1,872.00 KM, 1,755.00 KM would be left.
 
 <!-- help: #reminder Dunning::Dunning -->
 ## What is a reminder?
@@ -326,7 +326,7 @@ Every job goes the same way. You do not always need all of it: take what fits yo
 
 **What is the difference:** An invoice asks for money the first time, a reminder points to an invoice the customer already has.
 
-**What comes next:** When the money arrives, record the payment on the invoice. Then there are no more reminders for it.
+**What comes next:** When the money arrives, record the payment on the invoice. Paid in full, it gets no more reminders.
 
 **Example:** Uzorak d.o.o. paid in time. Had it not, Amra would send a reminder for 1,872.00 KM.
 

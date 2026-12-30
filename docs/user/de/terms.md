@@ -66,7 +66,7 @@ Jeder Auftrag geht denselben Weg. Sie brauchen nicht immer alles: Nehmen Sie, wa
 
 **Was ist der Unterschied:** Mit einem Angebot bieten Sie etwas an, mit einer Auftragsbestätigung bestätigen Sie, was der Kunde schon angenommen hat. Ein Angebot ist ein Vorschlag, ein Vertrag hält fest, was vereinbart ist.
 
-**Wie es weitergeht:** Nimmt der Kunde das Angebot an, legen Sie daraus ein Projekt an. Bei Ware gleich die Rechnung.
+**Wie es weitergeht:** Nimmt der Kunde das Angebot an, legen Sie daraus ein Projekt an. Bei reiner Ware gleich die Rechnung.
 
 **Beispiel:** Amra bietet 20 Stunden zu 80,00 KM an. Das sind 1.600,00 KM, dazu 17 % Umsatzsteuer: 272,00 KM, zusammen 1.872,00 KM.
 
@@ -274,9 +274,9 @@ Jeder Auftrag geht denselben Weg. Sie brauchen nicht immer alles: Nehmen Sie, wa
 
 **Was ist der Unterschied:** Eine Anzahlungsrechnung verlangt Geld vor der Arbeit, eine gewöhnliche Rechnung für das Erledigte.
 
-**Wie es weitergeht:** Ist die Anzahlung bezahlt, ziehen Sie sie von der Schlussrechnung ab. Der Kunde zahlt dann nur den Rest.
+**Wie es weitergeht:** Ist die Anzahlung bezahlt, erfassen Sie die Zahlung. Danach ziehen Sie die Anzahlung von der Schlussrechnung ab.
 
-**Beispiel:** Demo d.o.o. ist im Mehrwertsteuersystem, also gibt es in diesem Auftrag keine Anzahlung.
+**Beispiel:** Demo d.o.o. ist im Mehrwertsteuersystem, darum bietet das Programm ihr noch keine Anzahlung an. Zahlt der Kunde im Voraus, fragt Amra zuerst den Buchhalter.
 
 <!-- help: #invoice Invoices::Invoices Invoices::Invoice -->
 ## Was ist eine Rechnung?
@@ -296,26 +296,26 @@ Jeder Auftrag geht denselben Weg. Sie brauchen nicht immer alles: Nehmen Sie, wa
 
 **Was es ist:** Eine Stornorechnung hebt eine ausgestellte Rechnung ganz auf. Sie bekommt eine eigene Nummer, und die stornierte Rechnung bleibt erhalten.
 
-**Wann Sie es brauchen:** Wenn die ganze Rechnung falsch ist. Wählen Sie **Rechnung stornieren**. Ist eine Zahlung erfasst, machen Sie diese zuerst rückgängig.
+**Wann Sie es brauchen:** Wenn die Rechnung ein Irrtum war. Wählen Sie **Rechnung stornieren**. Eine erfasste Zahlung machen Sie zuerst mit Minusbetrag rückgängig.
 
-**Was ist der Unterschied:** Ein Storno hebt die ganze Rechnung auf, eine Rechnungskorrektur gibt nur einen Teil des Betrags zurück, und die Rechnung gilt weiter.
+**Was ist der Unterschied:** Ein Storno hebt die ganze Rechnung auf, eine Rechnungskorrektur mindert sie nur, und die Rechnung gilt weiter.
 
-**Wie es weitergeht:** Muss die Arbeit weiterhin bezahlt werden, erstellen Sie eine neue Rechnung. **Korrigieren** macht beides: Es storniert und öffnet einen neuen Entwurf.
+**Wie es weitergeht:** Muss die Arbeit weiterhin bezahlt werden, erstellen Sie eine neue Rechnung. Bei einem Fehler erledigt **Korrigieren** beides auf einmal. In Bosnien und Herzegowina ist der Fiskalbeleg damit nicht storniert: Fragen Sie Ihren Buchhalter.
 
-**Beispiel:** Wäre die Rechnung über 1.872,00 KM an die falsche Firma gegangen, würde Amra sie stornieren und die 20 Stunden neu abrechnen.
+**Beispiel:** Wäre dieselbe Arbeit zweimal berechnet worden, würde Amra eine Rechnung über 1.872,00 KM stornieren.
 
 <!-- help: #credit_note Invoices::Invoice -->
 ## Was ist eine Rechnungskorrektur?
 
-**Was es ist:** Eine Rechnungskorrektur mindert eine ausgestellte Rechnung um den Betrag, den Sie eingeben.
+**Was es ist:** Eine Rechnungskorrektur mindert eine ausgestellte Rechnung um einen Teil des Betrags.
 
 **Wann Sie es brauchen:** Wenn die Rechnung stimmt, der Kunde aber weniger zahlen soll. Geben Sie den Betrag ohne Umsatzsteuer und den Grund ein.
 
-**Was ist der Unterschied:** Ein Storno hebt die ganze Rechnung auf, eine Rechnungskorrektur gibt nur einen Teil des Betrags zurück, und die Rechnung gilt weiter.
+**Was ist der Unterschied:** Ein Storno hebt die ganze Rechnung auf, eine Rechnungskorrektur mindert sie nur, und die Rechnung gilt weiter.
 
-**Wie es weitergeht:** Der Kunde zahlt nur den Rest. Hat er schon alles bezahlt, zahlen Sie ihm die Differenz zurück.
+**Wie es weitergeht:** Der Kunde zahlt nur den Rest. Hat er schon mehr bezahlt, zahlen Sie ihm die Differenz zurück und erfassen Sie das. In Bosnien und Herzegowina bleibt der Fiskalbeleg, wie er ist: Fragen Sie Ihren Buchhalter.
 
-**Beispiel:** Hätte sich Demo d.o.o. verspätet und dafür 100,00 KM nachgelassen, wären es mit 17,00 KM Umsatzsteuer 117,00 KM. Von 1.872,00 KM blieben 1.755,00 KM.
+**Beispiel:** Hätte Demo d.o.o. nachträglich 100,00 KM Rabatt gewährt, wären es mit 17,00 KM Umsatzsteuer 117,00 KM. Von 1.872,00 KM blieben 1.755,00 KM.
 
 <!-- help: #reminder Dunning::Dunning -->
 ## Was ist eine Mahnung?
@@ -326,7 +326,7 @@ Jeder Auftrag geht denselben Weg. Sie brauchen nicht immer alles: Nehmen Sie, wa
 
 **Was ist der Unterschied:** Eine Rechnung verlangt das Geld zum ersten Mal, eine Mahnung erinnert an eine Rechnung, die der Kunde schon hat.
 
-**Wie es weitergeht:** Ist das Geld da, erfassen Sie die Zahlung an der Rechnung. Dann gibt es für sie keine Mahnungen mehr.
+**Wie es weitergeht:** Ist das Geld da, erfassen Sie die Zahlung an der Rechnung. Ist sie ganz bezahlt, kommen keine Mahnungen mehr.
 
 **Beispiel:** Uzorak d.o.o. hat rechtzeitig bezahlt. Sonst würde Amra eine Mahnung über 1.872,00 KM senden.
 

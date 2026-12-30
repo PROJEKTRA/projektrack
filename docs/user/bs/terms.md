@@ -274,9 +274,9 @@ Svaki posao ide istim putem. Ne treba vam uvijek sve: uzmite ono što vašem pos
 
 **U čemu je razlika:** Avansna faktura traži novac prije posla, a obična faktura za ono što je urađeno.
 
-**Šta slijedi:** Kad avans bude plaćen, odbijte ga na konačnoj fakturi. Klijent tada plaća samo ostatak.
+**Šta slijedi:** Kad avans bude plaćen, evidentirajte uplatu i odbijte ga na konačnoj fakturi. Klijent tada plaća samo ostatak.
 
-**Primjer:** Demo d.o.o. je u sistemu PDV-a, pa u ovom poslu avansa nema.
+**Primjer:** Demo d.o.o. je u sistemu PDV-a, pa mu program avans još ne nudi. Ako klijent plaća unaprijed, Amra prvo pita računovođu.
 
 <!-- help: #invoice Invoices::Invoices Invoices::Invoice -->
 ## Šta je faktura?
@@ -296,26 +296,26 @@ Svaki posao ide istim putem. Ne treba vam uvijek sve: uzmite ono što vašem pos
 
 **Šta je to:** Storno faktura poništava cijelu izdatu fakturu. Dobija svoj broj, a poništena faktura ostaje sačuvana.
 
-**Kada vam treba:** Kad je cijela faktura pogrešna. Na fakturi izaberite **Storniraj fakturu**. Ako je uplata već evidentirana, prvo nju poništite.
+**Kada vam treba:** Kad fakturu nije trebalo izdati. Na fakturi izaberite **Storniraj fakturu**. Evidentiranu uplatu prvo poništite iznosom s minusom.
 
-**U čemu je razlika:** Storno poništava cijelu fakturu, a djelimični storno vraća samo dio iznosa i faktura i dalje važi.
+**U čemu je razlika:** Storno poništava cijelu fakturu, a djelimični storno je samo umanjuje, pa faktura i dalje važi.
 
-**Šta slijedi:** Ako posao i dalje treba naplatiti, napravite novu fakturu. Dugme **Ispravi** stornira fakturu i odmah otvara novi nacrt s istim stavkama.
+**Šta slijedi:** Ako posao i dalje treba naplatiti, napravite novu fakturu. Kad na fakturi ima greška, dugme **Ispravi** je stornira i otvara novi nacrt s istim stavkama. Fiskalni račun time nije storniran: pitajte računovođu.
 
-**Primjer:** Da je faktura od 1.872,00 KM otišla pogrešnoj firmi, Amra bi je stornirala. Istih 20 sati može zatim ponovo fakturisati.
+**Primjer:** Da je isti posao fakturisan dvaput, Amra bi jednu fakturu od 1.872,00 KM stornirala.
 
 <!-- help: #credit_note Invoices::Invoice -->
 ## Šta je djelimični storno?
 
-**Šta je to:** Djelimični storno umanjuje izdatu fakturu za iznos koji upišete. Zove se i knjižno odobrenje.
+**Šta je to:** Djelimični storno umanjuje izdatu fakturu za dio iznosa. Zove se i knjižno odobrenje.
 
 **Kada vam treba:** Kad je faktura tačna, ali klijent treba platiti manje. Upišite iznos bez PDV-a i razlog.
 
-**U čemu je razlika:** Storno poništava cijelu fakturu, a djelimični storno vraća samo dio iznosa i faktura i dalje važi.
+**U čemu je razlika:** Storno poništava cijelu fakturu, a djelimični storno je samo umanjuje, pa faktura i dalje važi.
 
-**Šta slijedi:** Klijent plaća samo ostatak. Ako je već platio sve, vratite mu razliku.
+**Šta slijedi:** Klijent plaća samo ostatak. Ako je već platio više, vratite mu razliku i evidentirajte povrat. Fiskalni račun se time ne mijenja: pitajte računovođu.
 
-**Primjer:** Da je Demo d.o.o. kasnio i zato priznao 100,00 KM, djelimični storno bi s PDV-om od 17,00 KM iznosio 117,00 KM. Od 1.872,00 KM ostalo bi 1.755,00 KM.
+**Primjer:** Da je Demo d.o.o. naknadno odobrio popust od 100,00 KM, djelimični storno bi s PDV-om od 17,00 KM iznosio 117,00 KM. Od 1.872,00 KM ostalo bi 1.755,00 KM.
 
 <!-- help: #reminder Dunning::Dunning -->
 ## Šta je opomena?
@@ -326,7 +326,7 @@ Svaki posao ide istim putem. Ne treba vam uvijek sve: uzmite ono što vašem pos
 
 **U čemu je razlika:** Faktura prvi put traži novac, a opomena podsjeća na fakturu koju klijent već ima.
 
-**Šta slijedi:** Kad novac stigne, evidentirajte uplatu na fakturi. Tada za nju više nema opomena.
+**Šta slijedi:** Kad novac stigne, evidentirajte uplatu na fakturi. Kad je plaćena cijela, za nju više nema opomena.
 
 **Primjer:** Uzorak d.o.o. je platio na vrijeme. Da nije, Amra bi poslala opomenu na 1.872,00 KM.
 
