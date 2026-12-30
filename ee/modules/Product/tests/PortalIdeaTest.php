@@ -23,10 +23,12 @@ use Laravel\Sanctum\Sanctum;
 use Modules\Product\Domain\AnswerMail;
 use Modules\Product\Domain\ContactIdeas;
 use Modules\Product\Domain\Idea;
+use Modules\Product\Domain\IdeaMail;
 use Modules\Product\Domain\IdeaNotice;
 use Modules\Product\Domain\Ideas;
 use Modules\Product\Domain\IdeaVote;
 use Modules\Product\Domain\PersonalIdeas;
+use Modules\ServiceDesk\Domain\PortalAccount;
 use Modules\ServiceDesk\Domain\PortalAccounts;
 
 require_once __DIR__.'/world.php';
@@ -164,6 +166,10 @@ it('keeps ideas and votes when the account ends, and mails the contact no more',
     app(PortalAccounts::class)->close(deskTie($this->lena), null, $this->amra);
     $this->getJson(($this->address)($idea).'/audience')->assertJsonPath('contacts.0.reachable', false)->assertJsonPath('contacts.0.ended', true);
     $this->put(($this->address)($idea).'/state', ['state' => 'planned', 'contacts' => [$this->lenaCard->id]])->assertSessionHasErrors('contacts');
+    // An account the company closed counts like an access that ended.
+    PortalAccount::query()->update(['closed_at' => null]);
+    $this->lena->forceFill(['deactivated_at' => now()])->save();
+    $this->getJson(($this->address)($idea).'/audience')->assertJsonPath('contacts.0.ended', true);
     $this->put(($this->address)($idea).'/state', ['state' => 'planned'])->assertSessionHasNoErrors();
     Notification::assertNotSentTo($this->lena, IdeaNotice::class);
     Notification::assertSentOnDemandTimes(AnswerMail::class, 0);
@@ -256,11 +262,19 @@ it('hands out and takes away the words of a person who is erased', function () {
     Storage::fake('local');
     $idea = ($this->sent)($this->lena, 'Call me, Lena, under 061');
     ($this->mark)($idea, 'Call back');
+    $this->actingAs($this->mia)->post("/portal/ideas/{$idea->id}/vote");
+    $contacts = array_column($this->actingAs($this->selma)->getJson(($this->address)($idea).'/audience')->json('contacts'), 'id');
+    $this->put(($this->address)($idea).'/state', ['state' => 'planned', 'contacts' => $contacts])->assertSessionHasNoErrors();
+    expect(IdeaMail::query()->pluck('title')->all())->toBe(['Call me, Lena, under 061', 'Call me, Lena, under 061']);
     $of = fn (string $tag, string $class) => collect(app()->tagged($tag))->sole(fn ($r): bool => $r instanceof $class);
     $person = $of(PersonalRecords::TAG, PersonalIdeas::class);
     expect($person->export($this->lena)['ideas'][0]['text'])->toBe('We type them off by hand.');
     $person->forget($this->lena, $this->lena->name);
     $of(ContactRecords::TAG, ContactIdeas::class)->forget('lena@example.com');
     $idea->refresh();
-    expect($idea->description)->toBeNull()->and($idea->title)->toBe('Call back')->and($idea->company_id)->toBe($this->demo)->and(IdeaVote::query()->sole()->contact_id)->toBeNull();
+    expect($idea->description)->toBeNull()->and($idea->title)->toBe('Call back')->and($idea->company_id)->toBe($this->demo)->and(IdeaVote::query()->where('user_id', $this->lena->id)->sole()->contact_id)->toBeNull();
+    // Nor do they stay in the log or with a mail to a colleague.
+    expect(IdeaMail::query()->sole()->title)->toBe('Call back');
+    $this->delete(($this->address)($idea))->assertSessionHasNoErrors();
+    expect(AuditEntry::query()->where('action', 'product.idea_deleted')->count())->toBe(1)->and(AuditEntry::query()->get()->map(fn (AuditEntry $e): string => (string) json_encode($e->contextData()))->implode(' '))->not->toContain('Call me, Lena');
 });

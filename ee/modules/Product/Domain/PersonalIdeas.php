@@ -40,7 +40,9 @@ final class PersonalIdeas implements PersonalRecords
     public function forget(User $person, string $former): void
     {
         foreach (Idea::query()->where('author_id', $person->id)->whereNotNull('company_id')->get() as $idea) {
-            $idea->update(['title' => $idea->outside_title ?? __('product:idea.erased'), 'description' => null]);
+            $title = $idea->outside_title ?? __('product:idea.erased');
+            IdeaMail::query()->where('idea_id', $idea->id)->update(['title' => $title]);
+            $idea->update(['title' => $title, 'description' => null]);
         }
     }
 }
