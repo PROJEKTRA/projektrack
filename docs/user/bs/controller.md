@@ -236,7 +236,7 @@ Naknada i kamata traže se u dopisu, ali se ne dodaju na fakturu, pa **Otvorene 
 
 1. Otvorite izdatu fakturu i izaberite **Storniraj fakturu**. Potvrdite kodom iz aplikacije za autentifikaciju.
 2. Izdaje se storno s vlastitim brojem. Vrijeme se može ponovo fakturisati.
-3. Evidentirana je uplata? Prvo je poništite negativnom uplatom. **Evidentiraj uplatu** se vidi samo dok postoji otvoren iznos.
+3. Evidentirana je uplata? Prvo je poništite negativnom uplatom: **Evidentiraj uplatu** se vidi i na plaćenoj fakturi.
 
 <!-- help: Invoices::Invoice -->
 ## Ispravka, kopija i valuta
