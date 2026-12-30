@@ -93,10 +93,10 @@ Follows 0.29.0 and carries 0.30.0 to 0.34.0.
 - AI drafts the reply to a request in the language of the customer; a person reads, changes and sends it. Off until it is switched on (S-2004). REST: `POST /api/v1/service-desk/requests/{item}/draft`.
 - Requests in the history of a customer (S-1916).
 - How many targets were met, by customer and contract, with the late requests and a file, and without figures by person (S-1907). REST: `GET /api/v1/service-desk/reports/targets` and `/export`.
-- Customers say after a request how satisfied they are, in five steps and with a comment, by a link or in the portal. Off until it is switched on (S-1906).
-- How satisfied customers are, by month, customer and kind of request, with the comments and never by person (S-2005).
-- AI proposes kind, queue and priority of a new request out of those of the company; a person accepts or changes them (S-1913).
-- Rules remind a customer who does not answer. Where the company allows it, they close the request later with a notice; an answer opens it again (S-2003).
+- Customers are asked a day after a request was closed how satisfied they are, in five steps and with a comment, by a link or in the portal. An answer counts only when the button is pressed and can be changed for 14 days; each person is asked at most once in 30 days. Off until it is switched on, for all or for some kinds of requests (S-1906).
+- How satisfied customers are, by month, customer and kind of request, with the comments, without a percentage for fewer than 10 answers, and never by person (S-2005). REST: `GET /api/v1/service-desk/reports/satisfaction` and `/export`.
+- AI proposes kind, queue and priority of a new request out of those of the company; a person accepts or changes them. A rule can ask for the proposal, or set the values by itself where its owner may let AI work so; it never replaces a kind or a queue that somebody chose, and it can be undone (S-1913). REST: `POST`, `PUT` and `DELETE /api/v1/service-desk/requests/{item}/sort`, `POST .../sort/undo`.
+- Rules remind a customer who does not answer, after working days of the service times. Where the company allows it, they close a request that was reminded with a notice; an answer within the days for that opens it again, later it becomes a new one (S-2003).
 
 ### Changed
 

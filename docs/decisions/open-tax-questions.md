@@ -245,6 +245,6 @@ Revenue, expected revenue, dashboards and reports (S-1920, S-2032, S-2047 to S-2
 | 55 | An invoice credited in full: is its work settled, or can it be invoiced again? | Its hours are not offered again. Who wants to invoice them again cancels the invoice instead. | S-1920 |
 | 56 | A cancellation in January of an invoice of December lowers January. Is that right for reports beside the books, or does the old year change? | It takes off in the month it was issued, also over the end of a year. | S-1920, S-2047 |
 | 57 | The margin of work at an agreed price: by the date of the invoice, or by the progress of the work at the end of the year? | By the date of the invoice. | S-2048, S-2049 |
-| 58 | May the reports "Margin by customer" and "Value of the work by month" go to the tax adviser as working papers, with a note on the file what they are not? | Both can be saved as spreadsheet or PDF. The note stands on the page; that it also stands in the file is in work. | S-2049 |
+| 58 | May the reports "Margin by customer" and "Value of the work by month" go to the tax adviser as working papers, with the note in the file that says what they are not? | Both can be saved as spreadsheet or PDF. The note stands on the page and at the beginning of the file, also when the file comes by mail. | S-2049 |
 
 Still to answer before they are built: exempt services with their reasons (S-1839), and sellers in other countries of the EU (S-1858).
