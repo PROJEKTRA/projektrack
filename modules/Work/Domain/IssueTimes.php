@@ -46,6 +46,12 @@ final class IssueTimes
         return $this->modules->isEnabled('timesheets') && $user->can('timesheets.book');
     }
 
+    /** Who else reads a note on this time, as the module says that knows. */
+    public function hint(Issue $issue): ?string
+    {
+        return $this->labels->hint($issue->id);
+    }
+
     /** @return list<array{id: string, name: string}> the job roles to choose from, the one taken where none is said first; empty without a choice (S-1750) */
     public function roles(?string $package, User $user): array
     {

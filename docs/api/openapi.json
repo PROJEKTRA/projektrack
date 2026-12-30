@@ -90031,6 +90031,13 @@
                                                     "type": [
                                                         "object",
                                                         "null"
+                                                "hint": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Who else reads a note on this time."
+                                                },
                                                     ],
                                                     "required": [
                                                         "here",
@@ -94013,6 +94020,13 @@
                                                     "type": [
                                                         "object",
                                                         "null"
+                                                "hint": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Who else reads a note on this time."
+                                                },
                                                     ],
                                                     "required": [
                                                         "here",
@@ -94973,6 +94987,13 @@
                                                     "type": [
                                                         "object",
                                                         "null"
+                                                "hint": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Who else reads a note on this time."
+                                                },
                                                     ],
                                                     "required": [
                                                         "here",
@@ -96770,6 +96791,13 @@
                                                     "type": [
                                                         "object",
                                                         "null"
+                                                "hint": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Who else reads a note on this time."
+                                                },
                                                     ],
                                                     "required": [
                                                         "here",
@@ -98373,6 +98401,13 @@
                                                     "type": [
                                                         "object",
                                                         "null"
+                                                "hint": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Who else reads a note on this time."
+                                                },
                                                     ],
                                                     "required": [
                                                         "here",
@@ -99369,6 +99404,13 @@
                                                     "type": [
                                                         "object",
                                                         "null"
+                                                "hint": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Who else reads a note on this time."
+                                                },
                                                     ],
                                                     "required": [
                                                         "here",

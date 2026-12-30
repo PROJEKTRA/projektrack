@@ -948,6 +948,13 @@ function value(field: string, text: string | null): string {
                             >{{ $t('work:time.book') }}</Button
                         >
                         <InputError class="col-span-full" :message="refused" />
+                        <p
+                            v-if="issue.time.hint"
+                            class="col-span-full text-sm text-muted-foreground"
+                            data-test="time-hint"
+                        >
+                            {{ issue.time.hint }}
+                        </p>
                     </form>
                 </section>
 
