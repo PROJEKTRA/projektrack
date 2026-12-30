@@ -653,7 +653,7 @@
     "integrations.webhooks.signature": "Each call is signed: the header X-Signature holds t (time) and v1, the HMAC-SHA256 of time, a dot and the body, made with the secret.",
     "integrations.webhooks.events": "Events",
     "integrations.webhooks.url": "Address",
-    "integrations.webhooks.description": "Calls an address of yours when something happens. The call says what happened to which item, never what is in it.",
+    "integrations.webhooks.description": "Calls an address of yours when something happens. The call says what happened to which item, not what is in it, unless the name of the event says so.",
     "integrations.webhooks.title": "Webhooks",
     "integrations.apps.confidential": "The app runs on a server and can keep a secret",
     "integrations.apps.scopes": "What the app may ask for",

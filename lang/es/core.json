@@ -653,7 +653,7 @@
     "integrations.webhooks.signature": "Cada llamada va firmada: la cabecera X-Signature contiene t (hora) y v1, el HMAC-SHA256 de la hora, un punto y el cuerpo, calculado con el secreto.",
     "integrations.webhooks.events": "Eventos",
     "integrations.webhooks.url": "Dirección",
-    "integrations.webhooks.description": "Llama a una dirección suya cuando ocurre algo. La llamada indica qué ocurrió con qué elemento, nunca su contenido.",
+    "integrations.webhooks.description": "Llama a una dirección suya cuando ocurre algo. La llamada indica qué ocurrió con qué elemento, no su contenido, salvo que el nombre del evento lo diga.",
     "integrations.webhooks.title": "Webhooks",
     "integrations.apps.confidential": "La aplicación se ejecuta en un servidor y puede guardar un secreto",
     "integrations.apps.scopes": "Qué puede solicitar la aplicación",

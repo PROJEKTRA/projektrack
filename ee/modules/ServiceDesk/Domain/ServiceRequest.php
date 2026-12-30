@@ -55,7 +55,10 @@ class ServiceRequest extends Model
     use BelongsToTenant, HasUlids;
 
     /** How a request came. */
-    public const array CHANNELS = ['portal', 'mail', ...self::ENTERED];
+    public const array CHANNELS = ['portal', 'mail', self::API, ...self::ENTERED];
+
+    /** A program reported it (S-1991). */
+    public const string API = 'api';
 
     /** How staff heard of one they enter themselves (S-1972). */
     public const array ENTERED = ['phone', 'on_site', 'other'];

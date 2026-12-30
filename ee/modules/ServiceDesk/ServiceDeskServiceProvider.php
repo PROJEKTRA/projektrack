@@ -10,6 +10,7 @@ namespace Modules\ServiceDesk;
 use App\Automation\Happened;
 use App\Backup\QueuedMails;
 use App\DataReset\DataAreas;
+use App\Integrations\WebhookEvents;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\TenantModules;
@@ -48,6 +49,7 @@ use Modules\ServiceDesk\Domain\PersonalRequests;
 use Modules\ServiceDesk\Domain\PortalAccounts;
 use Modules\ServiceDesk\Domain\QueuedCustomerMails;
 use Modules\ServiceDesk\Domain\RequestGuard;
+use Modules\ServiceDesk\Domain\RequestHooks;
 use Modules\ServiceDesk\Domain\RequestLabels;
 use Modules\ServiceDesk\Domain\RequestMailboxes;
 use Modules\ServiceDesk\Domain\Requests;
@@ -79,6 +81,7 @@ class ServiceDeskServiceProvider extends ServiceProvider
         $this->app->tag([QueuedCustomerMails::class], QueuedMails::TAG);
         $this->app->tag([RequestGuard::class], NoticeGuard::TAG);
         $this->app->tag([RequestsInHistory::class], ClientEvents::TAG);
+        $this->app->tag([RequestHooks::class], WebhookEvents::TAG);
         $this->app->tag([RequestsOfProject::class], CustomerHold::TAG);
         $this->app->tag([RequestMailboxes::class], ReadsMailbox::TAG);
     }

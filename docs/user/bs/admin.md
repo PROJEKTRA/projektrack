@@ -313,6 +313,16 @@ Projekat u kojem su zahtjevi jednog klijenta ne može preći drugom klijentu: nj
 
 Tekst koji ne smije stajati u poruci, npr. lozinka, uklanja se na stranici zahtjeva s **Ukloni tekst**. Obje strane tada čitaju kada je uklonjen. Za to je potrebno pravo **Postavljanje portala i redova**.
 
+### Zahtjevi iz programa i obavijesti drugim sistemima
+
+**Čemu služi:** Vaš nadzor sistema primijeti kvar prije klijenta. Sam ga prijavi, a zahtjev ide istim putem kao svaki drugi: u projekat klijenta, s rokom za odgovor. U drugom smjeru, drugi sistem može odmah saznati da se zahtjev promijenio.
+
+- **Program prijavljuje kvar:** na svom nalogu napravite API token s pristupom **Odgovaranje na zahtjeve klijenata i postavljanje servisnog centra**. Program šalje klijenta, vrstu, naslov i tekst. Na zahtjevu piše da je došao **putem programa (API)**, a nijedan kontakt ne dobija e-mail, osim ako ga program navede i zatraži potvrdu. Kontakti koji vide sve zahtjeve klijenta čitaju ga na portalu. Ako vrsta nešto pita, i program mora odgovoriti. Ako program istu prijavu pošalje ponovo s istim ključem, i dalje postoji samo jedan zahtjev. Token može isto što i njegova osoba, ništa više.
+- **Drugi sistem dobija obavijest:** dodajte webhook (vidi "Prijava, aplikacije i webhookovi") s događajima **Zahtjev klijenta: kreiran**, **javni odgovor**, **riješen** ili **rok probijen**. Javni odgovor nosi svoj tekst, jer ga klijent već ima. Izaberite samo adresu kojoj ga smijete povjeriti. Ako tekst kasnije uklonite, nestaje i iz poziva koje program čuva, ali ne i iz drugog sistema.
+- **Ostaje unutra:** interne bilješke i zahtjevi koje smije vidjeti samo podnosilac. Nijedan webhook ne govori o njima, ni njihov broj.
+
+**U čemu je razlika?** **Javni odgovor** ide klijentu; **interna bilješka** je komentar zadatka za vaš tim. Programi za svako koriste drugu adresu, pa ništa ne izlazi zbog pogrešne postavke. Kako se radi: `docs/api/developer-guide.md`.
+
 <!-- help: ServiceDesk::Mailboxes -->
 ## Zahtjevi e-mailom
 
@@ -395,7 +405,7 @@ Otvorite **Povezivanje**.
 
 1. **Prijava drugim nalozima**: upišite adresu, Client ID i tajnu svog OpenID Connect servisa, a kod njega upišite adresu koja je ovdje prikazana. Tako niko ne dobija novi račun: ljude i dalje pozivate, a svako svoj nalog povezuje jednom u **Postavke** > **Povezani računi**.
 2. **Aplikacije (OAuth 2.0)**: registrujte program koji ljude pita za pristup. Radi s pravima te osobe, u okviru onoga što ovdje dozvolite, i nikad ne radi ono za šta treba svježa lozinka, na primjer izdavanje faktura.
-3. **Webhookovi**: https adresa koja se poziva kad se nešto desi. Poziv kaže šta se desilo s čim, nikad šta je unutra. Zaglavlje `X-Signature` provjerite tajnom. Adresa se čuva šifrirana, a ponovo se prikazuje samo njen host. Odgovorite s najviše 1 MB; uz duži odgovor poziv se računa kao neisporučen.
+3. **Webhookovi**: https adresa koja se poziva kad se nešto desi. Poziv kaže šta se desilo s čim, a ne šta je unutra; samo javni odgovor na zahtjev nosi svoj tekst. Zaglavlje `X-Signature` provjerite tajnom. Adresa se čuva šifrirana, a ponovo se prikazuje samo njen host. Odgovorite s najviše 1 MB; uz duži odgovor poziv se računa kao neisporučen.
 4. **Chat**: adresa dolaznog webhooka jedne sobe vašeg chat alata. Tada pravila mogu koristiti korak **Pošalji u chat**. Adresa se čuva šifrirana, a ponovo se prikazuje samo njen host; **Pošalji probnu poruku** pokazuje stiže li. Bez adrese se ništa ne šalje. Korak mogu koristiti samo osobe koje smiju upravljati postavkama, a u deset minuta ode najviše 30 poruka; ostale se zadržavaju. Rade samo javne https adrese, a tekst ide kao običan tekst: oznake, veze i spominjanja se onemogućavaju.
 
 Tajne se prikazuju jednom. REST API je opisan u `docs/api/openapi.json`.

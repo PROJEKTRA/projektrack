@@ -120,6 +120,7 @@ Route::prefix('api/v1/service-desk')->name('api.v1.service_desk.')
         Route::controller(DeskApiController::class)->middleware('permission:servicedesk.view_queues')->group(function () {
             Route::get('requests', 'index')->middleware('scope:servicedesk:read')->name('index');
             Route::get('requests/export', 'export')->middleware(['scope:servicedesk:read', 'throttle:20,1'])->name('export');
+            Route::get('kinds', 'kinds')->middleware('scope:servicedesk:read')->name('kinds');
             Route::post('requests', 'store')->middleware(['scope:servicedesk:write', 'permission:servicedesk.agent', 'throttle:60,1'])->name('store');
             Route::prefix('queues')->name('queues.')->group(function () {
                 Route::get('/', 'queues')->middleware('scope:servicedesk:read')->name('index');

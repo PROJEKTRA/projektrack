@@ -313,6 +313,16 @@ A project that holds requests of a customer cannot change to another customer: t
 
 A text that must not stand in a message, such as a password, is removed on the page of the request with **Remove text**. Both sides then read when it was removed. This needs the right **Set up the portal and the queues**.
 
+### Requests from programs, and news for other systems
+
+**What it is for:** Your monitoring notices a fault before the customer does. It reports it itself, and the request goes the same way as every other one: into the project of the customer, with its time for the reply. The other way round, another system can learn at once that a request has changed.
+
+- **A program reports a fault:** make an API token under your account with the access **Answer requests of customers and set up the service desk**. The program sends the customer, the kind, the subject and the text. The request shows that it came **by a program (API)**, and no contact gets a mail unless the program names one and asks for a receipt. Contacts who see all requests of the customer read it in the portal. If the kind asks for something, the program has to answer it too. If the program sends the same report again with the same key, there is still only one request. The token can do what its person can do, no more.
+- **Another system is told:** add a webhook (see "Sign-in, apps and webhooks") with the events **Request of a customer: created**, **public answer**, **solved** or **target missed**. The public answer carries its text, because the customer has it already. Choose only an address you trust with it. If you remove the text later, it also goes from the calls the program keeps, but not from the other system.
+- **Stays inside:** internal notes and requests only the requester may see. No webhook tells of them, not even their number.
+
+**What is the difference?** The **public answer** goes to the customer; an **internal note** is a comment of the task for your team. Programs use a different address for each, so nothing goes out by a wrong setting. How to do it: `docs/api/developer-guide.md`.
+
 <!-- help: ServiceDesk::Mailboxes -->
 ## Requests by mail
 
@@ -395,7 +405,7 @@ Open **Connections**.
 
 1. **Sign-in with other accounts**: enter the address, client ID and secret of your OpenID Connect provider, and enter the address shown here at the provider. Nobody gets an account this way: you still invite people, and each person connects the account once under **Settings** > **Connected accounts**.
 2. **Apps (OAuth 2.0)**: register a program that asks people for access. It works with the rights of the person, within what you allow here, and never does what asks for a fresh password, such as issuing invoices.
-3. **Webhooks**: an https address that is called when something happens. The call says what happened to which item, never what is in it. Check the header `X-Signature` with the secret. The address is kept encrypted and only its host is shown again. Answer with at most 1 MB; with a longer answer the call counts as not delivered.
+3. **Webhooks**: an https address that is called when something happens. The call says what happened to which item, not what is in it; only the public answer to a request carries its text. Check the header `X-Signature` with the secret. The address is kept encrypted and only its host is shown again. Answer with at most 1 MB; with a longer answer the call counts as not delivered.
 4. **Chat**: the incoming webhook address of a room of your chat tool. Then rules can use the step **Post to the chat**. The address is kept encrypted and only its host is shown again; **Send test message** says whether it arrives. Without an address nothing is sent. Only people who may manage settings can use the step, and at most 30 messages go out in ten minutes; more are held back. Only public https addresses work, and the text goes as plain text: markup, links and mentions are made harmless.
 
 Secrets are shown once. The REST API is described in `docs/api/openapi.json`.

@@ -653,7 +653,7 @@
     "integrations.webhooks.signature": "Jeder Aufruf ist signiert: Der Header X-Signature enthält t (Zeit) und v1, den HMAC-SHA256 aus Zeit, Punkt und Inhalt, gebildet mit dem Geheimnis.",
     "integrations.webhooks.events": "Ereignisse",
     "integrations.webhooks.url": "Adresse",
-    "integrations.webhooks.description": "Ruft eine Ihrer Adressen auf, wenn etwas passiert. Der Aufruf nennt Ereignis und Eintrag, nie den Inhalt.",
+    "integrations.webhooks.description": "Ruft eine Ihrer Adressen auf, wenn etwas passiert. Der Aufruf nennt Ereignis und Eintrag, nicht den Inhalt, außer der Name des Ereignisses sagt es.",
     "integrations.webhooks.title": "Webhooks",
     "integrations.apps.confidential": "Die App läuft auf einem Server und kann ein Geheimnis bewahren",
     "integrations.apps.scopes": "Was die App anfragen darf",

@@ -653,7 +653,7 @@
     "integrations.webhooks.signature": "Svaki poziv je potpisan: zaglavlje X-Signature sadrži t (vrijeme) i v1, HMAC-SHA256 vremena, tačke i sadržaja, izračunat tajnim ključem.",
     "integrations.webhooks.events": "Događaji",
     "integrations.webhooks.url": "Adresa",
-    "integrations.webhooks.description": "Poziva vašu adresu kad se nešto desi. Poziv kaže šta se desilo i s kojom stavkom, nikad šta je u njoj.",
+    "integrations.webhooks.description": "Poziva vašu adresu kad se nešto desi. Poziv kaže šta se desilo i s kojom stavkom, a ne šta je u njoj, osim ako to piše u nazivu događaja.",
     "integrations.webhooks.title": "Webhookovi",
     "integrations.apps.confidential": "Aplikacija radi na serveru i može čuvati tajni ključ",
     "integrations.apps.scopes": "Šta aplikacija smije tražiti",

@@ -653,7 +653,7 @@
     "integrations.webhooks.signature": "كل استدعاء موقّع: تحتوي الترويسة X-Signature على t (الوقت) وv1، وهو HMAC-SHA256 للوقت ونقطة ونص الرسالة، محسوبًا بالمفتاح السري.",
     "integrations.webhooks.events": "الأحداث",
     "integrations.webhooks.url": "العنوان",
-    "integrations.webhooks.description": "يستدعي عنوانًا لديك عند وقوع حدث. يذكر الاستدعاء ما حدث ولأي عنصر، ولا يذكر محتواه أبدًا.",
+    "integrations.webhooks.description": "يستدعي عنوانًا لديك عند وقوع حدث. يذكر الاستدعاء ما حدث ولأي عنصر، ولا يذكر محتواه إلا إذا ورد ذلك في اسم الحدث.",
     "integrations.webhooks.title": "ويب هوك",
     "integrations.apps.confidential": "يعمل التطبيق على خادم ويمكنه حفظ مفتاح سري",
     "integrations.apps.scopes": "ما يمكن للتطبيق طلبه",
