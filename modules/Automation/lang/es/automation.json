@@ -253,5 +253,8 @@
     "account_closed": "Para cambiar o activar esta regla necesita el derecho a usar cuentas de servicio y todos los derechos de esta cuenta.",
     "run.account": "En pausa: la cuenta de servicio con la que se ejecuta ya no se puede usar. Haga que la regla se ejecute como usted o con otra cuenta.",
     "errors.runs_as_company": "Solo una regla de toda la empresa puede ejecutarse con una cuenta de servicio. Haga primero que se ejecute como usted.",
-    "to_step": "Ir al paso"
+    "to_step": "Ir al paso",
+    "word.release.day": "Día de la salida",
+    "word.release.name": "Versión",
+    "word.release.product": "Producto"
 }

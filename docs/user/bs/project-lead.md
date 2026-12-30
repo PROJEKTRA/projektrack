@@ -213,3 +213,124 @@ Uz **Naprednu automatizaciju** korak **Zadržati vrijednost za kasnije korake** 
 Uz **Naprednu automatizaciju** i modul Ponude, korak **Napravi nacrt ponude** pravi nacrt za klijenta s jednom stavkom: tekst, količina i cijena. Porez i tekstove uzima od firme, kao i ponuda koju sami započnete. Vlasnik pravila mora smjeti praviti ponude. Ništa se ne šalje: osoba otvara nacrt, provjerava ga i šalje.
 
 Kad vas pravilo pita za odobrenje, dobijate obavijest i vidite to na početnoj stranici. Otvorite **Odobrenja** pa odobrite, ili odbijte uz razlog. Stranica svima koji su pitani pokazuje tekstove koji idu van nakon potvrde, s primaocima i cijenama; šalju se kako tu pišu, i kad neko u međuvremenu promijeni zadatak. Odobrenje nije provjera druge osobe: pitan može biti i vlasnik pravila, ali ne za odgovor AI ako je pitan još neko. Bez odgovora na vrijeme važi kao ne.
+
+<!-- help: Product::Products Product::Product -->
+## Planirajte proizvod preko više projekata
+
+**Proizvod** (izdanje Business) okuplja projekte svih timova koji ga grade. Otvorite **Proizvodi**.
+
+1. Izaberite **Kreiraj proizvod**. Unesite naziv, kratku oznaku za liste, odgovornu osobu i projekte. Vi ste predloženi kao odgovorna osoba.
+2. Projekat radi za jedan proizvod. Ako već radi za drugi, stranica navodi taj proizvod.
+3. **Odaberi projekte** na stranici proizvoda mijenja ih kasnije. Projekti koje ne smijete otvoriti nisu navedeni; ostaju u proizvodu kad sačuvate.
+4. **Zatvori proizvod** ostavlja sve čitljivo i niko ga ne može mijenjati. Projekti i zadaci ostaju kakvi jesu. **Ponovo otvori** to poništava.
+
+Ko ima pravo "Pregledati proizvode", vidi svaki proizvod. Od njegovih projekata svako čita samo one koje smije otvoriti.
+
+**U čemu proizvod broji**: pod **Uredi proizvod** izaberite bodove, veličine XS do XL, sate ili broj zadataka. Svi zbirovi proizvoda koriste tu mjeru. Promjena ne mijenja nijedan zadatak, a bodovi nikad ne postaju sati. Firma u Postavkama određuje koliko bodova vrijedi koja veličina. Gdje proizvod broji u veličinama, zadaci imaju polje **Veličina**. Zbir kaže iz koliko zadataka dolazi; **Prikaži one bez procjene** nabraja ostale.
+
+<!-- help: Product::Goals -->
+## Napišite ciljeve i pratite napredak koji niko ne upisuje
+
+Otvorite proizvod, zatim **Ciljevi**. Cilj kaže šta proizvod treba postići.
+
+1. Izaberite **Napiši cilj**: naslov, zašto, razdoblje i odgovorna osoba. Cilj može stajati ispod drugog; postoje dva nivoa.
+2. U inicijativi izaberite **Cilj** kojem služi.
+3. Napredak je završeni posao od cijelog posla tih inicijativa i ciljeva ispod. Niko ga ne upisuje. "Još nema posla" znači da se nema šta brojati, a ne 0 posto. Odbačene inicijative se ne broje.
+4. **Zaključi cilj** kaže kako je završio: postignut, nije postignut ili se odustalo, uz jednu rečenicu zašto. Napredak tog dana se čuva i kasnije promjene zadataka ga ne mijenjaju. **Ponovo otvori** broji iznova.
+
+<!-- help: Product::Initiatives Product::Initiative -->
+## Okupite epike više timova u inicijativu
+
+**Epik** drži zadatke jednog projekta. **Inicijativa** je veliki plan sa epicima i pojedinačnim zadacima više projekata. Otvorite proizvod, zatim **Inicijative**.
+
+1. Izaberite **Kreiraj inicijativu** i unesite naslov, početak, kraj i odgovornu osobu.
+2. Izaberite **Dodaj epike i zadatke**. Epik se broji sa svim svojim zadacima, pa se njegov zadatak ne može dodati još jednom.
+3. Zadatak ili epik je najviše u jednoj inicijativi. Ako je već u drugoj, stranica pita da li da ga premjesti.
+4. Stranica pokazuje koliko je posla završeno, a pored planiranih dana i prvi i zadnji dan zadataka. Kaže i kad posao traje nakon planiranog kraja.
+5. Izbrisana inicijativa može se vratiti 90 dana. Njeni epici i zadaci u svakom slučaju ostaju.
+
+Stranica epika ili zadatka pokazuje inicijativu kojoj pripada.
+
+<!-- help: Product::Roadmap -->
+## Pokažite plan kao mapu puta
+
+Otvorite proizvod, zatim **Mapa puta**. Stranica **Proizvodi** ima mapu puta svih proizvoda.
+
+1. **Vremenska linija** pokazuje inicijative kao trake, a izdanja kao oznake, po mjesecima ili kvartalima. Traku pomjerite ili rastegnite mišem. Tastaturom: dođite na traku, strelicom je pomjerite za mjesec (uz Shift samo njen kraj), zatim Enter da ostane ili Escape da se vrati. **Promijeni dane** otvara isto kao obrazac.
+2. Inicijative bez dana stoje na listi **Bez dana**. **Odredi dane** ih stavlja na vremensku liniju.
+3. **Sada, sljedeće, kasnije** pokazuje smjer bez obećanih dana. Karticu pomjerite mišem, prstom ili preko **Premjesti**. Izaberite redove po cilju, proizvodu, timu ili osobi. Inicijativa dva tima stoji u oba reda, a u broju iznad kolone broji se jednom.
+4. Kolona se bira ručno. Kad dani kažu nešto drugo, kartica to napiše, a ništa se ne pomjera samo.
+5. Filteri i izgled stranice mogu se sačuvati pod **Sačuvani pogledi**, za vas ili za sve.
+
+<!-- help: Product::RoadmapShares -->
+## Podijelite mapu puta s klijentom
+
+Otvorite mapu puta i pritisnite **Podijeli**. Dugme vide samo osobe koje smiju dijeliti mape puta.
+
+1. Označite stavke koje se smiju pokazati vani. Na početku nije nijedna. Oznaka važi odmah, i za linkove koji su već poslani.
+2. Izaberite šta se vidi pored naslova: datumi po kvartalu ili danu, stanje, proizvod, cilj. Na početku ništa od toga nije uključeno.
+3. Pregled je stranica klijenta, riječ po riječ. Nikad ne kaže da postoje i druge stavke.
+4. Upišite za koga je link, koliko dana važi i, ako želite, lozinku. **Napravi link** pokazuje adresu jednom: kopirajte je i pošaljite.
+
+Ispod vidite svaki link s posljednjom posjetom i možete ga povući. Link prestaje i kad se zatvori račun osobe koja ga je napravila.
+
+<!-- help: Product::Backlog Product::Order -->
+## Poredajte jedan backlog preko svih projekata proizvoda
+
+Otvorite proizvod, zatim **Backlog**. Pokazuje otvorene zadatke svih njegovih projekata u jednom redoslijedu.
+
+1. Prevucite zadatak na drugo mjesto ili izaberite **Premjesti**: jedno mjesto gore ili dolje, na vrh, na kraj ili na mjesto po broju. Redoslijed unutar svakog projekta ostaje kakav jeste.
+2. Recite koliko je zadatak razrađen: **Novo**, **U razgovoru** ili **Spremno**. Pod **Uredi proizvod** birate šta zadatak treba prije nego što je spreman: opis, kontrolna lista s kriterijima prihvatanja, procjena. Bez toga ostaje kako je bio, a stranica kaže šta nedostaje.
+3. Filtrirajte po projektu i stanju da vidite šta je spremno za početak.
+4. Ko smije redati zadatke projekta može preuzeti redoslijed proizvoda, ovdje pod **Redoslijed u projektima** ili u backlogu projekta. Prvo vidite stara i nova mjesta. Isti dan se to može poništiti.
+
+Zadaci projekata koje ne možete otvoriti se ne prikazuju.
+
+<!-- help: Product::Releases Product::Release -->
+## Planirajte izdanje i stavite zadatke u njega
+
+Otvorite proizvod, zatim **Izdanja**.
+
+1. Izaberite **Planiraj izdanje**. Unesite naziv, verziju, početak i planirani dan.
+2. Na stranici izdanja izaberite **Dodaj zadatke**. Zadatke i epike nađete po oznaci ili riječima naslova. Epik donosi sve svoje zadatke koji nemaju vlastito izdanje.
+3. **Izdanje** možete postaviti i u zadatku, ili za više zadataka odjednom u listi zadataka. Zadatak je najviše u jednom izdanju.
+4. Da zadatke izvadite, označite ih i izaberite **Izvadi iz izdanja**.
+5. **Odustani od izdanja** pita kuda idu otvoreni zadaci: u drugo izdanje ili u backlog. Završeno ostaje i nijedan zadatak se ne briše.
+
+Ko smije mijenjati zadatak, smije ga staviti u izdanje. Datume izdanja mijenja samo ko smije upravljati proizvodima. Svaka promjena stoji u historiji zadatka i izdanja. Projekat napušta proizvod tek kad nijedan njegov zadatak nije u otvorenom izdanju ili inicijativi.
+
+Brojke broje zadatke projekata koje smijete otvoriti. Ako vaša firma prikazuje cijele brojke, stranica kaže kad je uračunat i posao u drugim projektima.
+
+**Izdanje je izašlo**: izaberite **Izdaj**, unesite stvarni dan (danas ili ranije) i recite gdje idu otvoreni zadaci. Stranica čuva koliko je završeno od svega planiranog i koliko dana je bilo kasnije ili ranije. Kasnije promjene zadataka to ne mijenjaju. Greškom? Isti dan **Vrati** ponovo otvara izdanje, sa zadacima koji su premješteni ili bez njih, dok bilješke nisu objavljene.
+
+**Posao iz dana u dan**: stranica izdanja pokazuje sav posao i završeni posao za svaki dan, pa se vidi i novi posao, a ne samo završeni. **Šta je ostalo** okreće sliku, **Tabela** pokazuje brojeve. Nakon dvije sedmice završenog posla stranica procjenjuje kraj prema tempu zadnje četiri sedmice. Kad je izdanje izašlo, slika ostaje kakva je bila tog dana.
+
+<!-- help: Product::Notes -->
+## Napišite bilješke o izdanju
+
+Otvorite izdanje, zatim **Bilješke**.
+
+1. **Napravi nacrt** stavlja naslove završenih zadataka u grupe: novo, bolje, popravljeno. Oznaka zadatka, imena osoba, otvoreni zadaci i zadaci s oznakom "internal" nisu u njemu. Firma može u Postavkama izabrati drugu oznaku.
+2. Dotjerajte rečenice i izaberite **Sačuvaj nacrt**. Ako kasnije ponovo napravite nacrt, vaš tekst ostaje, a novo stoji pored njega.
+3. Napišite tekst za svaki jezik firme. **Objavi** nabraja one koji nedostaju; možete objaviti i bez njih.
+4. Objavljena verzija ostaje kakva jeste. Ispravka postaje verzija 2, a obje se mogu čitati.
+
+Gdje je AI uključen, **Napravi rečenice** predlaže tekst. Koristi se samo ako ga prihvatite i ništa se ne objavljuje samo. Ko smije samo vidjeti proizvod čita objavljene bilješke, a ne nacrt.
+
+<!-- help: Product::Ideas Product::Idea -->
+## Skupljajte ideje i glasajte
+
+Otvorite proizvod, zatim **Ideje**.
+
+1. **Predloži ideju** traži samo naslov. Dok pišete, prikazuju se slične ideje: glasajte za jednu od njih ako kaže isto.
+2. Dugme sa strelicom je vaš glas. Pritisnite ga ponovo da ga povučete. Svako ima jedan glas, a ko predloži ideju, glasao je za nju.
+3. Ako je klijent tražio, navedite klijenta i kontakt. Ništa im se ne šalje. Ko ne smije vidjeti klijente čita samo koliko ih je tražilo.
+4. Datoteke, na primjer skica, dodaju se na stranici ideje.
+
+Ko smije odlučivati o idejama postavlja stanje: nova, razmatra se, planirana, urađena ili odbijena. Do tada autor može mijenjati tekst.
+
+**Odgovorite na ideju**: otvorite je i pritisnite **Odluči**. Izaberite stanje i napišite odgovor; odbijena ideja ga mora imati. Prozor pokazuje ko će saznati: osobe iz firme dobijaju obavijest, a kontakti koji su tražili dobijaju mail na jeziku svog klijenta. Isključite kontakt koji ga ne treba dobiti. Mail sadrži naslov, stanje i odgovor, i ništa drugo.
+
+**Interna napomena** je drugo polje. Čitaju je samo oni koji odlučuju o idejama i nije ni u jednom mailu. Kad je ideja urađena, objavljene bilješke izdanja mogu poslužiti kao odgovor.
+
+**Pretvori u posao**: od ideje pravi epik, zadatak ili inicijativu. Naslov i tekst se preuzimaju, a možete ih prije toga izmijeniti. **Poveži posao** pokazuje na zadatak koji već postoji. Ideja i posao se zatim međusobno prikazuju: zadatak kaže iz koje je ideje i koliko glasova ona ima, a nikad koji je klijent tražio. Stanje ideje se mijenja samo ako to označite.

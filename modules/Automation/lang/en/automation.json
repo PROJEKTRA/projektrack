@@ -253,5 +253,8 @@
     "account_closed": "To change or switch on this rule you need the right to use service accounts and every right this account has.",
     "run.account": "Paused: the service account it runs as can no longer be used. Let the rule run as you, or as another account.",
     "errors.runs_as_company": "Only a rule of the whole company can run as a service account. Let it run as you first.",
-    "to_step": "Go to the step"
+    "to_step": "Go to the step",
+    "word.release.day": "Day of the release",
+    "word.release.name": "Release",
+    "word.release.product": "Product"
 }

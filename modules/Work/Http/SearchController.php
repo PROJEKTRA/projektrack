@@ -111,7 +111,7 @@ class SearchController extends Controller
         $request->validate(['ids' => ['required', 'list', 'max:'.Bulk::MAX], 'ids.*' => ['string', 'ulid'], 'status' => ['sometimes', 'nullable', 'string', 'max:40'], 'add_labels' => ['sometimes', 'list', 'max:20'], 'add_labels.*' => ['string', 'max:40'], 'remove_labels' => ['sometimes', 'list', 'max:20'], 'remove_labels.*' => ['string', 'max:40'], 'shift_days' => ['sometimes', 'nullable', 'integer', 'between:-365,365', 'prohibits:start_date,due_date']]);
         [$values] = IssueController::values($request, false);
         // A title or a parent is of one task.
-        $values = array_intersect_key($values, array_flip(['assignee_id', 'priority', 'sprint_id', 'due_date', 'start_date', 'work_package_id', 'issue_type_id']));
+        $values = array_intersect_key($values, array_flip(['assignee_id', 'priority', 'sprint_id', 'release_id', 'due_date', 'start_date', 'work_package_id', 'issue_type_id']));
         $status = $request->filled('status') ? $request->string('status')->toString() : null;
         [$add, $remove] = [Lists::strings($request->array('add_labels')), Lists::strings($request->array('remove_labels'))];
         $shift = $request->integer('shift_days');

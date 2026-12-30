@@ -253,5 +253,8 @@
     "account_closed": "Za izmjenu ili uključivanje ovog pravila potrebni su vam pravo na servisne račune i sva prava ovog računa.",
     "run.account": "Zaustavljeno: servisni račun kao koji radi više se ne može koristiti. Neka pravilo radi kao vi ili kao drugi račun.",
     "errors.runs_as_company": "Samo pravilo za cijelu firmu može raditi kao servisni račun. Prvo postavite da radi kao vi.",
-    "to_step": "Idi na korak"
+    "to_step": "Idi na korak",
+    "word.release.day": "Dan izdanja",
+    "word.release.name": "Izdanje",
+    "word.release.product": "Proizvod"
 }

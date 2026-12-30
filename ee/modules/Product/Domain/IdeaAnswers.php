@@ -1,0 +1,140 @@
+<?php
+
+/*
+ * Copyright (c) PROJEKTRA IT SAVJETOVANJE d.o.o. Travnik (PROJEKTRA IT Consulting), projektra.net
+ * Proprietary. Not part of the Community Edition.
+ */
+
+namespace Modules\Product\Domain;
+
+use App\Audit\AuditLog;
+use App\I18n\TenantLanguages;
+use App\Models\User;
+use App\SharedLinks\ExternalSharing;
+use App\Support\Lists;
+use App\Tenancy\PlanLimit;
+use App\Tenancy\TenantContext;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Modules\Crm\Contracts\CompanyDirectory;
+use Modules\Crm\Contracts\ContactDirectory;
+
+/**
+ * What becomes of an idea, and who hears of it (S-2072). Two texts with two names: the answer everybody who asked
+ * reads, and the internal note that stays with those who decide. The caller checks the permissions.
+ *
+ * @phpstan-type Contact array{id: string, name: string, company: string, reachable: bool}
+ */
+final class IdeaAnswers
+{
+    public function __construct(private readonly Ideas $ideas, private readonly Access $access, private readonly History $history, private readonly AuditLog $audit, private readonly CompanyDirectory $companies, private readonly ContactDirectory $contacts, private readonly TenantLanguages $languages, private readonly TenantContext $context, private readonly ExternalSharing $sharing, private readonly PlanLimit $limit) {}
+
+    /**
+     * Who hears of a decision: people of the company by a notice, contacts who asked by mail when they are chosen.
+     *
+     * @return array{people: list<string>, contacts: list<Contact>} names; no contacts for who may not see customers
+     */
+    public function audience(Idea $idea, User $user): array
+    {
+        $people = array_values($this->access->names($this->people($idea, $user)));
+        sort($people);
+        if (! $this->ideas->seesCustomers($user)) {
+            return ['people' => $people, 'contacts' => []];
+        }
+        $contacts = [];
+        foreach ($this->asking($idea) as $id => $contact) {
+            $contacts[] = ['id' => (string) $id, 'name' => $contact['name'], 'company' => $contact['company'], 'reachable' => $contact['email'] !== null];
+        }
+
+        return ['people' => $people, 'contacts' => $contacts];
+    }
+
+    /**
+     * @param  list<string>  $contactIds  contacts who asked and get the answer by mail
+     * @return array{people: int, mails: int} how many are told
+     */
+    public function decide(Product $product, Idea $idea, string $state, ?string $answer, ?string $note, array $contactIds, User $actor): array
+    {
+        if ($state === 'declined' && $answer === null) {
+            throw ValidationException::withMessages(['answer' => __('product:errors.answer')]);
+        }
+        $to = $this->addresses($idea, $contactIds, $actor);
+
+        return DB::transaction(function () use ($product, $idea, $state, $answer, $note, $to, $actor): array {
+            $idea = Idea::query()->lockForUpdate()->findOrFail($idea->id);
+            $news = $idea->state !== $state || ($idea->answer !== $answer && $answer !== null);
+            $changed = $idea->state !== $state || $idea->answer !== $answer;
+            $idea->fill(['state' => $state, 'answer' => $answer, 'internal_note' => $note]);
+            // That a note was written is not in the history: everybody who sees the product reads it.
+            $this->history->save('idea', $idea, ['state', 'answer'], $actor);
+            if ($changed || $to !== []) {
+                $this->audit->record('product.idea_changed', $idea, ['title' => $idea->title, 'state' => $state, 'product' => $product->key, 'mails' => (string) count($to)], $actor);
+            }
+            $people = $news ? $this->people($idea, $actor) : [];
+            if ($people !== []) {
+                TellOfIdea::dispatch($this->context->id(), $people, $idea->id, $state, $actor->name);
+            }
+            foreach ($to as $email => $locale) {
+                $mail = IdeaMail::query()->create(['idea_id' => $idea->id, 'recipient' => $email, 'locale' => $locale, 'state' => $state, 'answer' => $answer, 'actor_id' => $actor->id]);
+                SendIdeaMail::dispatch($this->context->id(), $mail->id);
+            }
+
+            return ['people' => count($people), 'mails' => count($to)];
+        }, 3);
+    }
+
+    /** @return list<array{to: string, state: string, at: string, status: string}> mails of an idea, the last first; for who may see customers */
+    public function mails(Idea $idea, User $user): array
+    {
+        return $this->ideas->seesCustomers($user) ? array_values(IdeaMail::query()->where('idea_id', $idea->id)->latest('id')->limit(100)->get()->map(fn (IdeaMail $m): array => ['to' => $m->recipient, 'state' => $m->state, 'at' => $m->created_at->toIso8601String(), 'status' => $m->status])->all()) : [];
+    }
+
+    /** @return list<string> who suggested it or voted, but not who decides now */
+    private function people(Idea $idea, User $actor): array
+    {
+        $ids = array_diff(array_unique([$idea->author_id, ...Lists::strings(IdeaVote::query()->where('idea_id', $idea->id)->pluck('user_id'))]), [$actor->id]);
+
+        return Lists::strings(User::query()->whereIn('id', $ids)->whereNull('deactivated_at')->pluck('id'));
+    }
+
+    /** @return array<string, array{name: string, company: string, company_id: string, email: string|null}> contacts who asked, each once */
+    private function asking(Idea $idea): array
+    {
+        $found = [];
+        $requests = IdeaRequest::query()->where('idea_id', $idea->id)->whereNotNull('contact_id')->orderBy('id')->get();
+        $companies = $this->companies->names(Lists::strings($requests->pluck('company_id')->unique()));
+        foreach ($requests as $request) {
+            $contact = $this->contacts->find((string) $request->contact_id);
+            if ($contact !== null) {
+                $found[$contact['id']] = ['name' => $contact['name'], 'company' => $companies[$request->company_id] ?? '', 'company_id' => $request->company_id, 'email' => $contact['email']];
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * @param  list<string>  $contactIds
+     * @return array<string, string> address => language of its customer; an address of two contacts once
+     */
+    private function addresses(Idea $idea, array $contactIds, User $actor): array
+    {
+        if ($contactIds === []) {
+            return [];
+        }
+        abort_unless($this->ideas->seesCustomers($actor), 403);
+        $asking = $this->asking($idea);
+        $to = [];
+        foreach ($contactIds as $id) {
+            $contact = $asking[$id] ?? null;
+            if ($contact === null || $contact['email'] === null) {
+                throw ValidationException::withMessages(['contacts' => __('product:errors.contacts')]);
+            }
+            $to[$contact['email']] = $this->languages->official($this->companies->billing($contact['company_id'], Access::today())['document_locale'] ?? null);
+        }
+        $this->sharing->ensure(array_map(strval(...), array_keys($to)), 'idea_answer', $actor, 'contacts');
+        $this->limit->ensureMails('contacts', count($to));
+
+        return $to;
+    }
+}

@@ -14,7 +14,7 @@ it('explains every page in every language of the guides', function () {
     $pages = collect(['app', 'modules', 'ee/modules'])
         ->flatMap(fn (string $dir): array => is_dir(base_path($dir)) ? iterator_to_array(Finder::create()->files()->in(base_path($dir))->name('*.php')->notPath('tests'), false) : [])
         ->flatMap(function (SplFileInfo $file): array {
-            preg_match_all("/Inertia::render\\('([^']+)'/", (string) file_get_contents($file->getPathname()), $found);
+            preg_match_all("/(?:Inertia::render\\(|this->show\\((?='\\w+::))'([^']+)'/", (string) file_get_contents($file->getPathname()), $found);
 
             return $found[1];
         })

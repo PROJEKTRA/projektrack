@@ -38,6 +38,9 @@ export type Row = {
     priority: string;
     assignee: Named | null;
     sprint_id: string | null;
+    /** Only where the company has products; no field at all without them. */
+    release?: Named | null;
+    size?: string | null;
     points: string | null;
     estimate_minutes: number | null;
     start_date: string | null;
@@ -55,6 +58,10 @@ export type Options = {
     people: Named[];
     packages: Named[];
     sprints: Named[];
+    /** Releases of the product of the project; missing where there are none to see. */
+    releases?: Named[];
+    /** Where the product of the project counts in sizes. */
+    sizes?: string[];
     parents: (Named & { level: number })[];
     labels: string[];
     priorities: string[];
@@ -72,6 +79,15 @@ export type Details = Row & {
     resolved_at: string | null;
     work_package: Named | null;
     sprint: Named | null;
+    /** The plan of a product that holds the task or its epic. */
+    initiative?: (Named & { href: string }) | null;
+    /** The idea of a product it was made of. */
+    idea?: {
+        name: string;
+        votes: number;
+        customers: number;
+        href: string;
+    } | null;
     parent: { id: string; key: string; title: string } | null;
     children: Row[];
     transitions: {
