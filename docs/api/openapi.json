@@ -66878,6 +66878,300 @@
                 ]
             }
         },
+        "/api/v1/projects/{project}/figures/explained": {
+            "get": {
+                "operationId": "api.v1.projects.figures.explained",
+                "tags": [
+                    "projects"
+                ],
+                "summary": "How the figures of a project are made and what is missing in them (S-2045): value, state and formula of each figure as in GET /figures, its parts, its sum by work package, and the list of what is missing with who can repair it. The same rights and scopes as GET /projects/{project}/figures; a figure with a part the token user may not see is not there. Who has no working time is told only to who manages the project or absences, with the scope absences:read.",
+                "x-scope": "projects:read",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "day",
+                                        "currency",
+                                        "figures",
+                                        "missing"
+                                    ],
+                                    "properties": {
+                                        "day": {
+                                            "type": "string",
+                                            "format": "date",
+                                            "description": "The figures are those of this day."
+                                        },
+                                        "currency": {
+                                            "type": "string"
+                                        },
+                                        "figures": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "key",
+                                                    "name",
+                                                    "formula",
+                                                    "unit",
+                                                    "state",
+                                                    "value",
+                                                    "parts",
+                                                    "lacks",
+                                                    "packages",
+                                                    "entries"
+                                                ],
+                                                "properties": {
+                                                    "key": {
+                                                        "type": "string",
+                                                        "description": "As in GET /figures."
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "formula": {
+                                                        "type": "string"
+                                                    },
+                                                    "unit": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "minutes",
+                                                            "amount",
+                                                            "percent",
+                                                            "number"
+                                                        ]
+                                                    },
+                                                    "state": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "known",
+                                                            "not_known"
+                                                        ]
+                                                    },
+                                                    "value": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "parts": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "required": [
+                                                                "key",
+                                                                "name",
+                                                                "sign",
+                                                                "value"
+                                                            ],
+                                                            "properties": {
+                                                                "key": {
+                                                                    "type": "string"
+                                                                },
+                                                                "name": {
+                                                                    "type": "string"
+                                                                },
+                                                                "sign": {
+                                                                    "type": "integer",
+                                                                    "enum": [
+                                                                        1,
+                                                                        -1
+                                                                    ]
+                                                                },
+                                                                "value": {
+                                                                    "type": [
+                                                                        "integer",
+                                                                        "null"
+                                                                    ]
+                                                                }
+                                                            }
+                                                        }
+                                                    },
+                                                    "lacks": {
+                                                        "type": "array",
+                                                        "description": "Why it is not known.",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "required": [
+                                                                "what",
+                                                                "count"
+                                                            ],
+                                                            "properties": {
+                                                                "what": {
+                                                                    "type": "string"
+                                                                },
+                                                                "count": {
+                                                                    "type": "integer",
+                                                                    "description": "Of unpriced_minutes the minutes."
+                                                                }
+                                                            }
+                                                        }
+                                                    },
+                                                    "packages": {
+                                                        "type": "array",
+                                                        "description": "The sum by work package, where it has one.",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "required": [
+                                                                "id",
+                                                                "name",
+                                                                "value"
+                                                            ],
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "string"
+                                                                },
+                                                                "name": {
+                                                                    "type": "string"
+                                                                },
+                                                                "value": {
+                                                                    "type": "integer"
+                                                                }
+                                                            }
+                                                        }
+                                                    },
+                                                    "entries": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "The page of the single entries, for who may see it."
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "missing": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": [
+                                                    "what",
+                                                    "count",
+                                                    "packages",
+                                                    "people",
+                                                    "who",
+                                                    "may",
+                                                    "url"
+                                                ],
+                                                "properties": {
+                                                    "what": {
+                                                        "type": "string"
+                                                    },
+                                                    "count": {
+                                                        "type": "integer",
+                                                        "description": "Of unpriced_minutes the minutes."
+                                                    },
+                                                    "packages": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "required": [
+                                                                "id",
+                                                                "name",
+                                                                "count"
+                                                            ],
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "string"
+                                                                },
+                                                                "name": {
+                                                                    "type": "string"
+                                                                },
+                                                                "count": {
+                                                                    "type": "integer"
+                                                                }
+                                                            }
+                                                        }
+                                                    },
+                                                    "people": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        },
+                                                        "description": "Names of those without a working time."
+                                                    },
+                                                    "who": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        },
+                                                        "description": "Names of those who can repair it; empty where nobody can, as for an amount in another currency."
+                                                    },
+                                                    "may": {
+                                                        "type": "boolean",
+                                                        "description": "Whether the token user can."
+                                                    },
+                                                    "url": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Where, for who can."
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found in the tenant of the host.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ]
+            }
+        },
         "/api/v1/projects/{project}/health-rules": {
             "get": {
                 "operationId": "api.v1.projects.health_rules.project.show",

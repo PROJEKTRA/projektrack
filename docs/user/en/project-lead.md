@@ -93,6 +93,27 @@ Such a report holds only projects in which you may make reports. If others have 
 
 The box **Plan and actual** at the top of the project adds up its work packages: approved hours of the planned ones, percent complete, and what you may see of cost, income and margin. A work package shows **Against the plan** once it is done or above its plan, for example +4:00 h (+10%); before that it shows what is left. The hour budget of the project counts booked hours, that of a contract approved ones.
 
+<!-- help: Projects::Project -->
+## Find out how a figure is made and what is missing
+
+A figure says "not known" when something in it is missing. The project page tells you what, and who can repair it.
+
+1. Under **Plan and actual** choose the question mark beside a figure, for example **Margin**. You read how it is counted, its parts with their amounts and the day. Example: income 10,000.00 less cost of the time 4,160.00 less bought from suppliers 300.00 is 5,540.00.
+2. Choose a part with an arrow, for example the cost of the time, to see its sum by work package. **Show the single entries** is there only for who may see the values and cost of the whole company.
+3. Below the figures open **What is missing**. Each line says what it is, where, and who can repair it. You see **Repair this**, or the name of the work package as a link, when you may do it yourself.
+
+| Missing | What to do |
+|---|---|
+| Entries without a value or a cost | Set the hourly rate, then give the entries their value on the page of margins |
+| Work packages without planned hours, planned cost or days | Open the work package and enter them. One with others below it takes them from there; a closed one is not asked |
+| People without a working time | Set it under **Absences** > **Working hours (plan)**. Until then eight hours from Monday to Friday are assumed |
+| Agreed price without a contract, time without a contract | Make the contract and name it in the work package |
+| Invoices or expenses in another currency | They stay as they are. Take them into account by hand |
+
+- What you may not see is not named: a figure with such a part is not there, and the list gives no rates.
+- People without a working time are named only to who manages the project or absences.
+- In a new project the list is open and says what to begin with. When nothing is missing it says so in one line.
+
 <!-- help: Projects::HealthRules -->
 ## Say when a project turns amber or red
 

@@ -55,8 +55,13 @@ class ProjectController extends Controller
         $model = Project::query()->findOrFail($project);
         $mayMembers = $user->can('projects.members.manage', $model);
 
+        ['explained' => $explained] = $details = $view->details($model, $user, true);
+        unset($details['explained']);
+
         return Inertia::render('Projects::Project', [
-            'project' => $view->details($model, $user),
+            'project' => $details,
+            // How its figures are made, and what is missing (S-2045).
+            'explained' => $explained,
             'origin' => $origin->of($model->id, $user),
             'form' => $form = self::form($user, $companies, $tenant, $model),
             // A copy is a new project: other customers and rights than the one it comes from.

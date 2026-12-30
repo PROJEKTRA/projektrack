@@ -44,4 +44,9 @@ final class NoBookedTime implements BookedTime, LateBookings, PeopleMinutes
     {
         return [];
     }
+
+    public function withoutWorkingTime(array $userIds, string $day): array
+    {
+        return [];
+    }
 }

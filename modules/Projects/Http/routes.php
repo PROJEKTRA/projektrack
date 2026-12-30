@@ -191,6 +191,7 @@ Route::prefix('api/v1/projects')->name('api.v1.projects.')
             Route::put('{package}', 'apiUpdate')->name('update');
         });
         Route::get('{project}/figures', 'figures')->whereUlid('project')->middleware('permission:projects.view,project')->name('figures');
+        Route::get('{project}/figures/explained', 'explained')->whereUlid('project')->middleware('permission:projects.view,project')->name('figures.explained');
         Route::put('{project}/work-packages/{package}/fields', [ProjectFieldController::class, 'apiPackage'])->whereUlid(['project', 'package'])->middleware(['scope:projects:write', 'permission:projects.wbs.manage,project'])->name('work_packages.fields');
         Route::post('{project}/contracts', [ContractController::class, 'apiStore'])->whereUlid('project')->middleware(['scope:projects:write', 'permission:projects.contracts.manage,project'])->name('contracts.store');
         Route::put('{project}/contracts/{contract}', [ContractController::class, 'apiUpdate'])->whereUlid(['project', 'contract'])->middleware(['scope:projects:write', 'permission:projects.contracts.manage,project'])->name('contracts.update');

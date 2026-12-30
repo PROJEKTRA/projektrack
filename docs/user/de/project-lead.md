@@ -94,6 +94,27 @@ Ein solcher Nachweis enthält nur Projekte, in denen Sie Nachweise erstellen dü
 
 Der Kasten **Plan und Ist** oben im Projekt zählt die Arbeitspakete zusammen: genehmigte Stunden von den geplanten, Fertigstellung in Prozent und, was Sie davon sehen dürfen, Kosten, Ertrag und Marge. Ein Arbeitspaket zeigt **Abweichung vom Plan**, sobald es fertig oder über dem Plan ist, zum Beispiel +4:00 h (+10%); vorher zeigt es, was übrig ist. Das Stundenbudget des Projekts zählt gebuchte Stunden, das eines Vertrags genehmigte.
 
+<!-- help: Projects::Project -->
+## Herausfinden, wie eine Zahl entsteht und was fehlt
+
+Eine Zahl steht auf "nicht bekannt", wenn in ihr etwas fehlt. Die Projektseite sagt, was fehlt und wer es beheben kann.
+
+1. Wählen Sie unter **Plan und Ist** das Fragezeichen neben einer Zahl, zum Beispiel **Marge**. Sie lesen, wie gerechnet wird, die Teile mit ihren Beträgen und den Tag. Beispiel: Einnahmen 10.000,00 abzüglich Kosten der Zeit 4.160,00 abzüglich Einkauf bei Lieferanten 300,00 sind 5.540,00.
+2. Wählen Sie einen Teil mit Pfeil, zum Beispiel die Kosten der Zeit, um die Summe je Arbeitspaket zu sehen. **Einzelne Einträge anzeigen** gibt es nur für den, der Werte und Kosten der ganzen Firma sehen darf.
+3. Öffnen Sie unter den Zahlen **Was fehlt**. Jede Zeile sagt, was es ist, wo und wer es beheben kann. Dürfen Sie es selbst, sehen Sie **Beheben** oder den Namen des Arbeitspakets als Link.
+
+| Fehlt | Was zu tun ist |
+|---|---|
+| Einträge ohne Wert oder ohne Kosten | Stundensatz festlegen, dann den Einträgen auf der Seite der Margen ihren Wert geben |
+| Arbeitspakete ohne geplante Stunden, geplante Kosten oder Tage | Arbeitspaket öffnen und eintragen. Eines über anderen übernimmt sie von dort; ein geschlossenes wird nicht verlangt |
+| Personen ohne Arbeitszeit | Unter **Abwesenheiten** > **Arbeitszeit (Plan)** eintragen. Bis dahin gelten acht Stunden von Montag bis Freitag |
+| Vereinbarter Preis ohne Vertrag, Zeit ohne Vertrag | Vertrag anlegen und im Arbeitspaket angeben |
+| Rechnungen oder Auslagen in anderer Währung | Sie bleiben, wie sie sind. Berücksichtigen Sie sie von Hand |
+
+- Was Sie nicht sehen dürfen, wird nicht genannt: Eine Zahl mit einem solchen Teil fehlt, und die Liste nennt keine Sätze.
+- Personen ohne Arbeitszeit sieht nur, wer das Projekt führt oder Abwesenheiten verwaltet.
+- In einem neuen Projekt ist die Liste offen und sagt, womit Sie beginnen. Fehlt nichts, steht das in einer Zeile.
+
 <!-- help: Projects::HealthRules -->
 ## Festlegen, wann ein Projekt gelb oder rot wird
 

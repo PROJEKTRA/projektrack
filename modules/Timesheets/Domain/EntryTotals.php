@@ -16,6 +16,7 @@ use Modules\Projects\Contracts\LateBookings;
 use Modules\Projects\Contracts\PeopleMinutes;
 use Modules\Timesheets\Contracts\BookingRoles;
 use Modules\Timesheets\Contracts\PeoplePrivacy;
+use Modules\Timesheets\Contracts\TeamHours;
 use Modules\Timesheets\Contracts\WorkedTime;
 
 /**
@@ -105,6 +106,14 @@ final class EntryTotals implements ApprovedMinutes, BookedTime, LateBookings, Pe
         $people->each(fn (User $person) => $privacy->looked($viewer, $person));
 
         return array_values($people->map(fn (User $person): string => $person->id)->all());
+    }
+
+    public function withoutWorkingTime(array $userIds, string $day): array
+    {
+        // Four weeks, so that holidays and absences do not hide everything.
+        $days = app(TeamHours::class)->days($userIds, $day, CarbonImmutable::parse($day, 'UTC')->addDays(27)->toDateString()) ?? [];
+
+        return array_values(array_filter($userIds, fn (string $id): bool => array_any($days[$id] ?? [], fn (array $one): bool => $one['assumed'])));
     }
 
     public function byRole(array $contractIds, ?string $from, ?string $to): array
