@@ -24,6 +24,8 @@ use Modules\Product\Http\ProductApiController;
 use Modules\Product\Http\ProductController;
 use Modules\Product\Http\ReleaseApiController;
 use Modules\Product\Http\ReleaseController;
+use Modules\Product\Http\ReleaseTimeApiController;
+use Modules\Product\Http\ReleaseTimeController;
 use Modules\Product\Http\RoadmapApiController;
 use Modules\Product\Http\RoadmapController;
 use Modules\Product\Http\RoadmapShareApiController;
@@ -82,6 +84,11 @@ $notes = [
 
 $burn = [
     ['get', '{product}/releases/{release}/progress', 'days', 'releases.progress', $view],
+];
+
+$time = [
+    ['get', '{product}/releases/{release}/time', 'time', 'releases.time', $view],
+    ['put', '{product}/releases/{release}/time', 'share', 'releases.share', $manage],
 ];
 
 $backlog = [
@@ -149,6 +156,7 @@ $pages = [
     [GoalController::class, GoalApiController::class, $goals],
     [ProductController::class, ProductApiController::class, $products],
     [BurnController::class, BurnApiController::class, $burn],
+    [ReleaseTimeController::class, ReleaseTimeApiController::class, $time],
     [NotesController::class, NotesApiController::class, $notes],
     [ReleaseController::class, ReleaseApiController::class, $releases],
     [InitiativeController::class, InitiativeApiController::class, $initiatives],

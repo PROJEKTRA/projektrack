@@ -49,4 +49,12 @@ interface Figures
      * @return array<string, array<string, Figure>>|null day => project => figure, the oldest first; null when so much was in it that it is not rebuilt
      */
     public function days(string $releaseId, CarbonImmutable $until, string $from): ?array;
+
+    /**
+     * What the last three closed sprints of each project reached, as it was kept when they were closed.
+     *
+     * @param  list<string>  $projectIds
+     * @return array<string, list<array{days: int, tenths: int, count: int}>> project => length in days and what was done; a project without a closed sprint is missing
+     */
+    public function sprints(array $projectIds): array;
 }

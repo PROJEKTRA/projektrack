@@ -305,6 +305,14 @@ The figures count tasks of the projects you may open. If your company shows whol
 
 **Work day by day**: the page of a release shows all work and the work done for each day, so new work is seen and not only finished work. **What is left** turns the picture round, **Table** shows the numbers. After two weeks of finished work the page estimates an end from the pace of the last four weeks. When the release is out, the picture stays as it was that day. If you enter an earlier day, it ends on that day. The pace counts only what was finished in these weeks. Without an estimate for the open tasks there is no estimated end. With more than 5,000 tasks the days are not drawn; the figures stay complete.
 
+**Work and time of the team**: while a release is still to come, its page compares the open work with the time the team has.
+
+- A product that counts in **hours** shows the hours of the people in its projects until the planned day, and how many are too much or left over. Working times, public holidays and approved absences are in it. Not in it is work for other projects.
+- **Set the time** says how much of their time each person has for this release. 0 means that the person does not work on it.
+- A product that counts in **points** or **tasks** shows how many sprints are needed at the pace of the last three, and how many are left.
+- Open tasks without an estimate are named and are in no figure. As long as there are some, the page never says that it fits.
+- Absences count as the average of the whole team, so nobody learns here who is away. With fewer than two people besides you there is no figure.
+
 <!-- help: Product::Notes -->
 ## Write the notes of a release
 

@@ -9,7 +9,7 @@
 | Authors | backend-engineer |
 | Independent reviewer | security-engineer: review of version 1 done on 30.12.2026 (6 medium, 7 low, repaired); retest open |
 | Status | Draft |
-| Related ADRs and stories | ADR-0003, ADR-0014, S-1937, S-1941, S-2065, S-2072, S-2073 |
+| Related ADRs and stories | ADR-0003, ADR-0014, S-1937, S-1941, S-1942, S-2065, S-2072, S-2073 |
 
 Rules: synthetic examples only; every threat has an owner, a mitigation and a test or review gate that verifies it. Open high risks block the milestone.
 
@@ -75,6 +75,7 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I. The own
 | I-10 | Information disclosure | A link stays out though the policy for addresses outside became stricter. | 2 | 2 | 4 | Links to roadmaps are in the report of links outside the policy and end with "revoke all". | `RoadmapShareTest`: among the links outside the policy | Mitigated |
 | I-11 | Information disclosure | A link cannot be ended because the license is over. | 2 | 2 | 4 | Withdrawing and unmarking need no license; making and marking do. The same for links to reports for approval. | `RoadmapShareTest`, `SignoffTest`: without a license | Mitigated |
 | I-12 | Information disclosure | The link of a closed product goes on showing it. | 2 | 1 | 2 | Only active products are shown, and no link is made to a closed one. | `RoadmapShareTest`: a product that was closed | Mitigated |
+| I-13 | Information disclosure | The time of a team for a release tells that one person is away: by a share set to 0 or 50, or in a team of two. | 2 | 2 | 4 | Absences are taken as one share of the whole team and from everybody alike, so setting the time of a person changes only the usual hours. No figure with fewer than two people besides the reader. Names and shares only for who manages the product, of projects they may open. | `ReleaseTimeTest`: tells nobody who is away | Mitigated |
 | D-01 | Denial of service | A release with a long history makes the picture of its days slow or holds its row for long. | 2 | 1 | 2 | At most 400 days and 5,000 tasks; only what an event touches is counted anew, outside of the transaction; plain rows; the days of a release that is out are kept, not counted again and not read in lists. | `BurnTest`: 400 days, a big release in time, days in a list; performance budget | Mitigated |
 | D-02 | Denial of service | An answer mails hundreds of contacts by mistake, or the same answer again and again. | 2 | 2 | 4 | The people are shown before sending; who has this answer already does not get it again; 20 decisions a minute at most; the limit of mails of the company counts; the policy for outside addresses is asked again when the mail leaves. | `IdeaAnswerTest`: the same answer once, without an end, a mail that waited | Mitigated |
 | E-01 | Elevation of privilege | Turning an idea into work makes a task in a project the person may not write in. | 2 | 2 | 4 | The module Work checks its own right in the project; nothing is made when it refuses, and the idea stays as it was. | `IdeaWorkTest`: no right in the project; cannot open what it became | Mitigated |
@@ -98,6 +99,7 @@ Making sentences for notes sends the text in the field and the language, nothing
 | Whoever has the link can pass it on | The same as a printed page; a password and an end are there. | Open: product-owner | 31.03.2027 |
 | Text a person writes into a title can name a customer | No software can tell; the preview shows the page before the link is made. | Open: product-owner | 31.03.2027 |
 | The title of a task without the label for inside can get into notes for customers | No software can tell what a title gives away; the page asks to read the draft, and only a person publishes. | Open: product-owner | 31.03.2027 |
+| In a small team the sum of a short period can show that somebody is away, not who | Sprints show the same sum of the team. | Open: product-owner | 31.03.2027 |
 | Every product is open to all who have `product.view` until S-2060 | Said in the plan of the release. | Open: product-owner | 31.03.2027 |
 
 ## 8. Change log

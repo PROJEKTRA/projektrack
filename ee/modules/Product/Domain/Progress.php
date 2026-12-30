@@ -50,12 +50,7 @@ final class Progress
 
         return ['unit' => $unit, 'projects' => array_map(fn (array $f): array => [
             'all' => $this->amount($unit, $f['all']), 'done' => $this->amount($unit, $f['done']), 'count' => $f['all']['count'], 'done_count' => $f['done']['count'],
-            'with' => match ($unit) {
-                'points' => $f['all']['with_points'],
-                'sizes' => array_sum($f['all']['sizes']),
-                'minutes' => $f['all']['with_minutes'],
-                default => $f['all']['count'],
-            },
+            'with' => self::with($unit, $f['all']),
             'first' => $f['first'], 'last' => $f['last'],
         ], $by)];
     }
@@ -116,6 +111,42 @@ final class Progress
     public function of(Product $product, array $by, User $user): array
     {
         return $this->read($this->keep($product, $by), $user);
+    }
+
+    /**
+     * What is still to do, as the person may read it.
+     *
+     * @param  array<string, Figure>  $by  project => figure
+     * @return array{amount: int, count: int, missing: int, projects: list<string>} points in tenths; "missing" is how many of the open tasks have no estimate
+     */
+    public function left(Product $product, array $by, User $user): array
+    {
+        $unit = $product->measure;
+        $seen = $this->tasks->projectIds($user);
+        $left = ['amount' => 0, 'count' => 0, 'missing' => 0, 'projects' => []];
+        foreach ($seen === null || $this->whole() ? $by : array_intersect_key($by, array_flip($seen)) as $project => $f) {
+            $count = $f['all']['count'] - $f['done']['count'];
+            if ($count === 0) {
+                continue;
+            }
+            $left = [
+                'amount' => $left['amount'] + $this->amount($unit, $f['all']) - $this->amount($unit, $f['done']), 'count' => $left['count'] + $count,
+                'missing' => $left['missing'] + $count - self::with($unit, $f['all']) + self::with($unit, $f['done']), 'projects' => [...$left['projects'], $project],
+            ];
+        }
+
+        return $left;
+    }
+
+    /** @param Sum $sum */
+    private static function with(string $unit, array $sum): int
+    {
+        return match ($unit) {
+            'points' => $sum['with_points'],
+            'sizes' => array_sum($sum['sizes']),
+            'minutes' => $sum['with_minutes'],
+            default => $sum['count'],
+        };
     }
 
     /** @param Sum $sum */

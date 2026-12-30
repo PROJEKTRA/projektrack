@@ -305,6 +305,14 @@ Brojke broje zadatke projekata koje smijete otvoriti. Ako vaša firma prikazuje 
 
 **Posao iz dana u dan**: stranica izdanja pokazuje sav posao i završeni posao za svaki dan, pa se vidi i novi posao, a ne samo završeni. **Šta je ostalo** okreće sliku, **Tabela** pokazuje brojeve. Nakon dvije sedmice završenog posla stranica procjenjuje kraj prema tempu zadnje četiri sedmice. Kad je izdanje izašlo, slika ostaje kakva je bila tog dana. Ako unesete raniji dan, slika završava tim danom. Tempo broji samo ono što je završeno u tim sedmicama. Bez procjene otvorenih zadataka nema procijenjenog kraja. Kod više od 5.000 zadataka dani se ne crtaju, a brojke ostaju potpune.
 
+**Posao i vrijeme tima**: dok izdanje tek dolazi, njegova stranica poredi otvoreni posao s vremenom koje tim ima.
+
+- Proizvod koji broji u **satima** pokazuje sate osoba u njegovim projektima do planiranog dana i koliko ih je previše ili koliko ostaje. U njima su radna vremena, praznici i odobrena odsustva. Posao za druge projekte nije u njima.
+- **Postavi vrijeme** kaže koliko svog vremena svaka osoba ima za ovo izdanje. 0 znači da osoba ne radi na njemu.
+- Proizvod koji broji u **bodovima** ili **zadacima** pokazuje koliko sprintova treba prema tempu zadnja tri i koliko ih je ostalo.
+- Otvoreni zadaci bez procjene su navedeni i nisu ni u jednoj brojci. Dok ih ima, stranica nikad ne kaže da stane.
+- Odsustva se računaju kao prosjek cijelog tima, pa niko ovdje ne saznaje ko je odsutan. Kad su osim vas manje od dvije osobe, nema brojke.
+
 <!-- help: Product::Notes -->
 ## Napišite bilješke o izdanju
 

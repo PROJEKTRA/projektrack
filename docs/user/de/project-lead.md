@@ -306,6 +306,14 @@ Die Zahlen zählen Vorgänge der Projekte, die Sie öffnen dürfen. Zeigt Ihre F
 
 **Arbeit Tag für Tag**: Die Seite eines Releases zeigt die gesamte und die erledigte Arbeit für jeden Tag, so sieht man auch neue Arbeit und nicht nur erledigte. **Was übrig ist** dreht das Bild um, **Tabelle** zeigt die Zahlen. Nach zwei Wochen erledigter Arbeit schätzt die Seite ein Ende aus dem Tempo der letzten vier Wochen. Ist das Release draußen, bleibt das Bild, wie es an diesem Tag war. Geben Sie einen früheren Tag ein, endet es an diesem Tag. Das Tempo zählt nur, was in diesen Wochen erledigt wurde. Ohne Schätzung der offenen Vorgänge gibt es kein geschätztes Ende. Bei mehr als 5.000 Vorgängen werden die Tage nicht gezeichnet; die Zahlen bleiben vollständig.
 
+**Arbeit und Zeit des Teams**: Solange ein Release noch kommt, vergleicht seine Seite die offene Arbeit mit der Zeit, die das Team hat.
+
+- Ein Produkt, das in **Stunden** zählt, zeigt die Stunden der Personen in seinen Projekten bis zum geplanten Tag und wie viele zu viel sind oder übrig bleiben. Arbeitszeiten, Feiertage und genehmigte Abwesenheiten sind darin. Nicht darin ist Arbeit für andere Projekte.
+- **Zeit festlegen** sagt, wie viel ihrer Zeit jede Person für dieses Release hat. 0 heißt, dass die Person nicht daran arbeitet.
+- Ein Produkt, das in **Punkten** oder **Vorgängen** zählt, zeigt, wie viele Sprints beim Tempo der letzten drei nötig sind und wie viele noch bleiben.
+- Offene Vorgänge ohne Schätzung werden genannt und stecken in keiner Zahl. Solange es welche gibt, sagt die Seite nie, dass es passt.
+- Abwesenheiten zählen als Durchschnitt des ganzen Teams, so erfährt hier niemand, wer fehlt. Bei weniger als zwei Personen außer Ihnen gibt es keine Zahl.
+
 <!-- help: Product::Notes -->
 ## Die Notizen zu einem Release schreiben
 

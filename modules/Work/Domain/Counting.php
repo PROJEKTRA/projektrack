@@ -8,6 +8,7 @@
 namespace Modules\Work\Domain;
 
 use App\Support\Lists;
+use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Work\Contracts\Figures;
@@ -39,7 +40,7 @@ final class Counting implements Figures
 
     private const array NONE = ['count' => 0, 'tenths' => 0, 'minutes' => 0, 'sizes' => [], 'with_points' => 0, 'with_minutes' => 0];
 
-    public function __construct(private readonly IssueTypes $types) {}
+    public function __construct(private readonly IssueTypes $types, private readonly TenantContext $tenant) {}
 
     public function of(array $sets): array
     {
@@ -89,6 +90,27 @@ final class Counting implements Figures
     public function days(string $releaseId, CarbonImmutable $until, string $from): ?array
     {
         return $this->walk('release', $releaseId, $until, $from);
+    }
+
+    public function sprints(array $projectIds): array
+    {
+        $zone = $this->tenant->current()->timezone;
+        $found = [];
+        foreach ($projectIds as $project) {
+            foreach (Sprint::query()->where('project_id', $project)->where('state', 'closed')->orderByDesc('completed_at')->orderByDesc('id')->limit(3)->get() as $sprint) {
+                $done = $sprint->result['done'] ?? null;
+                if ($done === null || $sprint->start_date === null || $sprint->completed_at === null) {
+                    continue;
+                }
+                $start = CarbonImmutable::parse($sprint->start_date->toDateString(), 'UTC');
+                // As long as it was planned, or longer when it was closed later.
+                $planned = $sprint->end_date === null ? 0 : (int) $start->diffInDays(CarbonImmutable::parse($sprint->end_date->toDateString(), 'UTC')) + 1;
+                $real = (int) $start->diffInDays(CarbonImmutable::parse($sprint->completed_at->setTimezone($zone)->toDateString(), 'UTC'));
+                $found[$project][] = ['days' => max(1, $planned, $real), 'tenths' => (int) round($done['points'] * 10), 'count' => $done['count']];
+            }
+        }
+
+        return $found;
     }
 
     /**

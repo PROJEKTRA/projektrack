@@ -20,6 +20,7 @@ import ChangeList from '../components/ChangeList.vue';
 import ProductHead from '../components/ProductHead.vue';
 import ProgressBar from '../components/ProgressBar.vue';
 import ReleaseDialog from '../components/ReleaseDialog.vue';
+import ReleaseTime from '../components/ReleaseTime.vue';
 import StateBadge from '../components/StateBadge.vue';
 import TaskPicker from '../components/TaskPicker.vue';
 import TaskRows from '../components/TaskRows.vue';
@@ -270,6 +271,14 @@ const now = (task: Task) =>
                 }}</Button
             >
         </div>
+
+        <ReleaseTime
+            v-if="running"
+            :key="`${release.planned_on} ${release.starts_on} ${release.progress.all} ${release.progress.done} ${release.progress.count}`"
+            :product-id="product.id"
+            :release-id="release.id"
+            :editable="may.manage"
+        />
 
         <section class="space-y-3" :aria-label="$t('product:tasks.title')">
             <div
