@@ -466,13 +466,13 @@ final class Quotes implements DraftsQuotes
                 if ($preview['problems'] !== [] || $preview['content'] === null) {
                     throw ValidationException::withMessages(['quote' => array_map(fn (string $p): string => __("quotes:problem.{$p}"), $preview['problems'])]);
                 }
-                $this->secondLook($locked, $version);
+                $look = $this->secondLook($locked, $version);
                 $snapshot = CanonicalJson::encode($preview['content']);
                 $version->update(['status' => 'sent', 'snapshot' => $snapshot, 'content_hash' => hash('sha256', $snapshot), 'sent_at' => now(), 'sent_by' => $actor->id]);
                 foreach ($locked->versions()->whereKeyNot($version->id)->get() as $old) {
                     $this->links->revokeAllFor(QuoteLink::TYPE, $old->id, $actor);
                 }
-                $this->audit->record('quotes.sent', $locked, ['number' => $locked->number, 'version' => $version->version, 'net_minor' => $version->net_minor], $actor);
+                $this->audit->record('quotes.sent', $locked, ['number' => $locked->number, 'version' => $version->version, 'net_minor' => $version->net_minor, ...$look], $actor);
                 $this->companies->touchProspect($locked->company_id);
                 app(QuoteAutomation::class)->raise('sent', $locked, $version, $actor->id);
             } elseif ($version->shownStatus($this->today()) !== 'sent') {
@@ -493,13 +493,18 @@ final class Quotes implements DraftsQuotes
         }, 3);
     }
 
-    /** From the amount of the company on, somebody else says yes before a quote goes out (S-1890). */
-    private function secondLook(Quote $quote, QuoteVersion $version): void
+    /**
+     * From the amount of the company on, somebody else says yes before a quote goes out (S-1890).
+     *
+     * @return array{look?: string}
+     */
+    private function secondLook(Quote $quote, QuoteVersion $version): array
     {
         if (! $this->looks->on('quotes')) {
-            return;
+            return [];
         }
-        $this->looks->ensure(new Subject('quotes', $quote, 'send', $this->markOf($quote, $version), self::most($version), $quote->currency, $quote->number, "/quotes/{$quote->id}", $this->authors($quote)), $this->rate(...));
+
+        return $this->looks->ensure(new Subject('quotes', $quote, 'send', $this->markOf($quote, $version), self::most($version), $quote->currency, $quote->number, "/quotes/{$quote->id}", $this->authors($quote), version: $version->version), $this->rate(...));
     }
 
     /** What a second person looked at: all that sending compares, as one hash. */
@@ -516,18 +521,25 @@ final class Quotes implements DraftsQuotes
 
     public function askLook(Quote $quote, User $actor, string $seen): SecondLook
     {
-        return $this->looks->ask('quotes', fn (): QuoteVersion => $this->send($quote, [], $actor, $seen), $actor);
+        return $this->looks->ask('quotes', fn (): QuoteVersion => $this->send($quote, [], $actor, $seen), $actor, $this->rate(...));
     }
 
     public function decideLook(Quote $quote, string $id, bool $yes, ?string $reason, User $actor): SecondLook
     {
-        return $this->looks->decide('quotes', $quote, $id, $yes, $reason, $actor, ['name' => $quote->number, 'url' => "/quotes/{$quote->id}", 'authors' => $this->authors($quote)], fn (): QuoteVersion => $this->send($quote, [], $actor));
+        return $this->looks->decide('quotes', $quote, $id, $yes, $reason, $actor, ['name' => $quote->number, 'url' => "/quotes/{$quote->id}", 'authors' => $this->authors($quote), 'rate' => $this->rate(...)], fn (): QuoteVersion => $this->send($quote, [], $actor));
     }
 
-    /** @return list<string> who wrote the quote and who changed it last */
+    /**
+     * Everybody who wrote on the quote, in any of its versions: the next one starts from the prices of the one before.
+     *
+     * @return list<string>
+     */
     public function authors(Quote $quote): array
     {
-        return array_values(array_unique([$quote->created_by, ...$this->looks->authors('quotes', $quote, ['quotes.downloaded', 'quotes.mailed', 'quotes.sent', 'quotes.accepted', 'quotes.declined'])]));
+        // Reading it, and what happens with a version that is out already, changes nothing of the next one.
+        $besides = ['downloaded', 'costing_read', 'mailed', 'sent', 'accepted', 'declined', 'project_created', 'invoiced', 'down_payment', 'confirmed', 'delivered', 'delivery_cancelled'];
+
+        return array_values(array_unique([$quote->created_by, ...$this->looks->authors('quotes', $quote, array_map(fn (string $did): string => "quotes.{$did}", $besides))]));
     }
 
     /** The most the customer could take: every optional line, and an alternative where it costs more. In minor units, without tax. */

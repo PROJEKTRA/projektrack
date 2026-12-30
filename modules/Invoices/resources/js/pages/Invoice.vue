@@ -1247,6 +1247,13 @@ function finishEdit(): void {
                         <bdi>{{ showDecimal(net) }} {{ answer.currency }}</bdi>
                     </li>
                 </ul>
+                <p v-if="answer.details.before">
+                    {{
+                        $t('invoices:field.credited_before', {
+                            amount: `${showDecimal(answer.details.before)} ${answer.currency}`,
+                        })
+                    }}
+                </p>
                 <p v-if="answer.details.reason" dir="auto">
                     {{ $t('invoices:field.why') }}: {{ answer.details.reason }}
                 </p>

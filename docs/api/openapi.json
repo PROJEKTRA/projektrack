@@ -42310,7 +42310,7 @@
                 "tags": [
                     "invoices"
                 ],
-                "summary": "Approve or refuse what somebody else asked for. A changed draft has to be asked for again, and nobody approves what they wrote, changed last or asked for. Not for tokens of an app: a person decides.",
+                "summary": "Approve or refuse what somebody else asked for. A changed draft has to be asked for again, and nobody approves what they wrote, changed or asked for. Not for tokens of an app: a person decides.",
                 "x-scope": "invoices:issue",
                 "responses": {
                     "200": {
@@ -64815,7 +64815,7 @@
                 "tags": [
                     "quotes"
                 ],
-                "summary": "Approve or refuse a quote of somebody else. A changed quote has to be asked for again, and nobody approves what they wrote, changed last or asked for. Not for tokens of an app: a person decides.",
+                "summary": "Approve or refuse a quote of somebody else. A changed quote has to be asked for again, and nobody approves what they wrote, changed or asked for. Not for tokens of an app: a person decides.",
                 "x-scope": "quotes:write",
                 "responses": {
                     "200": {

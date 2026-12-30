@@ -18,6 +18,7 @@ use App\Support\Lists;
 use App\Tenancy\TenantContext;
 use Brick\Math\BigDecimal;
 use Brick\Math\BigRational;
+use Brick\Math\RoundingMode;
 use Brick\Money\Currency;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
@@ -49,6 +50,9 @@ final class SecondLooks
     /** For the API description: the answer of the second person. */
     public const array ANSWER = ['type' => 'object', 'required' => ['approved'], 'properties' => ['approved' => ['type' => 'boolean'], 'reason' => ['type' => ['string', 'null'], 'maxLength' => 500, 'description' => 'Required for a no.']]];
 
+    /** What the audit log says of a question. */
+    private const array LOGGED = ['asked', 'given', 'refused', 'used'];
+
     /** Set while somebody asks: then nothing goes out, whatever the answer is. */
     private bool $asking = false;
 
@@ -63,10 +67,11 @@ final class SecondLooks
      * Refuses the act unless it is below the amount or somebody else said yes to exactly this.
      *
      * @param  Closure(string, string): (BigRational|null)  $rate  from one currency to another today; null when there is none
+     * @return array{look?: string} the question that was answered with yes, for the entry of the act in the audit log
      *
      * @throws SecondLookNeeded
      */
-    public function ensure(Subject $subject, Closure $rate): void
+    public function ensure(Subject $subject, Closure $rate): array
     {
         $needs = $this->needs($subject->module, $subject->amountMinor, $subject->currency, $rate);
         if ($this->asking) {
@@ -75,7 +80,7 @@ final class SecondLooks
         if (! $needs) {
             $this->forget($subject->record);
 
-            return;
+            return [];
         }
         $yes = $this->of($subject->record)->where('action', $subject->action)->where('mark', $subject->mark)->lockForUpdate()->orderByDesc('id')->first();
         if ($yes === null || $yes->status !== 'approved' || $yes->used_at !== null) {
@@ -83,6 +88,9 @@ final class SecondLooks
         }
         // Rolled back with the act when it fails after all.
         $yes->update(['used_at' => now()]);
+        $this->log($subject->module, 'used', $yes, $subject->record, $subject->name, $rate);
+
+        return ['look' => $yes->id];
     }
 
     /** A draft was thrown away: nobody has to answer for it any more. */
@@ -105,7 +113,9 @@ final class SecondLooks
             return true;
         }
 
-        return BigRational::of(BigDecimal::ofUnscaledValue(abs($amountMinor), Currency::of($currency)->getDefaultFractionDigits()))->multipliedBy($one)->isGreaterThanOrEqualTo($limit);
+        // Rounded as a document prints it, or 999.9963 would show 1,000.00 and pass.
+        return BigRational::of(BigDecimal::ofUnscaledValue(abs($amountMinor), Currency::of($currency)->getDefaultFractionDigits()))->multipliedBy($one)
+            ->toScale(Currency::of($base)->getDefaultFractionDigits(), RoundingMode::HalfUp)->isGreaterThanOrEqualTo($limit);
     }
 
     /**
@@ -114,12 +124,13 @@ final class SecondLooks
      *
      * @param  Closure(): mixed  $act
      * @param  User|null  $actor  null for a repeated invoice, which nobody asks about
+     * @param  Closure(string, string): (BigRational|null)  $rate
      */
-    public function ask(string $module, Closure $act, ?User $actor): SecondLook
+    public function ask(string $module, Closure $act, ?User $actor, Closure $rate): SecondLook
     {
         $subject = $this->subject($module, $act);
 
-        return DB::transaction(function () use ($subject, $actor): SecondLook {
+        return DB::transaction(function () use ($subject, $actor, $rate): SecondLook {
             // Two who ask at once get one question.
             $subject->record->newQuery()->whereKey($subject->record->getKey())->lockForUpdate()->first();
             $last = $this->of($subject->record)->where('action', $subject->action)->orderByDesc('id')->first();
@@ -132,10 +143,10 @@ final class SecondLooks
             }
             $this->of($subject->record)->where('action', $subject->action)->where('status', 'open')->update(['status' => 'replaced']);
             $look = SecondLook::query()->create([
-                'record_type' => $subject->record->getTable(), 'record_id' => $subject->record->getKey(), 'action' => $subject->action, 'mark' => $subject->mark,
+                'record_type' => $subject->record->getTable(), 'record_id' => $subject->record->getKey(), 'action' => $subject->action, 'version' => $subject->version, 'mark' => $subject->mark,
                 'amount_minor' => $subject->amountMinor, 'currency' => $subject->currency, 'details' => $subject->details === [] ? null : $subject->details, 'status' => 'open', 'asked_by' => $actor?->id,
             ]);
-            $this->audit->record("{$subject->module}.second_look_asked", $subject->record, ['number' => $subject->name, 'action' => $subject->action, 'amount_minor' => $subject->amountMinor, 'currency' => $subject->currency], $actor);
+            $this->log($subject->module, 'asked', $look, $subject->record, $subject->name, $rate, $actor);
             $notice = new SecondLookNotice($subject->module, 'asked', $subject->name, $actor->name ?? '', $subject->url);
             DB::afterCommit(fn () => $people->each(fn (User $u) => rescue(fn () => $u->notify($notice))));
 
@@ -146,7 +157,7 @@ final class SecondLooks
     /**
      * The answer of a second person.
      *
-     * @param  array{name: string, url: string, authors: list<string>}  $about
+     * @param  array{name: string, url: string, authors: list<string>, rate: Closure(string, string): (BigRational|null)}  $about
      * @param  Closure(SecondLook): mixed  $act  what was asked about, as it would be done now
      */
     public function decide(string $module, Model $record, string $id, bool $yes, ?string $reason, User $user, array $about, Closure $act): SecondLook
@@ -175,7 +186,7 @@ final class SecondLooks
                 }
             }
             $look->update(['status' => $yes ? 'approved' : 'refused', 'decided_by' => $user->id, 'decided_at' => now(), 'reason' => $reason === '' ? null : $reason]);
-            $this->audit->record($yes ? "{$module}.second_look_given" : "{$module}.second_look_refused", $record, ['number' => $about['name'], 'action' => $look->action, 'amount_minor' => $look->amount_minor, 'currency' => $look->currency, 'reason' => $look->reason], $user);
+            $this->log($module, $yes ? 'given' : 'refused', $look, $record, $about['name'], $about['rate'], $user);
             $asked = $look->asked_by === null ? null : User::query()->whereNull('deactivated_at')->find($look->asked_by);
             if ($asked !== null) {
                 $notice = new SecondLookNotice($module, $yes ? 'approved' : 'refused', $about['name'], $user->name, $about['url']);
@@ -218,17 +229,15 @@ final class SecondLooks
     }
 
     /**
-     * Who made a document and who changed it last, as the audit log has it: every change is written there.
+     * Who made a document and everybody who changed it, as the audit log has it: every change is written there.
      *
      * @param  list<string>  $besides  entries that change nothing of what goes out
      * @return list<string>
      */
     public function authors(string $module, Model $record, array $besides): array
     {
-        $who = Lists::strings(AuditEntry::query()->where('subject_type', $record->getTable())->where('subject_id', $record->getKey())->whereNotNull('actor_id')
-            ->whereNotIn('action', [...$besides, "{$module}.second_look_asked", "{$module}.second_look_given", "{$module}.second_look_refused"])->orderBy('seq')->pluck('actor_id'));
-
-        return $who === [] ? [] : array_values(array_unique([$who[0], $who[count($who) - 1]]));
+        return Lists::strings(AuditEntry::query()->where('subject_type', $record->getTable())->where('subject_id', $record->getKey())->whereNotNull('actor_id')
+            ->whereNotIn('action', [...$besides, ...array_map(fn (string $what): string => "{$module}.second_look_{$what}", self::LOGGED)])->distinct()->pluck('actor_id'));
     }
 
     /**
@@ -275,6 +284,23 @@ final class SecondLooks
         } finally {
             $this->asking = false;
         }
+    }
+
+    /**
+     * What an auditor needs to follow a yes: which question, about what exactly, and against which amount and rate it
+     * was measured then. Never the reason: the log cannot forget it, the question can.
+     *
+     * @param  value-of<self::LOGGED>  $what
+     * @param  Closure(string, string): (BigRational|null)  $rate
+     */
+    private function log(string $module, string $what, SecondLook $look, Model $record, string $name, Closure $rate, ?User $actor = null): void
+    {
+        $base = $this->tenant->current()->base_currency;
+        $one = $look->currency === $base ? BigRational::one() : $rate($look->currency, $base);
+        $this->audit->record("{$module}.second_look_{$what}", $record, [
+            'number' => $name, 'action' => $look->action, 'amount_minor' => $look->amount_minor, 'currency' => $look->currency, 'look' => $look->id, 'version' => $look->version, 'mark' => $look->mark,
+            'limit' => $this->limit($module)?->__toString(), 'rate' => $one === null ? null : (string) $one->toScale(10, RoundingMode::HalfUp)->strippedOfTrailingZeros(),
+        ], $actor);
     }
 
     private function limit(string $module): ?BigDecimal
