@@ -331,6 +331,11 @@ function remove(): void {
                         : $t('expenses:receipt_help')
                 "
                 :error="errors.receipt"
+                :hint="
+                    $page.props.modules?.includes('einvoice_inbound')
+                        ? $t('core:what.vs.expense_incoming')
+                        : undefined
+                "
             />
             <div class="grid content-start gap-x-4 gap-y-5 sm:grid-cols-2">
                 <SelectField

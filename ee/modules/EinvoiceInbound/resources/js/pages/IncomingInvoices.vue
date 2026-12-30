@@ -110,6 +110,11 @@ function onlyOpen(on: boolean): void {
                 :label="$t('einvoice_inbound:file')"
                 :help="$t('core:file.kinds', { kinds: 'PDF, XML' })"
                 :error="form.errors.file"
+                :hint="
+                    $page.props.modules?.includes('expenses')
+                        ? $t('core:what.vs.expense_incoming')
+                        : undefined
+                "
             />
             <div>
                 <Button

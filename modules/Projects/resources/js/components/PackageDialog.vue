@@ -163,6 +163,11 @@ function submit(): void {
             v-model="form.name"
             name="name"
             :label="$t('projects:field.name')"
+            :hint="
+                $page.props.modules?.includes('work')
+                    ? $t('core:what.vs.package_task')
+                    : undefined
+            "
             :errors="errors"
             required
         />

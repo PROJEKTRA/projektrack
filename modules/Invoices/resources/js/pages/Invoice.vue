@@ -15,6 +15,7 @@ import FileDrop from '@/components/FileDrop.vue';
 import PdfPreview from '@/components/PdfPreview.vue';
 import CountryField from '@/components/CountryField.vue';
 import FormDialog from '@/components/FormDialog.vue';
+import FieldHint from '@/components/FieldHint.vue';
 import Heading from '@/components/Heading.vue';
 import { showDecimal } from '@/lib/decimal';
 import InputError from '@/components/InputError.vue';
@@ -1166,6 +1167,21 @@ function finishEdit(): void {
                         @click="guarded('correct')"
                         >{{ $t('invoices:correct') }}</Button
                     >
+                    <div
+                        v-if="
+                            can.cancel &&
+                            can.create &&
+                            invoice.kind === 'invoice' &&
+                            invoice.status !== 'cancelled'
+                        "
+                        class="flex items-center"
+                    >
+                        <FieldHint
+                            id="cancel-hint"
+                            :label="$t('invoices:cancel')"
+                            :text="$t('core:what.hint.cancel')"
+                        />
+                    </div>
                     <Button
                         v-if="canCopy"
                         variant="ghost"
