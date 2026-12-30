@@ -376,6 +376,7 @@ One engine for tickets, service desk, projects, work packages, quotes, invoices,
 | PRD-HELP-05 | Documentation website, versioned per release: admin guide, user guides per role, tutorials, developer docs, release notes, upgrade guides. Screenshots generated automatically per language including RTL. | 1.0 | C |
 | PRD-HELP-06 | 0.9 docs: installation guide (AMP, Docker), admin quick start, user quick starts for employee, project lead, controller in `bs`, `en`, `de`. | 0.9 | C |
 | PRD-HELP-07 | Short scripted video tutorials recorded from demo data with subtitles; quick reference cards per role; training curricula. | 1.0+ | C |
+| PRD-HELP-08 | Every thing with a name of its own is explained as what it is, in which part of the business it belongs and what it is not: a guide of terms with one worked example, a quiet box beside the title of the main pages, a hint where two things are mixed up, and the glossary. | 0.35 | C |
 
 ### 5.20 PROJEKTRA as customer zero
 

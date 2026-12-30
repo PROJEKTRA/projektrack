@@ -238,7 +238,7 @@ Gebühr und Zinsen verlangt nur das Schreiben, die Rechnung ändert sich nicht: 
 
 1. Öffnen Sie die ausgestellte Rechnung und wählen Sie **Rechnung stornieren**. Bestätigen Sie mit einem Code aus Ihrer Authenticator-App.
 2. Ein Storno mit eigener Nummer wird ausgestellt. Die Zeit ist wieder abrechenbar.
-3. Zahlung erfasst? Gleichen Sie sie zuerst mit einer negativen Zahlung aus. **Zahlung erfassen** erscheint nur, solange ein Betrag offen ist.
+3. Zahlung erfasst? Gleichen Sie sie zuerst mit einer negativen Zahlung aus: **Zahlung erfassen** steht auch an einer bezahlten Rechnung.
 
 <!-- help: Invoices::Invoice -->
 ## Korrigieren, kopieren und Währung

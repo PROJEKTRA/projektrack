@@ -117,6 +117,9 @@ class E2eSeeder extends Seeder
         // Release 0.35: a product from its goal to a shared roadmap, also from right to left.
         'p35' => ['email' => 'e2e-p35@example.test', 'secret' => 'PRODUCTWITHAGOAL', 'locale' => 'bs'],
         'p35ar' => ['email' => 'e2e-p35ar@example.test', 'secret' => 'PRODUCTFROMRIGHT', 'locale' => 'ar'],
+        // What is what (tests/e2e/what-is-what.spec.ts, S-2116).
+        'what' => ['email' => 'e2e-what@example.test', 'secret' => 'WHATISTHISTHINGA', 'locale' => 'bs'],
+        'whatar' => ['email' => 'e2e-whatar@example.test', 'secret' => 'WHATFROMTHERIGHT', 'locale' => 'ar'],
         'p16fa' => ['email' => 'e2e-p16fa@example.test', 'secret' => 'PAGEFIELDSADMINA', 'locale' => 'bs'],
         'p16fv' => ['email' => 'e2e-p16fv@example.test', 'secret' => 'PAGEFIELDSVIEWER', 'locale' => 'bs'],
         'p16pa' => ['email' => 'e2e-p16pa@example.test', 'secret' => 'PAGEPORTFOLIOADM', 'locale' => 'bs'],
@@ -385,7 +388,7 @@ class E2eSeeder extends Seeder
         ], sodium_crypto_sign_secretkey($pair)));
         app()->forgetScopedInstances();
 
-        foreach (['ai', 'einvoice_inbound', 'command_window', 'automation', 'automation_pro', 'product'] as $module) {
+        foreach (['ai', 'einvoice_inbound', 'command_window', 'automation', 'automation_pro', 'product', 'signoff', 'dunning'] as $module) {
             app(TenantModules::class)->enable($module);
         }
         // The model of the assistant is a small server inside its test (tests/e2e/assistant.spec.ts).
@@ -407,7 +410,7 @@ class E2eSeeder extends Seeder
         DB::table('service_inbound_mails')->insert(array_diff_key($row(['mailbox_id' => (string) Str::ulid(), 'uid' => 1, 'status' => 'waiting', 'reason' => 'unknown', 'email' => 'nina.with.a.rather.long.address@somewhere-else.example.test', 'arrived_at' => now(),
             'sender' => Crypt::encryptString('Nina Nova'), 'subject' => Crypt::encryptString('A question about the scanner'), 'body' => Crypt::encryptString("Hello,\nthe scanner is slow since Monday.\nNina")]), ['company_id' => true]));
 
-        foreach (['product', 'automation_pro', 'automation', 'command_window', 'einvoice_inbound', 'ai', 'servicedesk'] as $module) {
+        foreach (['dunning', 'signoff', 'product', 'automation_pro', 'automation', 'command_window', 'einvoice_inbound', 'ai', 'servicedesk'] as $module) {
             app(TenantModules::class)->disable($module);
         }
         DB::table('instance_licenses')->update(['is_active' => false]);

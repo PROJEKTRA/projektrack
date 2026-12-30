@@ -25,7 +25,7 @@ vi.mock('@inertiajs/vue3', async () => {
         Head: defineComponent({ render: () => null }),
         Link: 'a',
         usePage: () => ({
-            props: { auth: { permissions: ['timesheets.view'] } },
+            props: { modules: ['projects'], auth: { permissions: ['timesheets.view'] } },
         }),
         router: { post: vi.fn(), delete: vi.fn() },
         useForm: (data: Record<string, unknown>) =>

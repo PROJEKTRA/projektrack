@@ -47,6 +47,7 @@ const creating = ref(false);
             <Heading
                 class="mb-0"
                 :title="$t('product:title')"
+                about="product"
                 :description="$t('product:description')"
             />
             <Button v-if="products.length > 1" variant="secondary" as-child>

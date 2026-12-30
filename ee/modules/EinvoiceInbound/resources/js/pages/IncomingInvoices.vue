@@ -9,6 +9,7 @@ import MarkPaid from '../components/MarkPaid.vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import IncomingInvoiceController from '@/actions/Modules/EinvoiceInbound/Http/IncomingInvoiceController';
+import EmptyState from '@/components/EmptyState.vue';
 import FileDrop from '@/components/FileDrop.vue';
 import Heading from '@/components/Heading.vue';
 import { Badge } from '@/components/ui/badge';
@@ -86,6 +87,7 @@ function onlyOpen(on: boolean): void {
     <div class="space-y-6 px-4 py-6">
         <Heading
             :title="$t('einvoice_inbound:title')"
+            about="incoming"
             :description="$t('einvoice_inbound:description')"
         />
         <InboundTabs current="invoices" :can-manage="canManageMailbox" />
@@ -108,6 +110,11 @@ function onlyOpen(on: boolean): void {
                 :label="$t('einvoice_inbound:file')"
                 :help="$t('core:file.kinds', { kinds: 'PDF, XML' })"
                 :error="form.errors.file"
+                :hint="
+                    $page.props.modules?.includes('expenses')
+                        ? $t('core:what.vs.expense_incoming')
+                        : undefined
+                "
             />
             <div>
                 <Button
@@ -145,13 +152,15 @@ function onlyOpen(on: boolean): void {
                 @paid="picked = []"
             />
         </div>
-        <p v-if="invoices.length === 0" class="text-muted-foreground">
-            {{
+        <EmptyState
+            v-if="invoices.length === 0"
+            :title="
                 open
                     ? $t('einvoice_inbound:pay.none_open')
                     : $t('einvoice_inbound:empty')
-            }}
-        </p>
+            "
+            :description="open ? undefined : $t('core:what.incoming.is')"
+        />
         <div v-else class="relative overflow-x-auto rounded-lg border">
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-muted-foreground">

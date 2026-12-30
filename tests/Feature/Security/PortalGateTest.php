@@ -128,7 +128,7 @@ it('opens own password and second factor, with nothing about rights, modules or 
             ->where('portal', true)
             ->where('auth', ['user' => ['name' => 'Lena', 'email' => 'lena@example.com', 'compact' => false], 'permissions' => [], 'permissionsAnywhere' => []])
             ->where('sessions', null)->where('otherSessions', null)->where('passkeys', [])
-            ->missing('country')->missing('licenseAccess')->missing('licenseWarning')->missing('doctorAlerts')->missing('auditWarning')->missing('commandWindow')->missing('unreadNotifications'));
+            ->missing('country')->missing('licenseAccess')->missing('licenseWarning')->missing('doctorAlerts')->missing('auditWarning')->missing('commandWindow')->missing('unreadNotifications')->missing('modules'));
 });
 
 it('hands out texts of the portal only, and none of another module', function () {

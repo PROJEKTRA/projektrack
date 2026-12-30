@@ -37,6 +37,8 @@ declare module '@inertiajs/core' {
             unreadNotifications: number;
             /** Only for accounts of customers: they get none of what follows but name, brand, texts and formats (S-1970). */
             portal?: true;
+            /** Keys of the modules that are switched on for the company (S-2116). */
+            modules: string[];
             /** Critical system check findings, for administrators (S-0988). */
             doctorAlerts: number | null;
             /** AI is set up for the assistant and this person may use it (S-1723). */

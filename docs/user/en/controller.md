@@ -236,7 +236,7 @@ Fee and interest are asked for in the letter but not added to the invoice, so **
 
 1. Open the issued invoice and choose **Cancel invoice**. Confirm with a code from your authenticator app.
 2. A cancellation with its own number is issued. Its time can be billed again.
-3. Payment recorded? Reverse it first with a negative payment. **Record payment** is shown only while an amount is open.
+3. Payment recorded? Reverse it first with a negative payment: **Record payment** is shown on a paid invoice too.
 
 <!-- help: Invoices::Invoice -->
 ## Correct, copy and currency
