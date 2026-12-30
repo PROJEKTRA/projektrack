@@ -35,16 +35,13 @@ final class IncomingMails
 
     private const int LOG_DAYS = 90;
 
-    /** New requests of one address in 24 hours. */
-    private const int PER_DAY = 20;
-
     /** Files of mails that wait, of all senders together in 24 hours. */
     private const int STRANGERS_MB = 200;
 
     /** Whether the virus scanner answers at all, asked once for each check. */
     private ?bool $scans = null;
 
-    public function __construct(private readonly Requests $requests, private readonly Senders $senders, private readonly Robot $robot, private readonly MessageFiles $files, private readonly FileStore $store, private readonly ContactDirectory $contacts, private readonly CompanyDirectory $companies, private readonly MailCare $care, private readonly AuditLog $audit) {}
+    public function __construct(private readonly Requests $requests, private readonly Senders $senders, private readonly Robot $robot, private readonly MessageFiles $files, private readonly FileStore $store, private readonly ContactDirectory $contacts, private readonly CompanyDirectory $companies, private readonly MailCare $care, private readonly AuditLog $audit, private readonly Limits $limits) {}
 
     /**
      * Takes one mail in.
@@ -138,6 +135,21 @@ final class IncomingMails
         }
     }
 
+    /**
+     * Removes all that waits of one sender, up to the last one that was seen (S-1992).
+     *
+     * @return int how many
+     */
+    public function emptyGroup(string $email, string $last, User $by): int
+    {
+        $mails = InboundMail::query()->where('status', 'waiting')->where('email', $email)->where('id', '<=', $last)->get();
+        $mails->each($this->empty(...));
+        // The audit log keeps no address.
+        $mails->isEmpty() || $this->audit->record('servicedesk.mails_removed', null, ['count' => $mails->count()], $by);
+
+        return $mails->count();
+    }
+
     /** The sender, or everybody unknown with the same domain, goes to spam from now on; what waits of them goes there too. */
     public function block(InboundMail $mail, bool $domain, User $by): void
     {
@@ -215,7 +227,7 @@ final class IncomingMails
             // The key finds the request. Only who gets its mails may write there: a key can be passed on.
             return match (true) {
                 $request === null => self::waits('unknown_key'),
-                $this->senders->isReader($request, $from) => ['status' => 'message', 'reason' => null, 'company_id' => $request->company_id, 'contact_id' => $request->contact_id, 'name' => $this->contacts->find((string) $request->contact_id)['name'] ?? '', 'request_id' => $request->id],
+                $this->senders->isReader($request, $from) => ($why = $this->limits->mail($from, 'message')) !== null ? self::waits($why, $request->id) : ['status' => 'message', 'reason' => null, 'company_id' => $request->company_id, 'contact_id' => $request->contact_id, 'name' => $this->contacts->find((string) $request->contact_id)['name'] ?? '', 'request_id' => $request->id],
                 default => self::waits('other_address', $request->id),
             };
         }
@@ -229,8 +241,9 @@ final class IncomingMails
         if ($mail->kind === 'list') {
             return self::waits('list');
         }
-        if (InboundMail::query()->where('email', $from)->where('status', 'request')->where('created_at', '>', now()->subDay())->count() >= self::PER_DAY) {
-            return self::waits('too_many');
+        $why = $this->limits->mail($from, 'request');
+        if ($why !== null) {
+            return self::waits($why);
         }
 
         return ['status' => 'request', 'reason' => null, 'request_id' => null, ...$contacts[0]];

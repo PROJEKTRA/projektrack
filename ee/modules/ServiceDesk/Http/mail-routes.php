@@ -28,6 +28,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:servicedesk', 'permission:
 // Mails that wait for a person (S-1977).
 Route::middleware(['web', 'auth', 'verified', 'module:servicedesk', 'permission:servicedesk.agent'])->prefix('service-desk/mails')->name('service_desk.mails.')->controller(MailsController::class)->group(function () {
     Route::get('/', 'index')->name('index');
+    Route::delete('group', 'group')->name('group');
     Route::delete('blocks/{block}', 'unblock')->whereUlid('block')->name('unblock');
     Route::prefix('{mail}')->whereUlid('mail')->group(function () {
         Route::get('/', 'show')->name('show');
@@ -52,6 +53,7 @@ Route::prefix('api/v1/service-desk')->name('api.v1.service_desk.')->middleware([
             Route::get('{mail}/files/{file}', 'file')->whereUlid(['mail', 'file'])->name('files.show');
         });
         Route::middleware('scope:servicedesk:write')->group(function () {
+            Route::delete('group', 'group')->name('group');
             Route::delete('blocks/{block}', 'unblock')->whereUlid('block')->name('unblock');
             Route::post('{mail}/request', 'request')->whereUlid('mail')->name('request');
             Route::post('{mail}/message', 'message')->whereUlid('mail')->name('message');

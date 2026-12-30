@@ -31,7 +31,7 @@ final readonly class Requests
     /** Steps of a task that show in the history of the request. */
     private const array STEPS = ['work.moved', 'work.changed', 'work.commented'];
 
-    public function __construct(private Desk $desk, private Placing $placing, private Tasks $tasks, private History $history, private MessageFiles $files, private Notices $notices, private AuditLog $audit, private ContactDirectory $contacts, private Clocks $clocks, private Robot $robot) {}
+    public function __construct(private Desk $desk, private Placing $placing, private Tasks $tasks, private History $history, private MessageFiles $files, private Notices $notices, private AuditLog $audit, private ContactDirectory $contacts, private Clocks $clocks, private Robot $robot, private Limits $limits) {}
 
     /**
      * A request a contact wrote in the portal or by mail. By mail nobody signed in: the requester is who the address
@@ -45,8 +45,11 @@ final readonly class Requests
         $key = $mail?->key() ?? self::key($given['sent_key'], $requester);
         $actor = $mail === null ? $requester : $mail->by;
         $channel = $mail === null ? 'portal' : 'mail';
+        // Counted under the lock of the account, so that two at once are two.
+        $count = fn () => $mail !== null || $requester === null ? null : $this->limits->request($requester);
         try {
-            $request = $this->sent($key) ?? $this->files->saving($mail->keeper ?? $requester ?? throw new LogicException('Somebody asks.'), function () use ($given, $requester, $key, $mail, $actor, $channel): ServiceRequest {
+            $request = $this->sent($key) ?? $this->files->saving($mail->keeper ?? $requester ?? throw new LogicException('Somebody asks.'), function () use ($given, $requester, $key, $mail, $actor, $channel, $count): ServiceRequest {
+                $count();
                 $request = ServiceRequest::query()->create([
                     'number' => $this->desk->nextNumber(), 'company_id' => $given['company_id'], 'contact_id' => $given['contact_id'], 'requester_id' => $requester?->id,
                     'requester_name' => $requester === null ? $mail->name : null, 'requester_email' => $mail?->email, 'mailbox_id' => $mail?->mail->mailbox_id,
@@ -197,7 +200,7 @@ final readonly class Requests
             return;
         }
         try {
-            DB::transaction(function () use ($request, $customer, $body, $key): void {
+            $this->files->saving($customer, function () use ($request, $customer, $body, $key): void {
                 $locked = ServiceRequest::query()->lockForUpdate()->findOrFail($request->id);
                 if (! $this->canOpen($locked)) {
                     throw ValidationException::withMessages(['body' => __('servicedesk:portal.too_late')]);
@@ -208,7 +211,7 @@ final readonly class Requests
                 $this->history->add($locked, 'said_again', $customer);
                 $this->audit->record('servicedesk.said_again', $locked, [], $customer);
                 $this->clocks->follow($locked);
-            }, 3);
+            });
         } catch (UniqueConstraintViolationException) {
             return;
         }
@@ -381,6 +384,7 @@ final readonly class Requests
     /** @param list<UploadedFile> $files */
     private function write(ServiceRequest $request, string $side, ?User $author, ?string $body, array $files, ?string $key, ?MailOrigin $mail = null): ServiceMessage
     {
+        $side !== 'customer' || $author === null || $mail !== null || $this->limits->message($author);
         $message = ServiceMessage::query()->create(['service_request_id' => $request->id, 'side' => $side, 'author_id' => $author?->id, 'body' => $body, 'sent_key' => $key, 'written_at' => now(), ...$mail?->message() ?? []]);
         $author === null || $this->files->keep($message, $files, $author);
 

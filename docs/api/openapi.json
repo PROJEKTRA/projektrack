@@ -81098,7 +81098,7 @@
                 "tags": [
                     "servicedesk"
                 ],
-                "summary": "Mails that wait for a person, 50 per page (\"page\"). \"show\": waiting (the usual), spam, or log for what became of the others.",
+                "summary": "Mails that wait for a person, 50 per page (\"page\"). Five or more of one sender are not in the list but in \"groups\", with the last one there is; \"from\" lists the mails of one address. \"show\": waiting (the usual), spam, or log for what became of the others.",
                 "x-scope": "servicedesk:read",
                 "responses": {
                     "200": {
@@ -81172,6 +81172,29 @@
                                                             "null"
                                                         ],
                                                         "description": "Number of the request it went to, if you see it."
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "groups": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "email": {
+                                                        "type": "string"
+                                                    },
+                                                    "count": {
+                                                        "type": "integer"
+                                                    },
+                                                    "reason": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "last": {
+                                                        "type": "string"
                                                     }
                                                 }
                                             }
@@ -81390,6 +81413,99 @@
                         }
                     }
                 ]
+            }
+        },
+        "/api/v1/service-desk/mails/group": {
+            "delete": {
+                "operationId": "api.v1.service_desk.mails.group",
+                "tags": [
+                    "servicedesk"
+                ],
+                "summary": "Remove all mails of one sender that wait, up to the mail \"last\" from its group: later ones stay.",
+                "x-scope": "servicedesk:write",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "count"
+                                    ],
+                                    "properties": {
+                                        "count": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No valid token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The token lacks the scope, or the user the permission.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request is not valid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests for this token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-permission": "servicedesk.agent",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "email",
+                                    "last"
+                                ],
+                                "properties": {
+                                    "email": {
+                                        "type": "string"
+                                    },
+                                    "last": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/api/v1/service-desk/mails/{mail}": {
@@ -84538,6 +84654,42 @@
                                             "maximum": 365,
                                             "description": "Days after closing in which a customer can open a request again; 0 for never."
                                         },
+                                        "limit_requests": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 1000,
+                                            "description": "Requests one account of the portal may send in an hour."
+                                        },
+                                        "limit_messages": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 1000,
+                                            "description": "Messages of one account, or of one sender by mail, in an hour."
+                                        },
+                                        "limit_sender": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 1000,
+                                            "description": "New requests of one sender by mail in 24 hours; more mails wait for a person."
+                                        },
+                                        "limit_mails": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 10000,
+                                            "description": "Mails of all senders that become requests or messages by themselves in 24 hours; more wait for a person."
+                                        },
+                                        "storage": {
+                                            "type": "object",
+                                            "description": "Files of customers, in MB, and how much they may take.",
+                                            "properties": {
+                                                "used": {
+                                                    "type": "integer"
+                                                },
+                                                "share": {
+                                                    "type": "integer"
+                                                }
+                                            }
+                                        },
                                         "workflows": {
                                             "type": "array",
                                             "items": {
@@ -84675,6 +84827,42 @@
                                             "maximum": 365,
                                             "description": "Days after closing in which a customer can open a request again; 0 for never."
                                         },
+                                        "limit_requests": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 1000,
+                                            "description": "Requests one account of the portal may send in an hour."
+                                        },
+                                        "limit_messages": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 1000,
+                                            "description": "Messages of one account, or of one sender by mail, in an hour."
+                                        },
+                                        "limit_sender": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 1000,
+                                            "description": "New requests of one sender by mail in 24 hours; more mails wait for a person."
+                                        },
+                                        "limit_mails": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 10000,
+                                            "description": "Mails of all senders that become requests or messages by themselves in 24 hours; more wait for a person."
+                                        },
+                                        "storage": {
+                                            "type": "object",
+                                            "description": "Files of customers, in MB, and how much they may take.",
+                                            "properties": {
+                                                "used": {
+                                                    "type": "integer"
+                                                },
+                                                "share": {
+                                                    "type": "integer"
+                                                }
+                                            }
+                                        },
                                         "workflows": {
                                             "type": "array",
                                             "items": {
@@ -84810,6 +84998,30 @@
                                         "minimum": 0,
                                         "maximum": 365,
                                         "description": "Days after closing in which a customer can open a request again; 0 for never."
+                                    },
+                                    "limit_requests": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 1000,
+                                        "description": "Requests one account of the portal may send in an hour."
+                                    },
+                                    "limit_messages": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 1000,
+                                        "description": "Messages of one account, or of one sender by mail, in an hour."
+                                    },
+                                    "limit_sender": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 1000,
+                                        "description": "New requests of one sender by mail in 24 hours; more mails wait for a person."
+                                    },
+                                    "limit_mails": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 10000,
+                                        "description": "Mails of all senders that become requests or messages by themselves in 24 hours; more wait for a person."
                                     }
                                 }
                             }
@@ -86578,6 +86790,42 @@
                                             "minimum": 0,
                                             "maximum": 365,
                                             "description": "Days after closing in which a customer can open a request again; 0 for never."
+                                        },
+                                        "limit_requests": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 1000,
+                                            "description": "Requests one account of the portal may send in an hour."
+                                        },
+                                        "limit_messages": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 1000,
+                                            "description": "Messages of one account, or of one sender by mail, in an hour."
+                                        },
+                                        "limit_sender": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 1000,
+                                            "description": "New requests of one sender by mail in 24 hours; more mails wait for a person."
+                                        },
+                                        "limit_mails": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 10000,
+                                            "description": "Mails of all senders that become requests or messages by themselves in 24 hours; more wait for a person."
+                                        },
+                                        "storage": {
+                                            "type": "object",
+                                            "description": "Files of customers, in MB, and how much they may take.",
+                                            "properties": {
+                                                "used": {
+                                                    "type": "integer"
+                                                },
+                                                "share": {
+                                                    "type": "integer"
+                                                }
+                                            }
                                         },
                                         "workflows": {
                                             "type": "array",

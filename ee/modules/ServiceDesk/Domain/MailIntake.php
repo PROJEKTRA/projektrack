@@ -18,14 +18,15 @@ use Throwable;
 /** Reads the mailboxes for requests (S-1976, S-1901). One that does not answer, or a mail that breaks, stops no other. */
 final readonly class MailIntake
 {
-    private const int PER_RUN = 50;
+    /** One sender with hundreds of mails must not keep those of the others waiting: the time below ends a check, seldom this number. */
+    private const int PER_RUN = 500;
 
     private const int MAX_MAIL = 15 * 1024 * 1024;
 
     /** Seconds for each mailbox; what is left waits for the next check. */
     private const int SECONDS = 40;
 
-    public function __construct(private ImapServer $server, private RequestMailboxes $mailboxes, private IncomingMails $mails, private Robot $robot, private FileStore $files) {}
+    public function __construct(private ImapServer $server, private RequestMailboxes $mailboxes, private IncomingMails $mails, private Robot $robot, private FileStore $files, private Limits $limits) {}
 
     /** @return int mails read */
     public function check(): int
@@ -85,7 +86,7 @@ final readonly class MailIntake
     {
         $at = $imap->arrivedAt($uid);
         $raw = $imap->mail($uid, self::MAX_MAIL);
-        if ($raw !== null && ! $this->files->hasRoom($this->robot->account(), strlen($raw))) {
+        if ($raw !== null && (! $this->files->hasRoom($this->robot->account(), strlen($raw)) || ! $this->limits->hasRoom(strlen($raw)))) {
             return 'mail_quota';
         }
         $head = $raw === null ? (string) $imap->head($uid) : '';

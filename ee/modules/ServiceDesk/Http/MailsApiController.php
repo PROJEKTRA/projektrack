@@ -48,12 +48,12 @@ class MailsApiController extends Controller
         return response()->json(['data' => array_map(fn (array $m): array => array_diff_key($m, ['host' => 0, 'username' => 0]), MailboxesController::list())]);
     }
 
-    #[ApiOperation(summary: 'Mails that wait for a person, 50 per page ("page"). "show": waiting (the usual), spam, or log for what became of the others.', scope: 'servicedesk:read', permission: 'servicedesk.agent', response: ['type' => 'object', 'required' => ['data', 'page', 'pages', 'total'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => self::ROW]], 'page' => ['type' => 'integer'], 'pages' => ['type' => 'integer'], 'total' => ['type' => 'integer']]], tag: 'servicedesk')]
+    #[ApiOperation(summary: 'Mails that wait for a person, 50 per page ("page"). Five or more of one sender are not in the list but in "groups", with the last one there is; "from" lists the mails of one address. "show": waiting (the usual), spam, or log for what became of the others.', scope: 'servicedesk:read', permission: 'servicedesk.agent', response: ['type' => 'object', 'required' => ['data', 'page', 'pages', 'total'], 'properties' => ['data' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => self::ROW]], 'groups' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['email' => self::TEXT, 'count' => ['type' => 'integer'], 'reason' => self::NONE, 'last' => self::TEXT]]], 'page' => ['type' => 'integer'], 'pages' => ['type' => 'integer'], 'total' => ['type' => 'integer']]], tag: 'servicedesk')]
     public function index(Request $request, MailReader $reader): JsonResponse
     {
-        $page = $reader->page(MailsController::chosen($request));
+        $page = $reader->page($show = MailsController::chosen($request), $from = MailsController::from($request));
 
-        return response()->json(['data' => $page['rows'], 'page' => $page['page'], 'pages' => $page['pages'], 'total' => $page['total']]);
+        return response()->json(['data' => $page['rows'], 'groups' => $show === 'waiting' && $from === '' ? $reader->groups() : [], 'page' => $page['page'], 'pages' => $page['pages'], 'total' => $page['total']]);
     }
 
     #[ApiOperation(summary: 'One mail with its text and files, what the mail server says about its sender, and the customers it may be from.', scope: 'servicedesk:read', permission: 'servicedesk.agent', response: ['type' => 'object', 'required' => ['id', 'status', 'body'], 'properties' => [
@@ -95,6 +95,12 @@ class MailsApiController extends Controller
         $mails->spam(MailsController::find($mail), $this->currentUser($request));
 
         return response()->json(['done' => true]);
+    }
+
+    #[ApiOperation(summary: 'Remove all mails of one sender that wait, up to the mail "last" from its group: later ones stay.', scope: 'servicedesk:write', permission: 'servicedesk.agent', response: ['type' => 'object', 'required' => ['count'], 'properties' => ['count' => ['type' => 'integer']]], request: ['type' => 'object', 'required' => ['email', 'last'], 'properties' => ['email' => self::TEXT, 'last' => self::TEXT]], tag: 'servicedesk')]
+    public function group(Request $request, IncomingMails $mails): JsonResponse
+    {
+        return response()->json(['count' => MailsController::removedGroup($request, $mails, $this->currentUser($request))]);
     }
 
     #[ApiOperation(summary: 'Send mails of this sender to spam from now on, or with "domain" those of all unknown senders of the domain.', scope: 'servicedesk:write', permission: 'servicedesk.agent', response: self::DONE, request: ['type' => 'object', 'properties' => ['domain' => ['type' => 'boolean']]], tag: 'servicedesk')]

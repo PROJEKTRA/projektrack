@@ -215,6 +215,7 @@ Tasten: **/** führt zur Suche. **j** und **k** führen zur nächsten und zur vo
 2. **Anfrage anlegen**: Wählen Sie den Kunden. Mit **Absender als Kontakt hinzufügen** bekommt die Person eine Bestätigung und die Antworten per E-Mail. Dafür braucht es das Recht, Kontakte zu ändern. Nennt die Mail eine frühere Anfrage dieses Kunden, zeigt die neue, welche.
 3. **Zu einer Anfrage hinzufügen**: Geben Sie die Nummer ein. Der Kunde liest den Text dann in dieser Anfrage.
 4. **Spam** legt sie beiseite. **Blockieren** schickt alle weiteren Mails der Adresse, oder aller unbekannten Absender ihrer Domain, direkt in den Spam. Kontakte von Kunden werden nie über eine Domain blockiert. Unter **Blockiert** heben Sie eine Sperre auf.
+5. Fünf oder mehr Mails eines Absenders stehen zusammen, zum Beispiel wenn eine Maschine eines Kunden die ganze Nacht Alarme schickt: Die ersten wurden Anfragen, der Rest wartet. **Ansehen** zeigt jede; **Alle dieser Gruppe entfernen** entfernt sie mit einem Ja. Mails, die inzwischen kamen, bleiben, und in Ihrem Postfach bleiben alle.
 
 Worüber niemand entscheidet, wird nach 30 Tagen samt Dateien entfernt. Das **Protokoll** sagt 90 Tage lang, welche Mails kamen und was aus ihnen wurde.
 

@@ -20,6 +20,13 @@ import type { MailRow } from '../types';
 const props = defineProps<{
     show: 'waiting' | 'spam' | 'log' | 'blocks';
     mails: { rows: MailRow[]; page: number; pages: number; total: number };
+    groups: {
+        email: string;
+        count: number;
+        reason: string | null;
+        last: string;
+    }[];
+    from: string;
     waiting: number;
     blocks: {
         id: string;
@@ -50,10 +57,25 @@ const shows = ['waiting', 'spam', 'log', 'blocks'] as const;
 const empty = computed(() =>
     props.show === 'blocks'
         ? props.blocks.length === 0
-        : props.mails.rows.length === 0,
+        : props.mails.rows.length === 0 && props.groups.length === 0,
 );
 const page = (n: number): string =>
-    MailsController.index.url({ query: { show: props.show, page: n } });
+    MailsController.index.url({
+        query: { show: props.show, from: props.from || undefined, page: n },
+    });
+
+const remove = (g: { email: string; count: number; last: string }): void => {
+    const ask = t('servicedesk:mail.group_confirm', {
+        count: g.count,
+        who: g.email,
+    });
+    if (window.confirm(ask)) {
+        router.delete(MailsController.group.url(), {
+            data: { email: g.email, last: g.last },
+            preserveScroll: true,
+        });
+    }
+};
 </script>
 
 <template>
@@ -93,6 +115,58 @@ const page = (n: number): string =>
                 ></Button
             >
         </nav>
+
+        <p v-if="from" class="flex flex-wrap items-center gap-2 text-sm">
+            <bdi class="break-all">{{
+                $t('servicedesk:mail.from', { who: from })
+            }}</bdi>
+            <Link
+                class="text-link underline-offset-4 hover:underline"
+                :href="MailsController.index.url({ query: { show } })"
+                >{{ $t('servicedesk:mail.from_all') }}</Link
+            >
+        </p>
+        <ul
+            v-if="groups.length > 0"
+            class="max-w-3xl space-y-2"
+            data-test="groups"
+        >
+            <li
+                v-for="g in groups"
+                :key="g.email"
+                class="space-y-2 rounded-lg border p-3 text-sm"
+            >
+                <p class="font-medium">
+                    {{ $t('servicedesk:mail.group', { count: g.count }) }}
+                </p>
+                <p class="text-muted-foreground">
+                    <bdi class="break-all">{{ g.email }}</bdi>
+                </p>
+                <p v-if="g.reason">
+                    {{ $t(`servicedesk:mail.reason.${g.reason}`) }}
+                </p>
+                <div class="flex flex-wrap gap-2">
+                    <Button size="sm" variant="outline" as-child
+                        ><Link
+                            :href="
+                                MailsController.index.url({
+                                    query: { show, from: g.email },
+                                })
+                            "
+                            :aria-label="`${$t('servicedesk:mail.group_open')}: ${g.email}`"
+                            >{{ $t('servicedesk:mail.group_open') }}</Link
+                        ></Button
+                    >
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        :aria-label="`${$t('servicedesk:mail.group_remove')}: ${g.email}`"
+                        @click="remove(g)"
+                        >{{ $t('servicedesk:mail.group_remove') }}</Button
+                    >
+                </div>
+            </li>
+        </ul>
 
         <EmptyState
             v-if="empty"

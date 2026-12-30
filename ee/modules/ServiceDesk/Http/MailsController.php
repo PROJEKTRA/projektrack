@@ -39,7 +39,7 @@ class MailsController extends Controller
         $show = self::chosen($request);
 
         return Inertia::render('ServiceDesk::Mails', [
-            'show' => $show, 'mails' => $reader->page($show), 'waiting' => $reader->waiting(), 'blocks' => $show === 'blocks' ? $reader->blocks() : [],
+            'show' => $show, 'mails' => $reader->page($show, $from = self::from($request)), 'groups' => $show === 'waiting' && $from === '' ? $reader->groups() : [], 'from' => $from, 'waiting' => $reader->waiting(), 'blocks' => $show === 'blocks' ? $reader->blocks() : [],
             'may' => ['kinds' => $user->can('servicedesk.request_types.manage'), 'targets' => $user->can(TargetsController::MANAGE), 'settings' => $user->can('servicedesk.portal.manage')],
         ]);
     }
@@ -85,6 +85,15 @@ class MailsController extends Controller
         return to_route('service_desk.mails.index');
     }
 
+    /** All that waits of one sender goes with one yes (S-1992). */
+    public function group(Request $request, IncomingMails $mails): RedirectResponse
+    {
+        $count = self::removedGroup($request, $mails, $this->currentUser($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('servicedesk:toast.mails_removed', ['count' => $count])]);
+
+        return to_route('service_desk.mails.index');
+    }
+
     public function block(Request $request, string $mail, IncomingMails $mails): RedirectResponse
     {
         $request->validate(['domain' => ['sometimes', 'boolean']]);
@@ -121,6 +130,21 @@ class MailsController extends Controller
     public static function find(string $id): InboundMail
     {
         return InboundMail::query()->findOrFail($id);
+    }
+
+    public static function removedGroup(Request $request, IncomingMails $mails, User $user): int
+    {
+        $request->validate(['email' => ['required', 'string', 'max:254'], 'last' => ['required', 'ulid']]);
+
+        return $mails->emptyGroup($request->string('email')->toString(), $request->string('last')->toString(), $user);
+    }
+
+    /** Only mails of this sender. */
+    public static function from(Request $request): string
+    {
+        $from = $request->query('from');
+
+        return is_string($from) ? mb_substr($from, 0, 254) : '';
     }
 
     public static function chosen(Request $request): string

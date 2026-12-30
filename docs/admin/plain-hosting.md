@@ -300,7 +300,7 @@ php artisan projektrack:tenant:people abc123.start.example.com 10
 
 `all` instead of a number removes the limit and gives the workspace the modules of your license.
 
-As long as it has a limit of people, such a workspace has room for 1 GB of files. Set `UPLOAD_QUOTA_FREE_MB` in `.env` for another size, in MB (default 1024). Every other workspace has room for 10 GB (`UPLOAD_QUOTA_TENANT_MB`, default 10240); the smaller one never gets more than that.
+As long as it has a limit of people, such a workspace has room for 1 GB of files. Set `UPLOAD_QUOTA_FREE_MB` in `.env` for another size, in MB (default 1024). Every other workspace has room for 10 GB (`UPLOAD_QUOTA_TENANT_MB`, default 10240); the smaller one never gets more than that. Files of customers in the service desk, by portal and by mail, take at most `UPLOAD_PORTAL_SHARE` per cent of it (default 50).
 
 It writes to 50 addresses a day at most, in the name of your installation, so no stranger sends spam with your mail server. At most 20 workspaces open in a day (`SIGNUP_PER_DAY`); the system check says when the limit is reached.
 

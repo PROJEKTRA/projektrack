@@ -7,11 +7,13 @@
 
 namespace Modules\ServiceDesk\Domain;
 
+use App\Audit\AuditLog;
 use App\Authorization\Permissions;
 use App\Authorization\PortalGate;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Modules\Crm\Contracts\CompanyDirectory;
 
 /**
@@ -21,6 +23,9 @@ use Modules\Crm\Contracts\CompanyDirectory;
 final class Visitor
 {
     public const string PERMISSION = 'servicedesk.portal.use';
+
+    /** Numbers of others an account may open in a minute. */
+    private const int MISSES = 20;
 
     private ?User $user = null;
 
@@ -100,7 +105,16 @@ final class Visitor
     /** By the number the customer knows; what is not theirs does not exist. */
     public function request(int $number): ServiceRequest
     {
-        return $this->requests()->where('number', $number)->first() ?? abort(404);
+        // Who tries numbers is slowed down on all of them: nothing tells which one was right (S-1992).
+        $key = "portal-numbers:{$this->user()->id}";
+        abort_if(RateLimiter::tooManyAttempts($key, self::MISSES), 429);
+        $found = $this->requests()->where('number', $number)->first();
+        if ($found === null) {
+            RateLimiter::hit($key) === self::MISSES && app(AuditLog::class)->record('servicedesk.numbers_guessed', $this->user(), ['count' => self::MISSES], $this->user());
+            abort(404);
+        }
+
+        return $found;
     }
 
     /** @param Builder<ServiceRequest> $query */

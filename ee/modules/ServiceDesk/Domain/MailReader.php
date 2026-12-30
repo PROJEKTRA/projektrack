@@ -16,10 +16,13 @@ final readonly class MailReader
 {
     private const int PER_PAGE = 50;
 
+    /** So many waiting mails of one sender show as one group. */
+    private const int GROUP = 5;
+
     public function __construct(private RequestReader $requests, private Senders $senders, private CompanyDirectory $companies) {}
 
     /** @return array{rows: list<array<string, mixed>>, page: int, pages: int, total: int} */
-    public function page(string $show): array
+    public function page(string $show, string $from = ''): array
     {
         $states = match ($show) {
             'spam' => ['spam'],
@@ -28,10 +31,25 @@ final readonly class MailReader
             default => ['waiting', 'unreadable'],
         };
         // Without the text: it can be long, and is read with the mail itself.
-        $page = InboundMail::query()->select(['id', 'status', 'reason', 'email', 'sender', 'subject', 'mailbox_id', 'arrived_at'])->whereIn('status', $states)->orderByDesc('arrived_at')->orderByDesc('id')->paginate(self::PER_PAGE)->withQueryString();
+        $page = InboundMail::query()->select(['id', 'status', 'reason', 'email', 'sender', 'subject', 'mailbox_id', 'arrived_at'])->whereIn('status', $states)
+            ->when($from !== '', fn ($q) => $q->where('email', $from), fn ($q) => $q->when($show === 'waiting', fn ($q) => $q->where(fn ($any) => $any->whereNull('email')->orWhereNotIn('email', array_column($this->groups(), 'email')))))
+            ->orderByDesc('arrived_at')->orderByDesc('id')->paginate(self::PER_PAGE)->withQueryString();
         $names = ServiceMailbox::query()->pluck('name', 'id')->all();
 
         return ['rows' => array_values($page->getCollection()->map(fn (InboundMail $m): array => self::row($m, $names))->all()), 'page' => $page->currentPage(), 'pages' => $page->lastPage(), 'total' => $page->total()];
+    }
+
+    /**
+     * Senders with many mails that wait, each with how many and the last one there is (S-1992).
+     *
+     * @return list<array{email: string, count: int, reason: string|null, last: string}>
+     */
+    public function groups(): array
+    {
+        $rows = InboundMail::query()->toBase()->where('status', 'waiting')->whereNotNull('email')->groupBy('email')->havingRaw('count(*) >= ?', [self::GROUP])->orderByRaw('count(*) desc')->limit(100)
+            ->selectRaw('email, count(*) as mails, min(reason) as reason, max(reason) as other, max(id) as last')->get();
+
+        return array_values($rows->map(fn (object $r): array => ['email' => is_string($r->email) ? $r->email : '', 'count' => is_numeric($r->mails) ? (int) $r->mails : 0, 'reason' => is_string($r->reason) && $r->reason === $r->other ? $r->reason : null, 'last' => is_string($r->last) ? $r->last : ''])->all());
     }
 
     public function waiting(): int
