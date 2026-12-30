@@ -12,6 +12,7 @@ use App\Tenancy\TenantContext;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Sanctum\Sanctum;
 use Modules\ServiceDesk\Domain\RatingReport;
+use Modules\ServiceDesk\Domain\Ratings;
 use Modules\ServiceDesk\Domain\ServiceMail;
 use Modules\ServiceDesk\Domain\ServiceRating;
 use Modules\ServiceDesk\Domain\ServiceRequest;
@@ -85,6 +86,16 @@ it('counts in the month the request was closed, by the clock of the company, and
         ->and(array_column(($this->reads)($this->amra, 'from=2027-02-01&to=2027-04-30')['months'], 'answers', 'id'))->toBe(['2027-02' => 1, '2027-03' => 1, '2027-04' => 1])
         // Without days it is this month.
         ->and(($this->reads)($this->amra, '')['total']['answers'])->toBe(1);
+});
+
+it('counts only the last answer, in the month of the closing', function () {
+    rrRatings($this->like, [null], '2027-03-31 10:00');
+    $rating = ServiceRating::query()->sole();
+    foreach ([1, 5] as $score) {
+        app(Ratings::class)->answer($rating->refresh(), $score, null, null);
+    }
+    expect(($this->reads)($this->amra)['total'])->toBe(['satisfied' => 1, 'answers' => 1, 'questions' => 1, 'percent' => null])
+        ->and(($this->reads)($this->amra, 'from=2027-04-01&to=2027-04-30')['total']['questions'])->toBe(0);
 });
 
 it('shows a project lead only the own customers, and nobody without the right', function () {

@@ -190,11 +190,11 @@ Every job goes the same way. You do not always need all of it: take what fits yo
 <!-- help: #rating ServiceDesk::RatingReport ServiceDesk::Request -->
 ## What is a rating?
 
-**What it is:** A rating is what a customer answers to the question how satisfied they are with a closed request: one of five steps, and a comment if they like. It is part of the Business edition.
+**What it is:** A rating is what a customer answers to the question how satisfied they are with a closed request: one of five steps, and a comment if they like.
 
-**When you use it:** When you want to hear also from customers who do not complain. The question goes out by itself a day after the request was closed, once it is turned on.
+**When you use it:** When you want to hear also from customers who do not complain. The question goes out by itself a day after the closing.
 
-**What is the difference:** A rating says how the customer feels; **Targets met** says whether you kept to the time you promised. A rating is about the request, never about a person.
+**What is the difference:** A rating is about the request, never about the person who worked on it.
 
 **What comes next:** Read the low ratings first and call the customer.
 

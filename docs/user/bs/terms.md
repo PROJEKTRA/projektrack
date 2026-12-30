@@ -190,11 +190,11 @@ Svaki posao ide istim putem. Ne treba vam uvijek sve: uzmite ono što vašem pos
 <!-- help: #rating ServiceDesk::RatingReport ServiceDesk::Request -->
 ## Šta je ocjena?
 
-**Šta je to:** Ocjena je ono što klijent odgovori na pitanje koliko je zadovoljan zatvorenim zahtjevom: jedan od pet stepeni i komentar, ako želi. Dio je izdanja Business.
+**Šta je to:** Ocjena je ono što klijent odgovori na pitanje koliko je zadovoljan zatvorenim zahtjevom: jedan od pet stepeni i komentar, ako želi.
 
-**Kada vam treba:** Kad želite čuti i klijente koji se ne žale. Pitanje se šalje samo, dan nakon zatvaranja zahtjeva, čim ga uključite.
+**Kada vam treba:** Kad želite čuti i klijente koji se ne žale. Pitanje se šalje samo, dan nakon zatvaranja.
 
-**U čemu je razlika:** Ocjena kaže kako se klijent osjeća, a **Ispunjeni rokovi** kažu da li ste održali obećano vrijeme. Ocjena se odnosi na zahtjev, nikada na osobu.
+**U čemu je razlika:** Ocjena se odnosi na zahtjev, nikada na osobu koja je na njemu radila.
 
 **Šta slijedi:** Prvo pročitajte niske ocjene i nazovite klijenta.
 

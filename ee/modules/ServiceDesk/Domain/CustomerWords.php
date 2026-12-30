@@ -14,6 +14,7 @@ use App\Privacy\Mentions;
 use App\Privacy\OneAddress;
 use App\Privacy\PeopleData;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Modules\Crm\Contracts\CompanyDirectory;
 use Modules\Crm\Contracts\ContactDirectory;
 use Modules\Work\Contracts\Tasks;
@@ -56,6 +57,7 @@ final readonly class CustomerWords
             ])->all()),
             'messages' => array_values($messages->map(fn (ServiceMessage $m): array => ['request' => $labels[$m->service_request_id] ?? null, 'at' => $m->written_at->toIso8601ZuluString(), 'text' => $m->body])->all()),
             'files' => $files,
+            'ratings' => self::ratings(ServiceRating::query()->where('user_id', $person->id)->orderBy('closed_at')->get()),
         ];
     }
 
@@ -73,7 +75,6 @@ final readonly class CustomerWords
         return [
             'mails' => array_values($mails->map(fn (ServiceMail $m): array => ['request' => $labels[$m->service_request_id] ?? null, 'kind' => $m->kind, 'at' => $m->created_at?->toIso8601ZuluString(), 'status' => $m->status])->all()),
             'unwanted_mails' => array_values($stops->map(fn (MailStop $s): array => ['kind' => $s->kind ?: null, 'request' => $labels[$s->service_request_id] ?? null])->all()),
-            'ratings' => array_values(OneAddress::rows(ServiceRating::query(), 'email', mb_strtolower($email))->map(fn (ServiceRating $r): array => ['request' => ServiceRequest::query()->find($r->service_request_id)?->label(), 'asked_at' => $r->asked_at?->toIso8601ZuluString(), 'answered_at' => $r->answered_at?->toIso8601ZuluString(), 'score' => $r->score, 'comment' => $r->comment])->all()),
             ...$this->byMail(mb_strtolower($email)),
         ];
     }
@@ -93,11 +94,21 @@ final readonly class CustomerWords
         $files = fn (ServiceMessage|InboundMail $of): array => array_values($of->files->map(fn (StoredFile $f): array => ['name' => $f->original_name, 'bytes' => $f->size_bytes])->all());
 
         return [
+            'ratings_by_mail' => self::ratings(OneAddress::rows(ServiceRating::query(), 'email', $email)->whereNotIn('user_id', $own)),
             'requests_by_mail' => array_values($requests->map(fn (ServiceRequest $r): array => ['number' => $r->label(), 'name' => $r->requester_name, 'at' => $r->arrived_at->toIso8601ZuluString(), 'solved_at' => $r->solved_at?->toIso8601ZuluString(), 'subject' => $r->subject])->all()),
             'messages_by_mail' => array_values($messages->map(fn (ServiceMessage $m): array => ['request' => $labels[$m->service_request_id] ?? null, 'at' => $m->written_at->toIso8601ZuluString(), 'text' => $m->body, 'earlier_text' => $m->quoted, 'files' => $files($m)])->all()),
             'incoming_mails' => array_values(OneAddress::rows(InboundMail::query()->with('files'), 'email', $email)->map(fn (InboundMail $m): array => ['at' => $m->arrived_at->toIso8601ZuluString(), 'status' => $m->status, 'name' => $m->sender, 'subject' => $m->subject, 'text' => $m->body, 'files' => $files($m)])->all()),
             'blocked' => array_values(OneAddress::rows(BlockedSender::query(), 'email', $email)->map(fn (BlockedSender $b): array => ['email' => $b->email, 'at' => $b->created_at?->toIso8601ZuluString()])->all()),
         ];
+    }
+
+    /**
+     * @param  Collection<int, ServiceRating>  $ratings
+     * @return list<array<string, mixed>>
+     */
+    private static function ratings(Collection $ratings): array
+    {
+        return array_values($ratings->map(fn (ServiceRating $r): array => ['request' => ServiceRequest::query()->find($r->service_request_id)?->label(), 'asked_at' => $r->asked_at?->toIso8601ZuluString(), 'answered_at' => $r->answered_at?->toIso8601ZuluString(), 'score' => $r->score, 'comment' => $r->comment])->all());
     }
 
     /** Subject, answers, messages and files of a customer go. That a request existed, its times and the work on it stay. */

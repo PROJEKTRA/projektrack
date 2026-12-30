@@ -17,6 +17,7 @@ use Modules\ServiceDesk\Domain\Desk;
 use Modules\ServiceDesk\Domain\History;
 use Modules\ServiceDesk\Domain\MailStop;
 use Modules\ServiceDesk\Domain\MailStops;
+use Modules\ServiceDesk\Domain\PersonalRequests;
 use Modules\ServiceDesk\Domain\Ratings;
 use Modules\ServiceDesk\Domain\ServiceRating;
 use Modules\ServiceDesk\Domain\ServiceRequest;
@@ -223,7 +224,13 @@ it('hands out and erases what somebody rated, and the number stays', function ()
     auth()->logout();
     $this->post($link = ($this->link)(), ['score' => 2, 'comment' => 'Q4711s from Lena']);
     $words = app(CustomerWords::class);
-    expect($words->mailsTo('LENA@example.com')['ratings'][0])->toMatchArray(['request' => 'R-1001', 'score' => 2, 'comment' => 'Q4711s from Lena']);
+    $given = ['request' => 'R-1001', 'score' => 2, 'comment' => 'Q4711s from Lena'];
+    // Once, under the account; also after the account has another address, and then still for the old one.
+    $file = app(PersonalRequests::class)->export($this->lena);
+    expect($file['ratings'])->toHaveCount(1)->and($file['ratings'][0])->toMatchArray($given)->and($file['ratings_by_mail'])->toBe([]);
+    $this->lena->forceFill(['email' => 'lena.new@example.com'])->save();
+    expect(app(PersonalRequests::class)->export($this->lena->refresh())['ratings'][0] ?? [])->toMatchArray($given)
+        ->and($words->mailsTo('LENA@example.com')['ratings_by_mail'][0])->toMatchArray($given);
     DB::transaction(fn () => $words->forget($this->lena));
     expect(ServiceRating::query()->sole()->only(['score', 'comment', 'email', 'user_id', 'contact_id']))->toBe(['score' => 2, 'comment' => null, 'email' => '', 'user_id' => null, 'contact_id' => null]);
     $this->get($link)->assertNotFound();
