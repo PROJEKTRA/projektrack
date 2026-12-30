@@ -3984,10 +3984,10 @@ Modules never read or write another module's tables. They interact through:
 | CompanyCreated, CompanyUpdated | crm | licensing (license customer), crm_activities projection, search | 0.9 |
 | CompanyTaxStatusChanged | crm | invoices (tax preview for drafts), quotes | 0.9 |
 | ProjectCreated, ProjectStatusChanged | projects | time, work (default board), knowledge (space), automation, reporting | 0.9 |
-| ContractCreated, ContractChanged | projects | rates, service desk (targets), invoices (recurring plans) | 0.9 |
+| ContractCreated, ContractChanged | projects | rates, service desk (quotas, SLA), invoices (recurring plans) | 0.9 |
 | ContractBudgetThresholdReached | projects | notifications, automation, AI (risk alerts) | 0.9 |
 | WorkPackageMoved, WorkPackageClosed | projects | time (booking validation), gantt, reporting | 0.9 |
-| TimeEntryBooked, TimeEntryChanged | time | rates (valuation), reporting, service desk (hours used), automation | 0.9 |
+| TimeEntryBooked, TimeEntryChanged | time | rates (valuation), reporting, service desk (quota), automation | 0.9 |
 | TimesheetSubmitted | time | workflow/approvals, notifications, automation | 0.9 |
 | TimesheetApproved (TimeEntryApproved per entry) | time | rates (freeze valuation), service reports, invoices (billable pool), reporting | 0.9 |
 | TimesheetRejected | time | notifications | 0.9 |
@@ -4020,8 +4020,9 @@ Modules never read or write another module's tables. They interact through:
 | ApprovalRequested, ApprovalGranted, ApprovalRejected | workflow | originating module (time, absences, service desk, quotes, invoices), notifications, automation | 1.0 |
 | AutomationRuleFailed, AutomationLimitReached | automation | notifications (rule owner), audit | 1.0 |
 | SlaWarningReached, SlaBreached | sla (workflow) | automation (escalation), notifications, reporting | 1.1 |
-| ServiceRequestCreated, ServiceRequestResolved | servicedesk | automation, SLA, CSAT, AI (triage) | 1.1 |
+| ServiceRequestCreated, ServiceRequestResolved | servicedesk | automation, SLA, CSAT, AI (triage), support quota | 1.1 |
 | InboundEmailReceived | servicedesk | servicedesk (thread or create), automation | 1.1 |
+| SupportQuotaLow | servicedesk | notifications (account manager), automation | 1.1 |
 | CsatSubmitted | servicedesk | reporting, automation | 1.1 |
 | PagePublished, PageUpdated | knowledge | search, AI (summaries, answers index), service desk (deflection) | 1.3 |
 | product.idea_submitted, product.idea_answered (`Happened`) | product | notifications (requester feedback), automation | 1.2 |
