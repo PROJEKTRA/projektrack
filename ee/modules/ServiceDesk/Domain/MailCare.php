@@ -25,8 +25,8 @@ final readonly class MailCare
     /** A mail server says that a mail of ours did not arrive. Its address gets nothing more until somebody confirms it. */
     public function returned(WholeMail $notice): ?string
     {
-        // Only delayed: the mail server goes on trying.
-        if (preg_match('/^Action:\s*delayed/mi', $notice->returned) === 1 && preg_match('/^Action:\s*failed/mi', $notice->returned) !== 1) {
+        // Delayed, delivered or passed on: only what failed did not arrive.
+        if (preg_match('/^Action:/mi', $notice->returned) === 1 && preg_match('/^Action:\s*failed/mi', $notice->returned) !== 1) {
             return null;
         }
         $mail = MailThread::find([...$notice->answersTo, $notice->returned, $notice->text])[1];
