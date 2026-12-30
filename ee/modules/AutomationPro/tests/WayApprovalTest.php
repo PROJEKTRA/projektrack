@@ -225,3 +225,16 @@ it('keeps the companies apart, and asks only who may move the task', function ()
     });
     expect(Approval::query()->count())->toBe(0)->and($issue->refresh()->status)->toBe('assessed');
 });
+
+it('waits for the last approval the rule asks for, wherever it stands', function (bool $inside) {
+    $asks = fn (User $who, array $then = []): array => ['do' => 'automation_pro.approve', 'settings' => ['step' => '', 'asks' => '', 'who' => [$who->id], 'mode' => 'one', 'days' => '3', 'more' => [], 'subject' => 'x', 'then' => $then, 'else' => []]];
+    waySends($this->amra, 'POST', '/automation', ['name' => 'Two', 'project_id' => null, 'trigger' => 'automation_pro.way', 'on' => [], 'query' => '',
+        'steps' => $inside ? [$asks($this->selma, [$asks($this->tarik)])] : [$asks($this->selma), $asks($this->tarik)]])->assertSessionHasNoErrors();
+    waySends($this->amra, 'PUT', '/automation/'.Rule::query()->sole()->id.'/switch', ['enabled' => true])->assertSessionHasNoErrors();
+    $issue = wayChange();
+    waySends($this->emir, 'POST', "/tasks/{$issue->id}/approval", ['transition' => 'approve'])->assertSessionHasNoErrors();
+    wayYes($this->selma)->assertSessionHasNoErrors();
+    expect($issue->refresh()->status)->toBe('assessed');
+    wayYes($this->tarik)->assertSessionHasNoErrors();
+    expect($issue->refresh()->status)->toBe('approved');
+})->with(['inside of the yes' => true, 'as the next step' => false]);
