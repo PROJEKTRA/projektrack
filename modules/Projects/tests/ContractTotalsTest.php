@@ -246,6 +246,8 @@ it('reads the figures of a project with a fixed number of queries, summed in the
 
         return count(DB::getQueryLog());
     };
+    // Agreed prices also read what was invoiced; their time is on an invoice from before the contract was changed.
+    $this->other->update(['contract_type' => 'retainer']);
     $before = $count();
     foreach (range(1, 4) as $i) {
         $contract = Contract::query()->create(['project_id' => $this->project->id, 'number' => "SOW-2026-1{$i}", 'contract_type' => 'time_and_material', 'status' => 'active', 'rounding_minutes' => 1, 'minimum_minutes' => 0, 'budget_minutes' => 600]);
@@ -254,6 +256,7 @@ it('reads the figures of a project with a fixed number of queries, summed in the
         ctApproved($package, '2026-11-1'.$i, 30);
     }
     app(Invoices::class)->finalizeUnseen(app(Invoices::class)->draftFromTime($this->project->id, '2026-11-01', '2026-11-19', $this->controller), $this->controller);
+    Contract::query()->where('number', 'like', 'SOW-2026-1%')->update(['contract_type' => 'retainer']);
 
     expect($count())->toBe($before)
         ->and(collect(ctPage($this->controller)['contracts'])->sum('totals.invoiced_minutes'))->toBe(300);
