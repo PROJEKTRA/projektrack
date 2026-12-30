@@ -328,3 +328,11 @@ it('gives the new right once to who sees quotes as administrator or controller',
     $migration->up();
     expect($holds())->toBeFalse();
 });
+
+it('keeps nothing longer than its column, which only some databases refuse', function () {
+    $quote = lookQuote('6000');
+    $look = lookAsk($quote, $this->selma);
+    // char(64), string(64), string(16), char(3) and string(16) of the table.
+    expect(strlen($look->mark))->toBe(64)->and(strlen($look->record_type))->toBeLessThanOrEqual(64)->and(strlen($look->action))->toBeLessThanOrEqual(16)
+        ->and(strlen($look->currency))->toBe(3)->and(strlen($look->status))->toBeLessThanOrEqual(16);
+});

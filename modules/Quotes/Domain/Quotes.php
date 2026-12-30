@@ -499,7 +499,13 @@ final class Quotes implements DraftsQuotes
         if (! $this->looks->on('quotes')) {
             return;
         }
-        $this->looks->ensure(new Subject('quotes', $quote, 'send', $this->seen($quote, $version), self::most($version), $quote->currency, $quote->number, "/quotes/{$quote->id}", $this->authors($quote)), $this->rate(...));
+        $this->looks->ensure(new Subject('quotes', $quote, 'send', $this->markOf($quote, $version), self::most($version), $quote->currency, $quote->number, "/quotes/{$quote->id}", $this->authors($quote)), $this->rate(...));
+    }
+
+    /** What a second person looked at: all that sending compares, as one hash. */
+    public function markOf(Quote $quote, QuoteVersion $version): string
+    {
+        return hash('sha256', $this->seen($quote, $version));
     }
 
     /** Whether the draft goes out only with the yes of somebody else. */
