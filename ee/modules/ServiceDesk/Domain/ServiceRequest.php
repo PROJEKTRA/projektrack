@@ -44,11 +44,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonInterface|null $said_solved_at the customer said so, and the workflow asks staff for something first (S-1996)
  * @property string|null $follows_id the closed request this one is about
  * @property string|null $sent_key
+ * @property string|null $contract_id of the package of its task, when it was put there
  * @property Agreement|null $agreement the targets it arrived with (S-1899)
  *
  * @phpstan-import-type Agreement from Targets
  */
-#[Fillable(['number', 'company_id', 'contact_id', 'requester_id', 'requester_name', 'requester_email', 'mailbox_id', 'request_type_id', 'only_requester', 'subject', 'answers', 'channel', 'public_status', 'issue_id', 'project_id', 'task_gone', 'entered_by', 'arrived_at', 'solved_at', 'mails_paused_until', 'sent_key', 'agreement', 'said_solved_at', 'follows_id'])]
+#[Fillable(['number', 'company_id', 'contact_id', 'requester_id', 'requester_name', 'requester_email', 'mailbox_id', 'request_type_id', 'only_requester', 'subject', 'answers', 'channel', 'public_status', 'issue_id', 'project_id', 'task_gone', 'entered_by', 'arrived_at', 'solved_at', 'mails_paused_until', 'sent_key', 'agreement', 'said_solved_at', 'follows_id', 'contract_id'])]
 class ServiceRequest extends Model
 {
     use BelongsToTenant, HasUlids;

@@ -46,10 +46,11 @@ final readonly class ReleasePackage
             && trim($this->read('VERSION') ?? '') === $this->version;
     }
 
-    public function read(string $path): ?string
+    /** @param int $most bytes of it at most; 0 for all */
+    public function read(string $path, int $most = 0): ?string
     {
-        return $this->with(function (ZipArchive $zip) use ($path): ?string {
-            $content = $zip->getFromName($this->root().$path);
+        return $this->with(function (ZipArchive $zip) use ($path, $most): ?string {
+            $content = $zip->getFromName($this->root().$path, $most);
 
             return $content === false ? null : $content;
         });

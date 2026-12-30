@@ -72,6 +72,8 @@ export type NextClock = {
 export type RequestClocks = {
     from: 'all' | 'company' | 'contract';
     contract: string | null;
+    /** Somebody wrote to the customer. */
+    replied: boolean;
     clocks: (NextClock & {
         target_minutes: number | null;
         used_minutes: number;
@@ -193,4 +195,17 @@ export type FormKind = {
         options: { id: string; label: string }[];
         required: boolean;
     }[];
+};
+
+/** A question of the company to a contact, in the language of the customer (S-2000). */
+export type PortalQuestion = {
+    id: string;
+    /** Goes back with the answer, so that it counts for this text only. */
+    seen: string;
+    seller: string;
+    text: string;
+    until: string;
+    note: string;
+    locale: string;
+    dir: string;
 };

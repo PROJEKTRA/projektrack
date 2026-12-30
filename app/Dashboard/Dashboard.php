@@ -89,7 +89,7 @@ final class Dashboard
     /**
      * A chart of a module: null for users who may not see it. Shape:
      * key, title (string id), unit (minutes or money), currency (money only),
-     * labels (one per column), series (label string id and one integer per column).
+     * labels (one per column), series (label string id and one integer per column), notes (string ids, optional).
      *
      * @param  Closure(User): ?array<string, mixed>  $chart
      */

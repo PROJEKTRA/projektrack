@@ -143,7 +143,7 @@ function save(): void {
             :label="$t('product:field.description')"
             :errors="errors"
             :rows="4"
-            :maxlength="20000"
+            :maxlength="16000"
         />
         <AskedBy
             v-if="!idea && customers.length"

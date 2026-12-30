@@ -18,6 +18,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\ServiceDesk\Domain\Clocks;
 use Modules\ServiceDesk\Domain\Desk;
 use Modules\ServiceDesk\Domain\DeskSettings;
 use Modules\ServiceDesk\Domain\Limits;
@@ -41,9 +42,9 @@ class SettingsController extends Controller
         return $this->done('service_desk.settings.edit');
     }
 
-    public function statuses(Request $request, Desk $desk, Tasks $tasks): RedirectResponse
+    public function statuses(Request $request, Desk $desk, Tasks $tasks, Clocks $clocks): RedirectResponse
     {
-        self::savedStatuses($request, $desk, $tasks, $this->currentUser($request));
+        self::savedStatuses($request, $desk, $tasks, $clocks, $this->currentUser($request));
 
         return $this->done('service_desk.settings.edit');
     }
@@ -93,7 +94,7 @@ class SettingsController extends Controller
         $roles->setTwoFactorRequired(self::customers(), $request->boolean('two_factor'), $user);
     }
 
-    public static function savedStatuses(Request $request, Desk $desk, Tasks $tasks, User $user): void
+    public static function savedStatuses(Request $request, Desk $desk, Tasks $tasks, Clocks $clocks, User $user): void
     {
         $request->validate(['statuses' => ['required', 'list', 'max:500'], 'statuses.*.workflow_id' => ['required', 'string'], 'statuses.*.status' => ['required', 'string'], 'statuses.*.public_status' => ['required', Rule::in(ServiceRequest::STATUSES)], 'statuses.*.pauses' => ['sometimes', 'boolean']]);
         $known = [];
@@ -107,7 +108,14 @@ class SettingsController extends Controller
             [$workflow, $status] = [$request->string("statuses.{$i}.workflow_id")->toString(), $request->string("statuses.{$i}.status")->toString()];
             $chosen[] = ['workflow_id' => $workflow, 'status' => $status, 'category' => $known["{$workflow}|{$status}"] ?? abort(404), 'public_status' => $request->string("statuses.{$i}.public_status")->toString(), 'pauses' => $request->has("statuses.{$i}.pauses") ? $request->boolean("statuses.{$i}.pauses") : $desk->pauses($workflow, $status)];
         }
+        $marked = [];
+        foreach ($chosen as $c) {
+            if ($c['pauses'] !== $desk->pauses($c['workflow_id'], $c['status'])) {
+                $marked["{$c['workflow_id']}|{$c['status']}"] = $c['pauses'];
+            }
+        }
         $desk->saveStatuses($chosen, $user);
+        $clocks->marked($marked);
     }
 
     /** @return list<array<string, mixed>> */

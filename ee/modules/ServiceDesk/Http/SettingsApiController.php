@@ -13,6 +13,7 @@ use App\Http\Controllers\Controller;
 use App\I18n\TenantLanguages;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Modules\ServiceDesk\Domain\Clocks;
 use Modules\ServiceDesk\Domain\Desk;
 use Modules\ServiceDesk\Domain\RequestType;
 use Modules\ServiceDesk\Domain\RequestTypes;
@@ -71,10 +72,10 @@ class SettingsApiController extends Controller
         return response()->json(SettingsController::values($desk, $tasks));
     }
 
-    #[ApiOperation(summary: 'Set the word customers read for statuses of a workflow, and in which of them the clocks of a request stand still.', scope: 'servicedesk:write', permission: 'servicedesk.portal.manage', response: self::SETTINGS, request: ['type' => 'object', 'required' => ['statuses'], 'properties' => ['statuses' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['workflow_id', 'status', 'public_status'], 'properties' => ['workflow_id' => self::TEXT, 'status' => self::TEXT, 'public_status' => self::PUBLIC, 'pauses' => self::PAUSES]]]]], tag: 'servicedesk')]
-    public function statuses(Request $request, Desk $desk, Tasks $tasks): JsonResponse
+    #[ApiOperation(summary: 'Set the word customers read for statuses of a workflow, and in which of them the clocks of a request stand still. A mark counts from now on, also for requests that are in the status already.', scope: 'servicedesk:write', permission: 'servicedesk.portal.manage', response: self::SETTINGS, request: ['type' => 'object', 'required' => ['statuses'], 'properties' => ['statuses' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['workflow_id', 'status', 'public_status'], 'properties' => ['workflow_id' => self::TEXT, 'status' => self::TEXT, 'public_status' => self::PUBLIC, 'pauses' => self::PAUSES]]]]], tag: 'servicedesk')]
+    public function statuses(Request $request, Desk $desk, Tasks $tasks, Clocks $clocks): JsonResponse
     {
-        SettingsController::savedStatuses($request, $desk, $tasks, $this->currentUser($request));
+        SettingsController::savedStatuses($request, $desk, $tasks, $clocks, $this->currentUser($request));
 
         return response()->json(SettingsController::values($desk, $tasks));
     }

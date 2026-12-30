@@ -40,7 +40,7 @@ class BacklogController extends Screen
         $projects = $access->projects($model->projects()->pluck('project_id'), $user);
 
         return $this->show('Product::Backlog', $backlog->read($model, $filters, $request->integer('page', 1), $user), [
-            'product' => $access->heading($model), 'may' => ['manage' => $access->may($user, 'product.manage')], 'filters' => (object) array_filter($filters), 'projects' => $projects, 'needs' => $model->ready_needs ?? [],
+            'product' => $access->heading($model), 'may' => ['manage' => $access->may($user, 'product.manage'), 'create' => $access->mayAnywhere($user, 'work.create')], 'filters' => (object) array_filter($filters), 'projects' => $projects, 'needs' => $model->ready_needs ?? [],
             // Where the person may order the tasks of the project, it can take over this order.
             'orders' => array_values(array_filter($projects, fn (array $p): bool => $tasks->mayOrder($user, $p['id']))),
         ]);

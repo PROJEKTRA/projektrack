@@ -33,7 +33,7 @@ use Modules\Projects\Contracts\WorkValues;
  *
  * @phpstan-type Sees array{sales: bool, cost: bool, invoices: bool}
  * @phpstan-type Part array{sales_minor: int, cost_minor: int, without_sales: int, without_cost: int}
- * @phpstan-type Read array{time: array<string, array{minutes: int, billable_minutes: int, contracts: array<string, array{minutes: int, billable_minutes: int}>}>, values: array<string, array{sales_minor: int, cost_minor: int, without_sales: int, without_cost: int, contracts: array<string, Part>}>, bought: array<string, int>, invoiced: array<string, array{contracts: array<string, int>, left_out: int}>, own: array<string, array{minor: int, counted: int, other: int, missing: int}>, passed_on: array<string, array{count: int, minor: int, other: int}>}
+ * @phpstan-type Read array{time: array<string, array{minutes: int, billable_minutes: int, contracts: array<string, array{minutes: int, billable_minutes: int}>}>, values: array<string, array{sales_minor: int, cost_minor: int, without_sales: int, without_cost: int, contracts: array<string, Part>}>, bought: array<string, int>, invoiced: array<string, array{contracts: array<string, int>, left_out: int}>, own: array<string, array{minor: int, counted: int, other: int, missing: int}>, passed_on: array<string, array{count: int, minor: int, other: int}>, percent?: array<string, int>}
  */
 final class Figures
 {
@@ -41,7 +41,7 @@ final class Figures
     private const array ROLLED_UP = ['planned_minutes', 'booked_minutes', 'approved_minutes', 'billable_minutes', 'sales_minor', 'without_sales', 'planned_cost_minor', 'cost_minor', 'without_cost', 'purchased_minor'];
 
     /** Contracts whose income is agreed, not hours times rate (S-1828): what was invoiced counts. */
-    private const array AGREED = ['fixed_price', 'retainer', 'maintenance', 'hour_package'];
+    public const array AGREED = ['fixed_price', 'retainer', 'maintenance', 'hour_package'];
 
     private const array EMPTY = ['planned_cost_minor' => null, 'without_planned_cost' => 0, 'purchased_minor' => 0, 'invoiced_minutes' => 0, 'invoiced_sales_minor' => 0, 'invoiced_without_sales' => 0];
 
@@ -138,10 +138,12 @@ final class Figures
         foreach (Contract::query()->whereIn('project_id', array_keys($byId))->orderBy('number')->get() as $contract) {
             $contracts[$contract->project_id][] = $contract;
         }
+        // Of today, so the same in every period.
+        $percent = array_map(Progress::ofProject(...), $packages);
 
-        return array_map(function (array $period) use ($byId, $contracts, $packages, $sees, $budget, $booked): array {
+        return array_map(function (array $period) use ($byId, $contracts, $packages, $sees, $budget, $booked, $percent): array {
             [$from, $to] = $period;
-            $read = $this->read($byId, $contracts, $sees, $from, $to);
+            $read = ['percent' => $percent, ...$this->read($byId, $contracts, $sees, $from, $to)];
             $people = ! $booked || $from === null || $to === null ? null : $this->people->byPerson(array_keys($byId), $from, $to);
             $lines = [];
             foreach ($byId as $id => $project) {
@@ -354,7 +356,7 @@ final class Figures
                 }
             }
         }
-        $line = ['planned_minutes' => $sum['planned_minutes'] ?? null, 'approved_minutes' => $sum['approved_minutes'] ?? 0, 'billable_minutes' => $sum['billable_minutes'] ?? 0, 'percent_complete' => Progress::ofProject($packages)];
+        $line = ['planned_minutes' => $sum['planned_minutes'] ?? null, 'approved_minutes' => $sum['approved_minutes'] ?? 0, 'billable_minutes' => $sum['billable_minutes'] ?? 0, 'percent_complete' => $read['percent'][$project->id] ?? Progress::ofProject($packages)];
         if ($sees['sales']) {
             $line += ['sales_minor' => $sum['sales_minor'] ?? 0, 'without_sales' => $sum['without_sales'] ?? 0];
         }

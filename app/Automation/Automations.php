@@ -29,6 +29,12 @@ final class Automations
     /** @var Closure(): ServiceAccounts|null */
     private ?Closure $accounts = null;
 
+    /** @var Closure(): PausedRuns|null */
+    private ?Closure $paused = null;
+
+    /** @var (Closure(string, string, User): (array{url: string|null}|null))|null */
+    private ?Closure $waiting = null;
+
     /** @param class-string<AutomationSource> $source */
     public function add(string $module, string $source): void
     {
@@ -78,6 +84,35 @@ final class Automations
     public function accounts(): ?ServiceAccounts
     {
         return $this->accounts === null ? null : ($this->accounts)();
+    }
+
+    /** @param Closure(): PausedRuns $paused */
+    public function servePaused(Closure $paused): void
+    {
+        $this->paused = $paused;
+    }
+
+    /** The runs that wait (S-1909); null without a module that runs rules. */
+    public function paused(): ?PausedRuns
+    {
+        return $this->paused === null ? null : ($this->paused)();
+    }
+
+    /** @param Closure(string, string, User): (array{url: string|null}|null) $waiting */
+    public function answerWaiting(Closure $waiting): void
+    {
+        $this->waiting = $waiting;
+    }
+
+    /**
+     * Whether an item waits for an approval (S-1909). Who may see the item learns only this, and whoever is part of
+     * the approval also where it stands.
+     *
+     * @return array{url: string|null}|null
+     */
+    public function waiting(string $module, string $itemId, User $user): ?array
+    {
+        return $this->waiting === null || ! app(TenantModules::class)->isEnabled('automation_pro') ? null : ($this->waiting)($module, $itemId, $user);
     }
 
     /** @param Closure(list<string>, User): array<string, string> $runs */

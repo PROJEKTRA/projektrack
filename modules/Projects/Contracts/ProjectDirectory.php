@@ -52,6 +52,9 @@ interface ProjectDirectory
     /** @return array{id: string, number: string, project_id: string, budget_minutes: int|null}|null */
     public function contract(string $id): ?array;
 
+    /** @return list<string> ids of the contracts of a project with an agreed price: their hours are not billed one by one */
+    public function agreedContracts(string $projectId): array;
+
     /**
      * Retainer and maintenance contracts, for their monthly invoice (S-1722): with ids those contracts
      * whatever their status, without them every active one, by number.

@@ -585,6 +585,8 @@ Scenario: Without 0.34
 
 Security review: hours of a single person say something about absences; sums for fewer than two people are shown only to who may see the capacity of the team. Finance review: counting of hours with rounding to whole minutes, no second way of counting beside `TeamHours`.
 
+Built: absences are taken as one share of the whole team, the same from everybody. The sum of the team is exact; with different shares of the people it is an average, so that no share anybody sets tells who is away. The limit of two people holds for everybody and does not count the reader. The share from the capacity plan is open (BL-267), and so are products in sizes (BL-268).
+
 ## S-1943 See burnup and burndown of a release
 
 Persona: Selma, who is asked each Monday how far it is.
@@ -1141,6 +1143,8 @@ Scenario: Who may not
 ```
 
 Security review: public answer and internal note are two fields with two names, never one text with a switch.
+
+Open: the scenario "By a rule" is not built. There is no rule for ideas before S-2078, and it is built with that story.
 
 ## S-2073 Turn an idea into an epic, a task or an initiative
 

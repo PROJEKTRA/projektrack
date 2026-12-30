@@ -257,6 +257,6 @@ class IdeaController extends Screen
     /** @return array<string, list<mixed>> */
     private static function rules(): array
     {
-        return ['title' => ['required', 'string', 'max:200'], 'description' => ['nullable', 'string', 'max:20000']];
+        return ['title' => ['required', 'string', 'max:200'], 'description' => ['nullable', 'string', 'max:16000']];
     }
 }

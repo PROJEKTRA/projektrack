@@ -79,7 +79,7 @@ it('leaves mails in the mailbox while the license has ended, and reads them late
     expect(ServiceRequest::query()->orderBy('number')->get()->map(fn (ServiceRequest $r): string => $r->arrived_at->format('Y-m-d H:i'))->all())->toBe(['2027-02-15 10:00', '2027-02-16 10:00', '2027-02-17 10:00', '2027-02-18 10:00', '2027-02-19 10:00']);
 });
 
-it('shows a target that ended meanwhile as missed, and sends no notices of old ones', function (string $how) {
+it('shows a target that ended meanwhile as missed, and sends no notice for each old one', function (string $how) {
     deskTargets(deskHours());
     $kind = deskKind('Fault');
     $request = deskAsk($this->lena, more: ['request_type_id' => $kind->id]);
@@ -91,7 +91,10 @@ it('shows a target that ended meanwhile as missed, and sends no notices of old o
     $how === 'license' ? ($this->license)(true) : app(TenantModules::class)->enable('servicedesk', $this->amra);
     app()->forgetScopedInstances();
     $scan();
-    expect(ServiceClock::query()->where('service_request_id', $request->id)->where('kind', 'reply')->sole()->missed_at?->format('Y-m-d H:i'))->toBe('2027-02-15 10:00')->and(($this->old)())->toBe(0);
+    expect(ServiceClock::query()->where('service_request_id', $request->id)->where('kind', 'reply')->sole()->missed_at?->format('Y-m-d H:i'))->toBe('2027-02-15 10:00')
+        // Switched on again, one summary says that there is something to look at.
+        ->and(($this->old)())->toBe($how === 'license' ? 0 : 1)
+        ->and(Notification::sent($this->selma, StaffNotice::class, fn (StaffNotice $n): bool => $n->message() === 'servicedesk:notice.target_many')->count())->toBe($how === 'license' ? 0 : 1);
 })->with(['license', 'module']);
 
 it('says what it concerns before the module is switched off, keeps contacts out, and brings everything back', function () {

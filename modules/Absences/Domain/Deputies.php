@@ -32,6 +32,11 @@ final class Deputies implements StandIns
         return array_values(array_filter($this->all($deputy), fn (StandIn $s): bool => ! $this->asksSecondFactor($s, $deputy)));
     }
 
+    public function behindSecondFactor(User $deputy): array
+    {
+        return array_values(array_filter($this->all($deputy), fn (StandIn $s): bool => $this->asksSecondFactor($s, $deputy)));
+    }
+
     /** @return list<StandIn> also those the deputy decides for only after setting up a second factor */
     public function all(User $deputy): array
     {

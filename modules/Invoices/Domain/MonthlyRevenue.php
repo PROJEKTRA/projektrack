@@ -8,19 +8,21 @@
 namespace Modules\Invoices\Domain;
 
 use Carbon\CarbonImmutable;
+use Modules\Invoices\Contracts\IssuedIncome;
 
 /**
- * Net invoiced per month for the dashboard chart: standing invoices in one
- * currency by issue date, the last months up to the current one. Cancelled
- * invoices drop out; credit notes are not subtracted.
+ * Net invoiced per month for the dashboard chart, from the one sum of issued documents: credit notes and
+ * cancellations take off in the month they were issued, so a month can be below zero (S-2047).
  */
 final class MonthlyRevenue
 {
     public const int MONTHS = 12;
 
+    public function __construct(private readonly IssuedIncome $income) {}
+
     /**
      * @param  string  $today  local date of the tenant, Y-m-d
-     * @return array{labels: list<string>, values: list<int>}
+     * @return array{labels: list<string>, values: list<int>, any: bool, other: bool, converted: bool}
      */
     public function last(string $today, string $currency): array
     {
@@ -30,17 +32,14 @@ final class MonthlyRevenue
             $labels[] = $first->addMonths($i)->format('Y-m');
         }
         $values = array_fill(0, self::MONTHS, 0);
-
-        $rows = Invoice::query()->where('kind', 'invoice')->where('status', 'finalized')->where('currency', $currency)
-            ->whereDate('issue_date', '>=', $first->toDateString())->whereDate('issue_date', '<=', $first->addMonths(self::MONTHS)->subDay()->toDateString())
-            ->get(['issue_date', 'net_minor']);
-        foreach ($rows as $row) {
-            $index = array_search($row->issue_date?->format('Y-m'), $labels, true);
+        $found = $this->income->inCurrency($first->toDateString(), $first->addMonths(self::MONTHS)->subDay()->toDateString(), $currency);
+        foreach ($found['amounts'] as [$month, $minor]) {
+            $index = array_search($month, $labels, true);
             if (is_int($index)) {
-                $values[$index] += $row->net_minor;
+                $values[$index] += $minor;
             }
         }
 
-        return ['labels' => $labels, 'values' => array_values($values)];
+        return ['labels' => $labels, 'values' => array_values($values), 'any' => $found['amounts'] !== [], 'other' => $found['other'], 'converted' => $found['converted']];
     }
 }

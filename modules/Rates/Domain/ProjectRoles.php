@@ -74,6 +74,11 @@ final class ProjectRoles implements BookingRoles, JobRoleCatalog
         return array_column($this->of($userId, $projectId), 'id');
     }
 
+    public function holders(string $roleId, array $projectIds): array
+    {
+        return $this->enabled() ? Lists::strings(ProjectJobRole::query()->whereIn('project_id', $projectIds)->where('job_role_id', $roleId)->whereNull('removed_at')->distinct()->pluck('user_id')) : [];
+    }
+
     public function hold(array $roleIds): array
     {
         return JobRole::hold($roleIds);

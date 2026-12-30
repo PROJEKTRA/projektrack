@@ -217,3 +217,11 @@ it('sets hours and targets by the API as on the page, and knows none of another 
     $this->deleteJson("/api/v1/service-desk/settings/hours/{$hours}", [], $write)->assertOk();
     expect(ServiceHours::query()->count())->toBe(0);
 });
+
+it('refuses a target that would never be due', function () {
+    $hours = deskHours();
+    $this->actingAs($this->amra)->post('/service-desk/settings/targets', deskTargetsInput($hours, ['high' => ['reply' => 60, 'solve' => 525600]]))->assertSessionHasErrors('targets.high.solve')->assertSessionDoesntHaveErrors('targets.high.reply');
+    expect(TargetSet::query()->count())->toBe(0);
+    // Round the clock a year is a year.
+    deskTargets(deskHours(['name' => 'Always', 'week' => array_fill(0, 7, [['from' => '00:00', 'to' => '00:00']])]), ['high' => ['reply' => 60, 'solve' => 525600]]);
+});

@@ -395,6 +395,7 @@ function submit(): void {
         >
             <Heading
                 :title="$t('service_reports:title')"
+                about="report"
                 :description="$t('service_reports:description')"
             />
             <div class="flex flex-wrap gap-2">
@@ -447,6 +448,7 @@ function submit(): void {
                     ? $t('core:list.no_match')
                     : $t('service_reports:empty')
             "
+            :description="filtered ? undefined : $t('core:what.report.is')"
         >
             <Button
                 v-if="projects.length > 0 && !filtered"

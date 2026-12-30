@@ -18,20 +18,24 @@ use Brick\Math\Exception\MathException;
 use Brick\Math\RoundingMode;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Modules\Projects\Contracts\BudgetWatch;
 use Modules\Projects\Contracts\ProjectDirectory;
+use Modules\Rates\Contracts\ExpectedRates;
 use Modules\Timesheets\Contracts\TimeApproved;
 use Modules\Timesheets\Contracts\TimeEntryDropped;
 use Modules\Timesheets\Contracts\TimeEntryState;
 
 /**
  * Finds the rate of an hour and freezes the value of approved time.
+ *
+ * @phpstan-import-type Applied from Surcharges
  */
-final class Rates
+final class Rates implements ExpectedRates
 {
     /** A stored rate has 15 digits before the point (DECIMAL(19,4)). */
     private const string RATE_LIMIT = '1000000000000000';
@@ -82,6 +86,12 @@ final class Rates
                 }
             })->orderBy('valid_from')->get();
 
+        return $this->nearest($rules);
+    }
+
+    /** @param Collection<int, RateRule> $rules  those that hold for the hour, by their first day */
+    private function nearest(Collection $rules): ?RateRule
+    {
         foreach (RateRule::SCOPES as $scope) {
             // Within a level the rule of the person's job role comes before the one for everybody.
             $level = $rules->where('scope', $scope);
@@ -152,25 +162,12 @@ final class Rates
         $base = $original?->base_rate;
         $frozen = $original?->surcharges;
         if ($rule !== null) {
-            // In the currency of the project, so it can be billed; without a rate of the day it waits.
             $target = $this->projects->projects([$event->projectId])[$event->projectId]['currency'] ?? '';
-            $factor = $this->exchange->on($rule->currency, $target, $event->date);
-            if ($factor === null) {
+            $priced = $this->priced($rule, $kind, $event->userId, $event->workPackageId, $target, $event->date);
+            if ($priced === null) {
                 return;
             }
-            if ($target !== $rule->currency) {
-                $fx = (string) $factor->toScale(10, RoundingMode::HalfUp);
-                $rate = (string) BigRational::of($rule->rate)->multipliedBy($factor)->toScale(4, RoundingMode::HalfUp);
-            }
-            // Surcharges raise the sales rate (PRD-RATE-05); a rate set for this one entry is meant as it is.
-            $applied = $kind === 'sales' && $own === null ? $this->surcharges->on($event->userId, $event->workPackageId, $event->date) : [];
-            if ($applied !== []) {
-                $raised = $this->surcharges->raise(BigRational::of($rule->rate)->multipliedBy($factor), $applied, $target, $event->date);
-                if ($raised === null) {
-                    return;
-                }
-                [$base, $rate, $frozen] = [$rate, (string) $raised->toScale(4, RoundingMode::HalfUp), Surcharges::frozen($applied)];
-            }
+            ['rate' => $rate, 'fx' => $fx, 'base' => $base, 'surcharges' => $frozen] = $priced;
             // More than a rate can hold: no value, shown as missing like a missing rate of the day.
             if (BigDecimal::of($rate)->isGreaterThanOrEqualTo(self::RATE_LIMIT)) {
                 $this->tooLarge($kind, $event);
@@ -206,6 +203,78 @@ final class Rates
             'base_rate' => $base,
             'surcharges' => $frozen,
         ]);
+    }
+
+    /**
+     * The rate of a rule on a day in the currency of the project, so it can be billed, with its surcharges.
+     *
+     * @param  bool  $raise  whether the company has rules for surcharges at all
+     * @return array{rate: string, fx: string|null, base: string|null, surcharges: list<Applied>|null}|null without an exchange rate of the day
+     */
+    private function priced(RateRule $rule, string $kind, string $userId, string $workPackageId, string $target, string $date, bool $raise = true): ?array
+    {
+        $factor = $this->exchange->on($rule->currency, $target, $date);
+        if ($factor === null) {
+            return null;
+        }
+        [$rate, $fx, $base, $frozen] = [$rule->rate, null, null, null];
+        if ($target !== $rule->currency) {
+            $fx = (string) $factor->toScale(10, RoundingMode::HalfUp);
+            $rate = (string) BigRational::of($rule->rate)->multipliedBy($factor)->toScale(4, RoundingMode::HalfUp);
+        }
+        // Surcharges raise the sales rate (PRD-RATE-05); a rate set for this one entry is meant as it is.
+        $applied = $raise && $kind === 'sales' && $rule->scope !== 'entry' ? $this->surcharges->on($userId, $workPackageId, $date) : [];
+        if ($applied !== []) {
+            $raised = $this->surcharges->raise(BigRational::of($rule->rate)->multipliedBy($factor), $applied, $target, $date);
+            if ($raised === null) {
+                return null;
+            }
+            [$base, $rate, $frozen] = [$rate, (string) $raised->toScale(4, RoundingMode::HalfUp), Surcharges::frozen($applied)];
+        }
+
+        return ['rate' => $rate, 'fx' => $fx, 'base' => $base, 'surcharges' => $frozen];
+    }
+
+    public function expected(array $rows): array
+    {
+        $own = [];
+        foreach (array_chunk(array_values(array_filter(array_column($rows, 'id'))), 500) as $ids) {
+            foreach (EntryRate::query()->whereIn('time_entry_id', $ids)->get() as $rate) {
+                $own[$rate->time_entry_id] = new RateRule(['kind' => 'sales', 'scope' => 'entry', 'rate' => $rate->rate, 'currency' => $rate->currency]);
+            }
+        }
+        // Read once for all: the same rules resolveOn() asks for, by where they hold.
+        $projects = $this->projects->projects(array_values(array_unique(array_column($rows, 'project_id'))));
+        $packages = $this->projects->workPackages(array_values(array_unique(array_column($rows, 'work_package_id'))));
+        $rules = RateRule::query()->where('kind', 'sales')->orderBy('valid_from')->get()->groupBy(fn (RateRule $r): string => "{$r->scope}|{$r->scope_id}");
+        $roles = UserJobRole::query()->orderByDesc('valid_from')->get()->groupBy('user_id');
+        $raise = SurchargeRule::query()->exists();
+        $found = [];
+        $holds = fn (RateRule|UserJobRole $r, string $date): bool => $r->valid_from->toDateString() <= $date && ($r->valid_to === null || $r->valid_to->toDateString() >= $date);
+
+        return array_map(function (array $row) use ($own, $projects, $packages, $rules, $roles, $raise, $holds, &$found): ?string {
+            $price = function (?RateRule $rule) use ($row, $projects, $raise): ?string {
+                $rate = $rule === null ? null : $this->priced($rule, 'sales', $row['user_id'] ?? '', $row['work_package_id'], $projects[$row['project_id']]['currency'] ?? '', $row['date'], $raise)['rate'] ?? null;
+
+                return $rate === null || BigDecimal::of($rate)->isGreaterThanOrEqualTo(self::RATE_LIMIT) ? null : $rate;
+            };
+            if (isset($own[$row['id'] ?? ''])) {
+                return $price($own[$row['id'] ?? '']);
+            }
+            $key = implode('|', [$row['user_id'], $row['work_package_id'], $row['contract_id'], $row['job_role_id'], $row['date']]);
+            if (! array_key_exists($key, $found)) {
+                $package = $packages[$row['work_package_id']];
+                $role = $row['job_role_id'] ?? $roles->get($row['user_id'] ?? '')?->first(fn (UserJobRole $r): bool => $holds($r, $row['date']))?->job_role_id;
+                $scopes = array_filter(['work_package' => $row['work_package_id'], 'contract' => $row['contract_id'], 'project' => $package['project_id'], 'company' => $package['company_id'], 'user' => $row['user_id'], 'job_role' => $role]);
+                $these = new Collection($rules->get('tenant|')?->all() ?? []);
+                foreach ($scopes as $scope => $id) {
+                    $these = $these->concat($rules->get("{$scope}|{$id}")?->all() ?? []);
+                }
+                $found[$key] = $price($this->nearest($these->filter(fn (RateRule $r): bool => $holds($r, $row['date']) && ($r->job_role_id === null || $r->job_role_id === $role))->values()));
+            }
+
+            return $found[$key];
+        }, $rows);
     }
 
     /**

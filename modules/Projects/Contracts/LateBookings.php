@@ -12,8 +12,9 @@ use Carbon\CarbonImmutable;
 /**
  * Booked working time up to the end of a period, and the part that was entered after the period had closed (BL-119),
  * answered by the time tracking module. "Entered" is the day an entry was first created. What was added to or taken from
- * an entry of that time later is said apart (S-1848), by person, day, work package and job, so what was put back is nothing.
- * An entry that was emptied and entered again is a new one: it counts as late, and the emptied one as taken away.
+ * an entry of that time later is said apart (S-1848). Changes are added up by person, day and work package, whatever the
+ * job role, and only the rest is named (S-2041): what was put back, or emptied and entered again, is nothing. A late entry
+ * in the place of time that was taken away counts with it as one change, not as a late entry.
  */
 interface LateBookings
 {

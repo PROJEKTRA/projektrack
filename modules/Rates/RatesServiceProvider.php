@@ -23,6 +23,7 @@ use Modules\Projects\Contracts\PackageReferences;
 use Modules\Projects\Contracts\WorkValues;
 use Modules\Rates\Contracts\CurrencyRates;
 use Modules\Rates\Contracts\CurrencySums;
+use Modules\Rates\Contracts\ExpectedRates;
 use Modules\Rates\Contracts\RoleRates;
 use Modules\Rates\Contracts\TimeValues;
 use Modules\Rates\Domain\AgreedRates;
@@ -53,6 +54,7 @@ class RatesServiceProvider extends ServiceProvider
     {
         $this->app->tag([PersonalRates::class], PersonalRecords::TAG);
         $this->app->bind(TimeValues::class, StoredValues::class);
+        $this->app->bind(ExpectedRates::class, Rates::class);
         $this->app->bind(RatesSetByHand::class, EntryRatesByHand::class);
         $this->app->bind(BookingRoles::class, ProjectRoles::class);
         $this->app->bind(JobRoleCatalog::class, ProjectRoles::class);

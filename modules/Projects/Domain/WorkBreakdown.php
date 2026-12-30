@@ -250,6 +250,25 @@ final class WorkBreakdown
         }, 3);
     }
 
+    /**
+     * Puts one person on a package beside those who are there; anybody who is there already stays (S-1926).
+     *
+     * @return bool whether the person is new there
+     *
+     * @throws ValidationException when the person is not a member of the project
+     */
+    public function assign(WorkPackage $package, string $userId): bool
+    {
+        return DB::transaction(function () use ($package, $userId): bool {
+            WorkPackage::query()->whereKey($package->id)->lockForUpdate()->firstOrFail();
+            if (! in_array($userId, app(Memberships::class)->memberIds($package->project_id), true)) {
+                throw ValidationException::withMessages(['user_id' => __('projects:errors.not_member')]);
+            }
+
+            return WorkPackageAssignee::query()->firstOrCreate(['work_package_id' => $package->id, 'user_id' => $userId])->wasRecentlyCreated;
+        }, 3);
+    }
+
     /** @return list<string> role ids, in a stable order */
     public function roleIds(string $packageId): array
     {

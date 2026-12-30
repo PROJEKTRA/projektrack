@@ -300,6 +300,7 @@ const errors = computed(
                 v-model="form.work_package_id"
                 name="work_package_id"
                 :label="$t('work:field.work_package')"
+                :hint="$t('core:what.vs.package_task')"
                 :errors="errors"
                 :options="choices(loaded.packages, issue?.work_package)"
             />

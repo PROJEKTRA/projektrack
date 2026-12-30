@@ -105,6 +105,31 @@ This is part of the Business edition; the module **Controlling** has to be switc
 
 Work packages without a plan stand apart and are named, and so is what is missing when a figure is not known. Only approved time counts, so with many hours still open the cost looks better than it is. A work package closed below 100 percent keeps its percent: enter 100 percent when it is done.
 
+<!-- help: Planning::Project -->
+## Plan who works how many hours, and when
+
+This is part of the Business edition; the module **Planning** has to be switched on, and you need the right **Plan hours of people** in the project.
+
+1. Open the project and choose **Planned hours** > **Plan hours**.
+2. Choose the work package and the person, the first and the last day, and the hours: in all, or for each week.
+3. Below the fields you see before you save how much is planned for the person already and what is too much, and whether it is more than the work package has. You can save it all the same.
+4. **Tentative** is for work that is not certain yet. The person is told when you confirm it.
+
+Hours in all stand on the days the person works in the period, the same on each day: 80:00 on ten days are 8:00 a day. When the person has approved leave on two of them, they are 10:00 on eight days. An absence approved later moves nothing; open the hours and save them again to spread them anew. A plan books no time, costs nothing and does not change the planned hours of the work package.
+
+When somebody leaves, the hours after the last day stay as open work with the name crossed out, and you get a notice. They are counted evenly over the working days of the company. Choose **Give to somebody else**; what was planned until the last day stays with the person who left. Delete hours that will not be worked, also of a closed project, or they still count as planned for the person.
+
+<!-- help: Planning::Capacity -->
+## See how much time people have
+
+1. Open **Capacity**. Each row is a person, each column a week: hours available, hours planned, and what is free or too much. Choose 12 months, a department, a project or a work role above.
+2. The row **All people below** adds them up and says how many people have too much, so a good sum hides nobody. By month a person also counts when a single week has too much; the month says how many weeks have.
+3. Tentative hours are drawn in another colour. Without the tick at **Count tentative hours** they are left out.
+
+Available are the hours to work without public holidays, company days and approved absences. A request nobody decided on yet lowers nothing; who decides on it sees a mark. Why somebody is not there is never shown.
+
+What you see of another person depends on the company: only when it shows figures of single people, and you have the right or lead the department, do you see available hours, too much and **in other projects**. Each such look is written down, and the person can see it. Otherwise you see only the hours planned in your projects, spread evenly over the working days of the company. Departments then stand as a load in steps of ten percent, measured by the hours to work as if nobody had leave.
+
 <!-- help: Projects::Portfolio -->
 ## See all projects in the portfolio
 
@@ -189,13 +214,13 @@ Open the project, then **History**. You see, newest first, when and by whom the 
 <!-- help: Projects::StatusReports -->
 ## Write a status report
 
-Open the project, then **Status reports**, then **New report**. Choose the period, the health of the project and write the highlights, the risks and the next steps. Next to your text the page shows the hours booked, approved and planned and the milestones of the period. While the report is a **Draft** these figures are live and you may edit or delete it. **Approve** seals the report: the figures are written down as they are at that moment and neither the report nor its figures can be changed or deleted afterwards. To correct it, make a **New version** of the approved report, which starts as a new draft. While the report is a draft, the page also shows the hours **booked up to the end of the period** (all days up to the last day of the period, also those before it) and, in a note, how many of them were **entered after the period had closed**, with their hours: these late entries are included in the figure. An entry counts by the day it was first entered; one that was merged with another or edited keeps that day. What was **added to or taken from** such older entries after the period had ended stands in a note of its own; time moved to another work package counts as both, and what was put back counts as nothing. For periods that ended before this was introduced, the note names the day from which changes are known. Where corrections bring the late minutes to zero or below, the note names the entries without hours. The period closes at the end of its last day in the time zone of the company. An approved report does not show them and keeps its sealed figures; make a **New version** to report late entries. The hours **up to the report date** are the totals of the project up to the time shown on the report; the hours **on the days of the period** are only those worked from the first to the last day of the period, both included. A report approved before the hours of the period were shown has only the totals up to the report date. There are no amounts of money in a status report. With the right to send, **Send by e-mail** on an approved report mails its PDF, made from the sealed figures, to contacts of the customer that have an e-mail address: choose up to five and add a short note if you wish. Nobody else can be named, a report can be sent to at most 50 addresses a day (you, at most 100 in all), and the sending is recorded without the addresses. Under the report the page shows how many mails went out and when the last one did, and says when a mail could not be sent, for example because the contact was removed in the meantime. A sent mail cannot be recalled.
+Open the project, then **Status reports**, then **New report**. Choose the period, the health of the project and write the highlights, the risks and the next steps. Next to your text the page shows the hours booked, approved and planned and the milestones of the period. While the report is a **Draft** these figures are live and you may edit or delete it. **Approve** seals the report: the figures are written down as they are at that moment and neither the report nor its figures can be changed or deleted afterwards. To correct it, make a **New version** of the approved report, which starts as a new draft. While the report is a draft, the page also shows the hours **booked up to the end of the period** (all days up to the last day of the period, also those before it) and, in a note, how many of them were **entered after the period had closed**, with their hours: these late entries are included in the figure. An entry counts by the day it was first entered; one that was merged with another or edited keeps that day. What was **added to or taken from** such older entries after the period had ended stands in a note of its own; time moved to another work package counts as both. Changes are added up for each person, day and work package, and only the rest is named: what was put back counts as nothing, and 3:00 hours that were emptied and entered again as 4:00 count as 1:00 hour added. The job role makes no difference. For periods that ended before this was introduced, the note names the day from which changes are known. Where corrections bring the late minutes to zero or below, the note names the entries without hours. The period closes at the end of its last day in the time zone of the company. An approved report does not show them and keeps its sealed figures; make a **New version** to report late entries. The hours **up to the report date** are the totals of the project up to the time shown on the report; the hours **on the days of the period** are only those worked from the first to the last day of the period, both included. A report approved before the hours of the period were shown has only the totals up to the report date. There are no amounts of money in a status report. With the right to send, **Send by e-mail** on an approved report mails its PDF, made from the sealed figures, to contacts of the customer that have an e-mail address: choose up to five and add a short note if you wish. Nobody else can be named, a report can be sent to at most 50 addresses a day (you, at most 100 in all), and the sending is recorded without the addresses. Under the report the page shows how many mails went out and when the last one did, and says when a mail could not be sent, for example because the contact was removed in the meantime. A sent mail cannot be recalled.
 
 Booked hours include time that is not yet approved and time returned for correction. Approved means approved on the timesheet; it is not the billable hours and not the invoiced hours, so a report is not proof for billing. Hours of the period are assigned by the day worked, not by the day of booking or approval. The totals are as of the time shown on the report, not as of the end of the period, so they do not equal the sum of the periods. Time booked, approved or corrected after the approval of a report is not in it: approve after the time of the period is approved and the month is locked, and make a new version if it changes. While a draft still has time of its period that is not approved, the page says how many entries that are and repeats it when you approve; approving is still possible.
 
 When the administrator has switched on AI for status reports, a draft has **Suggest text** in its edit dialog. It fills the highlights, risks and next steps that are still empty from the figures, the milestones and the report before; text you wrote stays as it is, and nothing is saved until you press Save. The report goes to your customer, so always read the suggestion and correct it before you save and approve: it may be wrong or incomplete. AI is optional and each suggestion is logged.
 
-<!-- help: Automation::Rules Automation::Rule Automation::Runs AutomationPro::Approvals -->
+<!-- help: Automation::Rules Automation::Rule Automation::Runs AutomationPro::Approvals AutomationPro::Approval -->
 ## Let rules do the work
 
 The administrator switches on the module Automation. Open **Automation > New rule**.
@@ -226,7 +251,10 @@ With **Advanced automation**, the step **Keep a value for later steps** holds a 
 
 With **Advanced automation** and the module Quotes, the step **Draft a quote** makes a draft for a customer with one line: text, quantity and price. It takes the tax and the texts of the company like a quote you start yourself. The owner of the rule must be allowed to create quotes. Nothing is sent: a person opens the draft, checks it and sends it.
 
-If a rule asks you for an approval, you get a notice and see it on the dashboard. Open **Approvals**, then approve, or refuse with a reason. The page shows everybody who is asked the texts that go out after a yes, with receivers and prices; they are sent as they stand there, also when somebody changes the task in the meantime. An approval is not a check by a second person: the owner of the rule can be asked too, but not about an answer of AI where somebody else is asked as well. No answer in time counts as no. A question goes away a year after the answer; the audit log keeps what was decided.
+If a rule asks you for an approval, you get a notice and see it on the dashboard. Open **Approvals**, then approve, or refuse with a reason. The page shows everybody who is asked the texts that go out after a yes, with receivers and prices; they are sent as they stand there, also when somebody changes the task in the meantime. An approval is not a check by a second person: the owner of the rule can be asked too, but not about an answer of AI where somebody else is asked as well. No answer in time counts as no. A question goes away a year after the answer; the audit log keeps what was decided. 
+An approval can ask in up to five steps, one after the other: in the step **Ask for an approval** choose **Add another** under the further steps, and give each its people and its days. In one step, one yes is enough or everybody has to agree. Nobody is asked before it is their turn; a no ends everything. **Show all steps** shows who said what and who comes after. When something that would be sent is changed in the meantime, an approval in several steps begins anew with the first, and those already asked read why. After ten beginnings it stops: start the rule again when the texts are final. Whoever set the rule off is not asked about their own request; when a step names nobody else, the rule stops. They see the question, the outcome and the reasons, but not the text that is sent after a yes. A deputy whom a step names answers only for themselves. The task itself shows only **Waiting for approval**, without names.
+
+A step can also ask the customer: under **Who is asked** choose **Contacts of the customer** and write the question exactly as they will read it. Without an address it goes to who sent the request; other addresses must be contacts of the customer of the request, or of the project of the task. A private request is asked about only with the person who sent it. Each contact gets an e-mail with a link of their own, and who has an account of the customer portal finds the question on the first page there too. They see only this text, not the other steps, names or notes. Opening the link decides nothing. Behind it they enter their name and choose **Yes**, or **No** with a reason; the page says that it cannot check who they are. The answer is kept with name, time and exactly the text that was shown, and never changes. After a year the approval is deleted with it; the audit log keeps the decision. When the data of the contact is removed, name, address and comment go and the decision stays. When the text is changed before the answer, the customer is asked anew. When the contact is removed, gets another address or loses the access to the portal, the link ends and the owner of the rule is told, also when the e-mail could not be sent. Asking a customer needs the same right as sending an e-mail, and words written by AI reach the customer only after people of the company approved them in a step before. The same is true for a web address that comes in with a filled-in word, such as the title of a request.
 
 <!-- help: Product::Products Product::Product -->
 ## Plan a product over several projects
@@ -249,8 +277,8 @@ Open a product, then **Goals**. A goal says what the product is to reach.
 
 1. Choose **Write a goal**: title, why, period and the person who is responsible. A goal can stand below another one; there are two levels.
 2. In an initiative choose the **Goal** it serves.
-3. The progress is the work done of all work of these initiatives, and of the goals below. Nobody types it. "No work yet" means that there is nothing to count, not 0 percent. Dropped initiatives do not count.
-4. **Close goal** says how it ended: reached, not reached or dropped, with one sentence why. The progress of that day is kept, and later changes to tasks do not change it. **Open again** counts anew.
+3. The progress is the work done of all work of these initiatives, and of the goals below. Nobody types it. "No work yet" means that there is nothing to count, not 0 percent. Dropped initiatives do not count. A dropped goal does not count in the goal above it.
+4. **Close goal** says how it ended: reached, not reached or dropped, with one sentence why. The progress of that day is kept, and later changes to tasks do not change it. **Open again** counts anew. Correcting how it ended keeps the progress of the day it was closed.
 
 <!-- help: Product::Initiatives Product::Initiative -->
 ## Gather epics of several teams under an initiative
@@ -259,7 +287,7 @@ An **epic** holds tasks of one project. An **initiative** is a large plan with e
 
 1. Choose **Create initiative** and give it a title, start, end and the person who is responsible.
 2. Choose **Add epics and tasks**. An epic counts with all its tasks, so a task of it cannot be added a second time.
-3. A task or epic is in one initiative at most. If it is in another one already, you are asked whether to move it.
+3. A task or epic is in one initiative at most. If it is in another one already, you are asked whether to move it. A task that gets an epic of another initiative moves there with it.
 4. The page shows how much of the work is done, and beside the planned days the first and the last day of the tasks. It says when the work goes on after the planned end.
 5. A deleted initiative can be brought back for 90 days. Its epics and tasks stay in any case.
 
@@ -281,12 +309,12 @@ Open a product, then **Roadmap**. The page **Products** has the roadmap of all p
 
 Open the roadmap and press **Share**. The button is there only for people who may share roadmaps.
 
-1. Tick the entries that may be shown outside. At first none is. The mark counts at once, also for links that are out already.
+1. Tick the entries that may be shown outside. At first none is. The mark counts at once, also for links that are out already. From then on only people who may share roadmaps can change what is read there: title, days, state, column and goal. Anybody who may manage products can still take the entry away.
 2. Choose what is shown besides the title: dates by quarter or by day, state, product, goal. At first nothing of it is on.
 3. The preview is the page of the customer, word for word. It never says that there are other entries.
 4. Enter who it is for, how many days the link holds and, if you want, a password. **Make link** shows the address once: copy it and send it.
 
-Below you see every link with its last visit and can withdraw it. A link also ends when the account of the person who made it is closed.
+Below you see every link with its last visit and can withdraw it. Withdrawing and unticking work also when the license has ended. A link also ends when the account of the person who made it is closed.
 
 <!-- help: Product::Backlog Product::Order -->
 ## Order one backlog over all projects of a product
@@ -317,7 +345,15 @@ The figures count tasks of the projects you may open. If your company shows whol
 
 **The release is out**: choose **Release**, enter the real day (today or earlier) and say where the open tasks go. The page keeps how much was done of all that was planned, and how many days it was later or earlier. Later changes to tasks do not change that. By mistake? On the same day **Take back** opens the release again, with or without the tasks that were moved, as long as no notes are published.
 
-**Work day by day**: the page of a release shows all work and the work done for each day, so new work is seen and not only finished work. **What is left** turns the picture round, **Table** shows the numbers. After two weeks of finished work the page estimates an end from the pace of the last four weeks. When the release is out, the picture stays as it was that day.
+**Work day by day**: the page of a release shows all work and the work done for each day, so new work is seen and not only finished work. **What is left** turns the picture round, **Table** shows the numbers. After two weeks of finished work the page estimates an end from the pace of the last four weeks. When the release is out, the picture stays as it was that day. If you enter an earlier day, it ends on that day. The pace counts only what was finished in these weeks. Without an estimate for the open tasks there is no estimated end. With more than 5,000 tasks the days are not drawn; the figures stay complete.
+
+**Work and time of the team**: while a release is still to come, its page compares the open work with the time the team has.
+
+- A product that counts in **hours** shows the hours of the people in its projects until the planned day, and how many are too much or left over. Working times, public holidays and approved absences are in it. Not in it is work for other projects.
+- **Set the time** says how much of their time each person has for this release. 0 means that the person does not work on it.
+- A product that counts in **points** or **tasks** shows how many sprints are needed at the pace of the last three, and how many are left.
+- Open tasks without an estimate are named and are in no figure. As long as there are some, the page never says that it fits.
+- Absences count as the average of the whole team, so nobody learns here who is away. With fewer than two people besides you there is no figure.
 
 <!-- help: Product::Notes -->
 ## Write the notes of a release
@@ -325,7 +361,7 @@ The figures count tasks of the projects you may open. If your company shows whol
 Open a release, then **Notes**.
 
 1. **Make a draft** puts the titles of finished tasks into groups: new, better, repaired. Keys, names of people, open tasks and tasks with the label "internal" are not in it. The company can choose another label in Settings.
-2. Make the sentences good and **Save draft**. If you make a draft again later, your text stays and what is new stands beside it.
+2. Make the sentences good and **Save draft**. If you make a draft again later, your text stays and what is new stands beside it. Read the draft before you publish: a title can say something that is not for customers. If somebody else saved the draft meanwhile, yours is not saved and theirs stays.
 3. Write the text for each language of the company. **Publish** names the ones that are missing; you can publish without them.
 4. A published version is kept as it is. A correction becomes version 2, and both can be read.
 

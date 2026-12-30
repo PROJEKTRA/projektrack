@@ -313,7 +313,9 @@ function remove(id: string): void {
                     :label="$t('servicedesk:portal.files_add')"
                     :error="form.errors.files"
                 />
-                <label class="flex items-center gap-2 text-sm"
+                <label
+                    v-if="request.public_status !== 'solved'"
+                    class="flex items-center gap-2 text-sm"
                     ><input v-model="form.wait" type="checkbox" name="wait" />{{
                         $t('servicedesk:reply_wait')
                     }}</label

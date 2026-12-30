@@ -10,6 +10,7 @@ use Inertia\Testing\AssertableInertia;
 use Laravel\Sanctum\Sanctum;
 use Modules\Product\Domain\Backlog;
 use Modules\Product\Domain\BacklogItem;
+use Modules\Product\Domain\Release;
 use Modules\Work\Contracts\ProductTasks;
 use Modules\Work\Domain\Issues;
 
@@ -114,3 +115,25 @@ it('lets who may only see filter and not move', function () {
     $this->putJson("/api/v1{$this->url}/{$this->a->id}/place", ['place' => 2])->assertForbidden();
     $this->putJson("/api/v1{$this->url}/{$this->a->id}/refinement", ['refinement' => 'ready'])->assertForbidden();
 });
+
+it('leaves out tasks of a project whose name one may know but whose tasks one may not see', function () {
+    // She may open every project, and sees tasks only where she is a member.
+    $lena = pdUser('Lena', ['product.view', 'product.manage', 'projects.view'], [$this->app_]);
+    $this->actingAs($lena)->get($this->url)->assertOk()->assertDontSee('Interface')->assertInertia(fn (AssertableInertia $p) => $p->has('rows', 2)->where('all', 2)->where('total', 2)->where('hidden', 0));
+    $this->put("{$this->url}/{$this->b->id}/refinement", ['refinement' => 'discussion'])->assertNotFound();
+    $this->put("{$this->url}/{$this->b->id}/place", ['place' => 1])->assertNotFound();
+    // The last place she sees is the second one, not the one behind a task she does not see.
+    $this->put("{$this->url}/{$this->a->id}/place", ['place' => 2])->assertSessionHasNoErrors();
+    expect(($this->order)($lena))->toBe([1 => 'Search', 2 => 'Login']);
+    // Nor is she told how many of them the plan counts on.
+    pdRelease('1.4', ['state' => 'planned']);
+    $this->b->update(['release_id' => Release::query()->sole()->id]);
+    $why = $this->put("/products/{$this->product->id}/projects", ['projects' => [$this->app_->id]])->assertSessionHasErrors('projects');
+    expect(session('errors')->first('projects'))->toContain('Backend')->not->toMatch('/\d/');
+});
+
+it('has nothing yet, and offers to make a task only to who may', function (array $rights, bool $may) {
+    $empty = pdProduct('Shop', 'SHO', []);
+    $lena = pdUser('Lena', ['product.view', ...$rights]);
+    $this->actingAs($lena)->get("/products/{$empty->id}/backlog")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('all', 0)->where('rows', [])->where('may.create', $may));
+})->with([[[], false], [['work.view', 'work.create'], true]]);

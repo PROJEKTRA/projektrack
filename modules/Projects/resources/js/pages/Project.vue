@@ -21,6 +21,7 @@ import PlanController from '@/actions/Modules/Projects/Http/PlanController';
 import ProjectController from '@/actions/Modules/Projects/Http/ProjectController';
 import StatusReportController from '@/actions/Modules/Projects/Http/StatusReportController';
 import WorkPackageController from '@/actions/Modules/Projects/Http/WorkPackageController';
+import AboutThing from '@/components/AboutThing.vue';
 import Heading from '@/components/Heading.vue';
 import SelectField from '@/components/SelectField.vue';
 import { Badge } from '@/components/ui/badge';
@@ -650,6 +651,7 @@ const contractValues = computed(() =>
             <div>
                 <Heading
                     :title="project.name"
+                    about="project"
                     :description="`${project.number}, ${project.company}`"
                 />
                 <div class="flex flex-wrap items-center gap-2 text-sm">
@@ -688,6 +690,22 @@ const contractValues = computed(() =>
                             :href="`/controlling/projects/${project.id}/earned-value`"
                             data-test="earned-value"
                             >{{ $t('controlling:earned.title') }}</Link
+                        ></Button
+                    >
+                    <!-- Of the Business edition (S-1926): there only with its module. -->
+                    <Button
+                        v-if="
+                            page.props.auth.permissionsAnywhere?.includes(
+                                'planning.view',
+                            )
+                        "
+                        as-child
+                        size="sm"
+                        variant="outline"
+                        ><Link
+                            :href="`/planning/projects/${project.id}`"
+                            data-test="planned-hours"
+                            >{{ $t('planning:plan.title') }}</Link
                         ></Button
                     >
                     <Button
@@ -1162,9 +1180,12 @@ const contractValues = computed(() =>
 
             <section class="space-y-3">
                 <div class="flex items-center justify-between gap-4">
-                    <h2 class="font-medium">
-                        {{ $t('projects:section.contracts') }}
-                    </h2>
+                    <div class="flex items-center gap-1">
+                        <h2 class="font-medium">
+                            {{ $t('projects:section.contracts') }}
+                        </h2>
+                        <AboutThing thing="contract" />
+                    </div>
                     <Button
                         v-if="form.can.contracts"
                         size="sm"

@@ -118,8 +118,8 @@ it('exports the rows and columns of the list and keeps in the audit log that it 
     $this->actingAs($this->selma);
     $lines = explode("\r\n", trim((string) $this->get('/service-desk/export?format=csv&sort=oldest&q=Demo')->assertOk()->assertHeader('Content-Type', 'text/csv; charset=UTF-8')->getContent(), "\xEF\xBB\xBF\r\n"));
     expect($lines)->toHaveCount(3)
-        ->and($lines[0])->toBe('"Number";"Subject";"Kind of request";"Customer";"Requested by";"Priority";"Status for the customer";"Assignee";"Arrived";"How it came";"Next target"')
-        ->and($lines[1])->toStartWith('"R-1001";"\'=Formula of Demo";"";"Demo d.o.o.";')->and($lines[1])->toEndWith('"2027-02-15 10:00";"portal";""')
+        ->and($lines[0])->toBe('"Number";"Subject";"Kind of request";"Customer";"Requested by";"Priority";"Status for the customer";"Assignee";"Arrived (Europe/Sarajevo)";"How it came";"Next target (Europe/Sarajevo)";"What is due";"State"')
+        ->and($lines[1])->toStartWith('"R-1001";"\'=Formula of Demo";"";"Demo d.o.o.";')->and($lines[1])->toEndWith('"2027-02-15 10:00";"portal";"";"";""')
         ->and($lines[2])->toStartWith('"R-1002"');
     $entry = AuditEntry::query()->where('action', 'servicedesk.exported')->sole();
     expect($entry->contextData())->toEqual(['format' => 'csv', 'count' => 2, 'filters' => ['q', 'sort']]);
@@ -147,4 +147,18 @@ it('filters and exports by the API, and refuses there what is no filter', functi
     $this->getJson('/api/v1/service-desk/requests?q=drum', $with)->assertOk()->assertJsonPath('total', 1)->assertJsonPath('data.0.number', 'R-1001');
     $this->getJson('/api/v1/service-desk/requests?company_id=nobody', $with)->assertUnprocessable();
     expect((string) $this->get('/api/v1/service-desk/requests/export?q=lamp&format=csv', $with)->assertOk()->getContent())->toContain('R-1002')->not->toContain('R-1001');
+});
+
+it('says in the file what the next target is for, and whether it runs, stands still or is missed', function () {
+    deskTargets(deskHours(), ['normal' => ['reply' => 60, 'solve' => 480]]);
+    $requests = array_map(fn (string $s): ServiceRequest => deskAsk($this->lena, $s), ['Runs', 'Waits', 'Late', 'Answered']);
+    deskReply($this->selma, $requests[1], 'Which one?', true);
+    deskReply($this->selma, $requests[3], 'We come.');
+    $this->travelTo('2027-02-15 09:30:00');
+    $rows = fn (): array => array_map(fn (string $line): array => array_slice(str_getcsv($line, ';', '"', ''), 1, 1) + array_slice(str_getcsv($line, ';', '"', ''), -3, 3, true), array_slice(explode("\r\n", trim((string) $this->actingAs($this->selma)->get('/service-desk/export?format=csv&sort=oldest&status=received,in_work,waiting')->assertOk()->getContent())), 1));
+    expect(array_map(array_values(...), $rows()))->toBe([
+        ['Runs', '2027-02-15 11:00', 'First reply', 'Running'], ['Waits', '', 'Solution', 'Stands still'], ['Late', '2027-02-15 11:00', 'First reply', 'Running'], ['Answered', '2027-02-16 10:00', 'Solution', 'Running'],
+    ]);
+    $this->travelTo('2027-02-15 10:01:00');
+    expect(array_values($rows()[2]))->toBe(['Late', '2027-02-15 11:00', 'First reply', 'Missed']);
 });
