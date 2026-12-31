@@ -18,6 +18,11 @@ final class NoDaysOff implements DaysOff, PublicHolidays
         return false;
     }
 
+    public function ofCompany(string $from, string $to): array
+    {
+        return [];
+    }
+
     public function between(string $userId, string $from, string $to): array
     {
         return [];

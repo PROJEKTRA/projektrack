@@ -60,6 +60,19 @@ final class WorkCalendar
         return $own ?? self::spans($changes[''] ?? [], $this->region(), $date, $date)[0][0] ?? 'none';
     }
 
+    /** @return list<string> public holidays of the company, each by the region that counted on the day */
+    public function companyHolidays(string $from, string $to): array
+    {
+        $days = [];
+        foreach (self::spans($this->changes([])[''] ?? [], $this->region(), $from, $to) as [$region, $first, $last]) {
+            for ($year = (int) substr($first, 0, 4); $year <= (int) substr($last, 0, 4); $year++) {
+                $days = [...$days, ...array_filter(array_keys(Holidays::of($region ?? 'none', $year)), fn (string $day): bool => $day >= $first && $day <= $last)];
+            }
+        }
+
+        return $days;
+    }
+
     /**
      * @param  list<string>  $userIds
      * @return array<string, list<RegionChange>> by person, those of the company under an empty key; oldest first

@@ -75,20 +75,23 @@ final class Dunning
     public function overview(): array
     {
         $today = $this->today();
-        $open = array_values(array_filter($this->invoices->overdue($today), fn (array $i): bool => $this->payable($i['due_date']) < $today));
+        $overdue = $this->invoices->overdue($today);
+        // Read once for all invoices. A day after today decides nothing here: such an invoice is not overdue.
+        $holidays = $overdue === [] ? [] : $this->holidays->ofCompany(min(array_column($overdue, 'due_date')), $today);
+        $open = array_values(array_filter($overdue, fn (array $i): bool => $this->payable($i['due_date'], $holidays) < $today));
         $ids = array_column($open, 'id');
         $levels = $this->levels();
         $last = DunningNotice::query()->whereIn('invoice_id', $ids)->orderBy('level_no')->get(['id', 'tenant_id', 'invoice_id', 'level_no', 'days_after_due', 'issued_on'])->keyBy('invoice_id');
         $holds = $this->holds($ids, $today);
         $undelivered = $this->invoices->undelivered($open);
 
-        return array_map(function (array $invoice) use ($levels, $last, $holds, $undelivered, $today): array {
+        return array_map(function (array $invoice) use ($levels, $last, $holds, $undelivered, $today, $holidays): array {
             $before = $last->get($invoice['id']);
-            [$next, $on] = $this->next($invoice, $levels, $before);
+            [$next, $on] = $this->next($invoice, $levels, $before, $holidays);
             $hold = $holds->get($invoice['id']);
 
             return [
-                'invoice' => $invoice, 'overdue_days' => self::days($this->payable($invoice['due_date']), $today),
+                'invoice' => $invoice, 'overdue_days' => self::days($this->payable($invoice['due_date'], $holidays), $today),
                 'last' => $before === null ? null : ['level_no' => $before->level_no, 'issued_on' => $before->issued_on->toDateString()],
                 'next' => $next?->level_no, 'next_on' => $on, 'ready' => $next !== null && $on !== null && $on <= $today && $hold === null,
                 'hold' => $hold === null ? null : ['reason' => $hold->reason, 'until' => $hold->until?->toDateString()],
@@ -273,15 +276,16 @@ final class Dunning
      *
      * @param  OpenInvoice  $invoice
      * @param  Collection<int, DunningLevel>  $levels
+     * @param  list<string>|null  $holidays  as for payable()
      * @return array{0: DunningLevel|null, 1: string|null}
      */
-    private function next(array $invoice, Collection $levels, ?DunningNotice $before): array
+    private function next(array $invoice, Collection $levels, ?DunningNotice $before, ?array $holidays = null): array
     {
         $level = $levels->first(fn (DunningLevel $l): bool => $l->level_no > ($before->level_no ?? 0));
         if ($level === null) {
             return [null, null];
         }
-        $on = CarbonImmutable::parse($this->payable($invoice['due_date']), 'UTC')->addDays($level->days_after_due);
+        $on = CarbonImmutable::parse($this->payable($invoice['due_date'], $holidays), 'UTC')->addDays($level->days_after_due);
         if ($before !== null) {
             $earliest = CarbonImmutable::parse($before->issued_on->toDateString(), 'UTC')->addDays(max(1, $level->days_after_due - $before->days_after_due));
             $on = $earliest > $on ? $earliest : $on;
@@ -342,11 +346,13 @@ final class Dunning
     /**
      * The last day to pay: a due date on a weekend or a public holiday of the
      * company moves to the next working day. The printed due date stays.
+     *
+     * @param  list<string>|null  $holidays  those of the company when they are read already
      */
-    private function payable(string $due): string
+    private function payable(string $due, ?array $holidays = null): string
     {
         $day = CarbonImmutable::parse($due, 'UTC');
-        while ($day->isWeekend() || $this->holidays->isHoliday(null, $day->toDateString())) {
+        while ($day->isWeekend() || ($holidays === null ? $this->holidays->isHoliday(null, $day->toDateString()) : in_array($day->toDateString(), $holidays, true))) {
             $day = $day->addDay();
         }
 

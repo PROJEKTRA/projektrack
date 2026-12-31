@@ -605,7 +605,8 @@ jobs:
         with:
           php-version: '8.4'
           extensions: pdo_mysql, intl, bcmath, sodium, gd, fileinfo, opcache
-          ini-values: opcache.enable=1
+          # As deploy/docker/php.ini: the budget holds for the Docker reference setup (NFR-PERF-02).
+          ini-values: opcache.enable=1, opcache.validate_timestamps=0, opcache.memory_consumption=192, opcache.interned_strings_buffer=16, opcache.max_accelerated_files=20000
           tools: composer:v2
           coverage: none
 
@@ -629,6 +630,12 @@ jobs:
           php artisan key:generate
           npm run build
           npx playwright install --with-deps chromium
+
+      # As deploy/docker/entrypoint.sh; tests/e2e/serve.ts caches the configuration and the routes.
+      - name: Caches of the reference setup
+        run: |
+          php artisan event:cache --no-interaction
+          php artisan projektrack:strings:cache --no-interaction
 
       - name: Performance budget
         run: npx playwright test -c playwright.performance.config.ts

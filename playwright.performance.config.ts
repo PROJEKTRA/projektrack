@@ -16,6 +16,9 @@ const env: Record<string, string> = {
     // DevTools recorder of Inertia, which no installation runs: it records every prop of a
     // page to disk and took most of the time of the large pages (QA-24).
     INERTIA_DEVTOOLS_ENABLED: 'false',
+    // As deploy/docker/compose.yaml. With debug on, Laravel also keeps every query of a page.
+    APP_DEBUG: 'false',
+    LOG_LEVEL: 'info',
 };
 
 if (process.env.DB_CONNECTION && process.env.DB_CONNECTION !== 'sqlite') {

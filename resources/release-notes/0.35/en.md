@@ -38,6 +38,7 @@ Status: finished on 31.12.2026, not yet published.
 
 ## Before you update
 
+- **Security:** this release closes a hole in the writing of PDF documents that earlier versions have too. Update soon.
 - Make a backup first and copy it off the server. Issued documents and approved time stay as they are.
 - **Waiting e-mails:** let the queue run empty before you begin.
 - **Word templates:** a template with hidden text, or with text in a header that is switched off, is no longer taken. Open your templates and delete such text.

@@ -69,7 +69,8 @@ final readonly class RequestTypes
     public function skills(): array
     {
         $words = [];
-        foreach ([...RequestType::query()->get()->map(fn (RequestType $t): array => $t->skills ?? [])->all(), ...User::query()->whereNull('deactivated_at')->whereIn('id', QueuePerson::query()->select('user_id'))->get()->map(fn (User $u): array => $u->skills)->all()] as $list) {
+        // In a set order: of two ways to write a skill the first one counts, and a form is checked against it.
+        foreach ([...RequestType::query()->orderBy('id')->get()->map(fn (RequestType $t): array => $t->skills ?? [])->all(), ...User::query()->whereNull('deactivated_at')->whereIn('id', QueuePerson::query()->select('user_id'))->orderBy('id')->get()->map(fn (User $u): array => $u->skills)->all()] as $list) {
             foreach ($list as $word) {
                 $words[GivingOut::plain($word)] ??= trim($word);
             }
