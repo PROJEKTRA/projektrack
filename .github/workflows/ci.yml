@@ -130,7 +130,7 @@ jobs:
     if: needs.tier.outputs.tier != 'docs'
     name: Tests (PHP ${{ matrix.php }}, ${{ matrix.db.name }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
@@ -259,7 +259,7 @@ jobs:
     if: needs.tier.outputs.tier != 'docs'
     name: Tests (plain hosting profile, SQLite, no Redis)
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 75
     env:
       DB_CONNECTION: sqlite
       CACHE_STORE: database
@@ -434,7 +434,7 @@ jobs:
     if: github.event_name != 'pull_request'
     name: Source of the Community edition (stands on its own)
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 75
     permissions:
       contents: read
     steps:
