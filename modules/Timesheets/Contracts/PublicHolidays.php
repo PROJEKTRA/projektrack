@@ -15,4 +15,7 @@ interface PublicHolidays
 {
     /** @param string|null $userId null for the region of the company */
     public function isHoliday(?string $userId, string $date): bool;
+
+    /** @return list<string> the same for the region of the company and many days, read once */
+    public function ofCompany(string $from, string $to): array;
 }

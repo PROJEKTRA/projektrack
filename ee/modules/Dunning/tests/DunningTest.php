@@ -323,8 +323,30 @@ it('counts from the next working day when the due date is on a weekend or a holi
     // 11 December and 14 days: Christmas on a Friday, then Saturday and Sunday.
     dunAt('2026-12-11 09:00:00');
     $christmas = dunInvoice();
+    // The free days run past today: not overdue yet.
+    dunAt('2026-12-27 09:00:00');
+    expect(collect($this->get('/dunning')->inertiaProps('overdue'))->firstWhere('number', $christmas->number))->toBeNull();
     dunAt('2026-12-30 09:00:00');
     expect(collect($this->get('/dunning')->inertiaProps('overdue'))->firstWhere('number', $christmas->number)['overdue_days'])->toBe(2);
+});
+
+it('reads the holidays of the company once, however many invoices are overdue (R35-202)', function () {
+    app(TenantModules::class)->enable('absences');
+    app(Settings::class)->save('absences', ['region' => 'de_bw', 'vacation_days' => 20, 'second_step' => false, 'deputies_decide' => false, 'hourly' => false], dunUser('admin'));
+    app()->forgetScopedInstances();
+    dunLevels([[1, 7, '0', '9.27']])->assertSessionHasNoErrors();
+    foreach (['2026-10-01', '2026-10-03', '2026-12-11'] as $day) {
+        dunAt("{$day} 09:00:00");
+        dunInvoice();
+    }
+    // The first two are due on a Thursday and a Saturday, the third at Christmas: until Monday the 28th.
+    dunAt('2026-12-30 09:00:00');
+    $asked = 0;
+    DB::listen(function ($query) use (&$asked) {
+        $asked += str_contains($query->sql, 'absence_region_changes') ? 1 : 0;
+    });
+    $rows = app(Dunning::class)->overview();
+    expect(array_column($rows, 'overdue_days'))->toBe([76, 72, 2])->and(array_column($rows, 'next_on'))->toBe(['2026-10-16', '2026-10-20', '2026-12-29'])->and($asked)->toBe(1);
 });
 
 it('does not send a reminder again that names a wrong amount', function () {

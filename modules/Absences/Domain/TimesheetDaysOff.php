@@ -24,6 +24,11 @@ final class TimesheetDaysOff implements DaysOff, PublicHolidays
         return $this->modules->isEnabled('absences') && isset(Holidays::of($this->calendar->regionOn($userId, $date), (int) substr($date, 0, 4))[$date]);
     }
 
+    public function ofCompany(string $from, string $to): array
+    {
+        return $this->modules->isEnabled('absences') ? $this->calendar->companyHolidays($from, $to) : [];
+    }
+
     public function between(string $userId, string $from, string $to): array
     {
         if (! $this->modules->isEnabled('absences')) {

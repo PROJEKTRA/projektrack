@@ -323,6 +323,23 @@ it('asks for a fresh password, and lets no connected app change what counts for 
     expect(GuardApiRequest::needsPerson(Route::getRoutes()->getByName('api.v1.absences.usual.region')))->toBeTrue();
 });
 
+it('names the holidays of the company for many days as for each day, also after the region changed (R35-202)', function () {
+    usualRegion('de_by');
+    $this->usual->setWeek('2026-12-07', FULL_WEEK, $this->admin);
+    $this->travelTo('2027-03-10 09:00:00');
+    $this->usual->setRegion(null, 'ba_fbih', '2027-04-01', $this->admin);
+    $this->usual->setRegion(null, 'de_by_augsburg', '2027-07-01', $this->admin);
+    $this->actingAs($this->admin)->post('/absences/company-days', ['day' => '2027-06-14', 'name' => 'Trip'])->assertSessionHasNoErrors();
+    app()->forgetScopedInstances();
+    $holidays = app(PublicHolidays::class);
+    foreach ([['2026-12-20', '2028-01-10'], ['2027-05-01', '2027-05-01'], ['2027-04-01', '2027-06-30']] as [$from, $to]) {
+        $each = array_values(array_filter(WorkCalendar::dates($from, $to), fn (string $day): bool => $holidays->isHoliday(null, $day)));
+        $all = $holidays->ofCompany($from, $to);
+        sort($all);
+        expect($each)->not->toBe([])->and($all)->toBe($each);
+    }
+});
+
 it('gives one person the holidays of their town, with the surcharge of a holiday, and counts a day of the company once (S-1856)', function () {
     usualRegion('de_by');
     $this->usual->setWeek('2026-12-07', FULL_WEEK, $this->admin);
