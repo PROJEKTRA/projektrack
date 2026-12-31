@@ -1,6 +1,6 @@
 # Release notes 0.25.0 „Ljubičica“
 
-Status: finished on 25.12.2026, not yet published.
+Status: finished on 25.12.2026, published in release 0.29.0 of 28.12.2026.
 
 0.25 helps a company in its first days: roles, people, the first client and the first invoice. It is named after the violet, one of the first flowers in Bosnian meadows in spring.
 

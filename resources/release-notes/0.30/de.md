@@ -1,6 +1,6 @@
 # Versionshinweise 0.30.0 „Đurđevak“
 
-Stand: fertig am 28.12.2026, noch nicht veröffentlicht.
+Stand: fertig am 28.12.2026, veröffentlicht im Release 0.35.0 vom 31.12.2026.
 
 In 0.30 geht es darum, zu sagen, was Sie möchten, statt das Formular zu suchen. Der Name ist der des Maiglöckchens: klein und leicht zu finden, wenn man den Duft kennt.
 

@@ -1,6 +1,6 @@
 # Release notes 0.15.0 „Una“
 
-As of 14.12.2026, not yet approved.
+As of 14.12.2026, published on 15.12.2026.
 
 0.15 brings clearer navigation and much better boards. It is named after the river Una.
 

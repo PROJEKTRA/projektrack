@@ -1,6 +1,6 @@
 # Napomene uz izdanje 0.23.0 „Karanfil“
 
-Stanje: završeno 25.12.2026, još nije objavljeno.
+Stanje: završeno 25.12.2026, objavljeno u izdanju 0.29.0 od 28.12.2026.
 
 0.23 dopunjava Projektrack onim što treba da ga firma pokrene sama: probni rok, vlastita adresa i registracija. Ime nosi po karanfilu iz bosanskih bašči i pjesama.
 

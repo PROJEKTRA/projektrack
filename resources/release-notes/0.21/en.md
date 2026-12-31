@@ -1,6 +1,6 @@
 # Release notes 0.21.0 „Đul“
 
-Status: finished on 25.12.2026, not yet published.
+Status: finished on 25.12.2026, published in release 0.29.0 of 28.12.2026.
 
 0.21 is a step towards 1.0: the data of a person in one file, the name of a person who left removed, every page checked for accessibility, and an easier start. It is named after đul, the rose of the Bosnian sevdalinka songs.
 

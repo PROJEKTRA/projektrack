@@ -1,6 +1,6 @@
 # Versionshinweise 0.14.0 „Povelja Kulina bana“
 
-Stand: 14.12.2026, noch nicht freigegeben.
+Stand: 14.12.2026, veröffentlicht am 15.12.2026.
 
 Mit 0.14 gestalten Sie Ihre Rechnungen selbst und hinterlegen das Logo jedes Kunden, und der Weg vom Angebot zur Rechnung ist vollständig. Der Name erinnert an die Urkunde von 1189 über den freien Handel in Bosnien.
 

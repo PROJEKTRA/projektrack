@@ -1,6 +1,6 @@
 # Release notes 0.26.0 „Perunika“
 
-Status: finished on 26.12.2026, not yet published.
+Status: finished on 26.12.2026, published in release 0.29.0 of 28.12.2026.
 
 0.26 makes everyday work shorter: signing in, dates, lists and the start of a project. It is named after the iris; one of its species grows only in Bosnia and its neighbours.
 

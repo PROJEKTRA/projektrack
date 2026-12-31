@@ -1,6 +1,6 @@
 # Versionshinweise 0.23.0 „Karanfil“
 
-Stand: fertig am 25.12.2026, noch nicht veröffentlicht.
+Stand: fertig am 25.12.2026, veröffentlicht im Release 0.29.0 vom 28.12.2026.
 
 0.23 ergänzt, was eine Firma braucht, um selbst zu beginnen: Testzeitraum, eigene Adresse und Registrierung. Benannt nach der Nelke aus den bosnischen Gärten und Liedern.
 

@@ -1,6 +1,6 @@
 # Release notes 0.16.0 „Ris“
 
-As of 18.12.2026, not yet approved.
+As of 18.12.2026, published on 19.12.2026.
 
 0.16 makes invoices easier to write and the screens calmer. It is named after the lynx, the shy cat of the Bosnian forests.
 

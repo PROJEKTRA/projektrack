@@ -6,6 +6,13 @@ Release notes for users: `resources/release-notes/`.
 
 ## [Unreleased]
 
+### Changed
+
+- The search stands in the middle of the bar above the page, from small tablets on; a phone keeps the magnifier. The menu has no second one (S-2126).
+- A wide logo has a line of its own in the menu, and the whole name stands below it. A dark logo with a transparent ground gets the light background by itself when it is chosen (S-2125).
+- The neutral mark before sign-in and in the browser tab has two tones and even gaps.
+- "What is new" also lists 0.31 to 0.34, which were published inside 0.35.0, and says of every version when it was published.
+
 ## [0.35.0] „Lavanda“ - 2026-12-31
 
 Follows 0.29.0 and carries 0.30.0 to 0.34.0.

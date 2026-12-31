@@ -174,14 +174,14 @@ it('replaces a field the reader may not read by null and never sends its name', 
 
 it('passes on only known fields and nothing else of an entry', function () {
     [$admin, $project] = historyProject();
-    app(AuditLog::class)->record('projects.project.updated', $project, ['fields' => ['name', 'secret_field', ['x']], 'password' => 'hunter2', 'note' => 'leaked-note'], $admin);
+    app(AuditLog::class)->record('projects.project.updated', $project, ['fields' => ['name', 'secret_field', ['x']], 'password' => 'leaked-password', 'note' => 'leaked-note'], $admin);
     // An action of another module on the same subject is not part of it.
     app(AuditLog::class)->record('invoices.something', $project, ['fields' => ['name']], $admin);
 
     $page = historyGet($project->id)->assertOk();
     expect($page->json('props.history.data'))->toHaveCount(3)
         ->and($page->json('props.history.data.0.fields'))->toBe(['name', null, null])
-        ->and($page->getContent())->not->toContain('hunter2')->not->toContain('secret_field')->not->toContain('leaked-note')->not->toContain('invoices.something');
+        ->and($page->getContent())->not->toContain('leaked-password')->not->toContain('secret_field')->not->toContain('leaked-note')->not->toContain('invoices.something');
 });
 
 it('is for whoever may view the project, nobody else', function () {

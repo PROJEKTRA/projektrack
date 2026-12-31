@@ -62,8 +62,6 @@ const MIN = 2;
 const DEBOUNCE = 200;
 const listId = 'command-palette-list';
 
-// The button of the header; the menu has its own search field where it stands beside the page.
-withDefaults(defineProps<{ trigger?: boolean }>(), { trigger: true });
 onUnmounted(() => (open.value = false));
 
 const query = ref('');
@@ -326,11 +324,11 @@ function keys(event: KeyboardEvent) {
 </script>
 
 <template>
+    <!-- Only on a phone: wider screens have the search field in the bar (S-2126). -->
     <Button
-        v-if="trigger"
         variant="ghost"
         size="icon"
-        class="size-9 cursor-pointer pointer-coarse:size-10"
+        class="size-9 cursor-pointer sm:hidden pointer-coarse:size-10"
         :aria-label="$t('core:search.open')"
         aria-keyshortcuts="Control+K Meta+K"
         data-test="command-palette-trigger"

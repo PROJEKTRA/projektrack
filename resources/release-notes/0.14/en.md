@@ -1,6 +1,6 @@
 # Release notes 0.14.0 „Povelja Kulina bana“
 
-State: 14.12.2026, not yet approved.
+State: 14.12.2026, published on 15.12.2026.
 
 0.14 lets you design your invoices and keep the logo of each customer, and completes the way from a quote to an invoice. It is named after the charter of 1189 on free trade in Bosnia.
 

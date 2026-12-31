@@ -1,6 +1,6 @@
 # Napomene uz izdanje 0.28.0 „Šeboj“
 
-Stanje: završeno 26.12.2026, još nije objavljeno.
+Stanje: završeno 26.12.2026, objavljeno u izdanju 0.29.0 od 28.12.2026.
 
 0.28 se bavi onim što izlazi iz vaše firme i onim ko o tome odlučuje: dokumenti se provjere i pregledaju prije slanja, a posao ne staje kad je neko odsutan. Ime nosi po šeboju iz starih sevdalinki.
 

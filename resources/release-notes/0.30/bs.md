@@ -1,6 +1,6 @@
 # Napomene uz izdanje 0.30.0 „Đurđevak“
 
-Stanje: završeno 28.12.2026, još nije objavljeno.
+Stanje: završeno 28.12.2026, objavljeno u izdanju 0.35.0 od 31.12.2026.
 
 0.30 je o tome da kažete šta želite umjesto da tražite obrazac. Ime nosi po đurđevku, koji je malen, a lako ga je naći kad mu jednom znate miris.
 

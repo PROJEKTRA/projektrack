@@ -1,6 +1,6 @@
 # Versionshinweise 0.28.0 „Šeboj“
 
-Stand: fertig am 26.12.2026, noch nicht veröffentlicht.
+Stand: fertig am 26.12.2026, veröffentlicht im Release 0.29.0 vom 28.12.2026.
 
 In 0.28 geht es darum, was Ihre Firma verlässt und wer darüber entscheidet: Dokumente werden geprüft und angesehen, bevor sie hinausgehen, und die Arbeit geht weiter, wenn jemand fehlt. Benannt nach dem Goldlack, bekannt aus den alten bosnischen Liebesliedern.
 

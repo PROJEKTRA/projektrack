@@ -287,7 +287,7 @@ Cijela dokumentacija ima tri vodiča pod **Korak po korak**: od prvog klijenta d
 
 ## Pretraga i skok
 
-Pritisnite **Ctrl+K** (na Macu **Cmd+K**) ili dodirnite povećalo gore da otvorite pretragu. Upišite pojam: stranice menija i nekoliko radnji se odmah sužavaju, a od dva znaka nadalje pronalaze se i vaši klijenti i njihovi kontakti, projekti, zadaci, ponude i fakture, samo ono što smijete otvoriti. Kontakt se nalazi po imenu ili e-mail adresi i otvara klijenta. Strelice i **Enter** biraju, **Esc** zatvara.
+Pritisnite **Ctrl+K** (na Macu **Cmd+K**) ili kliknite na polje **Pretraga** gore u sredini (na telefonu povećalo) da otvorite pretragu. Upišite pojam: stranice menija i nekoliko radnji se odmah sužavaju, a od dva znaka nadalje pronalaze se i vaši klijenti i njihovi kontakti, projekti, zadaci, ponude i fakture, samo ono što smijete otvoriti. Kontakt se nalazi po imenu ili e-mail adresi i otvara klijenta. Strelice i **Enter** biraju, **Esc** zatvara.
 
 <!-- help: CommandWindow::CommandWindow -->
 ## Asistent

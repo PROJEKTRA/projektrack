@@ -1,6 +1,6 @@
 # Napomene uz izdanje 0.24.0 „Jorgovan“
 
-Stanje: završeno 25.12.2026, još nije objavljeno.
+Stanje: završeno 25.12.2026, objavljeno u izdanju 0.29.0 od 28.12.2026.
 
 0.24 popravlja ono što su pregledi i ranija izdanja ostavili otvorenim. Ime nosi po jorgovanu koji u proljeće cvjeta uz bosanske ograde.
 

@@ -11,14 +11,12 @@ import NotificationController from '@/actions/App/Http/Controllers/NotificationC
 import AssistantButton from '@/components/AssistantButton.vue';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import CommandPalette from '@/components/CommandPalette.vue';
+import HeaderSearch from '@/components/HeaderSearch.vue';
 import HelpPanel from '@/components/HelpPanel.vue';
 import KeyHelp from '@/components/KeyHelp.vue';
-import { SidebarTrigger, useSidebar } from '@/components/ui/sidebar';
+import { SidebarTrigger } from '@/components/ui/sidebar';
 import { formatPlain } from '@/i18n/formats';
 import type { BreadcrumbItem } from '@/types';
-
-// Beside an open or narrow menu the search field is in the menu (S-1742).
-const { isMobile } = useSidebar();
 
 // Unread notifications (S-0912), refreshed with every visit.
 const unread = computed(() => Number(usePage().props.unreadNotifications ?? 0));
@@ -39,34 +37,37 @@ withDefaults(
     <header
         class="flex h-16 shrink-0 items-center gap-2 border-b border-sidebar-border/70 px-6 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 md:px-4"
     >
-        <div class="flex items-center gap-2">
+        <div class="flex min-w-0 flex-1 items-center gap-2">
             <SidebarTrigger class="-ms-1" />
             <template v-if="breadcrumbs && breadcrumbs.length > 0">
                 <Breadcrumbs :breadcrumbs="breadcrumbs" />
             </template>
         </div>
-        <div class="ms-auto flex items-center gap-1">
-            <CommandPalette :trigger="isMobile" />
+        <HeaderSearch />
+        <div class="flex flex-1 items-center justify-end gap-1">
+            <CommandPalette />
             <AssistantButton />
             <HelpPanel />
             <KeyHelp />
-        </div>
-        <Link
-            :href="NotificationController.index()"
-            class="relative inline-flex size-9 items-center justify-center rounded-md hover:bg-accent"
-            :aria-label="$t('core:notifications.bell', { count: unread })"
-            data-test="notification-bell"
-        >
-            <Bell class="size-5" />
-            <span
-                v-if="unread > 0"
-                class="absolute -end-0.5 -top-0.5 min-w-4 rounded-full bg-primary px-1 text-center text-xs leading-4 text-primary-foreground tabular-nums"
-                aria-hidden="true"
-                >{{
-                    unread > 99 ? `${formatPlain(99)}+` : formatPlain(unread)
-                }}</span
+            <Link
+                :href="NotificationController.index()"
+                class="relative inline-flex size-9 items-center justify-center rounded-md hover:bg-accent"
+                :aria-label="$t('core:notifications.bell', { count: unread })"
+                data-test="notification-bell"
             >
-        </Link>
+                <Bell class="size-5" />
+                <span
+                    v-if="unread > 0"
+                    class="absolute -end-0.5 -top-0.5 min-w-4 rounded-full bg-primary px-1 text-center text-xs leading-4 text-primary-foreground tabular-nums"
+                    aria-hidden="true"
+                    >{{
+                        unread > 99
+                            ? `${formatPlain(99)}+`
+                            : formatPlain(unread)
+                    }}</span
+                >
+            </Link>
+        </div>
     </header>
     <div
         v-if="doctorAlerts > 0"

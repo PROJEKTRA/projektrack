@@ -11,6 +11,7 @@ defineOptions({
 
 type Props = {
     className?: HTMLAttributes['class'];
+    plain?: boolean;
 };
 
 defineProps<Props>();
@@ -25,10 +26,18 @@ defineProps<Props>();
         v-bind="$attrs"
     >
         <!-- Neutral mark (S-0986): no product or framework logo before sign-in. -->
-        <path
-            fill-rule="evenodd"
-            clip-rule="evenodd"
-            d="M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm16 16h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H22a2 2 0 0 1-2-2V22a2 2 0 0 1 2-2Zm0-16h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H22a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM6 26h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2Z"
-        />
+        <rect x="4" y="4" width="14.5" height="18" rx="3" />
+        <rect x="21.5" y="18" width="14.5" height="18" rx="3" />
+        <!-- Two tones where there is room; one in small sizes, on paper and with forced colours. -->
+        <g
+            :class="
+                plain
+                    ? ''
+                    : 'opacity-55 print:opacity-100 forced-colors:opacity-100'
+            "
+        >
+            <rect x="21.5" y="4" width="14.5" height="11" rx="3" />
+            <rect x="4" y="25" width="14.5" height="11" rx="3" />
+        </g>
     </svg>
 </template>

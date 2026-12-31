@@ -1,6 +1,6 @@
 # Release notes 0.30.0 „Đurđevak“
 
-Status: finished on 28.12.2026, not yet published.
+Status: finished on 28.12.2026, published in release 0.35.0 of 31.12.2026.
 
 0.30 is about saying what you want instead of looking for the form. It is named after the lily of the valley, small and easy to find once you know its scent.
 

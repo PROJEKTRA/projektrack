@@ -1,6 +1,6 @@
 # Versionshinweise 0.20.0 „Zumbul“
 
-Stand: fertig am 25.12.2026, noch nicht veröffentlicht.
+Stand: fertig am 25.12.2026, veröffentlicht im Release 0.29.0 vom 28.12.2026.
 
 Mit 0.20 achtet die Software auf die Arbeitsweise: Regeln sehen auf Beträge und Stunden, und ein Schritt im Workflow sagt, wer ihn machen darf, was er braucht und wer davon erfährt. Benannt ist die Version nach der Hyazinthe, einer der ersten Blumen im bosnischen Garten.
 

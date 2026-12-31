@@ -1,6 +1,6 @@
 # Napomene uz izdanje 0.21.0 „Đul“
 
-Stanje: završeno 25.12.2026, još nije objavljeno.
+Stanje: završeno 25.12.2026, objavljeno u izdanju 0.29.0 od 28.12.2026.
 
 0.21 je korak prema izdanju 1.0: podaci osobe u jednoj datoteci, uklanjanje imena osobe koja je otišla, provjera pristupačnosti svih stranica i lakši početak. Ime nosi po đulu, ruži iz sevdalinki.
 

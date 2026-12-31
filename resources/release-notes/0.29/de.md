@@ -1,6 +1,6 @@
 # Versionshinweise 0.29.0 „Kadifa“
 
-Stand: fertig am 28.12.2026, noch nicht veröffentlicht.
+Stand: fertig am 28.12.2026, veröffentlicht am 28.12.2026.
 
 In 0.29 geht es um Dokumente, die so aussehen, wie Ihre Kunden sie wollen, und um Zeit, die so zählt, wie sie wirklich war. Benannt nach der Studentenblume vor bosnischen Häusern.
 

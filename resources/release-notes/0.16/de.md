@@ -1,6 +1,6 @@
 # Versionshinweise 0.16.0 „Ris“
 
-Stand 18.12.2026, noch nicht freigegeben.
+Stand 18.12.2026, veröffentlicht am 19.12.2026.
 
 0.16 macht Rechnungen leichter schreibbar und die Bildschirme ruhiger. Der Name erinnert an den Luchs, die scheue Katze der bosnischen Wälder.
 

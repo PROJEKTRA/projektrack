@@ -1,6 +1,6 @@
 # Release notes 0.18.0 „Runolist“
 
-Status: finished on 24.12.2026, not yet published.
+Status: finished on 24.12.2026, published in release 0.29.0 of 28.12.2026.
 
 0.18 brings the bills of your suppliers into the books and makes the start with many clients shorter. It is named after the edelweiss, a small flower of the high mountains of Bosnia and Herzegovina.
 

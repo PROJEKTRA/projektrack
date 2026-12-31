@@ -1,6 +1,6 @@
 # Napomene uz izdanje 0.25.0 „Ljubičica“
 
-Stanje: završeno 25.12.2026, još nije objavljeno.
+Stanje: završeno 25.12.2026, objavljeno u izdanju 0.29.0 od 28.12.2026.
 
 0.25 pomaže firmi u prvim danima: uloge, osobe, prvi klijent i prva faktura. Ime nosi po ljubičici, jednom od prvih cvjetova na bosanskim livadama u proljeće.
 

@@ -288,7 +288,7 @@ Die ganze Dokumentation hat unter **Schritt für Schritt** drei Anleitungen: vom
 
 ## Suchen und springen
 
-Drücken Sie **Strg+K** (am Mac **Cmd+K**) oder tippen Sie oben auf die Lupe, um die Suche zu öffnen. Tippen Sie ein Wort: Die Seiten des Menüs und einige Aktionen werden sofort eingegrenzt, ab zwei Zeichen werden auch Ihre Kunden und deren Kontakte, Projekte, Aufgaben, Angebote und Rechnungen gefunden, nur die, die Sie öffnen dürfen. Ein Kontakt wird über Name oder E-Mail-Adresse gefunden und öffnet den Kunden. Pfeiltasten und **Eingabe** wählen, **Esc** schließt.
+Drücken Sie **Strg+K** (am Mac **Cmd+K**) oder klicken Sie oben in der Mitte auf das Feld **Suche** (am Telefon die Lupe), um die Suche zu öffnen. Tippen Sie ein Wort: Die Seiten des Menüs und einige Aktionen werden sofort eingegrenzt, ab zwei Zeichen werden auch Ihre Kunden und deren Kontakte, Projekte, Aufgaben, Angebote und Rechnungen gefunden, nur die, die Sie öffnen dürfen. Ein Kontakt wird über Name oder E-Mail-Adresse gefunden und öffnet den Kunden. Pfeiltasten und **Eingabe** wählen, **Esc** schließt.
 
 <!-- help: CommandWindow::CommandWindow -->
 ## Assistent

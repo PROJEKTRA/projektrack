@@ -1,6 +1,6 @@
 # Versionshinweise 0.21.0 „Đul“
 
-Stand: fertig am 25.12.2026, noch nicht veröffentlicht.
+Stand: fertig am 25.12.2026, veröffentlicht im Release 0.29.0 vom 28.12.2026.
 
 0.21 ist ein Schritt zur Version 1.0: die Daten einer Person in einer Datei, der Name einer ausgeschiedenen Person entfernt, jede Seite auf Barrierefreiheit geprüft und ein leichterer Einstieg. Benannt nach dem Đul, der Rose der bosnischen Sevdalinka-Lieder.
 

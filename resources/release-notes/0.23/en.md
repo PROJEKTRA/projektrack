@@ -1,6 +1,6 @@
 # Release notes 0.23.0 „Karanfil“
 
-Status: finished on 25.12.2026, not yet published.
+Status: finished on 25.12.2026, published in release 0.29.0 of 28.12.2026.
 
 0.23 adds what a company needs to start by itself: a trial, an address of its own and sign-up. It is named after the carnation of the Bosnian gardens and songs.
 

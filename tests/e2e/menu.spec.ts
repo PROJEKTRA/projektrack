@@ -19,21 +19,42 @@ const line = (entry: Locator): Promise<string> =>
             : width;
     });
 
-// Release 0.17: the search field on top of the menu, the action to book time and the line of the current page.
+// The search field in the top bar (S-2126), the action to book time and the line of the current page.
 test.use({
     viewport: { width: 1024, height: 768 },
     hasTouch: true,
     isMobile: true,
 });
 
-test('the search field of the menu opens the search, leads to booking time, and a line marks the current page', async ({
+test('the search field of the top bar opens the search, leads to booking time, and a line marks the current page', async ({
     page,
 }) => {
     await signIn(page, 'menu');
     const palette = page.getByTestId('command-palette');
 
+    // A phone has the magnifier; from a small tablet on there is one field, in the middle of the bar.
+    const search = page.getByTestId('header-search');
+    const magnifier = page.getByTestId('command-palette-trigger');
+    await page.setViewportSize({ width: 390, height: 768 });
+    await expect(magnifier).toBeVisible();
+    await expect(search).toBeHidden();
+    for (const width of [768, 1024]) {
+        await page.setViewportSize({ width, height: 768 });
+        await expect(search).toBeVisible();
+        await expect(magnifier).toBeHidden();
+        const bar = (await page.locator('main header').first().boundingBox())!;
+        const box = (await search.boundingBox())!;
+        expect(
+            Math.abs(box.x + box.width / 2 - bar.x - bar.width / 2),
+        ).toBeLessThanOrEqual(24);
+        const bell = (await page
+            .getByTestId('notification-bell')
+            .boundingBox())!;
+        expect(bell.x + bell.width).toBeLessThanOrEqual(bar.x + bar.width);
+        expect(box.x + box.width).toBeLessThanOrEqual(bell.x);
+    }
+
     // A finger hits the field, and typing goes to the search at once.
-    const search = page.getByTestId('sidebar-search');
     expect((await search.boundingBox())!.height).toBeGreaterThanOrEqual(40);
     await search.tap();
     await expect(palette).toBeVisible();

@@ -1,6 +1,6 @@
 # Versionshinweise 0.17.0 „Stećak“
 
-Fertiggestellt am 24.12.2026, noch nicht veröffentlicht.
+Fertiggestellt am 24.12.2026, veröffentlicht im Release 0.29.0 vom 28.12.2026.
 
 0.17 bringt die Bank ins Programm und verkürzt den Weg zur Rechnung. Der Name kommt von den Stećci, den mittelalterlichen Steindenkmälern Bosniens und der Herzegowina.
 

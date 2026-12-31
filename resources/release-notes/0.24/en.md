@@ -1,6 +1,6 @@
 # Release notes 0.24.0 „Jorgovan“
 
-Status: finished on 25.12.2026, not yet published.
+Status: finished on 25.12.2026, published in release 0.29.0 of 28.12.2026.
 
 0.24 repairs what reviews and earlier releases had left open. It is named after the lilac that blooms at Bosnian fences in spring.
 

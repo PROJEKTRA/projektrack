@@ -1,6 +1,6 @@
 # Versionshinweise 0.24.0 „Jorgovan“
 
-Stand: fertig am 25.12.2026, noch nicht veröffentlicht.
+Stand: fertig am 25.12.2026, veröffentlicht im Release 0.29.0 vom 28.12.2026.
 
 0.24 behebt, was Prüfungen und frühere Versionen offen gelassen hatten. Benannt nach dem Flieder, der im Frühling an bosnischen Zäunen blüht.
 

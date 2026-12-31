@@ -1,6 +1,6 @@
 # Versionshinweise 0.15.0 „Una“
 
-Stand: 14.12.2026, noch nicht freigegeben.
+Stand: 14.12.2026, veröffentlicht am 15.12.2026.
 
 0.15 bringt eine klarere Navigation und deutlich bessere Boards. Benannt ist sie nach dem Fluss Una.
 

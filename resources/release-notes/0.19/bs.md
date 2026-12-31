@@ -1,6 +1,6 @@
 # Napomene uz izdanje 0.19.0 „Behar“
 
-Stanje: završeno 24.12.2026, još nije objavljeno.
+Stanje: završeno 24.12.2026, objavljeno u izdanju 0.29.0 od 28.12.2026.
 
 0.19 skraćuje svakodnevni posao: manje klikova da pišete kolegi, upišete vrijeme i započnete projekat. Ime nosi po beharu, proljetnom cvatu voćaka.
 

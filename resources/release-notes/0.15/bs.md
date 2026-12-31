@@ -1,6 +1,6 @@
 # Napomene uz izdanje 0.15.0 „Una“
 
-Stanje: 14.12.2026, još nije odobreno.
+Stanje: 14.12.2026, objavljeno 15.12.2026.
 
 0.15 donosi pregledniju navigaciju i mnogo bolje ploče. Ime nosi po rijeci Uni.
 

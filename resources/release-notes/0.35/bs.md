@@ -1,6 +1,6 @@
 # Napomene uz izdanje 0.35.0 „Lavanda“
 
-Stanje: završeno 31.12.2026, još nije objavljeno.
+Stanje: završeno 31.12.2026, objavljeno 31.12.2026.
 
 0.35 je o tome da posao vidite cijelog: od zahtjeva klijenta, preko projekta, do proizvoda koji gradi više timova. Ime nosi po lavandi, koja se bere strpljivo, a miriše dugo. Izdanje donosi i sve iz 0.30 do 0.34.
 
@@ -23,7 +23,7 @@ Stanje: završeno 31.12.2026, još nije objavljeno.
 | Plan i ostvarenje             | Na vrhu projekta: koliko je sati i novca otišlo od planiranog i šta ostaje. Uz **Kontroling** (izdanje Business) i procjena koliko će projekat na kraju koštati                                                                                       |
 | Stanje projekta               | Sami kažete kada projekat postaje žut ili crven: sati, novac, marža ili kašnjenje. Razlog piše pored oznake                                                                                                                                           |
 | Nije poznato, i zašto         | Uz brojku koja nije poznata piše kako se računa, šta nedostaje i gdje to dopuniti                                                                                                                                                                     |
-| Iskorištenost                 | Koliko ste svog vremena unijeli i koliko je otišlo za klijente. Na početku svako vidi samo svoje; firma odlučuje hoće li prikazati i timove, i svi za to saznaju                                                                                      |
+| Iskorištenost                 | Koliko ste svog vremena unijeli i koliko je otišlo za klijente. Na početku svako vidi samo svoje; firma odlučuje hoće li prikazati timove ili pojedine osobe, i svi za to saznaju                                                                     |
 | Ko kada radi                  | Planirajte sate ljudi na radnim paketima i vidite po sedmicama ko ima previše posla, a ko ima vremena (izdanje Business, modul **Planiranje**)                                                                                                        |
 | Prihodi                       | Šta je fakturisano, šta možete fakturisati danas i šta se očekuje u narednih šest mjeseci (izdanje Business)                                                                                                                                          |
 | Vlastiti pregled i izvještaji | Složite brojke koje gledate svaki dan i podijelite stranicu: svako vidi samo ono što smije. Izvještaje sačuvate kao tabelu ili PDF, ili stižu e-poštom ponedjeljkom ujutro (izdanje Business)                                                         |

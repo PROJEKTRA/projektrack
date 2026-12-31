@@ -1,6 +1,6 @@
 # Release notes 0.35.0 „Lavanda“
 
-Status: finished on 31.12.2026, not yet published.
+Status: finished on 31.12.2026, published on 31.12.2026.
 
 0.35 is about seeing the whole of the work: from the request of a customer, over the project, to a product several teams build. It is named after lavender, which is picked with patience and keeps its scent for long. The release also holds everything of 0.30 to 0.34.
 
@@ -23,7 +23,7 @@ Status: finished on 31.12.2026, not yet published.
 | Plan and actual           | At the top of a project: how many hours and how much money went of what was planned, and what is left. With **Controlling** (Business edition) also what the project will cost in the end                                                         |
 | Health of a project       | You say when a project turns amber or red: hours, money, margin or lateness. The reason stands beside the light                                                                                                                                   |
 | Not known, and why        | Beside a figure that is not known you read how it is counted, what is missing and where to add it                                                                                                                                                 |
-| Utilization               | How much of your time you entered and how much went to customers. At first everybody sees only their own; the company decides whether teams are shown too, and everybody is told                                                                  |
+| Utilization               | How much of your time you entered and how much went to customers. At first everybody sees only their own; the company decides whether teams or single people are shown, and everybody is told                                                     |
 | Who works when            | Plan hours of people on work packages and see by week who has too much and who has time left (Business edition, module **Planning**)                                                                                                              |
 | Revenue                   | What is invoiced, what can be invoiced today and what will probably come in the next six months (Business edition)                                                                                                                                |
 | Own dashboard and reports | Put together the figures you look at every day, and share the page: everybody sees only what they may. Reports are saved as spreadsheet or PDF, or come by e-mail on Monday morning (Business edition)                                            |

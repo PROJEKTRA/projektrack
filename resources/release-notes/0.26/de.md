@@ -1,6 +1,6 @@
 # Versionshinweise 0.26.0 „Perunika“
 
-Stand: fertig am 26.12.2026, noch nicht veröffentlicht.
+Stand: fertig am 26.12.2026, veröffentlicht im Release 0.29.0 vom 28.12.2026.
 
 0.26 macht die tägliche Arbeit kürzer: Anmeldung, Datum, Listen und den Start eines Projekts. Benannt nach der Schwertlilie; eine ihrer Arten wächst nur in Bosnien und seiner Nachbarschaft.
 

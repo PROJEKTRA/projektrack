@@ -180,6 +180,33 @@ test('hints, compact display, people and keys on a tablet (S-1812 to S-1816)', a
     await page.getByTestId('logo-preview').scrollIntoViewIfNeeded();
     await fits(page, 'logo-preview');
 
+    // A wide, dark logo gets the light area by itself, and the whole name stands below it (S-2125).
+    await page.getByTestId('logo-light').uncheck();
+    const drawn = await page.evaluate(() => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 800;
+        canvas.height = 110;
+        canvas.getContext('2d')!.fillRect(20, 20, 760, 40);
+
+        return canvas.toDataURL('image/png').split(',')[1];
+    });
+    await page.locator('#logo').setInputFiles({
+        name: 'wide.png',
+        mimeType: 'image/png',
+        buffer: Buffer.from(drawn, 'base64'),
+    });
+    await expect(page.getByTestId('logo-light')).toBeChecked();
+    const name = page.getByTestId('logo-preview').locator('span');
+    const logo = page.getByTestId('logo-preview').locator('img');
+    await expect
+        .poll(async () => {
+            const [n, l] = [await name.boundingBox(), await logo.boundingBox()];
+
+            return n!.y - l!.y - l!.height;
+        })
+        .toBeGreaterThanOrEqual(0);
+    expect(await name.evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
+
     // The keys of the page.
     await page.goto('/projects');
     // The key only does something once the page has started.

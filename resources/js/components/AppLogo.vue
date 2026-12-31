@@ -15,29 +15,30 @@ const brand = computed(() => page.props.brand);
 </script>
 
 <template>
-    <!-- A wide logo keeps its width; the narrow menu shows its first square, where the mark is. -->
-    <img
-        v-if="brand.logoUrl"
-        :src="brand.logoUrl"
-        alt=""
-        class="h-8 w-auto max-w-36 min-w-8 shrink-0 rounded-md object-contain group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:object-cover group-data-[collapsible=icon]:object-left"
-        :class="{ 'bg-logo-ground p-0.5': brand.logoLight }"
-    />
-    <div
-        v-else-if="brand.licensorMark"
-        class="flex aspect-square size-8 items-center justify-center rounded-[22%] bg-beam"
-    >
-        <img :src="markUrl" alt="" class="w-5" />
-    </div>
-    <div
-        v-else
-        class="flex aspect-square size-8 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground"
-    >
-        <AppLogoIcon class="size-5 fill-current" />
-    </div>
-    <div class="ms-1 grid flex-1 text-start text-sm">
-        <span class="mb-0.5 truncate leading-tight font-semibold">{{
-            brand.name
-        }}</span>
+    <!-- A logo that leaves no room for the name gets a line of its own (S-2125); the narrow menu shows its first square, where the mark is. -->
+    <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+        <img
+            v-if="brand.logoUrl"
+            :src="brand.logoUrl"
+            alt=""
+            class="h-10 w-auto max-w-44 min-w-8 shrink-0 rounded-md object-contain group-data-[collapsible=icon]:h-8 group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:object-cover group-data-[collapsible=icon]:object-left"
+            :class="{ 'bg-logo-ground p-0.5': brand.logoLight }"
+        />
+        <div
+            v-else-if="brand.licensorMark"
+            class="flex aspect-square size-8 items-center justify-center rounded-[22%] bg-beam"
+        >
+            <img :src="markUrl" alt="" class="w-5" />
+        </div>
+        <div
+            v-else
+            class="flex aspect-square size-8 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground"
+        >
+            <AppLogoIcon plain class="size-5 fill-current" />
+        </div>
+        <span
+            class="min-w-0 flex-auto truncate text-start text-sm leading-tight font-semibold group-data-[collapsible=icon]:sr-only"
+            >{{ brand.name }}</span
+        >
     </div>
 </template>

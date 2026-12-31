@@ -1,6 +1,6 @@
 # Release notes 0.29.0 „Kadifa“
 
-Status: finished on 28.12.2026, not yet published.
+Status: finished on 28.12.2026, published on 28.12.2026.
 
 0.29 is about documents that look the way your customers want them, and about time counted as it really was. It is named after the marigold in front of Bosnian houses.
 

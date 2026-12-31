@@ -1,6 +1,6 @@
 # Napomene uz izdanje 0.18.0 „Runolist“
 
-Stanje: završeno 24.12.2026, još nije objavljeno.
+Stanje: završeno 24.12.2026, objavljeno u izdanju 0.29.0 od 28.12.2026.
 
 0.18 uvodi račune vaših dobavljača u evidenciju i skraćuje početak rada s mnogo klijenata. Ime nosi po runolistu, malom cvijetu visokih planina Bosne i Hercegovine.
 

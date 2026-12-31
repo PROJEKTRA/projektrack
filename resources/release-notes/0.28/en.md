@@ -1,6 +1,6 @@
 # Release notes 0.28.0 „Šeboj“
 
-Status: finished on 26.12.2026, not yet published.
+Status: finished on 26.12.2026, published in release 0.29.0 of 28.12.2026.
 
 0.28 is about what leaves your company and who decides on it: documents are checked and looked through before they go out, and work goes on when somebody is away. It is named after the wallflower, known from the old love songs of Bosnia.
 

@@ -1,6 +1,6 @@
 # Napomene uz izdanje 0.26.0 „Perunika“
 
-Stanje: završeno 26.12.2026, još nije objavljeno.
+Stanje: završeno 26.12.2026, objavljeno u izdanju 0.29.0 od 28.12.2026.
 
 0.26 skraćuje svakodnevni posao: prijavu, datume, liste i početak projekta. Ime nosi po perunici; jedna njena vrsta raste samo u Bosni i susjedstvu.
 

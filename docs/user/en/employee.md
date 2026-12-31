@@ -287,7 +287,7 @@ The whole documentation has three tutorials under **Step by step**: from the fir
 
 ## Search and jump
 
-Press **Ctrl+K** (**Cmd+K** on a Mac) or tap the magnifier at the top to open the search. Type a word: the pages of the menu and a few actions are narrowed at once, and from two characters on your customers and their contacts, projects, tasks, quotes and invoices are found too, only those you may open. A contact is found by name or email address and opens the customer. The arrow keys and **Enter** choose, **Esc** closes.
+Press **Ctrl+K** (**Cmd+K** on a Mac) or click the field **Search** in the middle of the top bar (the magnifier on a phone) to open the search. Type a word: the pages of the menu and a few actions are narrowed at once, and from two characters on your customers and their contacts, projects, tasks, quotes and invoices are found too, only those you may open. A contact is found by name or email address and opens the customer. The arrow keys and **Enter** choose, **Esc** closes.
 
 <!-- help: CommandWindow::CommandWindow -->
 ## Assistant

@@ -1,6 +1,6 @@
 # Versionshinweise 0.22.0 „Lala“
 
-Stand: fertig am 25.12.2026, noch nicht veröffentlicht.
+Stand: fertig am 25.12.2026, veröffentlicht im Release 0.29.0 vom 28.12.2026.
 
 0.22 ist ein Schritt zur Version 1.0: vier weitere Sprachen zum Ausprobieren sowie Datum und Ziffern so, wie jede Person sie liest. Benannt nach der Lala, der Tulpe; das Wort kam aus dem Persischen ins Bosnische.
 

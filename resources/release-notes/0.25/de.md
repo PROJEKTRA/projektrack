@@ -1,6 +1,6 @@
 # Versionshinweise 0.25.0 „Ljubičica“
 
-Stand: fertig am 25.12.2026, noch nicht veröffentlicht.
+Stand: fertig am 25.12.2026, veröffentlicht im Release 0.29.0 vom 28.12.2026.
 
 0.25 hilft einer Firma in den ersten Tagen: Rollen, Personen, der erste Kunde und die erste Rechnung. Benannt nach dem Veilchen, einer der ersten Blumen auf bosnischen Wiesen im Frühling.
 

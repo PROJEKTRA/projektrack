@@ -1,6 +1,6 @@
 # Versionshinweise 0.18.0 „Runolist“
 
-Stand: fertig am 24.12.2026, noch nicht veröffentlicht.
+Stand: fertig am 24.12.2026, veröffentlicht im Release 0.29.0 vom 28.12.2026.
 
 0.18 bringt die Rechnungen Ihrer Lieferanten in die Bücher und verkürzt den Einstieg mit vielen Kunden. Der Name steht für das Edelweiß, eine kleine Blume der hohen Berge von Bosnien und Herzegowina.
 

@@ -1,6 +1,6 @@
 # Versionshinweise 0.27.0 „Jaglac“
 
-Stand: fertig am 26.12.2026, noch nicht veröffentlicht.
+Stand: fertig am 26.12.2026, veröffentlicht im Release 0.29.0 vom 28.12.2026.
 
 In 0.27 geht es um Geld: wie Sie es anfordern, wie Sie es berechnen und woran Sie sehen, dass es stimmt. Benannt nach der Schlüsselblume, die als eine der ersten den Frühling ankündigt.
 

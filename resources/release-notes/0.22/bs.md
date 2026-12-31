@@ -1,6 +1,6 @@
 # Napomene uz izdanje 0.22.0 „Lala“
 
-Stanje: završeno 25.12.2026, još nije objavljeno.
+Stanje: završeno 25.12.2026, objavljeno u izdanju 0.29.0 od 28.12.2026.
 
 0.22 je korak prema izdanju 1.0: četiri nova jezika za probu, te datumi i cifre onako kako ih svaka osoba čita. Ime nosi po lali, tulipanu; ta riječ je u bosanski jezik došla iz perzijskog.
 

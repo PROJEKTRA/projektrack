@@ -1,6 +1,6 @@
 # Versionshinweise 0.19.0 „Behar“
 
-Stand: fertig am 24.12.2026, noch nicht veröffentlicht.
+Stand: fertig am 24.12.2026, veröffentlicht im Release 0.29.0 vom 28.12.2026.
 
 0.19 macht die tägliche Arbeit kürzer: weniger Klicks, um einem Kollegen zu schreiben, Zeit zu buchen und ein Projekt zu beginnen. Benannt ist die Version nach der Blüte der Obstbäume im Frühling.
 

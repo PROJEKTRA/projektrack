@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { t } from '@/i18n/strings';
+import { needsLightGround, pixels } from '@/lib/logoGround';
 
 defineOptions({
     layout: () => ({
@@ -99,6 +100,15 @@ function pickLogo(event: Event): void {
     form.logo = input.files?.[0] ?? null;
     dropPicked();
     picked.value = form.logo ? URL.createObjectURL(form.logo) : null;
+    void ground(form.logo);
+}
+
+// A dark logo without a ground of its own gets the light one; the switch below takes it away again (S-2125).
+async function ground(logo: File | null): Promise<void> {
+    const colours = logo ? await pixels(logo) : null;
+    if (colours && form.logo === logo) {
+        form.logo_light = needsLightGround(colours);
+    }
 }
 
 // The logo as it will stand on the sidebar, also a new one that is not saved yet (S-1820).
@@ -225,16 +235,16 @@ function save(): void {
                     {{ $t('core:brand.logo_light') }}
                 </label>
                 <div
-                    class="flex max-w-64 items-center gap-2 rounded-md bg-sidebar p-3 text-sm font-semibold text-sidebar-foreground"
+                    class="flex w-64 max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-md bg-sidebar p-3 text-sm font-semibold text-sidebar-foreground"
                     data-test="logo-preview"
                 >
                     <img
                         :src="shownLogo"
                         :alt="$t('core:brand.logo_preview')"
-                        class="h-8 w-auto max-w-36 min-w-8 shrink-0 rounded-md object-contain"
+                        class="h-10 w-auto max-w-44 min-w-8 shrink-0 rounded-md object-contain"
                         :class="{ 'bg-logo-ground p-0.5': form.logo_light }"
                     />
-                    <span class="truncate">{{
+                    <span class="min-w-0 flex-auto truncate">{{
                         form.product_name || instanceName
                     }}</span>
                 </div>

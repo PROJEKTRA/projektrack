@@ -1,6 +1,6 @@
 # Release notes 0.27.0 „Jaglac“
 
-Status: finished on 26.12.2026, not yet published.
+Status: finished on 26.12.2026, published in release 0.29.0 of 28.12.2026.
 
 0.27 is about money: how you ask for it, how you work it out and how you see that it is right. It is named after the primrose, one of the first to announce spring.
 

@@ -1,6 +1,6 @@
 # Napomene uz izdanje 0.29.0 „Kadifa“
 
-Stanje: završeno 28.12.2026, još nije objavljeno.
+Stanje: završeno 28.12.2026, objavljeno 28.12.2026.
 
 0.29 se bavi dokumentima koji izgledaju onako kako ih vaši klijenti žele i vremenom koje se računa onako kako je zaista bilo. Ime nosi po kadifi pred bosanskim kućama.
 

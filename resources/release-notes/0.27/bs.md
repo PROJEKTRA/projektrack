@@ -1,6 +1,6 @@
 # Napomene uz izdanje 0.27.0 „Jaglac“
 
-Stanje: završeno 26.12.2026, još nije objavljeno.
+Stanje: završeno 26.12.2026, objavljeno u izdanju 0.29.0 od 28.12.2026.
 
 0.27 se bavi novcem: kako ga tražite, kako ga računate i kako vidite da je tačan. Ime nosi po jaglacu, koji među prvima najavi proljeće.
 

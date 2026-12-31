@@ -1,6 +1,6 @@
 # Versionshinweise 0.35.0 „Lavanda“
 
-Stand: fertig am 31.12.2026, noch nicht veröffentlicht.
+Stand: fertig am 31.12.2026, veröffentlicht am 31.12.2026.
 
 In 0.35 geht es darum, die Arbeit als Ganzes zu sehen: von der Anfrage eines Kunden über das Projekt bis zum Produkt, das mehrere Teams bauen. Der Name ist der des Lavendels, den man mit Geduld erntet und der lange duftet. Das Release enthält auch alles aus 0.30 bis 0.34.
 
@@ -23,7 +23,7 @@ In 0.35 geht es darum, die Arbeit als Ganzes zu sehen: von der Anfrage eines Kun
 | Plan und Ist                  | Oben im Projekt: wie viele Stunden und wie viel Geld vom Geplanten verbraucht sind und was bleibt. Mit **Controlling** (Edition Business) auch, was das Projekt am Ende kosten wird                                                                          |
 | Zustand eines Projekts        | Sie legen fest, wann ein Projekt gelb oder rot wird: Stunden, Geld, Marge oder Verspätung. Der Grund steht neben der Ampel                                                                                                                                   |
 | Nicht bekannt, und warum      | Neben einer Zahl, die nicht bekannt ist, lesen Sie, wie sie berechnet wird, was fehlt und wo Sie es ergänzen                                                                                                                                                 |
-| Auslastung                    | Wie viel Ihrer Zeit Sie gebucht haben und wie viel davon für Kunden war. Zu Beginn sieht jede Person nur die eigene; die Firma entscheidet, ob auch Teams gezeigt werden, und alle erfahren es                                                               |
+| Auslastung                    | Wie viel Ihrer Zeit Sie gebucht haben und wie viel davon für Kunden war. Zu Beginn sieht jede Person nur die eigene; die Firma entscheidet, ob Teams oder einzelne Personen gezeigt werden, und alle erfahren es                                             |
 | Wer arbeitet wann             | Planen Sie Stunden von Personen auf Arbeitspaketen und sehen Sie je Woche, wer zu viel hat und wer noch Zeit (Edition Business, Modul **Planung**)                                                                                                           |
 | Umsatz                        | Was berechnet ist, was Sie heute berechnen können und was in den nächsten sechs Monaten zu erwarten ist (Edition Business)                                                                                                                                   |
 | Eigene Übersicht und Berichte | Stellen Sie die Zahlen zusammen, die Sie jeden Tag ansehen, und teilen Sie die Seite: Alle sehen nur, was sie dürfen. Berichte speichern Sie als Tabelle oder PDF, oder sie kommen montags früh per E-Mail (Edition Business)                                |

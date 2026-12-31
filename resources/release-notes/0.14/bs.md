@@ -1,6 +1,6 @@
 # Napomene uz izdanje 0.14.0 „Povelja Kulina bana“
 
-Stanje: 14.12.2026, još nije odobreno.
+Stanje: 14.12.2026, objavljeno 15.12.2026.
 
 0.14 omogućava da sami dizajnirate fakture i čuvate logo svakog klijenta, a put od ponude do fakture je sada potpun. Ime nosi po povelji iz 1189. godine o slobodnoj trgovini.
 

@@ -155,11 +155,10 @@ describe('the command palette', () => {
         expect(field()).not.toBeNull();
     });
 
-    it('opens from elsewhere, and leaves out its button where the menu has the search field', async () => {
-        await wrapper.setProps({ trigger: false });
+    it('opens from elsewhere, and leaves its button to the phone (S-2126)', async () => {
         expect(
-            wrapper.find('[data-test="command-palette-trigger"]').exists(),
-        ).toBe(false);
+            wrapper.get('[data-test="command-palette-trigger"]').classes(),
+        ).toContain('sm:hidden');
 
         commandPaletteOpen.value = true;
         await flushPromises();

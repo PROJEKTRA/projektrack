@@ -1,6 +1,6 @@
 # Napomene uz izdanje 0.16.0 „Ris“
 
-Stanje: 18.12.2026, još nije odobreno.
+Stanje: 18.12.2026, objavljeno 19.12.2026.
 
 0.16 olakšava pisanje faktura i smiruje ekrane. Ime nosi po risu, stidljivoj mački bosanskih šuma.
 

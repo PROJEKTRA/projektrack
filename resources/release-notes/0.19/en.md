@@ -1,6 +1,6 @@
 # Release notes 0.19.0 „Behar“
 
-Status: finished on 24.12.2026, not yet published.
+Status: finished on 24.12.2026, published in release 0.29.0 of 28.12.2026.
 
 0.19 makes the work of every day shorter: fewer clicks to write to a colleague, to book time and to start a project. It is named after the blossom of the fruit trees in spring.
 
