@@ -158,7 +158,7 @@ Kartica **Rezultat perioda** na **Nadzornoj ploči** pokazuje prihode, rashode i
 2. Izaberite **Projekat**, **Usluga od** i **Usluga do**, zatim **Napravi nacrt**.
 3. Provjerite stavke. S **Uredi** dodajete vlastite. Sati po ugovoru s dogovorenom cijenom (fiksna cijena, paušal, održavanje, paket sati) su izostavljeni, a nacrt kaže koliko ih je: dogovoreno se fakturiše po ugovoru. Servisni izvještaj je ono što je klijent odobrio, pa se iz njega ništa ne izostavlja: ako sadrži takve sate, nacrt se odbija i navodi ugovor. Napravite izvještaj samo za ugovor ili radni paket koji se fakturiše po satu.
 4. Riješite sve pod **Prije izdavanja fakture:**.
-5. Izaberite **Izdaj fakturu**. Potvrdite kodom iz aplikacije za autentifikaciju; vraćate se na nacrt.
+5. Izaberite **Izdaj fakturu**. Potvrdite kodom iz aplikacije za autentifikaciju; vraćate se na nacrt. Za druge fakture u sljedećih 5 minuta ne treba novi kod.
 6. Ponovo izaberite **Izdaj fakturu** i potvrdite. Faktura dobija broj i više se ne mijenja.
 
 Prije izdavanja možete otvoriti **Pregled**: nacrt kao PDF sa oznakom „Nacrt“ preko stranice i bez broja. Ništa se ne pohranjuje i broj se ne troši; to nije važeća faktura.

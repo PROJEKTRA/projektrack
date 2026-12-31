@@ -91,10 +91,10 @@ test('an anonymous attacker finds nothing', async () => {
 
 test('a signed-in attacker finds nothing', async ({ page }) => {
     await signIn(page, 'bs');
-    // User administration asks for a code.
-    await page.goto('/admin/users');
+    // Some pages ask for a code although the sign-in had one: this opens them all (S-2150).
+    await page.goto('/settings/security');
     await confirmWithCode(page, 'bs');
-    await page.waitForURL('**/admin/users');
+    await page.waitForURL('**/settings/security');
     const urls = new Set<string>();
     for (const path of [
         '/dashboard',

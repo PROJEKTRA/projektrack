@@ -324,10 +324,10 @@ test('pages before the sign-in are accessible', async ({ page }) => {
 
 test('every page behind the sign-in is accessible', async ({ page }) => {
     await signIn(page, 'access');
-    // Administration asks for a code once.
-    await page.goto('/admin/users');
+    // Some pages ask for a code once although the sign-in had one: this opens them all (S-2150).
+    await page.goto('/settings/security');
     await confirmWithCode(page, 'access');
-    await page.waitForURL('**/admin/users');
+    await page.waitForURL('**/settings/security');
 
     // One page of each kind: the ids do not matter, of the query only the view.
     const seen = new Set<string>();

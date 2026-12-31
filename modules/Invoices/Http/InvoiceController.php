@@ -282,7 +282,7 @@ class InvoiceController extends Controller
             'recipients' => $i->isDraft() ? [] : $companies->invoiceRecipients($i->company_id),
             'deliveries' => self::deliveries($i),
             'channel' => $i->isDraft() ? 'email' : $companies->invoiceChannel($i->company_id),
-            'confirmed' => self::confirmed($request, $i->id),
+            'confirmed' => self::confirmed($request, $i->id) || ($i->isDraft() && $request->hasSession() && app(Confirmation::class)->mayRepeat($request->session(), 'invoices.finalize')),
             'today' => now($tenant->current()->timezone)->toDateString(),
             'currencies' => self::CURRENCIES,
             'country' => $tenant->current()->country_code,

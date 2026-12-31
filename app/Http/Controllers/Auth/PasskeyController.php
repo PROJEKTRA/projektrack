@@ -8,6 +8,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Audit\AuditLog;
+use App\Auth\Confirmation;
 use App\Auth\Passkeys\Passkeys;
 use App\Auth\TwoFactor\TwoFactorLoginRequest;
 use App\Http\Controllers\Controller;
@@ -29,7 +30,7 @@ class PasskeyController extends Controller
         return new JsonResponse($this->passkeys->ask($request, 'sign_in'));
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, Confirmation $confirmation): RedirectResponse
     {
         [$user, $passkey] = $this->passkeys->verify($request, 'sign_in');
         if (! Passkeys::isBoth($passkey, $user)) {
@@ -43,6 +44,7 @@ class PasskeyController extends Controller
         Auth::guard('web')->login($user);
         $request->session()->regenerate();
         $this->audit->record('auth.passkey_used', $user, [], $user);
+        $confirmation->signedIn($request->session(), $user);
 
         return redirect()->intended(route('dashboard'));
     }

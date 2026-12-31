@@ -76,7 +76,7 @@ Scenario: Right after signing in
   Then she is not asked again
 
 Scenario: Signed in without proof
-  Given she comes back by "remember me", or signed in through another provider
+  Given she comes back by "remember me", or signed in through another provider without a code here
   When she opens the settings
   Then she is asked as today
 
@@ -85,13 +85,20 @@ Scenario: Several of the same kind
   When she issues the next one within 5 minutes
   Then she is not asked again
   And inviting a person asks once for itself
+  But an invitation with projects or with a role that touches money, security or something final asks each time
 
 Scenario: What always asks
   When she deletes data, changes a bank account, makes a token, replaces a secret or gives a role
   Then she is asked each time, as today
+
+Scenario: An open computer right after the sign-in
+  When somebody opens the page Security of the own settings, opens the data of a person, approves a report or gives the second look
+  Then a confirmation is asked for, because the sign-in alone does not count there
 
 Scenario: It can be seen later
   Then the audit log names what opened the period and every action done in it
 ```
 
 Priority Must for 0.36. Size M. Edition: Community. The second part loosens a rule made on purpose, so it needs the yes of the owner. Review by security before it is merged.
+
+Status: built on 31.12.2026 with the yes of the owner. Reviewed by security: three medium and eight low findings in two rounds, all repaired or written down in `docs/security/threat-models/sign-in.md` (S-15, PK-7).

@@ -429,6 +429,33 @@ it('takes a confirmation given for one invoice for no other (S-1712)', function 
     expect($first->refresh()->number)->not->toBeNull()->and($second->refresh()->number)->toBeNull();
 });
 
+it('issues the next invoice without another question for five minutes, and cancels none (S-2150)', function () {
+    $this->answersConfirmations = false;
+    [$first, $second, $third] = [draft([freeLine('1', '100')]), draft([freeLine('1', '200')]), draft([freeLine('1', '300')])];
+    $issue = fn (Invoice $invoice) => $this->post("/invoices/{$invoice->id}/finalize", ['seen' => app(Invoices::class)->preview($invoice)['seen']]);
+    $shown = fn (Invoice $invoice, bool $confirmed) => $this->get("/invoices/{$invoice->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('confirmed', $confirmed));
+    $codes = app(RecoveryCodes::class)->issue($this->controller);
+    $this->actingAs($this->controller)->withSession(['auth.password_confirmed_at' => now()->getTimestamp()]);
+    $issue($first)->assertRedirect('/user/confirm-password');
+    $this->post(route('password.confirm.store'), ['password' => $codes[0]])->assertSessionHasNoErrors();
+    $shown($second, false);
+    $issue($first)->assertSessionHasNoErrors();
+
+    // The page of the next draft opens its window at once; the issued one asks before it is cancelled.
+    $shown($second, true);
+    $shown($first, false);
+    $issue($second)->assertSessionHasNoErrors();
+    expect($second->refresh()->number)->not->toBeNull();
+    foreach (['cancel', 'credit', 'correct'] as $action) {
+        $this->post("/invoices/{$first->id}/{$action}")->assertRedirect('/user/confirm-password');
+    }
+
+    $this->travel(6)->minutes();
+    $shown($third, false);
+    $issue($third)->assertRedirect('/user/confirm-password');
+    expect($third->refresh()->number)->toBeNull()->and(Invoice::query()->where('kind', 'cancellation')->count())->toBe(0);
+});
+
 it('does not cancel a paid invoice before its payment is reversed', function () {
     $invoice = issue(draft([freeLine('1', '1000')]));
     app(Invoices::class)->pay($invoice, '2026-11-05', 50000, null, $this->controller);

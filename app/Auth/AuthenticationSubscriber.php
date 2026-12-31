@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Auth;
 use Laravel\Fortify\Events\TwoFactorAuthenticationConfirmed;
 use Laravel\Fortify\Events\TwoFactorAuthenticationDisabled;
 use Laravel\Fortify\Events\TwoFactorAuthenticationFailed;
+use Laravel\Fortify\Events\ValidTwoFactorAuthenticationCodeProvided;
 
 /**
  * Account lock and session rules around sign-in events (S-0903).
@@ -39,6 +40,7 @@ final class AuthenticationSubscriber
             Failed::class => 'failed',
             TwoFactorAuthenticationFailed::class => 'twoFactorFailed',
             Login::class => 'login',
+            ValidTwoFactorAuthenticationCodeProvided::class => 'secondFactorGiven',
             PasswordReset::class => 'passwordReset',
             TwoFactorReset::class => 'twoFactorRemoved',
             TwoFactorAuthenticationDisabled::class => 'twoFactorRemoved',
@@ -82,6 +84,14 @@ final class AuthenticationSubscriber
                 $intended = $request->session()->get('url.intended');
                 $request->session()->put('url.intended', PortalGate::start(is_string($intended) ? $intended : null));
             }
+        }
+    }
+
+    /** A code at sign-in is what a confirmation would ask for a moment later (S-2150). The guard signs in right after. */
+    public function secondFactorGiven(ValidTwoFactorAuthenticationCodeProvided $event): void
+    {
+        if (request()->hasSession()) {
+            app(Confirmation::class)->signedIn(request()->session(), $event->user);
         }
     }
 

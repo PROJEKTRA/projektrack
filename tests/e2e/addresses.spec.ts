@@ -3,15 +3,13 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 import { expect, test } from '@playwright/test';
-import { confirmWithCode, signIn } from './support';
+import { signIn } from './support';
 
 test('an own address opens nothing before the domain is proved, and says so where it was asked (S-1777)', async ({
     page,
 }) => {
     await signIn(page, 'bs');
     await page.goto('/admin/addresses');
-    await confirmWithCode(page, 'bs');
-    await page.waitForURL('**/admin/addresses');
 
     await page.locator('input[name=host]').fill('projekti.firma.example');
     await page.locator('[data-test=enter] button').click();

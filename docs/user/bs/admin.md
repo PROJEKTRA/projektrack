@@ -108,9 +108,12 @@ Programi koriste `POST /api/v1/outside-people/data` i `POST /api/v1/outside-peop
 
 Zaštićene stranice traže kod iz aplikacije za autentifikaciju ili rezervni kod (bez dvostruke prijave: vašu lozinku).
 
+- Prijava kodom, rezervnim kodom ili pristupnim ključem računa se kao potvrda. Prijava samo lozinkom ili nalogom drugog pružaoca koji ovdje ne traži kod ne računa se.
 - Jedna potvrda otvara sve zaštićene stranice na 15 minuta. Svaka zaštićena radnja pokreće vrijeme iznova, ali nikad duže od 60 minuta od potvrde; tada se potvrda traži ponovo.
 - Trajanje mijenjate u **Postavke**, pod **Opće** polje **Potvrda vrijedi (minuta)** (od 5 do 60), pa **Sačuvaj**. Za duže trajanje prvo se traži potvrda.
-- Osjetljive radnje traže potvrdu svaki put, ma koliko nedavno ste potvrdili: izdavanje, storniranje, knjižno odobrenje i ispravka fakture te promjena broja fiskalnog računa nakon izdavanja; svaka izmjena korisnika, njihovih uloga i dvostruke prijave; uklanjanje podataka vanjske osobe; novi API tokeni; konekcije, pružaoci prijave, aplikacije, webhookovi, adresa za chat, postavke, modeli i namjene AI, sanduče za e-fakture i konekcije automatizacije; nova tajna u postavkama; vaš račun za povrat troškova; brisanje potencijalnog klijenta; stranice za brisanje podataka. Jedna potvrda vrijedi za jednu takvu radnju. Ako se pitanje otvori preko obrasca, potvrdite i ponovo pritisnite dugme.
+- Osjetljive radnje traže potvrdu svaki put, ma koliko nedavno ste se prijavili ili potvrdili: storniranje, knjižno odobrenje i ispravka fakture te promjena broja fiskalnog računa nakon izdavanja; svaka izmjena korisnika, njihovih uloga i dvostruke prijave; uklanjanje podataka vanjske osobe; novi API tokeni; konekcije, pružaoci prijave, aplikacije, webhookovi, adresa za chat, postavke, modeli i namjene AI, sanduče za e-fakture i konekcije automatizacije; nova tajna u postavkama; vaš račun za povrat troškova; brisanje potencijalnog klijenta; stranice za brisanje podataka. Jedna potvrda vrijedi za jednu takvu radnju. Ako se pitanje otvori preko obrasca, potvrdite i ponovo pritisnite dugme.
+- Izdavanje faktura i pozivanje osoba traže potvrdu jednom: poslije prve radnje 5 minuta nastavljate istu radnju bez novog koda. Poziv uvijek pita kada daje projekte ili ulogu s većom težinom: onu koja traži dvostruku prijavu ili se tiče novca, sigurnosti ili nečega konačnog. Isto važi za poziv iz spiska i ponovo poslan poziv.
+- Odmah poslije prijave potvrdu jednom ipak traže: **Sigurnost** u vlastitim postavkama, otvaranje podataka osobe, odobravanje servisnog izvještaja i odluka druge osobe o fakturi ili ponudi.
 - Svaka potvrda i svako trajanje koje ona otvori upisani su u revizijski zapisnik.
 
 <!-- help: admin/Settings -->

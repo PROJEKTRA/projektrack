@@ -5,7 +5,7 @@
 import { crc32, deflateSync } from 'node:zlib';
 import { expect, test } from '@playwright/test';
 import type { Locator, Page, Request, Response } from '@playwright/test';
-import { confirmWithCode, RECOVERY_CODES, signIn } from './support';
+import { RECOVERY_CODES, signIn } from './support';
 
 // S-1703: the live preview of a draft. S-1745: the company's own payment code.
 
@@ -395,8 +395,6 @@ test('the own payment code is uploaded, shown and removed again (S-1745)', async
     test.slow();
     await signIn(page, 'qr');
     await page.goto('/invoices/design');
-    await confirmWithCode(page, 'qr');
-    await page.waitForURL('**/invoices/design');
 
     const choice = page.locator('[name="payment_qr"]');
     const own = page.getByTestId('qr-own');

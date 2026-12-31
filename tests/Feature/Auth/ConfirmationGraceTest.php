@@ -10,8 +10,10 @@ use App\Auth\Confirmation;
 use App\Auth\Oidc\IdentityProvider;
 use App\Auth\TwoFactor\RecoveryCodes;
 use App\Authorization\RoleManager;
+use App\Authorization\UserType;
 use App\Http\Middleware\GuardApiRequest;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RequireGivenConfirmation;
 use App\Models\AuditEntry;
 use App\Models\Role;
 use App\Models\User;
@@ -22,6 +24,7 @@ use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Routing\Route as RouteDefinition;
 use Illuminate\Session\ArraySessionHandler;
 use Illuminate\Session\Store;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
@@ -146,7 +149,7 @@ describe('the period of the company', function () {
 });
 
 describe('sensitive actions', function () {
-    it('asks although the person confirmed a minute ago, and every time', function () {
+    it('asks although the person confirmed a minute ago', function () {
         confirmAsPerson();
         $this->travel(1)->minutes();
         $this->get('/admin/users')->assertOk();
@@ -158,8 +161,9 @@ describe('sensitive actions', function () {
         $this->post('/admin/users', inviteInput())->assertSessionHasNoErrors()->assertRedirect();
         expect(User::query()->where('email', 'new@example.test')->exists())->toBeTrue();
 
-        $this->post('/admin/users', inviteInput(['email' => 'second@example.test']))->assertRedirect(route('password.confirm'));
-        expect(User::query()->where('email', 'second@example.test')->exists())->toBeFalse();
+        // Every time for what weighs more, also for the person just invited.
+        $this->delete('/admin/users/'.User::query()->where('email', 'new@example.test')->sole()->id)->assertRedirect(route('password.confirm'));
+        expect(User::query()->where('email', 'new@example.test')->exists())->toBeTrue();
     });
 
     it('asks on the page itself inside an open period, so what was typed stays', function () {
@@ -322,6 +326,207 @@ it('gives the session a new id with each confirmation and keeps what it holds', 
     $this->get('/admin/users')->assertOk();
 });
 
+// S-2150: signing in with a code is as good as confirming with one, and the next one of the same kind asks nothing.
+describe('fewer questions', function () {
+    beforeEach(function () {
+        $this->signIn = function (array $second = []): void {
+            auth('web')->logout();
+            session()->flush();
+            app('auth')->forgetGuards();
+            $this->post(route('login.store'), ['email' => $this->admin->email, 'password' => 'password'])->assertSessionHasNoErrors();
+            if ($second !== []) {
+                $this->post(route('two-factor.login.store'), $second)->assertSessionHasNoErrors();
+            }
+            $this->assertAuthenticatedAs($this->admin);
+        };
+        $this->strong = Role::query()->where('key', 'admin')->firstOrFail()->id;
+    });
+
+    it('opens the protected areas with the sign-in by code, for the period only', function () {
+        ($this->signIn)(['recovery_code' => array_shift($this->codes)]);
+
+        $this->get('/admin/settings')->assertOk();
+        $this->get('/admin/users')->assertOk();
+        $grace = AuditEntry::query()->where('action', 'auth.grace_opened_by_sign_in')->sole();
+        expect($grace->contextData())->toEqual(['minutes' => 15, 'at_most_minutes' => 60])
+            ->and($grace->actor_id)->toBe($this->admin->id);
+
+        $this->travel(16)->minutes();
+        $this->get('/admin/users')->assertRedirect(route('password.confirm'));
+    });
+
+    it('never lasts longer than an hour after the sign-in', function () {
+        ($this->signIn)(['recovery_code' => array_shift($this->codes)]);
+        foreach (range(1, 4) as $step) {
+            $this->travel(14)->minutes();
+            $this->get('/admin/users')->assertOk();
+        }
+        $this->travel(5)->minutes();
+        $this->get('/admin/users')->assertRedirect(route('password.confirm'));
+    });
+
+    it('asks as before for a sensitive action and for the second factor itself after the sign-in', function () {
+        ($this->signIn)(['recovery_code' => array_shift($this->codes)]);
+
+        $this->post('/user/two-factor-recovery-codes')->assertRedirect(route('password.confirm'));
+        $this->post('/admin/users', inviteInput())->assertRedirect(route('password.confirm'));
+        expect(User::query()->where('email', 'new@example.test')->exists())->toBeFalse();
+    });
+
+    it('does not count a sign-in with the password alone', function () {
+        $this->admin->forceFill(['two_factor_secret' => null, 'two_factor_confirmed_at' => null])->save();
+        ($this->signIn)();
+        expect(app(Confirmation::class)->isOpen(session()->driver()))->toBeFalse();
+        $this->get('/settings/security')->assertRedirect(route('password.confirm'));
+    });
+
+    it('invites the next person without another question, for five minutes after the first', function () {
+        $this->post('/admin/users', inviteInput())->assertRedirect(route('password.confirm'));
+        confirmAsPerson();
+        $this->travel(3)->minutes();
+        $this->post('/admin/users', inviteInput())->assertSessionHasNoErrors();
+        $this->travel(4)->minutes();
+        $this->post('/admin/users', inviteInput(['email' => 'second@example.test']))->assertSessionHasNoErrors();
+        expect(User::query()->where('email', 'second@example.test')->exists())->toBeTrue()
+            ->and(AuditEntry::query()->where('action', 'auth.confirmation_reused')->sole()->contextData())->toEqual(['for' => 'users']);
+
+        // Counted from the first one: the second does not start the time again.
+        $this->travel(2)->minutes();
+        $this->post('/admin/users', inviteInput(['email' => 'third@example.test']))->assertRedirect(route('password.confirm'));
+        expect(User::query()->where('email', 'third@example.test')->exists())->toBeFalse();
+    });
+
+    it('asks for each person who gets a role that asks for a second factor', function () {
+        $this->post('/admin/users', inviteInput())->assertRedirect(route('password.confirm'));
+        confirmAsPerson();
+        $this->post('/admin/users', inviteInput())->assertSessionHasNoErrors();
+
+        $this->post('/admin/users', inviteInput(['email' => 'second@example.test', 'roles' => [$this->strong]]))->assertRedirect(route('password.confirm'));
+        $this->post('/admin/users', inviteInput(['email' => 'second@example.test', 'roles' => [inviteInput()['roles'][0], $this->strong]]))->assertRedirect(route('password.confirm'));
+        // What is no role of the company is no ordinary one either.
+        $this->post('/admin/users', inviteInput(['email' => 'second@example.test', 'roles' => ['01JD8QA2H6W4C8E0G2J4M6N8Q0']]))->assertRedirect(route('password.confirm'));
+        $this->post('/admin/users', inviteInput(['email' => 'second@example.test', 'roles' => 'x']))->assertRedirect(route('password.confirm'));
+        expect(User::query()->where('email', 'second@example.test')->exists())->toBeFalse();
+    });
+
+    it('opens nothing for the next one after an invitation of a strong role or a refused one', function (array $changes) {
+        $this->post('/admin/users', inviteInput())->assertRedirect(route('password.confirm'));
+        confirmAsPerson();
+        $this->post('/admin/users', inviteInput($changes === ['strong'] ? ['roles' => [$this->strong]] : $changes));
+        session()->forget('auth.confirm_ticket');
+
+        $this->post('/admin/users', inviteInput(['email' => 'second@example.test']))->assertRedirect(route('password.confirm'));
+    })->with(['a strong role' => [['strong']], 'refused' => [['roles' => []]]]);
+
+    it('asks for each person who gets more than roles without weight', function (Closure $more) {
+        app(TenantModules::class)->enable('projects');
+        $this->post('/admin/users', inviteInput())->assertRedirect(route('password.confirm'));
+        confirmAsPerson();
+        $this->post('/admin/users', inviteInput())->assertSessionHasNoErrors();
+
+        $this->post('/admin/users', inviteInput(['email' => 'second@example.test', ...$more()]))->assertRedirect(route('password.confirm'));
+        expect(User::query()->where('email', 'second@example.test')->exists())->toBeFalse();
+    })->with([
+        'projects' => [fn (): array => ['projects' => [['project' => 'x', 'role' => 'y']]]],
+        'a role that may match payments' => [function (): array {
+            $role = Role::query()->create(['key' => 'accounting', 'name' => 'Accounting', 'licensed_user_type' => UserType::Full]);
+            DB::table('permissions')->insertOrIgnore(['key' => 'bank.match', 'module_key' => 'bank', 'risk_level' => 'normal']);
+            DB::table('role_permissions')->insert(['tenant_id' => $role->tenant_id, 'role_id' => $role->id, 'permission_key' => 'bank.match']);
+
+            return ['roles' => [$role->id]];
+        }],
+    ]);
+
+    it('asks when a role got more weight between two invitations', function () {
+        $this->post('/admin/users', inviteInput())->assertRedirect(route('password.confirm'));
+        confirmAsPerson();
+        $this->post('/admin/users', inviteInput())->assertSessionHasNoErrors();
+        Role::query()->where('key', 'employee')->firstOrFail()->forceFill(['requires_two_factor' => true])->save();
+        $this->post('/admin/users', inviteInput(['email' => 'second@example.test']))->assertRedirect(route('password.confirm'));
+    });
+
+    it('asks for each invitation that is sent again', function () {
+        $this->post('/admin/users', inviteInput())->assertRedirect(route('password.confirm'));
+        confirmAsPerson();
+        $this->post('/admin/users', inviteInput())->assertSessionHasNoErrors();
+        $person = User::query()->where('email', 'new@example.test')->sole();
+        $this->post("/admin/users/{$person->id}/invite")->assertRedirect(route('password.confirm'));
+    });
+
+    it('does not take the sign-in for what an open computer must not do', function (string $name, string $method, string $url) {
+        expect(Route::getRoutes()->getByName($name)?->gatherMiddleware())->toContain(RequireGivenConfirmation::class);
+        if ($url === '') {
+            return;
+        }
+        ($this->signIn)(['recovery_code' => array_shift($this->codes)]);
+        $this->call($method, str_replace('{me}', $this->admin->id, $url))->assertRedirect(route('password.confirm'));
+        confirmAsPerson();
+        expect($this->call($method, str_replace('{me}', $this->admin->id, $url))->headers->get('Location'))->not->toBe(route('password.confirm'));
+    })->with([
+        ['security.edit', 'GET', '/settings/security'],
+        ['sessions.destroy', 'DELETE', '/settings/sessions'],
+        ['sessions.destroy-one', 'DELETE', '/settings/sessions/'.str_repeat('a', 64)],
+        ['passkeys.destroy', 'DELETE', '/settings/passkeys/01jd8qa2h6w4c8e0g2j4m6n8q0'],
+        ['admin.users.data.export', 'POST', '/admin/users/{me}/data'],
+        ['admin.outside_people.data', 'POST', '/admin/outside-people/data'],
+        ['invoices.looks.decide', '', ''],
+        ['quotes.looks.decide', '', ''],
+        ['service_reports.approve', '', ''],
+    ]);
+
+    it('asks when the page with the data of a person opens, and leads back to it', function (string $url) {
+        ($this->signIn)(['recovery_code' => array_shift($this->codes)]);
+        $url = str_replace('{me}', $this->admin->id, $url);
+        $this->get($url)->assertRedirect(route('password.confirm'));
+        $this->post(route('password.confirm.store'), ['password' => array_shift($this->codes)])->assertRedirect($url);
+        expect(session()->has('auth.confirm_ticket'))->toBeFalse();
+        $this->get($url)->assertOk();
+    })->with(['/admin/users/{me}/data', '/admin/outside-people']);
+
+    it('keeps the shorter window of the operator after the sign-in', function () {
+        config(['auth.password_timeout' => 120]);
+        ($this->signIn)(['recovery_code' => array_shift($this->codes)]);
+        $this->get('/admin/users')->assertOk();
+        $this->travel(3)->minutes();
+        $this->get('/admin/users')->assertRedirect(route('password.confirm'));
+    });
+
+    it('does not count a return by "remember me", and nothing is left after signing out', function () {
+        ($this->signIn)(['recovery_code' => array_shift($this->codes)]);
+        $this->post(route('logout'));
+        expect(session()->has('auth.signed_in_with_factor_at'))->toBeFalse();
+
+        auth('web')->login($this->admin->refresh(), true);
+        $cookie = [auth('web')->getRecallerName() => $this->admin->id.'|'.$this->admin->getRememberToken().'|'.$this->admin->password];
+        session()->flush();
+        app('auth')->forgetGuards();
+        $this->withCookies($cookie)->get('/admin/users')->assertRedirect(route('password.confirm'));
+        $this->assertAuthenticatedAs($this->admin);
+    });
+
+    it('opens no other action, and ends with the period', function () {
+        app(Settings::class)->save('core', coreSettings(5), $this->admin);
+        $this->post('/admin/users', inviteInput())->assertRedirect(route('password.confirm'));
+        confirmAsPerson();
+        $this->post('/admin/users', inviteInput())->assertSessionHasNoErrors();
+        $person = User::query()->where('email', 'new@example.test')->sole();
+
+        $this->post("/admin/users/{$person->id}/password-link")->assertRedirect(route('password.confirm'));
+        $this->put("/admin/users/{$person->id}", inviteInput(['roles' => [$this->strong]]))->assertRedirect(route('password.confirm'));
+        $this->post('/admin/roles', ['name' => 'X'])->assertRedirect(route('password.confirm'));
+
+        $this->withSession([Confirmation::CONFIRMED => now()->getTimestamp() - Confirmation::MAX_SECONDS - 1]);
+        $this->post('/admin/users', inviteInput(['email' => 'second@example.test']))->assertRedirect(route('password.confirm'));
+    });
+
+    it('lets exactly these actions go on without another question', function () {
+        $again = collect(Route::getRoutes()->getRoutes())
+            ->filter(fn (RouteDefinition $route): bool => collect($route->gatherMiddleware())->contains(fn (mixed $m): bool => is_string($m) && preg_match('/^sensitive:[^,]+,(again|ordinary)$/', $m) === 1))
+            ->map(fn (RouteDefinition $route): string => (string) $route->getName())->sort()->values()->all();
+        expect($again)->toBe(['admin.users.store', 'invoices.finalize']);
+    });
+});
+
 describe('a period left out', function () {
     it('counts as the default, so a shorter one is not made longer without asking', function (bool $omitted) {
         app(Settings::class)->save('core', coreSettings(5), $this->admin);
@@ -344,6 +549,8 @@ describe('a ticket', function () {
         $ticket = session('auth.confirm_ticket');
 
         $this->post('/admin/users', inviteInput())->assertSessionHasNoErrors();
+        // As that request read it: without what the first one opened for the next (S-2150).
+        session()->forget('auth.confirm_repeats');
         $this->withSession(['auth.confirm_ticket' => $ticket]);
 
         $this->post('/admin/users', inviteInput(['email' => 'second@example.test']))->assertRedirect(route('password.confirm'));

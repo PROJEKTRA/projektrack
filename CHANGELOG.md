@@ -10,6 +10,8 @@ Release notes for users: `resources/release-notes/`.
 
 - The search stands in the middle of the bar above the page, from small tablets on; a phone keeps the magnifier. The menu has no second one (S-2126).
 - A wide logo has a line of its own in the menu, and the whole name stands below it. A dark logo with a transparent ground gets the light background by itself when it is chosen (S-2125).
+- Fewer questions for a code: signing in with a code, a recovery code or a passkey opens the protected pages for the period of the company, as a confirmation does. After one issued invoice, or one invited person with roles that touch neither money nor security, the same action asks nothing more for 5 minutes; the audit log names each. Everything else asks as before; right after signing in that includes the page Security of the own settings, the data of a person, approving a service report and the second look at an invoice or quote (S-2150).
+- A sign-in through another provider that is answered after somebody else signed in is refused (S-2150). Issuing is limited to 30 invoices a minute.
 - The neutral mark before sign-in and in the browser tab has two tones and even gaps.
 - "What is new" also lists 0.31 to 0.34, which were published inside 0.35.0, and says of every version when it was published.
 

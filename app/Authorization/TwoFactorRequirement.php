@@ -63,6 +63,12 @@ final class TwoFactorRequirement
         return null;
     }
 
+    /** Whether whoever has this role needs a second factor. */
+    public static function asksFor(Role $role): bool
+    {
+        return $role->requires_two_factor || array_any($role->permissionKeys(), self::isSensitive(...));
+    }
+
     public static function isSensitive(string $permission): bool
     {
         if ((PermissionCatalog::CORE[$permission] ?? null) === 'high' || in_array($permission, self::SENSITIVE_PERMISSIONS, true)) {

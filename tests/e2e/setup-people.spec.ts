@@ -4,13 +4,7 @@
  */
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import {
-    confirmWithCode,
-    lowControls,
-    RECOVERY_CODES,
-    sideways,
-    signIn,
-} from './support';
+import { lowControls, RECOVERY_CODES, sideways, signIn } from './support';
 
 // Release 0.25 on a tablet held upright: the setup, new people, and a client with its tax. Synthetic data only.
 test.use({
@@ -33,10 +27,6 @@ test('the basics, the usual week and a list of people (S-1787, S-1788, S-1801)',
     test.slow();
     await signIn(page, 'setup');
     await page.goto('/setup/basics');
-
-    if (page.url().includes('confirm-password')) {
-        await confirmWithCode(page, 'setup');
-    }
     await expect(page.getByTestId('basics')).toBeVisible();
     // Documents exist, so country and currency only show.
     await expect(page.getByTestId('fixed').first()).toBeVisible();
@@ -49,11 +39,6 @@ test('the basics, the usual week and a list of people (S-1787, S-1788, S-1801)',
     await expect(page.locator('nav a[href$="/setup"]').first()).toBeVisible();
 
     await page.goto('/admin/users');
-
-    if (page.url().includes('confirm-password')) {
-        await confirmWithCode(page, 'setup');
-        await page.waitForURL('**/admin/users');
-    }
     await page.getByTestId('invite').click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.screenshot({ path: `${SHOTS}/invite.png` });

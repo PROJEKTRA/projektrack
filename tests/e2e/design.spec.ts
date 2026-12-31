@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 import { expect, test } from '@playwright/test';
-import { confirmWithCode, signIn } from './support';
+import { signIn } from './support';
 
 // BL-067, BL-068: an administrator changes the look of the invoice and adds a field.
 test('saves the invoice design with an own field and shows a sample', async ({
@@ -11,9 +11,6 @@ test('saves the invoice design with an own field and shows a sample', async ({
 }) => {
     await signIn(page, 'design');
     await page.goto('/invoices/design');
-    // The design asks for a code first and comes back.
-    await confirmWithCode(page, 'design');
-    await page.waitForURL('**/invoices/design');
 
     await page.locator('[name="layout"]').selectOption('custom');
     await page.locator('[name="font"]').selectOption('serif');

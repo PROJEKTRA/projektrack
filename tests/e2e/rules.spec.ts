@@ -68,7 +68,6 @@ for (const who of ['p33', 'p33ar'] as TestUser[]) {
         await page.waitForURL(/automation\/[0-9a-z]{26}/);
         const rule = page.url();
 
-        // The first question is a page of its own, the next one comes over the form.
         const make = async () => {
             await field('name').first().fill(`Desk ${who}`);
             await field('roles').first().check();
@@ -76,10 +75,8 @@ for (const who of ['p33', 'p33ar'] as TestUser[]) {
         };
         await page.goto('/automation/accounts');
         await make();
-        await page.locator('#confirm-code').fill(RECOVERY_CODES[0]);
-        await page.getByTestId('confirm-password-button').tap();
-        await page.waitForURL('**/automation/accounts');
-        await make();
+        await confirm(page, RECOVERY_CODES[0]);
+        await page.getByTestId('save-account').tap();
         await expect(
             page.locator('li').filter({ hasText: `Desk ${who}` }),
         ).toBeVisible();

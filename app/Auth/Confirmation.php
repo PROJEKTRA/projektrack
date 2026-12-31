@@ -7,6 +7,7 @@
 
 namespace App\Auth;
 
+use App\Audit\AuditLog;
 use App\Auth\Passkeys\Passkeys;
 use App\Models\User;
 use App\Settings\Settings;
@@ -22,6 +23,9 @@ use Illuminate\Support\Str;
  * period that starts again with each protected action, but never longer than MAX_SECONDS after the
  * confirmation itself. A sensitive action needs a ticket besides: it is made only by a confirmation
  * given in answer to that action's question, is used up by the action, and lasts FRESH_SECONDS.
+ *
+ * Two ways to fewer questions (S-2150): signing in with a second factor opens the areas as a
+ * confirmation does, and a few actions go on without another ticket for FRESH_SECONDS after the first.
  */
 final class Confirmation
 {
@@ -38,6 +42,11 @@ final class Confirmation
 
     /** Route middleware that marks a sensitive action: "sensitive:<group>[,<mode>]". */
     public const string MARKER = 'sensitive:';
+
+    /** When the person signed in with a second factor. A key of its own: the routes of the second factor itself do not take it. */
+    private const string SIGNED_IN = 'auth.signed_in_with_factor_at';
+
+    private const string REPEATS = 'auth.confirm_repeats';
 
     private const string ACTIVE = 'auth.confirm_active';
 
@@ -65,9 +74,9 @@ final class Confirmation
             : $this->minutes() * 60;
     }
 
-    public function isOpen(Session $session): bool
+    public function isOpen(Session $session, bool $signInCounts = true): bool
     {
-        $confirmed = self::confirmedAt($session);
+        $confirmed = $signInCounts ? self::openedAt($session) : self::confirmedAt($session);
         $now = now()->getTimestamp();
 
         if ($confirmed === 0 || $now - $confirmed > self::MAX_SECONDS) {
@@ -84,7 +93,31 @@ final class Confirmation
     /** A protected action: the grace period starts again. Only call while it is open. */
     public function slide(Session $session): void
     {
-        $session->put(self::ACTIVE, ['of' => self::confirmedAt($session), 'at' => now()->getTimestamp()]);
+        $session->put(self::ACTIVE, ['of' => self::openedAt($session), 'at' => now()->getTimestamp()]);
+    }
+
+    /** A sign-in with a code, a recovery code or a passkey that counts for both: the same proof as a confirmation (S-2150). */
+    public function signedIn(Session $session, User $user): void
+    {
+        $session->put(self::SIGNED_IN, now()->getTimestamp());
+        // Resolved here: the audit log needs its key, which a subscriber built at boot must not depend on.
+        app(AuditLog::class)->record('auth.grace_opened_by_sign_in', $user, [
+            'minutes' => intdiv($this->graceSeconds(), 60), 'at_most_minutes' => intdiv(self::MAX_SECONDS, 60),
+        ], $user);
+    }
+
+    /** An action was done with a ticket: the next ones of the same route need none for a while, counted from the first. */
+    public function openRepeats(Session $session, string $route): void
+    {
+        $session->put(self::REPEATS, [$route => now()->getTimestamp()]);
+    }
+
+    public function mayRepeat(Session $session, string $route): bool
+    {
+        $repeats = $session->get(self::REPEATS);
+        $since = is_array($repeats) ? ($repeats[$route] ?? null) : null;
+
+        return is_int($since) && now()->getTimestamp() - $since <= self::FRESH_SECONDS && $this->isOpen($session);
     }
 
     /** The sensitive action the open question is about, or null. */
@@ -214,6 +247,13 @@ final class Confirmation
     private static function claim(string $nonce): string
     {
         return "auth.confirm_ticket:{$nonce}";
+    }
+
+    private static function openedAt(Session $session): int
+    {
+        $at = $session->get(self::SIGNED_IN);
+
+        return max(self::confirmedAt($session), is_int($at) ? $at : 0);
     }
 
     private static function confirmedAt(Session $session): int

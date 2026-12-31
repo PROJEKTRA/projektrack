@@ -50,6 +50,7 @@ use App\Http\Controllers\TourController;
 use App\Http\Middleware\DataResetEnabled;
 use App\Http\Middleware\KeepFlash;
 use App\Http\Middleware\OperatorOnly;
+use App\Http\Middleware\RequireGivenConfirmation;
 use App\Http\Middleware\SignUpHost;
 use App\SharedLinks\SharedLinks;
 use Illuminate\Auth\Middleware\RequirePassword;
@@ -123,7 +124,7 @@ Route::middleware([DataResetEnabled::class, 'auth', 'verified', 'can:reset-compa
 // people and their roles asks again, each time (S-1712).
 Route::middleware(['auth', 'verified', 'permission:core.users.manage'])->group(function () {
     Route::get('admin/users', [UserController::class, 'index'])->middleware(RequirePassword::class)->name('admin.users.index');
-    Route::post('admin/users', [UserController::class, 'store'])->middleware([RequirePassword::class, 'sensitive:users', 'throttle:30,1'])->name('admin.users.store');
+    Route::post('admin/users', [UserController::class, 'store'])->middleware([RequirePassword::class, 'sensitive:users,ordinary', 'throttle:30,1'])->name('admin.users.store');
     // Many people from a file (S-1801): the check only looks, so it asks for nothing.
     Route::post('admin/users/list/check', [UserController::class, 'checkList'])->middleware([RequirePassword::class, 'throttle:30,1'])->name('admin.users.list.check');
     Route::post('admin/users/list', [UserController::class, 'storeList'])->middleware([RequirePassword::class, 'sensitive:users', 'throttle:10,1'])->name('admin.users.list');
@@ -245,17 +246,18 @@ Route::middleware(['auth', 'verified', 'permission:core.settings.manage', Requir
 
 // The data of somebody outside the company, by address (S-1783). Posts only: an address does not belong into a page address.
 Route::middleware(['auth', 'verified', 'permission:core.data_requests.manage', RequirePassword::class])->prefix('admin/outside-people')->name('admin.outside_people.')->controller(ContactDataController::class)->group(function () {
-    Route::get('/', 'show')->name('show');
+    // Asked here, not only at the export: that one writes no session, so the question could not lead back.
+    Route::get('/', 'show')->middleware(RequireGivenConfirmation::class)->name('show');
     Route::post('find', 'find')->middleware('throttle:30,1')->name('find');
-    Route::post('data', 'export')->middleware(['throttle:10,1', KeepFlash::class])->name('data');
+    Route::post('data', 'export')->middleware([RequireGivenConfirmation::class, 'throttle:10,1', KeepFlash::class])->name('data');
     Route::post('remove', 'forget')->middleware(['sensitive:users', 'throttle:10,1'])->name('remove');
 });
 
 // The data of a person: as a file, and the name removed after they left (S-1765, S-1766).
 Route::middleware(['auth', 'verified', 'permission:core.data_requests.manage', RequirePassword::class])->prefix('admin/users/{user}')->whereUlid('user')->name('admin.users.')->controller(PersonDataController::class)->group(function () {
-    Route::get('data', 'show')->name('data');
+    Route::get('data', 'show')->middleware(RequireGivenConfirmation::class)->name('data');
     // A form post, so a link on another site cannot start an export (SEC-34).
-    Route::post('data', 'export')->middleware(['throttle:10,1', KeepFlash::class])->name('data.export');
+    Route::post('data', 'export')->middleware([RequireGivenConfirmation::class, 'throttle:10,1', KeepFlash::class])->name('data.export');
     Route::post('anonymize', 'anonymize')->middleware(['sensitive:users', 'throttle:10,1'])->name('anonymize');
 });
 

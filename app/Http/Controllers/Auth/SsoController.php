@@ -78,6 +78,10 @@ class SsoController extends Controller
 
                 return to_route('settings.apps');
             }
+            // Never over somebody who signed in meanwhile: their open period would go to another person (S-2150).
+            if ($user !== null) {
+                throw new OidcFailed('somebody signed in meanwhile');
+            }
             $found = $identities->find($provider, $identity);
             if ($found === null) {
                 $audit->record('sso.refused', $provider, ['reason' => 'nobody']);

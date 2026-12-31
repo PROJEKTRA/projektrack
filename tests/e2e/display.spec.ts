@@ -4,7 +4,7 @@
  */
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { confirmWithCode, RECOVERY_CODES, sideways, signIn } from './support';
+import { RECOVERY_CODES, sideways, signIn } from './support';
 
 // Release 0.26 on a tablet: hints, the compact display, people and their skills, keys. Synthetic data only.
 test.use({
@@ -107,8 +107,6 @@ test('hints, compact display, people and keys on a tablet (S-1812 to S-1816)', a
 
     // People: found by a skill that was noted a moment ago.
     await page.goto('/admin/users');
-    await confirmWithCode(page, 'display');
-    await page.waitForURL('**/admin/users');
     const person = page.getByRole('row').filter({ hasText: 'E2E Leaver' });
     await person.getByTestId('more').tap();
     await page.getByTestId('describe').tap();

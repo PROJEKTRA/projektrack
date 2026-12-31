@@ -8,9 +8,14 @@
 namespace App\Http\Middleware;
 
 use App\Api\ApiTokens;
+use App\Audit\AuditLog;
 use App\Auth\Confirmation;
+use App\Authorization\PermissionCatalog;
+use App\Authorization\TwoFactorRequirement;
+use App\Models\Role;
 use App\Settings\SettingDefinition;
 use App\Settings\Settings;
+use App\Users\InvitationChoices;
 use App\Users\OwnApproval;
 use Closure;
 use Illuminate\Http\JsonResponse;
@@ -25,14 +30,16 @@ use Symfony\Component\HttpFoundation\Response;
  * it needs the ticket of a confirmation given for it, and uses it up. On pages only; API routes
  * never carry it. Modes: "keep" leaves the ticket (pages that only show), "once" uses it up on a
  * link too (a GET that acts), "token" skips tokens whose form asks for a code itself, "settings"
- * asks only for a change that weakens security or moves the company's money.
+ * asks only for a change that weakens security or moves the company's money, "again" lets the same
+ * route go on for a few minutes after the first time, "ordinary" does so for an invitation that hands out
+ * nothing but roles without weight (S-2150).
  */
 final class RequireFreshConfirmation
 {
     /** Where customers pay to: any change asks, also clearing one. */
     private const array PAYEE = ['invoices.iban', 'invoices.bic', 'invoices.bank'];
 
-    public function __construct(private readonly Confirmation $confirmation, private readonly Settings $settings) {}
+    public function __construct(private readonly Confirmation $confirmation, private readonly Settings $settings, private readonly AuditLog $audit) {}
 
     public function handle(Request $request, Closure $next, string $group, string $mode = ''): Response
     {
@@ -46,9 +53,20 @@ final class RequireFreshConfirmation
         }
 
         $for = Confirmation::subject($request->route()) ?? $group;
+        $repeat = $this->repeats($request, $mode);
 
         if (! $this->confirmation->isFresh($session, $for)) {
-            return $this->refuse($request, $for);
+            if ($repeat === null || ! $this->confirmation->mayRepeat($session, $repeat)) {
+                return $this->refuse($request, $for);
+            }
+
+            $this->confirmation->slide($session);
+            $this->audit->record('auth.confirmation_reused', $request->user(), ['for' => $for], $request->user());
+
+            /** @var Response $response */
+            $response = $next($request);
+
+            return $response;
         }
 
         if ($this->confirmation->isOpen($session)) {
@@ -73,9 +91,33 @@ final class RequireFreshConfirmation
         // Nothing happened: the person corrects the form without confirming again.
         if ($ticket !== null && ($response instanceof RedirectResponse || $response instanceof JsonResponse) && $response->exception instanceof ValidationException) {
             $this->confirmation->giveBack($session, $ticket);
+        } elseif ($ticket !== null && $repeat !== null && $response->getStatusCode() < 400) {
+            $this->confirmation->openRepeats($session, $repeat);
         }
 
         return $response;
+    }
+
+    /** The route whose next request may go on without a ticket of its own, or null. */
+    private function repeats(Request $request, string $mode): ?string
+    {
+        $name = $request->route()?->getName();
+
+        return match ($mode) {
+            'again' => $name,
+            'ordinary' => ! app(InvitationChoices::class)->anyIn($request->all()) && $this->ordinary($request->input('roles')) ? $name : null,
+            default => null,
+        };
+    }
+
+    /** Whether all of these are roles of the company, and none asks for a second factor or touches money, security or what is final. */
+    private function ordinary(mixed $ids): bool
+    {
+        $ids = is_array($ids) ? array_unique(array_filter($ids, is_string(...))) : [];
+        $roles = Role::query()->whereIn('id', $ids)->get();
+
+        return $ids !== [] && $roles->count() === count($ids) && ! $roles->contains(fn (Role $role): bool => TwoFactorRequirement::asksFor($role)
+            || array_any($role->permissionKeys(), fn (string $right): bool => in_array(app(PermissionCatalog::class)->info($right)->risk, ['security', 'money', 'final'], true)));
     }
 
     private function refuse(Request $request, string $for): Response

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { confirmWithCode, RECOVERY_CODES, signIn } from './support';
+import { RECOVERY_CODES, signIn } from './support';
 
 const sideways = (page: Page): Promise<number> =>
     page.evaluate(
@@ -15,8 +15,6 @@ test('makes a role and changes what it may do', async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 });
     await signIn(page, 'roles');
     await page.goto('/admin/roles');
-    await confirmWithCode(page, 'roles');
-    await page.waitForURL('**/admin/roles');
     expect(await sideways(page)).toBeLessThanOrEqual(0);
     await page.screenshot({
         path: 'test-results/roles-list.png',

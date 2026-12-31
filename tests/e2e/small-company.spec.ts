@@ -22,7 +22,11 @@ const look = (page: Page, name: string) =>
     });
 
 /** Enters the number of the fiscal receipt and issues the draft on the screen. */
-async function issue(page: Page, receipt: string, code: string): Promise<void> {
+async function issue(
+    page: Page,
+    receipt: string,
+    code?: string,
+): Promise<void> {
     await page.getByTestId('draft-fiscal').click();
     await page
         .getByRole('dialog')
@@ -31,10 +35,12 @@ async function issue(page: Page, receipt: string, code: string): Promise<void> {
     await page.getByTestId('dialog-save').click();
     await expect(page.getByTestId('finalize')).toBeEnabled();
     await page.getByTestId('finalize').click();
-    // Each invoice asks for a code, and the app shows a new one only every 30 seconds.
-    await page.locator('#confirm-code').fill(code);
-    await page.getByTestId('confirm-password-button').click();
-    await page.getByTestId('finalize').click();
+    // The first invoice asks for a code, the next ones within 5 minutes do not (S-2150).
+    if (code !== undefined) {
+        await page.locator('#confirm-code').fill(code);
+        await page.getByTestId('confirm-password-button').click();
+        await page.getByTestId('finalize').click();
+    }
     await page.getByTestId('dialog-save').click();
     await expect(page.getByTestId('finalize')).toHaveCount(0);
 }
@@ -102,6 +108,6 @@ test('one person hands in a month, asks a down payment and takes it off the fina
     await expect(page.getByTestId('gross')).toContainText(/700[.,]00/);
     expect(await sideways(page)).toBeLessThanOrEqual(0);
     await look(page, 'final-invoice');
-    await issue(page, 'BF-SMALL-2', RECOVERY_CODES[1]);
+    await issue(page, 'BF-SMALL-2');
     await expect(page.getByTestId('gross')).toContainText(/700[.,]00/);
 });

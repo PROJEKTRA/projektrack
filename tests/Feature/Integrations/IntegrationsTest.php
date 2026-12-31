@@ -6,6 +6,7 @@
  */
 
 use App\Api\ApiTokens;
+use App\Auth\Confirmation;
 use App\Auth\Oidc\IdentityProvider;
 use App\Auth\Oidc\UserIdentity;
 use App\Authorization\RoleManager;
@@ -72,7 +73,7 @@ function connected(IdentityProvider $provider, User $user): void
 }
 
 /** Goes to the provider and comes back with these claims. @param array<string, mixed> $claims */
-function comeBack(string $start, array $claims, ?string $state = null): TestResponse
+function comeBack(string $start, array $claims, ?string $state = null, ?User $meanwhile = null): TestResponse
 {
     $nonce = '';
     Http::swap(new Factory);
@@ -90,6 +91,9 @@ function comeBack(string $start, array $claims, ?string $state = null): TestResp
     parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
     expect($query['code_challenge_method'])->toBe('S256')->and($query['scope'])->toBe('openid')->and($query['redirect_uri'])->toEndWith('/sso/'.$id.'/callback');
     $nonce = $query['nonce'];
+    if ($meanwhile !== null) {
+        test()->actingAs($meanwhile);
+    }
 
     return test()->get("/sso/{$id}/callback?".http_build_query(['code' => 'abc', 'state' => $state ?? $query['state']]));
 }
@@ -128,6 +132,22 @@ it('still asks for the second factor', function () {
 
     comeBack("/sso/{$provider->id}", [])->assertRedirect('/two-factor-challenge');
     $this->assertGuest()->assertSame($user->id, session('login.id'));
+});
+
+it('opens the protected pages only with a code of its own, and never the open period of another person (S-2150)', function () {
+    $provider = provider();
+    [$user, $other] = [person(), person()];
+    connected($provider, $user);
+
+    comeBack("/sso/{$provider->id}", [])->assertRedirect('/dashboard');
+    expect(app(Confirmation::class)->isOpen(session()->driver()))->toBeFalse();
+    $this->get('/settings/security')->assertRedirect('/user/confirm-password');
+
+    // The answer of the provider comes while somebody else signed in, in another tab.
+    auth()->logout();
+    $this->flushSession();
+    comeBack("/sso/{$provider->id}", [], meanwhile: $other)->assertSessionHasErrors('sso');
+    $this->assertAuthenticatedAs($other);
 });
 
 it('lets nobody in with an answer that does not fit', function (array $claims, ?string $state = null, bool $gone = false) {

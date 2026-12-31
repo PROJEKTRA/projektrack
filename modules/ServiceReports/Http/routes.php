@@ -7,6 +7,7 @@
 
 use App\Http\Middleware\GuardApiRequest;
 use App\Http\Middleware\KeepFlash;
+use App\Http\Middleware\RequireGivenConfirmation;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
@@ -29,7 +30,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:service_reports', 'access:
     Route::post('send', 'send')->middleware(['permission:service_reports.send,anywhere', 'throttle:10,1,report-send'])->name('send');
     // Approval and versions (S-0957): the project lead of the project or a role with service_reports.approve;
     // the approval asks for the password again, as the finalization of an invoice does.
-    Route::post('{report}/approve', 'approve')->whereUlid('report')->middleware(['throttle:30,1', RequirePassword::class])->name('approve');
+    Route::post('{report}/approve', 'approve')->whereUlid('report')->middleware(['throttle:30,1', RequirePassword::class, RequireGivenConfirmation::class])->name('approve');
     Route::post('{report}/versions', 'version')->whereUlid('report')->middleware('throttle:30,1')->name('version');
     // The link of the list: checks the rights and redirects to a fresh signed link, so it never expires with the page.
     Route::get('{report}/figures', 'figures')->whereUlid('report')->middleware('throttle:60,1')->name('figures');

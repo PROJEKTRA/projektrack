@@ -7,6 +7,7 @@
 
 use App\Http\Middleware\GuardApiRequest;
 use App\Http\Middleware\KeepFlash;
+use App\Http\Middleware\RequireGivenConfirmation;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
@@ -43,7 +44,7 @@ Route::middleware(['web', 'auth', 'verified', 'module:quotes', 'permission:quote
         Route::post('send', 'send')->middleware(['permission:quotes.send', 'throttle:20,1'])->name('send');
         // The yes of a second person from an amount on (S-1890). An app never gives it: the page asks for the person.
         Route::post('looks', 'askLook')->middleware(['permission:quotes.send', 'throttle:20,1'])->name('looks.ask');
-        Route::post('looks/{look}', 'decideLook')->whereUlid('look')->middleware(['permission:quotes.approve', RequirePassword::class, 'throttle:60,1'])->name('looks.decide');
+        Route::post('looks/{look}', 'decideLook')->whereUlid('look')->middleware(['permission:quotes.approve', RequirePassword::class, RequireGivenConfirmation::class, 'throttle:60,1'])->name('looks.decide');
         Route::post('link', 'link')->middleware(['permission:quotes.send', 'throttle:20,1'])->name('link');
         Route::delete('links', 'endLinks')->middleware('permission:quotes.send')->name('links.end');
         Route::post('decision', 'decide')->middleware('permission:quotes.send')->name('decide');

@@ -40,6 +40,16 @@ final class InvitationChoices
     }
 
     /**
+     * Whether the invitation hands out more than roles.
+     *
+     * @param  array<mixed>  $input
+     */
+    public function anyIn(array $input): bool
+    {
+        return array_any(array_keys($this->active()), fn (string $name): bool => ! in_array($input[$name] ?? null, [null, []], true));
+    }
+
+    /**
      * @param  array<mixed>  $input  of the whole invitation
      * @return list<array{0: string, 1: array<string, string>}>
      */

@@ -4,8 +4,8 @@
 |---|---|
 | Module key | core (`App\Auth`) |
 | Edition | Community |
-| Version of this model | 4 |
-| Last updated | 29.12.2026 |
+| Version of this model | 6 |
+| Last updated | 31.12.2026 |
 | Authors | backend-engineer, from the findings of the security reviews of S-1802 and of 0.31 |
 | Independent reviewer | security-engineer (the code); the text is open |
 | Status | Draft |
@@ -36,7 +36,7 @@ Tests without a file are in `tests/Feature/Auth/PasskeyTest.php`.
 |---|---|---|
 | Stranger | Untrusted | The question and the answer before the sign-in |
 | Person who is signed in | Medium | Register, rename, remove, confirm |
-| Somebody at an open computer | Untrusted | The same as the person, until a confirmation is asked for |
+| Somebody at an open computer | Untrusted | The same as the person, until a confirmation is asked for; after a sign-in with a second factor that is later (S-15) |
 | Administrator | High | Removing the passkeys of a person together with the second factor |
 | Maker of the device or its password store | Outside | May copy a passkey to other devices of the same person |
 
@@ -59,6 +59,7 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I.
 | S-12 | Spoofing | A stolen session, remember-me cookie or token is used elsewhere. | 2 | 3 | 6 | The list is checked on each page and each call, also of apps. | `AllowedNetworksTest`: "ends an open session outside, for this device only, and opens public pages as for anybody", "holds for tokens and tells the list by API" | Mitigated |
 | S-13 | Spoofing | Who tries passwords takes a new IPv6 address for each try, so that no limit for an address ever counts. | 3 | 2 | 6 | Every limit for an address counts an IPv6 network of /64 as one visitor (`SharedLinks::limitKey`), at the sign-in, the reset, the sign-up, other providers and the API. Who has a /56 or /48 still has 256 or more of them; the lock of the account holds for all. | `LimitsPerNetworkTest`; `tests/docker/stack.sh` with a running stack | Mitigated |
 | S-14 | Spoofing | Docker hands visitors on with the one address of its gateway, over IPv4 or IPv6, and all share one limit and one place in a list. | 2 | 2 | 4 | `PROXY_NETWORKS` names the networks of the stack, that of the edge proxy and `fc00::/7`, to the application and the scheduler; the system check names the address, and a list cannot be switched on by somebody who comes with one. An installation with an older `compose.yaml` gets no warning; the guide says so. | `DockerFilesTest` "names every network a gateway can be on ...", `DoctorTest`; `tests/docker/stack.sh`, `edge.sh` | Mitigated |
+| S-15 | Spoofing | Somebody at a computer left open right after a sign-in with a second factor uses the period it opens (S-2150). | 2 | 3 | 6 | The sign-in opens pages, never a sensitive action, the routes of the second factor or what `RequireGivenConfirmation` guards: the page Security of the own settings with all it does, the page with the data of a person and its file, approving a report, the second look at an invoice or quote. It lasts as long as the period of the company, at most 60 minutes, counts for one session, and is gone after signing out. The answer of another provider is refused when somebody signed in meanwhile. | `ConfirmationGraceTest`, group "fewer questions"; `IntegrationsTest`: "opens the protected pages only with a code of its own, and never the open period of another person (S-2150)" | Mitigated |
 | T-01 | Tampering | A passkey is added at the moment in which the account is recovered or closed. | 1 | 3 | 3 | Compared under a lock with the version of the sessions and the state of the account. | "lets a reset at the same moment win (R26-6)" | Mitigated |
 | R-01 | Repudiation | Nobody knows who added, renamed or removed a passkey, or that a copy was used. | 2 | 2 | 4 | Each is in the audit log, as are the removal of all of them, a sign-in with one (also when it stops at the code), a confirmation, and a refused answer with an old counter; of the last one the person gets a mail. | "names a copy of the passkey as the reason in the audit log", "tells the person that there may be a copy of their passkey (R26-15)", "tells the person about a new and a removed passkey, and writes down a new name (R26-2, R26-10)" | Mitigated |
 | I-01 | Information disclosure | A stranger learns whether somebody has an account or a passkey. | 3 | 1 | 3 | The question before the sign-in names nobody; every refusal says the same. Only who knows the identifier of a passkey of the account learns that the account is locked. | "refuses with the same words whatever is wrong" | Mitigated |
@@ -80,6 +81,7 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I.
 | PK-4. That the person was checked, and that a passkey cannot be copied, is what the device says; no proof of the maker is asked for. | 1 | 3 | 3 (low) | Registering a passkey asks for a fresh confirmation, with the code once the app is set up, and the person gets a mail for each. So only the person can register a device or program that lies about it, against the rule of their company. Asking for a proof would tell the program which device somebody has and shut out most of them. | Open: product-owner | 31.01.2027 |
 | PK-5. Passkeys stay after a new password, a new app and signing out the other sessions. | 1 | 3 | 3 (low) | None of these says that a passkey is lost. The message names how many still open the account and to remove those the person does not know. | Open: product-owner | 31.01.2027 |
 | PK-6. Who gets the address of a company after its contract for it ended could ask devices for the passkeys made there. | 1 | 1 | 1 (low) | The answer opens nothing without the program and its database. A company that changes its address registers new passkeys there. | Open: product-owner | 31.01.2027 |
+| PK-7. Within 5 minutes of an invoice the person issued, somebody at the open computer can issue other drafts; within 5 minutes of an invitation, invite an address of their own with roles that touch neither money nor security. | 1 | 3 | 3 (low) | Asked for by the owner on 31.12.2026: the questions for each step held up daily work. An issued invoice can be cancelled, the approval limit still holds, at most 30 a minute, and each step is in the audit log; an invited person is in the list of people. | Open: product-owner | 31.01.2027 |
 
 ## 5. Change log
 
@@ -90,3 +92,4 @@ Rate likelihood (L) and impact (I) as 1 (low) to 3 (high); risk = L x I.
 | 3 | 29.12.2026 | Sign-in networks (S-1883), other providers, findings F1, F2 and F4 of the review of 0.31 | Open |
 | 4 | 29.12.2026 | Limits by /64 (S-13), gateways of Docker over IPv6 and at the edge proxy (S-14), own IPv6 address and AAAA record (D-11), full cache (D-12): findings M1, M2, M3, M7 and M8 of the review of S-1949 and S-1950 | Open |
 | 5 | 29.12.2026 | Accounts of customers sign in on the same page and reach only the portal; they get no passkeys, because every page of them is closed to the portal. Accounts of the type Service are refused by every way to sign in. Both in `service-desk.md` (S-03, E-01, E-02) | Open |
+| 6 | 31.12.2026 | A sign-in with a second factor opens the protected pages, issuing and simple invitations ask once for 5 minutes (S-15, PK-7): S-2150 and its review | Open |

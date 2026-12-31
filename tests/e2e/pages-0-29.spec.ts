@@ -94,8 +94,6 @@ async function preview(page: Page, who: TestUser, shot: string): Promise<void> {
 
 async function departments(page: Page, name: string, shot: string) {
     await page.goto('/admin/departments');
-    await page.locator('#confirm-code').fill(RECOVERY_CODES[0]);
-    await page.getByTestId('confirm-password-button').tap();
     await page.getByTestId('new-department').tap();
     await field(page, 'name').fill(name);
     const both = page

@@ -5,7 +5,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import type { APIRequestContext } from '@playwright/test';
-import { confirmWithCode, signIn } from '../e2e/support';
+import { signIn } from '../e2e/support';
 
 /*
  * Performance budget with 100,000 time entries and 50,000 tasks, 10,000 of
@@ -74,10 +74,6 @@ async function timed(request: APIRequestContext, path: string) {
 
 test('stays within the performance budget', async ({ page }) => {
     await signIn(page, 'bs');
-    // User administration asks for a code.
-    await page.goto('/admin/users');
-    await confirmWithCode(page, 'bs');
-    await page.waitForURL('**/admin/users');
     await page.goto('/projects');
     // A project, not a page beside the list such as the own fields: its address ends with its id.
     let project: string | undefined;

@@ -8,13 +8,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { E2E_ENV } from '../../playwright.config';
-import {
-    business,
-    confirmWithCode,
-    PASSWORD,
-    sideways,
-    signIn,
-} from './support';
+import { business, PASSWORD, sideways, signIn } from './support';
 
 // A contact of a customer sends a request in the portal, staff answer it in the task, and the contact reads the
 // answer (S-1895, S-1896, S-1973). On a tablet both ways, and from right to left (S-1975).
@@ -167,8 +161,6 @@ test('a request goes from the portal to the task and its answer back', async ({
 
     // The list of people names the role of the contact.
     await staff.goto('/admin/users');
-    await confirmWithCode(staff, 'desk');
-    await staff.waitForURL('**/admin/users');
     await expect(
         staff.getByRole('row').filter({ hasText: CONTACT }),
     ).toContainText('Klijent');

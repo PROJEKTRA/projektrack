@@ -21,8 +21,10 @@ use Illuminate\Routing\Route;
  * Routes keep naming RequirePassword or "password.confirm". The routes of two-factor sign-in, and
  * any route with a window of its own, keep the fixed window counted from the confirmation.
  */
-final class RequireRecentConfirmation extends RequirePassword
+class RequireRecentConfirmation extends RequirePassword
 {
+    protected bool $signInCounts = true;
+
     public function __construct(ResponseFactory $responses, UrlGenerator $urls, private readonly Confirmation $confirmation)
     {
         $timeout = config('auth.password_timeout');
@@ -64,7 +66,7 @@ final class RequireRecentConfirmation extends RequirePassword
         if ($passwordTimeoutSeconds !== null || ($route instanceof Route && str_starts_with((string) $route->getName(), 'two-factor.'))) {
             $asks = parent::shouldConfirmPassword($request, $passwordTimeoutSeconds);
         } else {
-            $asks = ! $this->confirmation->isOpen($session);
+            $asks = ! $this->confirmation->isOpen($session, $this->signInCounts);
 
             if (! $asks) {
                 $this->confirmation->slide($session);

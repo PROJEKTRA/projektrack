@@ -404,6 +404,8 @@ it('takes a passkey that can be copied for the password only, once the app is se
         $this->post('/two-factor-challenge', ['recovery_code' => 'recovery-code-1'])->assertRedirect('/dashboard');
     }
     $this->assertAuthenticatedAs($user);
+    // Either way both were given, so the first protected page asks nothing more (S-2150).
+    expect(app(Confirmation::class)->isOpen(session()->driver()))->toBeTrue();
 })->with([
     'copied, with the app' => [true, true, true],
     'stays on its device, with the app' => [false, true, false],

@@ -7,6 +7,7 @@
 
 use App\Http\Middleware\GuardApiRequest;
 use App\Http\Middleware\KeepFlash;
+use App\Http\Middleware\RequireGivenConfirmation;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
@@ -88,16 +89,16 @@ Route::middleware(['web', 'auth', 'verified', 'module:invoices', 'permission:inv
         Route::post('draft-preview', 'livePreview')->middleware(['permission:invoices.create', 'throttle:60,1,invoice-live-preview', KeepFlash::class])->name('live_preview');
         Route::post('draft-totals', 'liveTotals')->middleware(['permission:invoices.create', 'throttle:120,1,invoice-live-totals', KeepFlash::class])->name('live_totals');
         Route::post('check', 'check')->middleware(['permission:invoices.create', 'throttle:20,1,invoice-check'])->name('check');
-        // Issuing, cancelling and correcting ask each time (S-1712); this page asks before the dialog opens.
+        // Cancelling and correcting ask each time (S-1712), issuing once for a few minutes (S-2150); this page asks before the dialog opens.
         Route::get('confirm', 'confirm')->middleware([RequirePassword::class, 'sensitive:invoices'])->name('confirm');
         Route::get('xml', 'xml')->middleware('throttle:60,1')->name('xml');
         Route::get('docx', 'docx')->middleware('throttle:60,1')->name('docx');
-        Route::post('finalize', 'finalize')->middleware(['permission:invoices.finalize', RequirePassword::class, 'sensitive:invoices'])->name('finalize');
+        Route::post('finalize', 'finalize')->middleware(['permission:invoices.finalize', 'throttle:30,1,invoice-finalize', RequirePassword::class, 'sensitive:invoices,again'])->name('finalize');
         Route::post('cancel', 'cancel')->middleware(['permission:invoices.cancel', RequirePassword::class, 'sensitive:invoices'])->name('cancel');
         Route::post('credit', 'credit')->middleware(['permission:invoices.cancel', RequirePassword::class, 'sensitive:invoices'])->name('credit');
         // The yes of a second person from an amount on (S-1891). An app never gives it: the page asks for the person.
         Route::post('looks', 'askLook')->middleware(['permission:invoices.finalize|invoices.cancel', 'throttle:20,1'])->name('looks.ask');
-        Route::post('looks/{look}', 'decideLook')->whereUlid('look')->middleware(['permission:invoices.approve', RequirePassword::class, 'throttle:60,1'])->name('looks.decide');
+        Route::post('looks/{look}', 'decideLook')->whereUlid('look')->middleware(['permission:invoices.approve', RequirePassword::class, RequireGivenConfirmation::class, 'throttle:60,1'])->name('looks.decide');
         Route::post('copy', 'copy')->middleware(['permission:invoices.create', 'throttle:30,1'])->name('copy');
         // Cancels and makes a new draft: both rights and a fresh password.
         Route::post('correct', 'correct')->middleware(['permission:invoices.cancel', 'permission:invoices.create', RequirePassword::class, 'sensitive:invoices'])->name('correct');

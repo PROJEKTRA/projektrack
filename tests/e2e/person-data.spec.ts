@@ -11,14 +11,14 @@ test('gives out the data of a person who left and removes the name', async ({
     await page.setViewportSize({ width: 768, height: 1024 });
     await signIn(page, 'people');
     await page.goto('/admin/users');
-    await confirmWithCode(page, 'people');
-    await page.waitForURL('**/admin/users');
     await page
         .getByRole('row')
         .filter({ hasText: 'E2E Leaver' })
         .getByTestId('more')
         .click();
     await page.getByTestId('person-data').click();
+    // The sign-in opened the list, but the data of a person asks once (S-2150).
+    await confirmWithCode(page, 'people');
     await page.waitForURL('**/data');
 
     const file = page.waitForEvent('download');

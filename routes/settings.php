@@ -15,6 +15,7 @@ use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Controllers\Settings\SessionController;
 use App\Http\Controllers\Settings\StartController;
+use App\Http\Middleware\RequireGivenConfirmation;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 
@@ -39,18 +40,19 @@ Route::middleware(['auth', 'verified', 'access:self'])->group(function () {
     Route::delete('settings/apps/{app}', [AppController::class, 'withdraw'])->whereUlid('app')->name('settings.apps.withdraw');
 
     Route::get('settings/security', [SecurityController::class, 'edit'])
-        ->middleware(RequirePassword::class)
+        // Asked when the page opens, not in the middle of its forms: password, new phone, passkeys and sessions (S-2150).
+        ->middleware([RequirePassword::class, RequireGivenConfirmation::class])
         ->name('security.edit');
 
     // Sign out every other session (S-0903).
     Route::delete('settings/sessions', [SessionController::class, 'destroy'])
-        ->middleware(RequirePassword::class)
+        ->middleware([RequirePassword::class, RequireGivenConfirmation::class])
         ->name('sessions.destroy');
 
     // Sign out one session of the list, named by its keyed hash (BL-006).
     Route::delete('settings/sessions/{session}', [SessionController::class, 'destroyOne'])
         ->where('session', '[a-f0-9]{64}')
-        ->middleware([RequirePassword::class, 'throttle:30,1'])
+        ->middleware([RequirePassword::class, RequireGivenConfirmation::class, 'throttle:30,1'])
         ->name('sessions.destroy-one');
 
     Route::put('settings/password', [SecurityController::class, 'update'])
@@ -70,7 +72,7 @@ Route::middleware(['auth', 'verified', 'access:self'])->group(function () {
         Route::post('start', 'start')->middleware('sensitive:passkeys')->name('start');
         Route::post('/', 'store')->name('store');
         Route::put('{key}', 'update')->whereUlid('key')->name('update');
-        Route::delete('{key}', 'destroy')->whereUlid('key')->name('destroy');
+        Route::delete('{key}', 'destroy')->whereUlid('key')->middleware(RequireGivenConfirmation::class)->name('destroy');
     });
 
     // Personal access tokens for the REST API (S-0913).
