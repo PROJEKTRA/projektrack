@@ -61,6 +61,15 @@ if ((process.env.E2E_SEEDER ?? 'PerformanceSeeder') === 'PerformanceSeeder') {
     });
 }
 
+// The budget holds for the Docker reference setup (NFR-PERF-02), which caches the routes when it starts
+// (deploy/docker/entrypoint.sh). Without it every request reads the 1,500 routes again.
+if (process.env.E2E_SEEDER === 'PerformanceSeeder') {
+    process.env.APP_ROUTES_CACHE = 'database/e2e.sqlite.routes';
+    execFileSync('php', ['artisan', 'route:cache', '--no-interaction'], {
+        stdio: 'inherit',
+    });
+}
+
 execFileSync(
     'php',
     [
