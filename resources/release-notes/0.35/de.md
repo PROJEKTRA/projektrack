@@ -38,6 +38,7 @@ In 0.35 geht es darum, die Arbeit als Ganzes zu sehen: von der Anfrage eines Kun
 
 ## Vor dem Update
 
+- **Sicherheit:** Dieses Release schließt eine Lücke beim Erstellen von PDF-Dokumenten, die auch frühere Versionen haben. Aktualisieren Sie bald.
 - Machen Sie zuerst eine Sicherung und kopieren Sie sie vom Server. Ausgestellte Dokumente und freigegebene Zeiten bleiben, wie sie sind.
 - **Wartende E-Mails:** Lassen Sie die Warteschlange leer laufen, bevor Sie beginnen.
 - **Word-Vorlagen:** Eine Vorlage mit verborgenem Text oder mit Text in einer abgeschalteten Kopfzeile wird nicht mehr angenommen. Öffnen Sie Ihre Vorlagen und löschen Sie solchen Text.

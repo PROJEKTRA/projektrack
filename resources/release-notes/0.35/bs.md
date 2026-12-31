@@ -38,6 +38,7 @@ Stanje: završeno 31.12.2026, još nije objavljeno.
 
 ## Prije ažuriranja
 
+- **Sigurnost:** izdanje zatvara propust u izradi PDF dokumenata koji imaju i ranije verzije. Ažurirajte što prije.
 - Prvo napravite sigurnosnu kopiju i prekopirajte je sa servera. Izdati dokumenti i odobreno vrijeme ostaju kakvi jesu.
 - **E-mailovi na čekanju:** sačekajte da se red isprazni prije nego što počnete.
 - **Word obrasci:** obrazac sa skrivenim tekstom, ili s tekstom u isključenom zaglavlju, više se ne prima. Otvorite svoje obrasce i takav tekst izbrišite.

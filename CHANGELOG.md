@@ -36,6 +36,10 @@ Follows 0.29.0 and carries 0.30.0 to 0.34.0.
 - Dunning: the page with the levels stayed empty and opens again.
 - Users, reports of a project, boards and timelines of tasks and the utilization of teams open faster with many people, tasks and hours. The update builds one new index on the time entries.
 
+### Security
+
+- The library that writes PDF files is updated to 8.4.0, which closes published security holes. One of them also reached earlier versions of Projektrack: a text in a document could make the server ask an address of the writer's choice. Update soon.
+
 ### Upgrade notes
 
 - Let the queue of e-mails run empty before the update, and answer approvals of rules that wait. An approval asked for before the update gives its rule an empty subject.
