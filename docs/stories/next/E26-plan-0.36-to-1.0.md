@@ -13,7 +13,7 @@ Order of the owner, 31.12.2026: the old plan does not count any more, plan in sm
 
 | Release | Name     | Finished by | Theme                          | Content                                                                                                                                                                                                       | Of use because                                                     |
 | ------- | -------- | ----------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| 0.36    | Mostar   | 06.01.      | Sell and work inside           | E24 (built), projects without a client S-2118 to S-2124, opportunities S-2090 to S-2101                                                                                                                       | Every inquiry and every internal project has its place             |
+| 0.36    | Mostar   | 06.01.      | Sell and work inside           | E24 (built), fewer questions for a code S-2150, projects without a client S-2118 to S-2124, opportunities S-2090 to S-2101                                                                                    | Every inquiry and every internal project has its place             |
 | 0.37    | Počitelj | 11.01.      | Pages                          | S-2127 to S-2135                                                                                                                                                                                              | The internal documentation moves in                                |
 | 0.38    | Blagaj   | 15.01.      | Projects move in               | S-2136 to S-2140, one day of trial with the real export on the computer of the owner                                                                                                                          | The company works in one program                                   |
 | 0.39    | Konjic   | 21.01.      | Update and proof               | S-1967 to S-1969, BL-324, BL-325, BL-290 to BL-295, BL-297, S-2020, S-2021, S-1961, BL-258                                                                                                                    | Update by a button; nobody can alter the log; ready for the tester |
@@ -27,6 +27,14 @@ Order of the owner, 31.12.2026: the old plan does not count any more, plan in sm
 The name of 1.0 is a decision of the owner. Names of towns that are kept for special releases are not used above.
 
 The stories of 0.43 are written until 25.01.; all others exist. Backlog entries for 0.44: BL-028, BL-048, BL-126, BL-225, BL-238, BL-240, BL-251, BL-259, BL-260, BL-265 to BL-271, BL-281, BL-296, BL-310 to BL-312, BL-322, and the rests BL-052, BL-060, BL-063, BL-064, BL-078 to BL-084, BL-086, BL-104, BL-107, BL-113, BL-114, BL-200, BL-202 to BL-204, BL-210. Every other entry that is still marked open belongs here too, except those that wait for somebody outside (below). Each is checked against the code first; what is done already is closed.
+
+## Beside the program
+
+| What                                                                                         | When                                                                              |
+| -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Moving our own projects and tickets in                                                       | After 0.38, first one small project, then all                                     |
+| Guides for administrators and users in bs, en and de                                         | They exist and grow with every release; read as a whole from 15.02. to 20.02.     |
+| A place for Projektrack on the website of the company: what it is, pictures, prices, contact | Text and design by 31.01., online by 14.02.; prices and terms come from the owner |
 
 ## Orders to people outside
 

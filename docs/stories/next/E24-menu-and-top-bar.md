@@ -60,3 +60,38 @@ Scenario: Little room
   Given a tablet of 768 px with the menu open and a long title
   Then field, title and icons stand on one line and nothing is cut off at the edge
 ```
+
+## S-2150 Fewer questions for a code
+
+Persona: Amra, administrator and owner of a small company, who signs in, invites people and issues invoices in one go.
+
+User story: As an administrator, I want to be asked for a code only when it adds safety, so that I do not wait for the next code again and again.
+
+What exists (S-1712, live since 0.29): one confirmation opens the protected areas for 5 to 60 minutes. Two things still ask too often. Signing in with password and code is not a confirmation, so the first protected page asks at once for another code, and the same code is never taken twice, so the person waits for up to 30 seconds. And every issued invoice, every invitation and every change of a role asks anew, because a confirmation is used up by one action.
+
+```gherkin
+Scenario: Right after signing in
+  Given Amra has signed in with her password and a code, or with a passkey
+  When she opens the settings within the period of the company
+  Then she is not asked again
+
+Scenario: Signed in without proof
+  Given she comes back by "remember me", or signed in through another provider
+  When she opens the settings
+  Then she is asked as today
+
+Scenario: Several of the same kind
+  Given she has confirmed to issue an invoice
+  When she issues the next one within 5 minutes
+  Then she is not asked again
+  And inviting a person asks once for itself
+
+Scenario: What always asks
+  When she deletes data, changes a bank account, makes a token, replaces a secret or gives a role
+  Then she is asked each time, as today
+
+Scenario: It can be seen later
+  Then the audit log names what opened the period and every action done in it
+```
+
+Priority Must for 0.36. Size M. Edition: Community. The second part loosens a rule made on purpose, so it needs the yes of the owner. Review by security before it is merged.
