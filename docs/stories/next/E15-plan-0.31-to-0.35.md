@@ -1,5 +1,7 @@
 # E15: Plan of 0.31 to 0.35
 
+> The releases after 0.35 and their dates are replaced by [E26](E26-plan-0.36-to-1.0.md) since 31.12.2026. What is written here stays as the record of the earlier plan.
+
 Written on 29.12.2026 by order of the owner, and widened the same day: as many stories as possible up to 0.35. Every story is written out with its criteria. The owner accepted this schedule on 29.12.2026. Nothing here is built before the owner starts it.
 
 | File                                  | Release                           | Stories       | Core     |

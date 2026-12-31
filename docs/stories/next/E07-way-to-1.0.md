@@ -1,5 +1,7 @@
 # E07: The way to 1.0
 
+> The releases after 0.35 and their dates are replaced by [E26](E26-plan-0.36-to-1.0.md) since 31.12.2026. What is written here stays as the record of the earlier plan.
+
 Format and Definition of Done as in `E02-owner-requests-21-12-2026.md`. Started on 24.12.2026 by order of the owner: develop until 1.0.
 
 Basis: every requirement of `docs/product/PRD.md` with the release 1.0 was compared with the code of 0.18 on 24.12.2026. Work, workflows, rules, views and AI: 24 of 43 done, 19 partly, none missing altogether. Platform, languages, United States and sale: larger gaps, listed below.

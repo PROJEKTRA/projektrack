@@ -584,6 +584,8 @@ Pricing principles: regional price lists (for example a reduced list for the Wes
 
 ## 9. Release scope summary
 
+> The releases after 0.35 and their dates are replaced by [E26](../stories/next/E26-plan-0.36-to-1.0.md) since 31.12.2026. What is written here stays as the record of the earlier plan.
+
 Dates and details are in `roadmap.md`.
 
 | Release | Date | Theme | Scope summary |

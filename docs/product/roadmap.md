@@ -1,5 +1,7 @@
 # Release roadmap
 
+> The releases after 0.35 and their dates are replaced by [E26](../stories/next/E26-plan-0.36-to-1.0.md) since 31.12.2026. What is written here stays as the record of the earlier plan.
+
 Status as of 16.11.2026. Requirement details are in `PRD.md`. Ideas outside the current milestone go to `../backlog.md`.
 
 The launch date of 1 December 2026 is fixed. **Scope is the variable, never quality or security.** The date is protected by cutting scope early, not by skipping tests, reviews or tenant isolation.
